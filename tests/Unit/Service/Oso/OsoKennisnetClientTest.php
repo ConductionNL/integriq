@@ -119,6 +119,7 @@ class OsoKennisnetClientTest extends TestCase {
 
 		$this->expectException(OsoProviderException::class);
 		$this->expectExceptionMessage('OSO export refused');
+		$this->expectExceptionMessageMatches('/certificateRef/');
 
 		$this->buildClient()->sendExport(
 			['endpoint' => 'https://oso.kennisnet.example.nl/export'],

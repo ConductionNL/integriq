@@ -341,9 +341,16 @@ test.describe('Synced-from leaf — contract provenance on objects', () => {
 
 		// A fresh instance opens its first-run dialogs (setup, support) over
 		// every page; close them so they cannot take the clicks.
-		const objectTabs = page.getByRole('tab', { name: 'Integrations', exact: true })
+		const objectTabs = page.getByRole('tab', {
+			name: 'Integrations',
+			exact: true,
+		})
 		await objectTabs.waitFor({ state: 'attached', timeout: 30000 })
-		for (let i = 0; i < 5 && (await page.getByRole('dialog').first().isVisible()); i++) {
+		for (
+			let i = 0;
+			i < 5 && (await page.getByRole('dialog').first().isVisible());
+			i++
+		) {
 			await page.keyboard.press('Escape')
 			await page.waitForTimeout(300)
 		}

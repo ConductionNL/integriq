@@ -46,7 +46,6 @@
 					<p v-if="inputError" class="cn-test-mapping-modal__error">
 						{{ inputError }}
 					</p>
-
 				</section>
 
 				<!-- Right: result -->
@@ -65,10 +64,7 @@
 			<NcButton @click="onClose">
 				{{ t('integriq', 'Close') }}
 			</NcButton>
-			<NcButton
-				variant="primary"
-				:disabled="!canRun"
-				@click="runTest">
+			<NcButton variant="primary" :disabled="!canRun" @click="runTest">
 				<template #icon>
 					<PlayOutlineIcon :size="20" />
 				</template>

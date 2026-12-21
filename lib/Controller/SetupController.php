@@ -38,6 +38,8 @@ use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IAppConfig;
 use OCP\IRequest;
+use OCP\Lock\ILockingProvider;
+use OCP\Lock\LockedException;
 use Psr\Log\LoggerInterface;
 use OCA\Integriq\Service\DemoDataServiceInterface;
 
@@ -87,6 +89,7 @@ class SetupController extends Controller {
 	 * @param IAppConfig      $appConfig       Records the demo-data decision.
 	 * @param LoggerInterface $logger          Records a failed import.
 	 * @param DemoDataServiceInterface $demoDataService Imports the shipped demo dataset.
+	 * @param ILockingProvider|null    $lockingProvider Serialises imports, so two clicks cannot run two.
 	 *
 	 * @return void
 	 */
@@ -95,6 +98,7 @@ class SetupController extends Controller {
 		private readonly IAppConfig $appConfig,
 		private readonly LoggerInterface $logger,
 		private readonly DemoDataServiceInterface $demoDataService,
+		private readonly ?ILockingProvider $lockingProvider = null,
 	) {
 		parent::__construct(appName: AppIdentity::APP_ID, request: $request);
 
@@ -194,7 +198,9 @@ class SetupController extends Controller {
 		// `install-demo-data` is the id the step used before it asked WHICH
 		// dataset, and it still means "import the one this app ships". Kept so
 		// an older manifest, a runbook or a script that posts it keeps working.
-		if ($actionId === 'load-demo-data' || $actionId === 'install-demo-data') {
+		// `load-example-set` and `skip-example-set` are the ADR-042 ids every fleet
+		// app answers; `load-demo-data` and `skip-demo-data` stay as aliases.
+		if ($actionId === 'load-example-set' || $actionId === 'load-demo-data' || $actionId === 'install-demo-data') {
 			return $this->loadDataset(actionId: $actionId);
 		}
 
@@ -203,7 +209,7 @@ class SetupController extends Controller {
 		// 🔴 AND IT ANSWERS *BOTH* STEPS. The wizard now has a choice step and a
 		// run-action step; closing only the second leaves the first outstanding,
 		// and CnAppRoot opens the wizard while ANY optional step is outstanding.
-		if ($actionId === 'skip-demo-data') {
+		if ($actionId === 'skip-example-set' || $actionId === 'skip-demo-data') {
 			$this->appConfig->setValueString(AppIdentity::APP_ID, self::DATASET_KEY, DemoDataServiceInterface::NONE_DATASET);
 			$this->appConfig->setValueString(AppIdentity::APP_ID, self::DEMO_DECIDED_KEY, 'skipped');
 
@@ -233,26 +239,9 @@ class SetupController extends Controller {
 	 * @spec openspec/changes/archive/2026-10-07-wizard-dataset-card-load/specs/first-time-setup/spec.md
 	 */
 	private function loadDataset(string $actionId): JSONResponse {
-		$picked = $this->appConfig->getValueString(AppIdentity::APP_ID, self::DATASET_KEY, '');
-
-		// The card's Load button names its dataset in the body. An older wizard
-		// posts nothing and relies on the choice stored a step earlier. Nothing
-		// is stored before the load succeeds: a failed load must leave the step
-		// open for an operator who asked for data and got none.
-		$posted = $this->request->getParam('dataset');
-		if ($posted !== null) {
-			$refusal = $this->refuseDataset(value: $posted);
-			if ($refusal !== null) {
-				return $refusal;
-			}
-
-			$picked = (string)$posted;
-		}
-
-		// The legacy id carries no answer, so it means the shipped dataset. A
-		// caller that posts it has said which one by posting it.
-		if ($actionId === 'install-demo-data' && $picked === '') {
-			$picked = DemoDataServiceInterface::DEMO_DATASET;
+		$picked = $this->pickedDataset(actionId: $actionId);
+		if ($picked instanceof JSONResponse) {
+			return $picked;
 		}
 
 		// 🔴 NO SILENT DEFAULT. Importing here because the operator clicked Run
@@ -272,6 +261,18 @@ class SetupController extends Controller {
 			return new JSONResponse(data: ['success' => true, 'message' => 'No example data was loaded.']);
 		}
 
+		// ONE IMPORT AT A TIME: two concurrent imports write the same register
+		// and the second erases the first's record.
+		$lock = 'integriq/setup/example-set';
+		try {
+			$this->lockingProvider?->acquireLock($lock, ILockingProvider::LOCK_EXCLUSIVE, 'Integriq example data');
+		} catch (LockedException) {
+			return new JSONResponse(
+				data: ['success' => false, 'message' => 'An example data import is already running.'],
+				statusCode: Http::STATUS_CONFLICT,
+			);
+		}
+
 		try {
 			$imported = $this->demoDataService->install();
 		} catch (\Throwable $e) {
@@ -284,6 +285,8 @@ class SetupController extends Controller {
 				data: ['success' => false, 'message' => 'Could not import the demo data: ' . $e->getMessage()],
 				statusCode: Http::STATUS_INTERNAL_SERVER_ERROR,
 			);
+		} finally {
+			$this->lockingProvider?->releaseLock($lock, ILockingProvider::LOCK_EXCLUSIVE);
 		}
 
 		// Loading IS choosing the set, so the pick is recorded too.
@@ -298,6 +301,38 @@ class SetupController extends Controller {
 		);
 
 	}//end loadDataset()
+
+	/**
+	 * The dataset a load asks for: the posted one, else the stored choice, else for the legacy id the shipped one.
+	 *
+	 * The card's Load button names its dataset in the body. An older wizard
+	 * posts nothing and relies on the choice stored a step earlier. Nothing
+	 * is stored before the load succeeds: a failed load must leave the step
+	 * open for an operator who asked for data and got none.
+	 *
+	 * @param string $actionId The step action id.
+	 *
+	 * @return string|JSONResponse The dataset id ('' when none is chosen), or the refusal of a posted id.
+	 *
+	 * @spec openspec/changes/archive/2026-10-07-wizard-dataset-card-load/specs/first-time-setup/spec.md
+	 */
+	private function pickedDataset(string $actionId): string|JSONResponse {
+		$posted = $this->request->getParam('dataset');
+		if ($posted !== null) {
+			return $this->refuseDataset(value: $posted) ?? (string)$posted;
+		}
+
+		$picked = $this->appConfig->getValueString(AppIdentity::APP_ID, self::DATASET_KEY, '');
+
+		// The legacy id carries no answer, so it means the shipped dataset. A
+		// caller that posts it has said which one by posting it.
+		if ($actionId === 'install-demo-data' && $picked === '') {
+			return DemoDataServiceInterface::DEMO_DATASET;
+		}
+
+		return $picked;
+
+	}//end pickedDataset()
 
 	/**
 	 * Refuse a dataset id no dataset answers to.

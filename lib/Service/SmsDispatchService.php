@@ -433,7 +433,11 @@ class SmsDispatchService implements SmsDispatchServiceInterface {
 	 * @spec openspec/specs/notifynl-sms-channel/spec.md
 	 */
 	public function pollStatus(string $uuid): ObjectEntity {
-		$message = $this->objectService->find(id: $uuid, options: new ObjectFindOptions(register: self::REGISTER, schema: self::SCHEMA_MESSAGE), _rbac: false);
+		$message = $this->objectService->find(
+			id: $uuid,
+			options: new ObjectFindOptions(register: self::REGISTER, schema: self::SCHEMA_MESSAGE),
+			_rbac: false
+		);
 		if ($message instanceof ObjectEntity === false) {
 			throw new SmsProviderException(message: 'No sms_message found for uuid "' . $uuid . '".');
 		}
@@ -462,7 +466,7 @@ class SmsDispatchService implements SmsDispatchServiceInterface {
 		}
 
 		// The poll runs for any caller the status endpoint's action gate let through: write as the engine.
-		return $this->applyStatus(message: $message, result: $result, rbac: false);
+		return $this->applyEngineStatus(message: $message, result: $result);
 	}//end pollStatus()
 
 	/**
@@ -506,31 +510,61 @@ class SmsDispatchService implements SmsDispatchServiceInterface {
 	}//end handleStatusCallback()
 
 	/**
-	 * Persist a resolved {@see DeliveryResult} onto a message and emit the delivery-status CloudEvent.
+	 * Persist a resolved {@see DeliveryResult} onto a message as the caller and emit the delivery-status CloudEvent.
 	 *
 	 * A delivery callback writes as its connection's account with RBAC on (REQ-SMSP-006): that
-	 * account holds update through the `sms-intake` group. The status poll writes as the engine.
+	 * account holds update through the `sms-intake` group.
 	 *
 	 * @param ObjectEntity   $message The message to update.
 	 * @param DeliveryResult $result  The resolved status.
-	 * @param bool           $rbac    Whether OpenRegister checks the caller's rights on the write.
 	 *
 	 * @return ObjectEntity The updated message.
 	 */
-	private function applyStatus(ObjectEntity $message, DeliveryResult $result, bool $rbac=true): ObjectEntity {
-		$data = $message->getObject();
-		$data['status'] = $result->status;
-		$data['detail'] = $result->detail;
-
+	private function applyStatus(ObjectEntity $message, DeliveryResult $result): ObjectEntity {
 		$saved = $this->objectService->saveObject(
-			object: $data,
+			object: $this->statusData(message: $message, result: $result),
 			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_MESSAGE, uuid: $message->getUuid()),
-			_rbac: $rbac
+			_rbac: true
 		);
 
 		$this->emitDeliveryStatus(message: $saved);
 		return $saved;
 	}//end applyStatus()
+
+	/**
+	 * Persist a resolved {@see DeliveryResult} onto a message as the engine (RBAC off) and emit the
+	 * delivery-status CloudEvent. The status poll writes this way.
+	 *
+	 * @param ObjectEntity   $message The message to update.
+	 * @param DeliveryResult $result  The resolved status.
+	 *
+	 * @return ObjectEntity The updated message.
+	 */
+	private function applyEngineStatus(ObjectEntity $message, DeliveryResult $result): ObjectEntity {
+		$saved = $this->objectService->saveObject(
+			object: $this->statusData(message: $message, result: $result),
+			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_MESSAGE, uuid: $message->getUuid()),
+			_rbac: false
+		);
+
+		$this->emitDeliveryStatus(message: $saved);
+		return $saved;
+	}//end applyEngineStatus()
+
+	/**
+	 * The message's data with the resolved status and detail written onto it.
+	 *
+	 * @param ObjectEntity   $message The message to update.
+	 * @param DeliveryResult $result  The resolved status.
+	 *
+	 * @return array The data to save.
+	 */
+	private function statusData(ObjectEntity $message, DeliveryResult $result): array {
+		$data = $message->getObject();
+		$data['status'] = $result->status;
+		$data['detail'] = $result->detail;
+		return $data;
+	}//end statusData()
 
 	/**
 	 * Select the provider binding named by `configuration.provider` (default `log`).

@@ -37,6 +37,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
+use Psr\Container\ContainerExceptionInterface;
 use Psr\Container\ContainerInterface;
 
 /**
@@ -154,6 +155,27 @@ class FilePartRulesTest extends TestCase {
 		// ... and updates the record in its own (super) schema, not a new part-schema object.
 		self::assertSame(['reg-1', 'super-1', 'obj-1'], [$this->saved[2][1]->target->register, $this->saved[2][1]->target->schema, $this->saved[2][1]->uuid]);
 	}//end testPartsAreCreatedStoredAndReturnedWithTheRecord()
+
+	public function testAnUnavailableFileServiceAnswers503AndStoresNothing(): void {
+		$this->openRegister->method('setRegister')->willReturnSelf();
+		$this->openRegister->method('setSchema')->willReturnSelf();
+		$this->openRegister->method('find')->willReturn(new ObjectEntity());
+		$this->container->method('get')->willThrowException(new class ('no file service') extends \RuntimeException implements ContainerExceptionInterface {
+		});
+		$this->storage->expects(self::never())->method('createUpload');
+
+		$result = $this->rules()->createParts(
+			config: ['sizeLocation' => 'size', 'schemaId' => 'part-schema'],
+			data: ['size' => 1, 'filename' => 'a.bin'],
+			objectId: 'obj-1',
+			registerId: 'reg-1',
+			superSchemaId: 'super-1',
+			present: fn ($mapper, ObjectEntity $part): array => []
+		);
+
+		self::assertInstanceOf(JSONResponse::class, $result);
+		self::assertSame(503, $result->getStatus());
+	}//end testAnUnavailableFileServiceAnswers503AndStoresNothing()
 
 	public function testAMappingShapesEachPartAndCustomLocationsAreUsed(): void {
 		$this->objectInFolder();

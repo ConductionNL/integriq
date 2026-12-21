@@ -41,6 +41,7 @@ existing behaviour for untraced call paths.
 - **WHEN** `CallService::call()` dispatches the test request
 - **THEN** no `ExecutionTraceContext` is present
 - **AND** no `execution_trace` object is created for that call
+- @e2e exclude covered by `tests/Unit/Service/SourceTestServiceTest.php::testResponseOutcome` (phpunit); the source test (what SourcesController::test runs) calls CallService::call exactly once with a null trace argument; SourceTestService holds no trace service, so no execution_trace can be written for it
 
 #### Notes
 
@@ -69,6 +70,7 @@ call steps interleave between rule steps).
 - **WHEN** the pipeline reaches it during a traced execution
 - **THEN** a step with `status: 'skipped'` is appended, matching
   `rule-pipeline` REQ-RULE-001's existing skip behaviour (no data mutation)
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTest.php::testProcessRulesEmitsOrderedStepsIncludingSkipped` (phpunit); a traced processRules over a rule whose conditions are false and a custom rule appends two steps in order, the first skipped and the second success, and the rule service runs only the custom rule
 
 #### Scenario: step order reflects real execution sequence
 
@@ -77,6 +79,7 @@ call steps interleave between rule steps).
 - **WHEN** the trace is assembled
 - **THEN** the steps appear in the sequence [rule A, call, rule B], not
   grouped by type
+- @e2e exclude covered by `tests/Unit/Service/Helper/ExecutionTraceContextTest.php::testAddStepAssignsSequentialOrder` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Snapshot redaction before any step is buffered (REQ-003)
 
@@ -132,6 +135,7 @@ disconnected trace for the same logical execution.
 - **WHEN** the response is returned
 - **THEN** exactly one `execution_trace` object exists with `status:
   'success'` and every step recorded during the request
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceBookkeepingTest.php::testASuccessfulAnswerPersistsOneSuccessTraceWithItsSteps` (phpunit); finalizeTrace on a 200 answer persists the trace exactly once, as success, carrying its rule, mapping and call steps
 
 #### Scenario: an approval-suspended execution's resume appends to the same trace
 
@@ -190,6 +194,7 @@ trace.
 - **THEN** the resolved outbound request (URL, method, headers) is returned
   in the response
 - **AND** no HTTP request is dispatched to the sink
+- @e2e exclude covered by `tests/Unit/Service/ExecutionTraceServiceTest.php::testDryRunReplayOfEventTraceNeverDispatches` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a dry-run replay of an endpoint-entryPoint trace skips write rules
 
@@ -231,6 +236,7 @@ the original trace's id.
   if the item had succeeded on first processing
 - **AND** a new `execution_trace` is persisted with `isReplay: true,
   dryRun: false, replayOf: '<original id>'`
+- @e2e exclude covered by `tests/Unit/Service/ExecutionTraceServiceTest.php::testForcedReplayOfSyncTraceForwardsIsTestFalse` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: forced replay resolves live credentials, never the redacted snapshot
 
@@ -304,8 +310,11 @@ no bespoke `MetricsController` code.
 ### Requirement: Retention-bounded trace persistence (REQ-009)
 
 The `execution_trace` schema's `x-openregister-archival.retention` MUST
-default to `P30D`, with a `P7D` rule for `status == 'success' AND dryRun ==
-false` and a `P1D` rule for `dryRun == true`, mirroring the
+default to `P30D`, with a `P1D` rule for `dryRun == true` listed first and a
+`P7D` rule for `status == 'success'` after it, so the 7-day rule only meets
+traces that are not dry runs (OpenRegister reads a condition as one comparison
+and takes the first matching rule; an `AND` condition is skipped as
+malformed), mirroring the
 condition-branched retention pattern already used by `call_log`
 (`http-call-engine` REQ-002's sibling schema annotation). The schema MUST
 be declared `appendOnly: false, immutable: false` (a deliberate deviation
@@ -320,12 +329,14 @@ fragment's own schema validation, not a runtime test
 - **GIVEN** an `execution_trace` with `status: 'success', dryRun: false`
 - **WHEN** the retention-rebase job evaluates its `expires`
 - **THEN** `expires` is 7 days after `created`
+- @e2e exclude covered by `tests/Unit/Settings/ExecutionTraceRetentionRulesTest.php::testASuccessfulNonDryRunTraceExpiresAfterSevenDays` (phpunit); the merged execution_trace retention rules, run through OpenRegister's own RetentionConditionEvaluator first-match, give a success/dryRun-false row created 1 Dec an expiry of 8 Dec (a failed one the 30-day default); ::testEveryRuleIsOneComparisonOpenRegisterCanParse keeps every condition inside OR's one-comparison grammar
 
 #### Scenario: a dry-run preview trace expires after 1 day
 
 - **GIVEN** an `execution_trace` with `dryRun: true`
 - **WHEN** the retention-rebase job evaluates its `expires`
 - **THEN** `expires` is 1 day after `created`
+- @e2e exclude covered by `tests/Unit/Settings/ExecutionTraceRetentionRulesTest.php::testADryRunTraceExpiresAfterOneDay` (phpunit); a dryRun row, success or failed, created 1 Dec expires 2 Dec under OpenRegister's own condition evaluator and first-match order
 
 ### Requirement: A persisted trace is exported as OpenTelemetry spans (REQ-OTEL-001)
 
@@ -405,16 +416,19 @@ step.
 - GIVEN a consumer sending `traceparent: 00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01`
 - WHEN it calls an integriq endpoint
 - THEN the resulting execution trace has `otelTraceId` `4bf92f35-77b3-4da6-a3ce-929d0e0e4736`, its exported spans carry that trace id, and the exported root span has parent `00f067aa0ba902b7`
+- @e2e exclude covered by `tests/Unit/Observability/Otel/TraceContextPropagationTest.php::testACallersTraceContinuesIntoIntegriq` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a known trace id cannot overwrite a record
 - GIVEN two requests carrying the same valid `traceparent`
 - WHEN both call an integriq endpoint
 - THEN two `execution_trace` records exist, each with its own id, neither id being the header's trace id
+- @e2e exclude covered by `tests/Unit/Observability/Otel/TraceContextPropagationTest.php::testTheSameTraceparentTwiceWritesTwoRecords` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a partner sees integriq's trace
 - GIVEN an endpoint that proxies to a source during a trace
 - WHEN integriq calls the source
 - THEN the request carries a `traceparent` with the trace's id and the call step's span id
+- @e2e exclude covered by `tests/Unit/Observability/Otel/TraceContextPropagationTest.php::testAPartnerSeesIntegriqsTrace` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Export is configured by an administrator (REQ-OTEL-005)
 
@@ -454,6 +468,7 @@ the listener, so a failing sink cannot raise an error about itself.
 - GIVEN an error message that contains the BSN `999993653`
 - WHEN it is forwarded
 - THEN the posted payload does not contain `999993653`
+- @e2e exclude covered by `tests/Unit/Observability/Errors/ErrorSinkExporterTest.php::testTheRedactorRunsBeforeTheEventIsQueued` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a message below the level or from an unlisted app stays home
 - GIVEN the minimum level error and an app list without `dossiq`

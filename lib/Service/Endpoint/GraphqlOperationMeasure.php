@@ -122,7 +122,7 @@ class GraphqlOperationMeasure {
 	private function depth(array $selections, array $fragments, array $visiting): int {
 		$deepest = 0;
 		foreach ($selections as $selection) {
-			$depth = match ($selection['kind']) {
+			$deepest = max($deepest, match ($selection['kind']) {
 				'field' => (1 + $this->depth(selections: $selection['selections'], fragments: $fragments, visiting: $visiting)),
 				'inline' => $this->depth(selections: $selection['selections'], fragments: $fragments, visiting: $visiting),
 				default => $this->depth(
@@ -130,8 +130,7 @@ class GraphqlOperationMeasure {
 					fragments: $fragments,
 					visiting: ($visiting + [$selection['name'] => true])
 				),
-			};
-			$deepest = max($deepest, $depth);
+			});
 		}
 
 		return $deepest;

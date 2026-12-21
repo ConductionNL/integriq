@@ -128,6 +128,13 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 	private readonly ContractTargetSecurer $targets;
 
 	/**
+	 * The fields the step is configured through.
+	 *
+	 * @var ContractMatchForm
+	 */
+	private readonly ContractMatchForm $form;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param SynchronizationContractServiceInterface $synchronizationContractService The contract store.
@@ -147,7 +154,7 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 	) {
 		$this->mappings = new ContractMappings(mappingService: $mappingService, l10n: $l10n, logger: $logger);
 		$this->targets = new ContractTargetSecurer(contracts: $synchronizationContractService, l10n: $l10n, logger: $logger);
-
+		$this->form = new ContractMatchForm(l10n: $l10n);
 	}//end __construct()
 
 	/**
@@ -203,64 +210,7 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function configForm(): array {
-		return [
-			[
-				'key' => 'synchronization',
-				'label' => $this->l10n->t('Synchronization'),
-				'type' => 'select',
-				'help' => $this->l10n->t('The synchronization whose contracts scope this page.'),
-				'required' => true,
-				'optionsFrom' => '/apps/openregister/api/objects/integriq/synchronization',
-			],
-			[
-				'key' => 'idPosition',
-				'label' => $this->l10n->t('Origin id path'),
-				'type' => 'text',
-				'help' => $this->l10n->t('Dot-path to the origin id on each item. Defaults to "id".'),
-			],
-			[
-				'key' => 'hashPosition',
-				'label' => $this->l10n->t('Hash path'),
-				'type' => 'text',
-				'help' => $this->l10n->t(
-					'Dot-path to the value the change hash is computed over. Leave empty to hash the whole item.'
-				),
-			],
-			[
-				'key' => 'hashMapping',
-				'label' => $this->l10n->t('Hash mapping'),
-				'type' => 'select',
-				'help' => $this->l10n->t(
-					'Optional. A mapping applied before the hash, such as the synchronization\'s hash mapping. Leave empty to hash the value as it is.'
-				),
-				'optionsFrom' => '/apps/openregister/api/objects/integriq/mapping',
-			],
-			[
-				'key' => 'mapping',
-				'label' => $this->l10n->t('Target mapping'),
-				'type' => 'select',
-				'help' => $this->l10n->t(
-					'Optional. The mapping that writes the target. When it was edited after a contract was last checked, that object is mapped again.'
-				),
-				'optionsFrom' => '/apps/openregister/api/objects/integriq/mapping',
-			],
-			[
-				'key' => 'matchByOriginIdOnly',
-				'label' => $this->l10n->t('Match on origin id only'),
-				'type' => 'boolean',
-				'help' => $this->l10n->t(
-					'Find a contract by its origin id across every synchronization, not only this one. '
-					. 'The legacy option findContractByOriginIdOnly. Leave off unless several synchronizations share one target.'
-				),
-			],
-			[
-				'key' => 'output',
-				'label' => $this->l10n->t('Output key'),
-				'type' => 'text',
-				'help' => $this->l10n->t('Item key the decision block is written under. Defaults to "contract".'),
-			],
-			FlowNodeSupport::onErrorField(l10n: $this->l10n),
-		];
+		return array_merge($this->form->fields(), [FlowNodeSupport::onErrorField(l10n: $this->l10n)]);
 	}//end configForm()
 
 	/**
@@ -358,29 +308,55 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 			acrossSynchronizations: (($config['matchByOriginIdOnly'] ?? false) === true)
 		);
 
+		$decided = $this->decideItems(
+			indexed: $indexed,
+			originIds: $originIds,
+			contracts: $contracts,
+			settings: [
+				'reference' => $reference,
+				'stepId' => $stepId,
+				'hashPosition' => $hashPosition,
+				'hashMapping' => $hashMapping,
+				'targetMapping' => $targetMapping,
+				'outputKey' => $outputKey,
+			]
+		);
+
+		FlowNodeSupport::report(
+			context: $context,
+			key: 'contract',
+			report: array_map(static fn (int $count): array => ['count' => $count], $decided['outcomeCounts'])
+		);
+
+		return $decided['outputList'];
+	}//end matchPage()
+
+	/**
+	 * PASS 2 of a page match: decide per item, in input order, and secure every target.
+	 *
+	 * @param array $indexed The page's items, re-indexed.
+	 * @param array $originIds The origin id per item index.
+	 * @param array $contracts The existing contracts by origin id.
+	 * @param array $settings The page settings: reference, stepId, hashPosition, hashMapping, targetMapping, outputKey.
+	 *
+	 * @return array{outputList: array, outcomeCounts: array} The output items and the outcome tally.
+	 */
+	private function decideItems(array $indexed, array $originIds, array $contracts, array $settings): array {
 		// PASS 2: decide per item, in input order, and secure every target
 		// BEFORE anything downstream writes it (contract-first, REQ-021).
 		$outputList = [];
 		$outcomeCounts = ['create' => 0, 'update' => 0, 'skip' => 0, 'invalid' => 0];
-		$this->targets->startPage(reference: $reference, stepId: $stepId);
+		$this->targets->startPage(reference: $settings['reference'], stepId: $settings['stepId']);
 		foreach ($indexed as $index => $item) {
 			$json = (array)($item['json'] ?? []);
 			$originId = $originIds[$index];
 
-			// An item without an origin id is decided `invalid` outright.
-			$decision = ['outcome' => 'invalid'];
 			$contract = null;
 			if ($originId !== '') {
 				$contract = ($contracts[$originId] ?? null);
-				$decision = $this->decisionFor(
-					json: $json,
-					originId: $originId,
-					contract: $contract,
-					hashPosition: $hashPosition,
-					hashMapping: $hashMapping,
-					targetMapping: $targetMapping
-				);
 			}
+
+			$decision = $this->decideItem(json: $json, originId: $originId, contract: $contract, settings: $settings);
 
 			// An item whose target could not be recorded in a contract never
 			// reaches the write: written without one, it would become a new
@@ -400,20 +376,40 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 			}
 
 			$outputList[] = FlowItems::item(
-				json: FlowTemplate::write(json: $json, path: $outputKey, value: $secured),
+				json: FlowTemplate::write(json: $json, path: $settings['outputKey'], value: $secured),
 				binary: (array)($item['binary'] ?? []),
 				fromItemIndex: $index
 			);
 		}
 
-		FlowNodeSupport::report(
-			context: $context,
-			key: 'contract',
-			report: array_map(static fn (int $count): array => ['count' => $count], $outcomeCounts)
-		);
+		return ['outputList' => $outputList, 'outcomeCounts' => $outcomeCounts];
+	}//end decideItems()
 
-		return $outputList;
-	}//end matchPage()
+	/**
+	 * Decide one item: `invalid` without an origin id, else by its contract and hash.
+	 *
+	 * @param array $json The item's json.
+	 * @param string $originId The item's origin id.
+	 * @param array|null $contract The existing contract, or null.
+	 * @param array $settings The page settings.
+	 *
+	 * @return array The decision.
+	 */
+	private function decideItem(array $json, string $originId, ?array $contract, array $settings): array {
+		// An item without an origin id is decided `invalid` outright.
+		if ($originId === '') {
+			return ['outcome' => 'invalid'];
+		}
+
+		return $this->decisionFor(
+			json: $json,
+			originId: $originId,
+			contract: $contract,
+			hashPosition: $settings['hashPosition'],
+			hashMapping: $settings['hashMapping'],
+			targetMapping: $settings['targetMapping']
+		);
+	}//end decideItem()
 
 	/**
 	 * Read one item's origin id, as a trimmed string.
@@ -562,7 +558,7 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 			$decision['contractUuid'] = $contractUuid;
 		}
 
-		if (($contract['targetId'] ?? null) !== null && ($contract['targetId'] ?? null) !== '') {
+		if ((string)($contract['targetId'] ?? '') !== '') {
 			$decision['targetId'] = $contract['targetId'];
 		}
 
@@ -584,11 +580,10 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function isUnchanged(array $contract, string $originHash): bool {
-		return (($contract['originHash'] ?? null) === $originHash
-			&& ($contract['targetId'] ?? null) !== null
-			&& ($contract['targetId'] ?? null) !== ''
-			&& ($contract['targetHash'] ?? null) !== null
-			&& ($contract['targetHash'] ?? null) !== '');
+		$targetId = (string)($contract['targetId'] ?? '');
+		$targetHash = (string)($contract['targetHash'] ?? '');
+
+		return (($contract['originHash'] ?? null) === $originHash && $targetId !== '' && $targetHash !== '');
 	}//end isUnchanged()
 
 	/**

@@ -21,7 +21,9 @@ vi.mock('@nextcloud/router', () => ({ generateUrl: (url) => url }))
 const { showSuccess } = vi.hoisted(() => ({ showSuccess: vi.fn() }))
 vi.mock('@nextcloud/dialogs', () => ({ showSuccess, showError: vi.fn() }))
 
-vi.mock('@conduction/nextcloud-vue', async () => ({ CnDialog: (await import('@nextcloud/vue')).CnDialog }))
+vi.mock('@conduction/nextcloud-vue', async () => ({
+	CnDialog: (await import('@nextcloud/vue')).CnDialog,
+}))
 vi.mock('@nextcloud/vue', async () => {
 	const { defineComponent, h } = await import('vue')
 	const stub = (name, props = []) =>

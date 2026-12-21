@@ -1,3 +1,5 @@
+import type { Page, Request } from '@playwright/test'
+
 /*
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
@@ -6,7 +8,6 @@
  * the rate-limit block (openspec/specs/consumer-management/spec.md).
  */
 import { expect, test } from '@playwright/test'
-import type { Page, Request } from '@playwright/test'
 import { APP_BASE } from './spec-coverage/_helpers.ts'
 
 const OR_BASE = '/index.php/apps/openregister/api/objects/integriq'
@@ -27,7 +28,9 @@ async function openEditor(page: Page, name: string) {
 
 /** Click Save and return the JSON body of the write request to this consumer. */
 async function saveAndCapture(page: Page, id: string) {
-	const isWrite = (r: Request) => r.url().includes(`/consumer/${id}`) && ['PUT', 'PATCH', 'POST'].includes(r.method())
+	const isWrite = (r: Request) =>
+		r.url().includes(`/consumer/${id}`)
+		&& ['PUT', 'PATCH', 'POST'].includes(r.method())
 	const [req] = await Promise.all([
 		page.waitForRequest(isWrite, { timeout: 20_000 }),
 		page.getByRole('dialog').getByRole('button', { name: 'Save' }).click(),
@@ -57,13 +60,19 @@ test.describe('consumer editor: credential and limits', () => {
 
 	test.afterEach(async ({ request }) => {
 		if (id !== '') {
-			await request.delete(`${OR_BASE}/consumer/${id}`, { headers: OCS, failOnStatusCode: false })
+			await request.delete(`${OR_BASE}/consumer/${id}`, {
+				headers: OCS,
+				failOnStatusCode: false,
+			})
 			id = ''
 		}
 	})
 
 	// @e2e consumer-management::switching-to-a-credential-less-type-retires-the-credential
-	test('switching to type none hides the credential editor and sends a null credential', async ({ page, request }) => {
+	test('switching to type none hides the credential editor and sends a null credential', async ({
+		page,
+		request,
+	}) => {
 		const name = `E2E retire credential ${RUN}`
 		id = await seed(request, {
 			name,
@@ -71,10 +80,15 @@ test.describe('consumer editor: credential and limits', () => {
 			authorizationConfiguration: { key: `secret-${RUN}` },
 		})
 		const dialog = await openEditor(page, name)
-		const field = dialog.locator('.cn-consumer-editor__field').filter({ hasText: 'Authorization configuration' })
+		const field = dialog
+			.locator('.cn-consumer-editor__field')
+			.filter({ hasText: 'Authorization configuration' })
 		await expect(field).toBeVisible()
 		await dialog.getByRole('combobox', { name: 'Authorization type' }).click()
-		await page.getByRole('option').filter({ hasText: /None \(no/ }).click()
+		await page
+			.getByRole('option')
+			.filter({ hasText: /None \(no/ })
+			.click()
 		await expect(field).toBeHidden()
 		const payload = await saveAndCapture(page, id)
 		expect(payload.authorizationType).toBe('none')
@@ -83,7 +97,10 @@ test.describe('consumer editor: credential and limits', () => {
 	})
 
 	// @e2e consumer-management::an-operator-sets-a-rate-limit-on-a-consumer
-	test('entering both rate-limit values persists the limiter', async ({ page, request }) => {
+	test('entering both rate-limit values persists the limiter', async ({
+		page,
+		request,
+	}) => {
 		const name = `E2E set rate limit ${RUN}`
 		id = await seed(request, { name, authorizationType: 'none' })
 		const dialog = await openEditor(page, name)

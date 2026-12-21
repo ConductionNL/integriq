@@ -149,13 +149,17 @@ test.describe('dso activity mapping', () => {
 		}
 
 		await page.goto(ADMIN_SETTINGS_URL, { waitUntil: 'domcontentloaded' })
-		const row = page.getByTestId('admin-dso-unmapped-row').filter({ hasText: imowId })
+		const row = page
+			.getByTestId('admin-dso-unmapped-row')
+			.filter({ hasText: imowId })
 		await expect(row).toHaveCount(1, { timeout: 20_000 })
 		await expect(row).toContainText('E2E terugkerende activiteit')
 		// Times seen: the frequency, one row per activity rather than one per verzoek.
 		await expect(row.locator('td').nth(2)).toHaveText('3')
 		// Last seen is the newest of the three, today.
-		await expect(row.locator('td').nth(3)).toContainText(new Date(now).toISOString().slice(0, 10))
+		await expect(row.locator('td').nth(3)).toContainText(
+			new Date(now).toISOString().slice(0, 10),
+		)
 		// And the admin can add a mapping for it from the summary.
 		await expect(row.getByTestId('admin-dso-unmapped-map')).toBeVisible()
 	})

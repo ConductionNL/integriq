@@ -269,7 +269,7 @@ class FlowNodeListenerTest extends TestCase {
 				logger: $this->createMock(LoggerInterface::class)
 			),
 			resolveReferencesNode: new ResolveReferencesNode(
-				synchronizationService: $this->createMock(SynchronizationService::class),
+				syncService: $this->createMock(SynchronizationService::class),
 				flowOwner: $flowOwner,
 				l10n: $l10n,
 				urlGenerator: $urlGenerator,

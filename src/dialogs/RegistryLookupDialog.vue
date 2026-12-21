@@ -155,12 +155,7 @@ import { CnDialog } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { translatePlural as n, translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
-import {
-	NcButton,
-	NcNoteCard,
-	NcSelect,
-	NcTextField,
-} from '@nextcloud/vue'
+import { NcButton, NcNoteCard, NcSelect, NcTextField } from '@nextcloud/vue'
 import closableDialog from '../mixins/closableDialog.js'
 import { listOf, provenanceState, valueRows } from './registryLookup.js'
 
@@ -249,7 +244,12 @@ export default {
 					},
 				)
 			}
-			return n('integriq', 'Resynced. %n entry changed.', 'Resynced. %n entries changed.', report.changed ?? 0)
+			return n(
+				'integriq',
+				'Resynced. %n entry changed.',
+				'Resynced. %n entries changed.',
+				report.changed ?? 0,
+			)
 		},
 	},
 

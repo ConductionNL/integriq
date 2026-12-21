@@ -170,6 +170,8 @@ final class CourseMarketplaceSetsTest extends TestCase {
 	 * A second run over the same course derives the same ids, so it updates instead of duplicating.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/course-marketplace-connectors/spec.md#scenario-a-second-run-updates-instead-of-duplicating
 	 */
 	public function testASecondRunDerivesTheSameIdsAndDifferentCoursesDoNot(): void {
 		$mapper = $this->mappingService();
@@ -218,6 +220,8 @@ final class CourseMarketplaceSetsTest extends TestCase {
 	 * with the engine's own JsonLogic (REQ-CMKT-002).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/course-marketplace-connectors/spec.md#scenario-only-dutch-courses-on-privacy-arrive
 	 */
 	public function testASelectionOfDutchAvgCoursesLetsOnlyThoseThrough(): void {
 		$path    = dirname(__DIR__, 2) . '/fixtures/course-marketplace/selections.json';
@@ -280,6 +284,8 @@ final class CourseMarketplaceSetsTest extends TestCase {
 	 * accepts (REQ-CMKT-003).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/course-marketplace-connectors/spec.md#scenario-learners-keep-their-completion-when-a-course-leaves-go1
 	 */
 	public function testAWithdrawnCourseIsRetiredToAValueLearniqAccepts(): void {
 		$expected = ['course' => 'archived', 'placement' => 'retired', 'lesson' => 'retired'];

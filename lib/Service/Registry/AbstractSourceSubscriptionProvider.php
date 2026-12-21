@@ -20,7 +20,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Service\Registry;
 
-use OCA\Integriq\Service\CallService;
+use OCA\Integriq\Service\CallServiceInterface;
 use OCA\Integriq\Service\ConnectionStore;
 use OCA\OpenRegister\Db\ObjectEntity;
 use Psr\Log\LoggerInterface;
@@ -38,12 +38,12 @@ abstract class AbstractSourceSubscriptionProvider implements SubscriptionProvide
 	 * Constructor.
 	 *
 	 * @param ConnectionStore $connectionStore Source lookup by slug.
-	 * @param CallService $callService The shared outbound call engine.
+	 * @param CallServiceInterface $callService The shared outbound call engine.
 	 * @param LoggerInterface $logger Structured logger.
 	 */
 	public function __construct(
 		protected readonly ConnectionStore $connectionStore,
-		protected readonly CallService $callService,
+		protected readonly CallServiceInterface $callService,
 		protected readonly LoggerInterface $logger,
 	) {
 	}//end __construct()

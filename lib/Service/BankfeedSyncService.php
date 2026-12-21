@@ -744,7 +744,7 @@ class BankfeedSyncService implements BankfeedSyncServiceInterface {
 	 * @spec openspec/specs/psd2-ais-bank-feed-connector/spec.md#requirement-consent-tokens-and-aggregator-credentials-brokered-never-plaintext-req-006
 	 */
 	private function brokerConsentToken(string $token, string $connectionId): void {
-		if ($this->storeResolver === null && class_exists(self::CREDENTIAL_STORE_RESOLVER_CLASS) === false) {
+		if ($this->storeResolver === null && $this->credentialBrokerInstalled() === false) {
 			throw new Psd2ProviderException(
 				message: 'The aggregator returned consent-token material but the OpenRegister credential store is '
 					. 'unavailable — failing closed (no plaintext-token fallback is permitted, ADR-007). Upgrade '
@@ -772,6 +772,21 @@ class BankfeedSyncService implements BankfeedSyncServiceInterface {
 		}
 
 	}//end brokerConsentToken()
+
+	/**
+	 * Whether the installed OpenRegister ships the credential broker.
+	 *
+	 * A seam of its own so the fail-closed path can be tested where OpenRegister
+	 * is installed next to this app, as it is in CI.
+	 *
+	 * @return bool True when the credential store resolver class exists.
+	 *
+	 * @spec openspec/specs/psd2-ais-bank-feed-connector/spec.md#requirement-consent-tokens-and-aggregator-credentials-brokered-never-plaintext-req-006
+	 */
+	protected function credentialBrokerInstalled(): bool {
+		return class_exists(self::CREDENTIAL_STORE_RESOLVER_CLASS);
+
+	}//end credentialBrokerInstalled()
 
 	/**
 	 * Find the bankfeed_connection created for a consent reference.

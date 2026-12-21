@@ -88,9 +88,11 @@ class ConnectionStore implements ConnectionStoreInterface {
 	 * Constructor.
 	 *
 	 * @param OrObjectService $objectService OpenRegister's object service.
+	 * @param SystemWrite $systemWrite The declared-system-write runner.
 	 */
 	public function __construct(
 		private readonly OrObjectService $objectService,
+		private readonly SystemWrite $systemWrite = new SystemWrite(),
 	) {
 	}//end __construct()
 
@@ -514,14 +516,12 @@ class ConnectionStore implements ConnectionStoreInterface {
 	 * @param callable $operation The operation.
 	 *
 	 * @return mixed Whatever the operation returns.
-	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) SystemOperationContext is OpenRegister's static scope guard; there is no instance API.
 	 */
 	private function asSystem(callable $operation): mixed {
 		// 🔴 NO FALLBACK. This used to call $operation() plainly when the
 		// context was absent, which ran the identical write as whoever was
 		// signed in and returned the same value, so nothing distinguished it
 		// from having elevated. SystemWrite throws instead.
-		return SystemWrite::run(what: 'a connection registry write', operation: $operation);
+		return $this->systemWrite->run(what: 'a connection registry write', operation: $operation);
 	}//end asSystem()
 }//end class

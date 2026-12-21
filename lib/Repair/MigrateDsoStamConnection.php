@@ -60,6 +60,7 @@ class MigrateDsoStamConnection implements IRepairStep {
 	 * @param IAppConfig                  $appConfig         The legacy `dso_pki_*` keys.
 	 * @param SignedPayloadVerifierInterface $signatureVerifier Normalises the legacy mode name.
 	 * @param ContainerInterface          $container         Resolves the OpenRegister-backed services lazily.
+	 * @param SystemWrite $systemWrite The declared-system-write runner.
 	 *
 	 * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/tasks.md#task-5
 	 */
@@ -67,6 +68,7 @@ class MigrateDsoStamConnection implements IRepairStep {
 		private readonly IAppConfig $appConfig,
 		private readonly SignedPayloadVerifierInterface $signatureVerifier,
 		private readonly ContainerInterface $container,
+		private readonly SystemWrite $systemWrite = new SystemWrite(),
 	) {
 
 	}//end __construct()
@@ -135,12 +137,9 @@ class MigrateDsoStamConnection implements IRepairStep {
 	 * @param callable $operation The write.
 	 *
 	 * @return mixed What the write returns.
-	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) SystemWrite exposes only a static
-	 * entrypoint, as in MigrateStoredJobClasses; isolated in this helper.
 	 */
 	private function runAsSystem(callable $operation): mixed {
-		return SystemWrite::run(what: 'the DSO connection migration', operation: $operation);
+		return $this->systemWrite->run(what: 'the DSO connection migration', operation: $operation);
 
 	}//end runAsSystem()
 

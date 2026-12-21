@@ -18,8 +18,12 @@ vi.mock('@nextcloud/axios', () => ({
 	default: {
 		get: (url, config) => {
 			calls.push(['get', url, config?.params || null])
-			const answer = url.includes('/api/registers/') ? server.export : server.registers
-			return answer instanceof Error ? Promise.reject(answer) : Promise.resolve({ data: answer })
+			const answer = url.includes('/api/registers/')
+				? server.export
+				: server.registers
+			return answer instanceof Error
+				? Promise.reject(answer)
+				: Promise.resolve({ data: answer })
 		},
 		post: (url) => {
 			calls.push(['post', url])
@@ -36,7 +40,12 @@ vi.mock('../../src/dialogs/downloadJson.js', () => ({
 	downloadJson: (name, data) => calls.push(['download', name, data]),
 }))
 vi.mock('@conduction/nextcloud-vue', () => ({ CnDialog: {} }))
-vi.mock('@nextcloud/vue', () => ({ NcButton: {}, NcCheckboxRadioSwitch: {}, NcSelect: {}, NcNoteCard: {} }))
+vi.mock('@nextcloud/vue', () => ({
+	NcButton: {},
+	NcCheckboxRadioSwitch: {},
+	NcSelect: {},
+	NcNoteCard: {},
+}))
 
 globalThis.t = (app, text) => text
 
@@ -52,15 +61,24 @@ function context() {
 	for (const [name, fn] of Object.entries(dialog.methods)) {
 		ctx[name] = fn.bind(ctx)
 	}
-	Object.defineProperty(ctx, 'chosen', { get: () => dialog.computed.chosen.call(ctx) })
+	Object.defineProperty(ctx, 'chosen', {
+		get: () => dialog.computed.chosen.call(ctx),
+	})
 	ctx.close = () => calls.push(['close'])
 	return ctx
 }
 
 beforeEach(() => {
 	calls.length = 0
-	server.registers = { results: [{ id: 3, uuid: 'u-3', slug: 'zaken', title: 'Zaken' }, { id: 4, uuid: 'u-4', title: 'Zonder slug' }] }
-	server.export = { components: { endpoints: [], synchronizations: [{ slug: 'zaak-sync' }] } }
+	server.registers = {
+		results: [
+			{ id: 3, uuid: 'u-3', slug: 'zaken', title: 'Zaken' },
+			{ id: 4, uuid: 'u-4', title: 'Zonder slug' },
+		],
+	}
+	server.export = {
+		components: { endpoints: [], synchronizations: [{ slug: 'zaak-sync' }] },
+	}
 })
 
 describe('export what writes into one register', () => {
@@ -69,7 +87,10 @@ describe('export what writes into one register', () => {
 		expect(ctx.scope).toBe('configuration')
 		ctx.onScope('register')
 		await vi.waitFor(() => expect(ctx.loadingRegisters).toBe(false))
-		expect(ctx.registerOptions).toEqual([{ id: 'zaken', label: 'Zaken' }, { id: 'u-4', label: 'Zonder slug' }])
+		expect(ctx.registerOptions).toEqual([
+			{ id: 'zaken', label: 'Zaken' },
+			{ id: 'u-4', label: 'Zonder slug' },
+		])
 		ctx.onScope('configuration')
 		ctx.onScope('register')
 		expect(calls.filter((c) => c[0] === 'get')).toHaveLength(1)
@@ -110,6 +131,9 @@ describe('export what writes into one register', () => {
 		ctx.selected = { id: 'cfg-1', label: 'Zaken' }
 		expect(ctx.chosen).toEqual({ id: 'cfg-1', label: 'Zaken' })
 		await ctx.runExport()
-		expect(calls[0]).toEqual(['post', '/apps/integriq/api/configurations/cfg-1/export'])
+		expect(calls[0]).toEqual([
+			'post',
+			'/apps/integriq/api/configurations/cfg-1/export',
+		])
 	})
 })

@@ -170,7 +170,9 @@ export default {
 		 * @spec openspec/specs/http-call-engine/spec.md#requirement-manual-circuit-breaker-trip-and-reset-req-009
 		 */
 		cooldownRemaining() {
-			const openedAt = Number(this.localOpenedAt || this.source.circuitBreakerOpenedAt || 0)
+			const openedAt = Number(
+				this.localOpenedAt || this.source.circuitBreakerOpenedAt || 0,
+			)
 			const cooldown = Number(this.source.circuitBreakerCooldownSeconds || 30)
 			if (!openedAt) {
 				return 0
@@ -252,7 +254,8 @@ export default {
 					),
 				)
 				this.localState = res.data?.circuitBreakerState || 'open'
-				this.localOpenedAt = res.data?.circuitBreakerOpenedAt || Math.floor(Date.now() / 1000)
+				this.localOpenedAt =
+					res.data?.circuitBreakerOpenedAt || Math.floor(Date.now() / 1000)
 				showSuccess(t('integriq', 'Circuit breaker tripped'))
 			} catch (err) {
 				const detail = err?.response?.data?.error || err?.message || ''

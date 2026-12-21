@@ -25,6 +25,7 @@ use OCA\Integriq\Exception\RodProviderException;
 use OCA\Integriq\Service\Rod\LogRodProvider;
 use OCA\Integriq\Service\Rod\RodAcknowledgementTranslator;
 use OCA\Integriq\Service\Rod\RodEnvelopeTranslator;
+use OCA\Integriq\Service\Rod\RodProviderInterface;
 use OCA\Integriq\Service\Rod\RodProviderRegistry;
 use OCA\Integriq\Service\RodService;
 use OCA\Integriq\Service\Security\RawSourceResolver;
@@ -219,6 +220,48 @@ class RodServiceTest extends TestCase {
 		$this->assertArrayNotHasKey('bsn', $saved);
 
 	}//end testSuccessfulSendPersistsSentRecordWithHashedBsn()
+
+	/**
+	 * The envelope handed to the provider carries the raw BSN; the persisted record holds only its hash.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/rod-adapter/spec.md#scenario-the-sent-envelope-carries-the-raw-bsn-but-the-audit-record-does-not
+	 */
+	public function testTheProviderGetsTheRawBsnAndTheRecordOnlyItsHash(): void {
+		$this->sources[] = $this->sourceEntity();
+		$envelopes = [];
+		$provider = $this->createMock(RodProviderInterface::class);
+		$provider->method('getProviderId')->willReturn('log');
+		$provider->method('send')->willReturnCallback(
+			static function (array $sourceConfiguration, string $berichtsoort, string $kenmerk, string $envelopeXml) use (&$envelopes): string {
+				$envelopes[] = $envelopeXml;
+				return 'ROD-1';
+			}
+		);
+		$l = $this->createMock(IL10N::class);
+		$l->method('t')->willReturnArgument(0);
+		$logger = $this->createMock(LoggerInterface::class);
+		$service = new RodService(
+			$this->objectService,
+			new RodProviderRegistry([$provider]),
+			new RodEnvelopeTranslator(),
+			new RodAcknowledgementTranslator(),
+			$this->eventDispatcher,
+			$l,
+			$logger,
+			new RawSourceResolver($this->objectService, $logger)
+		);
+
+		$service->sendBericht('inschrijving', 'k-bsn', ['bsn' => '999999990', 'inschrijvingsdatum' => '2026-09-01', 'leerjaar' => 4, 'groep' => '4B']);
+
+		$this->assertCount(1, $envelopes);
+		$this->assertStringContainsString('999999990', $envelopes[0], 'the envelope carries the raw BSN');
+		$saved = $this->saved[RodService::SCHEMA_MESSAGE][0]['object'];
+		$this->assertSame(hash('sha256', '999999990'), $saved['bsnHash']);
+		$this->assertStringNotContainsString('999999990', (string)json_encode($saved), 'the record never holds the raw BSN');
+
+	}//end testTheProviderGetsTheRawBsnAndTheRecordOnlyItsHash()
 
 	/**
 	 * A translation failure never persists a record and never reaches the transport.
@@ -417,4 +460,121 @@ class RodServiceTest extends TestCase {
 		);
 		$this->assertSame([], $this->saved);
 	}//end testAFailingRetryIsLoggedAndNotCounted()
+
+	/**
+	 * With a source configured, one row whose retry raises is logged and skipped
+	 * while the other failed row is still retried and marked sent.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/rod-adapter/spec.md#scenario-one-failing-retry-does-not-abort-the-sweep
+	 */
+	public function testOneFailingRetryDoesNotStopTheOtherRow(): void {
+		$this->sources[] = $this->sourceEntity(['provider' => 'flaky']);
+		$this->messages[] = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['direction' => 'outbound', 'berichtsoort' => 'inschrijving', 'kenmerk' => 'k-down', 'status' => 'failed', 'ref' => 'REF-DOWN'],
+			'msg-down'
+		);
+		$this->messages[] = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['direction' => 'outbound', 'berichtsoort' => 'inschrijving', 'kenmerk' => 'k-up', 'status' => 'failed', 'ref' => 'REF-UP'],
+			'msg-up'
+		);
+		$provider = $this->createMock(RodProviderInterface::class);
+		$provider->method('getProviderId')->willReturn('flaky');
+		$provider->method('send')->willReturnCallback(
+			static function (array $sourceConfiguration, string $berichtsoort, string $kenmerk): string {
+				if ($kenmerk === 'k-down') {
+					throw new RodProviderException('still down');
+				}
+
+				return 'ROD-OK';
+			}
+		);
+		$l = $this->createMock(IL10N::class);
+		$l->method('t')->willReturnArgument(0);
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with(
+			'ROD retry failed for one message; skipped, sweep continues',
+			$this->callback(static fn (array $context): bool => $context['ref'] === 'REF-DOWN')
+		);
+		$service = new RodService(
+			$this->objectService,
+			new RodProviderRegistry([$provider]),
+			new RodEnvelopeTranslator(),
+			new RodAcknowledgementTranslator(),
+			$this->eventDispatcher,
+			$l,
+			$logger,
+			new RawSourceResolver($this->objectService, $logger)
+		);
+
+		$this->assertSame(1, $service->retryFailed());
+		$this->assertCount(1, $this->saved[RodService::SCHEMA_MESSAGE]);
+		$this->assertSame('msg-up', $this->saved[RodService::SCHEMA_MESSAGE][0]['uuid']);
+		$this->assertSame('sent', $this->saved[RodService::SCHEMA_MESSAGE][0]['object']['status']);
+
+	}//end testOneFailingRetryDoesNotStopTheOtherRow()
+
+	/**
+	 * A send the provider refuses is persisted as a failed record with its
+	 * error, and the next retry sweep sends that same record again.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/rod-adapter/spec.md#scenario-a-failed-outbound-send-persists-a-failed-record-and-is-retried-later
+	 */
+	public function testAFailedSendIsPersistedFailedAndRetriedLater(): void {
+		$this->sources[] = $this->sourceEntity(['provider' => 'edukoppeling']);
+		$down = true;
+		$sent = [];
+		$provider = $this->createMock(RodProviderInterface::class);
+		$provider->method('getProviderId')->willReturn('edukoppeling');
+		$provider->method('send')->willReturnCallback(
+			static function (array $sourceConfiguration, string $berichtsoort, string $kenmerk) use (&$down, &$sent): string {
+				$sent[] = $kenmerk;
+				if ($down === true) {
+					throw new RodProviderException('Edukoppeling did not answer');
+				}
+
+				return 'ROD-OK';
+			}
+		);
+		$l = $this->createMock(IL10N::class);
+		$l->method('t')->willReturnArgument(0);
+		$logger = $this->createMock(LoggerInterface::class);
+		$service = new RodService(
+			$this->objectService,
+			new RodProviderRegistry([$provider]),
+			new RodEnvelopeTranslator(),
+			new RodAcknowledgementTranslator(),
+			$this->eventDispatcher,
+			$l,
+			$logger,
+			new RawSourceResolver($this->objectService, $logger)
+		);
+
+		try {
+			$service->sendBericht('inschrijving', 'k-new', ['bsn' => '999999990', 'inschrijvingsdatum' => '2026-09-01', 'leerjaar' => 4, 'groep' => '4B']);
+			$this->fail('A refused send throws.');
+		} catch (RodProviderException $exception) {
+			$this->assertSame('Edukoppeling did not answer', $exception->getMessage());
+		}
+
+		$this->assertCount(1, $this->saved[RodService::SCHEMA_MESSAGE]);
+		$failed = $this->saved[RodService::SCHEMA_MESSAGE][0]['object'];
+		$this->assertSame('failed', $failed['status']);
+		$this->assertSame('Edukoppeling did not answer', $failed['error']);
+		$this->assertSame('k-new', $failed['kenmerk']);
+
+		$this->messages[] = ObjectServiceMockBuilder::objectEntity($this, $failed, 'msg-new');
+		$down = false;
+
+		$this->assertSame(1, $service->retryFailed());
+		$this->assertSame(['k-new', 'k-new'], $sent, 'the retry sends the same message again');
+		$this->assertSame('msg-new', $this->saved[RodService::SCHEMA_MESSAGE][1]['uuid']);
+		$this->assertSame('sent', $this->saved[RodService::SCHEMA_MESSAGE][1]['object']['status']);
+
+	}//end testAFailedSendIsPersistedFailedAndRetriedLater()
 }//end class

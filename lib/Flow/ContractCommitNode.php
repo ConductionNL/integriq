@@ -328,8 +328,71 @@ class ContractCommitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 		$now = (new DateTime())->format(DateTime::ATOM);
 		$indexed = array_values($items);
 
-		// PASS 1 — build the payloads. Nothing is persisted until the whole
-		// page has been read, so the upsert stays ONE call.
+		$built = $this->buildPlans(
+			indexed: $indexed,
+			settings: [
+				'reference' => $reference,
+				'contractPosition' => $contractPosition,
+				'targetIdPosition' => $targetIdPosition,
+				'targetHashPosition' => $targetHashPosition,
+				'onError' => $onError,
+				'stepId' => $stepId,
+				'now' => $now,
+			]
+		);
+		$payloads = $built['payloads'];
+		$plans = $built['plans'];
+
+		$plans = $this->persistPage(
+			payloads: $payloads,
+			plans: $plans,
+			onError: $onError,
+			stepId: $stepId,
+			reference: $reference
+		);
+
+		$out = $this->stampItems(
+			indexed: $indexed,
+			plans: $plans,
+			contractPosition: $contractPosition,
+			stepId: $stepId,
+			reference: $reference
+		);
+
+		// Written after the output is fully constructed, not right after the
+		// persist itself, matching OpenRegister's ObjectWriteNode convention
+		// (and ContractSweepNode's own report call): a report describes a
+		// COMPLETED node execution.
+		FlowNodeSupport::report(
+			context: $context,
+			key: 'commit',
+			report: $this->commitCounts(plans: $plans)
+		);
+
+		return $out;
+	}//end commitPage()
+
+	/**
+	 * PASS 1 of a page commit: build the payloads and the per-item plans.
+	 *
+	 * @param array $indexed The page's items, re-indexed.
+	 * @param array $settings The page settings: reference, contractPosition, targetIdPosition, targetHashPosition, onError, stepId, now.
+	 *
+	 * @return array{payloads: array, plans: array} The payloads and the plans per item index.
+	 *
+	 * @throws FlowNodeException When a payload cannot be built and the policy is `stop`.
+	 */
+	private function buildPlans(array $indexed, array $settings): array {
+		$reference = $settings['reference'];
+		$contractPosition = $settings['contractPosition'];
+		$targetIdPosition = $settings['targetIdPosition'];
+		$targetHashPosition = $settings['targetHashPosition'];
+		$onError = $settings['onError'];
+		$stepId = $settings['stepId'];
+		$now = $settings['now'];
+
+		// Nothing is persisted until the whole page has been read, so the
+		// upsert stays ONE call.
 		$payloads = [];
 		$plans = [];
 		foreach ($indexed as $index => $item) {
@@ -342,9 +405,7 @@ class ContractCommitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 			// `continue`) was never written: committing would record a hash
 			// for an object that does not exist. Its contract stays claimed,
 			// so the next run retries it under the same target id.
-			if (in_array($outcome, self::COMMITTABLE_OUTCOMES, true) === false
-				|| isset($json[FlowNodeSupport::ERROR_KEY]) === true
-			) {
+			if ($this->isCommittable(outcome: $outcome, json: $json) === false) {
 				// `skip`, `invalid`, no decision, or failed upstream: pass through.
 				$plans[$index] = null;
 				continue;
@@ -377,34 +438,24 @@ class ContractCommitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 			$payloads[] = $payload;
 		}//end foreach
 
-		$plans = $this->persistPage(
-			payloads: $payloads,
-			plans: $plans,
-			onError: $onError,
-			stepId: $stepId,
-			reference: $reference
-		);
+		return ['payloads' => $payloads, 'plans' => $plans];
+	}//end buildPlans()
 
-		$out = $this->stampItems(
-			indexed: $indexed,
-			plans: $plans,
-			contractPosition: $contractPosition,
-			stepId: $stepId,
-			reference: $reference
-		);
+	/**
+	 * Whether an item's decision is one to commit and the item did not fail upstream.
+	 *
+	 * @param string $outcome The decision outcome.
+	 * @param array $json The item's json.
+	 *
+	 * @return bool True when the item is committed.
+	 */
+	private function isCommittable(string $outcome, array $json): bool {
+		if (in_array($outcome, self::COMMITTABLE_OUTCOMES, true) === false) {
+			return false;
+		}
 
-		// Written after the output is fully constructed, not right after the
-		// persist itself, matching OpenRegister's ObjectWriteNode convention
-		// (and ContractSweepNode's own report call): a report describes a
-		// COMPLETED node execution.
-		FlowNodeSupport::report(
-			context: $context,
-			key: 'commit',
-			report: $this->commitCounts(plans: $plans)
-		);
-
-		return $out;
-	}//end commitPage()
+		return isset($json[FlowNodeSupport::ERROR_KEY]) === false;
+	}//end isCommittable()
 
 	/**
 	 * Log a contract that could not be built or committed, with its step and item.

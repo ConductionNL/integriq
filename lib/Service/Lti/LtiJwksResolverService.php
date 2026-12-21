@@ -27,7 +27,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Service\Lti;
 
 use Jose\Component\Core\JWK;
-use OCA\Integriq\Service\CallService;
+use OCA\Integriq\Service\CallServiceInterface;
 use OCA\Integriq\Service\Jwks\JwksLookup;
 use OCA\Integriq\Service\Jwks\JwksResolver;
 use OCA\Integriq\Service\Jwks\JwksResolverProfile;
@@ -38,7 +38,7 @@ use Psr\Log\LoggerInterface;
  * Fetch-and-cache JWKS resolution for LTI launch/service-token signature
  * verification.
  *
- * The outbound fetch goes through the existing {@see CallService} HTTP call
+ * The outbound fetch goes through the existing {@see CallServiceInterface} HTTP call
  * machinery (inheriting timeout/CallLog observability) against an ephemeral,
  * never-persisted `ObjectEntity` `Source` — no `Source` row is created per
  * registration (design.md D4: "that would leak into the Bronnen list for
@@ -85,12 +85,16 @@ class LtiJwksResolverService {
 	 * Constructor.
 	 *
 	 * @param ICacheFactory   $cacheFactory Cache factory for the distributed JWKS cache.
-	 * @param CallService     $callService  Outbound HTTP call machinery.
+	 * @param CallServiceInterface     $callService  Outbound HTTP call machinery.
 	 * @param LoggerInterface $logger       Logger.
 	 *
 	 * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/tasks.md#task-1
 	 */
-	public function __construct(ICacheFactory $cacheFactory, CallService $callService, LoggerInterface $logger) {
+	public function __construct(
+		ICacheFactory $cacheFactory,
+		CallServiceInterface $callService,
+		LoggerInterface $logger,
+	) {
 		$this->resolver = new JwksResolver(
 			cache: $cacheFactory->createDistributed(self::CACHE_NAMESPACE),
 			callService: $callService,

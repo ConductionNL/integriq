@@ -30,7 +30,9 @@ vi.mock('@conduction/nextcloud-vue/src/utils/objectSignals.js', () => ({
 	dispatchObjectsChanged: changed,
 }))
 
-vi.mock('@conduction/nextcloud-vue', async () => ({ CnDialog: (await import('@nextcloud/vue')).CnDialog }))
+vi.mock('@conduction/nextcloud-vue', async () => ({
+	CnDialog: (await import('@nextcloud/vue')).CnDialog,
+}))
 vi.mock('@nextcloud/vue', async () => {
 	const { defineComponent, h } = await import('vue')
 	const stub = (name, props = []) =>

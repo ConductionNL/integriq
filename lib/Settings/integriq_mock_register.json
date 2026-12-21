@@ -2,7 +2,7 @@
   "openapi": "3.0.0",
   "info": {
     "title": "integriq demo data",
-    "version": "1.0.6",
+    "version": "1.0.7",
     "description": "Demo data covering every schema this app supplies, offered as the first step of the app's setup walkthrough. Generated from the schemas themselves, so every object satisfies the schema that will validate it."
   },
   "x-openregister": {
@@ -13653,6 +13653,204 @@
         "timeoutMs": 5000,
         "cacheSeconds": 0,
         "enabled": false
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "organisation_identifier_binding",
+          "slug": "organisation-identifier-binding-organisation-identifier-binding-1-1"
+        },
+        "body": "Voorbeeld Body 1",
+        "identifier": "Voorbeeld Identifier 1",
+        "label": "Voorbeeld Label 1",
+        "callableBy": [],
+        "migratedFrom": "Voorbeeld Migratedfrom 1",
+        "isActive": true
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "organisation_identifier_binding",
+          "slug": "organisation-identifier-binding-organisation-identifier-binding-2-2"
+        },
+        "body": "Voorbeeld Body 2",
+        "identifier": "Voorbeeld Identifier 2",
+        "label": "Voorbeeld Label 2",
+        "callableBy": [],
+        "migratedFrom": "Voorbeeld Migratedfrom 2",
+        "isActive": true
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "organisation_identifier_binding",
+          "slug": "organisation-identifier-binding-organisation-identifier-binding-3-3"
+        },
+        "body": "Voorbeeld Body 3",
+        "identifier": "Voorbeeld Identifier 3",
+        "label": "Voorbeeld Label 3",
+        "callableBy": [],
+        "migratedFrom": "Voorbeeld Migratedfrom 3",
+        "isActive": true
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "publication_category_binding",
+          "slug": "publication-category-binding-publication-category-binding-1-1"
+        },
+        "category": "Voorbeeld Category 1",
+        "objectSchema": "Voorbeeld Objectschema 1",
+        "discriminatorField": "Voorbeeld Discriminatorfield 1",
+        "discriminatorValue": "Voorbeeld Discriminatorvalue 1",
+        "label": "Voorbeeld Label 1",
+        "callableBy": [],
+        "migratedFrom": "Voorbeeld Migratedfrom 1",
+        "isActive": true
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "publication_category_binding",
+          "slug": "publication-category-binding-publication-category-binding-2-2"
+        },
+        "category": "Voorbeeld Category 2",
+        "objectSchema": "Voorbeeld Objectschema 2",
+        "discriminatorField": "Voorbeeld Discriminatorfield 2",
+        "discriminatorValue": "Voorbeeld Discriminatorvalue 2",
+        "label": "Voorbeeld Label 2",
+        "callableBy": [],
+        "migratedFrom": "Voorbeeld Migratedfrom 2",
+        "isActive": true
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "publication_category_binding",
+          "slug": "publication-category-binding-publication-category-binding-3-3"
+        },
+        "category": "Voorbeeld Category 3",
+        "objectSchema": "Voorbeeld Objectschema 3",
+        "discriminatorField": "Voorbeeld Discriminatorfield 3",
+        "discriminatorValue": "Voorbeeld Discriminatorvalue 3",
+        "label": "Voorbeeld Label 3",
+        "callableBy": [],
+        "migratedFrom": "Voorbeeld Migratedfrom 3",
+        "isActive": true
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "publication_delivery_package",
+          "slug": "publication-delivery-package-voorbeeld-title-1-1"
+        },
+        "versions": [],
+        "status": "draft",
+        "title": "Voorbeeld Title 1",
+        "document": "Voorbeeld Document 1",
+        "versionRegister": "decidiq",
+        "versionSchema": "governing-document-versie",
+        "versionStatusField": "status",
+        "sealedStates": [
+          "in-effect",
+          "replaced",
+          "lapsed"
+        ],
+        "validationErrors": [],
+        "sourceSlug": "Voorbeeld Sourceslug 1",
+        "deliveryEndpoint": "",
+        "remoteReferenceField": "reference",
+        "remoteReference": "Voorbeeld Remotereference 1",
+        "builtAt": "2026-03-01T09:00:00+00:00",
+        "deliveredAt": "2026-03-01T09:00:00+00:00",
+        "migratedFrom": "Voorbeeld Migratedfrom 1"
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "publication_delivery_package",
+          "slug": "publication-delivery-package-voorbeeld-title-2-2"
+        },
+        "versions": [],
+        "status": "built",
+        "title": "Voorbeeld Title 2",
+        "document": "Voorbeeld Document 2",
+        "versionRegister": "decidiq",
+        "versionSchema": "governing-document-versie",
+        "versionStatusField": "status",
+        "sealedStates": [
+          "in-effect",
+          "replaced",
+          "lapsed"
+        ],
+        "validationErrors": [],
+        "sourceSlug": "Voorbeeld Sourceslug 2",
+        "deliveryEndpoint": "",
+        "remoteReferenceField": "reference",
+        "remoteReference": "Voorbeeld Remotereference 2",
+        "builtAt": "2026-03-02T09:00:00+00:00",
+        "deliveredAt": "2026-03-02T09:00:00+00:00",
+        "migratedFrom": "Voorbeeld Migratedfrom 2"
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "publication_delivery_package",
+          "slug": "publication-delivery-package-voorbeeld-title-3-3"
+        },
+        "versions": [],
+        "status": "delivered",
+        "title": "Voorbeeld Title 3",
+        "document": "Voorbeeld Document 3",
+        "versionRegister": "decidiq",
+        "versionSchema": "governing-document-versie",
+        "versionStatusField": "status",
+        "sealedStates": [
+          "in-effect",
+          "replaced",
+          "lapsed"
+        ],
+        "validationErrors": [],
+        "sourceSlug": "Voorbeeld Sourceslug 3",
+        "deliveryEndpoint": "",
+        "remoteReferenceField": "reference",
+        "remoteReference": "Voorbeeld Remotereference 3",
+        "builtAt": "2026-03-03T09:00:00+00:00",
+        "deliveredAt": "2026-03-03T09:00:00+00:00",
+        "migratedFrom": "Voorbeeld Migratedfrom 3"
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "outbound_denylist_entry",
+          "slug": "outbound-denylist-entry-gemeente-voorbeeldstad"
+        },
+        "name": "Gemeente Voorbeeldstad",
+        "type": "client_name",
+        "active": true,
+        "note": "Voorbeeld: een klant wiens naam niet in een gepubliceerd issue mag staan."
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "outbound_denylist_entry",
+          "slug": "outbound-denylist-entry-piet-voorbeeld"
+        },
+        "name": "Piet Voorbeeld",
+        "type": "person_name",
+        "active": true,
+        "note": "Voorbeeld: een contactpersoon bij een klant."
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "outbound_denylist_entry",
+          "slug": "outbound-denylist-entry-testdorp-bv"
+        },
+        "name": "Testdorp B.V.",
+        "type": "client_name",
+        "active": false,
+        "note": "Voorbeeld: een oud-klant, bewaard maar niet meer gecontroleerd."
       }
     ]
   }

@@ -41,9 +41,29 @@ test.describe('REQ-CON-UI-001: Consumers list page mounts', () => {
 		page,
 	}) => {
 		await page.goto(`${APP_BASE}/consumers`, { waitUntil: 'domcontentloaded' })
-		await expect(page.locator('main').first()).toBeVisible({ timeout: 15_000 })
-		const html = await page.locator('main').first().innerHTML()
-		expect(html.length).toBeGreaterThan(100)
+		const main = page.locator('main').first()
+		await expect(main).toBeVisible({ timeout: 15_000 })
+		// The Consumers index itself, not the dashboard the router falls back
+		// to: its heading, its manifest columns and its own count line render.
+		await expect(
+			main.getByRole('heading', { name: 'Consumers', exact: true }),
+		).toBeVisible({ timeout: 15_000 })
+		for (const column of [
+			'Name',
+			'Authorization Type',
+			'Allowed Domains',
+			'Updated At',
+		]) {
+			await expect(
+				main
+					.getByRole('columnheader')
+					.filter({ has: page.getByText(column, { exact: true }) })
+					.first(),
+				`column "${column}" must render`,
+			).toBeVisible({ timeout: 15_000 })
+		}
+		await expect(main.getByRole('row').nth(1)).toBeVisible({ timeout: 15_000 })
+		await expect(main.getByText(/Showing \d+ of \d+/)).toBeVisible()
 	})
 })
 
@@ -86,9 +106,19 @@ test.describe('REQ-WBHK-UI-001: Webhooks list page mounts', () => {
 		page,
 	}) => {
 		await page.goto(`${APP_BASE}/webhooks`, { waitUntil: 'domcontentloaded' })
-		await expect(page.locator('main').first()).toBeVisible({ timeout: 15_000 })
-		const html = await page.locator('main').first().innerHTML()
-		expect(html.length).toBeGreaterThan(100)
+		const main = page.locator('main').first()
+		await expect(main).toBeVisible({ timeout: 15_000 })
+		// The Webhooks index itself: heading, its create action and either
+		// the list's own empty state or its rows (a fresh stack has none).
+		await expect(
+			main.getByRole('heading', { name: 'Webhooks', exact: true }),
+		).toBeVisible({ timeout: 15_000 })
+		await expect(
+			main.getByRole('button', { name: 'Add Webhook', exact: true }),
+		).toBeVisible({ timeout: 15_000 })
+		await expect(
+			main.getByText('No items found').or(main.getByRole('row').nth(1)),
+		).toBeVisible({ timeout: 15_000 })
 	})
 })
 

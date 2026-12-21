@@ -391,6 +391,8 @@ class DsoIngestServiceTest extends TestCase {
 	 * the request's uuid, and none for a request without.
 	 *
 	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-the-endpoint-does-not-wait-for-the-bijlagen
+	 *
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-the-endpoint-does-not-wait-for-the-bijlagen
 	 */
 	public function testIngestQueuesTheDownloadOnlyWhenThereAreBijlagen(): void {
 		$service = $this->buildService();
@@ -445,6 +447,8 @@ class DsoIngestServiceTest extends TestCase {
 	 * case types and strategy, and the register accepts what intake writes.
 	 *
 	 * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#scenario-one-to-one-activiteit-mapping-creates-zaak
+	 *
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-activiteiten-array-tagged-with-zaaktypen
 	 */
 	public function testIngestMapsAnActiviteitOnItsImowId(): void {
 		$this->addMappingRow('row-bouwen', $this->demoRow('dso-activity-mapping-demo-bouwen'));

@@ -228,6 +228,8 @@ class ConfigurationDirectoryCodecTest extends TestCase {
 	 * An inline password is redacted, a credentialRef is kept, and no secret value is written.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/integrations-as-code/spec.md#scenario-no-secret-reaches-the-files
 	 */
 	public function testAnInlinePasswordIsRedactedAndACredentialRefKept(): void {
 		$split = $this->codec->split(document: self::document(), configuration: 'woo');

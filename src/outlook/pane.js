@@ -128,22 +128,24 @@ function officeAsync(call) {
 	})
 }
 
+/** Where Office.js is served from (the pane's policy allows this host only); a constant, never read from the page. */
+const OFFICE_JS_URL = 'https://appsforoffice.microsoft.com/lib/1/hosted/office.js'
+
 /**
  * Load Office.js once.
  *
  * Loaded from the bundle rather than the template so it runs under this
  * script's nonce whether or not the policy uses strict-dynamic.
  *
- * @param {string} src Where Office.js lives.
  * @return {Promise<void>}
  */
-function loadOffice(src) {
+function loadOffice() {
 	if (window.Office) {
 		return Promise.resolve()
 	}
 	return new Promise((resolve, reject) => {
 		const script = document.createElement('script')
-		script.src = src
+		script.src = OFFICE_JS_URL
 		script.onload = () => resolve()
 		script.onerror = () => reject(new Error('Office.js did not load'))
 		document.head.appendChild(script)
@@ -151,10 +153,24 @@ function loadOffice(src) {
 }
 
 /**
+ * The pane's configuration: the JSON block the template renders inside the root.
+ *
+ * @param {HTMLElement} root The pane element.
+ * @return {{sourceId?: string, officeJs?: string, strings?: object}}
+ */
+function readConfig(root) {
+	const block = root.querySelector('script[type="application/json"]')
+	try {
+		return JSON.parse(block?.textContent || '{}')
+	} catch {
+		return {}
+	}
+}
+
+/**
  * The pane: its state and what it renders.
  */
 export class Pane {
-
 	/**
 	 * @param {HTMLElement} root The pane element from the template.
 	 * @param {object} deps The world the pane talks to (overridable in tests).
@@ -167,8 +183,9 @@ export class Pane {
 		this.fetch = deps.fetch
 		this.office = deps.office
 		this.here = deps.here
-		this.sourceId = root.dataset.sourceId || ''
-		this.strings = JSON.parse(root.dataset.strings || '{}')
+		this.config = readConfig(root)
+		this.sourceId = this.config.sourceId || ''
+		this.strings = this.config.strings || {}
 		this.status = root.querySelector('.integriq-outlook-pane__status')
 		this.actions = root.querySelector('.integriq-outlook-pane__actions')
 	}
@@ -252,14 +269,22 @@ export class Pane {
 			this.offer([])
 			return
 		}
-		if (!this.office.context.requirements.isSetSupported('Mailbox', EML_REQUIREMENT)) {
+		if (
+			!this.office.context.requirements.isSetSupported(
+				'Mailbox',
+				EML_REQUIREMENT,
+			)
+		) {
 			this.say(this.strings.notSupported)
 			this.offer([])
 			return
 		}
 		if (this.credential() === null) {
-			this.say('')
-			this.offer([{ label: this.strings.signIn, onClick: () => this.signIn() }])
+			// Leave the status alone: a failed sign-in has just said so, and
+			// sign-out clears it itself before it renders.
+			this.offer([
+				{ label: this.strings.signIn, onClick: () => this.signIn() },
+			])
 			return
 		}
 		this.offer([
@@ -276,13 +301,17 @@ export class Pane {
 	async signIn() {
 		this.say(this.strings.signingIn)
 		try {
-			const start = await this.fetch(routeUrl('/login/v2', this.here), { method: 'POST' })
+			const start = await this.fetch(routeUrl('/login/v2', this.here), {
+				method: 'POST',
+			})
 			const flow = await start.json()
-			const dialog = await officeAsync((done) => this.office.context.ui.displayDialogAsync(
-				flow.login,
-				{ height: 70, width: 40, promptBeforeOpen: false },
-				done,
-			))
+			const dialog = await officeAsync((done) =>
+				this.office.context.ui.displayDialogAsync(
+					flow.login,
+					{ height: 70, width: 40, promptBeforeOpen: false },
+					done,
+				),
+			)
 			const credential = await this.poll(flow.poll)
 			dialog.close()
 			await this.storeCredential(credential)
@@ -361,12 +390,17 @@ export class Pane {
 				await this.signOut()
 				return
 			}
-			if (options.status === 403 || (options.ok && (await options.json()).allowed === false)) {
+			if (
+				options.status === 403
+				|| (options.ok && (await options.json()).allowed === false)
+			) {
 				this.say(this.strings.notAllowed)
 				return
 			}
 
-			const file = await officeAsync((done) => this.office.context.mailbox.item.getAsFileAsync(done))
+			const file = await officeAsync((done) =>
+				this.office.context.mailbox.item.getAsFileAsync(done),
+			)
 			const form = new FormData()
 			form.append('file', emlBlob(file), 'message.eml')
 			form.append('sourceId', this.sourceId)
@@ -407,7 +441,6 @@ export class Pane {
 		}
 		this.offer(buttons)
 	}
-
 }
 
 /**
@@ -420,9 +453,13 @@ async function start() {
 	if (!root) {
 		return
 	}
-	const pane = new Pane(root, { fetch: window.fetch.bind(window), office: null, here: window.location.href })
+	const pane = new Pane(root, {
+		fetch: window.fetch.bind(window),
+		office: null,
+		here: window.location.href,
+	})
 	try {
-		await loadOffice(root.dataset.officeJs)
+		await loadOffice()
 		await new Promise((resolve) => window.Office.onReady(resolve))
 		pane.office = window.Office
 		pane.render()

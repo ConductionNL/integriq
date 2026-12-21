@@ -263,7 +263,7 @@ class IntegrationCommandsTest extends TestCase {
 		$sync        = $this->createMock(originalClassName: SynchronizationServiceInterface::class);
 		$sync->expects($this->once())->method(constraint: 'synchronize')->willReturnCallback(
 			static function () use (&$ranAsSystem): array {
-				$ranAsSystem = SystemOperationContext::isActive();
+				$ranAsSystem = (new SystemOperationContext())->isActive();
 				return ['result' => []];
 			}
 		);
@@ -272,7 +272,7 @@ class IntegrationCommandsTest extends TestCase {
 
 		$this->assertSame(expected: IntegrationCommand::EXIT_OK, actual: $tester->execute(input: ['synchronization' => 'y-1']));
 		$this->assertTrue(condition: $ranAsSystem);
-		$this->assertFalse(condition: SystemOperationContext::isActive());
+		$this->assertFalse(condition: (new SystemOperationContext())->isActive());
 
 	}//end testARunActsAsTheSystem()
 

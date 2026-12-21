@@ -56,22 +56,47 @@ function connectionsTab() {
 	return {
 		id: 'connections',
 		label: t('integriq', 'Connections'),
-		sections: [
-			section(
-				'WebhookConnectionsSettings',
-				t('integriq', 'Webhook connections'),
-			),
-			section(
-				'ConnectionAlertSettings',
-				t('integriq', 'Who hears about connection alerts'),
-			),
-			section(
-				'OpenFormulierenConnectionSettings',
-				t('integriq', 'Open Formulieren connection'),
-			),
-			section('OutlookAddinSettings', t('integriq', 'Outlook add-in')),
-		],
+		sections: [...inboundConnectionSections(), ...outboundConnectionSections()],
 	}
+}
+
+/**
+ * The Connections tab's sections for what comes in: webhooks, their alerts and Open Formulieren.
+ *
+ * @spec openspec/changes/archive/2026-11-29-admin-settings-tabs/specs/admin-settings/spec.md#requirement-the-admin-settings-page-is-one-tabbed-shell-req-ast-001
+ * @return {Array<{component: string, title: string}>} The sections.
+ */
+function inboundConnectionSections() {
+	return [
+		section('WebhookConnectionsSettings', t('integriq', 'Webhook connections')),
+		section(
+			'ConnectionAlertSettings',
+			t('integriq', 'Who hears about connection alerts'),
+		),
+		section(
+			'OpenFormulierenConnectionSettings',
+			t('integriq', 'Open Formulieren connection'),
+		),
+	]
+}
+
+/**
+ * The Connections tab's sections for apps and trackers outside: the Outlook add-in and the issue sync.
+ *
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-has-an-admin-screen-drawn-first-req-its-009
+ * @return {Array<{component: string, title: string}>} The sections.
+ */
+function outboundConnectionSections() {
+	return [
+		section('OutlookAddinSettings', t('integriq', 'Outlook add-in')),
+		// The shared GitHub App connection every GitHub feature uses (board IqGitHubAppConnection).
+		section(
+			'GitHubAppConnectionSettings',
+			t('integriq', 'GitHub App connection'),
+		),
+		// Full width: three key-value maps and the run journal (board IqIssueTrackerSync).
+		section('IssueTrackerSyncSettings', t('integriq', 'Issue sync'), true),
+	]
 }
 
 /**

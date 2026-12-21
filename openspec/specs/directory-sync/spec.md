@@ -52,6 +52,7 @@ membership.
 - GIVEN a mapping onto a Nextcloud group that does not exist and creation turned off
 - WHEN the sync runs
 - THEN the run fails naming the group, and no membership is dropped
+- @e2e exclude covered by `tests/Unit/Directory/GroupMappingResolverTest.php::testUnknownTargetGroupRefusesNamingTheGroup` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: SCIM provisioning creates, changes and deactivates accounts (REQ-DS-003)
 
@@ -67,17 +68,20 @@ account and MUST NOT delete it.
 - GIVEN an identity system that sends a SCIM deactivation for a user
 - WHEN the call is processed
 - THEN the Nextcloud account is disabled, remains present, and the act is recorded
+- @e2e exclude covered by `tests/Unit/Directory/ScimProvisioningServiceTest.php::testADeactivationDisablesAndNeverDeletes` and `tests/Unit/Directory/ScimProvisioningServiceTest.php::testADeactivationIsRecorded` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an unauthenticated SCIM call reads nothing
 - GIVEN a SCIM request with no valid credential
 - WHEN it arrives
 - THEN it is rejected before any user is read and the rejection is logged
+- @e2e exclude covered by `tests/Unit/Controller/ScimControllerTest.php::testAnUnauthenticatedCallReadsNothing` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a valid credential is not by itself permission to write a group
 - GIVEN a SCIM request presenting the valid API key of a registered consumer
 - WHEN it sends a membership write that REQ-DS-008 or REQ-DS-009 refuses
 - THEN the call is refused although the credential is valid
 - AND the refusal is distinguishable in the log from an authentication failure
+- @e2e exclude covered by `tests/Unit/Controller/ScimControllerTest.php::testAValidCredentialIsNotByItselfPermissionToWriteAGroup` (phpunit); a valid key whose admin-group write is refused answers 403 and logs one refusal line naming the consumer, with none of the credential-failure lines
 
 #### Scenario: a SCIM client pages past the first page (#2116)
 - GIVEN 242 accounts and a client that lists `/Users?startIndex=201&count=200`
@@ -85,17 +89,20 @@ account and MUST NOT delete it.
 - AND `count=0` answers no resources with `totalResults` 242, the RFC 7644 count probe
 - AND a `startIndex` below 1 or not a number is read as 1
 - AND a blank `count` takes the default page size, while a `count` that is no number answers 400 with `scimType` `invalidValue`
+- @e2e exclude covered by `tests/Unit/Controller/ScimControllerTest.php::testAListPagesWithStartIndexAndCountsEveryMatch` (phpunit); startIndex 201 reaches the list as offset 200 with totalResults 242 (one ScimQuery pages /Users and /Groups), count=0 answers no resources with the total, startIndex abc or 0 reads as 1, a blank count takes the default 100 and count=many answers 400 invalidValue
 
 #### Scenario: a SCIM client leaves out an expensive attribute (#2116)
 - GIVEN a client that lists `/Groups?excludedAttributes=members`
 - THEN every group resource carries its `id`, `schemas` and `displayName`, and no `members`
 - AND `attributes=displayName` returns only `id`, `schemas` and `displayName`, and wins over `excludedAttributes`
+- @e2e exclude covered by `tests/Unit/Controller/ScimControllerTest.php::testAttributesAndExcludedAttributesSelectWhatIsReturned` (phpunit); excludedAttributes=members answers id, schemas and displayName only, and attributes=displayName wins over excludedAttributes=displayName
 
 #### Scenario: a SCIM client discovers what the server supports (#2116)
 - GIVEN an authorized consumer
 - WHEN it reads `/ServiceProviderConfig`, `/ResourceTypes` and `/Schemas`
 - THEN it learns that PATCH and the exact filter are supported, bulk, sort, ETag and password change are not, the page ceiling, the `/Users` and `/Groups` endpoints and the attributes each carries
 - AND an unauthenticated call to any of them answers 401
+- @e2e exclude covered by `tests/Unit/Controller/ScimControllerTest.php::testTheDiscoveryEndpointsDescribeTheServer` (phpunit); ServiceProviderConfig says patch and filter yes, bulk, sort, etag and changePassword no, maxResults 200; ResourceTypes lists /Users and /Groups; Schemas lists both with attributes; without a credential all three answer 401 (testTheDiscoveryEndpointsNeedACredential)
 
 ### Requirement: A leaver's open work is reported, never silently dropped (REQ-DS-004)
 
@@ -115,6 +122,7 @@ Integriq MUST NOT reassign anything.
 - GIVEN a consumer that is absent or does not implement the query
 - WHEN the run finishes
 - THEN the report reads `unknown` for that consumer and does not read zero
+- @e2e exclude covered by `tests/Unit/Directory/OpenWorkReporterTest.php::testAnAbsentConsumerReadsUnknownAndNotZero` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A run can be previewed, and a large removal is guarded (REQ-DS-005)
 
@@ -133,6 +141,7 @@ per REQ-010. A stopped run MUST be resumable after an explicit confirmation.
 - GIVEN a directory answering with a fraction of its users
 - WHEN the sync runs and the removals exceed the configured ratio
 - THEN the run stops before writing, names the ratio it hit, and nothing is removed
+- @e2e exclude covered by `tests/Unit/Directory/DirectorySyncServiceTest.php::testRemovalsOverTheRatioAreGuardedAndNamed` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Every run says what it changed (REQ-DS-006)
 
@@ -151,3 +160,4 @@ NOT abort the run, and MUST be readable afterwards with its reason.
 - GIVEN a directory entry integriq cannot map
 - WHEN the sync runs
 - THEN the remaining entries are processed and the bad one is captured with its reason
+- @e2e exclude covered by `tests/Unit/Directory/DirectorySyncServiceTest.php::testOneBadRecordDoesNotStopTheRun` (phpunit); backend behaviour with no browser surface

@@ -118,7 +118,7 @@ final class PassworkSession {
 	 * @throws PassworkSessionException When the refresh fails or the write is refused.
 	 */
 	private function renew(string $credentialId, string $baseUrl, string $masterKeyHash, string $expiredAccessToken): array {
-		$path = LockPath::of(prefix: self::LOCK_PREFIX, id: $credentialId);
+		$path = (new LockPath())->forId(prefix: self::LOCK_PREFIX, id: $credentialId);
 		$this->lockingProvider?->acquireLock($path, ILockingProvider::LOCK_EXCLUSIVE);
 		try {
 			return $this->renewHeld(credentialId: $credentialId, baseUrl: $baseUrl, masterKeyHash: $masterKeyHash, expiredAccessToken: $expiredAccessToken);
@@ -164,6 +164,8 @@ final class PassworkSession {
 	 * @return array{accessToken: string, refreshToken: string} The new pair.
 	 *
 	 * @throws PassworkSessionException When Passwork refuses or answers without a pair.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) BrokerPassworkCredentialStore::decode() is the one shared, pure parser of the stored token pair.
 	 */
 	private function refresh(string $baseUrl, string $masterKeyHash, array $pair): array {
 		try {

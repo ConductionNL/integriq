@@ -35,22 +35,36 @@ vi.mock('@nextcloud/dialogs', () => ({
 	showError: (...a) => showError(...a),
 }))
 
+const held = vi.hoisted(() => ({
+	releaseHeldMessage: vi.fn(),
+	withdrawHeldMessage: vi.fn(),
+}))
+vi.mock('../../src/handlers/heldMessage.js', () => held)
+
 import {
 	addEndpointRuleHandler,
+	openBankConnectHandler,
 	openFlowRunHandler,
 	openFlowRunLogHandler,
+	openOpenApiImportHandler,
+	releaseHeldMessageHandler,
 	runFlowHandler,
 	runJobHandler,
 	runSynchronizationHandler,
+	setSourceResidencyHandler,
 	testJobHandler,
 	testMappingModalHandler,
 	testSourceHandler,
 	testSynchronizationHandler,
 	viewLogsHandler,
+	withdrawHeldMessageHandler,
 } from '../../src/handlers/actionHandlers.js'
 import {
 	EVENT_OPEN_ADD_ENDPOINT_RULE,
+	EVENT_OPEN_BANK_CONNECT,
+	EVENT_OPEN_OPENAPI_IMPORT,
 	EVENT_OPEN_RUN_ACTION,
+	EVENT_OPEN_SOURCE_RESIDENCY,
 	EVENT_OPEN_TEST_MAPPING,
 	EVENT_OPEN_TEST_SOURCE,
 	modalBus,
@@ -137,11 +151,14 @@ describe('run/test handlers — open the shared run modal instead of posting', (
 })
 
 describe('the Flows table "Force run" row action', () => {
-	it('is registered under the name nextcloud-vue\'s flows source asks for', () => {
+	it("is registered under the name nextcloud-vue's flows source asks for", () => {
 		// CnIndexPage hides a source action whose handler name the app has not
 		// registered, so without this entry the action never shows. Read as
 		// source: importing registry.js pulls in every lazy component.
-		const registry = readFileSync(join(__dirname, '..', '..', 'src/registry.js'), 'utf8')
+		const registry = readFileSync(
+			join(__dirname, '..', '..', 'src/registry.js'),
+			'utf8',
+		)
 		const exported = registry.slice(registry.indexOf('export default {'))
 		expect(exported).toMatch(/^\trunFlowHandler,$/m)
 	})
@@ -271,5 +288,81 @@ describe('flow run row actions', () => {
 			expect.stringContaining('/apps/openregister/flow-runs/run-1'),
 		)
 		vi.unstubAllGlobals()
+	})
+
+	it('warns when the canvas cannot be opened, but not for a duplicate navigation', async () => {
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+		const push = vi
+			.fn()
+			.mockRejectedValueOnce({ name: 'NavigationDuplicated' })
+			.mockRejectedValueOnce(new Error('blocked'))
+		setRouter({ push })
+		const item = { uuid: 'run-1', flowId: 'flow-a' }
+
+		openFlowRunHandler({ item })
+		await Promise.resolve()
+		await Promise.resolve()
+		expect(warn).not.toHaveBeenCalled()
+
+		openFlowRunHandler({ item })
+		await Promise.resolve()
+		await Promise.resolve()
+		expect(warn).toHaveBeenCalledWith(
+			'[integriq] openFlowRunHandler navigation failed',
+			expect.any(Error),
+		)
+		warn.mockRestore()
+	})
+
+	it('opens no run log for a row without a run id', () => {
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+		const assign = vi.fn()
+		vi.stubGlobal('window', { location: { assign } })
+
+		openFlowRunLogHandler({ item: {} })
+
+		expect(assign).not.toHaveBeenCalled()
+		expect(warn).toHaveBeenCalledWith(
+			'[integriq] openFlowRunLogHandler: no run uuid on row',
+		)
+		vi.unstubAllGlobals()
+		warn.mockRestore()
+	})
+})
+
+describe('modal and held-message row actions', () => {
+	it.each([
+		['bank connect', openBankConnectHandler, EVENT_OPEN_BANK_CONNECT, {}],
+		['OpenAPI import', openOpenApiImportHandler, EVENT_OPEN_OPENAPI_IMPORT, {}],
+	])('opens the %s dialog on the modal bus', (_, handler, event, payload) => {
+		const spy = vi.fn()
+		modalBus.on(event, spy)
+		handler()
+		modalBus.off(event, spy)
+		expect(spy).toHaveBeenCalledWith(payload)
+	})
+
+	it('opens the residency dialog on the picked source', () => {
+		const spy = vi.fn()
+		const source = { id: 'src-1' }
+		modalBus.on(EVENT_OPEN_SOURCE_RESIDENCY, spy)
+		setSourceResidencyHandler({ item: source })
+		modalBus.off(EVENT_OPEN_SOURCE_RESIDENCY, spy)
+		expect(spy).toHaveBeenCalledWith({ source })
+	})
+
+	it('releases and withdraws a held message and returns the answer', async () => {
+		const item = { id: 'held-1' }
+		held.releaseHeldMessage.mockResolvedValue({ status: 'sent' })
+		held.withdrawHeldMessage.mockResolvedValue({ status: 'withdrawn' })
+
+		expect(await releaseHeldMessageHandler({ item })).toEqual({
+			status: 'sent',
+		})
+		expect(await withdrawHeldMessageHandler({ item })).toEqual({
+			status: 'withdrawn',
+		})
+		expect(held.releaseHeldMessage).toHaveBeenCalledWith(item)
+		expect(held.withdrawHeldMessage).toHaveBeenCalledWith(item)
 	})
 })

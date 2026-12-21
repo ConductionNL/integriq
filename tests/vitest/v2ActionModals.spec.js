@@ -347,6 +347,93 @@ describe('RunActionModal', () => {
 		})
 	})
 
+	it('lists the stack trace of a job run, line by line, and runs again from the result', async () => {
+		http.post.mockResolvedValueOnce({
+			data: {
+				level: 'ERROR',
+				stackTrace: { 0: '#0 Job.php(12)', 1: '#1 Runner.php(40)' },
+			},
+		})
+		const wrapper = await opened(RunActionModal, {
+			target: 'job',
+			mode: 'run',
+			item: { id: 7 },
+		})
+		wrapper
+			.findComponent({ name: 'NcCheckboxRadioSwitch' })
+			.vm.$emit('update:modelValue', true)
+		expect(wrapper.vm.values.forceRun).toBe(true)
+
+		await wrapper.vm.fire()
+		await flushPromises()
+
+		expect(
+			wrapper.findAll('.cn-run-action__list li').map((li) => li.text()),
+		).toEqual(['#0 Job.php(12)', '#1 Runner.php(40)'])
+		const again = wrapper
+			.findAllComponents({ name: 'NcButton' })
+			.find((b) => b.text().includes('Run again'))
+		again.vm.$emit('click')
+		await flushPromises()
+		expect(wrapper.vm.step).toBe('options')
+		expect(wrapper.vm.payload).toBeNull()
+	})
+
+	it('runs again with the retry values from its button', async () => {
+		http.post.mockResolvedValueOnce({
+			data: {
+				result: {
+					objects: {
+						deletionGuard: {
+							guarded: true,
+							reason: 'ratio_threshold_exceeded',
+						},
+					},
+				},
+			},
+		})
+		const wrapper = await opened(RunActionModal, {
+			target: 'synchronization',
+			mode: 'run',
+			item: { id: 's1' },
+		})
+		await wrapper.vm.fire()
+		await flushPromises()
+
+		wrapper
+			.findAllComponents({ name: 'NcButton' })
+			.find((b) => b.text().includes('Run again with force deletion'))
+			.vm.$emit('click')
+		await flushPromises()
+
+		expect(wrapper.vm.values.forceDeletion).toBe(true)
+		expect(wrapper.vm.step).toBe('options')
+	})
+
+	it('shows a payload JSON cannot serialise as text, and fires nothing for an unknown target', async () => {
+		const wrapper = await opened(RunActionModal, {
+			target: 'nothing',
+			mode: 'run',
+			item: { id: 1 },
+		})
+		await wrapper.vm.fire()
+		expect(http.post).not.toHaveBeenCalled()
+
+		wrapper.vm.payload = { big: 10n }
+		expect(wrapper.vm.formattedPayload).toBe('[object Object]')
+	})
+
+	it('opens no log without a link', () => {
+		const push = vi.fn()
+		const wrapper = mount(RunActionModal, {
+			props: { open: true, target: 'nothing', mode: 'run', item: { id: 7 } },
+			global: { ...GLOBAL, mocks: { ...GLOBAL.mocks, $router: { push } } },
+		})
+		wrapper.vm.openLogs()
+		expect(push).not.toHaveBeenCalled()
+		expect(wrapper.emitted('close')).toBeUndefined()
+	})
+
 	it('reopening resets the switches and the result', async () => {
 		http.post.mockResolvedValueOnce({ data: {} })
 		const wrapper = await opened(RunActionModal, {

@@ -116,7 +116,10 @@ class ScriptRuleGuardListener implements IEventListener {
 		if ($this->scriptRule->isAvailable() === false) {
 			return [
 				'code' => 'script_runner_absent',
-				'message' => $this->l10n->t('A script rule needs the %s app, and it is not installed, not enabled or not answering.', [ScriptRunnerInterface::APP_ID]),
+				'message' => $this->l10n->t(
+					'A script rule needs the %s app, and it is not installed, not enabled or not answering.',
+					[ScriptRunnerInterface::APP_ID]
+				),
 			];
 		}
 
@@ -144,7 +147,8 @@ class ScriptRuleGuardListener implements IEventListener {
 			];
 		}
 
-		if (ScriptRule::refuseLimits(timeoutMs: $timeoutMs, memoryMb: $memoryMb, ceilingTimeout: $ceilings['timeoutMs'], ceilingMemory: $ceilings['memoryMb']) !== null) {
+		$refusal = $this->scriptRule->refusalWithin(limits: ['timeoutMs' => $timeoutMs, 'memoryMb' => $memoryMb], ceilings: $ceilings);
+		if ($refusal !== null) {
 			return [
 				'code' => 'script_limit_too_low',
 				'message' => $this->l10n->t('A script needs a time limit of at least 1 ms and a memory limit of at least 8 MB.'),

@@ -372,12 +372,11 @@ class TeamsThreadReader {
 		$body = (array)($message['body'] ?? []);
 		$text = $this->textOf(body: $body);
 
-		$label = ($from['user']['displayName'] ?? ($from['application']['displayName'] ?? ''));
 
 		return [
 			'id' => (string)($message['id'] ?? ''),
 			'at' => (string)($message['createdDateTime'] ?? ''),
-			'actorLabel' => (string)$label,
+			'actorLabel' => (string)($from['user']['displayName'] ?? ($from['application']['displayName'] ?? '')),
 			'text' => trim($text),
 			'isHit' => (string)($message['id'] ?? '') === $hitId,
 		];

@@ -32,6 +32,28 @@ namespace OCA\Integriq\Adapters\Pdok;
  */
 final class PdokGeocodingClientMock extends PdokGeocodingClient {
 	/**
+	 * The canned address the mock answers with.
+	 *
+	 * @var array
+	 */
+	private const CANNED_LAURIERGRACHT = [
+		'displayName' => 'Lauriergracht 37, 1016 RG Amsterdam',
+		'streetAddress' => 'Lauriergracht',
+		'houseNumber' => '37',
+		'postalCode' => '1016 RG',
+		'addressLocality' => 'Amsterdam',
+		'addressRegion' => 'Noord-Holland',
+		'location' => [
+			'type' => 'Point',
+			'coordinates' => [4.88525, 52.37025],
+		],
+		'bagAddressId' => '0363200000406543',
+		'bagBuildingId' => '0363100012180043',
+		'pdokId' => 'adr-mock-lauriergracht-37',
+		'source' => 'pdok',
+	];
+
+	/**
 	 * Canonical canned PostalAddress (Conduction HQ, Lauriergracht 37,
 	 * 1016 RG Amsterdam) — matches the seed fixture in
 	 * `tests/fixtures/pdok/fixture-lauriergracht.json` so downstream
@@ -40,22 +62,7 @@ final class PdokGeocodingClientMock extends PdokGeocodingClient {
 	 * @return array<string,mixed>
 	 */
 	private function cannedLauriergracht(): array {
-		return [
-			'displayName' => 'Lauriergracht 37, 1016 RG Amsterdam',
-			'streetAddress' => 'Lauriergracht',
-			'houseNumber' => '37',
-			'postalCode' => '1016 RG',
-			'addressLocality' => 'Amsterdam',
-			'addressRegion' => 'Noord-Holland',
-			'location' => [
-				'type' => 'Point',
-				'coordinates' => [4.88525, 52.37025],
-			],
-			'bagAddressId' => '0363200000406543',
-			'bagBuildingId' => '0363100012180043',
-			'pdokId' => 'adr-mock-lauriergracht-37',
-			'source' => 'pdok',
-		];
+		return self::CANNED_LAURIERGRACHT;
 	}//end cannedLauriergracht()
 
 	/**

@@ -80,26 +80,35 @@ describe('openregister-flow status classification', () => {
 		})
 	})
 
-	it.each(['queued', 'running'])('reports %s as in progress, not a failure', (state) => {
-		expect(status({ status: state })).toEqual({
-			type: 'info',
-			text: 'The flow is running. Check back for its result.',
-		})
-	})
+	it.each(['queued', 'running'])(
+		'reports %s as in progress, not a failure',
+		(state) => {
+			expect(status({ status: state })).toEqual({
+				type: 'info',
+				text: 'The flow is running. Check back for its result.',
+			})
+		},
+	)
 
-	it.each(['suspended', 'awaiting_consent'])('reports %s as a wait, not a failure', (state) => {
-		expect(status({ status: state })).toEqual({
-			type: 'warning',
-			text: 'The flow is waiting on an approval step and has not finished yet.',
-		})
-	})
+	it.each(['suspended', 'awaiting_consent'])(
+		'reports %s as a wait, not a failure',
+		(state) => {
+			expect(status({ status: state })).toEqual({
+				type: 'warning',
+				text: 'The flow is waiting on an approval step and has not finished yet.',
+			})
+		},
+	)
 
-	it.each(['failed', 'stopped', 'dead_letter', 'something-new', 'constructor'])('reports %s as an error', (state) => {
-		expect(status({ status: state })).toEqual({
-			type: 'error',
-			text: 'The flow did not complete.',
-		})
-	})
+	it.each(['failed', 'stopped', 'dead_letter', 'something-new', 'constructor'])(
+		'reports %s as an error',
+		(state) => {
+			expect(status({ status: state })).toEqual({
+				type: 'error',
+				text: 'The flow did not complete.',
+			})
+		},
+	)
 
 	it('uses the engine error text when the run carries one', () => {
 		expect(status({ status: 'failed', error: 'Step "write" failed' })).toEqual({
@@ -137,7 +146,12 @@ describe('openregister-flow sections', () => {
 
 	it('shows a dash for a field the run does not carry', () => {
 		const run = sections({ status: 'queued' })[0]
-		expect(run.value.map((row) => row.value)).toEqual(['queued', 'Unknown', 'Unknown', 'Unknown'])
+		expect(run.value.map((row) => row.value)).toEqual([
+			'queued',
+			'Unknown',
+			'Unknown',
+			'Unknown',
+		])
 	})
 
 	it('returns nothing for a null payload', () => {
@@ -149,12 +163,16 @@ describe('openregister-flow payloadFromError: recovering a failed run', () => {
 	const { payloadFromError } = getRunDescriptor('openregister-flow', 'run')
 
 	it('recovers the run when the error body is one', () => {
-		const err = { response: { status: 500, data: { status: 'failed', uuid: 'r-1' } } }
+		const err = {
+			response: { status: 500, data: { status: 'failed', uuid: 'r-1' } },
+		}
 		expect(payloadFromError(err)).toEqual({ status: 'failed', uuid: 'r-1' })
 	})
 
 	it('returns null for a body that is not a run, so the error text is used', () => {
-		expect(payloadFromError({ response: { data: { error: 'boom' } } })).toBeNull()
+		expect(
+			payloadFromError({ response: { data: { error: 'boom' } } }),
+		).toBeNull()
 		expect(payloadFromError({ response: { data: 'boom' } })).toBeNull()
 		expect(payloadFromError({ response: { data: null } })).toBeNull()
 		expect(payloadFromError({})).toBeNull()
@@ -162,7 +180,9 @@ describe('openregister-flow payloadFromError: recovering a failed run', () => {
 
 	it('is only declared by the flow descriptor', () => {
 		expect(getRunDescriptor('job', 'run').payloadFromError).toBeUndefined()
-		expect(getRunDescriptor('synchronization', 'run').payloadFromError).toBeUndefined()
+		expect(
+			getRunDescriptor('synchronization', 'run').payloadFromError,
+		).toBeUndefined()
 	})
 })
 
@@ -258,6 +278,7 @@ describe('job descriptors — request routing and locked force', () => {
 describe('job status classification', () => {
 	const { status } = getRunDescriptor('job', 'run')
 
+	// @spec openspec/specs/app-shell-and-logs-ui/spec.md#scenario-a-job-that-did-not-run-is-not-reported-as-having-run
 	it('reports a literal null body as "nothing ran", not as success', () => {
 		// job-scheduling REQ-002: a job that is not due and not forced answers
 		// with literal JSON null. The old toast called that a successful trigger.
@@ -369,6 +390,7 @@ describe('deletion guard reporting', () => {
 		)
 	})
 
+	// @spec openspec/specs/app-shell-and-logs-ui/spec.md#scenario-a-guarded-cleanup-pass-is-explained-not-hidden-behind-deleted-0
 	it('explains a tripped ratio guard ahead of the counters, with its figures', () => {
 		const sections = descriptor.sections(
 			withGuard({
@@ -495,7 +517,9 @@ describe('logsLink', () => {
 			name: 'FlowDetail',
 			params: { id: 'f-1' },
 		})
-		expect(logsLink({ id: 'f-1' }, { uuid: 'r-1', status: 'completed' })).toEqual({
+		expect(
+			logsLink({ id: 'f-1' }, { uuid: 'r-1', status: 'completed' }),
+		).toEqual({
 			name: 'FlowDetail',
 			params: { id: 'f-1' },
 			query: { run: 'r-1' },

@@ -56,14 +56,14 @@ class NotuBizConnectorService {
 	/**
 	 * NotuBizConnectorService constructor.
 	 *
-	 * @param CallService $callService The call service for API requests.
+	 * @param CallServiceInterface $callService The call service for API requests.
 	 * @param AuthenticationService $authenticationService Service for OAuth2 token management.
 	 * @param LoggerInterface $logger Logger for error handling.
 	 *
 	 * @spec openspec/changes/archive/2026-06-14-ibabs-notubiz-connector/tasks.md#task-6
 	 */
 	public function __construct(
-		private readonly CallService $callService,
+		private readonly CallServiceInterface $callService,
 		private readonly AuthenticationService $authenticationService,
 		private readonly LoggerInterface $logger,
 	) {

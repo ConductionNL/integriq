@@ -48,8 +48,12 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Flow;
 
+use Closure;
+use OCA\OpenRegister\Service\Flow\FlowNodeCall;
 use OCA\OpenRegister\Service\Flow\FlowStepReport;
 use OCP\IL10N;
+use Psr\Log\LoggerInterface;
+use Throwable;
 use UnexpectedValueException;
 
 /**
@@ -263,4 +267,47 @@ final class FlowNodeSupport {
 
 		$handle->put(key: $key, value: $report);
 	}//end report()
+
+	/**
+	 * The run of one node's step: the step id, policy and output key read from the call.
+	 *
+	 * `$node` names the node: `id` (its node id), `name` (its class name, for the
+	 * log line), `output` (its default output key), `logger`, and `failure`,
+	 * fn (string $stepId, Throwable $error): FlowNodeException.
+	 *
+	 * @param FlowNodeCall                                                                               $call The call.
+	 * @param array{id: string, name: string, output: string, logger: LoggerInterface, failure: Closure} $node The node.
+	 *
+	 * @return FlowItemRun The run.
+	 */
+	public static function itemRun(FlowNodeCall $call, array $node): FlowItemRun {
+		$stepId = self::stepId(config: $call->config, context: $call->context, nodeId: $node['id']);
+		return new FlowItemRun(
+			step: [
+				'stepId' => $stepId,
+				'onError' => self::onErrorPolicy(config: $call->config, context: $call->context),
+				'output' => self::outputKey(config: $call->config, default: $node['output']),
+				'node' => $node['name'],
+				'logger' => $node['logger'],
+				'failure' => fn (Throwable $error): Throwable => ($node['failure'])($stepId, $error),
+			]
+		);
+	}//end itemRun()
+
+	/**
+	 * The json key a node writes its result to: the config's `output`, else the node's default.
+	 *
+	 * @param array<string, mixed> $config  The node config.
+	 * @param string               $default The node's default output key.
+	 *
+	 * @return string The output key.
+	 */
+	private static function outputKey(array $config, string $default): string {
+		$output = trim((string)($config['output'] ?? ''));
+		if ($output === '') {
+			return $default;
+		}
+
+		return $output;
+	}//end outputKey()
 }//end class

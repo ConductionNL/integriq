@@ -50,7 +50,7 @@ class WatchedFileIngestJobSystemContextTest extends TestCase {
 		$service->expects($this->once())->method('ingest')
 			->with('sync-1', 42)
 			->willReturnCallback(static function () use (&$seen): string {
-				$seen[] = SystemOperationContext::isActive();
+				$seen[] = (new SystemOperationContext())->isActive();
 				return 'ingested';
 			});
 
@@ -64,7 +64,7 @@ class WatchedFileIngestJobSystemContextTest extends TestCase {
 		);
 
 		$this->assertSame(expected: [true], actual: $seen);
-		$this->assertFalse(condition: SystemOperationContext::isActive(), message: 'the elevation ends with the ingest');
+		$this->assertFalse(condition: (new SystemOperationContext())->isActive(), message: 'the elevation ends with the ingest');
 	}//end testTheIngestRunsAsTheSystem()
 
 	/**
@@ -107,6 +107,6 @@ class WatchedFileIngestJobSystemContextTest extends TestCase {
 			argument: ['fileId' => 42, 'synchronizationId' => 'sync-1']
 		);
 
-		$this->assertFalse(condition: SystemOperationContext::isActive());
+		$this->assertFalse(condition: (new SystemOperationContext())->isActive());
 	}//end testAFailingIngestIsLogged()
 }//end class

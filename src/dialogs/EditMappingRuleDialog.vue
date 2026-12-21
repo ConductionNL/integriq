@@ -66,10 +66,7 @@
 			<NcButton variant="tertiary" @click="$emit('cancel')">
 				{{ t('integriq', 'Cancel') }}
 			</NcButton>
-			<NcButton
-				variant="primary"
-				:disabled="!canSubmit"
-				@click="onSubmit">
+			<NcButton variant="primary" :disabled="!canSubmit" @click="onSubmit">
 				{{ submitLabel }}
 			</NcButton>
 		</template>
@@ -337,7 +334,6 @@ export default {
 	min-width: 480px;
 	max-width: 640px;
 }
-
 
 .cn-rule-dialog__form {
 	display: flex;

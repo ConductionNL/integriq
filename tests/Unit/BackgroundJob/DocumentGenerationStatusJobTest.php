@@ -77,7 +77,7 @@ class DocumentGenerationStatusJobTest extends TestCase {
 		$contexts = [];
 		$this->objects->method('findAll')->willReturnCallback(
 			function (array $config) use (&$contexts): array {
-				$contexts[] = SystemOperationContext::isActive();
+				$contexts[] = (new SystemOperationContext())->isActive();
 				if ($config['filters']['status'] === 'queued') {
 					return ['results' => [$this->entity(uuid: 'q1')]];
 				}
@@ -87,7 +87,7 @@ class DocumentGenerationStatusJobTest extends TestCase {
 		);
 		$this->service->method('pollJob')->willReturnCallback(
 			function (ObjectEntity $job) use (&$contexts): ObjectEntity {
-				$contexts[] = SystemOperationContext::isActive();
+				$contexts[] = (new SystemOperationContext())->isActive();
 				return $job;
 			}
 		);
@@ -95,7 +95,7 @@ class DocumentGenerationStatusJobTest extends TestCase {
 		$this->runJob(job: $this->job());
 
 		$this->assertSame(expected: [true, true, true], actual: $contexts);
-		$this->assertFalse(condition: SystemOperationContext::isActive());
+		$this->assertFalse(condition: (new SystemOperationContext())->isActive());
 	}
 
 	public function testItRunsEveryFiveMinutesWhenTheServerIsIdle(): void {

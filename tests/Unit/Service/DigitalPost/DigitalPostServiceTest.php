@@ -227,6 +227,27 @@ class DigitalPostServiceTest extends TestCase {
 	}//end testADigitalPostCaseUpdateToAnOptedOutRecipientIsRefused()
 
 	/**
+	 * A recipient opted out at instance scope is refused for a case update
+	 * before the Berichtenbox provider (and so its subscription check) is reached.
+	 *
+	 * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#scenario-an-opted-out-case-update-is-refused-before-the-subscription-check
+	 *
+	 * @return void
+	 */
+	public function testAnInstanceWideOptOutRefusesACaseUpdateBeforeTheProvider(): void {
+		$provider = $this->provider('berichtenbox');
+		$provider->expects($this->never())->method('send');
+		$service = $this->service($provider, ['providerId' => 'berichtenbox']);
+		$key = $this->optOuts()->recipientKey()->hashBsn('999993653');
+		$this->optOuts()->registry()->record(['address' => $key, 'state' => 'opted-out', 'scope' => 'instance', 'ref' => '']);
+		$event = $this->request(category: 'case-update', caseRef: 'Z-2026-002');
+		$service->handleSendRequest($event);
+		$this->assertTrue($event->isHandled());
+		$this->assertSame('opted-out', $event->getRefusal()['code']);
+		$this->assertSame([], $this->saved, 'no letter is stored or sent');
+	}//end testAnInstanceWideOptOutRefusesACaseUpdateBeforeTheProvider()
+
+	/**
 	 * A besluit to an opted-out recipient goes out without a link, and the
 	 * log holds an override entry.
 	 *
@@ -331,6 +352,8 @@ class DigitalPostServiceTest extends TestCase {
 	/**
 	 * A failed send keeps the letter, with its attachments, and reports the
 	 * provider's reason.
+	 *
+	 * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md#scenario-a-failed-send-keeps-the-letter
 	 *
 	 * @return void
 	 */

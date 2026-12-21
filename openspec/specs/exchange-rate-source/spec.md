@@ -24,13 +24,16 @@ Integriq MUST offer `OCA\Integriq\Event\ExchangeRateRequestedEvent` with a base 
 - GIVEN stored rates for Friday 2026-09-25 with USD at 1.1203 per euro
 - WHEN shillinq asks for USD to EUR on 2026-09-27
 - THEN the answer is 0.892618 euro per dollar, rate date 2026-09-25, source `ecb`
+- @e2e exclude covered by `tests/Unit/EventListener/ExchangeRateRequestedListenerTest.php::testShillinqBooksADollarInvoiceOnASunday` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a pair without the euro
 - GIVEN stored USD and GBP rates for 2026-09-25
 - WHEN USD to GBP is asked for that date
 - THEN the answer is derived through the euro and says so
+- @e2e exclude covered by `tests/Unit/EventListener/ExchangeRateRequestedListenerTest.php::testAPairWithoutTheEuroIsDerived` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: no recent rate
 - GIVEN no stored rate in the seven days before the date asked
 - WHEN a pair is asked
 - THEN the event is answered with refusal `no-rate` and the newest date available
+- @e2e exclude covered by `tests/Unit/EventListener/ExchangeRateRequestedListenerTest.php::testNoRecentRateIsRefusedNotThrown` (phpunit); backend behaviour with no browser surface

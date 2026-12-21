@@ -443,12 +443,10 @@ class ScimProvisioningService implements ScimProvisioningServiceInterface {
 			return [$resource];
 		}
 
-		$resources = [];
-		foreach ($this->userManager->search('', $pageSize, max(0, $offset)) as $user) {
-			$resources[] = $this->toUserResource(user: $user, userId: $user->getUID());
-		}
-
-		return $resources;
+		return array_map(
+			fn ($user): array => $this->toUserResource(user: $user, userId: $user->getUID()),
+			array_values($this->userManager->search('', $pageSize, max(0, $offset)))
+		);
 
 	}//end listUsers()
 
@@ -471,18 +469,13 @@ class ScimProvisioningService implements ScimProvisioningServiceInterface {
 
 		// An exact filter matches at most one group: read every candidate, keep
 		// the exact match, then page. Without a filter the manager pages itself.
-		if ($filterDisplayName !== '') {
-			$groups = array_slice($this->exactGroups(filterDisplayName: $filterDisplayName), max(0, $offset), $pageSize);
-		} else {
-			$groups = $this->groupManager->search('', $pageSize, max(0, $offset));
-		}
+		$groups = match ($filterDisplayName !== '') {
+			true => array_slice($this->exactGroups(filterDisplayName: $filterDisplayName), max(0, $offset), $pageSize),
+			false => $this->groupManager->search('', $pageSize, max(0, $offset)),
+		};
 
 		$resources = [];
 		foreach ($groups as $group) {
-			if ($filterDisplayName !== '' && $group->getGID() !== $filterDisplayName) {
-				continue;
-			}
-
 			// DELIBERATELY UNBOUNDED, and the bound belongs elsewhere.
 			//
 			// `pageSize()` above caps how many GROUPS answer, not how much data,
@@ -511,10 +504,10 @@ class ScimProvisioningService implements ScimProvisioningServiceInterface {
 			//
 			// Pinned by testAGroupsFullMembershipIsReturned() so this stays a
 			// decision rather than drifting into an accident.
-			$members = [];
-			foreach ($group->getUsers() as $user) {
-				$members[] = ['value' => $user->getUID(), 'display' => $user->getDisplayName()];
-			}
+			$members = array_map(
+				static fn ($user): array => ['value' => $user->getUID(), 'display' => $user->getDisplayName()],
+				array_values($group->getUsers())
+			);
 
 			$resources[] = [
 				'schemas' => [self::GROUP_SCHEMA],

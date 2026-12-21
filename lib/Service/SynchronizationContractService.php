@@ -86,9 +86,11 @@ class SynchronizationContractService implements SynchronizationContractServiceIn
 	 * Constructor.
 	 *
 	 * @param OrObjectService $orObjectService The OpenRegister object service.
+	 * @param SystemWrite $systemWrite The declared-system-write runner.
 	 */
 	public function __construct(
 		private readonly OrObjectService $orObjectService,
+		private readonly SystemWrite $systemWrite = new SystemWrite(),
 	) {
 
 	}//end __construct()
@@ -304,7 +306,7 @@ class SynchronizationContractService implements SynchronizationContractServiceIn
 		// no context, mm:EVENT-DISPATCH was still the single largest remaining
 		// cost of a 374-record sync — 6,866ms — spent dispatching events for rows
 		// nothing subscribes to.
-		$saved = SystemWrite::run(
+		$saved = $this->systemWrite->run(
 			what: 'a synchronization contract',
 			operation: fn (): mixed => $this->orObjectService->saveObject(
 				object: $object,
@@ -374,7 +376,7 @@ class SynchronizationContractService implements SynchronizationContractServiceIn
 		}
 
 		try {
-			$saved = SystemWrite::run(
+			$saved = $this->systemWrite->run(
 				what: 'a new synchronization contract',
 				operation: fn (): mixed => $this->orObjectService->saveObject(
 					object: $object,
@@ -444,7 +446,7 @@ class SynchronizationContractService implements SynchronizationContractServiceIn
 			return [];
 		}
 
-		return SystemWrite::run(
+		return $this->systemWrite->run(
 			what: 'a batch of synchronization contracts',
 			operation: fn (): array => $this->orObjectService->saveObjects(
 				objects: $rows,

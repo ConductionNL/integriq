@@ -635,12 +635,11 @@ class IntakeRoutingService implements IntakeRoutingServiceInterface {
 	public function buildTargetPayload(array $rule, InboundMessage $message): array {
 		$payload = [];
 		foreach (($rule['fieldMapping'] ?? []) as $targetField => $source) {
-			if (is_array($source) === true) {
-				// A fixed value: the rule's own constant, never read off the message.
-				$value = self::constantOf(source: $source);
-			} else {
-				$value = $this->readSource(source: (string)$source, message: $message);
-			}
+			// An array is a fixed value: the rule's own constant, never read off the message.
+			$value = match (is_array($source)) {
+				true => self::constantOf(source: $source),
+				false => $this->readSource(source: (string)$source, message: $message),
+			};
 
 			if ($value === null) {
 				continue;

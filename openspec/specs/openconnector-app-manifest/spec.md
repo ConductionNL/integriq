@@ -51,6 +51,7 @@ The manifest file MUST contain a `version` field matching the semver pattern
 `1.0.0` pinned the D1 delivery and has been wrong since the v2 manifest landed;
 the value is `2.1.0` today. The durable claim is that the version tracks the
 manifest SCHEMA generation, which `$schema` also names, not the app release.
+- @e2e exclude covered by `tests/Unit/Settings/ManifestSchemaGenerationTest.php::testTheVersionMatchesTheSchemaGenerationTheManifestNames` (phpunit); src/manifest.json's version is a 2.x.y version and its $schema names app-manifest-v2.schema.json
 
 - GIVEN the manifest file is loaded
 - WHEN reading `manifest.version`

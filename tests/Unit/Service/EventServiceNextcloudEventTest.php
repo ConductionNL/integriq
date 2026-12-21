@@ -574,6 +574,7 @@ class EventServiceNextcloudEventTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-07-15-nextcloud-event-hub/specs/dead-letter-replay/spec.md#requirement-audited-replay-returning-the-message-to-the-delivery-machine-req-dlr-003
+	 * @spec openspec/specs/dead-letter-replay/spec.md#scenario-replaying-an-abandoned-synchronization-action-message-re-runs-the-synchronization-not-an-http-call
 	 */
 	public function testReplayActionAwareRerunsSynchronization(): void {
 		$synchronization = ObjectServiceMockBuilder::objectEntity($this, ['name' => 'sync-1'], 'sync-uuid');
@@ -612,20 +613,19 @@ class EventServiceNextcloudEventTest extends TestCase {
 			->with($this->identicalTo($synchronization));
 		$this->clientService->expects($this->never())->method('newClient');
 
-		$captured = null;
+		$saved = [];
 		$this->objectService->method('saveObject')->willReturnCallback(
-			function (array $object) use (&$captured, $abandoned) {
-				if ($captured === null) {
-					$captured = $object;
-				}
-
+			function (array $object) use (&$saved, $abandoned) {
+				$saved[] = $object;
 				return $abandoned;
 			}
 		);
 
 		$this->service->replayMessage('msg-uuid', 'alice');
 
-		$this->assertSame('pending', $captured['status']);
-		$this->assertSame('alice', $captured['replayedBy']);
+		$this->assertSame('pending', $saved[0]['status']);
+		$this->assertSame('alice', $saved[0]['replayedBy']);
+		// The synchronization ran, so the delivery ends delivered.
+		$this->assertSame('delivered', end($saved)['status']);
 	}//end testReplayActionAwareRerunsSynchronization()
 }//end class

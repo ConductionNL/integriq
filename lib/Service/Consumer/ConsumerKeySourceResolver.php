@@ -30,7 +30,7 @@ namespace OCA\Integriq\Service\Consumer;
 use Jose\Component\Core\JWK;
 use Jose\Component\Core\Util\RSAKey;
 use OCA\Integriq\Exception\AuthenticationException;
-use OCA\Integriq\Service\CallService;
+use OCA\Integriq\Service\CallServiceInterface;
 use OCA\Integriq\Service\Jwks\JwksLookup;
 use OCA\Integriq\Service\Jwks\JwksResolver;
 use OCA\Integriq\Service\Jwks\JwksResolverProfile;
@@ -112,12 +112,16 @@ class ConsumerKeySourceResolver {
 	 * Constructor.
 	 *
 	 * @param ICacheFactory   $cacheFactory The cache factory.
-	 * @param CallService     $callService  The outbound call machinery.
+	 * @param CallServiceInterface     $callService  The outbound call machinery.
 	 * @param LoggerInterface $logger       The logger.
 	 *
 	 * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/tasks.md#task-2
 	 */
-	public function __construct(ICacheFactory $cacheFactory, CallService $callService, LoggerInterface $logger) {
+	public function __construct(
+		ICacheFactory $cacheFactory,
+		CallServiceInterface $callService,
+		LoggerInterface $logger,
+	) {
 		$this->cache = $cacheFactory->createDistributed(self::CACHE_NAMESPACE);
 		$this->resolver = new JwksResolver(
 			cache: $this->cache,

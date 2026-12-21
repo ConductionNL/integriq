@@ -283,6 +283,36 @@ class SynchronizationContractsController extends Controller {
 	}//end performance()
 
 	/**
+	 * Render contracts as CSV text, one row per contract.
+	 *
+	 * @param iterable $contracts The contract objects.
+	 *
+	 * @return string The CSV content.
+	 */
+	private function contractsCsv(iterable $contracts): string {
+		$csvData = "UUID,Synchronization ID,Origin ID,Target ID,Origin Hash,Target Hash,Source Last Synced,Target Last Synced,Created,Updated\n";
+
+		foreach ($contracts as $contract) {
+			$data = $contract->getObject();
+			$csvData .= sprintf(
+				"%s,%s,%s,%s,%s,%s,%s,%s,%s,%s\n",
+				$contract->getUuid() ?? '',
+				$data['synchronizationId'] ?? '',
+				$data['originId'] ?? '',
+				$data['targetId'] ?? '',
+				$data['originHash'] ?? '',
+				$data['targetHash'] ?? '',
+				$data['sourceLastSynced'] ?? '',
+				$data['targetLastSynced'] ?? '',
+				$data['created'] ?? '',
+				$data['updated'] ?? ''
+			);
+		}
+
+		return $csvData;
+	}//end contractsCsv()
+
+	/**
 	 * Export contracts as CSV.
 	 *
 	 * This method exports synchronization contracts as a CSV file.
@@ -308,57 +338,22 @@ class SynchronizationContractsController extends Controller {
 		?string $dateTo = null,
 	): JSONResponse {
 		try {
-			// Build filters array (same as index method).
-			$filters = [];
-
-			if ($synchronizationId !== null) {
-				$filters['synchronization_id'] = $synchronizationId;
-			}
-
-			if ($status !== null) {
-				$filters['status'] = $status;
-			}
-
-			if ($originId !== null) {
-				$filters['origin_id'] = $originId;
-			}
-
-			if ($targetId !== null) {
-				$filters['target_id'] = $targetId;
-			}
-
-			if ($dateFrom !== null) {
-				$filters['date_from'] = $dateFrom;
-			}
-
-			if ($dateTo !== null) {
-				$filters['date_to'] = $dateTo;
-			}
+			$filters = array_filter(
+				[
+					'synchronization_id' => $synchronizationId,
+					'status' => $status,
+					'origin_id' => $originId,
+					'target_id' => $targetId,
+					'date_from' => $dateFrom,
+					'date_to' => $dateTo,
+				],
+				static fn (?string $value): bool => $value !== null
+			);
 
 			// Get all contracts matching filters (no pagination for export) via OR ObjectService.
 			$orFilters = array_merge(['register' => 'integriq', 'schema' => 'synchronization_contract'], $filters);
 			$matches = $this->orObjectService->findAll(config: ['filters' => $orFilters]);
-			$contracts = ($matches['results'] ?? $matches);
-
-			// Create CSV content.
-			$csvData = "UUID,Synchronization ID,Origin ID,Target ID,Origin Hash,Target Hash,Source Last Synced,Target Last Synced,Created,Updated\n";
-
-			foreach ($contracts as $contract) {
-				$data = $contract->getObject();
-				$csvData .= sprintf(
-					"%s,%s,%s,%s,%s,%s,%s,%s,%s,%s\n",
-					$contract->getUuid() ?? '',
-					$data['synchronizationId'] ?? '',
-					$data['originId'] ?? '',
-					$data['targetId'] ?? '',
-					$data['originHash'] ?? '',
-					$data['targetHash'] ?? '',
-					$data['sourceLastSynced'] ?? '',
-					$data['targetLastSynced'] ?? '',
-					$data['created'] ?? '',
-					$data['updated'] ?? ''
-				);
-			}
+			$csvData = $this->contractsCsv(contracts: ($matches['results'] ?? $matches));
 
 			// Return CSV as response.
 			return new JSONResponse(

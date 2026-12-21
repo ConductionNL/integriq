@@ -57,7 +57,8 @@ class MailHandlerAccessListenerTest extends TestCase {
 	 * @return MailHandlerAccessListener
 	 */
 	private function listener(int $applies): MailHandlerAccessListener {
-		$access = $this->createMock(MailHandlerAccess::class);
+		// Only apply() is doubled: the mailbox check is the real one.
+		$access = $this->getMockBuilder(MailHandlerAccess::class)->disableOriginalConstructor()->onlyMethods(['apply'])->getMock();
 		$access->expects($this->exactly($applies))->method('apply')->willReturn(true);
 		return new MailHandlerAccessListener(access: $access);
 	}//end listener()

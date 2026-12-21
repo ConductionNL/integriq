@@ -499,6 +499,23 @@
           "name": "tools/call schemas passes once",
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// The schemas limit is 1 per 60 s, counted in clock-aligned windows. If this call",
+                  "// and the next one fall on either side of a minute boundary, the second lands in a",
+                  "// fresh window and answers 200 instead of 429, and the call-log counts below shift",
+                  "// with it (integriq#4860 run 49519013252: 13:04:59.6 and 13:05:00.9). The two calls",
+                  "// are about a second apart, so start this one with at least 15 s left in the minute.",
+                  "const s = new Date().getUTCSeconds();",
+                  "if (s >= 45) {",
+                  "    setTimeout(() => {}, (61 - s) * 1000);",
+                  "}"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",

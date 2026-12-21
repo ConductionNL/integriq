@@ -258,6 +258,50 @@ class ApplyMappingNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeC
 	}//end execute()
 
 	/**
+	 * Log one failed mapping and return the error state the item carries.
+	 *
+	 * `dead_letter` is treated like `continue`: the item carries explicit
+	 * error state and the dead-letter capture is engine-side wiring.
+	 *
+	 * @param Throwable $exception The failure.
+	 * @param string    $reference The mapping reference.
+	 * @param array     $where     The step id (`step`), item index (`item`) and error policy (`onError`).
+	 *
+	 * @return array The error state.
+	 *
+	 * @throws FlowNodeException When the policy is `stop`.
+	 */
+	private function failureState(Throwable $exception, string $reference, array $where): array {
+		$stepId = (string)$where['step'];
+		$index = (int)$where['item'];
+		$onError = (string)$where['onError'];
+		$failure = $this->asNodeFailure(exception: $exception, reference: $reference);
+
+		$this->logger->error(
+			'[openconnector.apply-mapping] ' . $failure->getMessage(),
+			[
+				'file' => __FILE__,
+				'line' => __LINE__,
+				'step' => $stepId,
+				'mapping' => $reference,
+				'item' => $index,
+			]
+		);
+
+		if ($onError === 'stop') {
+			throw $failure;
+		}
+
+		return [
+			'step' => $stepId,
+			'node' => self::NODE_ID,
+			'kind' => 'mapping',
+			'message' => $failure->getMessage(),
+			'mapping' => $reference,
+		];
+	}//end failureState()
+
+	/**
 	 * Map every item in the page, serially and in input order.
 	 *
 	 * The loop is plain on purpose — mapping is CPU-bound, so a concurrency
@@ -304,33 +348,11 @@ class ApplyMappingNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeC
 				$mapped = $this->mapOne(json: $json, reference: $itemReference, step: $step, resolved: $mapping);
 				$json = $this->applyResult(json: $json, mapped: $mapped, outputKey: $outputKey);
 			} catch (Throwable $exception) {
-				$failure = $this->asNodeFailure(exception: $exception, reference: $itemReference);
-
-				$this->logger->error(
-					'[openconnector.apply-mapping] ' . $failure->getMessage(),
-					[
-						'file' => __FILE__,
-						'line' => __LINE__,
-						'step' => $stepId,
-						'mapping' => $itemReference,
-						'item' => $index,
-					]
+				$json[FlowNodeSupport::ERROR_KEY] = $this->failureState(
+					exception: $exception,
+					reference: $itemReference,
+					where: ['step' => $stepId, 'item' => $index, 'onError' => $onError]
 				);
-
-				// `dead_letter` is treated like `continue` here: the item
-				// carries explicit error state and the dead-letter capture is
-				// engine-side wiring (see class docblock).
-				if ($onError === 'stop') {
-					throw $failure;
-				}
-
-				$json[FlowNodeSupport::ERROR_KEY] = [
-					'step' => $stepId,
-					'node' => self::NODE_ID,
-					'kind' => 'mapping',
-					'message' => $failure->getMessage(),
-					'mapping' => $itemReference,
-				];
 			}//end try
 
 			$outputList[] = FlowItems::item(

@@ -22,7 +22,13 @@ import type { ApiClient } from './workflows/_fixture.ts'
 import { expect, test } from '@playwright/test'
 import { APP_BASE } from './spec-coverage/_helpers.ts'
 import { appDialog } from './support/dialogs.ts'
-import { createObject, deleteObject, idOf, makeApiClient, makeRunId } from './workflows/_fixture.ts'
+import {
+	createObject,
+	deleteObject,
+	idOf,
+	makeApiClient,
+	makeRunId,
+} from './workflows/_fixture.ts'
 
 const RUN = makeRunId()
 const NAME = `e2e-test-connection-${RUN}`
@@ -69,7 +75,9 @@ async function openTestConnection(page: Page): Promise<void> {
 
 test.describe('endpoint-job-editor-ui: testing a source', () => {
 	// @e2e endpoint-job-editor-ui::testing-a-source
-	test('the test call is sent and its response is shown prettified', async ({ page }) => {
+	test('the test call is sent and its response is shown prettified', async ({
+		page,
+	}) => {
 		let sent: Record<string, unknown> | null = null
 		let sentUrl = ''
 		await page.route(TEST_ROUTE, async (route: Route) => {
@@ -92,37 +100,61 @@ test.describe('endpoint-job-editor-ui: testing a source', () => {
 
 		await openTestConnection(page)
 		const dialog = appDialog(page)
-		await expect(dialog.getByText('Run the test to see the response here.')).toBeVisible()
+		await expect(
+			dialog.getByText('Run the test to see the response here.'),
+		).toBeVisible()
 
 		await dialog.getByRole('textbox', { name: 'Endpoint' }).fill('/health')
 		await dialog.locator('#cn-test-source-body').fill('{"ping":1}')
 		await dialog.getByRole('button', { name: 'Run test' }).click()
 
-		await expect(dialog.getByText('The connection to the source was successful.')).toBeVisible()
+		await expect(
+			dialog.getByText('The connection to the source was successful.'),
+		).toBeVisible()
 		expect(sentUrl).toContain(`/api/sources/test/${sourceId}`)
-		expect(sent).toEqual({ method: 'GET', endpoint: '/health', type: 'json', body: '{"ping":1}' })
+		expect(sent).toEqual({
+			method: 'GET',
+			endpoint: '/health',
+			type: 'json',
+			body: '{"ping":1}',
+		})
 
 		await expect(dialog.getByText('OK (200)')).toBeVisible()
 		await expect(dialog.getByText('192.0.2.7')).toBeVisible()
 		await expect(dialog.getByText('27 bytes')).toBeVisible()
 		// prettifyJson: the body string is parsed and re-printed with indentation.
 		const pres = dialog.locator('pre')
-		await expect(pres.nth(1)).toContainText('"ok": true,\n  "items": [\n    1,\n    2\n  ]')
+		await expect(pres.nth(1)).toContainText(
+			'"ok": true,\n  "items": [\n    1,\n    2\n  ]',
+		)
 		await expect(pres.nth(0)).toContainText('"content-type": [')
 	})
 
 	// @e2e endpoint-job-editor-ui::testing-a-source
-	test('a non-2xx answer is flagged and a failed call surfaces its error', async ({ page }) => {
+	test('a non-2xx answer is flagged and a failed call surfaces its error', async ({
+		page,
+	}) => {
 		let calls = 0
 		await page.route(TEST_ROUTE, async (route: Route) => {
 			calls++
 			if (calls === 1) {
 				await route.fulfill({
-					json: { response: { statusCode: 503, statusMessage: 'Service Unavailable', responseTime: 5, size: 0, headers: {}, body: '' } },
+					json: {
+						response: {
+							statusCode: 503,
+							statusMessage: 'Service Unavailable',
+							responseTime: 5,
+							size: 0,
+							headers: {},
+							body: '',
+						},
+					},
 				})
 				return
 			}
-			await route.fulfill({ json: { error: 'Could not resolve host example.invalid' } })
+			await route.fulfill({
+				json: { error: 'Could not resolve host example.invalid' },
+			})
 		})
 
 		await openTestConnection(page)
@@ -130,12 +162,20 @@ test.describe('endpoint-job-editor-ui: testing a source', () => {
 		const run = dialog.getByRole('button', { name: 'Run test' })
 
 		await run.click()
-		await expect(dialog.getByText('The source responded with a non-2xx status.')).toBeVisible()
+		await expect(
+			dialog.getByText('The source responded with a non-2xx status.'),
+		).toBeVisible()
 		await expect(dialog.getByText('Service Unavailable (503)')).toBeVisible()
-		await expect(dialog.getByText('The connection to the source was successful.')).toHaveCount(0)
+		await expect(
+			dialog.getByText('The connection to the source was successful.'),
+		).toHaveCount(0)
 
 		await run.click()
-		await expect(dialog.locator('.notecard--error, [class*="error"]').getByText('Could not resolve host example.invalid')).toBeVisible()
+		await expect(
+			dialog
+				.locator('.notecard--error, [class*="error"]')
+				.getByText('Could not resolve host example.invalid'),
+		).toBeVisible()
 		await expect(dialog.getByText('Service Unavailable (503)')).toHaveCount(0)
 	})
 })

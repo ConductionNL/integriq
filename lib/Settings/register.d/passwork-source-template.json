@@ -1,5 +1,5 @@
 {
-  "$comment": "ADR-037 register fragment (passwork-source, REQ-PWK-002). Seeds the `passwork` source template that Add integration (REQ-CONN-007) offers for a connection declared with `sourceTemplate: passwork`. It holds no token, URL or other value of any organisation: the administrator sets `location` to their Passwork base URL, registers the access and refresh token pair with the OpenRegister credential broker as one inject-only credential, and puts that credential's id in `configuration.authentication.credentialId`. `auth` is `passwork-session`, so a token-expired answer is refreshed once and the new pair is written back over the same credential. `X-Response-Format: raw` makes Passwork answer plain JSON instead of base64-wrapped JSON. The master key hash is never stored here: it reaches the call as the `X-Master-Key-Hash` header the connection declares in `passHeaders`. Ships disabled until the administrator has filled it in.",
+  "$comment": "ADR-037 register fragment (passwork-source, REQ-PWK-002). Seeds the `passwork` source template that Add integration (REQ-CONN-007) offers for a connection declared with `sourceTemplate: passwork`. It holds no token, URL or other value of any organisation: the administrator sets `location` to their Passwork base URL, registers the access and refresh token pair with the OpenRegister credential broker as one inject-only credential, and puts that credential's id in `configuration.authentication.credentialId`. `auth` is `passwork-session`, so a token-expired answer is refreshed once and the new pair is written back over the same credential. `X-Response-Format: raw` makes Passwork answer plain JSON instead of base64-wrapped JSON. The master key hash is never stored here: it reaches the call as the `X-Master-Key-Hash` header the connection declares in `passHeaders`. `probeEndpoint` makes the connection probe read the vault list, a cheap authenticated read, because Passwork answers 404 at its root. Ships disabled until the administrator has filled it in.",
   "components": {
     "objects": [
       {
@@ -21,6 +21,7 @@
             "Accept": "application/json",
             "X-Response-Format": "raw"
           },
+          "probeEndpoint": "/api/v1/vaults",
           "authentication": {
             "credentialId": ""
           }

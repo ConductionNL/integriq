@@ -37,6 +37,10 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service;
 
 use OCA\Integriq\Service\SystemWrite;
+use OCA\OpenRegister\Kernel\Contracts\SystemOperationContextInterface;
+use OCA\OpenRegister\Service\SystemOperationContext;
+use Psr\Container\ContainerInterface;
+use Psr\Container\NotFoundExceptionInterface;
 use OCA\Integriq\Service\SystemWriteUnavailableException;
 use PHPUnit\Framework\TestCase;
 
@@ -103,13 +107,13 @@ class SystemWriteTest extends TestCase {
 	 * @return void
 	 */
 	public function testADeclaredWriteRunsWhenElevationIsAvailable(): void {
-		if (SystemWrite::isAvailable() === false) {
+		if ((new SystemWrite())->isAvailable() === false) {
 			$this->markTestSkipped('OpenRegister is not on the include path in this run');
 		}
 
 		$this->assertSame(
 			'written',
-			SystemWrite::run(what: 'a test write', operation: static fn () => 'written')
+			(new SystemWrite())->run(what: 'a test write', operation: static fn () => 'written')
 		);
 	}//end testADeclaredWriteRunsWhenElevationIsAvailable()
 
@@ -160,14 +164,14 @@ class SystemWriteTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheOperationsOwnFailurePropagates(): void {
-		if (SystemWrite::isAvailable() === false) {
+		if ((new SystemWrite())->isAvailable() === false) {
 			$this->markTestSkipped('OpenRegister is not on the include path in this run');
 		}
 
 		$this->expectException(\RuntimeException::class);
 		$this->expectExceptionMessage('the write failed');
 
-		SystemWrite::run(
+		(new SystemWrite())->run(
 			what: 'a test write',
 			operation: static function (): void {
 				throw new \RuntimeException('the write failed');
@@ -190,4 +194,78 @@ class SystemWriteTest extends TestCase {
 			'integriq names the class by string precisely because it cannot depend on it'
 		);
 	}//end testTheGuardBelongsInTheConsumerNotInTheOwner()
+
+	/**
+	 * 🔑 WITH THE CONTRACT, THE WRITE RUNS INSIDE OPENREGISTER'S SCOPE SERVICE.
+	 *
+	 * @return void
+	 */
+	public function testTheContractFromTheContainerRunsTheWrite(): void {
+		$scope = new class implements SystemOperationContextInterface {
+			public int $runs = 0;
+
+			public function run(callable $operation) {
+				$this->runs++;
+				return $operation();
+			}
+
+			public function suspend(callable $operation) {
+				return $operation();
+			}
+
+			public function assertSystem(string $what, callable $operation) {
+				return $this->run($operation);
+			}
+
+			public function isActive(): bool {
+				return $this->runs > 0;
+			}
+		};
+
+		$container = $this->createMock(ContainerInterface::class);
+		$container->expects($this->once())->method('get')->with(SystemWrite::CONTRACT)->willReturn($scope);
+
+		$write = new SystemWrite(container: $container);
+
+		$this->assertSame('written', $write->run(what: 'a test write', operation: static fn () => 'written'));
+		$this->assertSame(1, $scope->runs);
+	}//end testTheContractFromTheContainerRunsTheWrite()
+
+	/**
+	 * An OpenRegister without the contract in its container falls back to the
+	 * pre-contract static scope (the class stub here), never to a plain call.
+	 *
+	 * @return void
+	 */
+	public function testAContainerWithoutTheContractUsesThePreContractScope(): void {
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willThrowException(new class extends \RuntimeException implements NotFoundExceptionInterface {
+		});
+
+		$write = new SystemWrite(container: $container);
+		$seen  = $write->run(
+			what: 'a test write',
+			operation: static fn (): bool => (new SystemOperationContext())->isActive()
+		);
+
+		$this->assertTrue($seen, 'the write ran inside the pre-contract scope');
+	}//end testAContainerWithoutTheContractUsesThePreContractScope()
+
+	/**
+	 * Something that is not the contract is not trusted to elevate.
+	 *
+	 * @return void
+	 */
+	public function testAnObjectThatIsNotTheContractIsIgnored(): void {
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturn(new \stdClass());
+
+		$write = new SystemWrite(container: $container);
+		$seen  = $write->run(
+			what: 'a test write',
+			operation: static fn (): bool => (new SystemOperationContext())->isActive()
+		);
+
+		$this->assertTrue($seen, 'the stdClass was skipped and the pre-contract scope elevated');
+	}//end testAnObjectThatIsNotTheContractIsIgnored()
 }//end class

@@ -296,7 +296,11 @@ describe('ModalHost', () => {
 	})
 
 	it('back from the bank with a granted connection, opens the bank dialog on it and cleans the URL', async () => {
-		window.history.replaceState(null, '', '/apps/integriq/bank-feeds?connectionId=c-1&consent=granted&page=2')
+		window.history.replaceState(
+			null,
+			'',
+			'/apps/integriq/bank-feeds?connectionId=c-1&consent=granted&page=2',
+		)
 		mountHost()
 		await wrapper.vm.$nextTick()
 		expect(modal('BankConnectDialog').props('open')).toBe(true)
@@ -306,12 +310,23 @@ describe('ModalHost', () => {
 	})
 
 	it('drops the bank return parameters through the router once it is ready', async () => {
-		window.history.replaceState(null, '', '/apps/integriq/bank-feeds?connectionId=c-1&consent=granted&page=2')
+		window.history.replaceState(
+			null,
+			'',
+			'/apps/integriq/bank-feeds?connectionId=c-1&consent=granted&page=2',
+		)
 		const router = { replace: vi.fn(), isReady: vi.fn(() => Promise.resolve()) }
 		wrapper = mount(ModalHost, {
 			global: {
 				mocks: {
-					$route: { name: 'BankfeedConnections', query: { connectionId: 'c-1', consent: 'granted', page: '2' } },
+					$route: {
+						name: 'BankfeedConnections',
+						query: {
+							connectionId: 'c-1',
+							consent: 'granted',
+							page: '2',
+						},
+					},
 					$router: router,
 				},
 			},

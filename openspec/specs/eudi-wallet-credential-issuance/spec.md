@@ -70,6 +70,7 @@ of a rotated-out keypair MUST be discarded, not archived.
   ciphertext, never the raw PEM
 - **AND** the response returned to the admin SHALL contain only the public
   key and its `kid` fingerprint
+- @e2e exclude covered by `tests/Unit/Service/EudiIssuerKeyServiceTest.php::testGeneratedKeyIsEncryptedAtRestAndResponseHasNoPrivateMaterial` (phpunit); the stored blob holds only the ICrypto ciphertext, no PRIVATE KEY PEM, and generateKey answers kid and public key only
 
 #### Scenario: rotation keeps previously-issued credentials verifiable
 
@@ -82,6 +83,7 @@ of a rotated-out keypair MUST be discarded, not archived.
   against the archived public key
 - **AND** the archived key's private key material SHALL NOT be retrievable
   through any endpoint
+- @e2e exclude covered by `tests/Unit/Service/EudiIssuerKeyServiceTest.php::testACredentialSignedBeforeRotationVerifiesAgainstTheArchivedKey` (phpunit); a JWS signed before rotation verifies against the archived key resolved by its kid and not against the new key; no JWKS entry has d
 
 #### Scenario: no organisation context falls back to a single default key, not a silent skip
 
@@ -90,6 +92,7 @@ of a rotated-out keypair MUST be discarded, not archived.
 - **WHEN** an issuer key is generated or resolved for signing
 - **THEN** the system SHALL use a single default-organisation-scoped key
   rather than failing the request or falling back to an unencrypted key
+- @e2e exclude covered by `tests/Unit/Service/EudiIssuerKeyServiceTest.php::testNullOrganisationFallsBackToDefaultScope` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Issuer metadata endpoint (REQ-EUDI-003)
 
@@ -177,12 +180,14 @@ consumed beyond a generic "not found or expired" message.
   a row
 - **THEN** the first fetch SHALL return HTTP 200 with the offer object
 - **AND** the second fetch SHALL return HTTP 404/410
+- @e2e exclude covered by `tests/Unit/Service/EudiCredentialOfferServiceTest.php::testOfferResolvesExactlyOnce` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an expired offer is unresolvable even if never fetched
 
 - **GIVEN** an offer created 20 minutes ago (TTL 15 minutes), never fetched
 - **WHEN** a wallet fetches it
 - **THEN** the response SHALL be HTTP 404/410
+- @e2e exclude covered by `tests/Unit/Service/EudiCredentialOfferServiceTest.php::testExpiredOfferIsUnresolvableEvenIfNeverFetched` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Token endpoint issues a single-use pre-authorized_code grant (REQ-EUDI-006)
 
@@ -210,6 +215,7 @@ rate-limited to prevent brute-force.
 - **THEN** the first request SHALL return HTTP 200 with an `access_token`
   and `c_nonce`
 - **AND** the second request SHALL return HTTP 400 `invalid_grant`
+- @e2e exclude covered by `tests/Unit/Service/EudiCredentialOfferServiceTest.php::testTokenExchangeIsSingleUseAtomicReplayRejection` (phpunit); the first exchange answers access_token and c_nonce, the replay is refused invalid_grant (the controller maps it to 400, EudiWalletControllerTest::testTokenMapsInvalidGrantRejection)
 
 #### Scenario: a wrong tx_code does not consume the code
 
@@ -253,6 +259,7 @@ A request with a missing/invalid Bearer token, an expired session, a
 - **WHEN** the wallet presents a valid access token and a fresh proof
 - **THEN** the response's credential SHALL be byte-identical to the
   `credentialPayload` handed over at offer creation
+- @e2e exclude covered by `tests/Unit/Service/EudiCredentialOfferServiceTest.php::testJwtVcJsonIsReturnedVerbatim` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: dc+sd-jwt is minted and signed with the issuer's active key
 
@@ -260,6 +267,7 @@ A request with a missing/invalid Bearer token, an expired session, a
 - **WHEN** the wallet presents a valid access token and a fresh proof
 - **THEN** the response SHALL be a fresh SD-JWT VC whose signature
   verifies against the resolved organisation's active issuer public key
+- @e2e exclude covered by `tests/Unit/Service/EudiCredentialOfferServiceTest.php::testDcSdJwtIsMintedAndSignedWithIssuerKey` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a replayed proof is rejected
 
@@ -267,6 +275,7 @@ A request with a missing/invalid Bearer token, an expired session, a
 - **WHEN** it is presented again (same session, same proof)
 - **THEN** the response SHALL be HTTP 400 and no credential SHALL be
   issued
+- @e2e exclude covered by `tests/Unit/Service/EudiCredentialOfferServiceTest.php::testReplayedProofIsRejected` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Status list publishes single-bit revocation only (REQ-EUDI-008)
 

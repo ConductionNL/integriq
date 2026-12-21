@@ -26,7 +26,8 @@
 import { CREDENTIAL_KEY, Pane, routeUrl } from '../outlook/pane.js'
 
 /** Where Office.js lives (the policy of templates/office-pane.php allows this host only). */
-export const OFFICE_JS_URL = 'https://appsforoffice.microsoft.com/lib/1/hosted/office.js'
+export const OFFICE_JS_URL =
+	'https://appsforoffice.microsoft.com/lib/1/hosted/office.js'
 
 /** The requirement set that offers `getFileAsync`. */
 export const FILE_REQUIREMENT = '1.1'
@@ -119,16 +120,20 @@ function officeAsync(call) {
  * @return {Promise<Uint8Array>} The document.
  */
 export async function readDocument(office) {
-	const file = await officeAsync((done) => office.context.document.getFileAsync(
-		office.FileType.Compressed,
-		{ sliceSize: SLICE_SIZE },
-		done,
-	))
+	const file = await officeAsync((done) =>
+		office.context.document.getFileAsync(
+			office.FileType.Compressed,
+			{ sliceSize: SLICE_SIZE },
+			done,
+		),
+	)
 	try {
 		const parts = []
 		let length = 0
 		for (let index = 0; index < file.sliceCount; index++) {
-			const slice = await officeAsync((done) => file.getSliceAsync(index, done))
+			const slice = await officeAsync((done) =>
+				file.getSliceAsync(index, done),
+			)
 			const bytes = Uint8Array.from(slice.data)
 			parts.push(bytes)
 			length += bytes.length
@@ -149,7 +154,6 @@ export async function readDocument(office) {
  * The pane, for a document instead of a mail.
  */
 export class DocumentPane extends Pane {
-
 	/**
 	 * @param {HTMLElement} root The pane element from the template.
 	 * @param {object} deps The world the pane talks to (overridable in tests).
@@ -192,10 +196,13 @@ export class DocumentPane extends Pane {
 			this.storage.removeItem(CREDENTIAL_KEY)
 			return
 		}
-		this.storage.setItem(CREDENTIAL_KEY, JSON.stringify({
-			loginName: credential.loginName,
-			appPassword: credential.appPassword,
-		}))
+		this.storage.setItem(
+			CREDENTIAL_KEY,
+			JSON.stringify({
+				loginName: credential.loginName,
+				appPassword: credential.appPassword,
+			}),
+		)
 	}
 
 	/**
@@ -204,7 +211,13 @@ export class DocumentPane extends Pane {
 	 * @return {void}
 	 */
 	render() {
-		if (hostOf(this.office) === '' || !this.office.context.requirements.isSetSupported('File', FILE_REQUIREMENT)) {
+		if (
+			hostOf(this.office) === ''
+			|| !this.office.context.requirements.isSetSupported(
+				'File',
+				FILE_REQUIREMENT,
+			)
+		) {
 			this.say(this.strings.notSupported)
 			this.offer([])
 			return
@@ -213,8 +226,11 @@ export class DocumentPane extends Pane {
 			this.titleInput.value = titleFromUrl(this.office.context.document?.url)
 		}
 		if (this.credential() === null) {
-			this.say('')
-			this.offer([{ label: this.strings.signIn, onClick: () => this.signIn() }])
+			// Leave the status alone: a failed sign-in has just said so, and
+			// sign-out clears it itself before it renders.
+			this.offer([
+				{ label: this.strings.signIn, onClick: () => this.signIn() },
+			])
 			return
 		}
 		this.offer(this.sendButtons())
@@ -249,7 +265,11 @@ export class DocumentPane extends Pane {
 			const title = this.titleInput ? this.titleInput.value.trim() : ''
 			const bytes = await readDocument(this.office)
 			const form = new FormData()
-			form.append('file', new Blob([bytes], { type: MIME[host] }), fileNameOf(title, host))
+			form.append(
+				'file',
+				new Blob([bytes], { type: MIME[host] }),
+				fileNameOf(title, host),
+			)
 			form.append('title', title)
 			form.append('host', host)
 			const response = await this.fetch(
@@ -274,7 +294,6 @@ export class DocumentPane extends Pane {
 			this.say(this.strings.failed)
 		}
 	}
-
 }
 
 /**

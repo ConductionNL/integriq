@@ -150,6 +150,7 @@ class MappingsControllerTest extends TestCase {
 
 		$data = $response->getData();
 		$this->assertSame(200, $response->getStatus());
+		$this->assertSame(['fullName' => 'Ada'], $data['resultObject']);
 		$this->assertFalse($data['isValid']);
 		$this->assertSame(['/' => ['The required properties (birthDate) are missing']], $data['validationErrors']);
 	}//end testAnInvalidResultReportsTheSchemaErrors()

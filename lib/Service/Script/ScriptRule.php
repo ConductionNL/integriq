@@ -106,9 +106,17 @@ final class ScriptRule {
 		$timeout = (int)($this->appConfig?->getValueInt('integriq', self::SETTING_MAX_TIMEOUT, self::CEILING_TIMEOUT_MS) ?? self::CEILING_TIMEOUT_MS);
 		$memory = (int)($this->appConfig?->getValueInt('integriq', self::SETTING_MAX_MEMORY, self::CEILING_MEMORY_MB) ?? self::CEILING_MEMORY_MB);
 
+		if ($timeout <= 0) {
+			$timeout = self::CEILING_TIMEOUT_MS;
+		}
+
+		if ($memory <= 0) {
+			$memory = self::CEILING_MEMORY_MB;
+		}
+
 		return [
-			'timeoutMs' => ($timeout > 0 ? $timeout : self::CEILING_TIMEOUT_MS),
-			'memoryMb'  => ($memory > 0 ? $memory : self::CEILING_MEMORY_MB),
+			'timeoutMs' => $timeout,
+			'memoryMb'  => $memory,
 		];
 
 	}//end ceilings()
@@ -141,6 +149,26 @@ final class ScriptRule {
 		return null;
 
 	}//end refuseLimits()
+
+	/**
+	 * Refuse limits above the given instance ceilings, for a caller holding this rule.
+	 *
+	 * @param array{timeoutMs: int, memoryMb: int} $limits   The rule's time and memory limits.
+	 * @param array{timeoutMs: int, memoryMb: int} $ceilings The instance ceilings, as ceilings() returns them.
+	 *
+	 * @return string|null The refusal, or null when the limits fit.
+	 *
+	 * @spec openspec/specs/rule-pipeline/spec.md#requirement-a-script-that-exceeds-a-limit-fails-the-request-req-gtp-005
+	 */
+	public function refusalWithin(array $limits, array $ceilings): ?string {
+		return self::refuseLimits(
+			timeoutMs: $limits['timeoutMs'],
+			memoryMb: $limits['memoryMb'],
+			ceilingTimeout: $ceilings['timeoutMs'],
+			ceilingMemory: $ceilings['memoryMb']
+		);
+
+	}//end refusalWithin()
 
 	/**
 	 * Run the script over the request and return the reshaped request.

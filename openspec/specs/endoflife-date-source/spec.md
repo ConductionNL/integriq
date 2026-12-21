@@ -27,6 +27,7 @@ OpenRegister's `ImportHandler`.
 - THEN a `source` object with `@self.slug = "endoflife-date"` exists in
   register `integriq`, schema `source`, with `location =
   "https://endoflife.date/api"`, `auth = "none"`, and `isEnabled = true`
+- @e2e exclude covered by `tests/Unit/Settings/EndoflifeDateRegisterFragmentTest.php::testEndoflifeDateSourceIsEnabledAndCredentialFree` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: seed re-import is idempotent
 
@@ -69,6 +70,7 @@ shape as `eol`/`support`).
   exist in the merged register descriptor, both listed under register
   `integriq`'s `schemas` array
 - AND no second, separate OpenRegister register is created for them
+- @e2e exclude covered by `tests/Unit/Settings/EndoflifeDateRegisterFragmentTest.php::testSchemasFragmentDeclaresEolProductAndEolCycleWithRequiredFields` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: eol_cycle schema covers the brief's required fields
 
@@ -77,6 +79,7 @@ shape as `eol`/`support`).
 - THEN `product`, `cycle`, `releaseDate`, `eol`, `support`, `latest`, and
   `lts` are all present, matching the field list a consuming app needs to
   match a catalog module's version against its EOL window
+- @e2e exclude covered by `tests/Unit/Settings/EndoflifeDateRegisterFragmentTest.php::testSchemasFragmentDeclaresEolProductAndEolCycleWithRequiredFields` (phpunit); eol_cycle declares product, cycle, releaseDate, eol, support, latest and lts
 
 ### Requirement: a curated starter set of tracked products is seeded declaratively
 
@@ -99,6 +102,7 @@ see this change's design.md discovery notes for the underlying finding).
 - THEN `eol_product` objects with `@self.slug` of `php`, `nodejs`, `python`,
   `postgresql`, `mysql`, `nextcloud`, `wordpress`, and `laravel` all exist
   in register `integriq`, schema `eol_product`
+- @e2e exclude covered by `tests/Unit/Settings/EndoflifeDateRegisterFragmentTest.php::testAllEightCuratedEolProductObjectsAreSeeded` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: extending the tracked set requires no code change
 
@@ -201,6 +205,7 @@ default 10% guard and block correct cleanup.
 - WHEN the same synchronization runs again with unchanged source data
 - THEN the same N `eol_cycle` objects exist afterward (no duplicates, no
   new objects created)
+- @e2e exclude covered by `tests/Unit/Service/EndoflifeDateSyncTest.php::testRepeatedSyncIsIdempotent` (phpunit); second run creates 0, skips 2; still 2 contracts and 2 eol_cycle objects
 
 #### Scenario: a retired cycle is garbage-collected within the raised deletion-ratio guard
 
@@ -311,6 +316,7 @@ exist, and SHALL never throw.
   object binds to its schema by numeric id and the shard tables are named from
   ids, so no slug appears anywhere in the physical layout
 - AND the eight endoflife-date synchronizations address `integriq/eol_cycle`
+- @e2e exclude covered by `tests/Unit/Repair/MigrateEolSchemaSlugsRunTest.php::testAnOldInstallIsRenamedAndItsReferencesRepointed` and `tests/Unit/Settings/EndoflifeDateRegisterFragmentTest.php::testEveryCuratedProductHasAWiredMappingSynchronizationJobTriple` (phpunit); the upgrade runs exactly the two slug renames plus the synchronization source/target re-points (no statement touches an object, magic table or register), and all eight synchronizations target `integriq/eol_cycle`
 
 #### Scenario: a second upgrade plans nothing
 
@@ -318,3 +324,4 @@ exist, and SHALL never throw.
 - WHEN the app is upgraded again
 - THEN the step reports nothing renamed and nothing refused
 - AND no schema is created, deleted or merged
+- @e2e exclude covered by `tests/Unit/Repair/MigrateEolSchemaSlugsRunTest.php::testAMigratedInstallWithoutSynchronizationsChangesNothing` (phpunit); a run over snake_case slugs issues no SQL statement at all (no schema created, deleted or merged) and reports '0 schema slug(s) renamed, 0 refused'; MigrateEolSchemaSlugsTest::testASecondRunPlansNothing pins the empty renames/refused plan

@@ -53,6 +53,8 @@ class ParameterRangeMiddleware extends Middleware {
 	 *
 	 * @throws Throwable Anything that is not an out-of-range parameter.
 	 *
+	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) The signature is fixed by OCP's Middleware; only the exception decides the answer.
+	 *
 	 * @spec openspec/specs/api-contract/spec.md#requirement-an-out-of-range-parameter-is-a-client-error
 	 */
 	public function afterException($controller, $methodName, Throwable $exception): Response {

@@ -166,13 +166,18 @@ class StufZdsMessageBuilder {
 			. $this->element(name: 'zkn:omschrijving', value: $zaaktypeOmschrijving)
 			. '</zkn:gerelateerde></zkn:isVan>';
 
-		foreach ((array)($case['betrokkenen'] ?? []) as $party) {
-			$role = $this->escape(value: (string)($party['role'] ?? 'heeftAlsInitiator'));
-			$xml .= '<zkn:' . $role . '><zkn:gerelateerde>' . $this->partyXml(party: (array)$party)
-				. '</zkn:gerelateerde></zkn:' . $role . '>';
-		}
+		return $xml . implode(
+			'',
+			array_map(
+				function ($party): string {
+					$role = $this->escape(value: (string)($party['role'] ?? 'heeftAlsInitiator'));
 
-		return $xml;
+					return '<zkn:' . $role . '><zkn:gerelateerde>' . $this->partyXml(party: (array)$party)
+						. '</zkn:gerelateerde></zkn:' . $role . '>';
+				},
+				(array)($case['betrokkenen'] ?? [])
+			)
+		);
 	}//end caseFieldsXml()
 
 	/**
@@ -221,16 +226,17 @@ class StufZdsMessageBuilder {
 			limitBytes: (int)($opts['payloadLimitBytes'] ?? self::PAYLOAD_LIMIT_BYTES)
 		);
 
-		$xml = '';
-		foreach ($documents as $document) {
-			$xml .= '<zkn:heeftRelevant><zkn:gerelateerde stuf:entiteittype="EDC">'
-				. $this->element(name: 'stuf:bestandsnaam', value: $document['name'])
-				. $this->element(name: 'stuf:formaat', value: $document['mime'])
-				. '<stuf:bestandsinhoud>' . $document['base64'] . '</stuf:bestandsinhoud>'
-				. '</zkn:gerelateerde></zkn:heeftRelevant>';
-		}
-
-		return $xml;
+		return implode(
+			'',
+			array_map(
+				fn (array $document): string => '<zkn:heeftRelevant><zkn:gerelateerde stuf:entiteittype="EDC">'
+					. $this->element(name: 'stuf:bestandsnaam', value: $document['name'])
+					. $this->element(name: 'stuf:formaat', value: $document['mime'])
+					. '<stuf:bestandsinhoud>' . $document['base64'] . '</stuf:bestandsinhoud>'
+					. '</zkn:gerelateerde></zkn:heeftRelevant>',
+				$documents
+			)
+		);
 	}//end documentsXml()
 
 	/**
@@ -254,16 +260,20 @@ class StufZdsMessageBuilder {
 	public function caseUpdate(string $caseIdentification, array $changes, array $previous, array $routing): array {
 		$referenceNumber = $this->generateReferentienummer();
 
-		$old = '';
-		$new = '';
-		foreach (self::UPDATABLE_FIELDS as $field => $path) {
-			if (array_key_exists($field, $changes) === false || $changes[$field] === null) {
-				continue;
-			}
-
-			$old .= $this->pathXml(path: $path, value: self::text(value: $previous[$field] ?? null));
-			$new .= $this->pathXml(path: $path, value: (string)$changes[$field]);
-		}
+		$changed = array_intersect_key(self::UPDATABLE_FIELDS, array_filter($changes, static fn ($value): bool => $value !== null));
+		$fields  = array_keys($changed);
+		$old     = implode(
+			'',
+			array_map(
+				fn ($path, $field): string => $this->pathXml(path: $path, value: self::text(value: $previous[$field] ?? null)),
+				$changed,
+				$fields
+			)
+		);
+		$new     = implode(
+			'',
+			array_map(fn ($path, $field): string => $this->pathXml(path: $path, value: (string)$changes[$field]), $changed, $fields)
+		);
 
 		$head = new ZdsMessageHead(messageCode: 'Lk01', entityType: 'ZAK', role: 'updateZaak', referenceNumber: $referenceNumber);
 		$body = '<zkn:zakLk01>' . $this->stuurgegevens(head: $head, routing: $routing)
@@ -297,15 +307,19 @@ class StufZdsMessageBuilder {
 		$omschrijving = self::text(value: $status['omschrijving'] ?? null);
 		$setAt        = self::text(value: $status['datumStatusGezet'] ?? null);
 		if (($volgnummer === '' && $code === '' && $omschrijving === '') || $setAt === '') {
-			throw new StufZknTranslationException(message: 'actualiseerZaakstatus needs a statustype (volgnummer, code or omschrijving) and a datumStatusGezet.');
+			throw new StufZknTranslationException(
+				message: 'actualiseerZaakstatus needs a statustype (volgnummer, code or omschrijving) and a datumStatusGezet.'
+			);
 		}
 
-		$statusType = '';
-		foreach (['volgnummer' => $volgnummer, 'code' => $code, 'omschrijving' => $omschrijving] as $name => $value) {
-			if ($value !== '') {
-				$statusType .= $this->element(name: 'zkn:' . $name, value: $value);
-			}
-		}
+		$named      = array_filter(
+			['volgnummer' => $volgnummer, 'code' => $code, 'omschrijving' => $omschrijving],
+			static fn (string $value): bool => $value !== ''
+		);
+		$statusType = implode(
+			'',
+			array_map(fn ($value, $name): string => $this->element(name: 'zkn:' . $name, value: $value), $named, array_keys($named))
+		);
 
 		$explanation = self::text(value: $status['toelichting'] ?? null);
 		$relation    = '<zkn:heeft stuf:entiteittype="ZAKSTT" stuf:verwerkingssoort="T">'
@@ -357,12 +371,15 @@ class StufZdsMessageBuilder {
 			$xml = '<' . $leaf . ' xmlns:xsi="' . self::NS_XSI . '" xsi:nil="true" stuf:noValue="geenWaarde"/>';
 		}
 
-		foreach (array_reverse($path) as $group) {
-			$tag = 'zkn:' . $this->escape(value: $group);
-			$xml = '<' . $tag . '>' . $xml . '</' . $tag . '>';
-		}
+		return array_reduce(
+			array_reverse($path),
+			function (string $inner, $group): string {
+				$tag = 'zkn:' . $this->escape(value: $group);
 
-		return $xml;
+				return '<' . $tag . '>' . $inner . '</' . $tag . '>';
+			},
+			$xml
+		);
 	}//end pathXml()
 
 	/**

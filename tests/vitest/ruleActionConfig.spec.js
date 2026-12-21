@@ -87,14 +87,20 @@ describe('reading the action type', () => {
 
 	it('shows a stored type the picker does not offer instead of reading as unset', () => {
 		const form = vm({ type: 'audit_trail' })
-		expect(form.selectedTypeOption).toEqual({ id: 'audit_trail', label: 'audit_trail' })
+		expect(form.selectedTypeOption).toEqual({
+			id: 'audit_trail',
+			label: 'audit_trail',
+		})
 	})
 
 	it('has no form for a type without one, such as javascript', () => {
 		const form = vm({ type: 'javascript' })
 		expect(form.formComponent).toBeNull()
 		// An unlisted type is shown as stored, never as unset.
-		expect(form.selectedTypeOption).toEqual({ id: 'javascript', label: 'javascript' })
+		expect(form.selectedTypeOption).toEqual({
+			id: 'javascript',
+			label: 'javascript',
+		})
 		expect(form.rawEditorLabel).toBe('Raw configuration for javascript')
 	})
 
@@ -231,5 +237,36 @@ describe('raw JSON input', () => {
 		expect(form.events).toEqual([])
 		expect(form.rawError).toMatch(/^Invalid JSON: /)
 		expect(form.rawDraft).toBe('{"a": ')
+	})
+})
+
+describe('the script action', () => {
+	it('hands the form only the source and limits that are set', () => {
+		const ctx = vm({
+			type: 'script',
+			source: 'return 1',
+			timeoutMs: 500,
+			other: 'x',
+		})
+		expect(ctx.scriptValue).toEqual({ source: 'return 1', timeoutMs: 500 })
+		expect(vm(undefined, 'script').scriptValue).toEqual({})
+	})
+
+	it('writes source and limits to the root of configuration and keeps the rest', () => {
+		const ctx = vm({ type: 'script', source: 'old', memoryMb: 64, keep: 1 })
+		ctx.onScriptUpdate({ source: 'new', timeoutMs: 250 })
+		expect(ctx.events).toEqual([
+			['update', { type: 'script', source: 'new', timeoutMs: 250, keep: 1 }],
+		])
+	})
+
+	it('removes every script key on an empty value, from no configuration too', () => {
+		const ctx = vm({ type: 'script', source: 'x', timeoutMs: 1, memoryMb: 2 })
+		ctx.onScriptUpdate(undefined)
+		expect(ctx.events).toEqual([['update', { type: 'script' }]])
+
+		const bare = vm(undefined, 'script')
+		bare.onScriptUpdate({ memoryMb: 128 })
+		expect(bare.events).toEqual([['update', { memoryMb: 128 }]])
 	})
 })

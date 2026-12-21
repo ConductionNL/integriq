@@ -301,8 +301,63 @@ class ConnectionProbeService implements ConnectionProbeServiceInterface {
 			return $this->probeResult(status: 'error', message: 'The circuit breaker is open after ' . $failures . ' failures.');
 		}
 
-		return $this->describe(test: $this->sourceTest->run(source: $source));
+		return $this->answered(source: $sourceData, test: $this->sourceTest->run(source: $source, endpoint: self::probeEndpoint(source: $sourceData)));
 	}//end testSource()
+
+	/**
+	 * Describe a source test, refusing an answer that lacks the field the source expects.
+	 *
+	 * @param array<string,mixed>|null $source The source object.
+	 * @param array<string,mixed>      $test   The source test outcome.
+	 *
+	 * @return array{status:string,message:string,at:string}
+	 *
+	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-jira-probe-passes-only-on-a-real-account-req-jts-002
+	 */
+	private function answered(array|null $source, array $test): array {
+		$missing = (new ProbeExpectation())->missingField(source: $source, test: $test);
+		if ($missing === null) {
+			return $this->describe(test: $test);
+		}
+
+		return $this->probeResult(
+			status: 'error',
+			message: 'The source answered with HTTP ' . $test['statusCode'] . ' without `' . $missing . '`: the credential was not accepted.'
+		);
+	}//end answered()
+
+	/**
+	 * The path a probe calls on a source: `configuration.probeEndpoint`, or the source root.
+	 *
+	 * Some APIs answer nothing useful at their root (Passwork answers 404 there), so a
+	 * source can name a cheap read to probe instead. Only a path relative to `location`
+	 * is taken: a value with a scheme or a host would send the probe somewhere else than
+	 * the source the administrator linked, so it falls back to the root.
+	 *
+	 * @param array<string,mixed>|null $source The source object.
+	 *
+	 * @return string The path, empty for the source root.
+	 *
+	 * @spec openspec/changes/passwork-source/specs/passwork-source/spec.md#requirement-integriq-ships-a-passwork-source-template-req-pwk-002
+	 */
+	private static function probeEndpoint(?array $source): string {
+		$configuration = $source['configuration'] ?? [];
+		if (is_array($configuration) === false) {
+			return '';
+		}
+
+		$endpoint = $configuration['probeEndpoint'] ?? '';
+		if (is_string($endpoint) === false) {
+			return '';
+		}
+
+		$endpoint = trim($endpoint);
+		if ($endpoint === '' || str_starts_with($endpoint, '/') === false || str_starts_with($endpoint, '//') === true) {
+			return '';
+		}
+
+		return $endpoint;
+	}//end probeEndpoint()
 
 	/**
 	 * Turn a source test outcome into a probe.

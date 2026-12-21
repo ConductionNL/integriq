@@ -51,10 +51,7 @@ async function seedVerzoek(
 
 test.describe('dso applications page', () => {
 	// @e2e dso-omgevingsloket::a-failed-application-shows-with-its-error
-	test('a failed application shows with its error', async ({
-		page,
-		request,
-	}) => {
+	test('a failed application shows with its error', async ({ page, request }) => {
 		const verzoekId = `e2e-failed-${Date.now()}`
 		const errorDetail = `No case type for activity e2e-${Date.now()}`
 		const id = await seedVerzoek(request, {

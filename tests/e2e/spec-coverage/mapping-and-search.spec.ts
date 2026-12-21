@@ -19,12 +19,8 @@
  */
 
 import { expect, test } from '@playwright/test'
-// APP_BASE comes from _helpers.ts, the one place that knows both that the
-// router is hash-mode and that the URL needs the `/index.php/` prefix (without
-// it, PHP's built-in server on CI 404s the app directory and every assertion
-// below runs against a 404 page). This file used to keep a private copy of
-// that string that was missing the prefix.
-import { APP_BASE } from './_helpers.ts'
+import { resolveAppRoot } from '../support/appRoot.ts'
+import { createObject, deleteObject, makeApiClient } from '../workflows/_fixture.ts'
 
 const OR_BASE = '/index.php/apps/openregister/api/objects/integriq'
 const API_BASE = '/index.php/apps/integriq/api'
@@ -35,21 +31,42 @@ const API_BASE = '/index.php/apps/integriq/api'
 
 test.describe('REQ-UI-001: Mapping detail page', () => {
 	// @e2e mapping-and-search::mapping-detail-page-renders-for-an-existing-mapping
-	test('Mapping detail URL renders app-content without crashing', async ({
+	test('an existing mapping opens with its own name and its rules', async ({
 		page,
+		browser,
+		baseURL,
 	}) => {
-		// Known bug #996: table cells all "—", so navigate directly to detail URL.
-		// SPA gracefully handles nonexistent IDs (shows detail shell or not-found).
-		// Path-mode router (src/main.js, router-history-mode convention): address
-		// the detail route directly, no hash. The mapping-detail surface keeps
-		// polling an OR fetch for the (nonexistent) id, so `networkidle` never
-		// settles — wait for DOM + main instead of network silence.
-		await page.goto(`${APP_BASE}/mappings/__nonexistent__`, {
-			waitUntil: 'domcontentloaded',
+		const api = await makeApiClient(browser, baseURL!)
+		const name = `E2E mapping detail ${Date.now().toString(36)}`
+		const mapping = await createObject(api, 'mapping', {
+			name,
+			passThrough: false,
+			mapping: { fullName: '{{ name }}' },
+			cast: {},
+			unset: [],
 		})
-		await expect(page.locator('main').first()).toBeVisible({ timeout: 15_000 })
-		const html = await page.locator('main').first().innerHTML()
-		expect(html.length).toBeGreaterThan(50)
+		try {
+			const root = await resolveAppRoot(page)
+			await page.goto(`${root}/mappings/${mapping.id}`, {
+				waitUntil: 'domcontentloaded',
+			})
+			const main = page.getByRole('main')
+			// The page for THAT mapping: its name and the stored rule, not a shell.
+			await expect(main.getByText(name).first()).toBeVisible({
+				timeout: 30_000,
+			})
+			await expect(
+				main.getByRole('heading', { name: 'Transformation rules' }),
+			).toBeVisible({ timeout: 30_000 })
+			await expect(
+				main.locator('td.cn-rules-editor__cell-key', {
+					hasText: 'fullName',
+				}),
+			).toBeVisible()
+		} finally {
+			await deleteObject(api, 'mapping', mapping.id)
+			await api.dispose()
+		}
 	})
 })
 

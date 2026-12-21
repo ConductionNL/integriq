@@ -14,7 +14,7 @@
  * because nothing an e2e run can send produces a real notification mail.
  */
 
-import type {Browser, Page} from '@playwright/test';
+import type { Browser, Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
 import { createHmac, randomBytes } from 'crypto'
@@ -36,7 +36,13 @@ function unsubscribeSecret(): string {
 		return stored
 	}
 	const fresh = randomBytes(32).toString('hex')
-	runner.run(['config:app:set', 'integriq', SECRET_KEY, `--value=${fresh}`, '--sensitive'])
+	runner.run([
+		'config:app:set',
+		'integriq',
+		SECRET_KEY,
+		`--value=${fresh}`,
+		'--sensitive',
+	])
 	return fresh
 }
 
@@ -49,14 +55,31 @@ function sign(secret: string, payload: string): string {
 }
 
 /** A current link: `v3.<claims>.<hmac>`, one address, one case. */
-function linkV3(secret: string, address: string, caseRef: string, expiresAt: number): string {
-	const signed = 'v3.' + encode({ a: address, s: 'case', ch: '', r: caseRef, e: expiresAt })
+function linkV3(
+	secret: string,
+	address: string,
+	caseRef: string,
+	expiresAt: number,
+): string {
+	const signed =
+		'v3.' + encode({ a: address, s: 'case', ch: '', r: caseRef, e: expiresAt })
 	return `${signed}.${sign(secret, signed)}`
 }
 
 /** A current link for a channel stop, optionally for one purpose. */
-function linkV3Channel(secret: string, address: string, channel: string, purpose = ''): string {
-	const claims: Record<string, unknown> = { a: address, s: 'channel', ch: channel, r: '', e: Math.floor(Date.now() / 1000) + 86400 }
+function linkV3Channel(
+	secret: string,
+	address: string,
+	channel: string,
+	purpose = '',
+): string {
+	const claims: Record<string, unknown> = {
+		a: address,
+		s: 'channel',
+		ch: channel,
+		r: '',
+		e: Math.floor(Date.now() / 1000) + 86400,
+	}
 	if (purpose !== '') {
 		claims.p = purpose
 	}
@@ -65,7 +88,12 @@ function linkV3Channel(secret: string, address: string, channel: string, purpose
 }
 
 /** A link with an expiry: `v2.<claims>.<hmac>`. */
-function linkV2(secret: string, address: string, caseRef: string, expiresAt: number): string {
+function linkV2(
+	secret: string,
+	address: string,
+	caseRef: string,
+	expiresAt: number,
+): string {
 	const signed = 'v2.' + encode({ a: address, c: caseRef, e: expiresAt })
 	return `${signed}.${sign(secret, signed)}`
 }
@@ -86,7 +114,10 @@ function userCount(): number {
 }
 
 /** A browser with no session at all: the recipient. */
-async function recipientPage(browser: Browser, baseURL: string | undefined): Promise<Page> {
+async function recipientPage(
+	browser: Browser,
+	baseURL: string | undefined,
+): Promise<Page> {
 	const context = await browser.newContext({
 		baseURL,
 		storageState: { cookies: [], origins: [] },
@@ -98,19 +129,31 @@ async function recipientPage(browser: Browser, baseURL: string | undefined): Pro
 async function stopFromLink(page: Page, token: string): Promise<number> {
 	const shown = await page.goto(`${APP_BASE}/unsubscribe/${token}`)
 	expect(shown?.status(), 'following the link changes nothing yet').toBe(200)
-	await expect(page.getByRole('heading', { name: 'Stop these messages?' })).toBeVisible()
+	await expect(
+		page.getByRole('heading', { name: 'Stop these messages?' }),
+	).toBeVisible()
 	const [answer] = await Promise.all([
-		page.waitForResponse((r) => r.url().includes('/unsubscribe/') && r.request().method() === 'POST'),
-		page.getByRole('button', { name: 'Stop these messages', exact: true }).click(),
+		page.waitForResponse(
+			(r) =>
+				r.url().includes('/unsubscribe/') && r.request().method() === 'POST',
+		),
+		page
+			.getByRole('button', { name: 'Stop these messages', exact: true })
+			.click(),
 	])
 	return answer.status()
 }
 
 /** The admin's Opt-outs page rows for one address. */
 async function optOutRows(page: Page, address: string) {
-	await page.goto(`${APP_BASE}/outbound/opt-outs`, { waitUntil: 'domcontentloaded' })
+	await page.goto(`${APP_BASE}/outbound/opt-outs`, {
+		waitUntil: 'domcontentloaded',
+	})
 	await expect(page.getByTestId('opt-outs-table')).toBeVisible({ timeout: 20_000 })
-	return page.getByTestId('opt-outs-table').getByRole('row').filter({ hasText: address })
+	return page
+		.getByTestId('opt-outs-table')
+		.getByRole('row')
+		.filter({ hasText: address })
 }
 
 test.describe('the unsubscribe link in a case notification', () => {
@@ -129,20 +172,35 @@ test.describe('the unsubscribe link in a case notification', () => {
 	}) => {
 		const address = uniqueAddress('case')
 		const caseRef = `ZAAK-E2E-${Date.now()}`
-		const token = linkV3(secret, address, caseRef, Math.floor(Date.now() / 1000) + 86400)
+		const token = linkV3(
+			secret,
+			address,
+			caseRef,
+			Math.floor(Date.now() / 1000) + 86400,
+		)
 		const usersBefore = userCount()
 
 		const recipient = await recipientPage(browser, baseURL)
-		expect(await stopFromLink(recipient, token), 'the stop answers 200').toBe(200)
-		await expect(recipient.getByRole('heading', { name: 'Updates stopped' })).toBeVisible()
-		await expect(recipient.locator('div.guest-box')).toContainText('Statutory notices, such as a besluit, are still sent.')
+		expect(await stopFromLink(recipient, token), 'the stop answers 200').toBe(
+			200,
+		)
+		await expect(
+			recipient.getByRole('heading', { name: 'Updates stopped' }),
+		).toBeVisible()
+		await expect(recipient.locator('div.guest-box')).toContainText(
+			'Statutory notices, such as a besluit, are still sent.',
+		)
 
 		// Following it again stops nothing new.
 		expect(await stopFromLink(recipient, token)).toBe(200)
-		await expect(recipient.getByRole('heading', { name: 'Updates stopped' })).toBeVisible()
+		await expect(
+			recipient.getByRole('heading', { name: 'Updates stopped' }),
+		).toBeVisible()
 		await recipient.context().close()
 
-		expect(userCount(), 'no account is created for the recipient').toBe(usersBefore)
+		expect(userCount(), 'no account is created for the recipient').toBe(
+			usersBefore,
+		)
 
 		const rows = await optOutRows(page, address)
 		await expect(rows).toHaveCount(1)
@@ -158,19 +216,36 @@ test.describe('the unsubscribe link in a case notification', () => {
 		page,
 	}) => {
 		const address = uniqueAddress('tampered')
-		const genuine = linkV3(secret, uniqueAddress('genuine'), 'ZAAK-E2E-T', Math.floor(Date.now() / 1000) + 86400)
+		const genuine = linkV3(
+			secret,
+			uniqueAddress('genuine'),
+			'ZAAK-E2E-T',
+			Math.floor(Date.now() / 1000) + 86400,
+		)
 		const [prefix, , signature] = genuine.split('.')
 		const forged = `${prefix}.${encode({ a: address, s: 'case', ch: '', r: 'ZAAK-E2E-T', e: Math.floor(Date.now() / 1000) + 86400 })}.${signature}`
 
 		const recipient = await recipientPage(browser, baseURL)
 		const shown = await recipient.goto(`${APP_BASE}/unsubscribe/${forged}`)
 		expect(shown?.status()).toBe(400)
-		await expect(recipient.getByRole('heading', { name: 'This link no longer works' })).toBeVisible()
-		await expect(recipient.locator('div.guest-box')).toContainText('Nothing was changed.')
-		await expect(recipient.getByRole('button', { name: 'Stop these messages', exact: true })).toHaveCount(0)
+		await expect(
+			recipient.getByRole('heading', { name: 'This link no longer works' }),
+		).toBeVisible()
+		await expect(recipient.locator('div.guest-box')).toContainText(
+			'Nothing was changed.',
+		)
+		await expect(
+			recipient.getByRole('button', {
+				name: 'Stop these messages',
+				exact: true,
+			}),
+		).toHaveCount(0)
 
 		// The one-click POST a mail provider sends is refused the same way.
-		const posted = await recipient.request.post(`${APP_BASE}/unsubscribe/${forged}`, { form: { choice: 'this' } })
+		const posted = await recipient.request.post(
+			`${APP_BASE}/unsubscribe/${forged}`,
+			{ form: { choice: 'this' } },
+		)
 		expect(posted.status()).toBe(400)
 		await recipient.context().close()
 
@@ -184,14 +259,26 @@ test.describe('the unsubscribe link in a case notification', () => {
 		page,
 	}) => {
 		const address = uniqueAddress('expired')
-		const token = linkV2(secret, address, 'ZAAK-E2E-X', Math.floor(Date.now() / 1000) - 60)
+		const token = linkV2(
+			secret,
+			address,
+			'ZAAK-E2E-X',
+			Math.floor(Date.now() / 1000) - 60,
+		)
 
 		const recipient = await recipientPage(browser, baseURL)
 		const shown = await recipient.goto(`${APP_BASE}/unsubscribe/${token}`)
 		expect(shown?.status()).toBe(410)
-		await expect(recipient.getByRole('heading', { name: 'This link has expired' })).toBeVisible()
-		await expect(recipient.locator('div.guest-box')).toContainText('Use the link in a more recent message.')
-		const posted = await recipient.request.post(`${APP_BASE}/unsubscribe/${token}`, { form: { choice: 'this' } })
+		await expect(
+			recipient.getByRole('heading', { name: 'This link has expired' }),
+		).toBeVisible()
+		await expect(recipient.locator('div.guest-box')).toContainText(
+			'Use the link in a more recent message.',
+		)
+		const posted = await recipient.request.post(
+			`${APP_BASE}/unsubscribe/${token}`,
+			{ form: { choice: 'this' } },
+		)
 		expect(posted.status()).toBe(410)
 		await recipient.context().close()
 
@@ -210,7 +297,9 @@ test.describe('the unsubscribe link in a case notification', () => {
 
 		const recipient = await recipientPage(browser, baseURL)
 		expect(await stopFromLink(recipient, token)).toBe(200)
-		await expect(recipient.getByRole('heading', { name: 'Updates stopped' })).toBeVisible()
+		await expect(
+			recipient.getByRole('heading', { name: 'Updates stopped' }),
+		).toBeVisible()
 		await recipient.context().close()
 
 		const rows = await optOutRows(page, address)
@@ -231,10 +320,21 @@ test.describe('the unsubscribe link in a case notification', () => {
 		const recipient = await recipientPage(browser, baseURL)
 		const shown = await recipient.goto(`${APP_BASE}/unsubscribe/${token}`)
 		expect(shown?.status()).toBe(200)
-		await expect(recipient.getByRole('heading', { name: 'Stop these messages?' })).toBeVisible()
-		await expect(recipient.locator('div.guest-box')).toContainText('You will no longer receive these messages by email.')
-		await expect(recipient.locator('div.guest-box')).toContainText('Nothing has changed yet.')
-		await expect(recipient.getByRole('button', { name: 'Stop these messages', exact: true })).toBeVisible()
+		await expect(
+			recipient.getByRole('heading', { name: 'Stop these messages?' }),
+		).toBeVisible()
+		await expect(recipient.locator('div.guest-box')).toContainText(
+			'You will no longer receive these messages by email.',
+		)
+		await expect(recipient.locator('div.guest-box')).toContainText(
+			'Nothing has changed yet.',
+		)
+		await expect(
+			recipient.getByRole('button', {
+				name: 'Stop these messages',
+				exact: true,
+			}),
+		).toBeVisible()
 		await recipient.context().close()
 
 		await expect(await optOutRows(page, address)).toHaveCount(0)
@@ -248,12 +348,21 @@ test.describe('the unsubscribe link in a case notification', () => {
 	}) => {
 		const address = uniqueAddress('v2')
 		const caseRef = `ZAAK-E2E-V2-${Date.now()}`
-		const token = linkV2(secret, address, caseRef, Math.floor(Date.now() / 1000) + 86400)
+		const token = linkV2(
+			secret,
+			address,
+			caseRef,
+			Math.floor(Date.now() / 1000) + 86400,
+		)
 
 		const recipient = await recipientPage(browser, baseURL)
 		expect(await stopFromLink(recipient, token)).toBe(200)
-		await expect(recipient.getByRole('heading', { name: 'Updates stopped' })).toBeVisible()
-		await expect(recipient.locator('div.guest-box')).toContainText('You will no longer receive updates about this case.')
+		await expect(
+			recipient.getByRole('heading', { name: 'Updates stopped' }),
+		).toBeVisible()
+		await expect(recipient.locator('div.guest-box')).toContainText(
+			'You will no longer receive updates about this case.',
+		)
 		await recipient.context().close()
 
 		const rows = await optOutRows(page, address)
@@ -274,18 +383,31 @@ test.describe('the unsubscribe link in a case notification', () => {
 		const recipient = await recipientPage(browser, baseURL)
 		expect(await stopFromLink(recipient, token)).toBe(200)
 		const box = recipient.locator('div.guest-box')
-		await expect(recipient.getByRole('heading', { name: 'Updates stopped' })).toBeVisible()
-		await expect(box).toContainText('You will no longer receive newsletters and campaigns by email.')
-		await expect(box).toContainText('Other messages, such as appointment reminders, still arrive.')
-		await expect(box).toContainText('Statutory notices, such as a besluit, are still sent.')
+		await expect(
+			recipient.getByRole('heading', { name: 'Updates stopped' }),
+		).toBeVisible()
+		await expect(box).toContainText(
+			'You will no longer receive newsletters and campaigns by email.',
+		)
+		await expect(box).toContainText(
+			'Other messages, such as appointment reminders, still arrive.',
+		)
+		await expect(box).toContainText(
+			'Statutory notices, such as a besluit, are still sent.',
+		)
 		await recipient.context().close()
 
 		await expect(await optOutRows(page, address)).toHaveCount(1)
 		// The page shows no purpose column; the list it reads carries it.
-		const list = await page.request.get(`${APP_BASE}/api/outbound/opt-outs?limit=500`, {
-			headers: { 'OCS-APIRequest': 'true' },
-		})
-		const row = ((await list.json()).results as Array<Record<string, string>>).find((r) => r.address === address)
+		const list = await page.request.get(
+			`${APP_BASE}/api/outbound/opt-outs?limit=500`,
+			{
+				headers: { 'OCS-APIRequest': 'true' },
+			},
+		)
+		const row = (
+			(await list.json()).results as Array<Record<string, string>>
+		).find((r) => r.address === address)
 		expect(row?.purpose).toBe('marketing')
 		expect(row?.channel).toBe('email')
 		expect(row?.state).toBe('opted-out')

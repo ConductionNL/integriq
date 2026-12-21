@@ -66,6 +66,7 @@ endpoint name, rule name, rule type, and error message.
 - **GIVEN** an endpoint with three rules of `order` 30, 10, 20
 - **WHEN** the pipeline runs
 - **THEN** the rules execute in the sequence 10, 20, 30.
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTest.php::testProcessRulesRunsTheRulesInAscendingOrder` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: failing conditions skip the rule
 
@@ -73,12 +74,14 @@ endpoint name, rule name, rule type, and error message.
 - **WHEN** the pipeline reaches it
 - **THEN** the rule is skipped, an info log records the skip, and the data
   envelope is unchanged.
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTest.php::testProcessRulesSkipsARuleWhoseConditionsFail` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: timing mismatch skips the rule
 
 - **GIVEN** a rule with `timing` "after"
 - **WHEN** the pipeline runs the "before" phase
 - **THEN** that rule is skipped during the before phase.
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTest.php::testProcessRulesSkipsAnAfterRuleDuringTheBeforePhase` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: rule exception surfaces as HTTP 500
 
@@ -94,6 +97,7 @@ endpoint name, rule name, rule type, and error message.
 - **WHEN** the pipeline applies it
 - **THEN** that response is returned immediately and subsequent rules are not
   processed.
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTest.php::testProcessRulesReturnsARulesResponseAndStops` (phpunit); backend behaviour with no browser surface
 
 **Notes:**
 - `getRuleById()` resolves rules via OpenRegister `find(register: 'integriq', schema: 'rule')` and returns `null` on lookup failure (logged), so an unresolvable rule id is silently dropped from the chain rather than failing the request. Documented as observed behaviour; flagged for future tightening.
@@ -388,6 +392,7 @@ invalid configuration and MUST NOT be dispatched.
 - **THEN** the order-10 rule runs normally, the order-20 rule suspends the
   pipeline via `ApprovalService::suspend()`, the pipeline returns HTTP 202,
   and the order-30 rule does NOT run in this request
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTest.php::testProcessRulesApprovalRuleSuspendsTheRestOfThePipeline` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an approval rule configured for the after phase never dispatches
 
@@ -395,6 +400,7 @@ invalid configuration and MUST NOT be dispatched.
 - **WHEN** the pipeline evaluates rules for either phase
 - **THEN** the rule is never matched to the `approval` dispatch case (timing
   mismatch is invalid configuration, not a runtime skip)
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTest.php::testProcessApprovalRuleAfterThrows` (phpunit); an approval rule reaching dispatch in the after phase is refused as invalid configuration and ApprovalService::suspend is never called
 
 #### Notes
 
@@ -430,6 +436,7 @@ ordering/condition/short-circuit contract.
 - **WHEN** the pipeline runs and the order-20 rule's conditions fail
 - **THEN** three steps are appended in order 10, 20, 30
 - **AND** the order-20 step carries `status: 'skipped'`
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTest.php::testProcessRulesTracesThreeRulesWithTheMiddleOneSkipped` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an untraced pipeline is unaffected
 
@@ -437,6 +444,7 @@ ordering/condition/short-circuit contract.
   (`traceId` not minted — e.g. a code path that predates this change)
 - **WHEN** `processRules()` runs
 - **THEN** behaviour is byte-for-byte identical to REQ-RULE-001's existing
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTest.php::testProcessRulesWithoutTraceRunsUnaffected` (phpunit); processRules() with a null ExecutionTraceContext runs the custom rule to completion and returns its body unchanged; processRules holds no trace writer, so nothing is buffered or persisted
   scenarios — no step is buffered, no `execution_trace` write occurs
 
 #### Notes
@@ -470,6 +478,7 @@ already knows how to no-op safely.
 - **WHEN** the pipeline reaches it
 - **THEN** no OpenRegister object is persisted
 - **AND** the recorded step carries `status: 'skipped_dry_run'`
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTest.php::testProcessRulesDryRunSuppressesSaveObjectWrite` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: dryRun does not suppress a mapping rule
 
@@ -477,6 +486,7 @@ already knows how to no-op safely.
 - **WHEN** the pipeline reaches it
 - **THEN** the mapping is applied for real and the step carries a normal
   `status: 'success'`
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTest.php::testProcessRulesDryRunDoesNotSuppressMappingRule` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: dryRun forwards isTest to a synchronization rule
 
@@ -484,6 +494,7 @@ already knows how to no-op safely.
 - **WHEN** the pipeline reaches it
 - **THEN** `SynchronizationService::synchronize()` is invoked with
   `isTest: true`, and no target write occurs
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTest.php::testProcessRulesDryRunForwardsIsTestToSynchronizationRule` (phpunit); backend behaviour with no browser surface
 
 #### Notes
 
@@ -546,6 +557,7 @@ rule types already establish.
 - **WHEN** the pipeline reaches that rule
 - **THEN** `FlowRunnerService::run()` is NOT called
 - **AND** the pipeline proceeds to the next rule as normal
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTest.php::testAFlowRulesConditionsGateWhetherTheFlowRuns` (phpunit); a flow rule whose condition is false never reaches the engine runner and the next flow rule in the pipeline still runs
 
 #### Scenario: an anonymous call starts no flow run
 
@@ -555,6 +567,7 @@ rule types already establish.
 - **THEN** the pipeline ends with HTTP 401 and the flow engine is not asked
 - **AND** no flow run starts (buildiq REQ-BQTR-003: a call without the key
   does nothing)
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTest.php::testProcessFlowRuleRefusesAnAnonymousCallWithoutRunning` (phpunit); 401 and the flow runner is never asked
 
 #### Scenario: a consumer's key in the call runs the flow as that consumer
 
@@ -563,6 +576,7 @@ rule types already establish.
   `Authorization` header
 - **THEN** that consumer is resolved and the flow runs
 - **AND** a key no consumer holds is refused with HTTP 401 and no run starts
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTest.php::testProcessFlowRuleResolvesTheConsumerFromItsKey` and `tests/Unit/Service/EndpointServiceTest.php::testProcessFlowRuleRefusesAnUnknownKeyWithoutRunning` (phpunit); the key resolves the consumer and the flow runs; an unknown key is 401 with no run
 
 #### Notes
 
@@ -606,6 +620,7 @@ Integriq MUST NOT offer a JavaScript rule in the rule editor, MUST refuse to sto
 - GIVEN the rule editor
 - WHEN an administrator opens the rule type list
 - THEN JavaScript is not in it
+- @e2e exclude covered by `tests/vitest/ruleDraft.spec.js::offers script only when the runner is there, and never javascript` (vitest); offeredActionTypes, which both rule editors (RuleEditorModal and RuleActionConfig) render their type list from, never contains javascript, with or without the runner
 
 ### Requirement: A script rule runs in the isolated runner (REQ-GTP-004)
 
@@ -618,6 +633,7 @@ Every run MUST leave a call log entry with its duration, its outcome, the source
 - WHEN a request reaches the endpoint
 - THEN the next rule sees the body with `reshaped: true`
 - AND the call log entry of the run names the duration, the outcome and the source hash
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceScriptRuleTest.php::testTheScriptReshapesTheRequestAndSeesNoCredential` and `tests/Unit/Service/EndpointServiceScriptRuleTest.php::testEachRunLeavesACallLogRow` (phpunit); the reshaped body is what the pipeline continues with; the call log row carries durationMs, status and sourceHash
 
 ### Requirement: A script sees the request as data without credentials (REQ-GTP-007)
 
@@ -629,6 +645,7 @@ Integriq MUST take back only `query`, `headers` and `body` (and `status` on an `
 - WHEN a `script` rule runs on it
 - THEN the item sent to the runner carries no `authorization` header
 - AND a credential header the script adds is not applied
+- @e2e exclude covered by `tests/Unit/Service/Script/ScriptRuleTest.php::testTheRunnerGetsNoCredentialAndNoNetwork` (phpunit); a request carrying Authorization reaches the runner with only content-type in the item's headers; ::testAScriptCannotAddACredentialOrChangeTheRoute pins that an authorization header the script returns is dropped and the original credential kept
 
 ### Requirement: A script that exceeds a limit fails the request (REQ-GTP-005)
 
@@ -656,6 +673,7 @@ The `javascript` type MUST stay refused whether or not the runner is present (RE
 - WHEN an administrator opens the rule type list
 - THEN `script` is not in it
 - AND JavaScript is not in it either
+- @e2e exclude covered by `tests/vitest/ruleDraft.spec.js::offers script only when the runner is there, and never javascript` (vitest); offeredActionTypes(false), the list both rule editors render when the script_runtime initial state is not true, contains neither script nor javascript
 
 ## Non-Functional Requirements
 

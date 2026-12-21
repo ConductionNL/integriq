@@ -26,6 +26,7 @@ and MUST NOT set an output.
 - GIVEN no mapping with slug `does-not-exist`
 - WHEN a sibling app dispatches the event with it
 - THEN the event is refused with code `not-found` and carries no output
+- @e2e exclude covered by `tests/Unit/EventListener/MappingExecutionRequestedListenerTest.php::testAnUnknownSlugIsRefused` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A mapping names the apps allowed to run it by event (REQ-WOOM-002)
 
@@ -38,6 +39,7 @@ list with code `not-allowed`, and MUST NOT run the mapping. Changing
 - GIVEN the seeded mapping `lowercase-keys` with no `callableBy`
 - WHEN a sibling app dispatches the event with its slug
 - THEN the event is refused with code `not-allowed` and the mapping does not run
+- @e2e exclude covered by `tests/Unit/EventListener/MappingExecutionRequestedListenerTest.php::testAMappingWithoutCallableByIsNotCallable` (phpunit); refused with not-allowed and no output is produced
 
 ### Requirement: Integriq seeds an editable Woo-index mapping (REQ-WOOM-003)
 

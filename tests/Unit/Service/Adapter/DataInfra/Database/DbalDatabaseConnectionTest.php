@@ -233,7 +233,7 @@ final class DbalDatabaseConnectionTest extends TestCase {
 
 	/**
 	 * Tables and views are described in name order up to the cap; catalogue views are left
-	 * out; a view without listed columns is read from an empty select; unknown types are
+	 * out; a view without listed columns is read from information_schema.columns, or failing that an empty select; unknown types are
 	 * named after their class.
 	 *
 	 * @return void
@@ -241,14 +241,14 @@ final class DbalDatabaseConnectionTest extends TestCase {
 	public function testTablesAndViewsAreDescribed(): void {
 		$manager = $this->createMock(AbstractSchemaManager::class);
 		$manager->method('listTableNames')->willReturn(['zaken', 'besluiten']);
-		$manager->method('listViews')->willReturn([new View('information_schema.columns'), new View('public.v_open'), new View('v_kapot')]);
+		$manager->method('listViews')->willReturn([new View('information_schema.columns', 'SELECT 1'), new View('public.v_open', 'SELECT 1'), new View('v_kapot', 'SELECT 1')]);
 		$listed = [];
 		$manager->method('listTableColumns')->willReturnCallback(
 			static function (string $table) use (&$listed): array {
 				$listed[] = $table;
 
 				return match ($table) {
-					'besluiten' => [new Column('id', self::wholeNumber(), true), new Column('vlak', new GeometryType(), false)],
+					'besluiten' => [new Column('id', self::wholeNumber(), ['notnull' => true]), new Column('vlak', new GeometryType(), ['notnull' => false])],
 					default => [],
 				};
 			}
@@ -256,13 +256,22 @@ final class DbalDatabaseConnectionTest extends TestCase {
 		$this->dbal->method('createSchemaManager')->willReturn($manager);
 		$this->dbal->method('quoteIdentifier')->willReturnCallback(static fn (string $part): string => '"' . $part . '"');
 
+		$catalogue = 'SELECT table_schema, column_name, data_type, is_nullable FROM information_schema.columns WHERE table_name = :view';
 		$viewResult = $this->createMock(Result::class);
-		$viewResult->method('columnCount')->willReturn(2);
-		$viewResult->method('getColumnName')->willReturnMap([[0, 'zaaknummer'], [1, 'status']]);
+		$viewResult->method('fetchAllAssociative')->willReturn(
+			[
+				['TABLE_SCHEMA' => 'public', 'COLUMN_NAME' => 'zaaknummer', 'DATA_TYPE' => 'character varying', 'IS_NULLABLE' => 'NO'],
+				['table_schema' => 'public', 'column_name' => 'status', 'data_type' => 'text', 'is_nullable' => 'YES'],
+			]
+		);
 		$viewResult->expects($this->once())->method('free');
+		$queries = [];
 		$this->dbal->method('executeQuery')->willReturnCallback(
-			static function (string $sql) use ($viewResult): Result {
-				if ($sql === 'SELECT * FROM "public"."v_open" WHERE 1 = 0') {
+			static function (string $sql, array $parameters = []) use ($viewResult, $catalogue, &$queries): Result {
+				$queries[] = [$sql, $parameters];
+				if ($sql === $catalogue . ' AND table_schema = :schema ORDER BY table_schema, ordinal_position'
+					&& $parameters === ['view' => 'v_open', 'schema' => 'public']
+				) {
 					return $viewResult;
 				}
 
@@ -286,8 +295,8 @@ final class DbalDatabaseConnectionTest extends TestCase {
 					'name' => 'public.v_open',
 					'kind' => 'view',
 					'columns' => [
-						['name' => 'zaaknummer', 'type' => 'unknown', 'nullable' => true],
-						['name' => 'status', 'type' => 'unknown', 'nullable' => true],
+						['name' => 'zaaknummer', 'type' => 'character varying', 'nullable' => false],
+						['name' => 'status', 'type' => 'text', 'nullable' => true],
 					],
 				],
 				['name' => 'v_kapot', 'kind' => 'view', 'columns' => []],
@@ -295,7 +304,58 @@ final class DbalDatabaseConnectionTest extends TestCase {
 			$described
 		);
 		self::assertSame(['besluiten', 'public.v_open', 'v_kapot'], $listed, 'past the cap, and catalogue views, are not described');
+		self::assertSame(
+			[
+				[$catalogue . ' ORDER BY table_schema, ordinal_position', ['view' => 'v_kapot']],
+				['SELECT * FROM "v_kapot" WHERE 1 = 0', []],
+			],
+			array_slice($queries, 1),
+			'a view the catalogue cannot describe is tried once more with an empty select'
+		);
 	}//end testTablesAndViewsAreDescribed()
+
+	/**
+	 * An unqualified view takes its columns from the first schema outside the
+	 * catalogue's own that holds it; without catalogue rows and without a driver
+	 * that names result columns (DBAL 3), it has none, and nothing throws.
+	 *
+	 * @return void
+	 */
+	public function testAnUnqualifiedViewTakesTheFirstOwnSchema(): void {
+		$manager = $this->createMock(AbstractSchemaManager::class);
+		$manager->method('listTableNames')->willReturn([]);
+		$manager->method('listViews')->willReturn([new View('v_open', 'SELECT 1'), new View('v_leeg', 'SELECT 1')]);
+		$manager->method('listTableColumns')->willReturn([]);
+		$this->dbal->method('createSchemaManager')->willReturn($manager);
+		$this->dbal->method('quoteIdentifier')->willReturnCallback(static fn (string $part): string => '"' . $part . '"');
+
+		$this->dbal->method('executeQuery')->willReturnCallback(
+			function (string $sql, array $parameters = []): Result {
+				$result = $this->createMock(Result::class);
+				$result->method('columnCount')->willReturn(1);
+				$rows = [];
+				if (($parameters['view'] ?? null) === 'v_open') {
+					$rows = [
+						['table_schema' => 'information_schema', 'column_name' => 'x', 'data_type' => 'text', 'is_nullable' => 'YES'],
+						['table_schema' => 'archief', 'column_name' => 'id', 'data_type' => 'integer', 'is_nullable' => 'NO'],
+						['table_schema' => 'public', 'column_name' => 'id', 'data_type' => 'bigint', 'is_nullable' => 'NO'],
+					];
+				}
+
+				$result->method('fetchAllAssociative')->willReturn($rows);
+
+				return $result;
+			}
+		);
+
+		self::assertSame(
+			[
+				['name' => 'v_leeg', 'kind' => 'view', 'columns' => []],
+				['name' => 'v_open', 'kind' => 'view', 'columns' => [['name' => 'id', 'type' => 'integer', 'nullable' => false]]],
+			],
+			$this->connection->describe(maxTables: 5)
+		);
+	}//end testAnUnqualifiedViewTakesTheFirstOwnSchema()
 
 	/**
 	 * A table without listed columns is not read from an empty select: only a view is.

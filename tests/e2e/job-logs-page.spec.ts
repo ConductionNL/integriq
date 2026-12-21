@@ -44,7 +44,9 @@ test.beforeAll(async ({ browser, baseURL }) => {
 			executionTime: 1250,
 			// The object API validates stackTrace as an object and PHP turns index keys back into
 			// a list, so the frames are seeded under '#n' keys; the cell counts entries either way.
-			stackTrace: Object.fromEntries(FRAMES.map((frame, i) => [`#${i}`, frame])),
+			stackTrace: Object.fromEntries(
+				FRAMES.map((frame, i) => [`#${i}`, frame]),
+			),
 			arguments: { synchronizationId: `sync-${RUN}`, batchSize: 25 },
 		},
 		{
@@ -68,29 +70,46 @@ test.afterAll(async () => {
 
 test.describe('app-shell-and-logs-ui: the Job logs page', () => {
 	// @e2e app-shell-and-logs-ui::the-logs-page-lands-scoped-to-one-job
-	test('/jobs/logs?jobId= filters the request and lists only that job', async ({ page }) => {
+	test('/jobs/logs?jobId= filters the request and lists only that job', async ({
+		page,
+	}) => {
 		// The list is read through OpenRegister's batched POST /api/v1/objects/reads.
 		const reads: string[] = []
 		page.on('request', (req) => {
-			if (req.method() === 'POST' && req.url().includes('/apps/openregister/api/v1/objects/reads')) {
+			if (
+				req.method() === 'POST'
+				&& req.url().includes('/apps/openregister/api/v1/objects/reads')
+			) {
 				reads.push(req.postData() ?? '')
 			}
 		})
 
 		await page.goto(`${APP_BASE}/jobs/logs?jobId=${encodeURIComponent(JOB_A)}`)
-		await expect(page.locator('tr', { hasText: MESSAGE_A })).toBeVisible({ timeout: 30_000 })
+		await expect(page.locator('tr', { hasText: MESSAGE_A })).toBeVisible({
+			timeout: 30_000,
+		})
 		await expect(page.locator('tr', { hasText: MESSAGE_B })).toHaveCount(0)
 		await expect(page.locator('tbody tr')).toHaveCount(1)
 		const jobLogQueries = reads
-			.flatMap((body) => (JSON.parse(body).reads ?? []) as Array<{ schema: string, query: string }>)
+			.flatMap(
+				(body) =>
+					(JSON.parse(body).reads ?? []) as Array<{
+						schema: string
+						query: string
+					}>,
+			)
 			.filter((read) => read.schema === 'job_log')
 			.map((read) => new URLSearchParams(read.query))
 		expect(jobLogQueries.length, reads.join('\n')).toBeGreaterThan(0)
-		expect(jobLogQueries.every((query) => query.get('jobId') === JOB_A)).toBe(true)
+		expect(jobLogQueries.every((query) => query.get('jobId') === JOB_A)).toBe(
+			true,
+		)
 	})
 
 	// @e2e app-shell-and-logs-ui::a-nested-log-payload-is-reachable-not-truncated-into-a-cell
-	test('the stack trace cell is a frame count and the full payload opens from the row', async ({ page }) => {
+	test('the stack trace cell is a frame count and the full payload opens from the row', async ({
+		page,
+	}) => {
 		await page.goto(`${APP_BASE}/jobs/logs?jobId=${encodeURIComponent(JOB_A)}`)
 		const row = page.locator('tr', { hasText: MESSAGE_A })
 		await expect(row).toBeVisible({ timeout: 30_000 })
@@ -110,10 +129,52 @@ test.describe('app-shell-and-logs-ui: the Job logs page', () => {
 	})
 
 	// @e2e app-shell-and-logs-ui::all-five-log-routes-resolve-through-the-manifest-not-a-bespoke-wrapper
-	test('the five log routes each render the shared logs page', async ({ page }) => {
-		for (const path of ['sources/logs', 'endpoints/logs', 'jobs/logs', 'synchronizations/logs', 'cloud-events/logs']) {
-			await page.goto(`${APP_BASE}/${path}`)
-			await expect(page.locator('.cn-logs-page'), path).toBeVisible({ timeout: 30_000 })
+	test('the five log routes each render the shared logs page with the filters their manifest page declares', async ({
+		page,
+	}) => {
+		// One shared CnLogsPage; what differs per route is only what the manifest
+		// page declares: its title and its filter controls.
+		const routes = [
+			{ path: 'sources/logs', title: 'Source logs', filter: 'MCP method' },
+			{
+				path: 'endpoints/logs',
+				title: 'Endpoint logs',
+				filter: 'GraphQL operation',
+			},
+			{ path: 'jobs/logs', title: 'Job logs', filter: 'Level' },
+			{
+				path: 'synchronizations/logs',
+				title: 'Synchronization logs',
+				filter: 'Test run',
+			},
+			{
+				path: 'cloud-events/logs',
+				title: 'Cloud event logs',
+				filter: 'Direction',
+			},
+		]
+		for (const route of routes) {
+			await page.goto(`${APP_BASE}/${route.path}`)
+			const logs = page.locator('.cn-logs-page')
+			await expect(logs, route.path).toBeVisible({ timeout: 30_000 })
+			await expect(
+				page.getByRole('heading', {
+					level: 1,
+					name: new RegExp(`^${route.title}$`, 'i'),
+				}),
+				route.path,
+			).toBeVisible({ timeout: 15_000 })
+			await expect(
+				logs.getByText(route.filter, { exact: true }).first(),
+				`${route.path} declares a ${route.filter} filter`,
+			).toBeVisible({ timeout: 15_000 })
+			// Only the source page declares an MCP method filter: the others do not
+			// inherit another log page's controls.
+			if (route.path !== 'sources/logs') {
+				await expect(
+					logs.getByText('MCP method', { exact: true }),
+				).toHaveCount(0)
+			}
 		}
 	})
 })

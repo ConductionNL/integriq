@@ -366,6 +366,8 @@ class PromotionServiceTest extends TestCase {
 	 * counts-only preview summary.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/environments-and-promotion/spec.md#scenario-promotion-dispatch-reuses-callservice-against-the-targets-environment-source
 	 */
 	public function testPromoteWritesSuccessAuditWithCallLogIdAndCountsOnlySummary(): void {
 		$environment = ObjectServiceMockBuilder::objectEntity($this, ['slug' => 'acceptance', 'sourceRef' => 'source-uuid'], 'env-uuid');
@@ -516,6 +518,7 @@ class PromotionServiceTest extends TestCase {
 					'object' => $this->callback(
 					static function (array $payload): bool {
 						return ($payload['outcome'] ?? null) === 'failed'
+							&& str_contains((string)($payload['message'] ?? ''), '404')
 							&& ($payload['previewSummary'] ?? ['x']) === []
 							&& ($payload['callLogId'] ?? null) === 'calllog-404';
 					}

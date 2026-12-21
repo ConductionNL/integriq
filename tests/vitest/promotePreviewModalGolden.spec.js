@@ -22,7 +22,9 @@ const { get, post, showSuccess } = vi.hoisted(() => ({
 }))
 vi.mock('@nextcloud/axios', () => ({ default: { get, post } }))
 vi.mock('@nextcloud/dialogs', () => ({ showSuccess }))
-vi.mock('@conduction/nextcloud-vue', async () => ({ CnDialog: (await import('@nextcloud/vue')).CnDialog }))
+vi.mock('@conduction/nextcloud-vue', async () => ({
+	CnDialog: (await import('@nextcloud/vue')).CnDialog,
+}))
 vi.mock('@nextcloud/vue', async () => {
 	const { defineComponent, h } = await import('vue')
 	const stub = (name, props) =>

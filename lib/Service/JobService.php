@@ -375,7 +375,7 @@ class JobService implements JobServiceInterface {
 		?ExecutionTraceContext $trace = null,
 		bool $scheduled = false
 	): ?ObjectEntity {
-		$run  = new JobRun(job: $job, forceRun: $forceRun);
+		$run  = new JobRun(job: $job, forceRun: $forceRun, systemWrite: new SystemWrite(container: $this->containerInterface));
 		$run->scheduled = $scheduled;
 		$gate = $this->checkJobMayRun(run: $run);
 		if ($gate['run'] === false) {

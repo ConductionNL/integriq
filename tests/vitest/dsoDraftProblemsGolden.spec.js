@@ -2,11 +2,11 @@
  * SPDX-FileCopyrightText: 2026 Conduction / Integriq Contributors
  * SPDX-License-Identifier: EUPL-1.2
  *
- * Golden test for draftProblems() (src/views/admin/dsoActivityMapping.js):
+ * Golden test for draftProblems() (src/views/admin/activityMappingForm.js):
  * every draft below is checked and the snapshot pins the problems, in order.
  */
 import { describe, expect, it } from 'vitest'
-import { draftProblems } from '../../src/views/admin/dsoActivityMapping.js'
+import { draftProblems } from '../../src/views/admin/activityMappingForm.js'
 
 const IMOW = 'nl.imow-gm0000.activiteit.Bouwen'
 const OK = {

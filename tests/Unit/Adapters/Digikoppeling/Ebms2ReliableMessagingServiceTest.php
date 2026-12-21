@@ -37,6 +37,8 @@ class Ebms2ReliableMessagingServiceTest extends TestCase {
 	 * dead-lettered.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/digikoppeling-adapter/spec.md#scenario-an-unacknowledged-message-is-retransmitted-then-dead-lettered
 	 */
 	public function testRetransmitThenDeadLetter(): void {
 		$svc = new Ebms2ReliableMessagingService();
@@ -81,6 +83,8 @@ class Ebms2ReliableMessagingServiceTest extends TestCase {
 	 * A duplicate inbound MessageId is eliminated (processed at most once).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/digikoppeling-adapter/spec.md#scenario-a-duplicate-messageid-is-eliminated-on-receipt
 	 */
 	public function testInboundDeduplication(): void {
 		$svc = new Ebms2ReliableMessagingService();

@@ -101,6 +101,7 @@ class FormsSyncAdapterTest extends TestCase {
 		$this->appManager->method('isEnabledForUser')->willReturn(false);
 
 		$this->expectException(FormsFeatureDisabledException::class);
+		$this->expectExceptionMessage('The Forms app is not enabled');
 
 		$this->adapter->assertEnabled();
 
@@ -210,17 +211,27 @@ class FormsSyncAdapterTest extends TestCase {
 	}//end testFetchFormDelegatesToClient()
 
 	/**
-	 * listQuestionsForEditor() extracts the `questions` list from getForm().
+	 * listQuestionsForEditor() extracts the `questions` list from getForm(),
+	 * each with the id, text, name and type the mapping helper reads.
+	 *
+	 * @spec openspec/specs/nextcloud-forms-connector/spec.md#scenario-question-list-includes-type-metadata-for-the-mapping-helper
 	 *
 	 * @return void
 	 */
 	public function testListQuestionsForEditorExtractsQuestions(): void {
-		$questions = [['id' => 7, 'text' => 'Company name', 'name' => '', 'type' => 'short']];
+		$questions = [
+			['id' => 7, 'text' => 'Company name', 'name' => '', 'type' => 'short'],
+			['id' => 8, 'text' => 'Colours', 'name' => 'colours', 'type' => 'multiple'],
+		];
 		$this->client->method('getForm')->willReturn(['id' => 42, 'title' => 'Contact form', 'questions' => $questions]);
 
 		$result = $this->adapter->listQuestionsForEditor(source: $this->source, formId: 42);
 
 		$this->assertSame($questions, $result);
+		$this->assertSame(['short', 'multiple'], array_column($result, 'type'));
+		foreach ($result as $question) {
+			$this->assertSame(['id', 'text', 'name', 'type'], array_keys($question));
+		}
 
 	}//end testListQuestionsForEditorExtractsQuestions()
 }//end class

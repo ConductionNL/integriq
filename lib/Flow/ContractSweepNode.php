@@ -344,36 +344,12 @@ class ContractSweepNode implements
 				guardInfo: $guardInfo
 			);
 		} catch (Throwable $exception) {
-			$failure = $this->asNodeFailure(exception: $exception, reference: $reference);
-
-			$this->logger->error(
-				'[openconnector.contract-sweep] ' . $failure->getMessage(),
-				[
-					'file' => __FILE__,
-					'line' => __LINE__,
-					'step' => $stepId,
-					'synchronization' => $reference,
-				]
+			return $this->failureItems(
+				exception: $exception,
+				reference: $reference,
+				stepId: $stepId,
+				onError: $onError
 			);
-
-			if ($onError === 'stop') {
-				throw $failure;
-			}
-
-			return [
-				FlowItems::item(
-					json: [
-						FlowNodeSupport::ERROR_KEY => [
-							'step' => $stepId,
-							'node' => self::NODE_ID,
-							'kind' => 'sweep',
-							'message' => $failure->getMessage(),
-							'synchronization' => $reference,
-						],
-					],
-					fromItemIndex: 0
-				),
-			];
 		}//end try
 
 		$out = [
@@ -402,6 +378,51 @@ class ContractSweepNode implements
 
 		return $out;
 	}//end sweep()
+
+	/**
+	 * Log a failed sweep and turn it into the error item, or rethrow under `stop`.
+	 *
+	 * @param Throwable $exception The failure.
+	 * @param string    $reference The synchronization reference.
+	 * @param string    $stepId    The step id.
+	 * @param string    $onError   The error policy.
+	 *
+	 * @return array One error item.
+	 *
+	 * @throws FlowNodeException When the policy is `stop`.
+	 */
+	private function failureItems(Throwable $exception, string $reference, string $stepId, string $onError): array {
+		$failure = $this->asNodeFailure(exception: $exception, reference: $reference);
+
+		$this->logger->error(
+			'[openconnector.contract-sweep] ' . $failure->getMessage(),
+			[
+				'file' => __FILE__,
+				'line' => __LINE__,
+				'step' => $stepId,
+				'synchronization' => $reference,
+			]
+		);
+
+		if ($onError === 'stop') {
+			throw $failure;
+		}
+
+		return [
+			FlowItems::item(
+				json: [
+					FlowNodeSupport::ERROR_KEY => [
+						'step' => $stepId,
+						'node' => self::NODE_ID,
+						'kind' => 'sweep',
+						'message' => $failure->getMessage(),
+						'synchronization' => $reference,
+					],
+				],
+				fromItemIndex: 0
+			),
+		];
+	}//end failureItems()
 
 	/**
 	 * The summary block the single emitted item carries.

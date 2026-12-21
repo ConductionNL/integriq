@@ -8,6 +8,7 @@ name: Connector extension kit
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - 'examples/connector-extension/**'
       - 'tests/Contract/**'
@@ -27,13 +28,14 @@ permissions:
 
 jobs:
   skeleton:
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
-          php-version: '8.3'
+          php-version: '8.4'
           extensions: bcmath, soap
           coverage: none
       - run: composer install --no-interaction --no-progress --prefer-dist

@@ -26,6 +26,7 @@ use OCA\Integriq\Controller\DsoPkiSettingsController;
 use OCA\Integriq\Service\DSOSignatureVerifierService;
 use OCA\Integriq\Service\WebhookSignatureService;
 use OCA\Integriq\Tests\Helpers\DsoConnectionWorld;
+use OCA\Integriq\Tests\Unit\Service\Auth\ClientCertificateFixtures;
 use OCP\AppFramework\Http;
 use OCP\IGroupManager;
 use OCP\IL10N;
@@ -320,6 +321,22 @@ class DsoPkiSettingsControllerTest extends TestCase {
 		$this->assertSame([[], []], [$this->worldConsumers, $this->worldWrites]);
 
 	}//end testAnUnusablePkiChainIsRefused()
+
+	/**
+	 * PKIoverheid mode with a chain that verifies passes the chain check and saves.
+	 *
+	 * @return void
+	 */
+	public function testAUsablePkiChainSaves(): void {
+		$pems = ClientCertificateFixtures::pems();
+		$this->params = ['mode' => 'pkioverheid', 'signingCertificate' => $pems['pkio'], 'rootCa' => $pems['ca'], 'userId' => 'dso-intake'];
+
+		$response = $this->controller()->setConfig();
+
+		$this->assertSame(Http::STATUS_OK, $response->getStatus());
+		$this->assertCount(1, $this->worldConsumers);
+
+	}//end testAUsablePkiChainSaves()
 
 	/**
 	 * A save OpenRegister refuses answers 400 with the reason.

@@ -85,6 +85,8 @@ class EventServiceDeliveryOptOutTest extends TestCase {
 	 * An opted-out recipient: stored with the decision, not routed, refusal on the event.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-sender-identity/spec.md#scenario-a-marketing-style-update-is-not-sent
 	 */
 	public function testAnOptedOutRecipientIsNotRouted(): void {
 		$this->fx->registry()->add('jan@example.org');
@@ -97,7 +99,12 @@ class EventServiceDeliveryOptOutTest extends TestCase {
 		$this->assertSame(0, $event->getMatchedSubscriptions());
 		$this->assertSame(0, $this->subscriptionReads, 'not routed');
 		$this->assertSame('opted-out', $this->saved['data']['delivery']['optOut']['code']);
-		$this->assertCount(1, $this->fx->log->ofKind('suppressed'));
+		$suppressed = $this->fx->log->ofKind('suppressed');
+		$this->assertCount(1, $suppressed);
+		// The log row records the suppression and its reason, for this address and category.
+		$this->assertSame('jan@example.org', $suppressed[0]->getAddress());
+		$this->assertSame('case-update', $suppressed[0]->getCategory());
+		$this->assertSame('opted-out', json_decode((string)$suppressed[0]->getDetail(), true)['code']);
 
 	}//end testAnOptedOutRecipientIsNotRouted()
 
