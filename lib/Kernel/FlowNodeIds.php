@@ -186,6 +186,14 @@ final class FlowNodeIds {
 	public const SOURCE_PAGINATE = 'openconnector.source-paginate';
 
 	/**
+	 * The node type id of {@see \OCA\Integriq\Flow\SourceWebhookEnsureNode}. A new
+	 * node, so it carries the app's own name rather than the frozen prefix.
+	 *
+	 * @var string
+	 */
+	public const SOURCE_WEBHOOK_ENSURE = 'integriq.source-webhook-ensure';
+
+	/**
 	 * The node type id of {@see \OCA\Integriq\Flow\SynchronizationRunNode}.
 	 *
 	 * @var string

@@ -268,6 +268,26 @@ The key stays in the credential broker. Put a `credentialRef` placeholder under 
 
 The token is held in memory until it nearly expires. It is never stored or logged. The token endpoint passes the same address checks as an OAuth token URL.
 
+### Create and connect a provider app
+
+Some providers let an administrator create an app from a manifest with one click: integriq posts the manifest, the provider creates the app and hands back its keys once. A source describes that under `configuration.registration`, and two routes drive it for any provider:
+
+- `POST /api/sources/{id}/app-registration/start` answers a page that posts the manifest to the provider, with a nonce that is valid for one hour.
+- `GET /api/sources/{id}/app-registration/callback` is where the provider sends the browser back. After the app is created it exchanges the code, stores the keys in one broker credential and sends you on to install the app. After the installation it records the installation on that credential.
+
+| Field | Meaning |
+|---|---|
+| `manifestTemplate` | The manifest. Text values are templates over `name`, `homepage`, `callbackUrl` and `webhookUrl`. |
+| `webhookFlow`, `dropWhenWebhookPrivate` | The flow whose webhook address is `webhookUrl`, and the manifest keys left out when the provider cannot reach it. |
+| `createUrl`, `orgCreateUrl`, `ownerPattern` | Where a personal or an organisation's app is created, over `state` and `organization`. |
+| `defaultName`, `nameMaxLength` | The app name when none is typed, and its longest length. |
+| `conversion` | The code exchange: `method`, `url` and `headers` over `code`, the `expect`ed status and `codePattern`. |
+| `credential` | `provider`, `name`, `fieldMap` (credential field to answer path), `defaults`, `required` and `writeTo` (where the source references the credential). |
+| `facts`, `requiredFacts` | Public values kept on the source, such as the app id and slug. |
+| `install` | `urlTemplate` over `facts`, the `callbackParam` the provider sends, its `pattern`, and the `credentialField` it is written to. |
+
+The `github-app` template in `configurations/github-app` fills all of this in for GitHub, together with the signed JWT exchange above.
+
 ### ZGW JWT
 
 Dutch government ZGW authentication using the VNG JWT standard. Uses `client_id` and `secret` from

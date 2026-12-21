@@ -88,6 +88,7 @@ class FlowNodeListener implements IEventListener {
 	 * @param SourceProbeNode $sourceProbeNode Checks whether a source answers, and its certificate end.
 	 * @param ContentScrubNode $contentScrubNode Scrubs secrets and personal data from item fields.
 	 * @param ContractMergeNode $contractMergeNode Merges source and target per field against the contract's hashes.
+	 * @param SourceWebhookEnsureNode $sourceWebhookEnsureNode Keeps a source's webhook registration in step.
 	 */
 	public function __construct(
 		private readonly SourceCallNode $sourceCallNode,
@@ -114,6 +115,7 @@ class FlowNodeListener implements IEventListener {
 		private readonly SourceProbeNode $sourceProbeNode,
 		private readonly ContentScrubNode $contentScrubNode,
 		private readonly ContractMergeNode $contractMergeNode,
+		private readonly SourceWebhookEnsureNode $sourceWebhookEnsureNode,
 	) {
 
 	}//end __construct()
@@ -160,6 +162,7 @@ class FlowNodeListener implements IEventListener {
 		$event->registerNode(node: $this->sourceProbeNode);
 		$event->registerNode(node: $this->contentScrubNode);
 		$event->registerNode(node: $this->contractMergeNode);
+		$event->registerNode(node: $this->sourceWebhookEnsureNode);
 
 	}//end handle()
 }//end class
