@@ -1,0 +1,16 @@
+{
+    "cast": {
+        "target": "jsonToArray"
+    },
+    "description": "A public note on a linked case as a comment on its issue. Reads `note` (the note the trigger reports), `case` and `settings`; `target` is null when the case links no issue in scope, and an empty note posts nothing.",
+    "mapping": {
+        "body": "{{ ((note.message ?? '') ~ '')|trim }}",
+        "target": "{% set _ref = (case.externalReference ?? '') ~ '' %}{% set _target = null %}{% if _ref matches '~^[a-z]+:[^#[:space:]]+/[^#[:space:]]+#[1-9][0-9]*$~' %}{% set _adapter = _ref|split(':')|first %}{% set _rest = _ref|slice(_adapter|length + 1) %}{% set _bits = _rest|split('#') %}{% set _num = _bits|last %}{% set _repoRef = _bits|slice(0, (_bits|length) - 1)|join('#') %}{% if _adapter == settings.adapter and _repoRef|lower in settings.repositories %}{% set _target = {'repository': _repoRef, 'number': _num + 0} %}{% endif %}{% endif %}{{ _target is null ? 'null' : _target|json_encode }}"
+    },
+    "name": "Case note to GitHub comment",
+    "passThrough": false,
+    "reference": "https://integriq.app/configurations/github-issues/mappings/note-to-github-comment",
+    "slug": "note-to-github-comment",
+    "unset": [],
+    "version": "1.0.0"
+}

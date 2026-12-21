@@ -1,0 +1,276 @@
+{
+    "app": "integriq",
+    "description": "GitHub's webhook, from the App or from the organisation hook. An `issues` or `label` delivery goes to `github-issue-inbound`. An `issue_comment` updates the case the same way and files the comment as a note, unless the app's own bot wrote it. A repeated delivery (same X-GitHub-Delivery) starts no second run.",
+    "edges": [
+        {
+            "from": "trigger",
+            "id": "trigger-settings",
+            "to": "settings"
+        },
+        {
+            "from": "settings",
+            "id": "settings-event-route",
+            "to": "event-route"
+        },
+        {
+            "from": "event-route",
+            "id": "event-route-issue-pick",
+            "to": "issue-pick"
+        },
+        {
+            "from": "issue-pick",
+            "id": "issue-pick-has-issue",
+            "to": "has-issue"
+        },
+        {
+            "from": "has-issue",
+            "id": "has-issue-inbound",
+            "to": "inbound"
+        },
+        {
+            "from": "event-route",
+            "id": "event-route-note-map",
+            "to": "note-map"
+        },
+        {
+            "from": "note-map",
+            "id": "note-map-not-own",
+            "to": "not-own"
+        },
+        {
+            "from": "not-own",
+            "id": "not-own-comment-issue",
+            "to": "comment-issue"
+        },
+        {
+            "from": "comment-issue",
+            "id": "comment-issue-comment-inbound",
+            "to": "comment-inbound"
+        },
+        {
+            "from": "comment-inbound",
+            "id": "comment-inbound-case-uuid",
+            "to": "case-uuid"
+        },
+        {
+            "from": "case-uuid",
+            "id": "case-uuid-has-case",
+            "to": "has-case"
+        },
+        {
+            "from": "has-case",
+            "id": "has-case-note",
+            "to": "note"
+        }
+    ],
+    "enabled": false,
+    "name": "github-webhook",
+    "nodes": [
+        {
+            "config": {
+                "authentication": "profile",
+                "deliveryId": {
+                    "header": "X-GitHub-Delivery"
+                },
+                "runAs": "",
+                "verification": {
+                    "algorithm": "sha256",
+                    "credentialRef": "github-issues-webhook-secret",
+                    "encoding": "hex",
+                    "header": "X-Hub-Signature-256",
+                    "prefix": "sha256=",
+                    "secretSelector": "plain",
+                    "signedContent": [
+                        "body"
+                    ]
+                }
+            },
+            "id": "trigger",
+            "type": "openregister.trigger-webhook"
+        },
+        {
+            "config": {
+                "input": "",
+                "mapping": "github-issues-settings",
+                "output": "settings"
+            },
+            "id": "settings",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "rules": [
+                    {
+                        "condition": {
+                            "==": [
+                                {
+                                    "var": "headers.x-github-event"
+                                },
+                                "issue_comment"
+                            ]
+                        },
+                        "output": "note-map"
+                    },
+                    {
+                        "condition": {
+                            "in": [
+                                {
+                                    "var": "headers.x-github-event"
+                                },
+                                [
+                                    "issues",
+                                    "label"
+                                ]
+                            ]
+                        },
+                        "output": "issue-pick"
+                    }
+                ]
+            },
+            "id": "event-route",
+            "type": "openregister.route"
+        },
+        {
+            "config": {
+                "compute": {
+                    "issue": {
+                        "var": "body.issue"
+                    },
+                    "repositoryName": {
+                        "var": "body.repository.full_name"
+                    }
+                }
+            },
+            "id": "issue-pick",
+            "type": "openregister.set-fields"
+        },
+        {
+            "config": {
+                "condition": {
+                    "!!": [
+                        {
+                            "var": "issue"
+                        }
+                    ]
+                }
+            },
+            "id": "has-issue",
+            "type": "openregister.filter"
+        },
+        {
+            "config": {
+                "fanOut": false,
+                "flow": "github-issue-inbound",
+                "wait": true
+            },
+            "id": "inbound",
+            "type": "openregister.sub-flow"
+        },
+        {
+            "config": {
+                "input": "",
+                "mapping": "github-comment-to-note",
+                "output": "note"
+            },
+            "id": "note-map",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "condition": {
+                    "and": [
+                        {
+                            "==": [
+                                {
+                                    "var": "note.own"
+                                },
+                                false
+                            ]
+                        },
+                        {
+                            "==": [
+                                {
+                                    "var": "note.hasText"
+                                },
+                                true
+                            ]
+                        }
+                    ]
+                }
+            },
+            "id": "not-own",
+            "type": "openregister.filter"
+        },
+        {
+            "config": {
+                "compute": {
+                    "issue": {
+                        "var": "body.issue"
+                    },
+                    "repositoryName": {
+                        "var": "body.repository.full_name"
+                    }
+                }
+            },
+            "id": "comment-issue",
+            "type": "openregister.set-fields"
+        },
+        {
+            "config": {
+                "fanOut": false,
+                "flow": "github-issue-inbound",
+                "wait": true
+            },
+            "id": "comment-inbound",
+            "type": "openregister.sub-flow"
+        },
+        {
+            "config": {
+                "compute": {
+                    "caseUuid": {
+                        "if": [
+                            {
+                                "var": "written.uuid"
+                            },
+                            {
+                                "var": "written.uuid"
+                            },
+                            {
+                                "var": "stored.uuid"
+                            }
+                        ]
+                    }
+                }
+            },
+            "id": "case-uuid",
+            "type": "openregister.set-fields"
+        },
+        {
+            "config": {
+                "condition": {
+                    "!!": [
+                        {
+                            "var": "caseUuid"
+                        }
+                    ]
+                }
+            },
+            "id": "has-case",
+            "type": "openregister.filter"
+        },
+        {
+            "config": {
+                "author": "{{note.author}}",
+                "dedupe": "externalId",
+                "externalId": "{{note.externalId}}",
+                "message": "{{note.message}}",
+                "uuid": "{{caseUuid}}",
+                "visibility": "internal"
+            },
+            "id": "note",
+            "type": "openregister.object-note"
+        }
+    ],
+    "slug": "github-webhook",
+    "trigger": "webhook"
+}

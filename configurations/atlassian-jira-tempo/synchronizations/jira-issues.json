@@ -1,0 +1,35 @@
+{
+    "conditions": [],
+    "description": "Jira issues updated since the cursor, with their changelog, read page by page with Jira's nextPageToken. The cursor is the latest `updated`, read back one minute; an issue whose write failed is read again through `retryOriginIds`. The project keys and the time zone come from the `jira-tempo-settings` mapping through the read step's variables (`projects`, `timeZone`). The flows write the cases; the contracts link each issue id to its case.",
+    "name": "Jira issues",
+    "slug": "jira-issues",
+    "sourceConfig": {
+        "backfillFrom": "",
+        "cursorField": "fields.updated",
+        "cursorOverlap": "PT1M",
+        "endpoint": "/rest/api/3/search/jql",
+        "headers": [],
+        "idPosition": "id",
+        "lastPagePath": "isLast",
+        "maxPages": 200,
+        "method": "GET",
+        "pageTokenParam": "nextPageToken",
+        "pageTokenPath": "nextPageToken",
+        "paginationMode": "bodyToken",
+        "query": {
+            "expand": "changelog",
+            "fields": "*all",
+            "jql": "{% if variables.projects|default([])|length > 0 %}project in ({{ variables.projects|join(', ') }}) AND {% endif %}({% if cursorDate %}(updated >= \"{{ cursorDate|date('Y/m/d H:i', variables.timeZone|default('UTC')) }}\"){% else %}(created is not EMPTY){% endif %}{% if retryOriginIds|length > 0 %} OR id in ({{ retryOriginIds|join(', ') }}){% endif %}) ORDER BY updated ASC",
+            "maxResults": 100
+        },
+        "resultsPosition": "issues",
+        "retryOriginIdsLimit": 200
+    },
+    "sourceId": "jira-cloud",
+    "sourceTargetMapping": "",
+    "sourceType": "api",
+    "syncMode": "incremental",
+    "targetId": "dossiq/case",
+    "targetType": "register/schema",
+    "version": "1.0.0"
+}

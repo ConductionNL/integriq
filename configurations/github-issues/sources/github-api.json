@@ -1,0 +1,95 @@
+{
+    "auth": "apikey",
+    "configuration": {
+        "authentication": {
+            "rejectPatterns": [
+                "^ghp_"
+            ],
+            "token": {
+                "credentialRef": {
+                    "credentialName": "github-issues-token"
+                }
+            }
+        },
+        "headers": {
+            "Accept": "application/vnd.github+json",
+            "Authorization": "Bearer {{ source.configuration.authentication.token }}",
+            "X-GitHub-Api-Version": "2022-11-28"
+        },
+        "probeEndpoint": "/user",
+        "probeExpect": {
+            "bodyHas": "login"
+        },
+        "probeSteps": [
+            {
+                "bodyHas": "login",
+                "endpoint": "/user"
+            },
+            {
+                "bodyHas": "login",
+                "endpoint": "/orgs/{{ source.configuration.webhook.variables.organisation }}"
+            }
+        ],
+        "webhook": {
+            "flow": "github-webhook",
+            "registration": {
+                "create": {
+                    "body": {
+                        "active": true,
+                        "config": {
+                            "content_type": "json",
+                            "insecure_ssl": "0",
+                            "secret": "{{ secret }}",
+                            "url": "{{ hookUrl }}"
+                        },
+                        "events": [
+                            "issues",
+                            "issue_comment",
+                            "label"
+                        ],
+                        "name": "web"
+                    },
+                    "method": "POST",
+                    "path": "/orgs/{{ variables.organisation }}/hooks"
+                },
+                "delete": {
+                    "method": "DELETE",
+                    "path": "/orgs/{{ variables.organisation }}/hooks/{{ id }}"
+                },
+                "fingerprint": [
+                    "hookUrl",
+                    "variables.organisation"
+                ],
+                "idPath": "id",
+                "read": {
+                    "method": "GET",
+                    "path": "/orgs/{{ variables.organisation }}/hooks/{{ id }}"
+                }
+            },
+            "secret": {
+                "credentialRef": {
+                    "credentialName": "github-issues-webhook-secret"
+                }
+            },
+            "variables": {
+                "organisation": ""
+            }
+        }
+    },
+    "description": "The GitHub REST API with a fine-grained personal access token, for organisations that do not install the GitHub App. Register the token with the credential broker as `github-issues-token` (provider generic-bearer) and the organisation webhook secret as `github-issues-webhook-secret`, set `configuration.webhook.variables.organisation`, then enable the source. The App route uses the `github-app` source instead; see the package README.",
+    "documentation": "https://docs.github.com/en/rest/issues",
+    "isEnabled": false,
+    "location": "https://api.github.com",
+    "name": "GitHub API (token)",
+    "pace": {
+        "maxCalls": 10,
+        "minRemaining": 100,
+        "perSeconds": 1,
+        "remainingHeader": "X-RateLimit-Remaining",
+        "resetHeader": "X-RateLimit-Reset"
+    },
+    "slug": "github-api",
+    "test": false,
+    "type": "api",
+    "version": "1.0.0"
+}

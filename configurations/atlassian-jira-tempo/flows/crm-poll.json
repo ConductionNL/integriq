@@ -1,0 +1,311 @@
+{
+    "app": "integriq",
+    "cron": "*/15 * * * *",
+    "description": "Every 15 minutes: read the lead and ticket issues updated since the cursor and write each as a pipelinq lead or ticket through `crm-issue-upsert`. The run first finds the sales and service pipelines (stops unless each title matches exactly one pipeline with every stage), the customers of the Tempo accounts and the epic and sales channel titles, and creates the draft SLA policy once.",
+    "edges": [
+        {
+            "from": "trigger",
+            "id": "trigger-settings",
+            "to": "settings"
+        },
+        {
+            "from": "settings",
+            "id": "settings-enabled",
+            "to": "enabled"
+        },
+        {
+            "from": "enabled",
+            "id": "enabled-pipelines-read",
+            "to": "pipelines-read"
+        },
+        {
+            "from": "pipelines-read",
+            "id": "pipelines-read-accounts",
+            "to": "accounts"
+        },
+        {
+            "from": "accounts",
+            "id": "accounts-lookups-read",
+            "to": "lookups-read"
+        },
+        {
+            "from": "lookups-read",
+            "id": "lookups-read-lookups-collect",
+            "to": "lookups-collect"
+        },
+        {
+            "from": "lookups-collect",
+            "id": "lookups-collect-context",
+            "to": "context"
+        },
+        {
+            "from": "context",
+            "id": "context-pipelines-found",
+            "to": "pipelines-found"
+        },
+        {
+            "from": "pipelines-found",
+            "id": "pipelines-found-sla-map",
+            "to": "sla-map"
+        },
+        {
+            "from": "sla-map",
+            "id": "sla-map-sla-read",
+            "to": "sla-read"
+        },
+        {
+            "from": "sla-read",
+            "id": "sla-read-sla-known",
+            "to": "sla-known"
+        },
+        {
+            "from": "sla-known",
+            "id": "sla-known-sla-write",
+            "to": "sla-write"
+        },
+        {
+            "from": "sla-write",
+            "id": "sla-write-issues-read",
+            "to": "issues-read"
+        },
+        {
+            "from": "issues-read",
+            "id": "issues-read-issues",
+            "to": "issues"
+        },
+        {
+            "from": "issues",
+            "id": "issues-tidy",
+            "to": "tidy"
+        },
+        {
+            "from": "tidy",
+            "id": "tidy-upsert",
+            "to": "upsert"
+        }
+    ],
+    "enabled": false,
+    "name": "crm-poll",
+    "nodes": [
+        {
+            "config": {
+                "cron": "*/15 * * * *",
+                "runAs": ""
+            },
+            "id": "trigger",
+            "type": "openregister.trigger-schedule"
+        },
+        {
+            "config": {
+                "input": "",
+                "mapping": "jira-tempo-settings",
+                "output": "settings"
+            },
+            "id": "settings",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "condition": {
+                    "==": [
+                        {
+                            "var": "settings.crm.enabled"
+                        },
+                        true
+                    ]
+                }
+            },
+            "id": "enabled",
+            "type": "openregister.filter"
+        },
+        {
+            "config": {
+                "filters": {},
+                "limit": 100,
+                "output": "pipelines",
+                "register": "pipelinq",
+                "schema": "pipeline"
+            },
+            "id": "pipelines-read",
+            "type": "openregister.object-read"
+        },
+        {
+            "config": {
+                "endpoint": "/accounts",
+                "method": "GET",
+                "output": "accounts",
+                "query": {
+                    "limit": 5000,
+                    "offset": 0
+                },
+                "source": "tempo-cloud"
+            },
+            "id": "accounts",
+            "type": "openconnector.source-call"
+        },
+        {
+            "config": {
+                "onError": "stop",
+                "output": "page",
+                "synchronization": "crm-lookups"
+            },
+            "id": "lookups-read",
+            "type": "openconnector.source-paginate"
+        },
+        {
+            "config": {
+                "groupBy": [
+                    "settings",
+                    "pipelines",
+                    "accounts"
+                ],
+                "reducers": {
+                    "lookupPages": {
+                        "op": "collect",
+                        "path": "page.results"
+                    }
+                }
+            },
+            "id": "lookups-collect",
+            "type": "openregister.aggregate"
+        },
+        {
+            "config": {
+                "input": "",
+                "mapping": "crm-context",
+                "output": "crmContext"
+            },
+            "id": "context",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "condition": {
+                    "and": [
+                        {
+                            "!=": [
+                                {
+                                    "var": "crmContext.salesPipeline"
+                                },
+                                ""
+                            ]
+                        },
+                        {
+                            "!=": [
+                                {
+                                    "var": "crmContext.servicePipeline"
+                                },
+                                ""
+                            ]
+                        }
+                    ]
+                }
+            },
+            "id": "pipelines-found",
+            "type": "openregister.filter"
+        },
+        {
+            "config": {
+                "input": "",
+                "mapping": "crm-sla-policy",
+                "output": "sla"
+            },
+            "id": "sla-map",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "filters": {
+                    "id": "{{sla.uuid}}"
+                },
+                "limit": 1,
+                "output": "slaFound",
+                "register": "sla",
+                "schema": "slaPolicy"
+            },
+            "id": "sla-read",
+            "type": "openregister.object-read"
+        },
+        {
+            "config": {
+                "compute": {
+                    "slaExists": {
+                        "!!": [
+                            {
+                                "var": "slaFound.0"
+                            }
+                        ]
+                    }
+                }
+            },
+            "id": "sla-known",
+            "type": "openregister.set-fields"
+        },
+        {
+            "config": {
+                "compare": "semantic",
+                "match": [
+                    {
+                        "property": "@self.uuid",
+                        "value": "{{sla.uuid}}"
+                    }
+                ],
+                "operation": "upsert",
+                "output": "slaWritten",
+                "payloadFrom": "sla.payload",
+                "register": "sla",
+                "replace": true,
+                "schema": "slaPolicy",
+                "skipWhen": "slaExists"
+            },
+            "id": "sla-write",
+            "type": "openregister.object-write"
+        },
+        {
+            "config": {
+                "output": "page",
+                "synchronization": "crm-issues",
+                "variables": {
+                    "timeZone": "{{ settings.timeZone }}"
+                }
+            },
+            "id": "issues-read",
+            "type": "openconnector.source-paginate"
+        },
+        {
+            "config": {
+                "as": "issue",
+                "keepRecord": true,
+                "path": "page.results"
+            },
+            "id": "issues",
+            "type": "openregister.explode"
+        },
+        {
+            "config": {
+                "remove": [
+                    "page",
+                    "accounts",
+                    "lookupPages",
+                    "pipelines",
+                    "sla",
+                    "slaFound",
+                    "slaWritten"
+                ]
+            },
+            "id": "tidy",
+            "type": "openregister.set-fields"
+        },
+        {
+            "config": {
+                "fanOut": true,
+                "flow": "crm-issue-upsert",
+                "wait": true
+            },
+            "id": "upsert",
+            "type": "openregister.sub-flow"
+        }
+    ],
+    "slug": "crm-poll",
+    "trigger": "schedule"
+}

@@ -1,0 +1,37 @@
+{
+    "cast": {
+        "adapter": "jsonToArray",
+        "backfillClosed": "jsonToArray",
+        "botLogins": "jsonToArray",
+        "defaultCaseType": "jsonToArray",
+        "labelCaseTypes": "jsonToArray",
+        "privateOwner": "jsonToArray",
+        "propertyDefinitions": "jsonToArray",
+        "publication": "jsonToArray",
+        "repositories": "jsonToArray",
+        "statusMap": "jsonToArray",
+        "trackerProperties": "jsonToArray",
+        "userMap": "jsonToArray"
+    },
+    "description": "The values of one organisation's GitHub issue sync: the repositories in scope (owner/name, lower case), label to case type, the default case type, GitHub login to Nextcloud user (logins lower case), property definitions, case status to issue state, the owner of `private:` publish targets and the logins of the app's own bot. Applied at the start of every flow under `settings`. An organisation overlay replaces this mapping as a whole (same slug). Every value is JSON text with a jsonToArray cast, because OpenRegister's mapping engine cannot hold a nested array as a literal value.",
+    "mapping": {
+        "adapter": "\"github\"",
+        "backfillClosed": "false",
+        "botLogins": "[]",
+        "defaultCaseType": "\"\"",
+        "labelCaseTypes": "{}",
+        "privateOwner": "\"\"",
+        "propertyDefinitions": "{}",
+        "publication": "{\"archive\": \"archive\", \"needsReview\": \"review-nodig\", \"privatePrefix\": \"private:\", \"published\": \"gepubliceerd\", \"ready\": \"klaar\", \"tagPrefix\": \"publicatie:\"}",
+        "repositories": "[]",
+        "statusMap": "{}",
+        "trackerProperties": "[\"externeSleutel\", \"repository\", \"issueNummer\", \"issueUrl\", \"trackerStatus\", \"labels\", \"toegewezen\", \"mijlpaal\"]",
+        "userMap": "{}"
+    },
+    "name": "GitHub issues settings",
+    "passThrough": false,
+    "reference": "https://integriq.app/configurations/github-issues/mappings/github-issues-settings",
+    "slug": "github-issues-settings",
+    "unset": [],
+    "version": "1.0.0"
+}
