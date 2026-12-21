@@ -136,10 +136,15 @@ describe('job descriptors — request routing and locked force', () => {
 describe('flow/run — request routing', () => {
 	const descriptor = getRunDescriptor('flow', 'run')
 
-	it('posts to the existing FlowsController::run() endpoint', () => {
+	it("posts to OpenRegister's own run endpoint, where the listed flows live", () => {
 		const { url, body } = descriptor.request({ id: 'f-1' }, {})
-		expect(url).toBe('/apps/integriq/api/flows/f-1/run')
+		expect(url).toBe('/apps/openregister/api/flows/f-1/run')
 		expect(body).toEqual({})
+	})
+
+	it('encodes the flow id into the path', () => {
+		const { url } = descriptor.request({ id: 'a/b' }, {})
+		expect(url).toBe('/apps/openregister/api/flows/a%2Fb/run')
 	})
 
 	it('declares no options: a manual flow run has nothing to gate', () => {
@@ -158,18 +163,41 @@ describe('flow status classification', () => {
 		})
 	})
 
-	it('reports suspended (mid-flight approval wait) as a warning, not a failure', () => {
-		expect(status({ status: 'suspended' })).toEqual({
+	it('reports queued and running as in flight, not as a failure', () => {
+		const inFlight = {
+			type: 'info',
+			text: 'The flow is running. Check back for its result.',
+		}
+		expect(status({ status: 'queued' })).toEqual(inFlight)
+		expect(status({ status: 'running' })).toEqual(inFlight)
+	})
+
+	it('reports suspended and awaiting_consent as a warning, not a failure', () => {
+		const waiting = {
 			type: 'warning',
 			text: 'The flow is waiting on an approval step and has not finished yet.',
+		}
+		expect(status({ status: 'suspended' })).toEqual(waiting)
+		expect(status({ status: 'awaiting_consent' })).toEqual(waiting)
+	})
+
+	it("reports the engine's own error text when the run carries one", () => {
+		expect(status({ status: 'failed', error: 'Step send-mail failed' })).toEqual(
+			{
+				type: 'error',
+				text: 'Step send-mail failed',
+			},
+		)
+	})
+
+	it('reports a status named like an object property as an error', () => {
+		expect(status({ status: 'constructor' })).toEqual({
+			type: 'error',
+			text: 'The flow did not complete.',
 		})
 	})
 
-	it('reports failed/stopped/dead_letter as a generic error', () => {
-		// The flow_run itself never carries an `error` field — only a
-		// `flow_run_log` entry does (FlowRunnerService::appendLog()) — so there
-		// is nothing on `payload` to prefer here. "View full log" is how the
-		// user gets the per-step detail.
+	it('reports failed/stopped/dead_letter without an error text as a generic error', () => {
 		expect(status({ status: 'failed' })).toEqual({
 			type: 'error',
 			text: 'The flow did not complete.',
@@ -195,19 +223,30 @@ describe('flow status classification', () => {
 describe('flow sections', () => {
 	const { sections } = getRunDescriptor('flow', 'run')
 
-	it('renders status, trigger source, started and finished from the real flow_run fields', () => {
+	it('renders status, triggered by, started and updated from the FlowRun fields', () => {
 		const run = sections({
 			status: 'completed',
-			triggerSource: 'manual',
-			startedAt: '2026-11-01T10:00:00+00:00',
-			finishedAt: '2026-11-01T10:00:05+00:00',
+			triggeredBy: 'admin',
+			created: '2026-11-01T10:00:00+00:00',
+			updated: '2026-11-01T10:00:05+00:00',
 		}).find((section) => section.id === 'run')
 
 		expect(run.value).toEqual([
 			{ label: 'Status', value: 'completed' },
-			{ label: 'Trigger source', value: 'manual' },
+			{ label: 'Triggered by', value: 'admin' },
 			{ label: 'Started', value: '2026-11-01T10:00:00+00:00' },
-			{ label: 'Finished', value: '2026-11-01T10:00:05+00:00' },
+			{ label: 'Updated', value: '2026-11-01T10:00:05+00:00' },
+		])
+	})
+
+	it('shows Unknown for an empty field', () => {
+		const run = sections({ status: 'queued' }).find(
+			(section) => section.id === 'run',
+		)
+		expect(run.value.slice(1).map((row) => row.value)).toEqual([
+			'Unknown',
+			'Unknown',
+			'Unknown',
 		])
 	})
 
@@ -220,12 +259,24 @@ describe('flow payloadFromError — recovering a 500 flow_run body', () => {
 	const { payloadFromError } = getRunDescriptor('flow', 'run')
 
 	it('recovers the flow_run when the error body is one', () => {
-		const err = { response: { data: { status: 'failed', triggerSource: 'manual' } } }
-		expect(payloadFromError(err)).toEqual({ status: 'failed', triggerSource: 'manual' })
+		const err = {
+			response: { data: { status: 'failed', triggeredBy: 'admin' } },
+		}
+		expect(payloadFromError(err)).toEqual({
+			status: 'failed',
+			triggeredBy: 'admin',
+		})
 	})
 
 	it('returns null for a body with no status, so the generic error message is used', () => {
-		expect(payloadFromError({ response: { data: { message: 'boom' } } })).toBeNull()
+		expect(
+			payloadFromError({ response: { data: { message: 'boom' } } }),
+		).toBeNull()
+		// An OpenRegister refusal (lifecycle, dead end, no owner) carries
+		// `error` but no `status`.
+		expect(
+			payloadFromError({ response: { data: { error: 'No such flow' } } }),
+		).toBeNull()
 		expect(payloadFromError({ response: { data: null } })).toBeNull()
 		expect(payloadFromError({})).toBeNull()
 	})
@@ -459,11 +510,20 @@ describe('logsLink', () => {
 			name: 'JobLogs',
 			query: { jobId: 3 },
 		})
-		// The flowRuns named source takes no query filter: the link lands on
-		// this week's runs of all flows.
-		expect(getRunDescriptor('flow', 'run').logsLink({ id: 'f-1' })).toEqual({
-			name: 'FlowRuns',
+	})
+
+	it("opens the flow's own page for a flow, on the run just started", () => {
+		const { logsLink } = getRunDescriptor('flow', 'run')
+		expect(logsLink({ id: 'f-1' }, { uuid: 'run-1' })).toEqual({
+			name: 'FlowDetail',
+			params: { id: 'f-1' },
+			query: { run: 'run-1' },
 		})
+		expect(logsLink({ id: 'f-1' })).toEqual({
+			name: 'FlowDetail',
+			params: { id: 'f-1' },
+		})
+		expect(logsLink({})).toBeNull()
 	})
 
 	it('returns null for a row with no id, so the modal hides the link', () => {

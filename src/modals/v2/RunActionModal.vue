@@ -303,7 +303,10 @@ export default {
 				return null
 			}
 
-			return this.descriptor?.logsLink(this.item) ?? null
+			// The payload rides along for a descriptor whose link names the run
+			// itself (a flow opens its canvas on `?run=<uuid>`); the others
+			// ignore it.
+			return this.descriptor?.logsLink(this.item, this.payload) ?? null
 		},
 
 		/**
