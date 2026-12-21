@@ -229,6 +229,7 @@ Forms directly.
   otherwise exist on the target instance
 - **WHEN** the editor calls the form-list endpoint with that Source's id
 - **THEN** exactly the 3 accessible forms are returned
+- @e2e exclude covered by `tests/Unit/Service/Forms/FormsOcsClientTest.php::testTheFormListIsWhatTheSourcesCredentialSees` and `tests/Unit/Controller/FormsBridgeControllerDiscoveryTest.php` (phpunit); the list is fetched with that Source only and returns exactly the 3 of 8 forms its credential gets back; the controller hands the Source to the adapter
 
 #### Scenario: question list includes type metadata for the mapping helper
 
