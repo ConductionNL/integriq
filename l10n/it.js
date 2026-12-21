@@ -518,7 +518,13 @@ OC.L10N.register(
         "_%n Berichtenbox letter has waited more than 24 hours for a result from Logius. Its status stays sent; check the ebMS adapter and the Leveranciersportaal._::_%n Berichtenbox letters have waited more than 24 hours for a result from Logius. Their status stays sent; check the ebMS adapter and the Leveranciersportaal._": ["%n lettera Berichtenbox attende da più di 24 ore un esito da Logius. Il suo stato resta inviato; controllare l'adattatore ebMS e il Leveranciersportaal.","%n lettere Berichtenbox attendono da più di 24 ore un esito da Logius. Il loro stato resta inviato; controllare l'adattatore ebMS e il Leveranciersportaal."],
         "_{count} account is in this group._::_{count} accounts are in this group._": ["{count} account è in questo gruppo.","{count} account sono in questo gruppo."],
         "New rule": "Nuova regola",
-        "Failed to create the rule": "Impossibile creare la regola"
+        "Failed to create the rule": "Impossibile creare la regola",
+        "New": "Nuovo",
+        "Unchanged": "Invariato",
+        "Created as a disabled draft. Publish it to use it.": "Creato come bozza disattivata. Pubblicalo per usarlo.",
+        "New draft version {version}. The published version keeps running until you publish the draft.": "Nuova versione in bozza {version}. La versione pubblicata resta attiva finché non pubblichi la bozza.",
+        "Updates draft version {version}.": "Aggiorna la versione in bozza {version}.",
+        "Details updated. The version stays the same.": "Dettagli aggiornati. La versione resta la stessa."
     },
     "nplurals=2; plural=(n != 1);"
 )

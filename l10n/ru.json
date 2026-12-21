@@ -655,7 +655,13 @@
             "В этой группе {count} учётные записи.",
             "В этой группе {count} учётных записей.",
             "В этой группе {count} учётной записи."
-        ]
+        ],
+        "New": "Новый",
+        "Unchanged": "Без изменений",
+        "Created as a disabled draft. Publish it to use it.": "Создан как отключённый черновик. Опубликуйте его, чтобы использовать.",
+        "New draft version {version}. The published version keeps running until you publish the draft.": "Новая версия-черновик {version}. Опубликованная версия продолжает работать, пока вы не опубликуете черновик.",
+        "Updates draft version {version}.": "Обновляет версию-черновик {version}.",
+        "Details updated. The version stays the same.": "Сведения обновлены. Версия остаётся прежней."
     },
     "plurals": {},
     "pluralForm": "nplurals=4; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<12 || n%100>14) ? 1 : n%10==0 || (n%10>=5 && n%10<=9) || (n%100>=11 && n%100<=14)? 2 : 3);"

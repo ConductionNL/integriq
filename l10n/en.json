@@ -5464,7 +5464,13 @@
         "The client or person name as it may appear in a text; matched whole-word and case-insensitive, with any run of whitespace between its words.": "The client or person name as it may appear in a text; matched whole-word and case-insensitive, with any run of whitespace between its words.",
         "Whether the guard checks this name; an inactive entry is kept for the record but no longer blocks a publish.": "Whether the guard checks this name; an inactive entry is kept for the record but no longer blocks a publish.",
         "Whether the name is a client (organisation) or a person; it becomes the type in [REDACTED:<type>].": "Whether the name is a client (organisation) or a person; it becomes the type in [REDACTED:<type>].",
-        "Why the name is on the list, for the administrators who maintain it; never shown outside the instance.": "Why the name is on the list, for the administrators who maintain it; never shown outside the instance."
+        "Why the name is on the list, for the administrators who maintain it; never shown outside the instance.": "Why the name is on the list, for the administrators who maintain it; never shown outside the instance.",
+        "New": "New",
+        "Unchanged": "Unchanged",
+        "Created as a disabled draft. Publish it to use it.": "Created as a disabled draft. Publish it to use it.",
+        "New draft version {version}. The published version keeps running until you publish the draft.": "New draft version {version}. The published version keeps running until you publish the draft.",
+        "Updates draft version {version}.": "Updates draft version {version}.",
+        "Details updated. The version stays the same.": "Details updated. The version stays the same."
     },
     "plurals": {}
 }

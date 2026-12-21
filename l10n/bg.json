@@ -599,7 +599,13 @@
         "_{count} account is in this group._::_{count} accounts are in this group._": [
             "В тази група има {count} акаунт.",
             "В тази група има {count} акаунта."
-        ]
+        ],
+        "New": "Нов",
+        "Unchanged": "Непроменено",
+        "Created as a disabled draft. Publish it to use it.": "Създаден като изключена чернова. Публикувайте го, за да го използвате.",
+        "New draft version {version}. The published version keeps running until you publish the draft.": "Нова чернова версия {version}. Публикуваната версия продължава да работи, докато не публикувате черновата.",
+        "Updates draft version {version}.": "Обновява чернова версия {version}.",
+        "Details updated. The version stays the same.": "Данните са обновени. Версията остава същата."
     },
     "plurals": {}
 }

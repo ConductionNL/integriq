@@ -516,7 +516,13 @@ OC.L10N.register(
         "_Replay %n call_::_Replay %n calls_": ["Reenvia %n crida","Reenvia %n crides"],
         "_{count} activity arrived without an imow-id or activity id and cannot be mapped._::_{count} activities arrived without an imow-id or activity id and cannot be mapped._": ["{count} activitat ha arribat sense imow-id ni id d'activitat i no es pot mapar.","{count} activitats han arribat sense imow-id ni id d'activitat i no es poden mapar."],
         "_%n Berichtenbox letter has waited more than 24 hours for a result from Logius. Its status stays sent; check the ebMS adapter and the Leveranciersportaal._::_%n Berichtenbox letters have waited more than 24 hours for a result from Logius. Their status stays sent; check the ebMS adapter and the Leveranciersportaal._": ["%n carta de Berichtenbox fa més de 24 hores que espera un resultat de Logius. El seu estat continua com a enviada; comproveu l'adaptador ebMS i el Leveranciersportaal.","%n cartes de Berichtenbox fa més de 24 hores que esperen un resultat de Logius. El seu estat continua com a enviades; comproveu l'adaptador ebMS i el Leveranciersportaal."],
-        "_{count} account is in this group._::_{count} accounts are in this group._": ["{count} compte és en aquest grup.","{count} comptes són en aquest grup."]
+        "_{count} account is in this group._::_{count} accounts are in this group._": ["{count} compte és en aquest grup.","{count} comptes són en aquest grup."],
+        "New": "Nou",
+        "Unchanged": "Sense canvis",
+        "Created as a disabled draft. Publish it to use it.": "Creat com a esborrany desactivat. Publiqueu-lo per utilitzar-lo.",
+        "New draft version {version}. The published version keeps running until you publish the draft.": "Nova versió d'esborrany {version}. La versió publicada continua funcionant fins que publiqueu l'esborrany.",
+        "Updates draft version {version}.": "Actualitza la versió d'esborrany {version}.",
+        "Details updated. The version stays the same.": "Detalls actualitzats. La versió es manté."
     },
     "nplurals=2; plural=(n != 1);"
 )
