@@ -38,6 +38,7 @@ to bus events, carrying the event payload (mapping / endpoint) into the modal st
 #### Scenario: Opening a modal via the bus
 - WHEN an `open test mapping` / `open add endpoint rule` event fires
 - THEN `openTestMapping` / `openAddEndpointRule` sets the corresponding modal open with its payload
+- @e2e exclude covered by `tests/vitest/modalHostEvents.spec.js::%s opens %s with its payload, and its close empties it again` (vitest); the cases for EVENT_OPEN_TEST_MAPPING and EVENT_OPEN_ADD_ENDPOINT_RULE emit on the modal bus and assert TestMappingModal / AddEndpointRuleModal open with the mapping / endpoint payload
 
 #### Scenario: Bus lifecycle
 @e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
@@ -111,6 +112,7 @@ than what it would have done.
   `/run` with `test: true`
 - **AND** so a user authorized for `synchronization.test` but not
   `synchronization.run` is not refused an operation they may perform
+- @e2e exclude covered by `tests/vitest/runTargets.spec.js::re-routes to /test when test mode is on, so the test permission applies` (vitest); with Test mode on the synchronization run descriptor posts to /apps/integriq/api/synchronizations/9/test with no test flag, so the route's synchronization.test check applies instead of /run's
 
 #### Scenario: force deletion is withheld where it provably does nothing
 
@@ -122,6 +124,7 @@ than what it would have done.
   (`synchronization-engine` REQ-018)
 - **AND** it is absent altogether when `Test mode` is on, a dry run having no
   deletions to guard
+- @e2e exclude covered by `tests/vitest/runTargets.spec.js::is disabled on an incremental synchronization, where it provably does nothing` and `tests/vitest/runTargets.spec.js::is hidden entirely once test mode is on` (vitest); the forceDeletion option is disabled for syncMode incremental with a note that deletion detection is switched off and force deletion cannot override it, and is not among the visible options in test mode
 
 #### Scenario: the returned run log is rendered
 
@@ -131,6 +134,7 @@ than what it would have done.
 - **AND** `result.contracts` / `result.logs` are rendered as counts with a link
   to the filtered logs page, never as inline detail — the engine returns them
   as uuid references, not embedded objects
+- @e2e exclude covered by `tests/vitest/runTargets.spec.js::renders the six object counters in engine order` and `tests/vitest/runTargets.spec.js::shows the execution time and the contract and log counts, linking to the filtered logs` (vitest); the run sections hold the six counters, the execution time and the Contracts / Contract logs counts (no uuid inline), and View full log goes to SynchronizationLogs filtered on synchronizationId
 
 #### Scenario: a guarded cleanup pass is explained, not hidden behind "deleted: 0"
 
@@ -203,6 +207,7 @@ Concretely:
 - **THEN** it pushes `?jobId=<uuid>`, not `?job=<uuid>`
 - **AND** the run/test modal's "View full log" link pushes the same key, both
   being built from the one `VIEW_LOGS_TARGETS` entry
+- @e2e exclude covered by `tests/vitest/actionHandlers.spec.js::maps each filterable actionId to its destination route and field` and `tests/vitest/runTargets.spec.js::matches the route + query pair the "View logs" row action uses` (vitest); view-job-logs pushes JobLogs with query jobId, and the job run modal's logsLink answers the same JobLogs / jobId pair from logsLocation()
 
 #### Scenario: The logs page lands scoped to one job
 
