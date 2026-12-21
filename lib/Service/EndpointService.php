@@ -4312,7 +4312,10 @@ class EndpointService implements EndpointServiceInterface {
 				}
 			}
 
-			unset($data['body']['_extendedInput']);
+			// A save_object rule leaves an ObjectEntity as body, which is not an array.
+			if (isset($data['body']) === true && is_array($data['body']) === true) {
+				unset($data['body']['_extendedInput']);
+			}
 
 			return $data;
 		} catch (Exception $e) {
