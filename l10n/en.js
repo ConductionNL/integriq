@@ -120,6 +120,7 @@ OC.L10N.register(
         "Test mapping": "Test mapping",
         "The flow is running. Check back for its result.": "The flow is running. Check back for its result.",
         "The PEM private key this identity signs with. Write only; it is never read back over the API. Being replaced by the credential reference below.": "The PEM private key this identity signs with. Write only; it is never read back over the API. Being replaced by the credential reference below.",
+        "The run that asked overrides the deletion-ratio guard. The change set shows what that run removes, and an approve runs it with the same override.": "The run that asked overrides the deletion-ratio guard. The change set shows what that run removes, and an approve runs it with the same override.",
         "The specified schema could not be found.": "The specified schema could not be found.",
         "This instance has no digital post binding installed, so a letter cannot be sent from here yet.": "This instance has no digital post binding installed, so a letter cannot be sent from here yet.",
         "Transform": "Transform",
