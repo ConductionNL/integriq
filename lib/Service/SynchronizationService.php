@@ -71,6 +71,9 @@ use OCA\Integriq\Service\Synchronization\RelatedWriteBack;
 use OCA\Integriq\Service\Synchronization\RemoteFileTarget;
 use OCA\Integriq\Service\Adapter\DataInfra\RemoteFiles\RemoteFileClient;
 use OCA\Integriq\Service\Synchronization\PagedFetch;
+use OCA\Integriq\Service\Synchronization\IncrementalCursor;
+use OCA\Integriq\Service\Synchronization\PageNavigation;
+use OCA\Integriq\Service\Call\SourceRelativeUrl;
 use OCA\Integriq\Service\Synchronization\ItemRun;
 use OCA\Integriq\Service\MessageValidation\SynchronizationMessageGate;
 use OCA\Integriq\Service\Synchronization\BrokerSigningGuard;
@@ -464,6 +467,13 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	public const FILE_TAG_TYPE = 'files';
 	public const VALID_MUTATION_TYPES = ['create', 'update', 'delete'];
 	public const DEFAULT_MAX_PAGES = 50;
+
+	/**
+	 * The most origin ids `{{ retryOriginIds }}` lists when the synchronization sets no `retryOriginIdsLimit`.
+	 *
+	 * @var int
+	 */
+	public const DEFAULT_RETRY_ORIGIN_IDS = 200;
 
 	/**
 	 * Records one run of a `format: "jsonl"` synchronization reads at most.
@@ -8866,6 +8876,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			'failureStatus' => ($pageResult['failureStatus'] ?? null),
 			'resumePage' => ($pageResult['resumePage'] ?? null),
 			'sourceVersion' => ($pageResult['sourceVersion'] ?? null),
+			'pageLog' => ($pageResult['pageLog'] ?? []),
 		];
 
 		$objects = $this->shapeApiFetchObjects(fetch: $fetch, objects: $pageResult['objects']);
@@ -8898,7 +8909,11 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	private function renderApiFetchRequest(ApiFetch $fetch): void {
 		$incremental = ((string)($fetch->synchronization['syncMode'] ?? 'full') === 'incremental');
 		if ($incremental === true) {
-			$fetch->twigContext['cursor'] = (string)($fetch->synchronization['cursorWatermark'] ?? '');
+			$cursor = new IncrementalCursor(
+				watermark: ($fetch->synchronization['cursorWatermark'] ?? null),
+				sourceConfig: $fetch->sourceConfig
+			);
+			$fetch->twigContext = array_merge($fetch->twigContext, $cursor->templateValues());
 		}
 
 		$fetch->endpoint = $fetch->sourceConfig['endpoint'] ?? '';
@@ -8907,11 +8922,15 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			throw new InvalidArgumentException('The synchronization sourceConfig.endpoint must be a string, ' . get_debug_type($fetch->endpoint) . ' given');
 		}
 
+		$fetch->query = $fetch->sourceConfig['query'] ?? [];
+		if ($this->templatesMention(values: [$fetch->endpoint, $fetch->query], name: 'retryOriginIds') === true) {
+			$fetch->twigContext['retryOriginIds'] = $this->retryOriginIds(synchronization: $fetch->synchronization);
+		}
+
 		if ($this->isTwigTemplate(value: $fetch->endpoint) === true) {
 			$fetch->endpoint = $this->renderApiFetchTemplate(fetch: $fetch, template: $fetch->endpoint);
 		}
 
-		$fetch->query = $fetch->sourceConfig['query'] ?? [];
 		if ($incremental === false || is_array($fetch->query) === false || empty($fetch->query) === true) {
 			return;
 		}
@@ -8937,6 +8956,91 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			&& str_contains($value, '{{') === true
 			&& str_contains($value, '}}') === true;
 	}//end isTwigTemplate()
+
+	/**
+	 * Whether any template among the values names the variable.
+	 *
+	 * @param array  $values The endpoint and query values; nested lists are searched.
+	 * @param string $name   The variable name.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/changes/source-sync-generics/specs/flow-sync-steps/spec.md#requirement-a-contract-records-the-last-error-and-a-field-merge-base-req-fss-005
+	 */
+	private function templatesMention(array $values, string $name): bool {
+		$found = false;
+		array_walk_recursive(
+			$values,
+			function (mixed $value) use ($name, &$found): void {
+				if ($this->isTwigTemplate(value: $value) === true && str_contains((string)$value, $name) === true) {
+					$found = true;
+				}
+			}
+		);
+
+		return $found;
+	}//end templatesMention()
+
+	/**
+	 * The origin ids whose contract on this synchronization carries an error, for `{{ retryOriginIds }}`.
+	 *
+	 * Capped at `sourceConfig.retryOriginIdsLimit` (default 200), so a source
+	 * that failed wholesale cannot grow the query without bound.
+	 *
+	 * @param array $synchronization The synchronization.
+	 *
+	 * @return list<string>
+	 *
+	 * @spec openspec/changes/source-sync-generics/specs/flow-sync-steps/spec.md#requirement-a-contract-records-the-last-error-and-a-field-merge-base-req-fss-005
+	 */
+	private function retryOriginIds(array $synchronization): array {
+		$references = array_values(
+			array_unique(
+				array_filter(
+					array_map('strval', [($synchronization['id'] ?? ''), ($synchronization['uuid'] ?? ''), ($synchronization['slug'] ?? '')]),
+					fn (string $reference): bool => $reference !== ''
+				)
+			)
+		);
+		if ($references === []) {
+			return [];
+		}
+
+		$limit = (int)($synchronization['sourceConfig']['retryOriginIdsLimit'] ?? self::DEFAULT_RETRY_ORIGIN_IDS);
+		if ($limit < 1) {
+			return [];
+		}
+
+		$matches = $this->orObjectService->findAll(
+			config: [
+				'filters' => [
+					'register' => 'integriq',
+					'schema' => 'synchronization_contract',
+					'synchronizationId' => $references,
+					'lastError' => 'IS NOT NULL',
+				],
+				'limit' => $limit,
+			],
+			// Contracts are engine bookkeeping, never organisation-scoped; see findAllContractObjects().
+			_rbac: false,
+			_multitenancy: false
+		);
+
+		$ids = [];
+		foreach (($matches['results'] ?? $matches) as $contract) {
+			$data = $contract;
+			if ($contract instanceof ObjectEntity) {
+				$data = $contract->getObject();
+			}
+
+			$originId = (string)($data['originId'] ?? '');
+			if ($originId !== '' && trim((string)($data['lastError'] ?? '')) !== '') {
+				$ids[$originId] = true;
+			}
+		}
+
+		return array_slice(array_keys($ids), 0, $limit);
+	}//end retryOriginIds()
 
 	/**
 	 * Render a template against the fetch's data (its relations merged under it) and Twig context.
@@ -9236,6 +9340,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			);
 			$pageObjects = $pageData['objects'];
 			$run->pageCount++;
+			$run->recordPage(pageData: $pageData);
 
 			// A failed page (non-2xx/unclassifiable response, or a connect
 			// failure) must never be conflated with a natural end of
@@ -9256,7 +9361,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			}
 
 			$run->objects = array_merge($run->objects, $pageObjects);
-			if ($this->advancePagedFetch(run: $run, result: $pageData['result']) === false) {
+			if ($this->advancePagedFetch(run: $run, result: $pageData['result'], headers: (array)($pageData['headers'] ?? [])) === false) {
 				break;
 			}
 
@@ -9304,7 +9409,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$this->pagePrefetch = [];
 		$this->predictedLastPage = null;
 
-		if ($run->usesNextEndpoint === true) {
+		if ($run->usesNextEndpoint === true || PageNavigation::isSequential(sourceConfig: $run->sourceConfig) === true) {
 			return;
 		}
 
@@ -9342,25 +9447,32 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * The page cursor is persisted only when something reads it back
 	 * ({@see self::persistPageCursor()}).
 	 *
-	 * @param PagedFetch $run    The fetch; its endpoint, config, page and cursor move on.
-	 * @param array      $result The decoded body of the page just read.
+	 * A page-token, Link-header or next-link source is read one page at a
+	 * time: nothing is fetched ahead and a `rel="last"` count does not stop it.
+	 *
+	 * @param PagedFetch $run     The fetch; its endpoint, config, page and cursor move on.
+	 * @param array      $result  The decoded body of the page just read.
+	 * @param array      $headers The response headers of the page just read.
 	 *
 	 * @return bool True when there is a next page, false when the fetch is done.
 	 *
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-fetch-completeness-tracking-during-source-pagination-req-009
 	 */
-	private function advancePagedFetch(PagedFetch $run, array $result): bool {
-		if ($this->lastPageFromLink !== null && $run->pageCount >= $this->lastPageFromLink) {
+	private function advancePagedFetch(PagedFetch $run, array $result, array $headers = []): bool {
+		$sequential = PageNavigation::isSequential(sourceConfig: $run->sourceConfig);
+		if ($sequential === false && $this->lastPageFromLink !== null && $run->pageCount >= $this->lastPageFromLink) {
 			return false;
 		}
 
-		$this->prefetchRemainingPages(
-			source: $run->source,
-			endpoint: $run->endpoint,
-			config: $run->config,
-			synchronization: $run->synchronization,
-			fromPage: ($run->pageCount + 1)
-		);
+		if ($sequential === false) {
+			$this->prefetchRemainingPages(
+				source: $run->source,
+				endpoint: $run->endpoint,
+				config: $run->config,
+				synchronization: $run->synchronization,
+				fromPage: ($run->pageCount + 1)
+			);
+		}
 
 		$nextInfo = $this->getNextPageInfo(
 			source: $run->source,
@@ -9369,9 +9481,15 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			synchronization: $run->synchronization,
 			currentPage: $run->currentPage,
 			result: $result,
-			usesNextEndpoint: $run->usesNextEndpoint
+			usesNextEndpoint: $run->usesNextEndpoint,
+			headers: $headers
 		);
 		if ($nextInfo === null) {
+			return false;
+		}
+
+		if (isset($nextInfo['incomplete']) === true) {
+			$run->markIncomplete(reason: (string)$nextInfo['incomplete']);
 			return false;
 		}
 
@@ -9441,7 +9559,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			return true;
 		}
 
-		return strtolower(trim((string)($synchronization['sourceConfig']['paginationMode'] ?? ''))) === 'nextlink';
+		return PageNavigation::mode(sourceConfig: (array)($synchronization['sourceConfig'] ?? [])) === PageNavigation::MODE_NEXT_LINK;
 	}//end pagesByNextLink()
 
 	/**
@@ -9457,8 +9575,12 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @param int $currentPage The current page number.
 	 * @param array $result The decoded result of the current page.
 	 * @param bool|null $usesNextEndpoint Whether the API uses next endpoint URLs.
+	 * @param array $headers The response headers of the current page.
 	 *
-	 * @return array|null Next page information or null if no more pages.
+	 * @return array|null Next page information, null when there are no more pages, or
+	 *                    `['incomplete' => reason]` when a next page exists that must not be followed.
+	 *
+	 * @spec openspec/changes/source-sync-generics/specs/source-management/spec.md#requirement-synchronizations-page-by-body-token-and-by-link-header-req-src-page
 	 */
 	private function getNextPageInfo(
 		array $source,
@@ -9468,9 +9590,26 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		int $currentPage,
 		array $result,
 		?bool $usesNextEndpoint = null,
+		array $headers = [],
 	): ?array {
 		if (empty($result) === true) {
 			return null;
+		}
+
+		$sourceConfig = (array)($synchronization['sourceConfig'] ?? []);
+		$mode = PageNavigation::mode(sourceConfig: $sourceConfig);
+		if ($mode === PageNavigation::MODE_BODY_TOKEN) {
+			return $this->nextBodyTokenPage(
+				currentEndpoint: $currentEndpoint,
+				config: $config,
+				currentPage: $currentPage,
+				result: $result,
+				sourceConfig: $sourceConfig
+			);
+		}
+
+		if ($mode === PageNavigation::MODE_LINK_HEADER) {
+			return $this->nextLinkHeaderPage(source: $source, config: $config, currentPage: $currentPage, headers: $headers);
 		}
 
 		// Determine pagination method if not already known.
@@ -9480,7 +9619,12 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		if ($usesNextEndpoint === true) {
 			// Use next endpoint URL pagination.
-			$nextEndpoint = $this->getNextEndpoint(body: $result, url: (string)($source['location'] ?? ''), currentEndpoint: $currentEndpoint);
+			$nextEndpoint = $this->getNextEndpoint(
+				body: $result,
+				url: (string)($source['location'] ?? ''),
+				currentEndpoint: $currentEndpoint,
+				sourceConfig: $sourceConfig
+			);
 			if ($nextEndpoint === null || $nextEndpoint === $currentEndpoint) {
 				// No more pages.
 				return null;
@@ -9506,6 +9650,75 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			];
 		}//end if
 	}//end getNextPageInfo()
+
+	/**
+	 * The page after a body-token page: the same endpoint, the token in the request.
+	 *
+	 * @param string $currentEndpoint The current page endpoint.
+	 * @param array  $config          The current request configuration.
+	 * @param int    $currentPage     The current page number.
+	 * @param array  $result          The decoded answer.
+	 * @param array  $sourceConfig    The synchronization's sourceConfig.
+	 *
+	 * @return array|null Next page information, or null after the last page.
+	 *
+	 * @spec openspec/changes/source-sync-generics/specs/source-management/spec.md#requirement-synchronizations-page-by-body-token-and-by-link-header-req-src-page
+	 */
+	private function nextBodyTokenPage(string $currentEndpoint, array $config, int $currentPage, array $result, array $sourceConfig): ?array {
+		$nextConfig = PageNavigation::bodyTokenConfig(result: $result, sourceConfig: $sourceConfig, config: $config);
+		if ($nextConfig === null) {
+			return null;
+		}
+
+		return [
+			'endpoint' => $currentEndpoint,
+			'config' => $nextConfig,
+			'page' => ($currentPage + 1),
+			'usesNextEndpoint' => false,
+		];
+	}//end nextBodyTokenPage()
+
+	/**
+	 * The page a `Link: <...>; rel="next"` header points at, when it lies under the source location.
+	 *
+	 * The link replaces the endpoint and carries its own query, so the request
+	 * config's query is dropped. A link on another origin is never followed and
+	 * leaves the read incomplete.
+	 *
+	 * @param array $source      The source.
+	 * @param array $config      The current request configuration.
+	 * @param int   $currentPage The current page number.
+	 * @param array $headers     The response headers.
+	 *
+	 * @return array|null Next page information, null after the last page, or `['incomplete' => reason]`.
+	 *
+	 * @spec openspec/changes/source-sync-generics/specs/source-management/spec.md#requirement-synchronizations-page-by-body-token-and-by-link-header-req-src-page
+	 */
+	private function nextLinkHeaderPage(array $source, array $config, int $currentPage, array $headers): ?array {
+		$link = PageNavigation::linkHeaderNext(headers: $headers);
+		if ($link === null) {
+			return null;
+		}
+
+		$endpoint = SourceRelativeUrl::endpoint(link: $link, location: (string)($source['location'] ?? ''));
+		if ($endpoint === null) {
+			$this->logger->warning(
+				'Synchronization stopped paging: the Link header points at {link}, outside the source location. '
+				. 'The read is incomplete.',
+				['link' => $link]
+			);
+			return ['incomplete' => 'next_link_off_origin'];
+		}
+
+		unset($config['query'], $config['pagination']);
+
+		return [
+			'endpoint' => $endpoint,
+			'config' => $config,
+			'page' => ($currentPage + 1),
+			'usesNextEndpoint' => true,
+		];
+	}//end nextLinkHeaderPage()
 
 	/**
 	 * Fetches a single page synchronously.
@@ -9981,7 +10194,14 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			return $this->readZipPage(page: $page);
 		}
 
-		return $this->readDecodedPage(page: $page);
+		// The headers travel with the page: a Link-header source finds its next page there.
+		$read = $this->readDecodedPage(page: $page);
+		$headers = (array)($page->response['headers'] ?? []);
+		if ($headers !== []) {
+			$read['headers'] = $headers;
+		}
+
+		return $read;
 	}//end fetchSinglePageData()
 
 	/**
@@ -11629,16 +11849,26 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @param array $body The decoded JSON response body from the API.
 	 * @param string $url The base URL of the API source.
 	 * @param string|null $currentEndpoint The current endpoint whose query params should be preserved.
+	 * @param array $sourceConfig The synchronization's sourceConfig, for `nextPath`.
 	 *
 	 * @return string|null The next endpoint URL if available, or null if there is no next page.
+	 *
+	 * @spec openspec/changes/source-sync-generics/specs/source-management/spec.md#requirement-synchronizations-page-by-body-token-and-by-link-header-req-src-page
 	 */
-	private function getNextEndpoint(array $body, string $url, ?string $currentEndpoint = null): ?string {
-		$nextLink = $this->getNextlinkFromCall(body: $body);
-		if ($nextLink === null || $nextLink === '') {
+	private function getNextEndpoint(array $body, string $url, ?string $currentEndpoint = null, array $sourceConfig = []): ?string {
+		$nextLink = PageNavigation::nextLinkInBody(body: $body, sourceConfig: $sourceConfig);
+		if ($nextLink === null) {
 			return null;
 		}
 
-		if (str_starts_with($nextLink, $url) === true) {
+		// Relative to the location, so a link that repeats the location's own
+		// path (`/4/worklogs` under `https://api.tempo.io/4`) is not joined
+		// onto it a second time. A link off the location keeps the old
+		// reading: its path, followed on the source.
+		$relative = SourceRelativeUrl::endpoint(link: $nextLink, location: $url);
+		if ($relative !== null) {
+			$nextLink = $relative;
+		} elseif (str_starts_with($nextLink, $url) === true) {
 			$nextLink = substr($nextLink, strlen($url));
 		}
 

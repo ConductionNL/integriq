@@ -141,6 +141,13 @@ class ContractCommitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 	private readonly ContractPageWriter $pageWriter;
 
 	/**
+	 * Builds the error and the note and field hashes a contract records.
+	 *
+	 * @var ContractRecordFields
+	 */
+	private readonly ContractRecordFields $recordFields;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param SynchronizationContractServiceInterface $synchronizationContractService The contract store.
@@ -157,6 +164,7 @@ class ContractCommitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 		private readonly LoggerInterface $logger,
 	) {
 		$this->pageWriter = new ContractPageWriter(contracts: $synchronizationContractService, l10n: $l10n, logger: $logger);
+		$this->recordFields = new ContractRecordFields(l10n: $l10n);
 
 	}//end __construct()
 
@@ -198,6 +206,8 @@ class ContractCommitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 			'contractPosition',
 			'targetIdPosition',
 			'targetHashPosition',
+			'notePosition',
+			'fieldHashesPosition',
 			'onError',
 		];
 	}//end configKeys()
@@ -248,6 +258,25 @@ class ContractCommitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 					. 'hash changes on every pass and nothing is ever skipped.'
 				),
 			],
+			[
+				'key' => 'notePosition',
+				'label' => $this->l10n->t('Note path'),
+				'type' => 'text',
+				'help' => $this->l10n->t(
+					'Dot-path to a remark about the write on each item, stored on the contract as "note" '
+					. '(for example that the target kept its own identifier). Defaults to the decision\'s "note".'
+				),
+			],
+			[
+				'key' => 'fieldHashesPosition',
+				'label' => $this->l10n->t('Field hashes path'),
+				'type' => 'text',
+				'help' => $this->l10n->t(
+					'Dot-path to the per-field hashes on each item, stored on the contract as "fieldHashes", '
+					. 'the base of a three-way field merge. Defaults to "_merge.fieldHashes" (the contract-merge step\'s '
+					. 'result), then the decision\'s "fieldHashes".'
+				),
+			],
 			FlowNodeSupport::onErrorField(l10n: $this->l10n),
 		];
 	}//end configForm()
@@ -270,6 +299,8 @@ class ContractCommitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 		$this->assertOptionalPath(config: $config, key: 'contractPosition');
 		$this->assertOptionalPath(config: $config, key: 'targetIdPosition');
 		$this->assertOptionalPath(config: $config, key: 'targetHashPosition');
+		$this->assertOptionalPath(config: $config, key: 'notePosition');
+		$this->assertOptionalPath(config: $config, key: 'fieldHashesPosition');
 
 		FlowNodeSupport::assertOnError(config: $config, l10n: $this->l10n);
 
@@ -340,6 +371,8 @@ class ContractCommitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 				'contractPosition' => $contractPosition,
 				'targetIdPosition' => $targetIdPosition,
 				'targetHashPosition' => $targetHashPosition,
+				'notePosition' => trim((string)($config['notePosition'] ?? '')),
+				'fieldHashesPosition' => trim((string)($config['fieldHashesPosition'] ?? '')),
 				'onError' => $onError,
 				'stepId' => $stepId,
 				'now' => $now,
@@ -371,7 +404,7 @@ class ContractCommitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 		FlowNodeSupport::report(
 			context: $context,
 			key: 'commit',
-			report: $this->commitCounts(plans: $plans)
+			report: ($this->commitCounts(plans: $plans) + ['errorsRecorded' => $built['errorsRecorded']])
 		);
 
 		return $out;
@@ -381,9 +414,11 @@ class ContractCommitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 	 * PASS 1 of a page commit: build the payloads and the per-item plans.
 	 *
 	 * @param array $indexed The page's items, re-indexed.
-	 * @param array $settings The page settings: reference, contractPosition, targetIdPosition, targetHashPosition, onError, stepId, now.
+	 * @param array $settings The page settings: reference, contractPosition, targetIdPosition, targetHashPosition,
+	 *                        notePosition, fieldHashesPosition, onError, stepId, now.
 	 *
-	 * @return array{payloads: array, plans: array} The payloads and the plans per item index.
+	 * @return array{payloads: array, plans: array, errorsRecorded: int} The payloads, the plans per item index
+	 *                                                                    and how many upstream failures were recorded.
 	 *
 	 * @throws FlowNodeException When a payload cannot be built and the policy is `stop`.
 	 */
@@ -400,6 +435,7 @@ class ContractCommitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 		// upsert stays ONE call.
 		$payloads = [];
 		$plans = [];
+		$errorsRecorded = 0;
 		foreach ($indexed as $index => $item) {
 			$json = (array)($item['json'] ?? []);
 			$decision = FlowTemplate::lookup(path: $contractPosition, json: $json);
@@ -409,10 +445,18 @@ class ContractCommitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 			// An item an earlier step failed on (the write, under onError
 			// `continue`) was never written: committing would record a hash
 			// for an object that does not exist. Its contract stays claimed,
-			// so the next run retries it under the same target id.
+			// so the next run retries it under the same target id, and it
+			// records why it failed (`lastError`), which is what lists it in
+			// the next run's `{{ retryOriginIds }}`.
 			if ($this->isCommittable(outcome: $outcome, json: $json) === false) {
 				// `skip`, `invalid`, no decision, or failed upstream: pass through.
 				$plans[$index] = null;
+				$errorPayload = $this->recordFields->errorPayload(decision: (array)$decision, json: $json, outcome: $outcome, settings: $settings);
+				if ($errorPayload !== null) {
+					$payloads[] = $errorPayload;
+					$errorsRecorded++;
+				}
+
 				continue;
 			}
 
@@ -440,10 +484,10 @@ class ContractCommitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 			}//end try
 
 			$plans[$index] = (string)$payload['uuid'];
-			$payloads[] = $payload;
+			$payloads[] = $payload + $this->recordFields->extras(decision: (array)$decision, json: $json, settings: $settings);
 		}//end foreach
 
-		return ['payloads' => $payloads, 'plans' => $plans];
+		return ['payloads' => $payloads, 'plans' => $plans, 'errorsRecorded' => $errorsRecorded];
 	}//end buildPlans()
 
 	/**

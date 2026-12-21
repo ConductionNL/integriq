@@ -287,12 +287,15 @@ class SourcePacer {
 
 	/**
 	 * What the source announced: the gap that spreads its remaining calls over
-	 * the time left in its window, and, with nothing remaining, the reset.
+	 * the time left in its window, and, with nothing remaining or less than
+	 * `pace.minRemaining`, the reset.
 	 *
 	 * @param array $sourceData The source.
 	 * @param int $now The current time in microseconds.
 	 *
 	 * @return array{interval:int,notBefore:int} The announced gap and the earliest start.
+	 *
+	 * @spec openspec/changes/source-sync-generics/specs/source-management/spec.md#requirement-a-source-pauses-on-a-rate-limit-header-req-src-budget
 	 */
 	private function announced(array $sourceData, int $now): array {
 		$remaining = ($sourceData['rateLimitRemaining'] ?? null);
@@ -306,7 +309,9 @@ class SourcePacer {
 			return ['interval' => 0, 'notBefore' => 0];
 		}
 
-		if ((int)$remaining <= 0) {
+		// Spent, or below the minimum the source keeps in reserve (`pace.minRemaining`): pause until the reset.
+		$floor = max(1, (int)($this->paceOf(sourceData: $sourceData)['minRemaining'] ?? 1));
+		if ((int)$remaining < $floor) {
 			return ['interval' => 0, 'notBefore' => ((int)$reset * 1000000)];
 		}
 
