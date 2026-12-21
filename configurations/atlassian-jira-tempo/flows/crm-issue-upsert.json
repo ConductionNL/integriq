@@ -267,7 +267,6 @@
                 "lifecycle": "import",
                 "keep": {
                     "fields": [
-                        "assignmentReason",
                         "calculatedValue",
                         "campaignId",
                         "client",
@@ -283,20 +282,12 @@
                         "lostReason",
                         "lostReasonNote",
                         "message",
-                        "nonce",
-                        "pageId",
-                        "qualificationScore",
-                        "referrer",
                         "slip_reason",
-                        "slipped_at",
-                        "slipped_from",
                         "stageEnteredAt",
                         "stageOrder",
-                        "submittedAt",
                         "submitterEmail",
                         "submitterName",
-                        "submitterPhone",
-                        "valueOverridden"
+                        "submitterPhone"
                     ]
                 }
             },
@@ -361,7 +352,6 @@
                         "from_number",
                         "handlerName",
                         "handoverNote",
-                        "inboundThreadKey",
                         "lead",
                         "municipality",
                         "outcome",
@@ -396,8 +386,6 @@
                         "subjectReference",
                         "telephony_platform",
                         "to_number",
-                        "transcript",
-                        "transcriptStatus",
                         "zgwResourceMappings"
                     ]
                 },
