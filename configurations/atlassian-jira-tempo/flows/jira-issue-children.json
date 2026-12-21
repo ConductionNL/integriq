@@ -149,8 +149,14 @@
                 "endpoint": "/rest/api/3/issue/{{issue.id}}/comment",
                 "method": "GET",
                 "output": "commentPage",
+                "paginate": {
+                    "mode": "offset",
+                    "offsetParam": "startAt",
+                    "resultsPath": "comments",
+                    "totalPath": "total"
+                },
                 "query": {
-                    "maxResults": 5000,
+                    "maxResults": 100,
                     "orderBy": "created",
                     "startAt": 0
                 },

@@ -167,7 +167,11 @@
         {
             "config": {
                 "output": "page",
-                "synchronization": "jira-issues"
+                "synchronization": "jira-issues",
+                "variables": {
+                    "projects": "{{ settings.projects }}",
+                    "timeZone": "{{ settings.timeZone }}"
+                }
             },
             "id": "read",
             "type": "openconnector.source-paginate"

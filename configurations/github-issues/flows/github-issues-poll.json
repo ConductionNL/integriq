@@ -10,7 +10,12 @@
         },
         {
             "from": "settings",
-            "id": "settings-read",
+            "id": "settings-repositories",
+            "to": "repositories"
+        },
+        {
+            "from": "repositories",
+            "id": "repositories-read",
             "to": "read"
         },
         {
@@ -56,8 +61,23 @@
         },
         {
             "config": {
+                "as": "repositoryName",
+                "keep": [
+                    "settings"
+                ],
+                "path": "settings.repositories"
+            },
+            "id": "repositories",
+            "type": "openregister.explode"
+        },
+        {
+            "config": {
+                "cursorKey": "{{ repositoryName }}",
                 "output": "page",
-                "synchronization": "github-issues"
+                "synchronization": "github-issues",
+                "variables": {
+                    "repository": "{{ repositoryName }}"
+                }
             },
             "id": "read",
             "type": "openconnector.source-paginate"
