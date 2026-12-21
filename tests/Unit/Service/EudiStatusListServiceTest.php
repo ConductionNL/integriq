@@ -21,6 +21,11 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service;
 
 use DateTime;
+use Jose\Component\Core\AlgorithmManager;
+use Jose\Component\KeyManagement\JWKFactory;
+use Jose\Component\Signature\Algorithm\ES256;
+use Jose\Component\Signature\JWSVerifier;
+use Jose\Component\Signature\Serializer\CompactSerializer;
 use OCA\Integriq\Service\EudiIssuerKeyService;
 use OCA\Integriq\Service\EudiStatusListService;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -44,6 +49,13 @@ class EudiStatusListServiceTest extends TestCase {
 	 * @var array<string, array>
 	 */
 	private array $rows = [];
+
+	/**
+	 * The issuer key service behind the last built status list service.
+	 *
+	 * @var EudiIssuerKeyService|null
+	 */
+	private ?EudiIssuerKeyService $keyService = null;
 
 	/**
 	 * Build an EudiStatusListService backed by an in-memory OR ObjectService
@@ -125,7 +137,8 @@ class EudiStatusListServiceTest extends TestCase {
 		$crypto->method('encrypt')->willReturnCallback(static fn (string $p): string => 'enc:' . base64_encode($p));
 		$crypto->method('decrypt')->willReturnCallback(static fn (string $c): string => base64_decode(substr($c, strlen('enc:'))));
 
-		$keyService = new EudiIssuerKeyService($appConfig, $crypto, new NullLogger());
+		$keyService       = new EudiIssuerKeyService($appConfig, $crypto, new NullLogger());
+		$this->keyService = $keyService;
 
 		return new EudiStatusListService($objectService, $keyService, new NullLogger());
 	}//end makeService()
@@ -206,6 +219,8 @@ class EudiStatusListServiceTest extends TestCase {
 	 * signAndCache() produces a JWT whose payload carries the current
 	 * bitstring and a future exp, verifiable against the issuer's active key.
 	 *
+	 * @spec openspec/specs/eudi-wallet-credential-issuance/spec.md#scenario-a-published-status-list-is-a-validly-signed-unexpired-token
+	 *
 	 * @return void
 	 */
 	public function testSignAndCacheProducesAValidStatusListToken(): void {
@@ -227,6 +242,14 @@ class EudiStatusListServiceTest extends TestCase {
 
 		$decodedBits = EudiStatusListService::decodeStatusList($payload['status_list']['lst'], 1);
 		$this->assertSame(1, ($decodedBits[$assignment['index']] ?? 0));
+
+		// The signature verifies against the issuer's active key (and only that key).
+		$jws      = (new CompactSerializer())->unserialize($token);
+		$verifier = new JWSVerifier(new AlgorithmManager([new ES256()]));
+		$active   = JWKFactory::createFromKey($this->keyService->resolveActiveKey('org-1')['publicKeyPem']);
+		$this->assertTrue($verifier->verifyWithKey($jws, $active, 0));
+		$other = JWKFactory::createECKey('P-256');
+		$this->assertFalse($verifier->verifyWithKey($jws, $other->toPublic(), 0));
 
 	}//end testSignAndCacheProducesAValidStatusListToken()
 

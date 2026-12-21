@@ -277,3 +277,4 @@ Integriq MUST ship adapters for Microsoft Intune, Jamf Pro and Citrix DaaS besid
 - GIVEN a Jamf Pro source without a brokered credential
 - WHEN the tab opens
 - THEN it explains that the credential is missing and calls nothing
+- @e2e exclude covered by `tests/Unit/Controller/EndpointWorkspaceControllerTest.php::testASourceWithoutACredentialExplainsAndCallsNothing` (phpunit); the tab's endpoint answers credentialMissing with the 'no credential' explanation and no entries, and no vendor call is made

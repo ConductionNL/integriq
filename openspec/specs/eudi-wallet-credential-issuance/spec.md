@@ -300,6 +300,7 @@ expired.
 - **AND** the decoded bitstring SHALL have the revoked credential's
   assigned index set to `1`
 - **AND** the token's `exp` SHALL be in the future
+- @e2e exclude covered by `tests/Unit/Service/EudiStatusListServiceTest.php::testSignAndCacheProducesAValidStatusListToken` (phpunit); the published token verifies (jose JWSVerifier) against the issuer's active key and not another, its bitstring has the revoked index at 1 and exp is in the future
 
 ### Requirement: Status list refresh keeps the published token ahead of its own expiry (REQ-EUDI-008b)
 

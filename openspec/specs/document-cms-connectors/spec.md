@@ -299,6 +299,7 @@ SharePoint item id, so a renamed folder updates the same publication.
 - GIVEN a SharePoint dossier with a filled "publicatiedatum" column
 - WHEN it is imported
 - THEN the publication has no `publicationDate`, and it is not visible on the public catalogue
+- @e2e exclude covered by `tests/Unit/Service/Adapter/SharePointPublicationSetTest.php::testTwoDossiersBecomeTwoDraftPublications` (phpunit); the fixture dossier's publicatiedatum column is filled and the mapped publication carries neither publicationDate nor published, so it stays a draft off the public catalogue
 
 #### Scenario: a cron run keeps the files
 - GIVEN a synchronization run with no signed-in user
