@@ -130,6 +130,7 @@ test.describe('message schema validation', () => {
 		await expect(page.getByText('Example person (XSD)').first()).toBeVisible()
 	})
 
+	// @e2e message-schema-validation::an-administrator-stores-a-partners-xsd
 	test("an administrator stores a partner's XSD", async ({ page }) => {
 		// e2e: an-administrator-stores-a-partners-xsd
 		const name = `E2E partner zaak ${Date.now()}`
