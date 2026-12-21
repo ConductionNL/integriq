@@ -48,6 +48,13 @@ final class ContractRecordFields {
 	private const WRITE_OUTCOMES = ['create', 'update'];
 
 	/**
+	 * Where contract-merge leaves the field hashes both sides agreed on.
+	 *
+	 * @var string
+	 */
+	private const MERGE_FIELD_HASHES = '_merge.fieldHashes';
+
+	/**
 	 * Constructor.
 	 *
 	 * @param IL10N $l10n Translates the fallback error message.
@@ -125,9 +132,15 @@ final class ContractRecordFields {
 			$extras['note'] = trim((string)$note);
 		}
 
-		$fieldHashes = ($decision['fieldHashes'] ?? null);
-		if ($settings['fieldHashesPosition'] !== '') {
-			$fieldHashes = FlowTemplate::lookup(path: $settings['fieldHashesPosition'], json: $json);
+		// The merge step's result wins over the stored base the decision carries.
+		$fieldHashesPath = $settings['fieldHashesPosition'];
+		if ($fieldHashesPath === '') {
+			$fieldHashesPath = self::MERGE_FIELD_HASHES;
+		}
+
+		$fieldHashes = FlowTemplate::lookup(path: $fieldHashesPath, json: $json);
+		if (is_array($fieldHashes) === false || $fieldHashes === []) {
+			$fieldHashes = ($decision['fieldHashes'] ?? null);
 		}
 
 		if (is_array($fieldHashes) === true && $fieldHashes !== []) {

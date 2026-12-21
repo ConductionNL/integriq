@@ -405,6 +405,16 @@ class ContractCommitNodeTest extends TestCase {
 		));
 		$this->assertSame('kept 2026-4899', $batches[0][0]['note']);
 		$this->assertSame($hashes, $batches[0][0]['fieldHashes']);
+
+		// contract-merge's result on the item wins over the stored base in the decision.
+		$merged = ['title' => hash('sha256', 'A2')];
+		$batches = [];
+		$this->node->execute(new FlowNodeCall(
+			[['json' => ['uuid' => 'obj-1', '_merge' => ['fieldHashes' => $merged], 'contract' => ['outcome' => 'update', 'originId' => 'o-1', 'originHash' => 'h', 'contractUuid' => 'c-1', 'fieldHashes' => $hashes]]]],
+			['synchronization' => 'demo-sync'],
+			$this->context()
+		));
+		$this->assertSame($merged, $batches[0][0]['fieldHashes']);
 	}//end testNoteAndFieldHashesAreStored()
 
 	/**

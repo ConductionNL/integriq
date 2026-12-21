@@ -273,7 +273,8 @@ class ContractCommitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 				'type' => 'text',
 				'help' => $this->l10n->t(
 					'Dot-path to the per-field hashes on each item, stored on the contract as "fieldHashes", '
-					. 'the base of a three-way field merge. Defaults to the decision\'s "fieldHashes".'
+					. 'the base of a three-way field merge. Defaults to "_merge.fieldHashes" (the contract-merge step\'s '
+					. 'result), then the decision\'s "fieldHashes".'
 				),
 			],
 			FlowNodeSupport::onErrorField(l10n: $this->l10n),
