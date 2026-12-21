@@ -180,10 +180,8 @@ class InlineSecretMigrationExecutor implements InlineSecretMigrationExecutorInte
 	 * The schema the current run is migrating.
 	 *
 	 * Run-scoped state rather than a tenth parameter threaded through
-	 * migrateSource → migrateField → mintVerifyNull → applyMigration.
-	 * mintVerifyNull already takes nine arguments; an extra one would trip
-	 * phpmd's parameter-list rule and would be passed unchanged the whole way
-	 * down. Set once at the top of a run, read only by readRawEntity() and
+	 * migrateSource → migrateField → mintVerifyNull → applyMigration; an extra
+	 * argument would be passed unchanged the whole way down. Set once at the top of a run, read only by readRawEntity() and
 	 * applyMigration(), and never mutated inside one.
 	 *
 	 * @var string
@@ -551,17 +549,7 @@ class InlineSecretMigrationExecutor implements InlineSecretMigrationExecutorInte
 	private function mintField(InlineSecretSourceRun $run, array $classified): array {
 		$field = (string)$classified['field'];
 
-		return $this->mintVerifyNull(
-			broker: $run->broker,
-			uuid: $run->uuid,
-			name: $run->name,
-			field: $field,
-			provider: $classified['provider'],
-			secret: $run->working[$field],
-			organisation: $run->organisation,
-			owner: $run->owner,
-			working: $run->working
-		);
+		return $this->mintVerifyNull(run: $run, field: $field, provider: $classified['provider']);
 	}//end mintField()
 
 	/**
@@ -571,31 +559,24 @@ class InlineSecretMigrationExecutor implements InlineSecretMigrationExecutorInte
 	 * the `$verified === $secret` branch, and ONLY after the save persists. Break
 	 * that ordering (null before/without verify) and the mutation test fails.
 	 *
-	 * @param object $broker The resolved credential broker.
-	 * @param string $uuid The source UUID.
-	 * @param string $name The source name (label only).
+	 * @param InlineSecretSourceRun $run The source: broker, uuid, name, organisation, owner, and the
+	 *                                   live inline secret in `working` (never logged); `working` is
+	 *                                   replaced only on a persisted success.
 	 * @param string $field The inline secret field name.
 	 * @param string $provider The mapped inject-only broker provider.
-	 * @param string $secret The live inline secret (never logged).
-	 * @param string $organisation The source's organisation UUID.
-	 * @param string $owner The source's owner UID.
-	 * @param array<string, mixed> $working The source's in-progress data (mutated only on a persisted success).
 	 *
 	 * @return array{record: array<string, mixed>, bucket: string}
 	 *
 	 * @spec openspec/specs/source-credential-custody/spec.md#requirement-inline-secret-migration-executor
 	 */
-	private function mintVerifyNull(
-		object $broker,
-		string $uuid,
-		string $name,
-		string $field,
-		string $provider,
-		string $secret,
-		string $organisation,
-		string $owner,
-		array &$working,
-	): array {
+	private function mintVerifyNull(InlineSecretSourceRun $run, string $field, string $provider): array {
+		$broker       = $run->broker;
+		$uuid         = $run->uuid;
+		$name         = $run->name;
+		$secret       = $run->working[$field];
+		$organisation = $run->organisation;
+		$owner        = $run->owner;
+
 		// 1) MINT — organisation-scoped, allowedApps pinned so Guard 2 admits us.
 		// OpenRegister main mints through mintCredential(CredentialMint, CredentialMintOptions);
 		// older brokers through the positional mint(). BrokerMintCall picks the shape.
@@ -637,7 +618,7 @@ class InlineSecretMigrationExecutor implements InlineSecretMigrationExecutorInte
 
 		// 4) VERIFIED — write the nested ref + null the inline value on a WORKING
 		// COPY, then persist. Only a successful save commits the mutation.
-		$candidate = $this->applyMigration(data: $working, field: $field, credentialId: $credentialId);
+		$candidate = $this->applyMigration(data: $run->working, field: $field, credentialId: $credentialId);
 
 		try {
 			$this->objectService->saveObject(
@@ -655,7 +636,7 @@ class InlineSecretMigrationExecutor implements InlineSecretMigrationExecutorInte
 		}
 
 		// Commit the working copy only now that the save has persisted.
-		$working = $candidate;
+		$run->working = $candidate;
 
 		return $this->fieldRecord(
 			field: $field,

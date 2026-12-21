@@ -351,6 +351,7 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 		$outputKey = trim((string)($config['output'] ?? ''));
 		$onError = FlowNodeSupport::onErrorPolicy(config: $config, context: $context);
 		$stepId = FlowNodeSupport::stepId(config: $config, context: $context, nodeId: self::NODE_ID);
+		$settings = new PaginateSettings(reference: $reference, pageSize: $pageSize, maxPages: $maxPages, outputKey: $outputKey, stepId: $stepId);
 
 		$emitted = [];
 		$totalObjects = 0;
@@ -360,15 +361,7 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 		$sourcePageLog = [];
 		foreach (array_values($items) as $index => $item) {
 			try {
-				$result = $this->pagesFor(
-					item: $item,
-					index: $index,
-					reference: $reference,
-					pageSize: $pageSize,
-					maxPages: $maxPages,
-					outputKey: $outputKey,
-					stepId: $stepId
-				);
+				$result = $this->pagesFor(item: $item, index: $index, settings: $settings);
 				$totalObjects += $result['objects'];
 				$totalPages += $result['pages'];
 				$totalSourcePages += $result['sourcePages'];
@@ -420,26 +413,22 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 	 *
 	 * @param array $item The input item.
 	 * @param int $index The item's index.
-	 * @param string $reference The synchronization reference.
-	 * @param int $pageSize Objects per emitted page.
-	 * @param int $maxPages The page ceiling.
-	 * @param string $outputKey The output key, or '' for the default.
-	 * @param string $stepId The step id.
+	 * @param PaginateSettings $settings The step's synchronization reference, page size, page ceiling, output key and step id.
 	 *
 	 * @return array{items: array, objects: int, pages: int, sourcePages: int, pageLog: list<array<string, mixed>>}
 	 *         The emitted items, this fetch's totals and its source pages.
 	 *
 	 * @throws FlowNodeException When the fetch fails or the ceiling is exceeded.
 	 */
-	private function pagesFor(array $item, int $index, string $reference, int $pageSize, int $maxPages, string $outputKey, string $stepId): array {
-		[$objects, $fetchInfo, $pageLog] = $this->fetch(reference: $reference);
-		$pages = array_chunk($objects, $pageSize);
+	private function pagesFor(array $item, int $index, PaginateSettings $settings): array {
+		[$objects, $fetchInfo, $pageLog] = $this->fetch(reference: $settings->reference);
+		$pages = array_chunk($objects, $settings->pageSize);
 
 		$this->assertWithinCeiling(
 			pageCount: count($pages),
-			maxPages: $maxPages,
-			stepId: $stepId,
-			reference: $reference
+			maxPages: $settings->maxPages,
+			stepId: $settings->stepId,
+			reference: $settings->reference
 		);
 
 		return [
@@ -448,9 +437,7 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 				fetchInfo: $fetchInfo,
 				item: $item,
 				index: $index,
-				outputKey: $outputKey,
-				reference: $reference,
-				pageSize: $pageSize
+				settings: $settings
 			),
 			'objects' => count($objects),
 			'pages' => count($pages),
@@ -665,9 +652,7 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 	 * @param array $fetchInfo The engine's completeness verdict.
 	 * @param array $item The input item that triggered the fetch.
 	 * @param int $index The input item's index.
-	 * @param string $outputKey The author-named output key, or empty.
-	 * @param string $reference The authored synchronization reference.
-	 * @param int $pageSize The configured page size.
+	 * @param PaginateSettings $settings The step's settings: `outputKey`, `reference` and `pageSize` are used here.
 	 *
 	 * @return array<int, array<string, mixed>> The output items.
 	 *
@@ -678,9 +663,7 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 		array $fetchInfo,
 		array $item,
 		int $index,
-		string $outputKey,
-		string $reference,
-		int $pageSize,
+		PaginateSettings $settings,
 	): array {
 		if ($pages === []) {
 			$pages = [[]];
@@ -697,13 +680,13 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 				'pages' => $total,
 				'results' => $results,
 				'count' => count($results),
-				'pageSize' => $pageSize,
-				'synchronization' => $reference,
+				'pageSize' => $settings->pageSize,
+				'synchronization' => $settings->reference,
 				'fetchInfo' => $fetchInfo,
 			];
 
 			$items[] = FlowItems::item(
-				json: $this->place(json: $json, payload: $payload, outputKey: $outputKey),
+				json: $this->place(json: $json, payload: $payload, outputKey: $settings->outputKey),
 				binary: $binary,
 				fromItemIndex: $index
 			);
