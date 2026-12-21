@@ -241,7 +241,9 @@ describe('SourceLoginFields', () => {
 	})
 
 	it('edits the username of a token flow whose password is brokered', async () => {
-		const password = { credentialRef: { credentialName: 'jira-cloud-api-token' } }
+		const password = {
+			credentialRef: { credentialName: 'jira-cloud-api-token' },
+		}
 		const wrapper = fields({
 			authentication: { username: '', password },
 			auth: ['{{ a }}', '{{ b }}'],
