@@ -9124,15 +9124,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$this->callService->bufferCallLogs(enabled: true);
 
 		try {
-			return $this->fetchAllPages(
-				source: $fetch->source,
-				endpoint: $fetch->endpoint,
-				config: $fetch->config,
-				synchronization: $fetch->synchronization,
-				currentPage: $fetch->currentPage,
-				isTest: $fetch->isTest,
-				usesPagination: $fetch->usesPagination
-			);
+			return $this->fetchAllPages(fetch: $fetch);
 		} finally {
 			$this->callService->bufferCallLogs(enabled: false);
 			$this->callService->flushCallLogs();
@@ -9212,14 +9204,9 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * This method uses an optimized approach to fetch paginated data more efficiently
 	 * than the original recursive implementation, reducing overhead and improving performance.
 	 *
-	 * @param array $source The data source configuration
-	 * @param string $endpoint The API endpoint to fetch from
-	 * @param array $config The request configuration
-	 * @param array $synchronization The synchronization context
-	 * @param int $currentPage The starting page number
-	 * @param bool $isTest Whether this is a test run (returns only first object)
+	 * @param ApiFetch $fetch The fetch to run: source, endpoint, request config, synchronization,
+	 *                        starting page, test-run flag (first object only) and whether pagination is enabled.
 	 * @param bool|null $usesNextEndpoint Whether the API uses next endpoint URLs
-	 * @param bool $usesPagination Whether pagination is enabled
 	 *
 	 * Returns the combined objects from all pages plus fetch-completeness
 	 * metadata. Private helper — only this class calls it, so its return shape
@@ -9231,16 +9218,14 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-fetch-completeness-tracking-during-source-pagination-req-009
 	 * @spec openspec/changes/archive/2026-11-24-mapping-formats-and-lookups/specs/mapping-and-search/spec.md#requirement-a-synchronization-reads-a-csv-source-response-req-mfl-001
 	 */
-	private function fetchAllPages(
-		array $source,
-		string $endpoint,
-		array $config,
-		array $synchronization,
-		int $currentPage,
-		bool $isTest = false,
-		?bool $usesNextEndpoint = null,
-		?bool $usesPagination = true,
-	): array {
+	private function fetchAllPages(ApiFetch $fetch, ?bool $usesNextEndpoint = null): array {
+		$source = $fetch->source;
+		$endpoint = $fetch->endpoint;
+		$config = $fetch->config;
+		$synchronization = $fetch->synchronization;
+		$currentPage = $fetch->currentPage;
+		$isTest = ($fetch->isTest ?? false);
+		$usesPagination = $fetch->usesPagination;
 		if (($synchronization['sourceConfig']['format'] ?? null) === 'jsonl') {
 			return $this->fetchJsonLinesBatch(
 				source: $source,
