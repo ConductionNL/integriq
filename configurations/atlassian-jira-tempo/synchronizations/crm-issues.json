@@ -1,6 +1,6 @@
 {
     "conditions": [],
-    "description": "The lead and ticket issues updated since the cursor, read back one minute. An organisation overlay limits the JQL to its lead and ticket projects. The flow writes pipelinq leads and tickets.",
+    "description": "The lead and ticket issues updated since the cursor, read back one minute, in the time zone of the `jira-tempo-settings` mapping. An organisation overlay limits the JQL to its lead and ticket projects. The flow writes pipelinq leads and tickets.",
     "name": "CRM issues",
     "slug": "crm-issues",
     "sourceConfig": {
@@ -18,7 +18,7 @@
         "paginationMode": "bodyToken",
         "query": {
             "fields": "*all",
-            "jql": "{% if cursorDate %}(updated >= \"{{ cursorDate|date('Y/m/d H:i', 'Europe/Amsterdam') }}\"){% else %}(created is not EMPTY){% endif %}{% if retryOriginIds|length > 0 %} OR id in ({{ retryOriginIds|join(', ') }}){% endif %} ORDER BY updated ASC",
+            "jql": "{% if cursorDate %}(updated >= \"{{ cursorDate|date('Y/m/d H:i', variables.timeZone|default('UTC')) }}\"){% else %}(created is not EMPTY){% endif %}{% if retryOriginIds|length > 0 %} OR id in ({{ retryOriginIds|join(', ') }}){% endif %} ORDER BY updated ASC",
             "maxResults": 100
         },
         "resultsPosition": "issues",

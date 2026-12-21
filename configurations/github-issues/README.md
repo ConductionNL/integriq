@@ -7,7 +7,7 @@ Keep GitHub issues and dossiq cases in step, in both directions. Everything here
 | Kind | Name | What it does |
 |---|---|---|
 | Source | `github-api` | The GitHub REST API with a fine-grained token, plus the organisation webhook. Used by the token route. |
-| Synchronization | `github-issues` | The issues of one repository changed since the cursor, paged by the Link header. |
+| Synchronization | `github-issues` | The issues of each repository in scope changed since its cursor, paged by the Link header. |
 | Mapping | `github-issues-settings` | Your values: repositories, label to case type, user map, status map, bot logins. |
 | Mapping | `github-issue-facts`, `github-issue-to-case` | A GitHub issue as the fields of its case. |
 | Mapping | `github-merge-sides`, `github-merge-apply` | The three fields the two-way merge compares, and the result written to the case. |
@@ -51,7 +51,7 @@ The flows import disabled, so an import never starts a timer or takes a webhook.
 | `privateOwner` | The owner that a `private:<name>` publish target resolves under. |
 | `botLogins` | The logins of the app's own bot, lower case, so its comments are not filed back. |
 
-Set the repository of the `github-issues` synchronization in its endpoint, `/repos/owner/name/issues`. For a second repository, copy the synchronization under another slug and add a read step for it to `github-issues-poll`.
+List the repositories in `repositories` of the `github-issues-settings` mapping. `github-issues-poll` reads the one `github-issues` synchronization once per repository, with the repository as a variable in the endpoint (`/repos/{{ variables.repository }}/issues`) and as the cursor key, so every repository keeps its own cursor. A new repository starts with a backfill of its open issues.
 
 ## Two ways to connect
 

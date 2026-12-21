@@ -1,6 +1,6 @@
 {
     "conditions": [],
-    "description": "Jira issues updated since the cursor, with their changelog, read page by page with Jira's nextPageToken. The cursor is the latest `updated`, read back one minute; an issue whose write failed is read again through `retryOriginIds`. An organisation overlay adds its project keys and time zone to the JQL. The flows write the cases; the contracts link each issue id to its case.",
+    "description": "Jira issues updated since the cursor, with their changelog, read page by page with Jira's nextPageToken. The cursor is the latest `updated`, read back one minute; an issue whose write failed is read again through `retryOriginIds`. The project keys and the time zone come from the `jira-tempo-settings` mapping through the read step's variables (`projects`, `timeZone`). The flows write the cases; the contracts link each issue id to its case.",
     "name": "Jira issues",
     "slug": "jira-issues",
     "sourceConfig": {
@@ -19,7 +19,7 @@
         "query": {
             "expand": "changelog",
             "fields": "*all",
-            "jql": "{% if cursorDate %}(updated >= \"{{ cursorDate|date('Y/m/d H:i', 'Europe/Amsterdam') }}\"){% else %}(created is not EMPTY){% endif %}{% if retryOriginIds|length > 0 %} OR id in ({{ retryOriginIds|join(', ') }}){% endif %} ORDER BY updated ASC",
+            "jql": "{% if variables.projects|default([])|length > 0 %}project in ({{ variables.projects|join(', ') }}) AND {% endif %}({% if cursorDate %}(updated >= \"{{ cursorDate|date('Y/m/d H:i', variables.timeZone|default('UTC')) }}\"){% else %}(created is not EMPTY){% endif %}{% if retryOriginIds|length > 0 %} OR id in ({{ retryOriginIds|join(', ') }}){% endif %}) ORDER BY updated ASC",
             "maxResults": 100
         },
         "resultsPosition": "issues",

@@ -138,7 +138,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self.answer(404, {"errorMessages": ["Issue does not exist"]})
             if match.group(2) == "/comment":
                 comments = COMMENTS.get(issue["id"], [])
-                return self.answer(200, {"startAt": 0, "maxResults": 5000, "total": len(comments), "comments": comments})
+                start = int(query.get("startAt", ["0"])[0])
+                size = min(int(query.get("maxResults", ["50"])[0]), 100)
+                return self.answer(200, {"startAt": start, "maxResults": size, "total": len(comments), "comments": comments[start:start + size]})
             if match.group(2) == "/watchers":
                 return self.answer(200, {"watchCount": len(WATCHERS.get(issue["id"], [])), "watchers": WATCHERS.get(issue["id"], [])})
             if query.get("fields", [""])[0] == "key":

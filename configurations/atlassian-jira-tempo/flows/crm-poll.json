@@ -264,7 +264,10 @@
         {
             "config": {
                 "output": "page",
-                "synchronization": "crm-issues"
+                "synchronization": "crm-issues",
+                "variables": {
+                    "timeZone": "{{ settings.timeZone }}"
+                }
             },
             "id": "issues-read",
             "type": "openconnector.source-paginate"
