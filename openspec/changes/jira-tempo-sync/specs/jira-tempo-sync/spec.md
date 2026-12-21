@@ -284,9 +284,16 @@ A webhook receiver, which has no user session, MUST NOT read its webhook secret:
 - **AND** the secret never reaches integriq
 
 #### Scenario: An OpenRegister without the sessionless check refuses deliveries
-@e2e exclude a server-to-server delivery with no screen; covered by PHPUnit (SessionlessWebhookCredentialsTest)
-- **WHEN** a delivery arrives and OpenRegister cannot check signatures without a session
+@e2e exclude a server-to-server delivery with no screen; covered by PHPUnit (SessionlessWebhookCredentialsTest, JiraWebhookReceiverTest, TempoWebhookReceiverTest, GitHubAppSessionlessTest)
+- **WHEN** a delivery arrives and OpenRegister cannot check signatures without a session (no `SystemOperationCredentials` class, or the class without `verifyWebhookSignature` and `resolveForSystemOperation`, as on OpenRegister 2.2.0-beta.6 and later)
 - **THEN** it is answered 401, logged, and nothing is read or written
+- **AND** integriq never calls a method OpenRegister does not have, so neither the old nor the new OpenRegister causes a fatal error
+
+#### Scenario: A background resolve on an OpenRegister without the sessionless API answers null
+@e2e exclude a background job with no screen; covered by PHPUnit (SessionlessWebhookCredentialsTest)
+- **WHEN** a background job asks for a sessionless resolve and OpenRegister does not offer it
+- **THEN** the resolve answers null and logs why, without asking OpenRegister
+- **AND** the caller keeps its own older path (the owner-pinned resolve), whose refusal the run reports
 
 #### Scenario: A background read resolves its token inside the system operation
 @e2e exclude a background job with no screen; covered by PHPUnit (BrokeredCallServiceTest)
