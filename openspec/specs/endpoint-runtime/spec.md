@@ -508,6 +508,7 @@ Every endpoint MUST be reachable without a Nextcloud login. An endpoint that nee
 - GIVEN an endpoint with no authentication rule
 - WHEN a caller without a session or key calls it
 - THEN the endpoint answers with its data
+- @e2e exclude covered by `tests/Unit/Controller/EndpointsControllerSimplePathTest.php::testAPublicDataEndpointAnswersAnAnonymousCaller` (phpunit); the endpoint route is a PublicPage without CSRF, the controller takes no user session, and a rule-less endpoint answers 200 with its data
 
 #### Scenario: an authentication rule closes it
 - GIVEN the same endpoint with an authentication rule

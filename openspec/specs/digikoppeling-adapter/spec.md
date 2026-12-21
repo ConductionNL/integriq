@@ -112,6 +112,7 @@ config error and MUST NOT fall back to a plaintext key on disk.
 - **THEN** the private key SHALL be resolved through the credential broker
 - **AND** the private key SHALL NOT appear in adapter/source config, exports,
   logs, or error messages
+- @e2e exclude covered by `tests/Unit/Adapters/Digikoppeling/WusProfileServiceTest.php::testTheSigningKeyIsBrokeredAndNeverInTheMessage` (phpunit); the key is asked from the broker under the certificateRef and no line of it appears in the signed message
 
 #### Scenario: absent key material fails closed, no plaintext fallback
 
