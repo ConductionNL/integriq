@@ -81,6 +81,7 @@ knows its own object state.
 - GIVEN a Source in the export document whose slug already exists on the target environment, and a second Source whose slug does not
 - WHEN the promotion preview is requested
 - THEN the response's `updates` array contains the first Source and `creates` contains the second, exactly as the target's own `/api/configurations/import/preview` response would classify them
+- @e2e exclude covered by `tests/Unit/Service/PromotionServiceTest.php::testPreviewMergesTargetResponseWithCredentialRefsNeedingRebindBucket` (phpunit); the preview POSTs the export to the target's /api/configurations/import/preview through the environment's Source and passes the target's creates (new-source) and updates (my-api-source) through unchanged, adding only the rebind bucket; backend behaviour with no browser surface
 
 #### Scenario: Preview is required before a promotion can be confirmed
 - GIVEN a valid configuration id and target environment
