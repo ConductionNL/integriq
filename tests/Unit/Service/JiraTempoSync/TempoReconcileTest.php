@@ -22,12 +22,15 @@ namespace OCA\Integriq\Tests\Unit\Service\JiraTempoSync;
 
 use OCA\Integriq\Service\JiraTempoSync\JiraIds;
 use OCA\Integriq\Service\JiraTempoSync\ObjectUpserter;
+use OCA\Integriq\Service\JiraTempoSync\SourceReader;
+use OCA\Integriq\Service\JiraTempoSync\StrippenkaartSync;
 use OCA\Integriq\Service\JiraTempoSync\SyncSettings;
 use OCA\Integriq\Service\JiraTempoSync\TempoReconcile;
 use OCA\Integriq\Service\JiraTempoSync\TimeEntryIndex;
 use OCA\Integriq\Service\JiraTempoSync\WorklogIds;
 use OCP\IAppConfig;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use RuntimeException;
 
@@ -142,6 +145,43 @@ class TempoReconcileTest extends TestCase {
 			logger: new NullLogger()
 		))->run(today: '2026-12-20');
 	}//end reconcile()
+
+	/**
+	 * The strippenkaart pass runs after the reconcile; its failure is logged and never thrown.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-strippenkaarten-become-shillinq-prepaid-pools-req-jts-021
+	 */
+	public function testTheStrippenkaartPassRunsAfterAndItsFailureIsLogged(): void {
+		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$settings  = ['enabled' => true, 'strippenkaart' => ['enabled' => true]];
+		$appConfig->method('getValueString')->willReturn((string)json_encode($settings));
+		$reader = $this->createMock(originalClassName: SourceReader::class);
+		$reader->method('get')->willThrowException(new RuntimeException('down'));
+		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger->expects($this->once())->method('error')
+			->with('jira-tempo-sync.strippenkaart.failed', ['exception' => RuntimeException::class]);
+		$offConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$offConfig->method('getValueString')->willReturn('{}');
+		$pass = new StrippenkaartSync(
+			settings: new SyncSettings(appConfig: $appConfig),
+			reader: $reader,
+			upserter: $this->createMock(originalClassName: ObjectUpserter::class),
+			logger: new NullLogger()
+		);
+
+		$counts = (new TempoReconcile(
+			settings: new SyncSettings(appConfig: $offConfig),
+			reader: new ScriptedSourceReader(answers: []),
+			entries: $this->createMock(originalClassName: TimeEntryIndex::class),
+			upserter: $this->createMock(originalClassName: ObjectUpserter::class),
+			logger: $logger,
+			strippenkaart: $pass
+		))->run(today: '2026-12-20');
+
+		self::assertSame(expected: ['skipped' => 'disabled'], actual: $counts);
+	}//end testTheStrippenkaartPassRunsAfterAndItsFailureIsLogged()
 
 	/**
 	 * Tempo listing these worklogs on one page.

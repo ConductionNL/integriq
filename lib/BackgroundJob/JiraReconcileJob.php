@@ -27,7 +27,6 @@ declare(strict_types=1);
 namespace OCA\Integriq\BackgroundJob;
 
 use OCA\Integriq\Service\JiraTempoSync\JiraReconcile;
-use OCA\Integriq\Service\JiraTempoSync\StrippenkaartSync;
 use OCA\Integriq\Service\JiraTempoSync\TempoReconcile;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\TimedJob;
@@ -35,7 +34,7 @@ use Psr\Log\LoggerInterface;
 use Throwable;
 
 /**
- * Runs the Jira reconcile and the strippenkaart pass once a week, one run at a time.
+ * Runs the Jira reconcile once a week, one run at a time.
  *
  * @psalm-api
  *
@@ -57,7 +56,6 @@ class JiraReconcileJob extends TimedJob {
 	 * @param JiraReconcile   $reconcile      The case reconcile.
 	 * @param TempoReconcile  $tempoReconcile The time entry reconcile.
 	 * @param LoggerInterface $logger         Logger for a failed run.
-	 * @param StrippenkaartSync|null $strippenkaart The prepaid-card pass into shillinq.
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
 	 */
@@ -66,7 +64,6 @@ class JiraReconcileJob extends TimedJob {
 		private readonly JiraReconcile $reconcile,
 		private readonly TempoReconcile $tempoReconcile,
 		private readonly LoggerInterface $logger,
-		private readonly StrippenkaartSync|null $strippenkaart=null,
 	) {
 		parent::__construct(time: $time);
 
@@ -94,13 +91,6 @@ class JiraReconcileJob extends TimedJob {
 			$this->tempoReconcile->run(today: gmdate('Y-m-d', $this->time->getTime()));
 		} catch (Throwable $e) {
 			$this->logger->error('jira-tempo-sync.reconcile.failed', ['exception' => get_class($e)]);
-		}
-
-		// The strippenkaart pass is a full pass of its own: a failed reconcile does not skip it.
-		try {
-			$this->strippenkaart?->run(today: gmdate('Y-m-d', $this->time->getTime()));
-		} catch (Throwable $e) {
-			$this->logger->error('jira-tempo-sync.strippenkaart.failed', ['exception' => get_class($e)]);
 		}
 
 	}//end run()
