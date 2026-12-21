@@ -404,7 +404,7 @@ class SynchronizationServiceContractStoreTest extends TestCase {
 	/**
 	 * Sub-objects carrying an originId get a contract: a new one is minted for an
 	 * unknown origin, an existing one is updated in place, nested sub-objects are
-	 * followed, and every contract written gets a contract log entry.
+	 * followed, a scalar property is skipped, and every contract written gets a contract log entry.
 	 *
 	 * @return void
 	 */
@@ -434,6 +434,7 @@ class SynchronizationServiceContractStoreTest extends TestCase {
 					'status' => ['subObjects' => ['type' => []]],
 					'rollen' => ['subObjects' => ['adres' => []]],
 					'missing' => [],
+					'note' => [],
 				],
 				'synchronizationId' => 'sync-1',
 				'targetObject' => [
@@ -442,6 +443,7 @@ class SynchronizationServiceContractStoreTest extends TestCase {
 						['originId' => 'known', 'id' => 'T-rol', 'adres' => ['originId' => 'new-adres', 'id' => 'T-adres']],
 						'not-an-object',
 					],
+					'note' => 'a scalar, skipped',
 				],
 			]
 		);
@@ -536,7 +538,7 @@ class SynchronizationServiceContractStoreTest extends TestCase {
 		$order = [];
 		$this->orObjectService->expects($this->exactly(2))->method('saveObjects')->willReturnCallback(
 			function (array $objects, BulkSaveOptions $options) use (&$order) {
-				$order[] = ['targets', $options->defaults->schema, count($objects), SystemOperationContext::isActive()];
+				$order[] = ['targets', $options->defaults->schema, count($objects), (new SystemOperationContext())->isActive()];
 				if ($options->defaults->schema === 'zaak') {
 					return ['statistics' => ['saved' => 1, 'invalid' => 1], 'invalid' => [['error' => 'title missing']]];
 				}

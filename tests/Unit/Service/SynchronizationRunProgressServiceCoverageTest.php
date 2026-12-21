@@ -209,6 +209,43 @@ final class SynchronizationRunProgressServiceCoverageTest extends TestCase {
 	}//end testTheTickWriteUsesTheCheapSavePathOnTheRunUuid()
 
 	/**
+	 * A run opens one record running with zeroed counters, and the final write
+	 * closes that same record with the terminal status, finishedAt and the final
+	 * counters, even straight after a write the throttle would have held back.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-a-run-opens-a-progress-record-and-closes-it-with-a-terminal-status
+	 */
+	public function testARunOpensARunningRecordAndClosesTheSameOneUnthrottled(): void {
+		$this->recordSaves();
+		$service = $this->makeService();
+		$service->start(synchronizationId: 'sync-1');
+
+		$this->assertCount(1, $this->saved);
+		$opened = $this->saved[0];
+		$this->assertNull($opened['uuid'], 'the opening write creates the record');
+		$this->assertSame('running', $opened['object']['status']);
+		$this->assertNotEmpty($opened['object']['startedAt']);
+		foreach (['found', 'processed', 'created', 'updated', 'deleted', 'invalid'] as $counter) {
+			$this->assertSame(0, $opened['object'][$counter], $counter);
+		}
+
+		// Inside the throttle window: a tick is held back, the finish is not.
+		$service->tick(counters: ['processed' => 4]);
+		$service->finish(status: 'success', counters: ['found' => 5, 'created' => 4, 'invalid' => 1]);
+
+		$this->assertCount(2, $this->saved);
+		$closed = $this->saved[1];
+		$this->assertSame(self::RUN_UUID, $closed['uuid'], 'the final write updates the opened record');
+		$this->assertSame('success', $closed['object']['status']);
+		$this->assertNotEmpty($closed['object']['finishedAt']);
+		$this->assertSame($opened['object']['startedAt'], $closed['object']['startedAt']);
+		$this->assertSame([5, 4, 4, 1], [$closed['object']['found'], $closed['object']['processed'], $closed['object']['created'], $closed['object']['invalid']]);
+
+	}//end testARunOpensARunningRecordAndClosesTheSameOneUnthrottled()
+
+	/**
 	 * Finish after finish is a no-op: the run is closed once.
 	 *
 	 * @return void

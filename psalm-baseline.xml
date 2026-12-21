@@ -86,9 +86,6 @@
 			)]]></code>
       <code><![CDATA[new SandboxExtension(policy: $callSandboxPolicy, sandboxed: true)]]></code>
     </InternalMethod>
-    <TaintedFile>
-      <code><![CDATA[unlink($filename)]]></code>
-    </TaintedFile>
     <TaintedSSRF>
       <code><![CDATA[$request['url']]]></code>
       <code><![CDATA[$url]]></code>

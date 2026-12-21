@@ -375,12 +375,11 @@ class TeamsThreadReader {
 			$text = html_entity_decode(strip_tags($text), ENT_QUOTES | ENT_HTML5, 'UTF-8');
 		}
 
-		$label = ($from['user']['displayName'] ?? ($from['application']['displayName'] ?? ''));
 
 		return [
 			'id' => (string)($message['id'] ?? ''),
 			'at' => (string)($message['createdDateTime'] ?? ''),
-			'actorLabel' => (string)$label,
+			'actorLabel' => (string)($from['user']['displayName'] ?? ($from['application']['displayName'] ?? '')),
 			'text' => trim($text),
 			'isHit' => (string)($message['id'] ?? '') === $hitId,
 		];

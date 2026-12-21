@@ -204,18 +204,7 @@ class SoftwareCatalogueService implements SoftwareCatalogueServiceInterface {
 		$extendViewSchema = $this->schemaMapper->find('extendview');
 		unset($viewPromise['@self'], $viewPromise['id']);
 
-		$existingObjects = array_filter(
-			$this->existingViews,
-			function (ObjectEntity $view) use ($viewPromise) {
-				return $view->jsonSerialize()['identifier'] === $viewPromise['identifier'];
-			}
-		);
-
-		$id = null;
-
-		if ($existingObjects !== []) {
-			$id = array_shift($existingObjects)->getUuid();
-		}
+		$id = $this->existingViewUuid(identifier: $viewPromise['identifier']);
 
 		// Lets prepare the object service for saving to the extend view.
 		$openRegister->setSchema($extendViewSchema);
@@ -245,29 +234,8 @@ class SoftwareCatalogueService implements SoftwareCatalogueServiceInterface {
 					// Wait for all node processing to complete.
 					all($promises)
 						->then(
-							function (array $results) use ($deferred, $view, $id, $model) {
-
-								$view['model'] = ($model['id'] ?? $model['@self']['id']);
-								// Update the view with the extended nodes.
-								$view['nodes'] = array_values(
-									array_filter(
-										$results,
-										function ($result) {
-											return $result['type'] !== 'Relationship';
-										}
-									)
-								);
-								$view['connections'] = array_values(
-									array_filter(
-										$results,
-										function ($result) {
-											return $result['type'] === 'Relationship';
-										}
-									)
-								);
-
-								// Save the updated view.
-								$this->objectService->getOpenRegisters()->saveObject($view, new ObjectSaveOptions(uuid: $id));
+							function (array $results) use ($view, $id, $model) {
+								$this->saveExtendedView(view: $view, model: $model, results: $results, id: $id);
 							}
 						)
 						->otherwise(
@@ -289,6 +257,50 @@ class SoftwareCatalogueService implements SoftwareCatalogueServiceInterface {
 
 		return $deferred->promise();
 	}//end extendView()
+
+	/**
+	 * The uuid of the already stored view with this identifier, or null when there is none.
+	 *
+	 * @param string $identifier The view identifier.
+	 *
+	 * @return string|null The uuid.
+	 */
+	private function existingViewUuid(string $identifier): ?string {
+		$existingObjects = array_filter(
+			$this->existingViews,
+			function (ObjectEntity $view) use ($identifier) {
+				return $view->jsonSerialize()['identifier'] === $identifier;
+			}
+		);
+
+		if ($existingObjects === []) {
+			return null;
+		}
+
+		return array_shift($existingObjects)->getUuid();
+	}//end existingViewUuid()
+
+	/**
+	 * Store the view with its extended nodes and connections (relationships) and its model.
+	 *
+	 * @param array       $view    The view.
+	 * @param array       $model   The model it belongs to.
+	 * @param array       $results The extended nodes and connections.
+	 * @param string|null $id      The uuid of the stored view, null for a new one.
+	 *
+	 * @return void
+	 */
+	private function saveExtendedView(array $view, array $model, array $results, ?string $id): void {
+		$view['model'] = ($model['id'] ?? $model['@self']['id']);
+		$view['nodes'] = array_values(
+			array_filter($results, fn ($result) => $result['type'] !== 'Relationship')
+		);
+		$view['connections'] = array_values(
+			array_filter($results, fn ($result) => $result['type'] === 'Relationship')
+		);
+
+		$this->objectService->getOpenRegisters()->saveObject($view, new ObjectSaveOptions(uuid: $id));
+	}//end saveExtendedView()
 
 	/**
 	 * Extends a single node using the global elements and relations.

@@ -124,6 +124,10 @@
 		<job>OCA\Integriq\BackgroundJob\CardfeedSyncJob</job>
 		<job>OCA\Integriq\BackgroundJob\EudiStatusListRefreshJob</job>
 		<job>OCA\Integriq\BackgroundJob\KissPullJob</job>
+		<job>OCA\Integriq\BackgroundJob\IssueTrackerPollJob</job>
+		<!-- jira-tempo-sync: every 15 minutes, once enabled; dry run until switched. -->
+		<job>OCA\Integriq\BackgroundJob\JiraTempoSyncJob</job>
+		<job>OCA\Integriq\BackgroundJob\JiraReconcileJob</job>
 		<job>OCA\Integriq\BackgroundJob\ApprovalTimeoutSweepJob</job>
 		<!-- access-developer-portal-and-subscriptions D6: daily, mark ended
 		     product subscriptions expired and remind owners fourteen days ahead. -->

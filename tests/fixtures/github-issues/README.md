@@ -1,0 +1,1 @@
+GitHub webhook and REST payloads for the issue-tracker sync tests, shaped after GitHub's webhook and REST documentation. Example repositories and logins only (`example-org/example-repo`, `octocat`, `hubot`); no real repository, person or issue text.

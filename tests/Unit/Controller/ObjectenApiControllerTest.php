@@ -56,6 +56,13 @@ class ObjectenApiControllerTest extends TestCase {
 	private array $written = [];
 
 	/**
+	 * Every register and schema read, in order.
+	 *
+	 * @var list<string>
+	 */
+	private array $reads = [];
+
+	/**
 	 * Two objecttypes, so a token scoped to one can be refused on the other.
 	 *
 	 * @return ObjecttypeRegistry The registry.
@@ -148,12 +155,20 @@ class ObjectenApiControllerTest extends TestCase {
 			tokens: $tokens,
 			types: new ObjecttypeEndpointHandler(
 				objecttypes: $this->registry(),
-				schemaRead: static fn (string $register, string $schema): array => ['type' => 'object', 'title' => $schema]
+				schemaRead: function (string $register, string $schema): array {
+					$this->reads[] = 'schema ' . $schema;
+
+					return ['type' => 'object', 'title' => $schema];
+				}
 			),
 			objects: new ObjectEndpointHandler(
 				objecttypes: $this->registry(),
 				translator: new ObjectRecordTranslator(),
-				objectRead: fn (string $register, string $schema): array => $this->objects(register: $register)
+				objectRead: function (string $register, string $schema): array {
+					$this->reads[] = 'objects ' . $register;
+
+					return $this->objects(register: $register);
+				}
 			),
 			writes: new ObjectWriteHandler(
 				objecttypes: $this->registry(),
@@ -179,6 +194,8 @@ class ObjectenApiControllerTest extends TestCase {
 	 * unauthenticated read of a register, so it is asserted per route rather
 	 * than once: a route that forgot the call would pass a single-route test.
 	 *
+	 * @spec openspec/specs/objecten-api-facade/spec.md#scenario-no-request-without-a-token
+	 *
 	 * @return void
 	 */
 	public function testEveryRouteRefusesAnUnauthenticatedCaller(): void {
@@ -203,6 +220,7 @@ class ObjectenApiControllerTest extends TestCase {
 		}
 
 		$this->assertSame([], $this->written, 'nothing was written for a caller who never authenticated');
+		$this->assertSame([], $this->reads, 'no register was read for a caller who never authenticated');
 	}//end testEveryRouteRefusesAnUnauthenticatedCaller()
 
 	/**

@@ -159,6 +159,8 @@ class ObjectenWriteTest extends TestCase {
 	 * A write is announced on the objecten kanaal.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/objecten-api-facade/spec.md#scenario-a-write-is-announced
 	 */
 	public function testAWriteIsAnnouncedOnTheObjectenKanaal(): void {
 		$this->handler()->create(type: 'aaa', body: ['record' => ['data' => ['a' => 1]]], principal: 'leverancier');

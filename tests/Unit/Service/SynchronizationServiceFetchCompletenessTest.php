@@ -481,6 +481,8 @@ class SynchronizationServiceFetchCompletenessTest extends TestCase {
 	 * fetch is marked incomplete with `failureReason: max_pages_reached`.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-multi-page-api-source-is-paginated
 	 */
 	public function testMaxPagesCapMarksIncomplete(): void {
 		$this->stubSourceFind();
@@ -522,6 +524,8 @@ class SynchronizationServiceFetchCompletenessTest extends TestCase {
 	 * pre-existing correct behaviour for a genuinely-empty final page.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-multi-page-api-source-is-paginated
 	 */
 	public function testNaturalEndOfPaginationIsComplete(): void {
 		$this->stubSourceFind();
@@ -555,6 +559,8 @@ class SynchronizationServiceFetchCompletenessTest extends TestCase {
 		);
 
 		$this->assertCount(2, $objects);
+		$this->assertSame(['origin-1', 'origin-2'], array_column($objects, 'id'), 'both pages were followed');
+		$this->assertSame(3, $page, 'the page that found nothing ended the walk');
 		$this->assertTrue($fetchInfo['complete']);
 		$this->assertNull($fetchInfo['failureReason']);
 	}//end testNaturalEndOfPaginationIsComplete()

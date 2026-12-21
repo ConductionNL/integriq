@@ -50,14 +50,14 @@ class SourceTestService implements SourceTestServiceInterface {
 	/**
 	 * Constructor.
 	 *
-	 * @param CallService $callService The HTTP call engine.
+	 * @param CallServiceInterface $callService The HTTP call engine.
 	 * @param LoggerInterface $logger Logs a failed call.
 	 * @param NextcloudFolderFiles|null $folderFiles Tests a folder in Nextcloud Files, which has no HTTP call.
 	 *
 	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-folder-in-nextcloud-files-is-a-watched-source-req-sftp-003
 	 */
 	public function __construct(
-		private readonly CallService $callService,
+		private readonly CallServiceInterface $callService,
 		private readonly LoggerInterface $logger,
 		private readonly ?NextcloudFolderFiles $folderFiles = null,
 	) {

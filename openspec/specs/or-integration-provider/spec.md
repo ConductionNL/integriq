@@ -44,6 +44,7 @@ surface.
 
 - **WHEN** any caller invokes `create`/`update`/`delete`/`get` on the provider
 - **THEN** a `NotImplementedException` is thrown and no contract state changes.
+- @e2e exclude covered by `tests/Unit/Service/Integration/SynchronizationContractProviderContractTest.php::testEveryMutationVerbIsRefused` (phpunit); get, create, update and delete each throw NotImplementedException and saveObject is never called
 
 #### Scenario: Visibility follows the object
 
@@ -76,12 +77,14 @@ unreadable, so the leaf never fails on name resolution.
 - **THEN** it returns a row titled with the synchronization's name, subtitled
   with the last-sync time, deep-linking to the sync detail page
 - **AND** an object with no contract returns an empty list.
+- @e2e exclude covered by `tests/Unit/Service/Integration/SynchronizationContractProviderContractTest.php::testGoldenRowsAndQueries` and `tests/Unit/Service/Integration/SynchronizationContractProviderContractTest.php::testTheQueryFiltersOnTheTargetIdOnly` (phpunit); the contract whose targetId is the object gives a row titled with the synchronization's name, subtitled 'Last synced <date>', linking to /apps/integriq/synchronizations/<id>
 
 #### Scenario: A page of its own size
 
 - **GIVEN** an object with more contracts than one page holds
 - **WHEN** the sidebar asks for `_limit=10` and `_page=3`
 - **THEN** the query asks for 10 rows starting at row 20.
+- @e2e exclude covered by `tests/Unit/Service/Integration/SynchronizationContractProviderContractTest.php::testAPageOfItsOwnSizeStartsAfterThePreviousPage` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Availability gated on storage migration (REQ-OCIP-004)
 
@@ -96,6 +99,7 @@ once synchronization contracts actually live in OR storage.
 - **GIVEN** `integriq.storage_migrated = false`
 - **WHEN** the sidebar renders and `health()` is polled
 - **THEN** `list()` returns `[]` and `health()` reports `unavailable`.
+- @e2e exclude covered by `tests/Unit/Service/Integration/SynchronizationContractProviderContractTest.php::testBeforeTheStorageMigrationTheLeafStaysEmpty` (phpunit); storage_migrated false: list() is [] without a query and health() is unavailable
 
 ### Requirement: Soft-fail registration when OpenRegister is absent (REQ-OCIP-005)
 
@@ -110,3 +114,4 @@ instance whose OpenRegister predates the pluggable registry or is not installed
 - **WHEN** Integriq boots
 - **THEN** the registration is a no-op, no exception propagates, and the app
   functions normally without the provenance leaf.
+- @e2e exclude covered by `tests/Unit/Service/Integration/SynchronizationContractProviderContractTest.php::testBootCarriesOnWhenTheRegistryCannotBeResolved` (phpunit); when the registry cannot be resolved boot logs one warning and no exception propagates

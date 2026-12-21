@@ -83,14 +83,14 @@ class PromotionService implements PromotionServiceInterface {
 	 *
 	 * @param ConfigurationService $configurationService The existing, unmodified export/import service.
 	 * @param EnvironmentService $environmentService Resolves target environments and their connectivity Source.
-	 * @param CallService $callService The existing outbound dispatch pipeline (reused unchanged).
+	 * @param CallServiceInterface $callService The existing outbound dispatch pipeline (reused unchanged).
 	 * @param OrObjectService $orObjectService Used only to write `promotion_audit` objects.
 	 * @param PromotionRegressionCheck|null $regressionCheck Replays the configuration's test cases (REQ-IRT-005); none checks nothing.
 	 */
 	public function __construct(
 		private readonly ConfigurationService $configurationService,
 		private readonly EnvironmentService $environmentService,
-		private readonly CallService $callService,
+		private readonly CallServiceInterface $callService,
 		private readonly OrObjectService $orObjectService,
 		private readonly ?PromotionRegressionCheck $regressionCheck = null,
 	) {

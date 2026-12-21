@@ -11,7 +11,7 @@
 <p align="center">
   <a href="https://github.com/ConductionNL/integriq/releases"><img src="https://img.shields.io/github/v/release/ConductionNL/integriq" alt="Latest release"></a>
   <a href="https://github.com/ConductionNL/integriq/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-EUPL--1.2-blue" alt="License"></a>
-  <a href="https://github.com/ConductionNL/integriq/actions"><img src="https://img.shields.io/github/actions/workflow/status/ConductionNL/integriq/code-quality.yml?label=quality" alt="Code quality"></a>
+  <a href="https://github.com/ConductionNL/integriq/actions"><img src="https://img.shields.io/github/actions/workflow/status/ConductionNL/integriq/ci.yml?label=quality" alt="CI"></a>
   <a href="https://conductionnl.github.io/integriq/"><img src="https://img.shields.io/badge/docs-integriq-green" alt="Documentation"></a>
 </p>
 
@@ -261,7 +261,7 @@ Measured test coverage: 84.7% of statements (PHP 87.6% of 64,753 statements, Jav
 
 #### Quality-gate baselines
 
-`composer check:strict` is the unified gate you run locally; CI runs the equivalent gates on every PR via `.github/workflows/code-quality.yml` (the shared `ConductionNL/.github` quality pipeline).
+`composer check:strict` is the unified gate you run locally; CI runs the equivalent gates on every PR via `.github/workflow-sync.yml` (the shared `ConductionNL/.github` quality pipeline).
 
 | Gate | Status | Baseline file |
 |------|--------|---------------|

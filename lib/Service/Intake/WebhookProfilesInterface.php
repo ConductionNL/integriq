@@ -106,6 +106,11 @@ interface WebhookProfilesInterface {
 	public const STUF_ZKN = 'stuf-zkn-webhook';
 
 	/**
+	 * GitHub issue events of the issue-tracker sync.
+	 */
+	public const GITHUB_ISSUES = 'github-issues-webhook';
+
+	/**
 	 * The intake channels the controller accepts, plus the verdicts channel.
 	 *
 	 * @var list<string>

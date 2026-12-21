@@ -168,7 +168,7 @@ class EventService implements EventServiceInterface {
 	 * @param WebhookSignatureService $signatureService Signs outbound deliveries when configured.
 	 * @param SynchronizationService $synchronizationService Runs `action.kind = 'synchronization'` dispatches (REQ-008).
 	 * @param JobService $jobService Runs `action.kind = 'job'` dispatches (REQ-008).
-	 * @param CallService $callService Runs `action.kind = 'notificaties'`/`'mapping'`
+	 * @param CallServiceInterface $callService Runs `action.kind = 'notificaties'`/`'mapping'`
 	 *                                 dispatches against a `Source`
 	 *                                 (REQ-010/REQ-012).
 	 * @param EngineFlowRunnerInterface $engineFlowRunner Runs `action.kind = 'flow'` dispatches on
@@ -223,7 +223,7 @@ class EventService implements EventServiceInterface {
 		private readonly WebhookSignatureService $signatureService,
 		private readonly SynchronizationService $synchronizationService,
 		private readonly JobService $jobService,
-		private readonly CallService $callService,
+		private readonly CallServiceInterface $callService,
 		private readonly EngineFlowRunnerInterface $engineFlowRunner,
 		private readonly ?MappingService $mappingService = null,
 		private readonly ?FormsAnswerResolver $formsAnswerResolver = null,
@@ -975,12 +975,7 @@ class EventService implements EventServiceInterface {
 			error: null,
 			signed: $delivery->signed
 		);
-		$this->objectService->saveObject(
-			object: $messageData,
-			options: RegisterSave::options(register: 'integriq', schema: 'event_message', uuid: $delivery->message->getUuid()),
-			_rbac: false,
-			_multitenancy: false
-		);
+		$this->saveMessage(messageData: $messageData, uuid: $delivery->message->getUuid());
 	}//end markPushDelivered()
 
 	/**
@@ -1061,12 +1056,7 @@ class EventService implements EventServiceInterface {
 		$messageData['error'] = $held['reason'];
 		$messageData['retryAfter'] = (int)$held['retryAfter'];
 		$messageData['nextAttempt'] = (new DateTime())->modify('+' . (int)$held['retryAfter'] . ' seconds')->format('c');
-		$this->objectService->saveObject(
-			object: $messageData,
-			options: RegisterSave::options(register: 'integriq', schema: 'event_message', uuid: $message->getUuid()),
-			_rbac: false,
-			_multitenancy: false
-		);
+		$this->saveMessage(messageData: $messageData, uuid: $message->getUuid());
 	}//end deferForQuota()
 
 	/**
@@ -1144,10 +1134,9 @@ class EventService implements EventServiceInterface {
 
 		// Transport exceptions (no statusCode) record the error on the attempt;
 		// HTTP-level failures record only the statusCode.
+		$attemptError = null;
 		if ($statusCode === null) {
 			$attemptError = $error;
-		} else {
-			$attemptError = null;
 		}
 
 		$messageData['retryCount'] = $retryCount;
@@ -1160,27 +1149,20 @@ class EventService implements EventServiceInterface {
 			error: $attemptError,
 			signed: $signed
 		);
-
-		if ($retryCount >= $maxRetries) {
-			// Terminal: no further attempts will be scheduled.
-			$messageData['status'] = 'abandoned';
-			$messageData['nextAttempt'] = null;
-		} else {
-			$messageData['status'] = 'failed';
-			$messageData['nextAttempt'] = $this->computeNextAttempt(
-				base: $now,
-				retryCount: $retryCount,
-				retryAfter: $retryAfter,
-				retryPolicy: $retryPolicy
-			);
+		// The last attempt schedules no further retry.
+		$nextPolicy = null;
+		if ($retryCount < $maxRetries) {
+			$nextPolicy = $retryPolicy;
 		}
 
-		$this->objectService->saveObject(
-			object: $messageData,
-			options: RegisterSave::options(register: 'integriq', schema: 'event_message', uuid: $message->getUuid()),
-			_rbac: false,
-			_multitenancy: false
-		);
+		$messageData = array_merge($messageData, $this->failureSchedule(
+			now: $now,
+			retryCount: $retryCount,
+			retryAfter: $retryAfter,
+			retryPolicy: $nextPolicy
+		));
+
+		$this->saveMessage(messageData: $messageData, uuid: $message->getUuid());
 
 		if ($messageData['status'] === 'abandoned') {
 			$this->dispatchDeliveryConcluded(
@@ -1192,6 +1174,34 @@ class EventService implements EventServiceInterface {
 		}
 
 	}//end recordFailure()
+
+	/**
+	 * The status and next attempt a failed delivery ends up with.
+	 *
+	 * Terminal once the retries are used up: no further attempt is scheduled.
+	 *
+	 * @param DateTime $now         The attempt timestamp.
+	 * @param int      $retryCount  The retries used, this one included.
+	 * @param int|null $retryAfter  The Retry-After hint in seconds, if any.
+	 * @param array|null $retryPolicy The resolved retry policy; null once the retries are used up.
+	 *
+	 * @return array `status` and `nextAttempt`.
+	 */
+	private function failureSchedule(DateTime $now, int $retryCount, ?int $retryAfter, ?array $retryPolicy): array {
+		if ($retryPolicy === null) {
+			return ['status' => 'abandoned', 'nextAttempt' => null];
+		}
+
+		return [
+			'status' => 'failed',
+			'nextAttempt' => $this->computeNextAttempt(
+				base: $now,
+				retryCount: $retryCount,
+				retryAfter: $retryAfter,
+				retryPolicy: $retryPolicy
+			),
+		];
+	}//end failureSchedule()
 
 	/**
 	 * Compute the next-attempt timestamp from the exponential backoff schedule,
@@ -2174,43 +2184,46 @@ class EventService implements EventServiceInterface {
 			return false;
 		}
 
-		if ($this->brokerRegistry === null) {
-			// No registry wired at all: this dispatch kind cannot run in this
-			// deployment. A configuration problem, not a transient one.
-			$this->recordConfigurationError(
-				message: $delivery->message,
-				error: "No broker transport registry is available for action.kind='broker' dispatch."
-			);
+		$resolved = $this->resolveBrokerTransport(delivery: $delivery, brokerId: $brokerId);
+		if ($resolved === null) {
 			return false;
 		}
 
-		try {
-			$transport = $this->brokerRegistry->get($brokerId);
-		} catch (BrokerTransportException $exception) {
-			// A brokerId nothing answers to will not start answering on a
-			// retry, so it fails once outside the retry loop, the same
-			// treatment an unrecognised action.kind gets.
-			$this->recordConfigurationError(message: $delivery->message, error: $exception->getMessage());
-			return false;
-		}
+		[$transport, $configuration] = $resolved;
 
-		try {
-			$configuration = $this->brokerSettings(brokerId: $brokerId, subscriptionData: $delivery->subscriptionData);
-		} catch (BrokeredCallConfigurationException $exception) {
-			// A credential reference that does not resolve will not resolve on a
-			// retry either (REQ-EBSC-003): it fails once, like an unknown broker id.
-			$this->recordConfigurationError(message: $delivery->message, error: $exception->getMessage());
-			return false;
-		}
+		return $this->publishToBroker(delivery: $delivery, brokerId: $brokerId, transport: $transport, configuration: $configuration);
+	}//end dispatchBrokerAction()
 
+	/**
+	 * The CloudEvent payload of a broker delivery's message.
+	 *
+	 * @param ActionDelivery $delivery The delivery.
+	 *
+	 * @return array The CloudEvent, empty when the payload is not an array.
+	 */
+	private function brokerCloudEvent(ActionDelivery $delivery): array {
 		$messageData = $delivery->message->getObject();
 		$cloudEvent = ($messageData['payload'] ?? []);
 		if (is_array($cloudEvent) === false) {
-			$cloudEvent = [];
+			return [];
 		}
 
+		return $cloudEvent;
+	}//end brokerCloudEvent()
+
+	/**
+	 * Publish a delivery's CloudEvent through a resolved broker transport and settle the outcome.
+	 *
+	 * @param ActionDelivery $delivery The delivery.
+	 * @param string $brokerId The broker id.
+	 * @param mixed $transport The broker transport.
+	 * @param mixed $configuration The transport configuration.
+	 *
+	 * @return bool True when the broker accepted the publication.
+	 */
+	private function publishToBroker(ActionDelivery $delivery, string $brokerId, mixed $transport, mixed $configuration): bool {
 		$publication = $this->brokerPublication(
-			cloudEvent: $cloudEvent,
+			cloudEvent: $this->brokerCloudEvent(delivery: $delivery),
 			subscriptionData: $delivery->subscriptionData,
 			action: $delivery->action
 		);
@@ -2259,8 +2272,48 @@ class EventService implements EventServiceInterface {
 			retryPolicy: $this->resolveRetryPolicy(subscriptionData: $delivery->subscriptionData)
 		);
 		return false;
+	}//end publishToBroker()
 
-	}//end dispatchBrokerAction()
+	/**
+	 * Load the broker transport and its connection settings, recording a configuration error when either cannot be had.
+	 *
+	 * @param ActionDelivery $delivery The message being dispatched.
+	 * @param string         $brokerId The broker id of the action.
+	 *
+	 * @return array|null The transport and the configuration, or null after a configuration error was recorded.
+	 */
+	private function resolveBrokerTransport(ActionDelivery $delivery, string $brokerId): ?array {
+		if ($this->brokerRegistry === null) {
+			// No registry wired at all: this dispatch kind cannot run in this
+			// deployment. A configuration problem, not a transient one.
+			$this->recordConfigurationError(
+				message: $delivery->message,
+				error: "No broker transport registry is available for action.kind='broker' dispatch."
+			);
+			return null;
+		}
+
+		try {
+			$transport = $this->brokerRegistry->get($brokerId);
+		} catch (BrokerTransportException $exception) {
+			// A brokerId nothing answers to will not start answering on a
+			// retry, so it fails once outside the retry loop, the same
+			// treatment an unrecognised action.kind gets.
+			$this->recordConfigurationError(message: $delivery->message, error: $exception->getMessage());
+			return null;
+		}
+
+		try {
+			$configuration = $this->brokerSettings(brokerId: $brokerId, subscriptionData: $delivery->subscriptionData);
+		} catch (BrokeredCallConfigurationException $exception) {
+			// A credential reference that does not resolve will not resolve on a
+			// retry either (REQ-EBSC-003): it fails once, like an unknown broker id.
+			$this->recordConfigurationError(message: $delivery->message, error: $exception->getMessage());
+			return null;
+		}
+
+		return [$transport, $configuration];
+	}//end resolveBrokerTransport()
 
 	/**
 	 * The trace status of a broker publication.
@@ -2514,27 +2567,8 @@ class EventService implements EventServiceInterface {
 	 * @spec openspec/specs/events-cloudevents/spec.md#requirement-a-subscription-s-action-dispatch-must-support-webhook-synchronization-or-job-kinds-req-008
 	 */
 	private function recordDeliverySuccess(ObjectEntity $message): void {
-		$messageData = $message->getObject();
 		$now = (new DateTime())->format('c');
-		$priorAttempts = (array)($messageData['attempts'] ?? []);
-
-		$messageData['status'] = 'delivered';
-		$messageData['deliveredAt'] = $now;
-		$messageData['lastAttempt'] = $now;
-		$messageData['nextAttempt'] = null;
-		$messageData['attempts'] = $this->appendAttempt(
-			attempts: $priorAttempts,
-			at: $now,
-			statusCode: null,
-			error: null
-		);
-
-		$this->objectService->saveObject(
-			object: $messageData,
-			options: RegisterSave::options(register: 'integriq', schema: 'event_message', uuid: $message->getUuid()),
-			_rbac: false,
-			_multitenancy: false
-		);
+		$messageData = $this->concludeAttempt(message: $message, now: $now, fields: ['status' => 'delivered', 'deliveredAt' => $now], error: null);
 
 		$this->dispatchDeliveryConcluded(
 			message: $message,
@@ -2635,27 +2669,8 @@ class EventService implements EventServiceInterface {
 	 * @spec openspec/specs/events-cloudevents/spec.md#requirement-a-subscription-s-action-dispatch-must-support-webhook-synchronization-or-job-kinds-req-008
 	 */
 	private function recordConfigurationError(ObjectEntity $message, string $error): void {
-		$messageData = $message->getObject();
 		$now = (new DateTime())->format('c');
-		$priorAttempts = (array)($messageData['attempts'] ?? []);
-
-		$messageData['status'] = 'failed';
-		$messageData['error'] = $error;
-		$messageData['lastAttempt'] = $now;
-		$messageData['nextAttempt'] = null;
-		$messageData['attempts'] = $this->appendAttempt(
-			attempts: $priorAttempts,
-			at: $now,
-			statusCode: null,
-			error: $error
-		);
-
-		$this->objectService->saveObject(
-			object: $messageData,
-			options: RegisterSave::options(register: 'integriq', schema: 'event_message', uuid: $message->getUuid()),
-			_rbac: false,
-			_multitenancy: false
-		);
+		$this->concludeAttempt(message: $message, now: $now, fields: ['status' => 'failed', 'error' => $error], error: $error);
 
 	}//end recordConfigurationError()
 
@@ -3732,4 +3747,50 @@ class EventService implements EventServiceInterface {
 
 		return $this->queueFanOut(event: $event);
 	}//end handleObjectDeleted()
+
+	/**
+	 * Save an event message as the system, without RBAC or multitenancy.
+	 *
+	 * @param array<string, mixed> $messageData The message data.
+	 * @param string|null          $uuid        The message's uuid.
+	 *
+	 * @return void
+	 */
+	private function saveMessage(array $messageData, ?string $uuid): void {
+		$this->objectService->saveObject(
+			object: $messageData,
+			options: RegisterSave::options(register: 'integriq', schema: 'event_message', uuid: $uuid),
+			_rbac: false,
+			_multitenancy: false
+		);
+
+	}//end saveMessage()
+
+	/**
+	 * Record a final attempt without a status code on the message, with no
+	 * next attempt, and save it.
+	 *
+	 * @param ObjectEntity         $message The message.
+	 * @param string               $now     The attempt's time (ISO 8601).
+	 * @param array<string, mixed> $fields  The fields the outcome sets (status, deliveredAt or error).
+	 * @param string|null          $error   The attempt's error, or null.
+	 *
+	 * @return array<string, mixed> The saved message data.
+	 */
+	private function concludeAttempt(ObjectEntity $message, string $now, array $fields, ?string $error): array {
+		$messageData = array_merge($message->getObject(), $fields);
+		$messageData['lastAttempt'] = $now;
+		$messageData['nextAttempt'] = null;
+		$messageData['attempts'] = $this->appendAttempt(
+			attempts: (array)($messageData['attempts'] ?? []),
+			at: $now,
+			statusCode: null,
+			error: $error
+		);
+		$this->saveMessage(messageData: $messageData, uuid: $message->getUuid());
+
+		return $messageData;
+
+	}//end concludeAttempt()
+
 }//end class

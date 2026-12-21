@@ -147,6 +147,37 @@ class TablesOcsClientTest extends TestCase {
 	}//end testListColumnsNormalisesConstraints()
 
 	/**
+	 * A number and a selection column both carry what the mapping helper needs
+	 * to render an input: type, subtype and their constraints, selectionOptions included.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/tables-bridge/spec.md#scenario-column-list-includes-type-metadata-for-the-mapping-helper
+	 */
+	public function testListColumnsCarriesSelectionOptionsForTheMappingHelper(): void {
+		$options = [['id' => 1, 'label' => 'Open'], ['id' => 2, 'label' => 'Closed']];
+		$this->callService->method('call')->willReturn(
+			$this->mockCallLog(
+				200,
+				[
+					['id' => 7, 'title' => 'Amount', 'type' => 'number', 'subtype' => null, 'numberMin' => 0],
+					['id' => 8, 'title' => 'Status', 'type' => 'selection', 'subtype' => null, 'selectionOptions' => $options, 'selectionDefault' => '1'],
+				]
+			)
+		);
+
+		$result = $this->client->listColumns(source: $this->source, tableId: 42);
+
+		$this->assertSame('number', $result[0]['type']);
+		$this->assertSame(['numberMin' => 0], $result[0]['constraints']);
+		$this->assertSame('selection', $result[1]['type']);
+		$this->assertArrayHasKey('subtype', $result[1]);
+		$this->assertSame($options, $result[1]['constraints']['selectionOptions']);
+		$this->assertSame('1', $result[1]['constraints']['selectionDefault']);
+
+	}//end testListColumnsCarriesSelectionOptionsForTheMappingHelper()
+
+	/**
 	 * listRows() forwards limit/offset and normalises each row's `data`.
 	 *
 	 * @return void

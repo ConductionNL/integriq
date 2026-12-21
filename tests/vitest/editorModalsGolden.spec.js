@@ -429,6 +429,46 @@ describe('ConsumerEditorModal credential', () => {
 		},
 	)
 
+	it('explains the client credentials type: Integriq issues the tokens', () => {
+		const wrapper = mountModal(consumer)
+		wrapper.vm.draft.authorizationType = 'client_credentials'
+		expect(wrapper.vm.authorizationTypeHelper).toBe(
+			'Integriq issues this consumer its tokens at /api/oauth/token. An administrator sets its client secret, which is shown once.',
+		)
+	})
+
+	it('sends the credential as typed, nothing when blank or broken, and null once cleared', async () => {
+		const wrapper = mountModal(consumer, { item: consumer.item })
+		await flushPromises()
+
+		wrapper.vm.onAuthConfigInput('{"key":"k"}')
+		expect(wrapper.vm.authConfigForPayload).toEqual({ key: 'k' })
+		wrapper.vm.authConfigText = '{bad'
+		expect(wrapper.vm.authConfigForPayload).toBeUndefined()
+		wrapper.vm.authConfigText = '  '
+		expect(wrapper.vm.authConfigForPayload).toBeUndefined()
+
+		wrapper.vm.authConfigText = '{"key":"k"}'
+		wrapper.vm.authConfigError = 'old'
+		wrapper.vm.clearAuthConfig()
+		expect(wrapper.vm.authConfigText).toBe('')
+		expect(wrapper.vm.authConfigError).toBe('')
+		expect(wrapper.vm.authConfigForPayload).toBeNull()
+	})
+
+	it('drops the example shape of the chosen type into the editor', async () => {
+		const wrapper = mountModal(consumer)
+		await flushPromises()
+		wrapper.vm.draft.authorizationType = 'apiKey'
+		wrapper.vm.authConfigCleared = true
+
+		wrapper.vm.insertAuthConfigTemplate()
+
+		expect(wrapper.vm.authConfigText).toBe(wrapper.vm.authConfigPlaceholder)
+		expect(wrapper.vm.authConfigText).not.toBe('')
+		expect(wrapper.vm.authConfigCleared).toBe(false)
+	})
+
 	it('checks the credential config as recorded', async () => {
 		const wrapper = mountModal(consumer, { item: consumer.item })
 		await flushPromises()

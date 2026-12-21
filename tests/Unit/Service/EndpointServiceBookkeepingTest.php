@@ -177,6 +177,34 @@ class EndpointServiceBookkeepingTest extends TestCase {
 	}//end testTheTraceStatusFollowsTheAnswer()
 
 	/**
+	 * A request answered 200 persists its trace once, as success, carrying
+	 * every step the request recorded.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/execution-trace/spec.md#scenario-a-successful-execution-persists-exactly-one-trace
+	 */
+	public function testASuccessfulAnswerPersistsOneSuccessTraceWithItsSteps(): void {
+		$trace = new ExecutionTraceContext(entryPoint: 'endpoint', entryPointId: 'ep-1', triggeredBy: 'http');
+		$trace->addStep(type: 'rule', name: 'map-in', timing: 'before', status: 'success');
+		$trace->addStep(type: 'mapping', name: 'zaak', timing: 'before', status: 'success');
+		$trace->addStep(type: 'call', name: 'POST /zaken', timing: null, status: 'success');
+
+		$traces = $this->createMock(ExecutionTraceService::class);
+		$traces->expects($this->once())->method('persist')
+			->with(
+				$this->callback(
+					static fn (ExecutionTraceContext $persisted): bool => $persisted === $trace
+						&& array_column($persisted->getSteps(), 'type') === ['rule', 'mapping', 'call']
+				),
+				'success'
+			)
+			->willReturn(new ObjectEntity());
+
+		$this->call($this->service(['executionTraceService' => $traces]), 'finalizeTrace', [$trace, new Response(200)]);
+	}//end testASuccessfulAnswerPersistsOneSuccessTraceWithItsSteps()
+
+	/**
 	 * A trace that cannot be written is logged with its id and never breaks the request.
 	 *
 	 * @return void

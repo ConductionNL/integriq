@@ -1,0 +1,51 @@
+{
+  "action": "opened",
+  "issue": {
+    "url": "https://api.github.com/repos/example-org/example-repo/issues/42",
+    "html_url": "https://github.com/example-org/example-repo/issues/42",
+    "id": 1001,
+    "number": 42,
+    "title": "Example issue title",
+    "user": {
+      "login": "octocat",
+      "id": 1
+    },
+    "labels": [
+      {
+        "id": 10,
+        "name": "bug",
+        "color": "d73a4a"
+      }
+    ],
+    "state": "open",
+    "state_reason": null,
+    "assignees": [
+      {
+        "login": "hubot",
+        "id": 2
+      }
+    ],
+    "milestone": {
+      "id": 7,
+      "number": 1,
+      "title": "Example milestone"
+    },
+    "comments": 0,
+    "created_at": "2026-12-19T09:00:00Z",
+    "updated_at": "2026-12-19T09:00:00Z",
+    "closed_at": null,
+    "body": "Example issue body."
+  },
+  "repository": {
+    "id": 1,
+    "name": "example-repo",
+    "full_name": "example-org/example-repo",
+    "html_url": "https://github.com/example-org/example-repo",
+    "private": false
+  },
+  "sender": {
+    "login": "octocat",
+    "id": 1,
+    "type": "User"
+  }
+}

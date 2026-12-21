@@ -62,6 +62,8 @@ class StatutoryGatewayAdapterTest extends TestCase {
 	 * A valid CORV message leaves over the configured route, and the attempt
 	 * is recorded with its outcome.
 	 *
+	 * @spec openspec/changes/statutory-gateways-and-frameworks/specs/statutory-gateways/spec.md#scenario-a-jeugdbescherming-message-leaves-over-corv
+	 *
 	 * @return void
 	 */
 	public function testAValidCorvMessageLeavesAndIsRecorded(): void {
@@ -83,6 +85,8 @@ class StatutoryGatewayAdapterTest extends TestCase {
 	/**
 	 * A GGK message missing a required element never leaves, and the refusal
 	 * names the element.
+	 *
+	 * @spec openspec/changes/statutory-gateways-and-frameworks/specs/statutory-gateways/spec.md#scenario-an-invalid-message-never-leaves
 	 *
 	 * @return void
 	 */
@@ -137,6 +141,8 @@ class StatutoryGatewayAdapterTest extends TestCase {
 	/**
 	 * A publication carries a reference, and the identifier the platform
 	 * returns is recorded against the instruction.
+	 *
+	 * @spec openspec/changes/statutory-gateways-and-frameworks/specs/statutory-gateways/spec.md#scenario-a-decision-is-published-from-its-existing-location
 	 *
 	 * @return void
 	 */
@@ -212,6 +218,8 @@ class StatutoryGatewayAdapterTest extends TestCase {
 	 * A refused publication is a failed delivery with the platform's reason,
 	 * and it can be replayed.
 	 *
+	 * @spec openspec/changes/statutory-gateways-and-frameworks/specs/statutory-gateways/spec.md#scenario-a-refused-publication-is-a-failed-delivery
+	 *
 	 * @return void
 	 */
 	public function testARefusedPublicationIsReplayable(): void {
@@ -230,6 +238,8 @@ class StatutoryGatewayAdapterTest extends TestCase {
 	/**
 	 * A WKPB restriction on a resolvable property is registered, and the
 	 * returned identifier is recorded.
+	 *
+	 * @spec openspec/changes/statutory-gateways-and-frameworks/specs/statutory-gateways/spec.md#scenario-a-restriction-is-registered-and-its-identifier-comes-back
 	 *
 	 * @return void
 	 */
@@ -254,6 +264,8 @@ class StatutoryGatewayAdapterTest extends TestCase {
 	/**
 	 * A property reference that does not resolve is refused before sending,
 	 * and the refusal names the reference.
+	 *
+	 * @spec openspec/changes/statutory-gateways-and-frameworks/specs/statutory-gateways/spec.md#scenario-an-unresolvable-property-is-refused-before-sending
 	 *
 	 * @return void
 	 */

@@ -62,14 +62,14 @@ class IBabsConnectorService implements IBabsConnectorServiceInterface {
 	/**
 	 * IBabsConnectorService constructor.
 	 *
-	 * @param CallService $callService The call service for API requests.
+	 * @param CallServiceInterface $callService The call service for API requests.
 	 * @param LoggerInterface $logger Logger for error handling.
 	 * @param IRootFolder $rootFolder Nextcloud root folder for file storage.
 	 *
 	 * @spec openspec/changes/archive/2026-06-14-ibabs-notubiz-connector/tasks.md#task-1
 	 */
 	public function __construct(
-		private readonly CallService $callService,
+		private readonly CallServiceInterface $callService,
 		private readonly LoggerInterface $logger,
 		private readonly IRootFolder $rootFolder,
 	) {

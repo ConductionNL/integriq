@@ -258,6 +258,41 @@ class SourcesController extends Controller {
 	}//end callLogStatusCodes()
 
 	/**
+	 * Build the call configuration for a source test from the request.
+	 *
+	 * @param array $requestData The request parameters.
+	 *
+	 * @return array The call configuration: headers, query, body.
+	 */
+	private function testCallConfig(array $requestData): array {
+		$config = [];
+
+		if (isset($requestData['headers']) === true && is_array($requestData['headers']) === true) {
+			$config['headers'] = $requestData['headers'];
+		}
+
+		if (isset($requestData['query']) === true && is_array($requestData['query']) === true) {
+			$config['query'] = $requestData['query'];
+		}
+
+		if (isset($requestData['body']) === true) {
+			$config['body'] = $requestData['body'];
+		}
+
+		// Set content type based on the type parameter.
+		$contentTypes = [
+			'json' => 'application/json',
+			'xml' => 'application/xml',
+			'yaml' => 'application/x-yaml',
+		];
+		if (is_string($requestData['type'] ?? null) === true && isset($contentTypes[$requestData['type']]) === true) {
+			$config['headers']['Content-Type'] = $contentTypes[$requestData['type']];
+		}
+
+		return $config;
+	}//end testCallConfig()
+
+	/**
 	 * Test a source.
 	 *
 	 * This method fires a test call to the source and returns the response.
@@ -294,44 +329,13 @@ class SourcesController extends Controller {
 		// Get the request data.
 		$requestData = $this->request->getParams();
 
-		// Build Guzzle call configuration array.
-		$config = [];
+		$config = $this->testCallConfig(requestData: $requestData);
 
-		// Add headers if present.
-		if (isset($requestData['headers']) === true && is_array($requestData['headers']) === true) {
-			$config['headers'] = $requestData['headers'];
-		}
-
-		// Add query parameters if present.
-		if (isset($requestData['query']) === true && is_array($requestData['query']) === true) {
-			$config['query'] = $requestData['query'];
-		}
-
-		// Set method, default to POST if not provided.
+		// Set method, default to GET if not provided.
 		$method = ($requestData['method'] ?? 'GET');
 
 		// Set endpoint.
 		$endpoint = ($requestData['endpoint'] ?? '');
-
-		// Set body if present.
-		if (isset($requestData['body']) === true) {
-			$config['body'] = $requestData['body'];
-		}
-
-		// Set content type based on the type parameter.
-		if (isset($requestData['type']) === true) {
-			switch ($requestData['type']) {
-				case 'json':
-					$config['headers']['Content-Type'] = 'application/json';
-					break;
-				case 'xml':
-					$config['headers']['Content-Type'] = 'application/xml';
-					break;
-				case 'yaml':
-					$config['headers']['Content-Type'] = 'application/x-yaml';
-					break;
-			}
-		}
 
 		// The call itself lives in SourceTestService, shared with the
 		// connection health job, so a probe and this button test a source the

@@ -382,6 +382,14 @@
         {
             "name": "api-design-check",
             "description": "Checking API products against design rules"
+        },
+        {
+            "name": "issue-tracker-sync",
+            "description": "The two-way sync between GitHub issues and dossiq cases: its admin configuration and journal."
+        },
+        {
+            "name": "github-app-connection",
+            "description": "The shared GitHub App connection: its connection test and the permissions each GitHub feature needs."
         }
     ],
     "paths": {
@@ -13154,6 +13162,395 @@
                         }
                     }
                 ]
+            }
+        },
+        "/issue-tracker/settings": {
+            "get": {
+                "operationId": "issueTrackerSettings-show",
+                "summary": "Read the issue-tracker sync configuration and journal",
+                "description": "The stored `issue_tracker_sync` configuration and the journal: the last poll run with its counts per repository, the latest conflicts with both values and the logins no user maps. Admin only.",
+                "tags": [
+                    "issue-tracker-sync"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`{configuration, journal}`.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": true
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem403"
+                    }
+                }
+            },
+            "put": {
+                "operationId": "issueTrackerSettings-update",
+                "summary": "Store the issue-tracker sync configuration",
+                "description": "Body `configuration` (object). Only the known keys are kept. Admin only.",
+                "tags": [
+                    "issue-tracker-sync"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`{configuration}` as stored.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": true
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Problem400"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem403"
+                    }
+                }
+            }
+        },
+        "/issue-tracker/publish": {
+            "post": {
+                "operationId": "issueTrackerPublish-publish",
+                "summary": "Publish reviewed cases as new GitHub issues",
+                "description": "Body `caseIds` (a list of at most 100 case ids). Each case with a `publishTarget` and `publicatieStatus` `klaar` passes the outbound content guard and is created as an issue through the shared GitHub App connection, or goes to review with a redacted proposal. A linked case is never published twice. With `dryRun` in the configuration nothing is written. Admin only. See openspec/changes/case-publish-to-github.",
+                "tags": [
+                    "issue-tracker-sync"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`{outcomes}`: one per case found, with `outcome` published, needs-review, planned or skipped.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": true
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Problem400"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem403"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Problem429"
+                    }
+                }
+            }
+        },
+        "/github-app/connections/test": {
+            "post": {
+                "operationId": "gitHubAppConnection-test",
+                "summary": "Test a GitHub App connection",
+                "description": "Body `credentialId`: the broker credential id of the connection. Calls GET /app, GET /app/installations/{id} and GET /installation/repositories, stopping at the first that fails. Answers `{ok: true, app, account, permissions, events, repositories, repositoryCount, webhookSecret, warnings}` or `{ok: false, step, message}`. Never carries the key, a token or the webhook secret. Admin only.",
+                "tags": [
+                    "github-app-connection"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "credentialId"
+                                ],
+                                "properties": {
+                                    "credentialId": {
+                                        "type": "string"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The test result.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": true
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Problem400"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem403"
+                    }
+                }
+            }
+        },
+        "/github-app/connection": {
+            "get": {
+                "operationId": "gitHubAppManifest-show",
+                "summary": "The GitHub App connection's public facts",
+                "description": "Answers `{connection, defaultName, webhookPublic}`: the App id, slug, name, owner, installation id and credential id of the connection (never a secret), the default App name and whether GitHub can reach this instance's webhook URL. Admin only.",
+                "tags": [
+                    "github-app-connection"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The connection's public facts.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": true
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem403"
+                    }
+                }
+            }
+        },
+        "/github-app/manifest": {
+            "post": {
+                "operationId": "gitHubAppManifest-start",
+                "summary": "Start the one-click GitHub App creation",
+                "description": "Form fields `ownerType` (`organization` or `user`), `organization` and `name`. Answers an HTML page that posts integriq's manifest on to GitHub's Create GitHub App page, with a policy allowing that one form action; on a refused owner or name, redirects back to the Connections tab with `githubAppError`. Issues a one-hour, single-use nonce. Admin only.",
+                "tags": [
+                    "github-app-connection"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "ownerType": {
+                                        "type": "string",
+                                        "enum": [
+                                            "organization",
+                                            "user"
+                                        ]
+                                    },
+                                    "organization": {
+                                        "type": "string"
+                                    },
+                                    "name": {
+                                        "type": "string"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The page that posts the manifest to GitHub.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "text/html": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "303": {
+                        "description": "Redirect back to integriq's Connections tab (with `githubApp` or `githubAppError` in the query) or, after the conversion, to the App's GitHub installation page.",
+                        "headers": {
+                            "Location": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem403"
+                    }
+                }
+            }
+        },
+        "/github-app/manifest/callback": {
+            "get": {
+                "operationId": "gitHubAppManifest-callback",
+                "summary": "GitHub's redirect after the App was created",
+                "description": "Query `code` and `state`. Checks the nonce first, exchanges the code at GitHub's conversion endpoint, stores the private key and secrets in the credential broker (never shown or logged) and redirects to the App's installation page. Admin only.",
+                "tags": [
+                    "github-app-connection"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "state",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "303": {
+                        "description": "Redirect back to integriq's Connections tab (with `githubApp` or `githubAppError` in the query) or, after the conversion, to the App's GitHub installation page.",
+                        "headers": {
+                            "Location": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem403"
+                    }
+                }
+            }
+        },
+        "/github-app/manifest/installed": {
+            "get": {
+                "operationId": "gitHubAppManifest-installed",
+                "summary": "GitHub's setup redirect after the App was installed",
+                "description": "Query `installation_id`. Records the installation on the stored credential, runs the connection test and redirects back to the Connections tab with `githubApp=installed` or `installed-test-failed`. Admin only.",
+                "tags": [
+                    "github-app-connection"
+                ],
+                "parameters": [
+                    {
+                        "name": "installation_id",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "303": {
+                        "description": "Redirect back to integriq's Connections tab (with `githubApp` or `githubAppError` in the query) or, after the conversion, to the App's GitHub installation page.",
+                        "headers": {
+                            "Location": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem403"
+                    }
+                }
+            }
+        },
+        "/github-app/connections/manual": {
+            "post": {
+                "operationId": "gitHubAppManifest-manual",
+                "summary": "Connect an existing GitHub App by hand",
+                "description": "Body `appId`, `installationId`, `privateKeyPem` (the key file's content) and optional `webhookSecret`. Stores them in the credential broker and answers `{credentialId, test}`. Never echoes the key or secret. Admin only.",
+                "tags": [
+                    "github-app-connection"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "appId",
+                                    "installationId",
+                                    "privateKeyPem"
+                                ],
+                                "properties": {
+                                    "appId": {
+                                        "type": "string"
+                                    },
+                                    "installationId": {
+                                        "type": "string"
+                                    },
+                                    "privateKeyPem": {
+                                        "type": "string"
+                                    },
+                                    "webhookSecret": {
+                                        "type": "string"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The new connection's id and its test.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": true
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Problem400"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem403"
+                    }
+                }
             }
         }
     },

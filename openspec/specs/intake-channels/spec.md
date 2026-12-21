@@ -29,18 +29,21 @@ every other channel.
 - GIVEN a routing rule for the `teams` channel and a message whose text names an existing case number
 - WHEN the message arrives on the inbound endpoint
 - THEN it is normalised, the reference is detected, and the owning app is offered the link
+- @e2e exclude covered by `tests/Unit/Intake/TeamsIntakeRoutingTest.php::testAMessageNamingACaseNumberOffersTheLink` (phpunit); the real Teams adapter and router (`receive` then `routeOnce`, as the inbound endpoint calls them): the offered message is normalised (mention markup gone, entities decoded), carries caseReference ZAAK-2026-0042, and the rule maps it onto the owning app's payload; the message is stored routed
 
 #### Scenario: A message naming nothing is offered as a new case
 
 - GIVEN a routing rule mapping the `teams` channel onto a case type
 - WHEN a message naming no case number arrives
 - THEN the owning app is offered the message as the start of a case, with the author as correspondent
+- @e2e exclude covered by `tests/Unit/Intake/TeamsIntakeRoutingTest.php::testAMessageNamingNothingIsOfferedAsANewCase` (phpunit); the offer to the owning app carries the text, an empty case reference and the Teams author as correspondent
 
 #### Scenario: A message matching no rule is held with its reason
 
 - GIVEN a Teams message that matches no routing rule
 - WHEN it arrives
 - THEN it is held in the review inbox with the reason, no case is opened, and nothing is dropped
+- @e2e exclude covered by `tests/Unit/Intake/IntakeRoutingServiceTest.php::testAnUnroutableMessageIsHeldNotLost` (phpunit); the held row keeps the reason and no case event is dispatched
 
 #### Scenario: The answer goes back into the thread
 
@@ -60,24 +63,28 @@ every other channel.
 - WHEN a correctly signed form submission arrives without a session
 - THEN the answer is 202
 - AND the intake message is written by that account
+- @e2e exclude covered by `tests/Unit/Controller/IntakeWebhooksConsumerTest.php::testASignedFormSubmissionIsStoredAsTheConnectionsAccount` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: An account without the create right answers 503
 
 - GIVEN an `intake-channel-verdicts` consumer whose account may not create `verdict`
 - WHEN a correctly signed verdict arrives
 - THEN the answer is 503 `intakeverdicts_account_lacks_rights` and nothing is written
+- @e2e exclude covered by `tests/Unit/Controller/IntakeWebhooksConsumerTest.php::testAVerdictAccountWithoutCreateAnswers503` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: Each channel has its own connection
 
 - GIVEN only an `intake-channel-verdicts` consumer
 - WHEN a correctly signed delivery arrives on the form-submission channel
 - THEN the answer is 503 `intakeformsubmission_connection_not_configured`
+- @e2e exclude covered by `tests/Unit/Controller/IntakeWebhooksConsumerTest.php::testEachChannelHasItsOwnConnection` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: A wrong signature answers 401
 
 - GIVEN an `intake-channel-form-submission` consumer
 - WHEN a delivery arrives signed with another secret
 - THEN the answer is 401 and nothing is stored
+- @e2e exclude covered by `tests/Unit/Controller/IntakeWebhooksConsumerTest.php::testAWrongSignatureAnswers401` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A channel is a declared adapter behind one contract (REQ-IC-001)
 
@@ -97,11 +104,13 @@ MUST NOT contain channel-specific code.
 - GIVEN a channel that cannot send a reply
 - WHEN `describe()` is read
 - THEN it says so, and the reply path reports `unsupported by this channel` rather than failing at send time
+- @e2e exclude covered by `tests/Unit/Intake/IntakeChannelRegistryTest.php::testDescribeSaysWhetherAChannelCanReply`, `tests/Unit/Intake/IntakeChannelRegistryTest.php::testAChannelThatCannotReplySaysSo` and `tests/Unit/Intake/IntakeRoutingServiceTest.php::testAReplyOnAOneWayChannelIsUnsupported` (phpunit); describeAll() gives canReply false for one-way channels, and a reply there is STATUS_UNSUPPORTED, not sent and recorded as such
 
 #### Scenario: an unknown channel id fails loudly
 - GIVEN an inbound payload naming a channel no adapter answers to
 - WHEN it is processed
 - THEN it fails naming the channel id and nothing is created
+- @e2e exclude covered by `tests/Unit/Intake/IntakeChannelRegistryTest.php::testAnUnknownChannelIdFailsLoudly` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A routing rule maps a channel and a payload onto a case type (REQ-IC-002)
 
@@ -116,17 +125,20 @@ require a release.
 - WHEN one message arrives on each channel
 - THEN each opens the target its rule names
 - e2e: `tests/e2e/intake-channels.spec.ts`
+- @e2e exclude covered by `tests/Unit/Intake/IntakeRoutingServiceTest.php::testTwoChannelsLandOnTwoDifferentCaseTypes` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an unroutable message is held, not lost
 - GIVEN a message matching no rule
 - WHEN it is processed
 - THEN it appears in the reviewable inbox with the reason, and no case is created
 - e2e: `tests/e2e/intake-channels.spec.ts`
+- @e2e exclude covered by `tests/Unit/Intake/IntakeRoutingServiceTest.php::testAnUnroutableMessageIsHeldNotLost` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: one bad message does not stop the channel
 - GIVEN a batch of messages, one of which cannot be parsed
 - WHEN the channel processes them
 - THEN the rest are routed and the bad one is captured with its reason
+- @e2e exclude covered by `tests/Unit/Intake/IntakeRoutingServiceTest.php::testOneBadMessageDoesNotStopTheChannel` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A submission arrives over a signed webhook and maps to a case type (REQ-IC-003)
 
@@ -152,11 +164,13 @@ before any read and MUST be recorded as rejected.
 - GIVEN a submission with no valid signature
 - WHEN it arrives
 - THEN it is rejected before the body is read, and the rejection is recorded
+- @e2e exclude covered by `tests/Unit/Controller/IntakeChannelsControllerTest.php::testAnUnsignedDeliveryIsRefusedBeforeTheBodyIsRead` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a mapping onto a field that does not exist fails at configuration time
 - GIVEN a mapping naming a target field the case type does not have
 - WHEN the administrator saves it
 - THEN the save is refused naming the field
+- @e2e exclude covered by `tests/Unit/Intake/IntakeRoutingServiceTest.php::testAMappingOntoAMissingFieldIsRefusedAtSave` (phpunit); the refusal names the field
 - e2e: `tests/e2e/intake-channels.spec.ts`
 
 ### Requirement: A public space report carries its location and its media (REQ-IC-004)
@@ -177,6 +191,7 @@ rather than as text.
 - GIVEN a channel that supplies no location
 - WHEN a message is routed
 - THEN the location field is left unwritten, and no coordinate is invented
+- @e2e exclude covered by `tests/Unit/Intake/IntakeChannelRegistryTest.php::testAReportWithoutCoordinatesGetsNoLocation` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A reply goes back over the channel it arrived on (REQ-IC-005)
 
@@ -197,6 +212,7 @@ message log.
 - WHEN a handler attempts a reply
 - THEN the attempt reports `unsupported by this channel` and nothing is sent over another channel
 - e2e: `tests/e2e/intake-channels.spec.ts`
+- @e2e exclude covered by `tests/Unit/Intake/IntakeChannelRegistryTest.php::testAChannelThatCannotReplySaysSo` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A handler works a message from the shared inbox (REQ-IC-021)
 
@@ -230,18 +246,21 @@ The routing of an intake message MUST read the routing rules as the engine, with
 - **GIVEN** an enabled rule for the form-submission channel and an app that opens its target
 - **WHEN** a signed submission arrives on the connection's ordinary intake account
 - **THEN** the message is routed, not held
+- @e2e exclude covered by `tests/Unit/Intake/IntakeRoutingServiceTest.php::testAnEnabledRuleRoutesWhenTheCallerCannotReadRules` (phpunit); with a caller that cannot read the deny-all rules (the ordinary intake account), the enabled rule is read with RBAC off and the message is routed
 
 #### Scenario: Without an enabled rule the message is held
 
 - **GIVEN** the rule is disabled or deleted
 - **WHEN** a signed submission arrives
 - **THEN** the message is held with "No routing rule matched"
+- @e2e exclude covered by `tests/Unit/Intake/IntakeRoutingServiceTest.php::testAnUnroutableMessageIsHeldNotLost` (phpunit); with no rule the message is stored held with 'No routing rule matched channel "messaging"' and no case event is dispatched
 
 #### Scenario: An ordinary account still cannot touch the rules
 
 - **GIVEN** an account that is not an administrator, the intake account included
 - **WHEN** it lists, reads, creates, updates or deletes a rule
 - **THEN** it sees none and every write is refused
+- @e2e exclude covered by `tests/Unit/Controller/IntakeChannelsControllerTest.php::testAnOrdinaryAccountCannotSaveARule` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A delivery is routed once (REQ-IC-022)
 
@@ -266,6 +285,7 @@ stored messages are the record of what was seen; no separate store is kept.
 - GIVEN a message routed on the `teams` channel with id `a1`
 - WHEN a message with id `a1` arrives on the `messaging` channel
 - THEN it is routed as a new message
+- @e2e exclude covered by `tests/Unit/Intake/IntakeRouteOnceTest.php::testEverythingElseIsRoutedAsNew` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A routing rule can hand its target a fixed value (REQ-IC-023)
 
@@ -294,3 +314,4 @@ message fields, so no channel message could open a dossiq case.
 - GIVEN a rule whose `caseType` source is `{"value": "..."}` without `"type": "const"`
 - WHEN the administrator saves it
 - THEN the save answers 400 naming `caseType` and nothing is stored
+- @e2e exclude covered by `tests/Unit/Intake/IntakeRoutingServiceTest.php::testAMalformedFixedValueIsRefusedAtSave` and `tests/Unit/Controller/IntakeChannelsControllerTest.php::testARuleWithABadMappingIsRefusedAtSave` (phpunit); a {value} without type const makes validateRule() refuse naming "caseType", and saveRule() answers a refused rule with 400 naming the field and stores nothing

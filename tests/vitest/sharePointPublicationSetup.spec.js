@@ -318,6 +318,222 @@ describe('the setup dialog', () => {
 	})
 })
 
+describe('the setup dialog, driven through its fields', () => {
+	/**
+	 * The stub with this data-testid.
+	 *
+	 * @param {object} wrapper The dialog.
+	 * @param {string} testid The data-testid.
+	 * @return {object} The component wrapper.
+	 */
+	function field(wrapper, testid) {
+		return ['NcSelect', 'NcTextField', 'NcCheckboxRadioSwitch', 'NcButton']
+			.flatMap((name) => wrapper.findAllComponents({ name }))
+			.find((c) => c.attributes('data-testid') === testid)
+	}
+
+	/**
+	 * Emit a new value from the field with this data-testid.
+	 *
+	 * @param {object} wrapper The dialog.
+	 * @param {string} testid The data-testid.
+	 * @param {unknown} value The value.
+	 */
+	async function choose(wrapper, testid, value) {
+		field(wrapper, testid).vm.$emit('update:modelValue', value)
+		await flushPromises()
+	}
+
+	it('walks credential, site, drive and folder, opens a subfolder and picks the target', async () => {
+		answer({
+			sites: { items: [{ id: 'site-woo', name: 'Woo verzoeken' }] },
+			drives: { items: [{ id: 'drive-dossiers', name: 'Dossiers' }] },
+			children: {
+				items: [{ id: 'folder-gereed', name: 'Gereed', isFolder: true }],
+			},
+		})
+		const wrapper = await openDialog()
+
+		await field(wrapper, 'sp-setup-site-search-button').trigger('click')
+		expect(get).toHaveBeenCalledTimes(2)
+
+		await choose(wrapper, 'sp-setup-credential', CREDENTIAL)
+		await choose(wrapper, 'sp-setup-site-search', 'Woo')
+		await field(wrapper, 'sp-setup-site-search-button').trigger('click')
+		await flushPromises()
+		await choose(wrapper, 'sp-setup-site', wrapper.vm.siteOptions[0])
+		await choose(wrapper, 'sp-setup-drive', wrapper.vm.driveOptions[0])
+		await choose(wrapper, 'sp-setup-folder', wrapper.vm.folderOptions[0])
+		expect(wrapper.vm.folder.id).toBe('folder-gereed')
+
+		await field(wrapper, 'sp-setup-folder-open').trigger('click')
+		await flushPromises()
+		expect(get).toHaveBeenLastCalledWith(
+			'/apps/integriq/api/sharepoint/lookup',
+			{
+				params: {
+					credential: 'cred-1',
+					kind: 'children',
+					driveId: 'drive-dossiers',
+					itemId: 'folder-gereed',
+				},
+			},
+		)
+		expect(wrapper.vm.folderOptions.map((option) => option.id)).toEqual([
+			'folder-gereed',
+			'folder-gereed',
+		])
+
+		await choose(wrapper, 'sp-setup-schema', 'woo-publication')
+		await choose(wrapper, 'sp-setup-catalog', { id: 'cat-woo', label: 'Woo' })
+		await choose(wrapper, 'sp-setup-approval', true)
+		expect(wrapper.vm).toMatchObject({
+			schema: 'woo-publication',
+			requiresApproval: true,
+		})
+		expect(wrapper.vm.catalog.id).toBe('cat-woo')
+
+		await choose(wrapper, 'sp-setup-credential', CREDENTIAL)
+		expect(wrapper.vm.site).toBeNull()
+		expect(wrapper.vm.drive).toBeNull()
+		expect(wrapper.vm.folderOptions).toEqual([])
+	})
+
+	it('clears the drives when the site is cleared, and the folders when the drive is', async () => {
+		answer({
+			sites: { items: [{ id: 'site-woo', name: 'Woo' }] },
+			drives: { items: [{ id: 'drive-1', name: 'Docs' }] },
+		})
+		const wrapper = await openDialog()
+		wrapper.vm.credential = CREDENTIAL
+		wrapper.vm.siteSearch = 'Woo'
+		await wrapper.vm.searchSites()
+		await choose(wrapper, 'sp-setup-site', wrapper.vm.siteOptions[0])
+		const reads = get.mock.calls.length
+
+		await choose(wrapper, 'sp-setup-drive', null)
+		expect(wrapper.vm.folderOptions).toEqual([])
+		await choose(wrapper, 'sp-setup-site', null)
+		expect(wrapper.vm.driveOptions).toEqual([])
+		expect(get.mock.calls.length).toBe(reads)
+	})
+
+	it('leaves the drives empty when their lookup fails, and keeps the folders when a subfolder fails', async () => {
+		answer({
+			sites: { items: [{ id: 'site-woo', name: 'Woo' }] },
+			drives: new Error('down'),
+		})
+		const wrapper = await openDialog()
+		wrapper.vm.credential = CREDENTIAL
+		wrapper.vm.siteSearch = 'Woo'
+		await wrapper.vm.searchSites()
+		await choose(wrapper, 'sp-setup-site', wrapper.vm.siteOptions[0])
+		expect(wrapper.vm.driveOptions).toEqual([])
+		expect(wrapper.vm.errorMessage).not.toBe('')
+
+		answer({ children: new Error('down') })
+		wrapper.vm.drive = { id: 'drive-1' }
+		await wrapper.vm.onDrivePicked()
+		expect(wrapper.vm.folderOptions).toEqual([])
+		const parent = { id: 'p', label: 'P' }
+		wrapper.vm.folder = parent
+		wrapper.vm.folderOptions = [parent]
+		await wrapper.vm.openFolder()
+		expect(wrapper.vm.folderOptions).toEqual([parent])
+	})
+
+	it('opens no folder without a drive and a folder', async () => {
+		answer()
+		const wrapper = await openDialog()
+		const reads = get.mock.calls.length
+		await wrapper.vm.openFolder()
+		wrapper.vm.drive = { id: 'drive-1' }
+		await wrapper.vm.openFolder()
+		expect(get.mock.calls.length).toBe(reads)
+	})
+
+	it('reloads the catalogues for a typed register, and asks the id when there are none', async () => {
+		answer()
+		const wrapper = await openDialog()
+
+		await choose(wrapper, 'sp-setup-register', ' woo ')
+		expect(get).toHaveBeenLastCalledWith(
+			'/apps/openregister/api/objects/woo/catalog',
+		)
+		expect(wrapper.vm.catalogOptions).toEqual([{ id: 'cat-woo', label: 'Woo' }])
+
+		get.mockImplementation(async (url) => {
+			if (url.includes('/objects/')) {
+				return {
+					data: {
+						results: [
+							{ uuid: 'u-1', name: 'Named' },
+							{ '@self': { id: 's-1' } },
+							{ title: 'no id' },
+						],
+					},
+				}
+			}
+			return { data: {} }
+		})
+		await choose(wrapper, 'sp-setup-register', 'other')
+		expect(wrapper.vm.catalogOptions).toEqual([
+			{ id: 'u-1', label: 'Named' },
+			{ id: 's-1', label: '' },
+		])
+
+		get.mockRejectedValue(new Error('down'))
+		await choose(wrapper, 'sp-setup-register', 'gone')
+		expect(wrapper.vm.catalogOptions).toEqual([])
+		await choose(wrapper, 'sp-setup-catalog-id', 'typed-catalog')
+		expect(wrapper.vm.catalog).toBe('typed-catalog')
+
+		const reads = get.mock.calls.length
+		await choose(wrapper, 'sp-setup-register', '  ')
+		expect(get.mock.calls.length).toBe(reads)
+	})
+
+	it('says the credential broker is unavailable when the credentials cannot be read', async () => {
+		get.mockRejectedValue(new Error('down'))
+		const wrapper = await openDialog()
+
+		expect(wrapper.vm.credentialOptions).toEqual([])
+		expect(wrapper.vm.credentialsLoading).toBe(false)
+		expect(wrapper.vm.errorMessage).toBe(
+			'The credential broker is not available.',
+		)
+	})
+
+	it('starts from scratch on every opening and does nothing on closing', async () => {
+		answer()
+		const wrapper = await openDialog()
+		wrapper.vm.siteSearch = 'left over'
+		const reads = get.mock.calls.length
+
+		await wrapper.setProps({ open: false })
+		await flushPromises()
+		expect(get.mock.calls.length).toBe(reads)
+		expect(wrapper.vm.siteSearch).toBe('left over')
+
+		await wrapper.setProps({ open: true })
+		await flushPromises()
+		expect(wrapper.vm.siteSearch).toBe('')
+		expect(get.mock.calls.length).toBe(reads + 2)
+	})
+
+	it('says a run could not be started', async () => {
+		answer()
+		const wrapper = await openDialog()
+		wrapper.vm.synchronizationId = 'sync-1'
+		post.mockRejectedValue(new Error('down'))
+
+		await wrapper.vm.runNow()
+
+		expect(wrapper.vm.errorMessage).toBe('The run could not be started.')
+		expect(wrapper.vm.busy).toBe(false)
+	})
+})
+
 describe('the import preview steers away from a deprecated template', () => {
 	it('names the replacement, and the reason when there is one', async () => {
 		const { default: ImportPreviewDialog } =

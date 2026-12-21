@@ -366,6 +366,71 @@ describe('intake rule row handlers', () => {
 		expect(dialogs.showSuccess).toHaveBeenCalledWith('Rule disabled')
 	})
 
+	it('enables a disabled rule and says so', async () => {
+		axios.put.mockResolvedValue({ data: {} })
+
+		expect(
+			await handlers.toggleIntakeRuleHandler({
+				item: { ...second, isEnabled: false },
+			}),
+		).toBe(true)
+
+		expect(axios.put.mock.calls[0][1].isEnabled).toBe(true)
+		expect(dialogs.showSuccess).toHaveBeenCalledWith('Rule enabled')
+		expect(library.dispatchObjectsChanged).toHaveBeenCalled()
+	})
+
+	it('moves a rule down and writes nothing for the last one', async () => {
+		axios.get.mockResolvedValue({ data: { results: [first, second] } })
+		axios.put.mockResolvedValue({ data: {} })
+
+		expect(await handlers.moveIntakeRuleDownHandler({ item: second })).toBe(
+			false,
+		)
+		expect(dialogs.showError).toHaveBeenCalledWith(
+			'This rule is already last on its channel.',
+		)
+		expect(axios.put).not.toHaveBeenCalled()
+
+		expect(await handlers.moveIntakeRuleDownHandler({ item: first })).toBe(true)
+		expect(
+			axios.put.mock.calls.map(([url, body]) => [
+				url.split('/').pop(),
+				body.order,
+			]),
+		).toEqual([
+			['r1', 20],
+			['r2', 10],
+		])
+		expect(dialogs.showSuccess).toHaveBeenCalledWith('Rule moved')
+	})
+
+	it('says the rules could not be read and moves nothing', async () => {
+		axios.get.mockRejectedValue(new Error('down'))
+
+		expect(await handlers.moveIntakeRuleUpHandler({ item: second })).toBe(false)
+
+		expect(dialogs.showError).toHaveBeenCalledWith(
+			'The rules of this channel could not be read.',
+		)
+		expect(axios.put).not.toHaveBeenCalled()
+		expect(library.dispatchObjectsChanged).not.toHaveBeenCalled()
+	})
+
+	it('reloads the list when a move is refused halfway, so it shows what was written', async () => {
+		axios.get.mockResolvedValue({ data: { results: [first, second] } })
+		axios.put
+			.mockResolvedValueOnce({ data: {} })
+			.mockRejectedValueOnce(httpError(400, { error: 'Locked.' }))
+
+		expect(await handlers.moveIntakeRuleUpHandler({ item: second })).toBe(false)
+
+		expect(axios.put).toHaveBeenCalledTimes(2)
+		expect(dialogs.showError).toHaveBeenCalledWith('Locked.')
+		expect(dialogs.showSuccess).not.toHaveBeenCalled()
+		expect(library.dispatchObjectsChanged).toHaveBeenCalledTimes(1)
+	})
+
 	it('shows the refusal and signals nothing when enabling is refused', async () => {
 		axios.put.mockRejectedValue(
 			httpError(400, { error: 'Case type "case" has no field "x".' }),

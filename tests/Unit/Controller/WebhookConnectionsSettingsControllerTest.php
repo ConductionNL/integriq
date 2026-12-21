@@ -140,6 +140,29 @@ class WebhookConnectionsSettingsControllerTest extends TestCase {
 	}//end testChoosingAValidAccountSavesTheConsumer()
 
 	/**
+	 * A GitHub App's consumer keeps naming its broker credential when the administrator saves it,
+	 * and is listed as having a secret although the consumer holds none.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-background-jobs-and-the-webhook-use-the-app-credential-without-a-session-req-gha-008
+	 */
+	public function testABrokerCredentialSurvivesASave(): void {
+		$this->addWebhookConsumer(profile: WebhookProfiles::rod(), userId: 'rod-acc', uuid: 'consumer-rod');
+		$this->worldConsumers['consumer-rod']['authorizationConfiguration'] = ['scheme' => 'openconnector', 'credentialRef' => 'cred-1'];
+		$this->params = ['userId' => 'rod-acc', 'secret' => ''];
+
+		$this->controller()->setConfig(authorizationType: 'rod-webhook');
+
+		$trust = $this->worldConsumers['consumer-rod']['authorizationConfiguration'];
+		$this->assertSame(expected: 'cred-1', actual: $trust['credentialRef']);
+		$this->assertSame(expected: '', actual: $trust['secret']);
+		$rows = array_column($this->controller()->getConfig()->getData()['connections'], null, 'authorizationType');
+		$this->assertTrue(condition: $rows['rod-webhook']['secretConfigured']);
+
+	}//end testABrokerCredentialSurvivesASave()
+
+	/**
 	 * A webhook without a consumer yet gets one when the administrator saves a secret and an account.
 	 *
 	 * @return void

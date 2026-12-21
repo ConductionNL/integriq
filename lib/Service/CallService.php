@@ -63,6 +63,8 @@ use OCA\Integriq\Service\Call\CallPreparation;
 use OCA\Integriq\Service\Call\CallRequest;
 use OCA\Integriq\Service\Call\FeedSource;
 use OCA\Integriq\Service\Call\FinishedCall;
+use OCA\Integriq\Service\Call\SecretRedactor;
+use OCA\Integriq\Service\Call\SecretValueScrubber;
 use OCA\Integriq\Service\Call\SourcePacer;
 use OCA\Integriq\Service\Helper\ExecutionTraceContext;
 use OCA\Integriq\Service\Helper\OrganisationBoundary;
@@ -112,6 +114,14 @@ class CallService implements CallServiceInterface {
 	use OrganisationBoundary;
 
 	private const BASE_FILENAME_LOCATION = '%s-%s';
+
+	/**
+	 * The certificate and key files writeFile() created, keyed by path, so
+	 * removeFile() deletes only those and never a path taken from a config.
+	 *
+	 * @var array<string, string>
+	 */
+	private array $writtenFiles = [];
 
 	/**
 	 * Refuses a call, or a redirect, to an internal or metadata address (integriq#1004).
@@ -212,6 +222,20 @@ class CallService implements CallServiceInterface {
 	private Client $client;
 
 	/**
+	 * Masks the secrets of a call before it is logged.
+	 *
+	 * @var SecretRedactor
+	 */
+	private SecretRedactor $secretRedactor;
+
+	/**
+	 * Finds the secret values of a call and scrubs them from a body.
+	 *
+	 * @var SecretValueScrubber
+	 */
+	private SecretValueScrubber $secretScrubber;
+
+	/**
 	 * Whether call logs are buffered for a bulk write rather than saved per call.
 	 *
 	 * Off by default. Only a run that opts in ({@see self::bufferCallLogs()})
@@ -284,6 +308,11 @@ class CallService implements CallServiceInterface {
 	 * @param SourcePacer|null $pacer Spaces calls to a paced source (sources-outbound-rate-limit-pacing); no pacing when null.
 	 * @param PassworkSession|null $passworkSession The `passwork-session` login (passwork-source REQ-PWK-001); such a source is refused when null.
 	 *
+	 * @SuppressWarnings(PHPMD.ExcessiveParameterList) One autowired collaborator per
+	 * concern the engine delegates (persistence, brokering, redaction, body capture,
+	 * and three optional source kinds); every call site names its arguments, so a
+	 * parameter object would only move the list.
+	 *
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-brokered-dispatch-through-credentialbrokerservice-req-sbc-002
 	 */
 	public function __construct(
@@ -299,6 +328,8 @@ class CallService implements CallServiceInterface {
 		private readonly ?SourcePacer $pacer = null,
 		private readonly ?PassworkSession $passworkSession = null,
 	) {
+		$this->secretRedactor = new SecretRedactor(registry: $sensitiveFieldRegistry);
+		$this->secretScrubber = new SecretValueScrubber(registry: $sensitiveFieldRegistry);
 		$this->client = new Client([]);
 		// NO AUTOESCAPE: this environment renders headers/query/body values for
 		// an HTTP call, never HTML. Left at Twig's default (HTML) for a long
@@ -658,34 +689,22 @@ class CallService implements CallServiceInterface {
 	 * @spec openspec/specs/http-call-engine/spec.md
 	 */
 	private function decideMethod(string $default, array $configuration, bool $read = false): string {
-		switch ($default) {
-			case 'POST':
-				if (isset($configuration['createMethod']) === true) {
-					return $configuration['createMethod'];
-				}
-				return $default;
-			case 'PUT':
-			case 'PATCH':
-				if (isset($configuration['updateMethod']) === true) {
-					return $configuration['updateMethod'];
-				}
-				return $default;
-			case 'DELETE':
-				if (isset($configuration['destroyMethod']) === true) {
-					return $configuration['destroyMethod'];
-				}
-				return $default;
-			case 'GET':
-			default:
-				if (isset($configuration['listMethod']) === true && $read === false) {
-					return $configuration['listMethod'];
-				}
+		$overrideKey = match ($default) {
+			'POST' => 'createMethod',
+			'PUT', 'PATCH' => 'updateMethod',
+			'DELETE' => 'destroyMethod',
+			default => 'listMethod',
+		};
 
-				if (isset($configuration['readMethod']) === true && $read === true) {
-					return $configuration['readMethod'];
-				}
-				return $default;
-		}//end switch
+		if ($overrideKey === 'listMethod' && $read === true) {
+			$overrideKey = 'readMethod';
+		}
+
+		if (isset($configuration[$overrideKey]) === true) {
+			return $configuration[$overrideKey];
+		}
+
+		return $default;
 
 	}//end decideMethod()
 
@@ -723,6 +742,7 @@ class CallService implements CallServiceInterface {
 		@chmod($tempLocation, 0600);
 		file_put_contents($tempLocation, $contents);
 		@chmod($tempLocation, 0600);
+		$this->writtenFiles[$tempLocation] = $tempLocation;
 
 		return $tempLocation;
 	}//end writeFile()
@@ -740,8 +760,17 @@ class CallService implements CallServiceInterface {
 		// Silenced — the temp-cert hygiene cleanup must not raise if the file
 		// is already gone (e.g. removed by a previous sync-path or never
 		// written when tempnam returned false). #1012(a).
-		if (is_string($filename) === true && $filename !== '' && file_exists($filename) === true) {
-			@unlink($filename);
+		// Only a file writeFile() made is removed, and by the path it recorded:
+		// the config these names come from also carries request input (headers),
+		// so a path read from it is never handed to unlink() itself.
+		if (is_string($filename) === false || isset($this->writtenFiles[$filename]) === false) {
+			return;
+		}
+
+		$path = $this->writtenFiles[$filename];
+		unset($this->writtenFiles[$filename]);
+		if (file_exists($path) === true) {
+			@unlink($path);
 		}
 
 	}//end removeFile()
@@ -1959,7 +1988,7 @@ class CallService implements CallServiceInterface {
 			$logged = ['body' => $body, 'encoding' => 'UTF-8'];
 		}
 
-		$logged['body'] = $this->redactSecretValuesFromString(body: $logged['body'], secretValues: $secretValues);
+		$logged['body'] = $this->secretScrubber->redactSecretValuesFromString(body: $logged['body'], secretValues: $secretValues);
 
 		return $logged;
 
@@ -2011,74 +2040,39 @@ class CallService implements CallServiceInterface {
 	}//end remoteIpOf()
 
 	/**
-	 * Redacts secret-bearing locations from a Guzzle request config before it is
-	 * persisted to a CallLog. Operates on a COPY — the caller's config (used for the
-	 * real outbound request) is never modified.
+	 * Delegates to {@see SecretRedactor::redactSecretsFromConfig()}.
 	 *
-	 * Redacts:
-	 *  - headers.Authorization / Proxy-Authorization / Cookie / Set-Cookie (case-insensitive name match)
-	 *  - any header whose value pattern-matches a secret token
-	 *  - the `auth` basic-auth user/pass array
-	 *  - query / form_params keys matching the secret-name pattern
-	 *  - TLS `cert` / `ssl_key` path values
+	 * @param array $config The Guzzle request config.
 	 *
-	 * @param array $config The Guzzle request config (passed by value).
-	 *
-	 * @return array The redacted config copy.
-	 *
-	 * @spec openspec/specs/http-call-engine/spec.md#requirement-req-006-calllog-request-response-redaction-before-persistence
+	 * @return array The redacted value.
 	 */
 	private function redactSecretsFromConfig(array $config): array {
-		$placeholder = '***REDACTED***';
-
-		// Header names that always carry credentials (matched case-insensitively).
-		$secretHeaderNames = [
-			'authorization',
-			'proxy-authorization',
-			'cookie',
-			'set-cookie',
-		];
-
-		if (isset($config['headers']) === true && is_array($config['headers']) === true) {
-			foreach (array_keys($config['headers']) as $headerName) {
-				if (in_array(strtolower((string)$headerName), $secretHeaderNames, true) === true) {
-					$config['headers'][$headerName] = $placeholder;
-					continue;
-				}
-
-				// Also redact any header whose name matches the secret-key pattern
-				// (covers X-Api-Key, X-Auth-Token, Api-Key, etc.) or names a session.
-				if ($this->sensitiveFieldRegistry->isSensitiveHeaderName(name: (string)$headerName) === true) {
-					$config['headers'][$headerName] = $placeholder;
-				}
-			}
-		}
-
-		// Basic-auth array: [user, pass] or [user, pass, type].
-		if (isset($config['auth']) === true) {
-			$config['auth'] = $placeholder;
-		}
-
-		// Query and form parameters with secret-looking keys.
-		foreach (['query', 'form_params'] as $bag) {
-			if (isset($config[$bag]) === true && is_array($config[$bag]) === true) {
-				foreach (array_keys($config[$bag]) as $paramName) {
-					if ($this->isSecretKeyName(name: (string)$paramName) === true) {
-						$config[$bag][$paramName] = $placeholder;
-					}
-				}
-			}
-		}
-
-		// TLS certificate / private-key paths.
-		foreach (['cert', 'ssl_key'] as $tlsKey) {
-			if (isset($config[$tlsKey]) === true) {
-				$config[$tlsKey] = $placeholder;
-			}
-		}
-
-		return $config;
+		return $this->secretRedactor->redactSecretsFromConfig(config: $config);
 	}//end redactSecretsFromConfig()
+
+	/**
+	 * Delegates to {@see SecretRedactor::redactSecretsFromUrl()}.
+	 *
+	 * @param string $url The request URL.
+	 *
+	 * @return string The redacted value.
+	 */
+	private function redactSecretsFromUrl(string $url): string {
+		return $this->secretRedactor->redactSecretsFromUrl(url: $url);
+	}//end redactSecretsFromUrl()
+
+	/**
+	 * Delegates to {@see SecretValueScrubber::collectSecretValues()}.
+	 *
+	 * @param array $config The Guzzle request config.
+	 * @param string $url The request URL.
+	 *
+	 * @return array<int, string> The redacted value.
+	 */
+	private function collectSecretValues(array $config, string $url): array {
+		return $this->secretScrubber->collectSecretValues(config: $config, url: $url);
+	}//end collectSecretValues()
+
 
 	/**
 	 * Masks the secret-bearing headers of a response (Set-Cookie, Authorization,
@@ -2127,194 +2121,6 @@ class CallService implements CallServiceInterface {
 		return $masked;
 	}//end maskPersonalData()
 
-	/**
-	 * Returns true when a header/query/form key name looks like it carries a secret.
-	 *
-	 * Delegates to the shared {@see SensitiveFieldRegistry} (secret-hygiene) — a pure
-	 * extraction, behaviour-preserving: same regex, same header list, same result.
-	 *
-	 * @param string $name The key name to test.
-	 *
-	 * @return boolean Whether the name matches the secret pattern.
-	 *
-	 * @spec openspec/specs/http-call-engine/spec.md#requirement-req-006-calllog-request-response-redaction-before-persistence
-	 */
-	private function isSecretKeyName(string $name): bool {
-		return $this->sensitiveFieldRegistry->isSensitiveName(name: $name);
-	}//end isSecretKeyName()
-
-	/**
-	 * Redacts secret query-string parameters from a URL before persistence.
-	 *
-	 * @param string $url The full URL (may contain a query string).
-	 *
-	 * @return string The URL with secret query values replaced.
-	 */
-	private function redactSecretsFromUrl(string $url): string {
-		$queryStart = strpos($url, '?');
-		if ($queryStart === false) {
-			return $url;
-		}
-
-		$base = substr($url, 0, $queryStart);
-		$query = substr($url, ($queryStart + 1));
-
-		parse_str($query, $params);
-		if (empty($params) === true) {
-			return $url;
-		}
-
-		$changed = false;
-		foreach (array_keys($params) as $paramName) {
-			if ($this->isSecretKeyName(name: (string)$paramName) === true) {
-				$params[$paramName] = '***REDACTED***';
-				$changed = true;
-			}
-		}
-
-		if ($changed === false) {
-			return $url;
-		}
-
-		return ($base . '?' . http_build_query($params));
-	}//end redactSecretsFromUrl()
-
-	/**
-	 * Collects the set of live secret values from the request config and URL so they
-	 * can be scrubbed from a response body that may echo them back (e.g. an API that
-	 * reflects the request, or an error page that includes credentials).
-	 *
-	 * @param array $config The Guzzle request config sent for the call.
-	 * @param string $url The full request URL (may contain query-string secrets).
-	 *
-	 * @return array<int, string> A list of secret string values to redact.
-	 */
-	private function collectSecretValues(array $config, string $url): array {
-		$values = [];
-
-		// Secret-bearing headers.
-		if (isset($config['headers']) === true && is_array($config['headers']) === true) {
-			$secretHeaderNames = ['authorization', 'proxy-authorization', 'cookie', 'set-cookie'];
-			foreach ($config['headers'] as $headerName => $headerValue) {
-				$lower = strtolower((string)$headerName);
-				if (in_array($lower, $secretHeaderNames, true) === true || $this->isSecretKeyName(name: (string)$headerName) === true) {
-					$values = array_merge($values, $this->flattenSecretValue(value: $headerValue));
-				}
-			}
-		}
-
-		// Basic-auth credentials: the password only. The user name is not a
-		// secret, and scrubbing it rewrote every occurrence of it in the
-		// response a flow goes on to read (a service desk user `stackiq`
-		// turned the field `stackiqId` into `***REDACTED***Id`). The request
-		// log still drops the whole `auth` pair, see redactSecretsFromConfig().
-		if (isset($config['auth']) === true) {
-			$auth = $config['auth'];
-			if (is_array($auth) === true && array_key_exists(1, $auth) === true) {
-				$auth = $auth[1];
-			}
-
-			$values = array_merge($values, $this->flattenSecretValue(value: $auth));
-		}
-
-		// Secret query / form parameters from the config.
-		foreach (['query', 'form_params'] as $bag) {
-			if (isset($config[$bag]) === true && is_array($config[$bag]) === true) {
-				foreach ($config[$bag] as $paramName => $paramValue) {
-					if ($this->isSecretKeyName(name: (string)$paramName) === true) {
-						$values = array_merge($values, $this->flattenSecretValue(value: $paramValue));
-					}
-				}
-			}
-		}
-
-		// Secret query parameters baked into the URL itself.
-		$queryStart = strpos($url, '?');
-		if ($queryStart !== false) {
-			parse_str(substr($url, ($queryStart + 1)), $urlParams);
-			foreach ($urlParams as $paramName => $paramValue) {
-				if ($this->isSecretKeyName(name: (string)$paramName) === true) {
-					$values = array_merge($values, $this->flattenSecretValue(value: $paramValue));
-				}
-			}
-		}
-
-		// Only keep non-trivial unique string values worth scrubbing.
-		$values = array_filter(
-			array_unique($values),
-			function ($value) {
-				return (is_string($value) === true && strlen($value) >= 4);
-			}
-		);
-
-		return array_values($values);
-	}//end collectSecretValues()
-
-	/**
-	 * Flattens a header/auth/param value (string or array) into a list of strings.
-	 *
-	 * @param mixed $value The value to flatten.
-	 *
-	 * @return array<int, string> The flattened string values.
-	 */
-	private function flattenSecretValue($value): array {
-		if (is_array($value) === true) {
-			$out = [];
-			array_walk_recursive(
-				$value,
-				function ($item) use (&$out) {
-					if (is_scalar($item) === true) {
-						$out[] = (string)$item;
-					}
-				}
-			);
-
-			return $out;
-		}
-
-		if (is_scalar($value) === true) {
-			return [(string)$value];
-		}
-
-		return [];
-	}//end flattenSecretValue()
-
-	/**
-	 * Replaces every verbatim occurrence of the supplied secret values in a string
-	 * (typically a response body for logging) with a placeholder. Also redacts the
-	 * bare credential after a "Bearer "/"Basic " prefix so reflected Authorization
-	 * header values are scrubbed even when echoed without the scheme prefix.
-	 *
-	 * @param string $body The string to scrub.
-	 * @param array<int, string> $secretValues The secret values to redact.
-	 *
-	 * @return string The scrubbed string.
-	 */
-	private function redactSecretValuesFromString(string $body, array $secretValues): string {
-		if ($body === '' || empty($secretValues) === true) {
-			return $body;
-		}
-
-		foreach ($secretValues as $secret) {
-			if ($secret === '') {
-				continue;
-			}
-
-			$body = str_replace($secret, '***REDACTED***', $body);
-
-			// Also scrub the credential portion of "Bearer x"/"Basic x" header values.
-			foreach (['Bearer ', 'Basic ', 'bearer ', 'basic '] as $scheme) {
-				if (str_starts_with($secret, $scheme) === true) {
-					$token = substr($secret, strlen($scheme));
-					if ($token !== '') {
-						$body = str_replace($token, '***REDACTED***', $body);
-					}
-				}
-			}
-		}
-
-		return $body;
-	}//end redactSecretValuesFromString()
 
 	/**
 	 * Applies rate-limit header updates, builds the CallLog payload, persists it, and
@@ -2367,8 +2173,59 @@ class CallService implements CallServiceInterface {
 		// Update Rate Limit info for the source with the rate limit headers if present or if configured in the source.
 		$data['response']['headers'] = $this->sourceRateLimit(source: $source, sourceData: $sourceData, headers: $data['response']['headers']);
 
+		$callLogData = $this->buildCallLogRecord(
+			source: $source,
+			sourceData: $sourceData,
+			data: $data,
+			options: [
+				'logBody' => $logBody,
+				'expires' => [$successExpires, $errorExpires],
+				'trace' => $trace,
+				'withholdBodies' => $withholdBodies,
+				'logFields' => $logFields,
+			]
+		);
+
+		// Buffered: hand back the same in-memory CallLog the interactive path
+		// returns, and write the batch later. The row is still written, in full —
+		// it just is not written between two pages of a fetch.
+		if ($this->bufferCallLogs === true) {
+			$this->callLogBuffer[] = $callLogData;
+
+			return $this->buildTransientCallLog(source: $source, data: $data, trace: $trace);
+		}
+
+		return $this->saveCallLog(callLogData: $callLogData, response: $data['response']);
+	}//end buildAndPersistCallLog()
+
+	/**
+	 * Compose the call log record of one call: status, redacted request and response, the body policy, masking, expiry and trace id.
+	 *
+	 * @param ObjectEntity $source The source called.
+	 * @param array $sourceData The source as an array.
+	 * @param array $data The request and response of the call.
+	 * @param array $options The record options: `logBody` (bool, whether the caller asked for the bodies
+	 *                       to be logged), `expires` (the expiry of a success at index 0 and of an error at
+	 *                       index 1, each a DateTime or null), `trace` (the active ExecutionTraceContext or
+	 *                       null), `withholdBodies` (bool, whether the record carries no bodies) and
+	 *                       `logFields` (extra fields written with the record).
+	 *
+	 * @return array The call log record.
+	 */
+	private function buildCallLogRecord(
+		ObjectEntity $source,
+		array $sourceData,
+		array $data,
+		array $options
+	): array {
+		$logBody = $options['logBody'];
+		$expires = $options['expires'];
+		$trace = $options['trace'];
+		$withholdBodies = $options['withholdBodies'];
+		$logFields = $options['logFields'];
 		$statusCode = $data['response']['statusCode'];
 
+		[$successExpires, $errorExpires] = $expires;
 		if ($statusCode < 400) {
 			$expiresChosen = $successExpires;
 		} else {
@@ -2427,15 +2284,18 @@ class CallService implements CallServiceInterface {
 			$callLogData['sessionId'] = $trace->getTraceId();
 		}
 
-		// Buffered: hand back the same in-memory CallLog the interactive path
-		// returns, and write the batch later. The row is still written, in full —
-		// it just is not written between two pages of a fetch.
-		if ($this->bufferCallLogs === true) {
-			$this->callLogBuffer[] = $callLogData;
+		return $callLogData;
+	}//end buildCallLogRecord()
 
-			return $this->buildTransientCallLog(source: $source, data: $data, trace: $trace);
-		}
-
+	/**
+	 * Save a call log record as a system write and give the returned entity the full response.
+	 *
+	 * @param array $callLogData The call log record.
+	 * @param array $response The full response, with its body.
+	 *
+	 * @return ObjectEntity The saved call log.
+	 */
+	private function saveCallLog(array $callLogData, array $response): ObjectEntity {
 		// System write, unscoped: the log carries the source's organisation, not the caller's, and a run may have no user.
 		$callLog = $this->objectService->saveObject(
 			object: $callLogData,
@@ -2449,11 +2309,11 @@ class CallService implements CallServiceInterface {
 
 		// Set full response (with body) on the returned entity for processing.
 		$callLogFullData = $callLog->getObject();
-		$callLogFullData['response'] = $data['response'];
+		$callLogFullData['response'] = $response;
 		$callLog->setObject($callLogFullData);
 
 		return $callLog;
-	}//end buildAndPersistCallLog()
+	}//end saveCallLog()
 
 	/**
 	 * Builds a transient (unsaved) CallLog for the interactive test path.
@@ -4240,19 +4100,7 @@ class CallService implements CallServiceInterface {
 		?callable $onHeaders = null,
 		bool $persistLog = true,
 	): PromiseInterface {
-		// A resource sink is the exact defect stream-file-content shipped a fix
-		// for, and it is strictly worse here: with requestAsync() the response
-		// body stream is destructed at a point this caller does not control, so
-		// the handle would close under N concurrent fetches with no deterministic
-		// ordering. Reject it at the boundary rather than let it corrupt a save.
-		if (is_resource($sink) === true) {
-			throw new InvalidArgumentException(
-				'CallService::callAsync() requires a temp-file PATH as its sink, not a stream resource. '
-				. 'Guzzle closes a resource-typed sink when its PSR-7 wrapper is destructed, which under '
-				. 'asynchronous dispatch happens outside the caller\'s control; see '
-				. 'openspec/changes/archive/2026-09-29-parallel-file-fetch/design.md ("The sink is a PATH, never a handle").'
-			);
-		}
+		$this->assertPathSink(sink: $sink);
 
 		// A BROKERED source is dispatched SYNCHRONOUSLY and handed back as an
 		// already-settled promise.
@@ -4316,6 +4164,46 @@ class CallService implements CallServiceInterface {
 			return new FulfilledPromise($prepared['shortCircuit']);
 		}
 
+		return $this->dispatchPreparedAsync(prepared: $prepared, sink: $sink, trace: $trace, onHeaders: $onHeaders);
+
+	}//end callAsync()
+
+	/**
+	 * Refuse a stream-resource sink for an asynchronous call.
+	 *
+	 * @param mixed $sink The sink the caller passed.
+	 *
+	 * @return void
+	 *
+	 * @throws InvalidArgumentException When the sink is a resource.
+	 */
+	private function assertPathSink(mixed $sink): void {
+		// A resource sink is the exact defect stream-file-content shipped a fix
+		// for, and it is strictly worse here: with requestAsync() the response
+		// body stream is destructed at a point this caller does not control, so
+		// the handle would close under N concurrent fetches with no deterministic
+		// ordering. Reject it at the boundary rather than let it corrupt a save.
+		if (is_resource($sink) === true) {
+			throw new InvalidArgumentException(
+				'CallService::callAsync() requires a temp-file PATH as its sink, not a stream resource. '
+				. 'Guzzle closes a resource-typed sink when its PSR-7 wrapper is destructed, which under '
+				. 'asynchronous dispatch happens outside the caller\'s control; see '
+				. 'openspec/changes/archive/2026-09-29-parallel-file-fetch/design.md ("The sink is a PATH, never a handle").'
+			);
+		}
+	}//end assertPathSink()
+
+	/**
+	 * Dispatch a prepared call asynchronously and chain the settle legs.
+	 *
+	 * @param array $prepared The prepared call.
+	 * @param mixed $sink The temp-file path sink, or null.
+	 * @param ExecutionTraceContext|null $trace The trace context.
+	 * @param callable|null $onHeaders Header callback.
+	 *
+	 * @return PromiseInterface Resolves with the CallLog entity.
+	 */
+	private function dispatchPreparedAsync(array $prepared, mixed $sink, ?ExecutionTraceContext $trace, ?callable $onHeaders): PromiseInterface {
 		$prepared = $this->withTraceParent(prepared: $prepared, trace: $trace);
 		$dispatchConfig = $prepared['config'];
 		$prepared['timeStart'] = microtime(true);
@@ -4347,8 +4235,7 @@ class CallService implements CallServiceInterface {
 			fn ($response) => $this->settleAsyncResponse(prepared: $prepared, response: $response),
 			fn ($reason) => $this->settleAsyncRejection(prepared: $prepared, reason: $reason)
 		);
-
-	}//end callAsync()
+	}//end dispatchPreparedAsync()
 
 	/**
 	 * Fulfilled leg of {@see callAsync()}: record the breaker outcome and run

@@ -17,6 +17,8 @@ The connector MUST establish authenticated connections to the iBabs REST API usi
 #### Scenario: Test connection to iBabs
 - **WHEN** an iBabs source is configured and the administrator clicks "Test Connection"
 - **THEN** CallService makes a lightweight GET request to the iBabs API (e.g., listing vergaderingen) and the response status is shown -- 200 OK confirms connectivity, 401 indicates invalid API key
+- @e2e exclude covered by `tests/Unit/Service/IBabsConnectorServiceTest.php::testTestConnectionSuccess` (phpunit); backend behaviour with no browser surface
+- @e2e exclude covered by `tests/Unit/Service/IBabsConnectorServiceTest.php::testTestConnectionInvalidKey` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: Update rate limit fields from response headers
 - **WHEN** an iBabs API call returns rate limit headers (`X-RateLimit-Remaining`, `X-RateLimit-Reset`) and CallService processes the response
@@ -34,6 +36,7 @@ The connector MUST push a collegevoorstel (advies document plus bijlagen) from P
 #### Scenario: Push voorstel with metadata
 - **WHEN** a zaak "Bestemmingsplan Centrum" has a voorstel document in Nextcloud Files and the connector pushes the voorstel to iBabs
 - **THEN** the document is uploaded via the iBabs document API with metadata fields: onderwerp from zaak omschrijving, portefeuillehouder from zaak-eigenschap, and zaaktype from Procest
+- @e2e exclude covered by `tests/Unit/Service/IBabsConnectorServiceTest.php::testPushVoorstelSuccess` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: Convert DOCX to PDF before push
 - **WHEN** the voorstel document is a DOCX file and the connector prepares the push
@@ -50,6 +53,7 @@ The connector MUST push a collegevoorstel (advies document plus bijlagen) from P
 #### Scenario: Mark geheimhouding documents as vertrouwelijk
 - **WHEN** the voorstel has a geheimhouding flag set on the zaak and the connector pushes to iBabs
 - **THEN** the document is marked as vertrouwelijk in the iBabs API metadata
+- @e2e exclude covered by `tests/Unit/Service/IBabsConnectorServiceTest.php::testPushVoorstelGeheimhouding` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Agendapunt Creation in iBabs (REQ-RIS-003)
 
@@ -59,14 +63,17 @@ The connector MUST create or update an agendapunt in iBabs linked to the uploade
 #### Scenario: Auto-select next collegevergadering
 - **WHEN** a voorstel is pushed to iBabs, the source configuration specifies auto-select for the next collegevergadering, and the connector creates the agendapunt
 - **THEN** the iBabs API is queried for upcoming vergaderingen, the next one is selected, and the agendapunt is created with the voorstel linked
+- @e2e exclude covered by `tests/Unit/Service/IBabsConnectorServiceTest.php::testAgendaItemGoesToTheNextUpcomingVergadering` (phpunit); the vergaderingen list is read, a past one skipped, and the agendapunt POSTed to the next upcoming one with the vergaderstuk id
 
 #### Scenario: Use behandelaar-selected vergadering
 - **WHEN** the behandelaar selects a specific vergadering for the voorstel and the connector creates the agendapunt
 - **THEN** it uses the selected vergadering ID from the zaak-eigenschap
+- @e2e exclude covered by `tests/Unit/Service/IBabsConnectorServiceTest.php::testAChosenVergaderingIsUsedWithoutReadingTheList` (phpunit); the given vergadering id is used for the agendapunt and the list is never read
 
 #### Scenario: No upcoming vergadering available
 - **WHEN** no upcoming vergadering exists in iBabs and the connector attempts to create an agendapunt
 - **THEN** a warning is logged and the sync record is set to "pending" until a vergadering becomes available
+- @e2e exclude covered by `tests/Unit/Service/IBabsConnectorServiceTest.php::testCreateAgendapuntNoVergaderingAvailable` (phpunit); with an empty vergaderingen list createAgendaItem logs the warning 'no upcoming vergadering found', creates no agendapunt and answers that the sync is set to pending
 
 ### Requirement: Besluit Retrieval from iBabs (REQ-RIS-004)
 
@@ -118,6 +125,7 @@ The connector MUST connect to the NotuBiz API with OAuth2 or API key authenticat
 #### Scenario: Test NotuBiz connectivity
 - **WHEN** a NotuBiz source is configured and the administrator tests connectivity
 - **THEN** a lightweight API call verifies the connection and returns organisatie details from NotuBiz
+- @e2e exclude covered by `tests/Unit/Service/NotuBizConnectorServiceTest.php::testTestConnectionSuccess` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: Refresh expired OAuth2 token
 - **WHEN** the NotuBiz OAuth2 token expires and the next API call is made

@@ -310,6 +310,8 @@ class SynchronizationMessageValidationTest extends TestCase {
 	 * Mode refuse: nine objects are written, the one without a geslachtsnaam is dead-lettered with the error.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/message-schema-validation/spec.md#scenario-one-bad-object-does-not-stop-the-run
 	 */
 	public function testOneBadSourceObjectIsDeadLetteredAndTheOtherNineAreWritten(): void {
 		$service = $this->service(objects: $this->tenPeople());
@@ -326,6 +328,8 @@ class SynchronizationMessageValidationTest extends TestCase {
 		$this->assertSame('p4', $this->deadLetters[0]['payload']['id'] ?? null);
 		$this->assertStringContainsString('geslachtsnaam', (string)$this->deadLetters[0]['error']);
 		$this->assertStringContainsString(self::JSON_SCHEMA_UUID, (string)$this->deadLetters[0]['error']);
+
+		$this->assertSame(1, ($this->lastLogResult()['objects']['invalid'] ?? null), 'The saved run log does not count the refused object.');
 	}//end testOneBadSourceObjectIsDeadLetteredAndTheOtherNineAreWritten()
 
 	/**

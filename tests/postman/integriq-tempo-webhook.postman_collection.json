@@ -1,0 +1,136 @@
+{
+  "info": {
+    "name": "Integriq — Tempo webhook receiver (jira-tempo-sync)",
+    "description": "Newman test of task 3.4d-2 of openspec/changes/jira-tempo-sync (REQ-JTS-016). `GET|POST /api/jira-tempo-sync/tempo-webhook` is public and answers before it reads anything: with the sync not enabled the subscription check (GET with `randomString`) and a delivery (POST) both answer 404, signed or not. The signed paths (401 refused, repeat, re-read and upsert, deleted left to the reconcile) are covered by PHPUnit TempoWebhookReceiverTest and TempoWebhookControllerTest; recorded deliveries against a live stack with an enabled sync follow with task 3.1's Newman run.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "ocBase",
+      "value": "{{base_url}}/index.php/apps/integriq/api"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Not enabled",
+      "item": [
+        {
+          "name": "TW.1 a delivery while the sync is off is answered 404 disabled, anonymously",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{ocBase}}/jira-tempo-sync/tempo-webhook",
+              "host": [
+                "{{ocBase}}"
+              ],
+              "path": [
+                "jira-tempo-sync",
+                "tempo-webhook"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Tempo-Timestamp",
+                "value": "2026-12-20T15:03:35.786Z"
+              },
+              {
+                "key": "Tempo-Signature",
+                "value": "0000"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"eventId\":\"newman-{{$guid}}\",\"eventType\":\"worklog.updated\",\"payload\":{\"tempoWorklogId\":38}}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.cookies.jar().clear(pm.environment.get('base_url'), () => {});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404', () => pm.response.to.have.status(404));",
+                  "pm.test('disabled', () => pm.expect(pm.response.json().outcome).to.eql('disabled'));",
+                  "pm.test('no CSRF or login refusal', () => pm.expect(pm.response.text()).to.not.include('CSRF'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TW.2 the subscription check while the sync is off is answered 404, anonymously",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{ocBase}}/jira-tempo-sync/tempo-webhook?randomString=newmanChallenge",
+              "host": [
+                "{{ocBase}}"
+              ],
+              "path": [
+                "jira-tempo-sync",
+                "tempo-webhook"
+              ],
+              "query": [
+                {
+                  "key": "randomString",
+                  "value": "newmanChallenge"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/plain"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.cookies.jar().clear(pm.environment.get('base_url'), () => {});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404', () => pm.response.to.have.status(404));",
+                  "pm.test('challenge not echoed', () => pm.expect(pm.response.text()).to.not.include('newmanChallenge'));",
+                  "pm.test('no CSRF or login refusal', () => pm.expect(pm.response.text()).to.not.include('CSRF'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

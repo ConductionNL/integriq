@@ -139,6 +139,32 @@ describe('McpEndpointFields', () => {
 		])
 	})
 
+	it('renames a tool, changes its window and removes one limit', async () => {
+		const { wrapper, writes } = await open({
+			mcpToolLimits: {
+				search: { limit: 10, window: 60 },
+				fetch: { limit: 2, window: 1 },
+			},
+		})
+		const row = wrapper.findAll('[data-testid="mcp-tool-limit"]')[0]
+		const [tool, , window] = row.findAllComponents({ name: 'NcTextField' })
+
+		tool.vm.$emit('update:modelValue', 'lookup')
+		window.vm.$emit('update:modelValue', '30')
+		expect(writes.at(-1)).toEqual([
+			'mcpToolLimits',
+			{ lookup: { limit: 10, window: 30 }, fetch: { limit: 2, window: 1 } },
+		])
+
+		row.findComponent({ name: 'NcButton' }).vm.$emit('click')
+		await flushPromises()
+		expect(wrapper.findAll('[data-testid="mcp-tool-limit"]')).toHaveLength(1)
+		expect(writes.at(-1)).toEqual([
+			'mcpToolLimits',
+			{ fetch: { limit: 2, window: 1 } },
+		])
+	})
+
 	it('adds a limit row', async () => {
 		const { wrapper, writes } = await open()
 		expect(wrapper.text()).toContain('No tool has its own limit.')

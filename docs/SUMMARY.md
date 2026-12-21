@@ -16,6 +16,7 @@
   * [Review engine configuration after upgrading](administrators/upgrade-review-engine-config.md)
   * [sources](administrators-legacy/sources/README.md)
     * [Source Configuration](administrators/sources/source.md)
+    * [Keep Nextcloud in sync with Jira and Tempo](administrators/sources/jira-tempo.md)
     * [xxllnc To Publication](administrators-legacy/sources/xxllnctopublication.md)
   * [mapping](administrators-legacy/mapping/README.md)
     * [Mapping](administrators-legacy/mapping/mapping.md)

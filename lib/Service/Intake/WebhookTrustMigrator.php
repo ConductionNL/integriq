@@ -65,6 +65,7 @@ class WebhookTrustMigrator implements WebhookTrustMigratorInterface {
 	 * @param WebhookConnection   $webhooks      Finds the webhook's existing consumer.
 	 * @param OrObjectService     $objectService Reads the legacy source and writes the consumer.
 	 * @param DsoConnectionAlerts $alerts        Asks the administrators to choose the account.
+	 * @param SystemWrite $systemWrite The declared-system-write runner.
 	 *
 	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/design.md
 	 */
@@ -72,6 +73,7 @@ class WebhookTrustMigrator implements WebhookTrustMigratorInterface {
 		private readonly WebhookConnection $webhooks,
 		private readonly OrObjectService $objectService,
 		private readonly DsoConnectionAlerts $alerts,
+		private readonly SystemWrite $systemWrite = new SystemWrite(),
 	) {
 
 	}//end __construct()
@@ -87,8 +89,7 @@ class WebhookTrustMigrator implements WebhookTrustMigratorInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-an-upgrade-moves-the-source-trust-into-the-consumer
 	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) SystemWrite exposes only a static
-	 * entry point, as in MigrateDsoStamConnection.
+	 * @SuppressWarnings(PHPMD.StaticAccess) RegisterSave::options() is the shared, pure save-options builder.
 	 */
 	public function migrate(WebhookProfile $profile, ?string $name = null, ?string $description = null): bool {
 		if ($this->webhooks->findConsumers(profile: $profile) !== []) {
@@ -108,7 +109,7 @@ class WebhookTrustMigrator implements WebhookTrustMigratorInterface {
 			'userId' => '',
 		];
 
-		SystemWrite::run(
+		$this->systemWrite->run(
 			what: 'the ' . $profile->label . ' connection migration',
 			operation: fn () => $this->objectService->saveObject(
 				object: $consumer,

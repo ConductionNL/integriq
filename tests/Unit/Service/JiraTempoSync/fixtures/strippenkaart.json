@@ -1,0 +1,36 @@
+{
+  "_comment": "Synthetic strippenkaart fixture shaped like the Tempo/Jira dump. No real data.",
+  "accounts": {"results": [
+    {"id": 11, "key": "CARD-OPEN", "status": "OPEN", "category": {"name": "Strippenkaart"}, "customer": {"key": "CUST-A"}},
+    {"id": 12, "key": "CARD-CLOSED", "status": "CLOSED", "category": {"name": " Strippenkaart "}, "customer": {"key": "CUST-B"}},
+    {"id": 13, "key": "CARD-EMPTY", "status": "OPEN", "category": {"name": "Strippenkaart"}, "customer": {"key": "CUST-C"}},
+    {"id": 14, "key": "CARD-LEAD", "status": "OPEN", "category": {"name": "Strippenkaart"}, "customer": {"key": "CUST-D"}},
+    {"id": 20, "key": "DEV-1", "status": "OPEN", "category": {"name": "Development"}, "customer": {"key": "CUST-A"}},
+    {"id": 21, "status": "OPEN", "category": {"name": "Strippenkaart"}}
+  ]},
+  "budgetIssues": [
+    {"id": "9001", "key": "BUDGET-2", "fields": {"issuetype": {"name": "Budget"}, "created": "2025-03-01T10:00:00.000+0100", "customfield_10028": {"id": 11}, "customfield_10084": 40}},
+    {"id": "9000", "key": "BUDGET-1", "fields": {"issuetype": {"name": "Budget"}, "created": "2025-01-15T09:00:00.000+0100", "customfield_10028": {"id": 11}, "customfield_10084": 25.5}},
+    {"id": "9002", "key": "BUDGET-3", "fields": {"issuetype": {"name": "Budget"}, "created": "2025-04-01T09:00:00.000+0200", "customfield_10028": {"id": 11}, "customfield_10084": -2.5}},
+    {"id": "9003", "key": "BUDGET-4", "fields": {"issuetype": {"name": "Budget"}, "created": "2024-11-02T09:00:00.000+0100", "customfield_10028": {"id": 12}, "customfield_10084": 10}},
+    {"id": "9004", "key": "BUDGET-5", "fields": {"issuetype": {"name": "Budget"}, "created": "2025-02-02T09:00:00.000+0100", "customfield_10028": {"id": 20}, "customfield_10084": 100}},
+    {"id": "9005", "key": "BUDGET-6", "fields": {"issuetype": {"name": "Budget"}, "created": "2025-02-03T09:00:00.000+0100", "customfield_10028": {"id": 11}, "customfield_10084": null}},
+    {"id": "9006", "key": "BUDGET-7", "fields": {"issuetype": {"name": "Task"}, "created": "2025-02-04T09:00:00.000+0100", "customfield_10028": {"id": 11}, "customfield_10084": 5}}
+  ],
+  "cardIssues": [
+    {"id": "100", "key": "SUP-1", "fields": {"created": "2025-01-20T08:00:00.000+0100", "customfield_10028": {"id": 11}}},
+    {"id": "101", "key": "SUP-2", "fields": {"created": "2024-12-01T08:00:00.000+0100", "customfield_10028": {"id": 12}}},
+    {"id": "102", "key": "AQ-9", "fields": {"created": "2025-05-05T08:00:00.000+0200", "customfield_10028": {"id": 14}}},
+    {"id": "103", "key": "DEV-7", "fields": {"created": "2025-01-01T08:00:00.000+0100", "customfield_10028": {"id": 20}}}
+  ],
+  "worklogs": [
+    {"tempoWorklogId": 501, "issue": {"id": 100}, "startDate": "2025-01-21", "timeSpentSeconds": 5400, "attributes": {"values": [{"key": "_Acount_", "value": "CARD-OPEN"}]}},
+    {"tempoWorklogId": 502, "issue": {"id": 100}, "startDate": "2025-02-10", "timeSpentSeconds": 3600, "attributes": {"values": []}},
+    {"tempoWorklogId": 503, "issue": {"id": 100}, "startDate": "2025-02-11", "timeSpentSeconds": 7200, "attributes": {"values": [{"key": "_Acount_", "value": "DEV-1"}]}},
+    {"tempoWorklogId": 504, "issue": {"id": 103}, "startDate": "2025-02-12", "timeSpentSeconds": 1000, "attributes": {"values": [{"key": "_Acount_", "value": "CARD-OPEN"}, {"key": "_WBSO_", "value": "x"}]}},
+    {"tempoWorklogId": 505, "issue": {"id": 101}, "startDate": "2024-12-03", "timeSpentSeconds": 28800},
+    {"tempoWorklogId": 506, "issue": {"id": 101}, "startDate": "2025-01-30", "timeSpentSeconds": 14400},
+    {"tempoWorklogId": 507, "issue": {"id": 102}, "startDate": "2025-05-06", "timeSpentSeconds": 9000},
+    {"tempoWorklogId": 508, "issue": {"id": 999}, "startDate": "2025-05-07", "timeSpentSeconds": 3600}
+  ]
+}

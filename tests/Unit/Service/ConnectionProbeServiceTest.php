@@ -245,6 +245,45 @@ class ConnectionProbeServiceTest extends TestCase {
 	}//end testProbeCallsTheSourcesProbeEndpoint()
 
 	/**
+	 * A probe that expects a body field reads a 2xx without it as a refused credential.
+	 *
+	 * An expired Jira token answers `/rest/api/3/myself` with 404, and a proxy or a
+	 * login page can answer 200 with no account at all; only a body with `accountId`
+	 * is a real account.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-jira-probe-passes-only-on-a-real-account-req-jts-002
+	 */
+	public function testProbeExpectsTheNamedBodyField(): void {
+		$jira = ['configuration' => ['probeEndpoint' => '/rest/api/3/myself', 'probeExpect' => ['bodyHas' => 'accountId']]];
+		$this->addSource(uuid: 's-account', data: $jira);
+		$this->addSource(uuid: 's-empty', data: $jira);
+		$this->addSource(uuid: 's-expired', data: $jira);
+		$bodies = ['s-account' => [200, '{"accountId":"a-1"}'], 's-empty' => [200, '{}'], 's-expired' => [404, '']];
+		$this->sourceTest->method('run')
+			->willReturnCallback(function (ObjectEntity $source) use ($bodies): array {
+				[$code, $body] = $bodies[$source->getUuid()];
+				$outcome = $this->testOutcome(outcome: SourceTestService::OUTCOME_RESPONSE, code: $code, message: 'Not Found');
+				$outcome['result'] = ['response' => ['statusCode' => $code, 'body' => $body]];
+				return $outcome;
+			});
+
+		$service = $this->makeService();
+		$probe = static function (string $sourceId) use ($service): array {
+			$row = ['uuid' => 'c-' . $sourceId, 'data' => ['app' => 'integriq', 'key' => 'jira', 'source' => $sourceId]];
+			return $service->probe($row)['data']['lastProbe'];
+		};
+
+		$this->assertSame(expected: 'ok', actual: $probe('s-account')['status']);
+		$this->assertSame(
+			expected: 'The source answered with HTTP 200 without `accountId`: the credential was not accepted.',
+			actual: $probe('s-empty')['message']
+		);
+		$this->assertSame(expected: 'The source answered with HTTP 404 Not Found.', actual: $probe('s-expired')['message']);
+	}//end testProbeExpectsTheNamedBodyField()
+
+	/**
 	 * A failed call and a missing source are both errors.
 	 *
 	 * @return void
@@ -303,6 +342,8 @@ class ConnectionProbeServiceTest extends TestCase {
 	 * called by the hourly job; the switched-on one beside it is.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/connection-registry/spec.md#scenario-an-example-sets-made-up-source
 	 */
 	public function testSwitchedOffSourceIsNotProbed(): void {
 		$this->addSource(uuid: 's-off', data: ['isEnabled' => false]);
@@ -463,6 +504,8 @@ class ConnectionProbeServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/connection-registry/spec.md#requirement-an-administrator-probes-one-apps-connections-at-once-req-conn-008
+	 *
+	 * @spec openspec/specs/connection-registry/spec.md#scenario-check-all-probes-the-apps-linked-connections
 	 */
 	public function testProbeAppProbesOnlyThatAppsLinkedRows(): void {
 		$this->addSource(uuid: 's-a');
