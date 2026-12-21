@@ -51,6 +51,13 @@ use OCA\Integriq\Flow\SourceCallNode;
 use OCA\Integriq\Flow\SourcePaginateNode;
 use OCA\Integriq\Flow\ResolveReferencesNode;
 use OCA\Integriq\Flow\SourceProbeNode;
+use OCA\Integriq\Flow\SourceWebhookEnsureNode;
+use OCA\Integriq\Service\ConnectionStoreInterface;
+use OCA\Integriq\Service\SourceWebhook\SourceRequests;
+use OCA\Integriq\Service\SourceWebhook\WebhookFlows;
+use OCA\Integriq\Service\SourceWebhook\WebhookRegistration;
+use OCA\Integriq\Service\SourceWebhook\WebhookSecrets;
+use OCA\Integriq\Service\SourceWebhook\WebhookTemplates;
 use OCA\Integriq\Service\PeerCertificateReader;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCA\Integriq\Flow\SynchronizationRunNode;
@@ -282,6 +289,18 @@ class FlowNodeListenerTest extends TestCase {
 				timeFactory: $this->createMock(ITimeFactory::class),
 				l10n: $l10n,
 				urlGenerator: $urlGenerator
+			),
+			sourceWebhookEnsureNode: new SourceWebhookEnsureNode(
+				registration: new WebhookRegistration(
+					requests: $this->createMock(SourceRequests::class),
+					secrets: $this->createMock(WebhookSecrets::class),
+					flows: $this->createMock(WebhookFlows::class),
+					templates: new WebhookTemplates(),
+					store: $this->createMock(ConnectionStoreInterface::class)
+				),
+				store: $this->createMock(ConnectionStoreInterface::class),
+				l10n: $l10n,
+				urlGenerator: $urlGenerator
 			)
 		);
 
@@ -321,7 +340,8 @@ class FlowNodeListenerTest extends TestCase {
 		$this->assertArrayHasKey('openconnector.dso-adviesverzoek', $nodes);
 		$this->assertArrayHasKey('openconnector.resolve-references', $nodes);
 		$this->assertArrayHasKey('openconnector.source-probe', $nodes);
-		$this->assertCount(22, $nodes);
+		$this->assertArrayHasKey('integriq.source-webhook-ensure', $nodes);
+		$this->assertCount(23, $nodes);
 
 		foreach ($nodes as $node) {
 			$this->assertNotSame('', $node->getDisplayName());

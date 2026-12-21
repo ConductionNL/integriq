@@ -72,6 +72,59 @@ Integriq also ships the mappings stackiq's environment flows apply. You find the
 
 A mapping never writes the client, the package or the hosting party: staff fill those in stackiq. A new instance arrives as planned, without a client.
 
+## Keep a source's webhook registered
+
+A provider that pushes changes (an issue tracker, a time tracker, a code host) needs a webhook registered at its side. The source declares how, under `configuration.webhook`, and the `integriq.source-webhook-ensure` step keeps it in step. Run it from a daily flow, or press **Register webhook** on the source in the Sources list.
+
+```json
+{
+  "id": "ensure",
+  "type": "integriq.source-webhook-ensure",
+  "config": { "source": "tracker-cloud", "output": "webhook" }
+}
+```
+
+The webhook is registered while the source and the flow it delivers to are both enabled and the run is not a dry run. It is removed as soon as one of them is switched off, or when the step sets `active` to `false`. Each item gets `webhook.outcome`: `registered`, `kept`, `refreshed`, `removed`, `absent`, `dry-run`, or why nothing was done (`not-configured`, `no-secret`, `no-hook-url`, `register-failed`, `remove-failed`, `secret-store-failed`).
+
+The source configuration names everything provider specific:
+
+```json
+"webhook": {
+  "flow": "<uuid of the flow with the webhook trigger>",
+  "variables": { "projects": ["ALPHA", "BETA"] },
+  "secret": { "credentialRef": { "credentialId": "<uuid>" } },
+  "registration": {
+    "create": {
+      "method": "POST",
+      "path": "/rest/webhooks/1.0/webhook",
+      "body": {
+        "url": "{{ hookUrl }}",
+        "events": ["jira:issue_created", "jira:issue_updated"],
+        "filters": { "issue-related-events-section": "project in ({{ variables.projects|sort|join(', ') }})" },
+        "secret": "{{ secret }}"
+      }
+    },
+    "idPath": "self",
+    "idPattern": "#/webhook/([0-9]+)$#",
+    "delete": { "method": "DELETE", "path": "/rest/webhooks/1.0/webhook/{{ id }}" }
+  }
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `flow` | The flow whose webhook trigger address is registered, as `{{ hookUrl }}`. `url` gives a fixed address instead. |
+| `variables` | Values the templates use, such as a project list. |
+| `secret` | A credential whose secret the templates send as `{{ secret }}`. |
+| `registration.create`, `delete` | The requests that register and remove. Every text in them is a template. |
+| `registration.idPath`, `idPattern` | Where the create answer holds the id, and a pattern whose first group is the id. |
+| `registration.perEvent` | One registration per event, `{{ event }}` in the requests. |
+| `registration.read`, `refresh` | Read a kept registration, and refresh it when `refresh.when` (`{path, equals}`) holds on the answer. |
+| `registration.secretFrom` | `{path, credentialRef}`: a secret the provider answers is written to that credential. Per event, the credential holds a JSON object of secrets by event. |
+| `registration.fingerprint` | The template values whose change registers again. By default any change in the rendered create request does, a rotated secret included. |
+
+The step writes `webhook.state` (the ids and a fingerprint) back onto the source. A secret never appears in the source, the state, the call log or the run.
+
 ## Read a YAML or base64 file
 
 By default the step reads JSON. Set `decode` to read anything else:

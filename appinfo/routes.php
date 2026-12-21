@@ -534,6 +534,8 @@ return \OCA\Integriq\Middleware\Support\ApiPathAliases::withVersionedAliases([
 		// Circuit breaker manual trip/reset (admin-only, CSRF intact — REQ-009).
 		['name' => 'sources#tripCircuitBreaker', 'url' => '/api/sources/{id}/circuit-breaker/trip', 'verb' => 'POST'],
 		['name' => 'sources#resetCircuitBreaker', 'url' => '/api/sources/{id}/circuit-breaker/reset', 'verb' => 'POST'],
+		// Register, keep or remove the webhook a source declares (source-webhook-registration, REQ-SWH-001).
+		['name' => 'sourceWebhook#ensure', 'url' => '/api/sources/{id}/webhook', 'verb' => 'POST'],
 		// sources-sftp-adapter: show the host key an SFTP source's server presents, and pin it once confirmed.
 		['name' => 'sourceHostKey#show', 'url' => '/api/sources/{id}/host-key', 'verb' => 'GET'],
 		['name' => 'sourceHostKey#pin', 'url' => '/api/sources/{id}/host-key', 'verb' => 'POST'],
