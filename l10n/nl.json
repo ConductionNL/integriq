@@ -5751,7 +5751,27 @@
         "The client or person name as it may appear in a text; matched whole-word and case-insensitive, with any run of whitespace between its words.": "De naam van de klant of persoon zoals die in een tekst kan staan; gevonden als heel woord, ongeacht hoofdletters, met willekeurige witruimte tussen de woorden.",
         "Whether the guard checks this name; an inactive entry is kept for the record but no longer blocks a publish.": "Of de controle op deze naam let; een inactieve vermelding blijft bewaard, maar houdt een publicatie niet meer tegen.",
         "Whether the name is a client (organisation) or a person; it becomes the type in [REDACTED:<type>].": "Of de naam een klant (organisatie) of een persoon is; dit wordt het type in [REDACTED:<type>].",
-        "Why the name is on the list, for the administrators who maintain it; never shown outside the instance.": "Waarom de naam op de lijst staat, voor de beheerders die de lijst bijhouden; wordt nooit buiten de omgeving getoond."
+        "Why the name is on the list, for the administrators who maintain it; never shown outside the instance.": "Waarom de naam op de lijst staat, voor de beheerders die de lijst bijhouden; wordt nooit buiten de omgeving getoond.",
+        "This source has no id, so its webhook cannot be registered.": "Deze bron heeft geen id, dus de webhook kan niet worden geregistreerd.",
+        "The webhook is registered at the provider.": "De webhook is bij de aanbieder geregistreerd.",
+        "The webhook was already registered and is unchanged.": "De webhook was al geregistreerd en is ongewijzigd.",
+        "The webhook was inactive at the provider and is active again.": "De webhook was bij de aanbieder inactief en is weer actief.",
+        "The source or its flow is switched off, so no webhook is registered.": "De bron of de flow staat uit, dus er is geen webhook geregistreerd.",
+        "This source declares no webhook.": "Deze bron beschrijft geen webhook.",
+        "The webhook secret could not be read from its credential.": "Het webhookgeheim kon niet uit de inloggegevens worden gelezen.",
+        "The flow of this webhook has no webhook trigger to register.": "De flow van deze webhook heeft geen webhooktrigger om te registreren.",
+        "The webhook was not registered: {reason}": "De webhook is niet geregistreerd: {reason}",
+        "Register a source webhook": "Een bronwebhook registreren",
+        "Register, keep, refresh or remove the webhook a source declares at its provider. It is removed when the source or its flow is switched off.": "Registreer, behoud, vernieuw of verwijder de webhook die een bron bij de aanbieder beschrijft. Hij wordt verwijderd als de bron of de flow uit staat.",
+        "Keep the webhook registered": "De webhook geregistreerd houden",
+        "Switch off to remove the webhook at the provider. On unless switched off.": "Zet uit om de webhook bij de aanbieder te verwijderen. Staat aan tenzij uitgezet.",
+        "The source whose webhook is registered. A template such as {{ json.source }} picks the source per item.": "De bron waarvan de webhook wordt geregistreerd. Een sjabloon zoals {{ json.source }} kiest de bron per item.",
+        "Field to store the outcome in": "Veld om de uitkomst in op te slaan",
+        "The outcome is added to the item under this field. webhook when empty.": "De uitkomst wordt onder dit veld aan het item toegevoegd. webhook als het leeg is.",
+        "The \"active\" field must be true or false.": "Het veld \"active\" moet true of false zijn.",
+        "The \"variables\" field must be an object.": "Het veld \"variables\" moet een object zijn.",
+        "The webhook state could not be saved on the source.": "De webhookstatus kon niet op de bron worden opgeslagen.",
+        "Register webhook": "Webhook registreren"
     },
     "plurals": {}
 }

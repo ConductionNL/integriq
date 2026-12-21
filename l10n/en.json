@@ -5464,7 +5464,27 @@
         "The client or person name as it may appear in a text; matched whole-word and case-insensitive, with any run of whitespace between its words.": "The client or person name as it may appear in a text; matched whole-word and case-insensitive, with any run of whitespace between its words.",
         "Whether the guard checks this name; an inactive entry is kept for the record but no longer blocks a publish.": "Whether the guard checks this name; an inactive entry is kept for the record but no longer blocks a publish.",
         "Whether the name is a client (organisation) or a person; it becomes the type in [REDACTED:<type>].": "Whether the name is a client (organisation) or a person; it becomes the type in [REDACTED:<type>].",
-        "Why the name is on the list, for the administrators who maintain it; never shown outside the instance.": "Why the name is on the list, for the administrators who maintain it; never shown outside the instance."
+        "Why the name is on the list, for the administrators who maintain it; never shown outside the instance.": "Why the name is on the list, for the administrators who maintain it; never shown outside the instance.",
+        "This source has no id, so its webhook cannot be registered.": "This source has no id, so its webhook cannot be registered.",
+        "The webhook is registered at the provider.": "The webhook is registered at the provider.",
+        "The webhook was already registered and is unchanged.": "The webhook was already registered and is unchanged.",
+        "The webhook was inactive at the provider and is active again.": "The webhook was inactive at the provider and is active again.",
+        "The source or its flow is switched off, so no webhook is registered.": "The source or its flow is switched off, so no webhook is registered.",
+        "This source declares no webhook.": "This source declares no webhook.",
+        "The webhook secret could not be read from its credential.": "The webhook secret could not be read from its credential.",
+        "The flow of this webhook has no webhook trigger to register.": "The flow of this webhook has no webhook trigger to register.",
+        "The webhook was not registered: {reason}": "The webhook was not registered: {reason}",
+        "Register a source webhook": "Register a source webhook",
+        "Register, keep, refresh or remove the webhook a source declares at its provider. It is removed when the source or its flow is switched off.": "Register, keep, refresh or remove the webhook a source declares at its provider. It is removed when the source or its flow is switched off.",
+        "Keep the webhook registered": "Keep the webhook registered",
+        "Switch off to remove the webhook at the provider. On unless switched off.": "Switch off to remove the webhook at the provider. On unless switched off.",
+        "The source whose webhook is registered. A template such as {{ json.source }} picks the source per item.": "The source whose webhook is registered. A template such as {{ json.source }} picks the source per item.",
+        "Field to store the outcome in": "Field to store the outcome in",
+        "The outcome is added to the item under this field. webhook when empty.": "The outcome is added to the item under this field. webhook when empty.",
+        "The \"active\" field must be true or false.": "The \"active\" field must be true or false.",
+        "The \"variables\" field must be an object.": "The \"variables\" field must be an object.",
+        "The webhook state could not be saved on the source.": "The webhook state could not be saved on the source.",
+        "Register webhook": "Register webhook"
     },
     "plurals": {}
 }

@@ -987,16 +987,25 @@ class CallService implements CallServiceInterface {
 	 * `username`, `password`) are NOT read; the MigrateSourceLoginToConfiguration
 	 * repair step moved their values into `configuration`.
 	 *
+	 * `configuration.webhook` describes the source's webhook registration, not a
+	 * request, so it is never merged, rendered or logged with a call.
+	 *
 	 * @param array $config The call-level configuration.
 	 * @param array $sourceData The raw source data array.
 	 *
 	 * @return array The merged configuration.
 	 *
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-logs-in-with-the-login-it-declares-req-sdl-001
+	 * @spec openspec/changes/source-webhook-registration/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
 	 */
 	private function mergeSourceConfiguration(array $config, array $sourceData): array {
-		if (empty($sourceData['configuration'] ?? []) === false) {
-			$config = array_merge_recursive($config, $this->applyConfigDot(config: $sourceData['configuration']));
+		$configuration = ($sourceData['configuration'] ?? []);
+		if (is_array($configuration) === true) {
+			unset($configuration['webhook']);
+		}
+
+		if (empty($configuration) === false) {
+			$config = array_merge_recursive($config, $this->applyConfigDot(config: $configuration));
 		}
 
 		return $config;
