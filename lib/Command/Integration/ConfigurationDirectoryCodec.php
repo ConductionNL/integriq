@@ -381,8 +381,6 @@ class ConfigurationDirectoryCodec {
 	 * @param string $slug The slug.
 	 *
 	 * @return string
-	 *
-	 * @psalm-taint-escape file
 	 */
 	private function fileName(string $slug): string {
 		$name = (string) preg_replace('/[^A-Za-z0-9._-]+/', '-', $slug);

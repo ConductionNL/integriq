@@ -97,7 +97,7 @@ class FlowHandler {
 		$exported = [];
 		foreach ((array)($document['flows'] ?? []) as $flow) {
 			$flow = (array)$flow;
-			$flow['nodes'] = $this->translateNodes(nodes: (array)($flow['nodes'] ?? []), lookup: $idToSlug);
+			$flow['nodes'] = self::referencesAsSlugs(nodes: (array)($flow['nodes'] ?? []), idToSlug: $idToSlug);
 			$exported[(string)($flow['slug'] ?? $flow['uuid'] ?? count($exported))] = $flow;
 		}
 
@@ -213,12 +213,42 @@ class FlowHandler {
 	}//end bySlug()
 
 	/**
-	 * The nodes with each entity reference looked up: id to slug on export, slug to id on import.
+	 * The stored nodes with each entity reference written as its slug, for an export.
+	 *
+	 * Separate from translateNodes(), which takes the nodes of an uploaded
+	 * document: what an export writes to files never passes through a function
+	 * that also carries request data.
+	 *
+	 * @param array<int, mixed>                    $nodes    The flow's nodes, as OpenRegister stores them.
+	 * @param array<string, array<string, string>> $idToSlug Per entity type, ids mapped to slugs.
+	 *
+	 * @return array<int, mixed>
+	 */
+	private static function referencesAsSlugs(array $nodes, array $idToSlug): array {
+		$written = [];
+		foreach ($nodes as $position => $node) {
+			if (is_array($node) === true && is_array($node['config'] ?? null) === true) {
+				foreach (self::REFERENCE_KEYS as $key => $type) {
+					$reference = ($node['config'][$key] ?? null);
+					if (is_scalar($reference) === true && isset($idToSlug[$type][(string)$reference]) === true) {
+						$node['config'][$key] = $idToSlug[$type][(string)$reference];
+					}
+				}
+			}
+
+			$written[$position] = $node;
+		}
+
+		return $written;
+	}//end referencesAsSlugs()
+
+	/**
+	 * The nodes of an imported document with each entity reference looked up from slug to this instance's id.
 	 *
 	 * A reference the lookup does not know is kept as it is.
 	 *
 	 * @param array<int, mixed>                    $nodes  The flow's nodes.
-	 * @param array<string, array<string, string>> $lookup Per entity type, the translation.
+	 * @param array<string, array<string, string>> $lookup Per entity type, slugs mapped to ids.
 	 *
 	 * @return array<int, mixed>
 	 */
