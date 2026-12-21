@@ -10,8 +10,8 @@
         },
         {
             "from": "settings",
-            "id": "settings-repositories",
-            "to": "repositories"
+            "id": "settings-scope",
+            "to": "scope"
         },
         {
             "from": "repositories",
@@ -37,6 +37,11 @@
             "from": "issues-only",
             "id": "issues-only-inbound",
             "to": "inbound"
+        },
+        {
+            "from": "scope",
+            "id": "scope-repositories",
+            "to": "repositories"
         }
     ],
     "enabled": false,
@@ -60,11 +65,22 @@
         },
         {
             "config": {
+                "compute": {
+                    "repositoryList": {
+                        "var": "json.settings.repositories"
+                    }
+                }
+            },
+            "id": "scope",
+            "type": "openregister.set-fields"
+        },
+        {
+            "config": {
                 "as": "repositoryName",
                 "keep": [
                     "settings"
                 ],
-                "path": "settings.repositories"
+                "path": "repositoryList"
             },
             "id": "repositories",
             "type": "openregister.explode"
