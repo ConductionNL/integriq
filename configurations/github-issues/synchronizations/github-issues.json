@@ -7,20 +7,19 @@
         "backfillFrom": "",
         "cursorField": "updated_at",
         "cursorOverlap": "PT1S",
-        "endpoint": "/repos/{{ variables.repository }}/issues",
+        "endpoint": "/search/issues",
         "headers": [],
         "idPosition": "id",
-        "maxPages": 500,
+        "maxPages": 10,
         "method": "GET",
         "paginationMode": "linkHeader",
         "query": {
-            "direction": "asc",
-            "per_page": 100,
-            "since": "{{ cursor ? cursor : '2000-01-01T00:00:00Z' }}",
+            "q": "repo:{{ variables.repository }} is:issue{% if not (cursor or variables.backfillClosed == 'true') %} is:open{% endif %} updated:>={{ cursor ? cursor|date('Y-m-d\\\\TH:i:s\\\\Z', 'UTC') : '2000-01-01' }}",
             "sort": "updated",
-            "state": "{{ (cursor or variables.backfillClosed == 'true') ? 'all' : 'open' }}"
+            "order": "asc",
+            "per_page": 100
         },
-        "resultsPosition": "_root"
+        "resultsPosition": "items"
     },
     "sourceId": "github-api",
     "sourceTargetMapping": "",
