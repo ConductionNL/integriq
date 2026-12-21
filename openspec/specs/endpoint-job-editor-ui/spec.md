@@ -118,6 +118,7 @@ and close.
 #### Scenario: Running a job
 - WHEN the user confirms the run-job modal
 - THEN `runJob` invokes the backend and the outcome is surfaced
+- @e2e exclude covered by `tests/vitest/v2ActionModals.spec.js::posts the run with its switches and shows the job result` (vitest); RunActionModal (which replaced RunJob.vue) posts the job run to /api/jobs/run/{id} on fire() and moves to its result step with the returned job log rendered
 
 Notes: `RunJob.vue` (2).
 

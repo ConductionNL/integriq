@@ -148,6 +148,7 @@ disconnected trace for the same logical execution.
 - **THEN** the SAME `execution_trace` object (same `traceId`) is updated
   with the `after`-phase steps appended and `status` set to its final value
 - **AND** no second `execution_trace` object is created for this execution
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceBookkeepingTest.php::testAResumeAppendsToTheSuspendedTrace` and `tests/Unit/Service/ExecutionTraceServiceCoverageTest.php::testAResumeContinuationIsLoggedAndSavedUnderTheSameId` (phpunit); resumeFromApproval() runs only the rule after the approval order, appends its step to the rehydrated trace (same traceId, before-phase step kept) and persists that same context once with resume true and status success; persist() with resume saves under the traceId as the object uuid, so the existing trace is updated, not a second one created
 
 #### Scenario: an uncaught rule exception still produces a completed trace
 
@@ -186,6 +187,7 @@ trace.
   updated
 - **AND** a new `execution_trace` is persisted with `isReplay: true,
   dryRun: true, replayOf: '<original id>'`
+- @e2e exclude covered by `tests/Unit/Service/ExecutionTraceServiceTest.php::testDryRunReplayOfSyncTraceForwardsIsTestTrue` (phpunit); replaySynchronizationItem() is called with isTest true, the only object saved is the new trace (no contract, no target), and that trace carries isReplay true, dryRun true and replayOf the original id
 
 #### Scenario: a dry-run replay of a webhook event-entryPoint trace never dispatches
 

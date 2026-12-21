@@ -318,6 +318,7 @@ for Source alone (see prior Notes on this requirement).
 - WHEN import runs
 - THEN the entity object is created/updated with masked/absent credential values
 - AND an operator must re-enter credentials in the target environment for the entity to authenticate where applicable
+- @e2e exclude covered by `tests/Unit/Service/ConfigurationServiceTest.php::testAnImportedExportCarriesNoCredentialsForAnyEntityType` and `tests/Unit/Service/ConfigurationImportPreviewServiceTest.php::testCredentialsNeedingReentryFlagsStrippedSources` (phpunit); exporting one credentialed entity of each of the six types and importing it into an empty environment writes all six with neither the plaintext secret nor the redaction mask, and the import preview lists a Source without credentials under credentialsNeedingReentry naming the fields to re-enter
 
 ### Requirement: REQ-006 — Export a configuration from the UI
 
