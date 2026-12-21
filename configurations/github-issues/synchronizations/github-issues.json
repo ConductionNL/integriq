@@ -10,7 +10,7 @@
         "endpoint": "/repos/{{ variables.repository }}/issues",
         "headers": [],
         "idPosition": "id",
-        "maxPages": 100,
+        "maxPages": 500,
         "method": "GET",
         "paginationMode": "linkHeader",
         "query": {
