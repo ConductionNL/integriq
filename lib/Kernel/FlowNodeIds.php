@@ -31,6 +31,9 @@ namespace OCA\Integriq\Kernel;
  * on `openconnector.*`: renaming one makes every stored flow that uses it
  * reference a node type nothing answers to.
  *
+ * Node types added after the rename to integriq start on `integriq.*`, and are
+ * frozen there in the same way.
+ *
  * @spec exclude constants only, no behaviour of their own
  */
 final class FlowNodeIds {
@@ -188,4 +191,18 @@ final class FlowNodeIds {
 	 * @var string
 	 */
 	public const SYNCHRONIZATION_RUN = 'openconnector.synchronization-run';
+
+	/**
+	 * The node type id of {@see \OCA\Integriq\Flow\ContentScrubNode}.
+	 *
+	 * @var string
+	 */
+	public const CONTENT_SCRUB = 'integriq.content-scrub';
+
+	/**
+	 * The node type id of {@see \OCA\Integriq\Flow\ContractMergeNode}.
+	 *
+	 * @var string
+	 */
+	public const CONTRACT_MERGE = 'integriq.contract-merge';
 }//end class
