@@ -21,6 +21,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service\Rod;
 
 use OCA\Integriq\Service\Rod\LogRodProvider;
+use OCA\Integriq\Service\Rod\RodProviderInterface;
 use OCA\Integriq\Service\Rod\RodProviderRegistry;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
@@ -86,4 +87,58 @@ class RodProviderRegistryTest extends TestCase {
 		$this->assertSame(['log'], $registry->ids());
 
 	}//end testIdsListsEveryRegisteredProvider()
+
+	/**
+	 * A new transport implementing RodProviderInterface is registered next to
+	 * the shipped ones and is what `configuration.provider` then selects; the
+	 * shipped bindings keep their ids. RodService reaches its transport only
+	 * through this registry (`$this->providers->get(configuration.provider)`).
+	 *
+	 * @spec openspec/specs/rod-adapter/spec.md#scenario-a-future-alternative-duo-compatible-transport-is-a-drop-in-binding
+	 *
+	 * @return void
+	 */
+	public function testAFutureTransportIsSelectableByItsProviderId(): void {
+		$future = new class implements RodProviderInterface {
+			/**
+			 * The binding id.
+			 *
+			 * @return string
+			 */
+			public function getProviderId(): string {
+				return 'future-duo';
+			}
+
+			/**
+			 * No settings.
+			 *
+			 * @return array<string, mixed>
+			 */
+			public function getConfigSchema(): array {
+				return [];
+			}
+
+			/**
+			 * Accept the envelope.
+			 *
+			 * @param array<string, mixed> $sourceConfiguration The source configuration.
+			 * @param string               $berichtsoort        The message type.
+			 * @param string               $kenmerk             The reference.
+			 * @param string               $envelopeXml         The envelope.
+			 *
+			 * @return string The transport reference.
+			 */
+			public function send(array $sourceConfiguration, string $berichtsoort, string $kenmerk, string $envelopeXml): string {
+				return 'future-ref';
+			}
+		};
+		$log = new LogRodProvider();
+		$registry = new RodProviderRegistry([$future, $log]);
+
+		$this->assertTrue($registry->has('future-duo'));
+		$this->assertSame($future, $registry->get('future-duo'));
+		$this->assertSame($log, $registry->get('log'));
+		$this->assertSame($log, $registry->get(''));
+
+	}//end testAFutureTransportIsSelectableByItsProviderId()
 }//end class

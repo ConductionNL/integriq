@@ -42,6 +42,7 @@ PEM by value — and MUST refuse closed, naming what is missing, when no
 - GIVEN a future transport implementing `RodProviderInterface`
 - WHEN it is registered
 - THEN it SHALL be selectable via `configuration.provider` with no change to `RodService` or `RodController`
+- @e2e exclude covered by `tests/Unit/Service/Rod/RodProviderRegistryTest.php::testAFutureTransportIsSelectableByItsProviderId` (phpunit); a new RodProviderInterface binding registered beside log is what its provider id selects while the shipped ids keep theirs, and RodService resolves its transport only through that registry from configuration.provider; backend behaviour with no browser surface
 
 ### Requirement: REQ-002: Outbound envelope translation with a literal-leak guard
 
