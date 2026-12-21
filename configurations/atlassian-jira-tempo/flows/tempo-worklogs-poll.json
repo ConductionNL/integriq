@@ -67,7 +67,6 @@
         },
         {
             "config": {
-                "input": "",
                 "mapping": "jira-tempo-settings",
                 "output": "settings"
             },

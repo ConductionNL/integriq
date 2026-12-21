@@ -58,7 +58,6 @@
         },
         {
             "config": {
-                "input": "",
                 "mapping": "jira-issue-facts",
                 "output": "facts"
             },
@@ -91,7 +90,6 @@
         },
         {
             "config": {
-                "input": "",
                 "mapping": "jira-issue-to-result",
                 "output": "result"
             },
@@ -120,7 +118,6 @@
         },
         {
             "config": {
-                "input": "",
                 "mapping": "jira-issue-to-case",
                 "output": "case"
             },

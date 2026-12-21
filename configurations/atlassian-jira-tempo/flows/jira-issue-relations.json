@@ -43,7 +43,6 @@
         },
         {
             "config": {
-                "input": "",
                 "mapping": "jira-case-relation-candidates",
                 "output": "rel"
             },
@@ -96,7 +95,6 @@
         },
         {
             "config": {
-                "input": "",
                 "mapping": "jira-case-relations",
                 "output": "relations"
             },

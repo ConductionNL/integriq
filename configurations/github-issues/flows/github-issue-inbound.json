@@ -73,7 +73,6 @@
         },
         {
             "config": {
-                "input": "",
                 "mapping": "github-issue-facts",
                 "output": "facts"
             },
@@ -140,7 +139,6 @@
         },
         {
             "config": {
-                "input": "",
                 "mapping": "github-issue-facts",
                 "output": "facts"
             },
@@ -149,7 +147,6 @@
         },
         {
             "config": {
-                "input": "",
                 "mapping": "github-issue-to-case",
                 "output": "case"
             },
@@ -158,7 +155,6 @@
         },
         {
             "config": {
-                "input": "",
                 "mapping": "github-merge-sides",
                 "output": "sides"
             },
@@ -195,7 +191,6 @@
         },
         {
             "config": {
-                "input": "",
                 "mapping": "github-merge-apply",
                 "output": "case"
             },

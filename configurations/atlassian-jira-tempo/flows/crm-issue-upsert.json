@@ -78,7 +78,6 @@
         },
         {
             "config": {
-                "input": "",
                 "mapping": "crm-issue-facts",
                 "output": "crmFacts"
             },
@@ -134,7 +133,6 @@
         },
         {
             "config": {
-                "input": "",
                 "mapping": "crm-issue-text",
                 "output": "crmText"
             },
@@ -191,7 +189,6 @@
         },
         {
             "config": {
-                "input": "",
                 "mapping": "crm-assignee",
                 "output": "people"
             },
@@ -230,7 +227,6 @@
         },
         {
             "config": {
-                "input": "",
                 "mapping": "crm-issue-to-lead",
                 "output": "lead"
             },
@@ -272,7 +268,6 @@
         },
         {
             "config": {
-                "input": "",
                 "mapping": "crm-issue-to-ticket",
                 "output": "ticket"
             },

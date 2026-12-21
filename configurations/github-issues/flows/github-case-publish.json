@@ -150,7 +150,6 @@
         },
         {
             "config": {
-                "input": "",
                 "mapping": "github-issues-settings",
                 "output": "settings"
             },
@@ -184,7 +183,6 @@
         },
         {
             "config": {
-                "input": "",
                 "mapping": "case-to-github-issue",
                 "output": "candidate"
             },
@@ -276,7 +274,6 @@
         },
         {
             "config": {
-                "input": "",
                 "mapping": "github-review-outcome",
                 "output": "outcome"
             },
@@ -285,7 +282,6 @@
         },
         {
             "config": {
-                "input": "",
                 "mapping": "github-publish-outcome",
                 "output": "fields"
             },
@@ -354,7 +350,6 @@
         },
         {
             "config": {
-                "input": "",
                 "mapping": "github-created-issue",
                 "output": "outcome"
             },
@@ -363,7 +358,6 @@
         },
         {
             "config": {
-                "input": "",
                 "mapping": "github-publish-outcome",
                 "output": "fields"
             },
@@ -441,7 +435,6 @@
         },
         {
             "config": {
-                "input": "",
                 "mapping": "github-created-issue",
                 "output": "outcome"
             },
@@ -450,7 +443,6 @@
         },
         {
             "config": {
-                "input": "",
                 "mapping": "github-publish-outcome",
                 "output": "fields"
             },

@@ -76,7 +76,6 @@
         },
         {
             "config": {
-                "input": "",
                 "mapping": "github-issues-settings",
                 "output": "settings"
             },
@@ -96,7 +95,6 @@
         },
         {
             "config": {
-                "input": "",
                 "mapping": "github-case-changes",
                 "output": "changes"
             },
@@ -116,7 +114,6 @@
         },
         {
             "config": {
-                "input": "",
                 "mapping": "case-to-github-issue-patch",
                 "output": "out"
             },

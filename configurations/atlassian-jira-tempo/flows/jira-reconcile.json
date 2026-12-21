@@ -87,7 +87,6 @@
         },
         {
             "config": {
-                "input": "",
                 "mapping": "jira-tempo-settings",
                 "output": "settings"
             },
@@ -123,7 +122,6 @@
         },
         {
             "config": {
-                "input": "",
                 "mapping": "jira-issue-listed",
                 "output": "row"
             },
@@ -144,7 +142,6 @@
         },
         {
             "config": {
-                "input": "",
                 "mapping": "jira-case-stored",
                 "output": "row"
             },
@@ -182,7 +179,6 @@
         },
         {
             "config": {
-                "input": "",
                 "mapping": "jira-case-removed",
                 "output": "removal"
             },

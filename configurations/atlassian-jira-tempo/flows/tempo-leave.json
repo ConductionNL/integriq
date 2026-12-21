@@ -78,7 +78,6 @@
         },
         {
             "config": {
-                "input": "",
                 "mapping": "tempo-worklog-to-leave-row",
                 "output": "leaveRow"
             },
@@ -150,7 +149,6 @@
         },
         {
             "config": {
-                "input": "",
                 "mapping": "tempo-worklog-to-leave-row",
                 "output": "leaveRow"
             },
@@ -214,7 +212,6 @@
         },
         {
             "config": {
-                "input": "",
                 "mapping": "tempo-leave-to-leave-request",
                 "output": "request"
             },

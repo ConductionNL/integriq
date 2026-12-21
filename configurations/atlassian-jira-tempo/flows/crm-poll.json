@@ -97,7 +97,6 @@
         },
         {
             "config": {
-                "input": "",
                 "mapping": "jira-tempo-settings",
                 "output": "settings"
             },
@@ -171,7 +170,6 @@
         },
         {
             "config": {
-                "input": "",
                 "mapping": "crm-context",
                 "output": "crmContext"
             },
@@ -206,7 +204,6 @@
         },
         {
             "config": {
-                "input": "",
                 "mapping": "crm-sla-policy",
                 "output": "sla"
             },

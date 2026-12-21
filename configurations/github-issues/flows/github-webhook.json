@@ -90,7 +90,6 @@
         },
         {
             "config": {
-                "input": "",
                 "mapping": "github-issues-settings",
                 "output": "settings"
             },
@@ -169,7 +168,6 @@
         },
         {
             "config": {
-                "input": "",
                 "mapping": "github-comment-to-note",
                 "output": "note"
             },

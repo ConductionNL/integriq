@@ -79,7 +79,6 @@
         },
         {
             "config": {
-                "input": "",
                 "mapping": "tempo-worklog-facts",
                 "output": "wfacts"
             },
@@ -152,7 +151,6 @@
         },
         {
             "config": {
-                "input": "",
                 "mapping": "tempo-worklog-to-time-entry",
                 "output": "entry"
             },

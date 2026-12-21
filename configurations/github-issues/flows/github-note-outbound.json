@@ -58,7 +58,6 @@
         },
         {
             "config": {
-                "input": "",
                 "mapping": "github-issues-settings",
                 "output": "settings"
             },
@@ -78,7 +77,6 @@
         },
         {
             "config": {
-                "input": "",
                 "mapping": "note-to-github-comment",
                 "output": "comment"
             },

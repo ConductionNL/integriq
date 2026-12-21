@@ -105,7 +105,6 @@
         },
         {
             "config": {
-                "input": "",
                 "mapping": "jira-tempo-settings",
                 "output": "settings"
             },
@@ -160,7 +159,6 @@
         },
         {
             "config": {
-                "input": "",
                 "mapping": "jira-status-categories",
                 "output": "jiraStatuses"
             },
@@ -239,7 +237,6 @@
         },
         {
             "config": {
-                "input": "",
                 "mapping": "jira-case-removed",
                 "output": "removal"
             },
