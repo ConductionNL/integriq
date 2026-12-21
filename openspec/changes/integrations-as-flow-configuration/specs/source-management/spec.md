@@ -1,4 +1,4 @@
-## MODIFIED Requirements
+## ADDED Requirements
 
 ### Requirement: The connection test uses the source's probe (REQ-SRC-PROBE)
 
@@ -9,8 +9,6 @@
 - **GIVEN** `tempo-cloud` with `probeEndpoint: /work-attributes`
 - **WHEN** `occ integriq:source:test tempo-cloud` runs without `--endpoint`
 - **THEN** it calls `/work-attributes` and reports success on 200
-
-## ADDED Requirements
 
 ### Requirement: Synchronizations page by body token and by Link header (REQ-SRC-PAGE)
 

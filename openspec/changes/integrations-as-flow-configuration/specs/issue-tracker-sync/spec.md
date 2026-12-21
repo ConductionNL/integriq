@@ -26,3 +26,9 @@ A dry run MUST be a flow dry run (OpenRegister G-OR1): reads execute, every writ
 @e2e exclude covered by the Newman collection
 - **WHEN** an admin dry-runs `github-issues-poll`
 - **THEN** the run shows would-create, would-update and unchanged counts and the case list is unchanged
+
+#### Scenario: A dry-run backfill only logs
+@e2e exclude a server-side run with no screen of its own; covered by the Newman collection with recorded list responses
+- **GIVEN** a dry run of `github-issues-poll` with three open issues in scope
+- **WHEN** the backfill runs
+- **THEN** the flow run lists three would-create outcomes, no case exists, and GitHub received only read calls
