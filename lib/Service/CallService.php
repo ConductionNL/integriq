@@ -1399,24 +1399,15 @@ class CallService implements CallServiceInterface {
 	 * Removes TLS certificate files from disk after the request completes or fails.
 	 *
 	 * @param ObjectEntity $source The source ObjectEntity.
-	 * @param string $method The HTTP method to use.
-	 * @param string $url The full URL to request (used for Guzzle; SOAP uses $endpoint as the action).
-	 * @param string $endpoint The raw endpoint path (used as the SOAPAction for SOAP sources).
+	 * @param array $prepared The prepared call: `method`, `url` (the full URL for Guzzle), `endpoint` (the raw path,
+	 *                        the SOAPAction for SOAP sources), `brokeredCredential` (resolved identity from
+	 *                        BrokeredCallService::prepare(), or null for the legacy Guzzle/SOAP path).
 	 * @param array $config The Guzzle request configuration (passed by reference so cert files can be cleaned up).
 	 * @param boolean $asynchronous Whether to dispatch asynchronously.
-	 * @param array|null $brokeredCredential Resolved brokered identity ({credentialId, actingUserId}) from
-	 *                                       BrokeredCallService::prepare(), or null for the legacy Guzzle/SOAP path.
-	 * @param mixed $sink Optional stream resource. When given, it is passed to Guzzle as the
-	 *                    `sink` request option so the response body streams into it instead of
-	 *                    being buffered. Kept OUT of $config so it is never logged/persisted
-	 *                    (a resource is not JSON-persistable). Guzzle HTTP path only; ignored
-	 *                    by the SOAP and brokered branches. Null = unchanged behaviour.
-	 * @param callable|null $onHeaders Optional callback invoked with the PSR-7 response once its headers have
-	 *                                 arrived and before the body is downloaded (Guzzle `on_headers` option).
-	 *                                 Kept OUT of $config for the same reason as $sink — a closure is not
-	 *                                 JSON-persistable and must not reach Twig rendering or redaction. Used by
-	 *                                 the concurrent file fetcher to gate admission on in-flight
-	 *                                 `Content-Length` (ocon#111). Guzzle HTTP path only.
+	 * @param mixed $sink Optional stream resource passed to Guzzle as `sink` so the body streams into it; never
+	 *                    in $config (a resource is not JSON-persistable). Guzzle HTTP path only.
+	 * @param callable|null $onHeaders Optional callback run once the response headers arrive, before the body
+	 *                                 (Guzzle `on_headers`, ocon#111); never in $config. Guzzle HTTP path only.
 	 *
 	 * @return mixed A Guzzle Response (sync), a Guzzle Promise (async), or a Response from SOAPService.
 	 *
@@ -1428,15 +1419,17 @@ class CallService implements CallServiceInterface {
 	 */
 	private function dispatchRequest(
 		ObjectEntity $source,
-		string $method,
-		string $url,
-		string $endpoint,
+		array $prepared,
 		array &$config,
 		bool $asynchronous,
-		?array $brokeredCredential = null,
 		mixed $sink = null,
 		?callable $onHeaders = null,
 	): mixed {
+		$method = $prepared['method'];
+		$url = $prepared['url'];
+		$endpoint = $prepared['endpoint'];
+		$brokeredCredential = $prepared['brokeredCredential'];
+
 		// Brokered branch (REQ-SBC-002): a credentialRef source dispatches
 		// IN-PROCESS through the OpenRegister credential broker — the internal
 		// Guzzle client is NOT invoked. The broker return is adapted to a
@@ -2758,12 +2751,9 @@ class CallService implements CallServiceInterface {
 			try {
 				$response = $this->dispatchRequest(
 					source: $source,
-					method: $prepared['method'],
-					url: $prepared['url'],
-					endpoint: $prepared['endpoint'],
+					prepared: $prepared,
 					config: $config,
 					asynchronous: false,
-					brokeredCredential: $prepared['brokeredCredential'],
 					sink: $prepared['request']->sink,
 					onHeaders: $prepared['request']->onHeaders,
 				);
@@ -4234,12 +4224,9 @@ class CallService implements CallServiceInterface {
 		// (#1012b), so cert hygiene is identical to the synchronous path.
 		$promise = $this->dispatchRequest(
 			source: $prepared['source'],
-			method: $prepared['method'],
-			url: $prepared['url'],
-			endpoint: $prepared['endpoint'],
+			prepared: $prepared,
 			config: $dispatchConfig,
 			asynchronous: true,
-			brokeredCredential: $prepared['brokeredCredential'],
 			sink: $sink,
 			onHeaders: $onHeaders,
 		);
