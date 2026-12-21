@@ -220,6 +220,7 @@ Integriq MUST store each attachment ref of an Open Formulieren submission as a f
 - **THEN** the response is 201 with the case reference
 - **AND** a job is queued with the created object, the connection's account and the ref
 - **AND** when the job runs, the case object has the file, tagged `open-formulieren-bijlage`
+- @e2e exclude covered by `tests/Unit/Controller/OpenFormulierenControllerTest.php::testInboundCreatesTheCaseAsTheConnectionAccountAndAnswers201`, `tests/Unit/Service/OpenFormulieren/AttachingSubmitterTest.php::testTheCaseIsCreatedThenItsAttachmentsQueued`, `tests/Unit/Service/OpenFormulieren/FetchOpenFormulierenAttachmentsJobTest.php::testTheAttachmentsAreStoredAsTheQueuedAccount` and `tests/Unit/Service/OpenFormulieren/SubmissionAttachmentFetcherTest.php::testAFailedAttachmentDoesNotStopTheOthers` (phpunit); the submit answers 201 with the case reference, the job is queued with the created object, the connection's account and the refs, runs as that account, and stores the file on the case tagged open-formulieren-bijlage
 
 #### Scenario: An attachment that cannot be fetched does not fail the submission
 
@@ -227,6 +228,7 @@ Integriq MUST store each attachment ref of an Open Formulieren submission as a f
 - **WHEN** it arrives and the job runs
 - **THEN** the response is 201 with the case reference and the case stays as created
 - **AND** the attachment is logged `failed`
+- @e2e exclude covered by `tests/Unit/Service/OpenFormulieren/AttachingSubmitterTest.php::testTheCaseIsCreatedThenItsAttachmentsQueued` and `tests/Unit/Service/OpenFormulieren/SubmissionAttachmentFetcherTest.php::testAnUnreachableOnlyAttachmentIsLoggedFailedAndLeavesTheCase` (phpunit); the answer is OpenRegister's, returned before any attachment is fetched; the job then records the unreachable attachment failed, logs it, and writes or deletes nothing on the case
 
 #### Scenario: An attachment that cannot be fetched does not stop the others
 
