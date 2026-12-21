@@ -1,0 +1,241 @@
+{
+    "app": "integriq",
+    "cron": "*/15 * * * *",
+    "description": "Every 15 minutes: read the Jira issues updated since the cursor and hand each to `jira-issue-upsert`, then set the relations between the cases. Skipped while the Jira webhook is registered and the last poll is less than a day old, so the poll is the safety net under the webhook.",
+    "edges": [
+        {
+            "from": "trigger",
+            "id": "trigger-settings",
+            "to": "settings"
+        },
+        {
+            "from": "settings",
+            "id": "settings-last-poll",
+            "to": "last-poll"
+        },
+        {
+            "from": "last-poll",
+            "id": "last-poll-guard",
+            "to": "guard"
+        },
+        {
+            "from": "guard",
+            "id": "guard-probe",
+            "to": "probe"
+        },
+        {
+            "from": "probe",
+            "id": "probe-statuses",
+            "to": "statuses"
+        },
+        {
+            "from": "statuses",
+            "id": "statuses-categories",
+            "to": "categories"
+        },
+        {
+            "from": "categories",
+            "id": "categories-read",
+            "to": "read"
+        },
+        {
+            "from": "read",
+            "id": "read-issues",
+            "to": "issues"
+        },
+        {
+            "from": "issues",
+            "id": "issues-tidy",
+            "to": "tidy"
+        },
+        {
+            "from": "tidy",
+            "id": "tidy-upsert",
+            "to": "upsert"
+        },
+        {
+            "from": "upsert",
+            "id": "upsert-relations",
+            "to": "relations"
+        },
+        {
+            "from": "relations",
+            "id": "relations-now",
+            "to": "now"
+        },
+        {
+            "from": "now",
+            "id": "now-polled",
+            "to": "polled"
+        }
+    ],
+    "enabled": false,
+    "name": "jira-issues-poll",
+    "nodes": [
+        {
+            "config": {
+                "cron": "*/15 * * * *",
+                "runAs": ""
+            },
+            "id": "trigger",
+            "type": "openregister.trigger-schedule"
+        },
+        {
+            "config": {
+                "input": "",
+                "mapping": "jira-tempo-settings",
+                "output": "settings"
+            },
+            "id": "settings",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "as": "polledAt",
+                "default": 0,
+                "key": "polledAt",
+                "operation": "get"
+            },
+            "id": "last-poll",
+            "type": "openregister.flow-state"
+        },
+        {
+            "config": {
+                "condition": {
+                    "or": [
+                        {
+                            "!": [
+                                {
+                                    "var": "settings.webhooksActive"
+                                }
+                            ]
+                        },
+                        {
+                            "<": [
+                                {
+                                    "var": "polledAt"
+                                },
+                                {
+                                    "dateFormat": [
+                                        {
+                                            "dateAdd": [
+                                                {
+                                                    "now": []
+                                                },
+                                                "-1 day"
+                                            ]
+                                        },
+                                        "U"
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                }
+            },
+            "id": "guard",
+            "type": "openregister.filter"
+        },
+        {
+            "config": {
+                "endpoint": "/rest/api/3/myself",
+                "output": "probe",
+                "source": "jira-cloud"
+            },
+            "id": "probe",
+            "type": "openconnector.source-probe"
+        },
+        {
+            "config": {
+                "endpoint": "/rest/api/3/status",
+                "method": "GET",
+                "output": "statuses",
+                "source": "jira-cloud"
+            },
+            "id": "statuses",
+            "type": "openconnector.source-call"
+        },
+        {
+            "config": {
+                "input": "",
+                "mapping": "jira-status-categories",
+                "output": "jiraStatuses"
+            },
+            "id": "categories",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "output": "page",
+                "synchronization": "jira-issues"
+            },
+            "id": "read",
+            "type": "openconnector.source-paginate"
+        },
+        {
+            "config": {
+                "as": "issue",
+                "keepRecord": true,
+                "path": "page.results"
+            },
+            "id": "issues",
+            "type": "openregister.explode"
+        },
+        {
+            "config": {
+                "remove": [
+                    "page",
+                    "statuses",
+                    "probe"
+                ]
+            },
+            "id": "tidy",
+            "type": "openregister.set-fields"
+        },
+        {
+            "config": {
+                "fanOut": true,
+                "flow": "jira-issue-upsert",
+                "wait": true
+            },
+            "id": "upsert",
+            "type": "openregister.sub-flow"
+        },
+        {
+            "config": {
+                "fanOut": false,
+                "flow": "jira-issue-relations",
+                "wait": true
+            },
+            "id": "relations",
+            "type": "openregister.sub-flow"
+        },
+        {
+            "config": {
+                "compute": {
+                    "polledNow": {
+                        "dateFormat": [
+                            {
+                                "now": []
+                            },
+                            "U"
+                        ]
+                    }
+                }
+            },
+            "id": "now",
+            "type": "openregister.set-fields"
+        },
+        {
+            "config": {
+                "from": "polledNow",
+                "key": "polledAt",
+                "operation": "set"
+            },
+            "id": "polled",
+            "type": "openregister.flow-state"
+        }
+    ],
+    "slug": "jira-issues-poll",
+    "trigger": "schedule"
+}

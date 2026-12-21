@@ -1,0 +1,32 @@
+{
+    "conditions": [],
+    "description": "The issues of one repository changed since the cursor, followed through the Link header (same origin only). Pull requests share this list and are dropped by the flow. Set `repository` in the endpoint to `owner/name`; for a second repository, copy this synchronization under another slug and add it to `github-issues-poll`. The first read backfills the open issues; set `backfillFrom` to start elsewhere.",
+    "name": "GitHub issues",
+    "slug": "github-issues",
+    "sourceConfig": {
+        "backfillFrom": "",
+        "cursorField": "updated_at",
+        "cursorOverlap": "PT1S",
+        "endpoint": "/repos/OWNER/REPOSITORY/issues",
+        "headers": [],
+        "idPosition": "id",
+        "maxPages": 100,
+        "method": "GET",
+        "paginationMode": "linkHeader",
+        "query": {
+            "direction": "asc",
+            "per_page": 100,
+            "since": "{{ cursor }}",
+            "sort": "updated",
+            "state": "{{ cursor ? 'all' : 'open' }}"
+        },
+        "resultsPosition": "_root"
+    },
+    "sourceId": "github-api",
+    "sourceTargetMapping": "",
+    "sourceType": "api",
+    "syncMode": "incremental",
+    "targetId": "dossiq/case",
+    "targetType": "register/schema",
+    "version": "1.0.0"
+}

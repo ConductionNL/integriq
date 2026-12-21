@@ -1,0 +1,14 @@
+{
+    "cast": {},
+    "description": "A Jira issue the reconcile read, as the right side of the anti-join: its case uuid. Reads `issue`.",
+    "mapping": {
+        "caseUuid": "{{ uuidFor('jira:case:' ~ issue.id, 'url') }}",
+        "side": "jira"
+    },
+    "name": "Jira issue listed",
+    "passThrough": false,
+    "reference": "https://integriq.app/configurations/atlassian-jira-tempo/mappings/jira-issue-listed",
+    "slug": "jira-issue-listed",
+    "unset": [],
+    "version": "1.0.0"
+}

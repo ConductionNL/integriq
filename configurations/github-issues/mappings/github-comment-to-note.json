@@ -1,0 +1,21 @@
+{
+    "cast": {
+        "author": "unsetIfValue==",
+        "hasText": "bool",
+        "own": "bool"
+    },
+    "description": "An `issue_comment` delivery as a note on the case, with the commenter and a link back. Reads `body` (the delivery) and `settings`. `own` is true when the app's own bot wrote the comment, so it is not filed again.",
+    "mapping": {
+        "author": "{{ settings.userMap[((body.sender.login ?? '') ~ '')|lower] ?? '' }}",
+        "externalId": "{{ body.comment.id ?? '' }}",
+        "hasText": "{{ ((body.comment.body ?? '') ~ '') != '' ? 'true' : 'false' }}",
+        "message": "{{ (body.comment.body ?? '') ~ '' }}\n\n{{ body.sender.login ?? '' }} on GitHub: {{ body.comment.html_url ?? '' }}",
+        "own": "{{ (((body.sender.login ?? '') ~ '')|lower in settings.botLogins) ? 'true' : 'false' }}"
+    },
+    "name": "GitHub comment to case note",
+    "passThrough": false,
+    "reference": "https://integriq.app/configurations/github-issues/mappings/github-comment-to-note",
+    "slug": "github-comment-to-note",
+    "unset": [],
+    "version": "1.0.0"
+}

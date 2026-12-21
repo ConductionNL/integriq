@@ -1,0 +1,34 @@
+{
+    "app": "integriq",
+    "cron": "20 4 * * *",
+    "description": "Token route only. Daily, and from the source's Register webhook button: keep the organisation webhook registered to this instance's `github-webhook` address. The App route needs none: the App's own webhook comes from its manifest.",
+    "edges": [
+        {
+            "from": "trigger",
+            "id": "trigger-ensure",
+            "to": "ensure"
+        }
+    ],
+    "enabled": false,
+    "name": "github-org-webhook-ensure",
+    "nodes": [
+        {
+            "config": {
+                "cron": "20 4 * * *",
+                "runAs": ""
+            },
+            "id": "trigger",
+            "type": "openregister.trigger-schedule"
+        },
+        {
+            "config": {
+                "output": "githubWebhook",
+                "source": "github-api"
+            },
+            "id": "ensure",
+            "type": "integriq.source-webhook-ensure"
+        }
+    ],
+    "slug": "github-org-webhook-ensure",
+    "trigger": "schedule"
+}

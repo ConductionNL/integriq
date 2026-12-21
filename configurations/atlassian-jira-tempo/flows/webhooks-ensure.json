@@ -1,0 +1,61 @@
+{
+    "app": "integriq",
+    "cron": "15 4 * * *",
+    "description": "Daily, and from the source's Register webhook button: keep the Jira admin webhook and the Tempo subscriptions registered to this instance's flow addresses. A changed project list or address registers again; an inactive Tempo subscription is refreshed; a disabled source or flow removes its webhook.",
+    "edges": [
+        {
+            "from": "trigger",
+            "id": "trigger-settings",
+            "to": "settings"
+        },
+        {
+            "from": "settings",
+            "id": "settings-jira",
+            "to": "jira"
+        },
+        {
+            "from": "jira",
+            "id": "jira-tempo",
+            "to": "tempo"
+        }
+    ],
+    "enabled": false,
+    "name": "webhooks-ensure",
+    "nodes": [
+        {
+            "config": {
+                "cron": "15 4 * * *",
+                "runAs": ""
+            },
+            "id": "trigger",
+            "type": "openregister.trigger-schedule"
+        },
+        {
+            "config": {
+                "input": "",
+                "mapping": "jira-tempo-settings",
+                "output": "settings"
+            },
+            "id": "settings",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "output": "jiraWebhook",
+                "source": "jira-cloud"
+            },
+            "id": "jira",
+            "type": "integriq.source-webhook-ensure"
+        },
+        {
+            "config": {
+                "output": "tempoWebhook",
+                "source": "tempo-cloud"
+            },
+            "id": "tempo",
+            "type": "integriq.source-webhook-ensure"
+        }
+    ],
+    "slug": "webhooks-ensure",
+    "trigger": "schedule"
+}

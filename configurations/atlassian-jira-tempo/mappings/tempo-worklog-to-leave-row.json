@@ -1,0 +1,19 @@
+{
+    "cast": {
+        "hours": "float"
+    },
+    "description": "A leave worklog reduced to what the aggregate step groups and coalesces: the author, the leave type its account maps to, the day and the hours. Reads `worklog` and `settings`.",
+    "mapping": {
+        "accountId": "{{ worklog.author.accountId ?? '' }}",
+        "day": "{{ worklog.startDate ?? '' }}",
+        "hours": "{{ (worklog.timeSpentSeconds ?? 0) / 3600 }}",
+        "leaveType": "{% set _t = '' %}{% for _v in (worklog.attributes['values'] ?? []) %}{% if _t == '' and _v is iterable and (_v.key ?? null) == settings.tempo.accountAttribute and (_v.value ?? null) is not null and _v.value is not iterable %}{% set _t = settings.tempo.leaveAccounts[(_v.value ~ '')|upper] ?? '' %}{% endif %}{% endfor %}{{ _t }}",
+        "year": "{{ (worklog.startDate ?? '')|slice(0, 4) }}"
+    },
+    "name": "Tempo worklog to leave row",
+    "passThrough": false,
+    "reference": "https://integriq.app/configurations/atlassian-jira-tempo/mappings/tempo-worklog-to-leave-row",
+    "slug": "tempo-worklog-to-leave-row",
+    "unset": [],
+    "version": "1.0.0"
+}

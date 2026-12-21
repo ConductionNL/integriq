@@ -1,0 +1,231 @@
+{
+    "app": "integriq",
+    "cron": "30 3 * * 0",
+    "description": "Weekly: each migrated time entry gets `sourceStatus` `removed-in-tempo` when Tempo no longer holds its worklog, and `active` again when it returns. Nothing is deleted.",
+    "edges": [
+        {
+            "from": "trigger",
+            "id": "trigger-settings",
+            "to": "settings"
+        },
+        {
+            "from": "settings",
+            "id": "settings-read",
+            "to": "read"
+        },
+        {
+            "from": "read",
+            "id": "read-worklog-each",
+            "to": "worklog-each"
+        },
+        {
+            "from": "worklog-each",
+            "id": "worklog-each-ids",
+            "to": "ids"
+        },
+        {
+            "from": "ids",
+            "id": "ids-id-each",
+            "to": "id-each"
+        },
+        {
+            "from": "id-each",
+            "id": "id-each-listed",
+            "to": "listed"
+        },
+        {
+            "from": "listed",
+            "id": "listed-together",
+            "to": "together"
+        },
+        {
+            "from": "settings",
+            "id": "settings-stored-read",
+            "to": "stored-read"
+        },
+        {
+            "from": "stored-read",
+            "id": "stored-read-stored",
+            "to": "stored"
+        },
+        {
+            "from": "stored",
+            "id": "stored-together",
+            "to": "together"
+        },
+        {
+            "from": "together",
+            "id": "together-match",
+            "to": "match"
+        },
+        {
+            "from": "match",
+            "id": "match-status-map",
+            "to": "status-map"
+        },
+        {
+            "from": "status-map",
+            "id": "status-map-changed",
+            "to": "changed"
+        },
+        {
+            "from": "changed",
+            "id": "changed-status-write",
+            "to": "status-write"
+        }
+    ],
+    "enabled": false,
+    "name": "tempo-reconcile",
+    "nodes": [
+        {
+            "config": {
+                "cron": "30 3 * * 0",
+                "runAs": ""
+            },
+            "id": "trigger",
+            "type": "openregister.trigger-schedule"
+        },
+        {
+            "config": {
+                "input": "",
+                "mapping": "jira-tempo-settings",
+                "output": "settings"
+            },
+            "id": "settings",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "onError": "stop",
+                "output": "page",
+                "synchronization": "tempo-worklogs-all"
+            },
+            "id": "read",
+            "type": "openconnector.source-paginate"
+        },
+        {
+            "config": {
+                "as": "worklog",
+                "keepRecord": true,
+                "path": "page.results"
+            },
+            "id": "worklog-each",
+            "type": "openregister.explode"
+        },
+        {
+            "config": {
+                "input": "",
+                "mapping": "tempo-worklog-entry-ids",
+                "output": "entryIds"
+            },
+            "id": "ids",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "as": "uuid",
+                "keepRecord": true,
+                "path": "entryIds.uuids"
+            },
+            "id": "id-each",
+            "type": "openregister.explode"
+        },
+        {
+            "config": {
+                "set": {
+                    "side": "tempo"
+                }
+            },
+            "id": "listed",
+            "type": "openregister.set-fields"
+        },
+        {
+            "config": {
+                "fanOut": true,
+                "filters": {
+                    "origin": "migration"
+                },
+                "limit": 100000,
+                "output": "entry",
+                "register": "humaniq",
+                "schema": "timeEntry"
+            },
+            "id": "stored-read",
+            "type": "openregister.object-read"
+        },
+        {
+            "config": {
+                "compute": {
+                    "uuid": {
+                        "var": "entry.uuid"
+                    }
+                },
+                "set": {
+                    "side": "register"
+                }
+            },
+            "id": "stored",
+            "type": "openregister.set-fields"
+        },
+        {
+            "config": {},
+            "id": "together",
+            "type": "openregister.merge"
+        },
+        {
+            "config": {
+                "emit": "all",
+                "leftKey": "uuid",
+                "matchedField": "matched",
+                "rightValue": "tempo",
+                "sideField": "side"
+            },
+            "id": "match",
+            "type": "openregister.anti-join"
+        },
+        {
+            "config": {
+                "input": "",
+                "mapping": "tempo-time-entry-source-status",
+                "output": "status"
+            },
+            "id": "status-map",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "condition": {
+                    "==": [
+                        {
+                            "var": "status.changed"
+                        },
+                        true
+                    ]
+                }
+            },
+            "id": "changed",
+            "type": "openregister.filter"
+        },
+        {
+            "config": {
+                "compare": "semantic",
+                "match": [
+                    {
+                        "property": "@self.uuid",
+                        "value": "{{uuid}}"
+                    }
+                ],
+                "operation": "update",
+                "output": "written",
+                "payloadFrom": "status",
+                "register": "humaniq",
+                "replace": false,
+                "schema": "timeEntry"
+            },
+            "id": "status-write",
+            "type": "openregister.object-write"
+        }
+    ],
+    "slug": "tempo-reconcile",
+    "trigger": "schedule"
+}
