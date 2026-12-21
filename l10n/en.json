@@ -1,6 +1,7 @@
 {
     "translations": {
         "synchronizations": "synchronizations",
+        "Added to every page this synchronization fetches. A parameter with the same name as one on the source replaces it.": "Added to every page this synchronization fetches. A parameter with the same name as one on the source replaces it.",
         "API key": "API Key",
         "Access point credential missing": "Access point credential missing",
         "Account is disabled": "Account is disabled",
@@ -96,6 +97,7 @@
         "Schema": "Schema",
         "Schema or register not found: %s": "Schema or register not found: %s",
         "Select a digital post binding": "Select a digital post binding",
+        "Sent with every page this synchronization fetches. A header with the same name as one on the source replaces it.": "Sent with every page this synchronization fetches. A header with the same name as one on the source replaces it.",
         "Server memory usage too high, please try again later": "Server memory usage too high, please try again later",
         "Setup error": "Setup error",
         "Simple endpoint error: %s": "Simple endpoint error: %s",

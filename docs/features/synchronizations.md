@@ -15,6 +15,8 @@ A **Synchronization** defines a complete data flow between a source system and a
 | `sourceType` | `api` or other supported types |
 | `resultsPosition` | Where objects live in the response: `_root`, dot-notation (e.g. `data.items`), or auto-detected common keys (`items`, `results`, `result`) |
 | `sourceIdField` | Path to the unique ID field in each source object |
+| `query` | Query parameters added to every page fetched, as name/value pairs. A parameter with the same name as one on the source replaces it. Set under **Query parameters** in the editor |
+| `headers` | Headers sent with every page fetched, as name/value pairs. A header with the same name as one on the source replaces it (names compared case-insensitively). Set under **Headers** in the editor |
 | `paginationQuery` | Query parameter name for page-based pagination |
 | `usesPagination` | Set to `"false"` if the source does not paginate (default: auto-detect) |
 | `conditions` | JSON Logic expression to filter which objects to sync |
