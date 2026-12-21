@@ -65,6 +65,7 @@ use OCA\Integriq\Service\Call\FeedSource;
 use OCA\Integriq\Service\Call\FinishedCall;
 use OCA\Integriq\Service\Call\SecretRedactor;
 use OCA\Integriq\Service\Call\SecretValueScrubber;
+use OCA\Integriq\Service\Call\SourceConfiguration;
 use OCA\Integriq\Service\Call\SourcePacer;
 use OCA\Integriq\Service\Helper\ExecutionTraceContext;
 use OCA\Integriq\Service\Helper\OrganisationBoundary;
@@ -986,16 +987,29 @@ class CallService implements CallServiceInterface {
 	 * `username`, `password`) are NOT read; the MigrateSourceLoginToConfiguration
 	 * repair step moved their values into `configuration`.
 	 *
+	 * Only the configuration's request options are merged
+	 * ({@see SourceConfiguration::requestOptions()}): its declared top-level
+	 * request keys and its `request` sub-object. Lifecycle settings (a webhook,
+	 * an app registration, a probe, an adapter's settings) are never merged,
+	 * rendered or logged with a call.
+	 *
 	 * @param array $config The call-level configuration.
 	 * @param array $sourceData The raw source data array.
 	 *
 	 * @return array The merged configuration.
 	 *
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-logs-in-with-the-login-it-declares-req-sdl-001
+	 * @spec openspec/changes/source-request-lifecycle-split/specs/http-call-engine/spec.md#requirement-only-a-sources-request-options-reach-a-call-req-srl-001
 	 */
 	private function mergeSourceConfiguration(array $config, array $sourceData): array {
-		if (empty($sourceData['configuration'] ?? []) === false) {
-			$config = array_merge_recursive($config, $this->applyConfigDot(config: $sourceData['configuration']));
+		$configuration = ($sourceData['configuration'] ?? []);
+		if (is_array($configuration) === false) {
+			return $config;
+		}
+
+		$requestOptions = (new SourceConfiguration())->requestOptions(configuration: $configuration);
+		if ($requestOptions !== []) {
+			$config = array_merge_recursive($config, $this->applyConfigDot(config: $requestOptions));
 		}
 
 		return $config;
