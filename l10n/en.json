@@ -5484,7 +5484,8 @@
         "The \"active\" field must be true or false.": "The \"active\" field must be true or false.",
         "The \"variables\" field must be an object.": "The \"variables\" field must be an object.",
         "The webhook state could not be saved on the source.": "The webhook state could not be saved on the source.",
-        "Register webhook": "Register webhook"
+        "Register webhook": "Register webhook",
+        "Continue to the provider": "Continue to the provider"
     },
     "plurals": {}
 }

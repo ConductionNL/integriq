@@ -536,6 +536,9 @@ return \OCA\Integriq\Middleware\Support\ApiPathAliases::withVersionedAliases([
 		['name' => 'sources#resetCircuitBreaker', 'url' => '/api/sources/{id}/circuit-breaker/reset', 'verb' => 'POST'],
 		// Register, keep or remove the webhook a source declares (source-webhook-registration, REQ-SWH-001).
 		['name' => 'sourceWebhook#ensure', 'url' => '/api/sources/{id}/webhook', 'verb' => 'POST'],
+		// Create and connect a provider app from a source's registration (provider-app-registration, REQ-PAR-001).
+		['name' => 'appRegistration#start', 'url' => '/api/sources/{id}/app-registration/start', 'verb' => 'POST'],
+		['name' => 'appRegistration#callback', 'url' => '/api/sources/{id}/app-registration/callback', 'verb' => 'GET'],
 		// sources-sftp-adapter: show the host key an SFTP source's server presents, and pin it once confirmed.
 		['name' => 'sourceHostKey#show', 'url' => '/api/sources/{id}/host-key', 'verb' => 'GET'],
 		['name' => 'sourceHostKey#pin', 'url' => '/api/sources/{id}/host-key', 'verb' => 'POST'],

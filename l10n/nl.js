@@ -5609,7 +5609,8 @@ OC.L10N.register(
         "The \"active\" field must be true or false.": "Het veld \"active\" moet true of false zijn.",
         "The \"variables\" field must be an object.": "Het veld \"variables\" moet een object zijn.",
         "The webhook state could not be saved on the source.": "De webhookstatus kon niet op de bron worden opgeslagen.",
-        "Register webhook": "Webhook registreren"
+        "Register webhook": "Webhook registreren",
+        "Continue to the provider": "Verder naar de aanbieder"
     },
     "nplurals=2; plural=(n != 1);"
 )
