@@ -342,6 +342,7 @@ Notes: This requirement adds reachability only; it does not change REQ-001–REQ
 - WHEN they choose "Everything that writes into one register", pick a register and press Export
 - THEN integriq reads `GET /api/registers/{id}/export` and the browser saves `register-<slug>.json`
 - AND the file holds the endpoints and synchronizations that target that register, with the sources, mappings, rules and jobs they use, with source credentials redacted as in REQ-005
+- @e2e exclude covered by `tests/vitest/exportRegisterRun.spec.js::downloads the register export and closes` (vitest) and `tests/Unit/Service/ConfigurationServiceExportRegisterTest.php::testTheRegisterExport` (phpunit); the register scope GETs /api/registers/zaken/export and saves register-zaken.json, and exportRegister() gathers the register's endpoints and synchronizations with the sources, mappings, rules and jobs they use, each through its handler's redacting export
 
 ### Requirement: REQ-007 — Preview an import before writing anything
 

@@ -306,3 +306,4 @@ administrators and MUST NOT be a route in the app's router.
 - **GIVEN** a signed-in user outside the admin group
 - **WHEN** they open integriq's admin settings URL
 - **THEN** Nextcloud SHALL deny the page and no registration SHALL be shown
+- @e2e exclude covered by `tests/Unit/Controller/IdpRegistrationControllerTest.php::testBothActionsAreForAdministratorsOnly` (phpunit); the section is integriq's admin setting (appinfo settings admin IntegriqAdmin), which Nextcloud serves to administrators only, and both registration routes carry AuthorizedAdminSetting(IntegriqAdmin), so no registration reaches a user outside the admin group

@@ -744,6 +744,7 @@ endpoints, which runs no rate limit.
 - **THEN** the first 120 are served and the 121st answers HTTP 429
 - **AND** another client address, or another endpoint, is counted separately
 - **AND** an identified consumer is held to its own consumer or tier limit (REQ-CON-RL-002) instead
+- @e2e exclude covered by `tests/Unit/Service/OriPublicEndpointsTest.php::testThe121stAnonymousRequestInAMinuteIsRefused` (phpunit); 120 calls from one address pass, the 121st answers 429, another address and another endpoint keep their own count, and an identified consumer from the spent address is held to its own limit; backend behaviour with no browser surface
 
 #### Scenario: An endpoint without the setting is not throttled
 

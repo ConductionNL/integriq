@@ -101,6 +101,7 @@ below is the cross-layer contract test
 - **WHEN** the step is appended to the trace buffer
 - **THEN** the persisted step's `input.headers.authorization` value is
   `***REDACTED***`
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTest.php::testAnAuthenticationRuleStepRecordsTheAuthorizationHeaderRedacted` (phpunit); an authentication rule step over a request with Authorization 'Bearer plain-s3cret-token' records input.headers.authorization as ***REDACTED*** and the token appears nowhere in the steps; backend behaviour with no browser surface
 
 #### Scenario: the call step's snapshot matches the call_log's redacted request/response byte-for-byte
 
@@ -204,6 +205,7 @@ trace.
 - **THEN** the `mapping` rule executes for real and produces a real step
 - **AND** the `save_object` rule does NOT persist an object; its step is
   recorded with `status: 'skipped_dry_run'`
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTest.php::testProcessRulesDryRunDoesNotSuppressMappingRule` and `tests/Unit/Service/EndpointServiceTest.php::testProcessRulesDryRunSuppressesSaveObjectWrite` (phpunit); under a dry-run endpoint pipeline the mapping rule runs for real with a real step, and the save_object rule never resolves OpenRegister's object service and records status skipped_dry_run
 
 ### Requirement: Forced replay reuses the original entry point's real dispatch path (REQ-006)
 
