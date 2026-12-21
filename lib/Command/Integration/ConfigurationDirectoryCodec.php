@@ -376,9 +376,13 @@ class ConfigurationDirectoryCodec {
 	/**
 	 * A slug as a file name: anything but letters, digits, dot, dash and underscore becomes a dash.
 	 *
+	 * No separator and no leading dot survive, so the name stays inside the directory it is written to.
+	 *
 	 * @param string $slug The slug.
 	 *
 	 * @return string
+	 *
+	 * @psalm-taint-escape file
 	 */
 	private function fileName(string $slug): string {
 		$name = (string) preg_replace('/[^A-Za-z0-9._-]+/', '-', $slug);
