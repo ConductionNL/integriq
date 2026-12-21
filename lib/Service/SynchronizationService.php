@@ -6113,17 +6113,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		}
 
 		if ($run->policy !== DisappearancePolicy::DELETE) {
-			$this->applyDisappearancePolicy(
-				policy: $run->policy,
-				applier: $run->applier,
-				targetObject: $targetObject,
-				contract: $contract,
-				registerId: $run->registerId,
-				schemaId: $run->schemaId,
-				runAt: $run->runAt,
-				counts: $run->policyCounts,
-				values: $run->values
-			);
+			$this->applyDisappearancePolicy(run: $run, targetObject: $targetObject, contract: $contract);
 			return 0;
 		}
 
@@ -6179,32 +6169,25 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * values are left exactly as they are and only the absence is written,
 	 * with both timestamps.
 	 *
-	 * @param string $policy The declared policy.
-	 * @param DisappearanceApplier $applier The applier.
+	 * @param DeletionRun $run The pass: the declared `policy`, the `applier`, the target `registerId` and
+	 *                         `schemaId`, the `runAt` ISO timestamp, the declared retirement `values`
+	 *                         written onto the object, and the per-policy `policyCounts`, updated in place.
 	 * @param ObjectEntity $targetObject The object the source stopped carrying.
 	 * @param array<string,mixed> $contract The contract that maintains it.
-	 * @param string $registerId The target register.
-	 * @param string $schemaId The target schema.
-	 * @param string $runAt ISO timestamp of this run.
-	 * @param array<string,int> $counts Per-policy counts, updated in place.
-	 * @param array<string,scalar|null> $values Declared retirement values written onto the object.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/specs/source-owned-records/spec.md#requirement-an-ended-record-keeps-its-history-and-says-when-the-source-dropped-it-req-sor-003
 	 * @spec openspec/changes/archive/2026-12-12-connectors-course-marketplace/specs/course-marketplace-connectors/spec.md#requirement-a-withdrawn-course-is-retired-never-deleted-req-cmkt-003
 	 */
-	private function applyDisappearancePolicy(
-		string $policy,
-		DisappearanceApplier $applier,
-		ObjectEntity $targetObject,
-		array $contract,
-		string $registerId,
-		string $schemaId,
-		string $runAt,
-		array &$counts,
-		array $values=[],
-	): void {
+	private function applyDisappearancePolicy(DeletionRun $run, ObjectEntity $targetObject, array $contract): void {
+		$policy     = $run->policy;
+		$applier    = $run->applier;
+		$registerId = $run->registerId;
+		$schemaId   = $run->schemaId;
+		$runAt      = $run->runAt;
+		$values     = $run->values;
+
 		try {
 			$objectData = $applier->applyToObject(
 				policy: $policy,
@@ -6234,7 +6217,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			return;
 		}//end try
 
-		$counts[$applier->countKey(policy: $policy)]++;
+		$run->policyCounts[$applier->countKey(policy: $policy)]++;
 	}//end applyDisappearancePolicy()
 
 	/**
@@ -7363,21 +7346,17 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		}
 
 		$applier = new DisappearanceApplier();
-		$counts = ['ended' => 0, 'flagged' => 0];
-		$this->applyDisappearancePolicy(
-			policy: $action,
-			applier: $applier,
-			targetObject: $targetObject,
-			contract: $contract,
-			registerId: $registerId,
-			schemaId: $schemaId,
-			runAt: gmdate('c'),
-			counts: $counts,
-			values: $applier->valuesFrom(sourceConfig: $sourceConfig)
-		);
+		$run     = new DeletionRun();
+		$run->policy     = $action;
+		$run->applier    = $applier;
+		$run->registerId = $registerId;
+		$run->schemaId   = $schemaId;
+		$run->runAt      = gmdate('c');
+		$run->values     = $applier->valuesFrom(sourceConfig: $sourceConfig);
+		$this->applyDisappearancePolicy(run: $run, targetObject: $targetObject, contract: $contract);
 
 		$key = $applier->countKey(policy: $action);
-		if ($counts[$key] === 0) {
+		if ($run->policyCounts[$key] === 0) {
 			return ['outcome' => 'failed', 'reason' => 'the disappearance policy could not be applied'];
 		}
 
