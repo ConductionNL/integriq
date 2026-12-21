@@ -1,0 +1,45 @@
+## ADDED Requirements
+
+### Requirement: A flow advances the incremental cursor only after a successful run (REQ-FNG-001)
+
+A `source-paginate` read of a synchronization with `syncMode: incremental`, made inside a flow run that is not a dry run, MUST propose for that run the highest `sourceConfig.cursorField` value it read. The cursor MUST NOT move before the run ends. When the run ends completed, every proposal of a read that reached its last page and had no failed page MUST be applied; any other end MUST drop the proposals. A failed or incomplete read MUST hold its cursor for the rest of the run. A watermark MUST NOT move back. A dry run MUST NOT propose.
+
+#### Scenario: A completed run advances the cursor
+@e2e exclude covered by PHPUnit with synthetic records; asserted by phpunit:Service\Synchronization\IncrementalCursorLedgerTest::testACompletedRunAdvancesTheCursor
+- **GIVEN** an incremental synchronization whose cursor is 1 December
+- **WHEN** a run reads records updated up to 5 December and completes
+- **THEN** the cursor is 5 December
+
+#### Scenario: A failed run leaves the cursor
+@e2e exclude covered by PHPUnit; asserted by phpunit:Service\Synchronization\IncrementalCursorLedgerTest::testAFailedRunLeavesTheCursor
+- **GIVEN** a run that read records up to 5 December
+- **WHEN** the run fails
+- **THEN** the cursor stays at 1 December
+
+#### Scenario: An incomplete read holds the cursor
+@e2e exclude covered by PHPUnit; asserted by phpunit:Flow\SourcePaginateNodeTest::testAnIncompleteReadHoldsTheCursor
+- **GIVEN** a read whose second page answers 502
+- **WHEN** the run completes
+- **THEN** the cursor does not move
+
+#### Scenario: A dry run never moves the cursor
+@e2e exclude covered by PHPUnit; asserted by phpunit:Flow\SourcePaginateNodeTest::testADryRunNeverProposesACursor
+- **GIVEN** a dry run of the poll flow
+- **WHEN** it reads the source
+- **THEN** nothing is proposed and the cursor stays
+
+### Requirement: One synchronization reads many scopes, each with its own cursor (REQ-FNG-002)
+
+`source-paginate` MUST accept `variables`, an object rendered against each input item, and MUST make them available to the synchronization's endpoint and query templates as `{{ variables.<name> }}`, also for a full synchronization. It MUST accept `cursorKey`, rendered per item: a non-empty key MUST read and advance its own watermark in `cursorWatermarks`, leaving `cursorWatermark` and every other key untouched.
+
+#### Scenario: Two repositories in one step
+@e2e exclude covered by PHPUnit; asserted by phpunit:Flow\SourcePaginateNodeTest::testOneSynchronizationReadsManyRepositoriesEachWithItsOwnCursor
+- **GIVEN** two items naming the repositories `acme/one` and `acme/two`
+- **WHEN** the step reads with `variables.repository` and `cursorKey` set to the repository
+- **THEN** each repository is read with its own variables and proposes its own watermark
+
+#### Scenario: A key reads its own watermark
+@e2e exclude covered by PHPUnit; asserted by phpunit:Service\SynchronizationFetchSourcePageTest::testACursorKeyReadsItsOwnWatermark
+- **GIVEN** a synchronization with a watermark for `acme/one` and none for `acme/two`
+- **WHEN** each key is read
+- **THEN** `acme/one` asks from its watermark and `acme/two` from `backfillFrom`

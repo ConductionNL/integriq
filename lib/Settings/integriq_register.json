@@ -3,7 +3,7 @@
   "info": {
     "title": "OpenConnector Register",
     "description": "Integration platform register for the OpenConnector Nextcloud app. Manages Sources (outbound integrations), Endpoints (inbound API), Consumers (subscribers), Event/EventMessage/EventSubscription (event bus), Job/Mapping/Rule (workflow engine), Synchronization/SynchronizationContract (sync triad), and the four log schemas (CallLog, JobLog, SynchronizationLog, SynchronizationContractLog).",
-    "version": "1.2.4"
+    "version": "1.2.5"
   },
   "x-openregister": {
     "type": "application",
@@ -2115,6 +2115,21 @@
             "type": "string",
             "description": "Stored high-watermark cursor for `syncMode: incremental` (e.g. An ISO-8601 timestamp or a monotonically comparable id/token from `sourceConfig.cursorField`). Advances only after a complete, successful, non-test incremental run; left unchanged after an incomplete/rate-limited fetch so the next run retries from the same value. Clear via `POST /api/synchronizations/{id}/reset-cursor` to force the next run back to an unfiltered (empty-cursor) fetch: this does NOT change `syncMode` or re-enable deletion.",
             "title": "Cursor Watermark"
+          },
+          "cursorWatermarks": {
+            "type": "object",
+            "description": "Stored high-watermarks per cursor key, for a synchronization a flow reads for many scopes (a repository, a project): the `cursorKey` of the `source-paginate` step names the entry. The empty key is `cursorWatermark`.",
+            "title": "Cursor Watermarks per Key"
+          },
+          "pendingCursorRun": {
+            "type": "string",
+            "description": "The flow run whose `source-paginate` reads proposed a cursor advance. The run's end settles it: a completed run moves the cursor, any other end drops the proposal.",
+            "title": "Pending Cursor Run"
+          },
+          "pendingCursor": {
+            "type": "object",
+            "description": "The proposal of `pendingCursorRun`, per cursor key (`@default` for `cursorWatermark`): the highest watermark read, whether the read reached its last page, and whether a page of it failed.",
+            "title": "Pending Cursor"
           },
           "targetId": {
             "type": "string",

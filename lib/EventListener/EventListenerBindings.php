@@ -68,6 +68,7 @@ use OCA\OpenRegister\Event\ObjectUpdatedEvent;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
 use OCA\OpenRegister\Event\RegistrySubscriptionEndedEvent;
 use OCA\OpenRegister\Event\RegistrySubscriptionRequestedEvent;
+use OCA\OpenRegister\Event\FlowRunTerminalEvent;
 use OCA\OpenRegister\Event\TaskTerminalEvent;
 use OCA\Tables\Event\RowAddedEvent;
 use OCA\Tables\Event\RowDeletedEvent;
@@ -247,6 +248,8 @@ final class EventListenerBindings {
 		// request (hitl-on-shared-tasks 2.1, 2.2). Only committed dispatches
 		// act: the listener may resume a run.
 		$context->registerEventListener(TaskTerminalEvent::class, SharedApprovalTaskListener::class);
+		// A flow run's end settles the incremental cursor its source reads proposed.
+		$context->registerEventListener(FlowRunTerminalEvent::class, FlowRunCursorListener::class);
 		$context->registerEventListener(ExchangeJobRequestedEvent::class, ExchangeJobRequestedListener::class);
 		// StUF-ZDS case messages a sibling app asks for (decision 193: dossiq's
 		// creeerZaak/updateZaak/actualiseerZaakstatus/geefZaakdetails/genereerZaakIdentificatie/vrijBericht).

@@ -24,8 +24,10 @@ use DateInterval;
 use DateTimeImmutable;
 use DateTimeInterface;
 use DateTimeZone;
+use Adbar\Dot;
 use Exception;
 use InvalidArgumentException;
+use UnexpectedValueException;
 
 /**
  * The stored watermark becomes the request's cursor:
@@ -88,6 +90,53 @@ final class IncrementalCursor {
 		$this->date = $date->sub($overlap);
 		$this->value = $this->date->format(DateTimeInterface::ATOM);
 	}//end __construct()
+
+	/**
+	 * The highest `sourceConfig.cursorField` value across the records read, or null when there is nothing to take it from.
+	 *
+	 * The maximum over every record, not the last one, so pages read out of
+	 * order cannot move the watermark back. A record without the field fails
+	 * loudly: skipping it could leave a watermark that skips its siblings on
+	 * every later run.
+	 *
+	 * @param array<string, mixed> $sourceConfig The synchronization's sourceConfig.
+	 * @param array<int, mixed>    $records      The records read.
+	 *
+	 * @return string|null The new watermark, or null without a `cursorField` or without records.
+	 *
+	 * @throws UnexpectedValueException When a record has no value at `cursorField`.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-cursor-watermark-advances-only-after-a-complete-successful-fetch-req-017
+	 */
+	public static function highWatermark(array $sourceConfig, array $records): ?string {
+		$cursorField = trim((string)($sourceConfig['cursorField'] ?? ''));
+		if ($cursorField === '' || $records === []) {
+			return null;
+		}
+
+		$highest = null;
+		foreach ($records as $record) {
+			if (is_array($record) === false) {
+				continue;
+			}
+
+			$value = (new Dot($record))->get($cursorField);
+			if ($value === null) {
+				throw new UnexpectedValueException('Could not find cursor field in object for key: ' . $cursorField);
+			}
+
+			if (is_scalar($value) === false) {
+				$value = json_encode($value);
+			}
+
+			$value = (string)$value;
+			if ($highest === null || $value > $highest) {
+				$highest = $value;
+			}
+		}
+
+		return $highest;
+	}//end highWatermark()
 
 	/**
 	 * The `{{ cursor }}` and `{{ cursorDate }}` template values.
