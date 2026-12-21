@@ -684,14 +684,14 @@ class EndpointServiceTest extends TestCase {
 
 		$ran->setValue($this->service, false);
 		try {
-			$method->invoke($this->service, $endpoint, $request, '', new \OCA\Integriq\Service\Helper\FlowToken(), $ruleResult, false);
+			$method->invoke($this->service, $endpoint, $request, '', new \OCA\Integriq\Service\Helper\FlowToken(), new \OCA\Integriq\Service\Endpoint\RuleOutcome(ruleResult: $ruleResult, enforceRateLimit: false));
 			$this->fail(message: 'An endpoint without a target and without a flow run must still be refused');
 		} catch (\Exception $exception) {
 			$this->assertSame(expected: 'Endpoint must specify either a schema or source connection', actual: $exception->getMessage());
 		}
 
 		$ran->setValue($this->service, true);
-		$response = $method->invoke($this->service, $endpoint, $request, '', new \OCA\Integriq\Service\Helper\FlowToken(), $ruleResult, false);
+		$response = $method->invoke($this->service, $endpoint, $request, '', new \OCA\Integriq\Service\Helper\FlowToken(), new \OCA\Integriq\Service\Endpoint\RuleOutcome(ruleResult: $ruleResult, enforceRateLimit: false));
 
 		$this->assertSame(expected: 200, actual: $response->getStatus());
 		$this->assertSame(expected: ['status' => 'completed'], actual: $response->getData());

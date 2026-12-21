@@ -62,6 +62,7 @@ use OCA\Integriq\Service\Endpoint\GraphqlOperationLimiter;
 use OCA\Integriq\Service\Endpoint\GraphqlProxyHandler;
 use OCA\Integriq\Service\Endpoint\McpProxyCall;
 use OCA\Integriq\Service\Endpoint\McpProxyHandler;
+use OCA\Integriq\Service\Endpoint\RuleOutcome;
 use OCA\Integriq\Service\Endpoint\UpstreamPathTemplate;
 use OCA\Integriq\Service\Endpoint\UpstreamRequest;
 use OCA\Integriq\Service\Endpoint\UpstreamRouter;
@@ -856,10 +857,7 @@ class EndpointService implements EndpointServiceInterface {
 				request: $request,
 				path: $path,
 				flowToken: $flowToken,
-				ruleResult: $ruleResult,
-				enforceRateLimit: true,
-				trace: $trace,
-				validationFindings: $validationFindings
+				outcome: new RuleOutcome(ruleResult: $ruleResult, enforceRateLimit: true, trace: $trace, validationFindings: $validationFindings)
 			);
 
 			$this->finalizeTrace(trace: $trace, response: $response);
@@ -1181,18 +1179,10 @@ class EndpointService implements EndpointServiceInterface {
 	 * @param IRequest $request The current request (approver's own request on resume).
 	 * @param string $path The endpoint sub-path.
 	 * @param FlowToken $flowToken The (possibly rehydrated) FlowToken.
-	 * @param array|Response $ruleResult The before-phase `processRules()` result.
-	 * @param boolean $enforceRateLimit Whether to (re-)apply the inbound rate limit —
-	 *                                  false on resume, since the original request already
-	 *                                  passed it before suspending (design.md
-	 *                                  `resumeFromApproval` notes).
-	 * @param ExecutionTraceContext|null $trace The active execution trace context, threaded into the
-	 *                                          `after`-phase `processRules()` call and the
-	 *                                          source-proxy dispatch (execution-trace REQ-001).
-	 * @param boolean $dryRun Whether write-shaped rule dispatch is suppressed
-	 *                        (rule-pipeline REQ-RULE-011) — threaded into the
-	 *                        `after`-phase `processRules()` call.
-	 * @param array $validationFindings Record mode's request finding (REQ-MSV-002), carried to the call log.
+	 * @param RuleOutcome $outcome The before-phase rule result, rate-limit flag, trace, dry-run flag and
+	 *                            record-mode findings (execution-trace REQ-001, rule-pipeline REQ-RULE-011,
+	 *                            REQ-MSV-002); enforceRateLimit is false on resume, since the original
+	 *                            request already passed it before suspending.
 	 *
 	 * @return Response
 	 *
@@ -1206,13 +1196,14 @@ class EndpointService implements EndpointServiceInterface {
 		IRequest $request,
 		string $path,
 		FlowToken $flowToken,
-		array|Response $ruleResult,
-		bool $enforceRateLimit,
-		?ExecutionTraceContext $trace = null,
-		bool $dryRun = false,
-		array $validationFindings = [],
+		RuleOutcome $outcome,
 	): Response {
 		$endpointData = $endpoint->getObject();
+		$ruleResult = $outcome->ruleResult;
+		$enforceRateLimit = $outcome->enforceRateLimit;
+		$trace = $outcome->trace;
+		$dryRun = $outcome->dryRun;
+		$validationFindings = $outcome->validationFindings;
 
 		$early = $this->answerBeforeTarget(endpoint: $endpoint, request: $request, ruleResult: $ruleResult, enforceRateLimit: $enforceRateLimit);
 		if ($early !== null) {
@@ -1536,9 +1527,7 @@ class EndpointService implements EndpointServiceInterface {
 				request: $request,
 				path: $path,
 				flowToken: $flowToken,
-				ruleResult: $ruleResult,
-				enforceRateLimit: false,
-				trace: $trace
+				outcome: new RuleOutcome(ruleResult: $ruleResult, enforceRateLimit: false, trace: $trace)
 			);
 
 			$this->finalizeTrace(trace: $trace, response: $response, resume: true);
@@ -1630,10 +1619,7 @@ class EndpointService implements EndpointServiceInterface {
 				request: $syntheticRequest,
 				path: $path,
 				flowToken: $flowToken,
-				ruleResult: $ruleResult,
-				enforceRateLimit: false,
-				trace: $trace,
-				dryRun: $dryRun
+				outcome: new RuleOutcome(ruleResult: $ruleResult, enforceRateLimit: false, trace: $trace, dryRun: $dryRun)
 			);
 
 			return $this->asProblem(response: $response, request: $syntheticRequest);
