@@ -2,19 +2,23 @@
     "cast": {
         "author": "unsetIfValue==",
         "jiraCommentId": "unsetIfValue==",
-        "messages": "jsonToArray"
+        "messages": "jsonToArray",
+        "originalAuthor": "unsetIfValue==",
+        "originalAuthorId": "unsetIfValue=="
     },
-    "description": "One Jira comment as the notes of its case. Reads `comment`, `facts` and `settings`. A comment up to the note limit is one note; a longer one is cut into labelled parts of at most `comments.chunk` characters, so nothing is lost. `messages` is exploded into one note each; the note is deduplicated by its text.",
+    "description": "One Jira comment as the notes of its case. Reads `comment`, `facts` and `settings`. A comment up to the note limit is one note; a longer one is cut into labelled parts of at most `comments.chunk` characters, so nothing is lost. `messages` is exploded into one note each; the note is deduplicated by its text. The author is the account the Jira author resolves to (the user map, then a unique email, then a unique display name); when none does, the note is filed as the run user and its text starts with \"<display name> via Jira:\". originalAuthor and originalAuthorId keep the Jira author.",
     "mapping": {
-        "author": "{% set _a = comment.author ?? null %}{% set _u = null %}{% if _a is iterable and _a|length > 0 %}{% set _id = (_a.accountId ?? '') ~ '' %}{% if _id != '' and (settings.userMap[_id] ?? null) is not null %}{% set _u = settings.userMap[_id] %}{% else %}{% set _s = '' %}{% for _c in ((_a.displayName ?? '') ~ '')|lower|split('') %}{% if _c matches '/^[a-z0-9]$/' %}{% set _s = _s ~ _c %}{% elseif _s != '' and _s|last != '-' %}{% set _s = _s ~ '-' %}{% endif %}{% endfor %}{% set _s = _s|trim('-') %}{% if _s != '' %}{% set _u = _s %}{% elseif _id != '' %}{% set _u = 'ex-' ~ (_id|replace({':': ''})|slice(0, 8)) %}{% endif %}{% endif %}{% endif %}{{ _u }}",
+        "author": "{% set _a = comment.author ?? null %}{% set _u = null %}{% set _name = '' %}{% if _a is iterable and _a|length > 0 %}{% set _id = (_a.accountId ?? '') ~ '' %}{% set _name = (_a.displayName ?? '') ~ '' %}{% set _u = resolveUser((settings.userMap[_id] ?? '') ~ '') %}{% if _u is null %}{% set _u = resolveUser((_a.emailAddress ?? '') ~ '') %}{% endif %}{% if _u is null %}{% set _u = resolveUser(_name) %}{% endif %}{% endif %}{{ _u ?? '' }}",
         "jiraCommentId": "{{ comment.id ?? '' }}",
-        "messages": "{% set _b = comment.body ?? null %}{% set _full = (_b is not null and _b is not iterable) ? (_b ~ '')|trim : convertFormat(_b, 'adf', 'text') %}{% if _full|length > settings.comments.maxChars %}{{ textChunks(_full, settings.comments.chunk)|json_encode(320) }}{% else %}{{ [_full]|json_encode(320) }}{% endif %}",
-        "objectUuid": "{{ facts.caseUuid }}"
+        "messages": "{% set _a = comment.author ?? null %}{% set _u = null %}{% set _name = '' %}{% if _a is iterable and _a|length > 0 %}{% set _id = (_a.accountId ?? '') ~ '' %}{% set _name = (_a.displayName ?? '') ~ '' %}{% set _u = resolveUser((settings.userMap[_id] ?? '') ~ '') %}{% if _u is null %}{% set _u = resolveUser((_a.emailAddress ?? '') ~ '') %}{% endif %}{% if _u is null %}{% set _u = resolveUser(_name) %}{% endif %}{% endif %}{% set _b = comment.body ?? null %}{% set _full = (_b is not null and _b is not iterable) ? (_b ~ '')|trim : convertFormat(_b, 'adf', 'text') %}{% if _u is null and _name != '' %}{% set _full = _name ~ ' via Jira:\n' ~ _full %}{% endif %}{% if _full|length > settings.comments.maxChars %}{{ textChunks(_full, settings.comments.chunk)|json_encode(320) }}{% else %}{{ [_full]|json_encode(320) }}{% endif %}",
+        "objectUuid": "{{ facts.caseUuid }}",
+        "originalAuthor": "{{ ((comment.author ?? {}).displayName ?? '') ~ '' }}",
+        "originalAuthorId": "{{ ((comment.author ?? {}).accountId ?? '') ~ '' }}"
     },
     "name": "Jira comment to case note",
     "passThrough": false,
     "reference": "https://integriq.app/configurations/atlassian-jira-tempo/mappings/jira-comment-to-note",
     "slug": "jira-comment-to-note",
     "unset": [],
-    "version": "1.0.0"
+    "version": "1.1.0"
 }
