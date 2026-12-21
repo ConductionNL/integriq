@@ -452,17 +452,13 @@ class PromotionService implements PromotionServiceInterface {
 	 */
 	private function auditSuccess(PromotionRun $run, array $result): ObjectEntity {
 		return $this->writeAudit(
-			configurationId: $run->configurationId,
-			fromEnvironmentSlug: $run->fromEnvironmentSlug,
-			toEnvironmentSlug: $run->targetEnvironmentSlug,
-			actorUid: $run->actorUid,
-			startedAt: $run->startedAt,
-			outcome: 'success',
-			message: '',
-			previewSummary: $this->previewSummary(result: $result),
-			credentialRebindCount: $run->rebindCount,
-			callLogId: $run->callLogId,
-			tests: self::testFields(run: $run)
+			run: $run,
+			verdict: [
+				'outcome' => 'success',
+				'message' => '',
+				'previewSummary' => $this->previewSummary(result: $result),
+				'credentialRebindCount' => $run->rebindCount,
+			]
 		);
 	}//end auditSuccess()
 
@@ -493,17 +489,13 @@ class PromotionService implements PromotionServiceInterface {
 	 */
 	private function auditFailure(PromotionRun $run, Throwable $exception): void {
 		$this->writeAudit(
-			configurationId: $run->configurationId,
-			fromEnvironmentSlug: $run->fromEnvironmentSlug,
-			toEnvironmentSlug: $run->targetEnvironmentSlug,
-			actorUid: $run->actorUid,
-			startedAt: $run->startedAt,
-			outcome: 'failed',
-			message: $exception->getMessage(),
-			previewSummary: [],
-			credentialRebindCount: 0,
-			callLogId: $run->callLogId,
-			tests: self::testFields(run: $run)
+			run: $run,
+			verdict: [
+				'outcome' => 'failed',
+				'message' => $exception->getMessage(),
+				'previewSummary' => [],
+				'credentialRebindCount' => 0,
+			]
 		);
 	}//end auditFailure()
 
@@ -595,49 +587,24 @@ class PromotionService implements PromotionServiceInterface {
 	 * Write one `promotion_audit` object (REQ-006) — counts and slugs only,
 	 * never entity payloads or credential values.
 	 *
-	 * @param string $configurationId The configuration group id.
-	 * @param string $fromEnvironmentSlug Origin environment slug.
-	 * @param string $toEnvironmentSlug Target environment slug.
-	 * @param string $actorUid The confirming operator's Nextcloud user id.
-	 * @param DateTime $startedAt When the promotion attempt started.
-	 * @param string $outcome `success`|`failed`|`rejected`.
-	 * @param string $message Actionable failure detail (empty on success).
-	 * @param array<string,mixed> $previewSummary Counts-only summary (empty on failure).
-	 * @param int $credentialRebindCount Number of credentialRef placeholders rewritten.
-	 * @param string|null $callLogId UUID of the underlying CallLog, if dispatched.
-	 * @param array<string,mixed> $tests The test-case fields (REQ-IRT-005): failedTestCount and overrideFailingTests.
+	 * @param PromotionRun $run The promotion (its slugs, actor, start time and call log).
+	 * @param array<string,mixed> $verdict How it ended: outcome (`success`|`failed`|`rejected`),
+	 *     message (empty on success), previewSummary and credentialRebindCount.
 	 *
 	 * @return ObjectEntity The created `promotion_audit` object.
 	 *
 	 * @spec openspec/specs/environments-and-promotion/spec.md#scenario-a-successful-promotion-is-audited
 	 * @spec openspec/specs/environments-and-promotion/spec.md#scenario-a-failed-promotion-is-still-audited
 	 */
-	private function writeAudit(
-		string $configurationId,
-		string $fromEnvironmentSlug,
-		string $toEnvironmentSlug,
-		string $actorUid,
-		DateTime $startedAt,
-		string $outcome,
-		string $message,
-		array $previewSummary,
-		int $credentialRebindCount,
-		?string $callLogId,
-		array $tests = [],
-	): ObjectEntity {
+	private function writeAudit(PromotionRun $run, array $verdict): ObjectEntity {
 		$payload = [
-			'actorUid' => $actorUid,
-			'configurationId' => $configurationId,
-			'fromEnvironmentSlug' => $fromEnvironmentSlug,
-			'toEnvironmentSlug' => $toEnvironmentSlug,
-			'startedAt' => $startedAt->format('c'),
+			'actorUid' => $run->actorUid,
+			'configurationId' => $run->configurationId,
+			'fromEnvironmentSlug' => $run->fromEnvironmentSlug,
+			'toEnvironmentSlug' => $run->targetEnvironmentSlug,
+			'startedAt' => $run->startedAt->format('c'),
 			'completedAt' => (new DateTime())->format('c'),
-			'outcome' => $outcome,
-			'message' => $message,
-			'previewSummary' => $previewSummary,
-			'credentialRebindCount' => $credentialRebindCount,
-			'callLogId' => ($callLogId ?? ''),
-		] + $tests;
+		] + $verdict + ['callLogId' => ($run->callLogId ?? '')] + self::testFields(run: $run);
 
 		return $this->orObjectService->saveObject(
 			object: $payload,
