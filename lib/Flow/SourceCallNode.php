@@ -73,6 +73,7 @@ use OCA\OpenRegister\Service\Flow\FlowNodeCall;
 use OCA\OpenRegister\Service\Flow\ICallFlowNode;
 use OCA\OpenRegister\Service\Flow\IFlowNodeConfigForm;
 use OCA\OpenRegister\Service\Flow\IFlowNodeConfigKeys;
+use OCA\OpenRegister\Service\Flow\IFlowWriteSimulation;
 use OCA\OpenRegister\Service\Flow\IFlowNodeLogActions;
 use OCA\OpenRegister\Service\ObjectService as OpenRegisterObjectService;
 use OCP\IL10N;
@@ -86,7 +87,7 @@ use UnexpectedValueException;
  *
  * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/tasks.md#task-2-sourcecallnode-source-targeting-per-item-execution-response-mapping
  */
-class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConfigForm, IFlowNodeLogActions {
+class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConfigForm, IFlowNodeLogActions, IFlowWriteSimulation {
 	use FlowNodePaletteDefaults;
 
 	/**
@@ -457,6 +458,26 @@ class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 	 *
 	 * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/specs/flow-nodes/spec.md
 	 */
+	/**
+	 * In a dry run a read (GET or HEAD) is performed; any other method is reported as skipped and not sent.
+	 *
+	 * @param FlowNodeCall $call The step's items, configuration and run context.
+	 *
+	 * @return array The output items of the read, or the input items marked skipped.
+	 */
+	#[\Override]
+	public function simulate(FlowNodeCall $call): array {
+		$method = strtoupper(trim((string)($call->config['method'] ?? 'GET')));
+		if (in_array($method, ['GET', 'HEAD'], true) === true) {
+			return $this->execute(call: $call);
+		}
+
+		return array_map(
+			static fn (array $item): array => array_replace_recursive($item, ['json' => ['_write' => ['outcome' => 'skipped']]]),
+			$call->items
+		);
+	}//end simulate()
+
 	public function execute(FlowNodeCall $call): array {
 		// An empty branch makes no call and produces no items. That is the
 		// filter contract, not a failure, so it short-circuits before the
