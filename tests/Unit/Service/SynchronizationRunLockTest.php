@@ -94,6 +94,13 @@ class SynchronizationRunLockTest extends TestCase {
 	private array $savedRunLogs = [];
 
 	/**
+	 * The service's constructor arguments, without the optional source adapters.
+	 *
+	 * @var array<int, mixed>
+	 */
+	private array $serviceArgs = [];
+
+	/**
 	 * Build the service over mocks; only the target write is replaced.
 	 *
 	 * @return void
@@ -139,20 +146,19 @@ class SynchronizationRunLockTest extends TestCase {
 		);
 		$logService = new SynchronizationLogService($logOrService, $this->createMock(\OCP\IUserSession::class), $this->createMock(\OCP\ISession::class));
 
+		$this->serviceArgs = [
+			$this->callService,
+			$this->createMock(MappingService::class),
+			$container,
+			$orObjectService,
+			$this->createMock(ObjectService::class),
+			$this->createMock(LoggerInterface::class),
+			$logService,
+			$appConfig,
+			$this->createMock(SynchronizationApprovalGate::class),
+		];
 		$this->service = $this->getMockBuilder(SynchronizationService::class)
-			->setConstructorArgs(
-				[
-					$this->callService,
-					$this->createMock(MappingService::class),
-					$container,
-					$orObjectService,
-					$this->createMock(ObjectService::class),
-					$this->createMock(LoggerInterface::class),
-					$logService,
-					$appConfig,
-					$this->createMock(SynchronizationApprovalGate::class),
-				]
-			)
+			->setConstructorArgs($this->serviceArgs)
 			->onlyMethods(['updateTarget'])
 			->getMock();
 
@@ -302,4 +308,51 @@ class SynchronizationRunLockTest extends TestCase {
 		$this->assertFalse($unchanged->invoke($this->service, ['updated' => '2026-12-07T10:00:00+00:00'], '2026-12-07T09:00:00+00:00'));
 		$this->assertTrue($unchanged->invoke($this->service, [], '2026-12-07T09:00:00+00:00'), 'No `updated` is no reason to rewrite');
 	}//end testTheSynchronizationDateIsComparedAsAMomentNotAString()
+
+	/**
+	 * A nextcloud-form synchronization whose Forms app has since been disabled fails
+	 * as a configuration error: the run log says the Forms app is not enabled, and no
+	 * Forms endpoint is called.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/nextcloud-forms-connector/spec.md#scenario-run-against-nextcloud-form-fails-cleanly-when-forms-is-disabled
+	 */
+	public function testANextcloudFormRunFailsCleanlyWhenFormsIsDisabled(): void {
+		$client = $this->createMock(\OCA\Integriq\Service\Forms\FormsClientInterface::class);
+		foreach (get_class_methods(\OCA\Integriq\Service\Forms\FormsClientInterface::class) as $method) {
+			$client->expects($this->never())->method($method);
+		}
+
+		$appManager = $this->createMock(\OCP\App\IAppManager::class);
+		$appManager->method('isEnabledForUser')->willReturn(false);
+		$forms = new \OCA\Integriq\Service\Forms\FormsSyncAdapter($client, $appManager, $this->createMock(LoggerInterface::class));
+
+		$service = $this->getMockBuilder(SynchronizationService::class)
+			->setConstructorArgs([...$this->serviceArgs, null, $forms])
+			->onlyMethods(['updateTarget'])
+			->getMock();
+		$service->expects($this->never())->method('updateTarget');
+		$this->callService->expects($this->never())->method('call');
+		$this->progress->expects($this->once())->method('finish')
+			->with('failed', $this->isType('array'), $this->stringContains('The Forms app is not enabled'));
+
+		$synchronization = array_merge(
+			$this->synchronization(),
+			['sourceType' => 'nextcloud-form', 'sourceConfig' => ['formId' => 42]]
+		);
+
+		try {
+			$service->synchronize(synchronization: $synchronization);
+			$this->fail('The run must fail');
+		} catch (\OCA\Integriq\Exception\FormsFeatureDisabledException $exception) {
+			$this->assertStringContainsString('The Forms app is not enabled', $exception->getMessage());
+		}
+
+		$this->assertNotEmpty($this->savedRunLogs, 'the failed run leaves a run log');
+		$message = (string)end($this->savedRunLogs)['message'];
+		$this->assertStringContainsString('FormsFeatureDisabledException', $message, 'the log names the configuration error');
+		$this->assertStringContainsString('The Forms app is not enabled', $message);
+		$this->assertSame([], $this->writes, 'nothing is written');
+	}//end testANextcloudFormRunFailsCleanlyWhenFormsIsDisabled()
 }//end class

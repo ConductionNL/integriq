@@ -396,6 +396,8 @@ class LtiAgsServiceTest extends TestCase {
 	 * A received score is published as a CloudEvent with the correct type
 	 * and payload — never a direct write to gradeSink.
 	 *
+	 * @spec openspec/specs/lti-platform/spec.md#scenario-a-quiz-tools-score-reaches-the-placements-event
+	 *
 	 * @return void
 	 */
 	public function testReceivedScorePublishedAsCloudEvent(): void {
@@ -417,13 +419,15 @@ class LtiAgsServiceTest extends TestCase {
 			self::DEPLOYMENT_A
 		);
 
-		$result = $service->receiveScore($token['access_token'], self::DEPLOYMENT_A, 'lineitem-1', ['scoreGiven' => 8.5, 'scoreMaximum' => 10]);
+		$result = $service->receiveScore($token['access_token'], self::DEPLOYMENT_A, 'lineitem-1', ['userId' => 'learner-1', 'scoreGiven' => 8.5, 'scoreMaximum' => 10]);
 
 		$this->assertSame(1, $result['messagesCreated']);
 		$this->assertSame('nl.conduction.lti.ags.score.received', $capturedArgs['type']);
+		// The placement is the line item, and the learner is the score's user.
 		$this->assertSame('lineitem-1', $capturedArgs['subject']);
+		$this->assertSame('lineitem-1', $capturedArgs['data']['lineItemId']);
 		$this->assertSame(self::DEPLOYMENT_A, $capturedArgs['data']['deploymentUuid']);
-		$this->assertSame(['scoreGiven' => 8.5, 'scoreMaximum' => 10], $capturedArgs['data']['score']);
+		$this->assertSame(['userId' => 'learner-1', 'scoreGiven' => 8.5, 'scoreMaximum' => 10], $capturedArgs['data']['score']);
 		// The event data references gradeSink for the consuming app's OWN
 		// subscription to act on — but this service performs no write to it.
 		$this->assertSame(['targetType' => 'register/schema', 'targetId' => '20/111'], $capturedArgs['data']['gradeSink']);

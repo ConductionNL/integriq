@@ -39,6 +39,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Service;
 
 use InvalidArgumentException;
+use OCA\Integriq\Service\ConfigurationHandlers\FlowHandler;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
 
@@ -101,12 +102,14 @@ class ConfigurationImportPreviewService implements ConfigurationImportPreviewSer
 	/**
 	 * Constructor.
 	 *
-	 * @param OrObjectService $orObjectService The OR object service, used to
-	 *                                         build the target environment's
-	 *                                         slug maps (read-only).
+	 * @param OrObjectService  $orObjectService The OR object service, used to
+	 *                                          build the target environment's
+	 *                                          slug maps (read-only).
+	 * @param FlowHandler|null $flowHandler     Previews the document's flows; without it they are not previewed.
 	 */
 	public function __construct(
 		private readonly OrObjectService $orObjectService,
+		private readonly ?FlowHandler $flowHandler=null,
 	) {
 	}//end __construct()
 
@@ -115,13 +118,17 @@ class ConfigurationImportPreviewService implements ConfigurationImportPreviewSer
 	 *
 	 * @param array<string,mixed> $oas The OAS document (must contain `components`).
 	 *
-	 * @return array<string, array<int,array<string,mixed>>> Keys: creates, updates, collisions,
+	 * @return array<string, array<int|string,array<string,mixed>>> Keys: creates, updates, collisions,
 	 *                                                       unresolvedReferences, credentialsNeedingReentry,
-	 *                                                       and deprecations when an entity declares one.
+	 *                                                       deprecations when an entity declares one, and
+	 *                                                       flows (OpenRegister's report per flow slug) when
+	 *                                                       the document carries flows.
 	 *
 	 * @throws InvalidArgumentException When the document has no top-level `components` key (mirrors importConfiguration()).
 	 *
 	 * @spec openspec/specs/configuration-export-import/spec.md#scenario-preview-classifies-creates-updates-and-collisions
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ConfigurationService::documentConfiguration() is a pure function of the document.
 	 */
 	public function preview(array $oas): array {
 		if (isset($oas['components']) === false) {
@@ -135,6 +142,15 @@ class ConfigurationImportPreviewService implements ConfigurationImportPreviewSer
 			foreach ($this->bucketEntities(entities: ($components[$bucket] ?? []), schema: $schema) as $entity) {
 				$this->previewEntity(run: $run, entity: $entity);
 			}
+		}
+
+		$flows = (array)($components['flows'] ?? []);
+		if ($flows !== [] && $this->flowHandler !== null) {
+			$run->result['flows'] = $this->flowHandler->preview(
+				definitions: $flows,
+				slugToId: $run->slugMaps,
+				configuration: ConfigurationService::documentConfiguration(components: (array)$components)
+			);
 		}
 
 		return $run->result;

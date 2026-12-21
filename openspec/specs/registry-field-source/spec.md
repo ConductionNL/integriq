@@ -135,6 +135,7 @@ and MUST go through the source and call service.
 - GIVEN the `bag` provider
 - WHEN an address is resolved
 - THEN the PDOK connector answers it in the canonical address shape
+- @e2e exclude covered by `tests/Unit/PropertySource/Provider/BagPropertySourceTest.php::testResolveGoesThroughThePdokConnector` (phpunit); the bag binding resolves an address id with one lookup on the PDOK geocoding connector and answers its canonical address (street, houseNumber); backend behaviour with no browser surface
 
 #### Scenario: a binding without a source is a configuration error
 - GIVEN a binding whose source is not configured

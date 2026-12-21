@@ -696,4 +696,33 @@ describe('SourceFormFields behaviour', () => {
 		await wrapper.setProps({ formData: { type: 'api', configuration: {} } })
 		expect(wrapper.vm.otherConfigurationText).toBe('')
 	})
+
+	it('the header and query editors write their rows through their own events, and a payment source writes its provider settings', async () => {
+		const configuration = { 'headers.Accept': 'json', listMethod: 'GET' }
+		const { wrapper, writes } = mountFields({ type: 'api', configuration })
+
+		const editors = wrapper.findAllComponents({ name: 'KeyValueEditor' })
+		expect(editors).toHaveLength(2)
+
+		editors[0].vm.$emit('update:rows', [{ key: 'X-Key', value: 'abc' }])
+		expect(writes.at(-1)).toEqual([
+			'configuration',
+			{ listMethod: 'GET', headers: { 'X-Key': 'abc' } },
+		])
+
+		editors[1].vm.$emit('update:rows', [{ key: 'page', value: '2' }])
+		expect(writes.at(-1)).toEqual([
+			'configuration',
+			{ 'headers.Accept': 'json', listMethod: 'GET', query: { page: '2' } },
+		])
+
+		await wrapper.setProps({
+			formData: { type: 'payment', configuration: { provider: 'mollie' } },
+		})
+		const payment = wrapper.findComponent({ name: 'PaymentProviderFields' })
+		expect(payment.exists()).toBe(true)
+		expect(payment.props('configuration')).toEqual({ provider: 'mollie' })
+		payment.vm.$emit('update:configuration', { provider: 'stripe' })
+		expect(writes.at(-1)).toEqual(['configuration', { provider: 'stripe' }])
+	})
 })

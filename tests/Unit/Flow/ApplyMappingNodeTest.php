@@ -315,6 +315,34 @@ class ApplyMappingNodeTest extends TestCase {
 	}//end testInputPathAndOutputKeyModes()
 
 	/**
+	 * A mapping that refuses an item leaves the record as it was and marks it `_rejected` with the reason.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/flow-call-paging-and-refusals/specs/flow-sync-steps/spec.md#requirement-a-refused-item-reaches-the-contracts-last-error-req-fng-004
+	 */
+	public function testARefusingMappingMarksTheItemRejected(): void {
+		$this->givenOwner();
+		$this->mappingService->method('executeMapping')->willReturnOnConsecutiveCalls(
+			['_rejected' => ['reason' => 'no project key']],
+			['b' => 2]
+		);
+
+		$out = $this->node->execute(new FlowNodeCall(
+			[['json' => ['raw' => ['a' => 1]]], ['json' => ['raw' => ['a' => 2]]]],
+			['mapping' => 'demo-mapping', 'output' => 'mapped'],
+			$this->context()
+		));
+
+		$this->assertSame(['reason' => 'no project key', 'mapping' => 'demo-mapping', 'step' => 'step-map'], $out[0]['json']['_rejected']);
+		$this->assertArrayNotHasKey('mapped', $out[0]['json'], 'a refused item is not shaped like a mapped one');
+		$this->assertSame(['a' => 1], $out[0]['json']['raw']);
+		$this->assertSame(['b' => 2], $out[1]['json']['mapped']);
+		$this->assertArrayNotHasKey('_rejected', $out[1]['json']);
+
+	}//end testARefusingMappingMarksTheItemRejected()
+
+	/**
 	 * Under `continue` a failed item carries explicit error state and the page goes on.
 	 *
 	 * @return void

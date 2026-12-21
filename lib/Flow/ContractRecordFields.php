@@ -24,7 +24,7 @@ use OCP\IL10N;
 
 /**
  * Used by contract-commit: the `lastError` and `lastErrorAt` of an item an
- * earlier step failed on, and the `note` and `fieldHashes` of a written one,
+ * earlier step failed on or refused (`_rejected`), and the `note` and `fieldHashes` of a written one,
  * whose error it clears.
  *
  * @spec openspec/changes/source-sync-generics/specs/flow-sync-steps/spec.md#requirement-a-contract-records-the-last-error-and-a-field-merge-base-req-fss-005
@@ -80,15 +80,10 @@ final class ContractRecordFields {
 	 * @spec openspec/changes/source-sync-generics/specs/flow-sync-steps/spec.md#requirement-a-contract-records-the-last-error-and-a-field-merge-base-req-fss-005
 	 */
 	public function errorPayload(array $decision, array $json, string $outcome, array $settings): ?array {
-		$error = ($json[FlowNodeSupport::ERROR_KEY] ?? null);
+		$message = $this->failureMessage(json: $json);
 		$uuid = trim((string)($decision['contractUuid'] ?? ''));
-		if (is_array($error) === false || $uuid === '' || in_array($outcome, self::WRITE_OUTCOMES, true) === false) {
+		if ($message === null || $uuid === '' || in_array($outcome, self::WRITE_OUTCOMES, true) === false) {
 			return null;
-		}
-
-		$message = trim((string)($error['message'] ?? ''));
-		if ($message === '') {
-			$message = $this->l10n->t('The write failed without a message.');
 		}
 
 		$payload = [
@@ -107,6 +102,38 @@ final class ContractRecordFields {
 
 		return $payload;
 	}//end errorPayload()
+
+	/**
+	 * Why an item was not written: an earlier step's failure, or a refusal; null when it was neither.
+	 *
+	 * @param array<string, mixed> $json The item.
+	 *
+	 * @return string|null The message.
+	 *
+	 * @spec openspec/changes/flow-call-paging-and-refusals/specs/flow-sync-steps/spec.md#requirement-a-refused-item-reaches-the-contracts-last-error-req-fng-004
+	 */
+	private function failureMessage(array $json): ?string {
+		$error = ($json[FlowNodeSupport::ERROR_KEY] ?? null);
+		if (is_array($error) === true) {
+			$message = trim((string)($error['message'] ?? ''));
+			if ($message === '') {
+				return $this->l10n->t('The write failed without a message.');
+			}
+
+			return $message;
+		}
+
+		$rejection = FlowNodeSupport::rejectionOf(mapped: $json);
+		if ($rejection === null) {
+			return null;
+		}
+
+		if ($rejection['reason'] === '') {
+			return $this->l10n->t('Rejected without a reason.');
+		}
+
+		return $this->l10n->t('Rejected: %1$s', [$rejection['reason']]);
+	}//end failureMessage()
 
 	/**
 	 * What a committed contract carries besides its identity and hashes: the

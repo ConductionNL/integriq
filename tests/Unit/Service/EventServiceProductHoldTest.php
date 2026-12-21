@@ -136,6 +136,8 @@ class EventServiceProductHoldTest extends TestCase {
 	/**
 	 * Over quota the delivery waits for the window and keeps its retry count.
 	 *
+	 * @spec openspec/specs/api-product-gateway/spec.md#scenario-over-quota-waits
+	 *
 	 * @return void
 	 */
 	public function testOverQuotaWaitsWithoutSpendingARetry(): void {

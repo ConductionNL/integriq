@@ -498,7 +498,7 @@ class ContractCommitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 			return false;
 		}
 
-		return isset($json[FlowNodeSupport::ERROR_KEY]) === false;
+		return isset($json[FlowNodeSupport::ERROR_KEY]) === false && array_key_exists(FlowNodeSupport::REJECTED_KEY, $json) === false;
 	}//end isCommittable()
 
 	/**

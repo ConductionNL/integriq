@@ -58,3 +58,4 @@ Integriq MUST ship a live `SwvHandoffClient` and bind it when the receiver sourc
 - GIVEN the receiver is unreachable
 - WHEN the hand-off runs
 - THEN the dossier stays queued and the failure is recorded
+- @e2e exclude covered by `tests/Unit/Adapters/Swv/SwvHandoffClientHttpTest.php::testAnUnreachableReceiverThrows`, `tests/Unit/Service/Exchange/ExchangeTargetDispatcherTest.php::testAnUnreachableSwvReceiverKeepsTheDossierAsASendFailure` and `tests/Unit/Service/Exchange/ExchangeJobRunnerTest.php::testAPartialRunRecordsItsRejections` (phpunit); an unreachable receiver throws, the dossier is not accepted but returned as a send-failed rejection while the job's other dossier goes through, and the runner stores each rejection for resubmission

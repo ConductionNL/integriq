@@ -93,6 +93,7 @@ class ConfigImport extends Command {
 	protected function configure(): void {
 		$this->setName(name: 'integriq:config:import')
 			->setDescription(description: 'Preview a configuration directory, and import it with --confirm')
+			->setHelp(help: ConfigExport::FLOWS_NOTE)
 			->addArgument(name: 'directory', mode: InputArgument::REQUIRED, description: 'The directory integriq:config:export wrote')
 			->addOption(name: 'confirm', shortcut: null, mode: InputOption::VALUE_NONE, description: 'Write the import; without it nothing is written')
 			->addOption(
@@ -151,6 +152,7 @@ class ConfigImport extends Command {
 
 		try {
 			$document = $this->codec->join(files: $this->codec->readDirectory(directory: $directory));
+			$document = $this->withoutFlows(document: $document, output: $output);
 			$preview  = $this->preview->preview(oas: $document);
 		} catch (\Throwable $e) {
 			$output->writeln(sprintf('<error>%s cannot be imported: %s</error>', $directory, $e->getMessage()));
@@ -191,6 +193,29 @@ class ConfigImport extends Command {
 		return IntegrationCommand::EXIT_OK;
 
 	}//end previewAndImport()
+
+	/**
+	 * The document without its flows, saying so when it carried any.
+	 *
+	 * @param array<string, mixed> $document The joined document.
+	 * @param OutputInterface      $output   The console output.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/changes/portable-flows/specs/configuration-export-import/spec.md#requirement-occ-is-not-the-path-for-flows
+	 */
+	private function withoutFlows(array $document, OutputInterface $output): array {
+		$flows = (array) ($document['components']['flows'] ?? []);
+		if ($flows === []) {
+			return $document;
+		}
+
+		unset($document['components']['flows']);
+		$output->writeln(sprintf('<comment>%d flows skipped. %s</comment>', count($flows), ConfigExport::FLOWS_NOTE));
+
+		return $document;
+
+	}//end withoutFlows()
 
 	/**
 	 * Print each preview section with one line per entry.

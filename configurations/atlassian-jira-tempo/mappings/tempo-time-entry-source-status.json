@@ -1,0 +1,16 @@
+{
+    "cast": {
+        "changed": "bool"
+    },
+    "description": "Whether Tempo still holds the worklog of a migrated time entry. Reads `entry` (the stored time entry) and `matched` (set by the anti-join step). Gives the patch and whether it changes anything.",
+    "mapping": {
+        "changed": "{{ (entry.sourceStatus ?? null) != (matched ? 'active' : 'removed-in-tempo') ? 'true' : 'false' }}",
+        "sourceStatus": "{{ matched ? 'active' : 'removed-in-tempo' }}"
+    },
+    "name": "Time entry source status",
+    "passThrough": false,
+    "reference": "https://integriq.app/configurations/atlassian-jira-tempo/mappings/tempo-time-entry-source-status",
+    "slug": "tempo-time-entry-source-status",
+    "unset": [],
+    "version": "1.0.0"
+}

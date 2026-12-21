@@ -179,6 +179,7 @@ class SourceCallNodeTest extends TestCase {
 				'onError',
 				'acceptStatuses',
 				'responseMapping',
+				'paginate',
 			],
 			$this->node->configKeys()
 		);
@@ -1070,6 +1071,54 @@ class SourceCallNodeTest extends TestCase {
 		$this->assertSame(1, $out[1]['pairedItem']['item']);
 
 	}//end testUnresolvedTemplatedSourceFailsOnlyItsItemUnderContinue()
+
+	/**
+	 * werk.nl ships no source template: a vacancy for werk.nl and LinkedIn under
+	 * `continue` gives a werk.nl error item naming the missing source and posts
+	 * the LinkedIn item.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/job-board-connectors/spec.md#scenario-werknl-has-no-template
+	 */
+	public function testWerkNlHasNoTemplateSoOnlyItsItemFails(): void {
+		$shipped = glob(__DIR__ . '/../../../lib/Settings/register.d/jobboard-*-source.json');
+		$this->assertNotEmpty($shipped);
+		foreach ($shipped as $fragment) {
+			$this->assertStringNotContainsString('jobboard-werk-nl', (string)file_get_contents($fragment), basename($fragment));
+		}
+
+		$this->givenOwner();
+		$sources = $this->givenBoardSources();
+		unset($sources['jobboard-werk-nl']);
+		$this->objectService->method('find')->willReturnCallback(
+			static function (...$arguments) use ($sources): ?ObjectEntity {
+				$arguments = LegacyObjectArgs::positional(method: 'find', args: $arguments);
+				return ($sources[$arguments[0]] ?? null);
+			}
+		);
+
+		$this->callService->expects($this->once())->method('callAsync')->willReturn(
+			$this->promisedLog(statusCode: 201, body: '{"id":"posted"}', statusMessage: 'Created')
+		);
+
+		$out = $this->node->execute(new FlowNodeCall(
+			[
+				['json' => ['channel' => 'werk-nl']],
+				['json' => ['channel' => 'linkedin']],
+			],
+			array_merge($this->config(), ['source' => 'jobboard-{{ json.channel }}', 'onError' => 'continue']),
+			$this->context()
+		));
+
+		$this->assertCount(2, $out);
+		$failed = $out[0]['json'][FlowNodeSupport::ERROR_KEY];
+		$this->assertSame('jobboard-werk-nl', $failed['source']);
+		$this->assertStringContainsString('No source configured: "jobboard-werk-nl"', $failed['message']);
+		$this->assertSame(201, $out[1]['json']['echo']['status']);
+		$this->assertSame('jobboard-linkedin', $out[1]['json']['echo']['source']);
+
+	}//end testWerkNlHasNoTemplateSoOnlyItsItemFails()
 
 	/**
 	 * Under the default policy, an unresolved per-item source refuses the step before any request.

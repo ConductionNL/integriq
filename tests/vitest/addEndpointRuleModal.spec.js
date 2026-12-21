@@ -297,6 +297,50 @@ describe('creating a rule from the dialog (REQ-RULEUI-006)', () => {
 		expect(form.selectedRules).toEqual([])
 	})
 
+	it('reads the stored id from uuid or @self and replaces a rule already offered', async () => {
+		const form = vm({ open: true, endpoint: { id: 1 } })
+		form.availableRules = [{ id: 'u-1', label: 'Old' }]
+		form.selectedRules = [{ id: 'u-1', label: 'Old' }]
+
+		post.mockResolvedValueOnce({ data: { uuid: 'u-1', name: 'Fresh' } })
+		await form.createRule({ name: 'ignored' })
+		expect(form.availableRules).toEqual([{ id: 'u-1', label: 'Fresh' }])
+		expect(form.selectedRules).toEqual([{ id: 'u-1', label: 'Fresh' }])
+
+		post.mockResolvedValueOnce({ data: { '@self': { id: 's-1' } } })
+		await form.createRule({ name: 'From payload' })
+		expect(form.availableRules.at(-1)).toEqual({
+			id: 's-1',
+			label: 'From payload',
+		})
+
+		post.mockResolvedValueOnce({ data: { id: 'bare' } })
+		await form.createRule({})
+		expect(form.availableRules.at(-1)).toEqual({ id: 'bare', label: 'bare' })
+	})
+
+	it('offers nothing when the response carries no id', async () => {
+		post.mockResolvedValue({ data: { name: 'No id' } })
+		const form = vm({ open: true, endpoint: { id: 1 } })
+
+		await form.createRule({ name: 'No id' })
+
+		expect(form.availableRules).toEqual([])
+		expect(form.selectedRules).toEqual([])
+	})
+
+	it('falls back to the error message, then to a plain failure text', async () => {
+		const form = vm({ open: true, endpoint: { id: 1 } })
+
+		post.mockRejectedValueOnce(new Error('Network down'))
+		await expect(form.createRule({})).rejects.toThrow('Network down')
+
+		post.mockRejectedValueOnce({})
+		await expect(form.createRule({})).rejects.toThrow(
+			'Failed to create the rule',
+		)
+	})
+
 	it('resetting on reopen closes a pending rule editor', () => {
 		const form = vm({ open: true, endpoint: { id: 1 } })
 		form.creatingRule = true

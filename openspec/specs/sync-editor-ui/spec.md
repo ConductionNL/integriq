@@ -121,11 +121,13 @@ request of their own.
 - AND the run fires only once the user confirms, with whichever of `force` /
   `forceDeletion` they selected
 - AND the returned run log's object counters are rendered
+- @e2e exclude covered by `tests/vitest/actionHandlers.spec.js::%s emits open-run-action for %s/%s`, `tests/vitest/actionHandlers.spec.js::fires no request and no toast — the modal owns both`, `tests/vitest/runTargets.spec.js::posts to /run with the force flags when test mode is off` and `tests/vitest/runTargets.spec.js::renders the six object counters in engine order` (vitest); Run now emits open-run-action for synchronization/run and posts nothing itself, the modal's confirm posts /run with the chosen force and forceDeletion, and the returned log's six counters are the run sections
 
 #### Scenario: Testing a synchronization
 - WHEN the user invokes the "Test (dry run)" row action
 - THEN `testSynchronizationHandler` opens the same modal for `synchronization/test`
 - AND the dry run's result is rendered rather than reduced to a toast
+- @e2e exclude covered by `tests/vitest/actionHandlers.spec.js::%s emits open-run-action for %s/%s` and `tests/vitest/actionHandlers.spec.js::fires no request and no toast — the modal owns both` (vitest); Test (dry run) emits open-run-action for synchronization/test into the same modal and shows no toast, the modal rendering the dry run's result through the synchronization descriptor's sections
 
 Notes: `handlers/actionHandlers.js` — `runSynchronizationHandler` /
 `testSynchronizationHandler`, now bus emitters. The result rendering lives in

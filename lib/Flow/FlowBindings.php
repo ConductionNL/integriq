@@ -97,5 +97,9 @@ final class FlowBindings {
 			eventName: \OCA\OpenRegister\Service\Flow\RegisterFlowNodesEvent::class,
 			className: \OCA\Integriq\Flow\FlowNodeListener::class
 		);
+		$dispatcher->addServiceListener(
+			eventName: \OCA\OpenRegister\Service\Flow\RegisterFlowEntityReadersEvent::class,
+			className: \OCA\Integriq\Flow\FlowEntityReaderListener::class
+		);
 	}//end registerListeners()
 }

@@ -599,7 +599,13 @@
         "_{count} account is in this group._::_{count} accounts are in this group._": [
             "{count} llogari është në këtë grup.",
             "{count} llogari janë në këtë grup."
-        ]
+        ],
+        "New": "I ri",
+        "Unchanged": "I pandryshuar",
+        "Created as a disabled draft. Publish it to use it.": "U krijua si skicë e çaktivizuar. Publikojeni për ta përdorur.",
+        "New draft version {version}. The published version keeps running until you publish the draft.": "Version i ri skicë {version}. Versioni i publikuar vazhdon të punojë derisa të publikoni skicën.",
+        "Updates draft version {version}.": "Përditëson versionin skicë {version}.",
+        "Details updated. The version stays the same.": "Detajet u përditësuan. Versioni mbetet i njëjtë."
     },
     "plurals": {}
 }

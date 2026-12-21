@@ -20,12 +20,12 @@
  * would be strictly worse, for two measured reasons.
  *
  * First, the seam it delegates to —
- * {@see SynchronizationService::getAllObjectsFromApi()} — is keyed on a
- * synchronization array, and ENDS by calling `persistSynchronization()` for
- * every non-test run. Handing it an ad-hoc array synthesised from a flow
- * document would therefore SAVE that array as a brand-new Synchronization
- * object on every single execution: a flow that quietly manufactures
- * reviewable-grade configuration, which is the exact anti-pattern
+ * {@see SynchronizationService::fetchSourcePage()} — is keyed on a
+ * synchronization array, and for a source it reads whole (a JSONL batch, a
+ * source without pagination) it ends by calling `persistSynchronization()`.
+ * Handing it an ad-hoc array synthesised from a flow document would therefore
+ * SAVE that array as a brand-new Synchronization object: a flow that quietly
+ * manufactures reviewable-grade configuration, which is the exact anti-pattern
  * `synchronization-run` and `apply-mapping` refuse in their own docblocks
  * ("this step never creates one"). Naming an existing synchronization makes
  * that same write what it has always been — the page cursor being reset on the
@@ -38,23 +38,30 @@
  * source would make one flow name two different things for one sync, and
  * nothing would check that they agreed.
  *
- * WHY THERE IS NO `concurrency` KNOB IN v1
- * ----------------------------------------
- * The design puts bounded-concurrent page fetches here, and they ARE bounded
- * and concurrent — but not by this node. `getAllObjectsFromApi()` fetches the
- * whole result set internally: it predicts the last page from the previous
- * run's contracts, dispatches the remaining pages through its own prefetch
- * pool, buffers the CallLogs, and returns one flat list. There is no per-page
- * fetch left here for `FlowConcurrency` to bound.
+ * ONE PAGE AT A TIME, EVERY PAGE VISIBLE
+ * --------------------------------------
+ * The node reads the source through
+ * {@see SynchronizationServiceInterface::fetchSourcePage()}, one page per
+ * request, from a cursor: page number or offset, `next` link, body token or
+ * `Link` header, whatever the synchronization pages by. Every page read is
+ * recorded as a sub-step of this step (page number, endpoint, object count,
+ * failure, duration), so a run shows each page of the read.
  *
- * So this node declares no `concurrency` key. A config key the node accepts
- * and never reads is worse than a missing feature: it reads as a working
- * control, an operator tunes it, and nothing changes — which is precisely the
- * defect `configKeys()` exists to make impossible. v2 is the honest place for
- * it: a node that fetches page N itself, over `CallService::callAsync()` and
- * `FlowConcurrency::map()` the way `source-call` already does, gains a real
- * bound AND the resumable page cursor the design asks for. That is a different
- * node body, not a config key.
+ * Inside a repeat step that pages by cursor (`openregister.iterate` with
+ * `paging: cursor`), the node reads ONE page per pass: the page the loop's
+ * cursor names, and it tells the loop where the next page starts. The body of
+ * the loop then maps and writes that page before the next one is read. Its
+ * items say the read is complete only on the last page, so a sweep never
+ * takes an unfinished read for a whole one.
+ *
+ * Standing alone, it reads page after page until the source has no next page
+ * (or `sourceConfig.maxPages` is reached, which marks the read incomplete).
+ *
+ * WHY THERE IS NO `concurrency` KNOB
+ * ----------------------------------
+ * Pages whose next page is only known from the page before it cannot be read
+ * ahead, and a config key the node accepts and never reads reads as a working
+ * control that changes nothing. So there is none.
  *
  * WHY IT RAISES INSTEAD OF TRUNCATING
  * -----------------------------------
@@ -88,10 +95,12 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Flow;
 
+use OCA\Integriq\Service\Synchronization\IncrementalCursorLedger;
+use OCA\Integriq\Service\Synchronization\SourceReadScope;
 use OCA\Integriq\Service\SynchronizationServiceInterface;
 use OCA\OpenRegister\Service\Flow\FlowItems;
 use OCA\OpenRegister\Service\Flow\FlowNodeCall;
-use OCA\OpenRegister\Service\Flow\FlowSuspension;
+use OCA\OpenRegister\Service\Flow\FlowPageCursor;
 use OCA\OpenRegister\Service\Flow\ICallFlowNode;
 use OCA\OpenRegister\Service\Flow\IFlowNodeConfigForm;
 use OCA\OpenRegister\Service\Flow\IFlowNodeConfigKeys;
@@ -99,7 +108,6 @@ use OCA\OpenRegister\Service\Flow\IFlowNodeLogActions;
 use OCP\IL10N;
 use OCP\IURLGenerator;
 use Psr\Log\LoggerInterface;
-use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 use Throwable;
 use UnexpectedValueException;
 
@@ -141,13 +149,6 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 	public const DEFAULT_MAX_PAGES = 1000;
 
 	/**
-	 * The most source pages the step's trace lists one by one; the rest are counted.
-	 *
-	 * @var int
-	 */
-	public const MAX_PAGE_LOG = 200;
-
-	/**
 	 * Constructor.
 	 *
 	 * @param SynchronizationServiceInterface $synchronizationService The existing fetch engine.
@@ -155,6 +156,7 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 	 * @param IL10N $l10n Translations.
 	 * @param IURLGenerator $urlGenerator For the palette icon.
 	 * @param LoggerInterface $logger Run diagnostics.
+	 * @param IncrementalCursorLedger $cursorLedger The cursors the run's reads propose.
 	 */
 	public function __construct(
 		private readonly SynchronizationServiceInterface $synchronizationService,
@@ -162,6 +164,7 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 		private readonly IL10N $l10n,
 		private readonly IURLGenerator $urlGenerator,
 		private readonly LoggerInterface $logger,
+		private readonly IncrementalCursorLedger $cursorLedger,
 	) {
 
 	}//end __construct()
@@ -211,6 +214,8 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 			'maxPages',
 			'output',
 			'onError',
+			'variables',
+			'cursorKey',
 		];
 	}//end configKeys()
 
@@ -267,6 +272,15 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 					'What a failed fetch does to the run: stop, continue or dead_letter.'
 				),
 			],
+			[
+				'key' => 'cursorKey',
+				'label' => $this->l10n->t('Cursor key'),
+				'type' => 'text',
+				'help' => $this->l10n->t(
+					'Keeps a cursor of its own per value, like "{{ repository }}", so one synchronization reads many '
+					. 'repositories or projects. Leave empty to use the synchronization\'s own cursor.'
+				),
+			],
 		];
 	}//end configForm()
 
@@ -294,6 +308,18 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 
 		FlowNodeSupport::assertOnError(config: $config, l10n: $this->l10n);
 
+		if (array_key_exists('variables', $config) === true
+			&& (is_array($config['variables']) === false || ($config['variables'] !== [] && array_is_list($config['variables']) === true))
+		) {
+			throw new UnexpectedValueException(
+				$this->l10n->t('The "variables" field must be an object of names and values, like {"repository": "{{ repository }}"}.')
+			);
+		}
+
+		if (array_key_exists('cursorKey', $config) === true && is_string($config['cursorKey']) === false) {
+			throw new UnexpectedValueException($this->l10n->t('The "cursorKey" field must be text.'));
+		}
+
 	}//end validateConfig()
 
 	/**
@@ -319,12 +345,21 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 
 		$owner = $this->flowOwner->resolve(context: $call->context, nodeId: self::NODE_ID);
 
-		return $this->flowOwner->runAs(user: $owner, callback: function () use ($call) { return $this->paginateForEachItem(call: $call); });
+		return $this->flowOwner->runAs(
+			user: $owner,
+			callback: function () use ($call) {
+				return $this->paginateForEachItem(call: $call);
+			}
+		);
 
 	}//end execute()
 
 	/**
-	 * Fetch once per input item and emit that fetch's pages.
+	 * Read the source once per input item and emit that read's pages.
+	 *
+	 * Inside a repeat step that pages by cursor, one page is read per pass,
+	 * for the first input item only: the cursor belongs to the loop, not to
+	 * an item.
 	 *
 	 * A `FlowSuspension` raised by the rate-limit path is deliberately NOT
 	 * caught here: only `FlowNodeException` is. A suspension is neither a
@@ -340,35 +375,41 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 	 * @throws FlowNodeException When a fetch fails and the policy is `stop`.
 	 *
 	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
+	 * @spec openspec/changes/source-paginate-page-at-a-time/specs/flow-sync-steps/spec.md#requirement-source-paginate-reads-one-page-per-pass-of-a-cursor-loop-req-spp-002
 	 */
 	private function paginateForEachItem(FlowNodeCall $call): array {
-		$items = $call->items;
 		$config = $call->config;
 		$context = $call->context;
-		$reference = trim((string)$config['synchronization']);
-		$pageSize = (int)($config['pageSize'] ?? self::DEFAULT_PAGE_SIZE);
-		$maxPages = (int)($config['maxPages'] ?? self::DEFAULT_MAX_PAGES);
-		$outputKey = trim((string)($config['output'] ?? ''));
+		$read = new SourcePaginateRead(
+			reference: trim((string)$config['synchronization']),
+			pageSize: (int)($config['pageSize'] ?? self::DEFAULT_PAGE_SIZE),
+			maxPages: (int)($config['maxPages'] ?? self::DEFAULT_MAX_PAGES),
+			outputKey: trim((string)($config['output'] ?? '')),
+			stepId: FlowNodeSupport::stepId(config: $config, context: $context, nodeId: self::NODE_ID),
+			context: $context,
+			cursor: $this->loopCursor(context: $context)
+		);
 		$onError = FlowNodeSupport::onErrorPolicy(config: $config, context: $context);
-		$stepId = FlowNodeSupport::stepId(config: $config, context: $context, nodeId: self::NODE_ID);
-		$settings = new PaginateSettings(reference: $reference, pageSize: $pageSize, maxPages: $maxPages, outputKey: $outputKey, stepId: $stepId);
+
+		$items = array_values($call->items);
+		if ($read->cursor !== null) {
+			$items = array_slice($items, 0, 1);
+		}
 
 		$emitted = [];
-		$totalObjects = 0;
-		$totalPages = 0;
-		$totalSourcePages = 0;
-		$totalErrors = 0;
-		$sourcePageLog = [];
-		foreach (array_values($items) as $index => $item) {
+		$totals = ['objects' => 0, 'pages' => 0, 'sourcePages' => 0, 'errors' => 0];
+		$cursor = $this->cursor();
+		foreach ($items as $index => $item) {
+			$itemRead = $read->forScope(scope: $this->scopeFor(config: $config, item: $item));
 			try {
-				$result = $this->pagesFor(item: $item, index: $index, settings: $settings);
-				$totalObjects += $result['objects'];
-				$totalPages += $result['pages'];
-				$totalSourcePages += $result['sourcePages'];
-				$sourcePageLog = array_merge($sourcePageLog, $result['pageLog']);
+				$result = $this->pagesFor(item: $item, index: $index, read: $itemRead);
+				$totals['objects'] += $result['objects'];
+				$totals['pages'] += $result['pages'];
+				$totals['sourcePages'] += $result['sourcePages'];
 				$emitted = array_merge($emitted, $result['items']);
 			} catch (FlowNodeException $exception) {
-				$this->logFetchFailure(exception: $exception, stepId: $stepId, reference: $reference);
+				$this->logFetchFailure(exception: $exception, stepId: $read->stepId, reference: $read->reference);
+				$cursor->hold(read: $itemRead);
 
 				// `dead_letter` is treated like `continue`: the item carries
 				// explicit error state and the dead-letter capture itself is
@@ -379,13 +420,13 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 
 				// Counted so a run whose every fetch failed does not report
 				// the same `objects 0 / pages 0` as an empty source.
-				$totalErrors++;
+				$totals['errors']++;
 
 				$emitted[] = $this->errorItem(
 					item: $item,
 					index: $index,
-					stepId: $stepId,
-					reference: $reference,
+					stepId: $read->stepId,
+					reference: $read->reference,
 					exception: $exception
 				);
 			}//end try
@@ -395,56 +436,170 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 			context: $context,
 			key: 'fetch',
 			report: $this->reportBuckets(
-				objects: $totalObjects,
-				pages: $totalPages,
-				sourcePages: $totalSourcePages,
-				errors: $totalErrors
+				objects: $totals['objects'],
+				pages: $totals['pages'],
+				sourcePages: $totals['sourcePages'],
+				errors: $totals['errors']
 			)
 		);
-		if ($sourcePageLog !== []) {
-			FlowNodeSupport::report(context: $context, key: 'sourcePageLog', report: $this->boundedPageLog(pageLog: $sourcePageLog));
-		}
 
 		return $emitted;
 	}//end paginateForEachItem()
 
 	/**
-	 * Fetch the source once for one input item, enforce the page ceiling and build its items.
+	 * The page cursor of a repeat step that pages by cursor, or null when this step reads the source whole.
 	 *
-	 * @param array $item The input item.
-	 * @param int $index The item's index.
-	 * @param PaginateSettings $settings The step's synchronization reference, page size, page ceiling, output key and step id.
+	 * An OpenRegister without cursor paging hands no cursor, and the step reads the source whole.
 	 *
-	 * @return array{items: array, objects: int, pages: int, sourcePages: int, pageLog: list<array<string, mixed>>}
-	 *         The emitted items, this fetch's totals and its source pages.
+	 * @param array<string, mixed> $context The node context.
 	 *
-	 * @throws FlowNodeException When the fetch fails or the ceiling is exceeded.
+	 * @return FlowPageCursor|null The cursor.
+	 *
+	 * @spec openspec/changes/source-paginate-page-at-a-time/specs/flow-sync-steps/spec.md#requirement-source-paginate-reads-one-page-per-pass-of-a-cursor-loop-req-spp-002
 	 */
-	private function pagesFor(array $item, int $index, PaginateSettings $settings): array {
-		[$objects, $fetchInfo, $pageLog] = $this->fetch(reference: $settings->reference);
-		$pages = array_chunk($objects, $settings->pageSize);
+	private function loopCursor(array $context): ?FlowPageCursor {
+		if (class_exists(FlowPageCursor::class) === false) {
+			return null;
+		}
+
+		return FlowPageCursor::fromContext(context: $context);
+	}//end loopCursor()
+
+	/**
+	 * Read the source for one input item, enforce the page ceiling and build its items.
+	 *
+	 * @param array              $item  The input item.
+	 * @param int                $index The item's index.
+	 * @param SourcePaginateRead $read  The step's read settings for this item.
+	 *
+	 * @return array{items: array, objects: int, pages: int, sourcePages: int}
+	 *         The emitted items and this read's totals.
+	 *
+	 * @throws FlowNodeException When the read fails or the ceiling is exceeded.
+	 */
+	private function pagesFor(array $item, int $index, SourcePaginateRead $read): array {
+		$synchronization = $this->synchronizationFor(reference: $read->reference);
+		$reader = $this->pageReader();
+		$sourced = $reader->readOnePage(synchronization: $synchronization, read: $read);
+		if ($read->cursor === null) {
+			$sourced = $reader->readEveryPage(synchronization: $synchronization, read: $read);
+		}
+
+		$this->cursor()->proposeRead(read: $read, synchronization: $synchronization, sourced: $sourced);
+
+		$chunks = $this->chunks(pages: $sourced['pages'], pageSize: $read->pageSize);
 
 		$this->assertWithinCeiling(
-			pageCount: count($pages),
-			maxPages: $settings->maxPages,
-			stepId: $settings->stepId,
-			reference: $settings->reference
+			pageCount: count($chunks),
+			maxPages: $read->maxPages,
+			stepId: $read->stepId,
+			reference: $read->reference
 		);
 
 		return [
 			'items' => $this->itemsFor(
-				pages: $pages,
-				fetchInfo: $fetchInfo,
+				chunks: $chunks,
+				fetchInfo: $sourced['fetchInfo'],
 				item: $item,
 				index: $index,
-				settings: $settings
+				read: $read
 			),
-			'objects' => count($objects),
-			'pages' => count($pages),
-			'sourcePages' => (int)($fetchInfo['pagesFetched'] ?? 0),
-			'pageLog' => $pageLog,
+			'objects' => array_sum(array_map(static fn (array $chunk): int => count($chunk['results']), $chunks)),
+			'pages' => count($chunks),
+			'sourcePages' => (int)$sourced['fetchInfo']['pagesFetched'],
 		];
 	}//end pagesFor()
+
+
+
+
+	/**
+	 * Resolve the synchronization the step names.
+	 *
+	 * @param string $reference The authored synchronization reference.
+	 *
+	 * @return array The synchronization.
+	 *
+	 * @throws FlowNodeException When it cannot be resolved.
+	 */
+	private function synchronizationFor(string $reference): array {
+		try {
+			return $this->synchronizationService->getSynchronization(id: $reference)->jsonSerialize();
+		} catch (Throwable $exception) {
+			throw $this->pageReader()->fetchFailure(exception: $exception, reference: $reference);
+		}
+	}//end synchronizationFor()
+
+	/**
+	 * The template variables and the cursor key of one input item's read.
+	 *
+	 * @param array $config The step's configuration.
+	 * @param array $item   The input item.
+	 *
+	 * @return SourceReadScope The scope.
+	 *
+	 * @spec openspec/changes/flow-node-gaps/specs/flow-sync-steps/spec.md#requirement-one-synchronization-reads-many-scopes-each-with-its-own-cursor-req-fng-002
+	 */
+	private function scopeFor(array $config, array $item): SourceReadScope {
+		$json = (array)($item['json'] ?? []);
+
+		return new SourceReadScope(
+			variables: (array)FlowTemplate::renderValue(value: (array)($config['variables'] ?? []), json: $json),
+			cursorKey: FlowTemplate::renderReference(template: (string)($config['cursorKey'] ?? ''), json: $json)
+		);
+	}//end scopeFor()
+
+	/**
+	 * The proposer of the cursor this step's reads reach.
+	 *
+	 * @return SourcePaginateCursor The proposer.
+	 */
+	private function cursor(): SourcePaginateCursor {
+		return new SourcePaginateCursor(service: $this->synchronizationService, ledger: $this->cursorLedger, l10n: $this->l10n);
+	}//end cursor()
+
+	/**
+	 * The reader of the source's pages.
+	 *
+	 * @return SourcePageReader The reader.
+	 */
+	private function pageReader(): SourcePageReader {
+		return new SourcePageReader(
+			service: $this->synchronizationService,
+			l10n: $this->l10n,
+			logger: $this->logger
+		);
+	}//end pageReader()
+
+
+
+
+	/**
+	 * The emitted pages: each source page cut into chunks of the page size.
+	 *
+	 * A read that returned nothing still yields one empty chunk.
+	 *
+	 * @param list<array{objects: array, page: int}> $pages    The source pages, in reading order.
+	 * @param int                                    $pageSize Objects per chunk.
+	 *
+	 * @return list<array{results: array, sourcePage: int}> The chunks.
+	 */
+	private function chunks(array $pages, int $pageSize): array {
+		$chunks = [];
+		$lastPage = 1;
+		foreach ($pages as $page) {
+			$lastPage = $page['page'];
+			foreach (array_chunk($page['objects'], max(1, $pageSize)) as $results) {
+				$chunks[] = ['results' => $results, 'sourcePage' => $page['page']];
+			}
+		}
+
+		if ($chunks === []) {
+			return [['results' => [], 'sourcePage' => $lastPage]];
+		}
+
+		return $chunks;
+	}//end chunks()
 
 	/**
 	 * Log a failed fetch, before the onError policy decides its fate.
@@ -488,205 +643,46 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 		];
 	}//end reportBuckets()
 
-	/**
-	 * The source pages this step read, one entry each, for the run trace; at most MAX_PAGE_LOG entries.
-	 *
-	 * @param list<array<string, mixed>> $pageLog The pages, in reading order.
-	 *
-	 * @return array{pages: list<array<string, mixed>>, omitted: int}
-	 *
-	 * @spec openspec/changes/source-sync-generics/specs/source-management/spec.md#requirement-synchronizations-page-by-body-token-and-by-link-header-req-src-page
-	 */
-	private function boundedPageLog(array $pageLog): array {
-		return [
-			'pages' => array_slice($pageLog, 0, self::MAX_PAGE_LOG),
-			'omitted' => max(0, (count($pageLog) - self::MAX_PAGE_LOG)),
-		];
-	}//end boundedPageLog()
+
 
 	/**
-	 * Fetch every object the source holds, through the existing engine.
+	 * Build one output item per emitted page.
 	 *
-	 * The whole point of the node: `getAllObjectsFromApi()` already speaks every
-	 * pagination dialect the fleet meets (`next` links, page counters, cursors,
-	 * total-count headers, and servers that advertise none of them), already
-	 * resolves brokered credentials through `CallService`, already writes the
-	 * CallLogs and already reports whether the pass was COMPLETE. Re-deriving
-	 * any of that here would be a second implementation to keep in step with
-	 * the first, and the completeness verdict is what the stale sweep refuses
-	 * to delete without.
-	 *
-	 * @param string $reference The authored synchronization reference.
-	 *
-	 * @return array{0: array<int, mixed>, 1: array<string, mixed>, 2: list<array<string, mixed>>} Every object
-	 *                                                              the source returned, the engine's own
-	 *                                                              completeness verdict for that pass, and
-	 *                                                              one entry per source page read.
-	 *
-	 * @throws FlowNodeException When the synchronization or the fetch fails.
-	 *
-	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
-	 */
-	private function fetch(string $reference): array {
-		$info = null;
-
-		try {
-			$synchronization = $this->synchronizationService->getSynchronization(id: $reference)->jsonSerialize();
-
-			$objects = $this->synchronizationService->getAllObjectsFromApi(
-				synchronization: $synchronization,
-				isTest: false,
-				data: null,
-				fetchInfo: $info,
-				resolvedSource: null
-			);
-		} catch (TooManyRequestsHttpException $rateLimited) {
-			// Not a failure and not something to retry immediately. Caught
-			// ahead of the generic handler so it can never become a node
-			// failure that an `onError: continue` policy skips past.
-			throw $this->suspendUntilTheLimitLifts(exception: $rateLimited, reference: $reference);
-		} catch (Throwable $exception) {
-			throw new FlowNodeException(
-				message: $this->l10n->t(
-					'The source of synchronization "%1$s" could not be fetched: %2$s',
-					[$reference, $exception->getMessage()]
-				),
-				details: ['kind' => 'fetch', 'synchronization' => $reference],
-				previous: $exception
-			);
-		}//end try
-
-		$verdict = (array)($info ?? []);
-
-		return [
-			$this->objectList(objects: (array)$objects, synchronization: $synchronization),
-			[
-				'complete' => (bool)($verdict['complete'] ?? true),
-				'pagesFetched' => (int)($verdict['pagesFetched'] ?? 0),
-				'failureReason' => ($verdict['failureReason'] ?? null),
-			],
-			array_values((array)($verdict['pageLog'] ?? [])),
-		];
-	}//end fetch()
-
-	/**
-	 * The fetched objects as a list, as the legacy run reads them.
-	 *
-	 * A source configured with `resultsPosition: "_object"` answers with ONE
-	 * object, not a list. The legacy run wraps it (`prepareExternObjectList`);
-	 * taking its values instead would turn each of its fields into an "object"
-	 * of its own (#1968).
-	 *
-	 * @param array $objects         What the fetch returned.
-	 * @param array $synchronization The synchronization record.
-	 *
-	 * @return array<int, mixed> The objects, as a list.
-	 *
-	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-generated-flow-fetches-exactly-what-the-synchronization-fetches
-	 */
-	private function objectList(array $objects, array $synchronization): array {
-		$resultsPosition = ((array)($synchronization['sourceConfig'] ?? []))['resultsPosition'] ?? null;
-		if ($resultsPosition === '_object' && array_is_list($objects) === false) {
-			return [$objects];
-		}
-
-		return array_values($objects);
-	}//end objectList()
-
-	/**
-	 * Turn a rate limit into a pause rather than the end of the run.
-	 *
-	 * The mechanism is `synchronization-run`'s, unchanged and shared rather
-	 * than reproduced: same `FlowSuspension`, same 60s–3600s bounds, same
-	 * source-supplied reset ({@see FlowRateLimit}). The design moves rate-limit
-	 * suspension INTO the fetch step, and a second implementation of it here
-	 * would be two clamps that drift.
-	 *
-	 * @param TooManyRequestsHttpException $exception The refusal, carrying the rate-limit headers.
-	 * @param string $reference The authored synchronization reference.
-	 *
-	 * @return FlowSuspension The suspension to throw.
-	 *
-	 * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/specs/flow-nodes/spec.md#requirement-a-rate-limited-synchronization-suspends-the-run-instead-of-ending-it
-	 */
-	private function suspendUntilTheLimitLifts(
-		TooManyRequestsHttpException $exception,
-		string $reference,
-	): FlowSuspension {
-		$suspension = FlowRateLimit::suspensionFor(exception: $exception, subject: $reference);
-
-		$this->logger->info(
-			'[openconnector.source-paginate] Rate limited; suspending until the limit lifts.',
-			$this->suspensionContext(suspension: $suspension, reference: $reference)
-		);
-
-		return $suspension;
-	}//end suspendUntilTheLimitLifts()
-
-	/**
-	 * The log context of a rate-limit suspension.
-	 *
-	 * @param FlowSuspension $suspension The suspension
-	 * @param string         $reference  The authored synchronization reference
-	 *
-	 * @return array<string,mixed> The context
-	 */
-	private function suspensionContext(FlowSuspension $suspension, string $reference): array {
-		return [
-			'file' => __FILE__,
-			'line' => __LINE__,
-			'synchronization' => $reference,
-			'resumeAt' => $suspension->getResumeAt()?->format('c'),
-		];
-	}//end suspensionContext()
-
-	/**
-	 * Build one output item per page.
-	 *
-	 * A fetch that returned nothing still produces exactly one item, so
+	 * A read that returned nothing still produces exactly one item, so
 	 * "fetched, and the source is empty" stays distinguishable from "never
 	 * fetched" — the distinction the stale sweep downstream turns into a
 	 * decision about deleting objects.
 	 *
-	 * @param array $pages The page chunks.
-	 * @param array $fetchInfo The engine's completeness verdict.
-	 * @param array $item The input item that triggered the fetch.
-	 * @param int $index The input item's index.
-	 * @param PaginateSettings $settings The step's settings: `outputKey`, `reference` and `pageSize` are used here.
+	 * @param list<array{results: array, sourcePage: int}> $chunks    The emitted pages.
+	 * @param array                                        $fetchInfo The read's completeness verdict.
+	 * @param array                                        $item      The input item that triggered the read.
+	 * @param int                                          $index     The input item's index.
+	 * @param SourcePaginateRead                           $read      The step's read settings.
 	 *
 	 * @return array<int, array<string, mixed>> The output items.
 	 *
 	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
-	private function itemsFor(
-		array $pages,
-		array $fetchInfo,
-		array $item,
-		int $index,
-		PaginateSettings $settings,
-	): array {
-		if ($pages === []) {
-			$pages = [[]];
-		}
-
+	private function itemsFor(array $chunks, array $fetchInfo, array $item, int $index, SourcePaginateRead $read): array {
 		$binary = (array)($item['binary'] ?? []);
 		$json = (array)($item['json'] ?? []);
-		$total = count($pages);
+		$total = count($chunks);
 
 		$items = [];
-		foreach ($pages as $position => $results) {
+		foreach ($chunks as $position => $chunk) {
 			$payload = [
 				'page' => ($position + 1),
 				'pages' => $total,
-				'results' => $results,
-				'count' => count($results),
-				'pageSize' => $settings->pageSize,
-				'synchronization' => $settings->reference,
+				'sourcePage' => $chunk['sourcePage'],
+				'results' => $chunk['results'],
+				'count' => count($chunk['results']),
+				'pageSize' => $read->pageSize,
+				'synchronization' => $read->reference,
 				'fetchInfo' => $fetchInfo,
 			];
 
 			$items[] = FlowItems::item(
-				json: $this->place(json: $json, payload: $payload, outputKey: $settings->outputKey),
+				json: $this->place(json: $json, payload: $payload, outputKey: $read->outputKey),
 				binary: $binary,
 				fromItemIndex: $index
 			);
@@ -773,11 +769,22 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 	 *
 	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
-	private function errorItem(array $item, int $index, string $stepId, string $reference, FlowNodeException $exception): array {
+	private function errorItem(
+		array $item,
+		int $index,
+		string $stepId,
+		string $reference,
+		FlowNodeException $exception,
+	): array {
 		$json = (array)($item['json'] ?? []);
 		$json[FlowNodeSupport::ERROR_KEY] = array_merge(
 			$exception->getDetails(),
-			['step' => $stepId, 'node' => self::NODE_ID, 'message' => $exception->getMessage(), 'synchronization' => $reference]
+			[
+				'step' => $stepId,
+				'node' => self::NODE_ID,
+				'message' => $exception->getMessage(),
+				'synchronization' => $reference,
+			]
 		);
 
 		return FlowItems::item(

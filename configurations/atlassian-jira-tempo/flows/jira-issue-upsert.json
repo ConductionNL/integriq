@@ -1,0 +1,188 @@
+{
+    "app": "integriq",
+    "description": "One Jira issue: skip it when Jira restricts it, write its result when it is done, write its case (the stored identifier, relations and publication fields are kept), stamp the contract and sync its comments and watchers. Called by the poll and by the webhook, so both write the same.",
+    "edges": [
+        {
+            "from": "trigger",
+            "id": "trigger-facts",
+            "to": "facts"
+        },
+        {
+            "from": "facts",
+            "id": "facts-readable",
+            "to": "readable"
+        },
+        {
+            "from": "readable",
+            "id": "readable-contract",
+            "to": "contract"
+        },
+        {
+            "from": "contract",
+            "id": "contract-result-map",
+            "to": "result-map"
+        },
+        {
+            "from": "result-map",
+            "id": "result-map-result-write",
+            "to": "result-write"
+        },
+        {
+            "from": "result-write",
+            "id": "result-write-case-map",
+            "to": "case-map"
+        },
+        {
+            "from": "case-map",
+            "id": "case-map-case-write",
+            "to": "case-write"
+        },
+        {
+            "from": "case-write",
+            "id": "case-write-commit",
+            "to": "commit"
+        },
+        {
+            "from": "commit",
+            "id": "commit-children",
+            "to": "children"
+        }
+    ],
+    "enabled": false,
+    "name": "jira-issue-upsert",
+    "nodes": [
+        {
+            "config": {},
+            "id": "trigger",
+            "type": "openregister.trigger-manual"
+        },
+        {
+            "config": {
+                "mapping": "jira-issue-facts",
+                "output": "facts"
+            },
+            "id": "facts",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "condition": {
+                    "==": [
+                        {
+                            "var": "json.facts.restricted"
+                        },
+                        false
+                    ]
+                }
+            },
+            "id": "readable",
+            "type": "openregister.filter"
+        },
+        {
+            "config": {
+                "idPosition": "issue.id",
+                "matchByOriginIdOnly": true,
+                "output": "contract",
+                "synchronization": "jira-issues"
+            },
+            "id": "contract",
+            "type": "openconnector.contract"
+        },
+        {
+            "config": {
+                "mapping": "jira-issue-to-result",
+                "output": "result"
+            },
+            "id": "result-map",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "compare": "semantic",
+                "match": [
+                    {
+                        "property": "@self.uuid",
+                        "value": "{{facts.resultUuid}}"
+                    }
+                ],
+                "operation": "upsert",
+                "output": "resultWritten",
+                "payloadFrom": "result",
+                "register": "dossiq",
+                "replace": true,
+                "schema": "result",
+                "skipWhen": "facts.open"
+            },
+            "id": "result-write",
+            "type": "openregister.object-write"
+        },
+        {
+            "config": {
+                "mapping": "jira-issue-to-case",
+                "output": "case"
+            },
+            "id": "case-map",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "compare": "semantic",
+                "keep": {
+                    "fields": [
+                        "identifier",
+                        "parentCase",
+                        "blockingCases",
+                        "associatedCases"
+                    ],
+                    "propertiesByName": {
+                        "names": [
+                            "publicatieStatus",
+                            "publishTarget"
+                        ],
+                        "path": "properties"
+                    },
+                    "tagPrefixes": [
+                        "publicatie:"
+                    ]
+                },
+                "lifecycle": "import",
+                "match": [
+                    {
+                        "property": "@self.uuid",
+                        "value": "{{facts.caseUuid}}"
+                    }
+                ],
+                "operation": "upsert",
+                "output": "written",
+                "payloadFrom": "case",
+                "register": "dossiq",
+                "replace": true,
+                "schema": "case"
+            },
+            "id": "case-write",
+            "type": "openregister.object-write"
+        },
+        {
+            "config": {
+                "contractPosition": "contract",
+                "notePosition": "written._write.note",
+                "synchronization": "jira-issues",
+                "targetIdPosition": "written.uuid"
+            },
+            "id": "commit",
+            "type": "openconnector.contract-commit"
+        },
+        {
+            "config": {
+                "fanOut": false,
+                "flow": "jira-issue-children",
+                "wait": true
+            },
+            "id": "children",
+            "type": "openregister.sub-flow",
+            "exit": true
+        }
+    ],
+    "slug": "jira-issue-upsert",
+    "trigger": "manual"
+}

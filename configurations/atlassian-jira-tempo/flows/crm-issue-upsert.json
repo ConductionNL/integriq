@@ -1,0 +1,321 @@
+{
+    "app": "integriq",
+    "description": "One CRM issue: skip it unless it is a lead or ticket Jira does not restrict, read its comments, scrub secrets, BSNs, IBANs and birth dates from its text, resolve the assignee and write the pipelinq lead or ticket. A ticket keeps the agreement a person set. An issue whose Jira status or type the tables do not know is not written.",
+    "edges": [
+        {
+            "from": "trigger",
+            "id": "trigger-facts",
+            "to": "facts"
+        },
+        {
+            "from": "facts",
+            "id": "facts-an-object",
+            "to": "an-object"
+        },
+        {
+            "from": "an-object",
+            "id": "an-object-comments-call",
+            "to": "comments-call"
+        },
+        {
+            "from": "comments-call",
+            "id": "comments-call-text",
+            "to": "text"
+        },
+        {
+            "from": "text",
+            "id": "text-scrub",
+            "to": "scrub"
+        },
+        {
+            "from": "scrub",
+            "id": "scrub-assignee",
+            "to": "assignee"
+        },
+        {
+            "from": "assignee",
+            "id": "assignee-kind-route",
+            "to": "kind-route"
+        },
+        {
+            "from": "kind-route",
+            "id": "kind-route-lead-map",
+            "to": "lead-map"
+        },
+        {
+            "from": "lead-map",
+            "id": "lead-map-lead-mapped",
+            "to": "lead-mapped"
+        },
+        {
+            "from": "lead-mapped",
+            "id": "lead-mapped-lead-write",
+            "to": "lead-write"
+        },
+        {
+            "from": "kind-route",
+            "id": "kind-route-ticket-map",
+            "to": "ticket-map"
+        },
+        {
+            "from": "ticket-map",
+            "id": "ticket-map-ticket-mapped",
+            "to": "ticket-mapped"
+        },
+        {
+            "from": "ticket-mapped",
+            "id": "ticket-mapped-ticket-write",
+            "to": "ticket-write"
+        }
+    ],
+    "enabled": false,
+    "name": "crm-issue-upsert",
+    "nodes": [
+        {
+            "config": {},
+            "id": "trigger",
+            "type": "openregister.trigger-manual"
+        },
+        {
+            "config": {
+                "mapping": "crm-issue-facts",
+                "output": "crmFacts"
+            },
+            "id": "facts",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "condition": {
+                    "and": [
+                        {
+                            "!=": [
+                                {
+                                    "var": "json.crmFacts.kind"
+                                },
+                                ""
+                            ]
+                        },
+                        {
+                            "==": [
+                                {
+                                    "var": "json.crmFacts.restricted"
+                                },
+                                false
+                            ]
+                        }
+                    ]
+                }
+            },
+            "id": "an-object",
+            "type": "openregister.filter"
+        },
+        {
+            "config": {
+                "endpoint": "/rest/api/3/issue/{{issue.id}}/comment",
+                "method": "GET",
+                "output": "commentPage",
+                "paginate": {
+                    "mode": "offset",
+                    "offsetParam": "startAt",
+                    "resultsPath": "comments",
+                    "totalPath": "total"
+                },
+                "query": {
+                    "maxResults": 100,
+                    "orderBy": "created",
+                    "startAt": 0
+                },
+                "source": "jira-cloud",
+                "responseMapping": {
+                    "commentPage": "$"
+                }
+            },
+            "id": "comments-call",
+            "type": "openconnector.source-call"
+        },
+        {
+            "config": {
+                "mapping": "crm-issue-text",
+                "output": "crmText"
+            },
+            "id": "text",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "detectors": [
+                    "keyMaterial",
+                    "secret",
+                    "personalData"
+                ],
+                "everyOccurrence": [
+                    "bsn",
+                    "birthdate"
+                ],
+                "fields": [
+                    "crmText.summary",
+                    "crmText.description",
+                    "crmText.comments.*.body"
+                ],
+                "mode": "redact",
+                "output": "_scrub",
+                "personContext": [
+                    "geboren",
+                    "geboortedatum",
+                    "geb.",
+                    "geboortedag",
+                    "overleden op",
+                    "datum overlijden",
+                    "in dienst per",
+                    "uit dienst per",
+                    "einddatum contract",
+                    "startdatum contract"
+                ],
+                "types": [
+                    "private_key",
+                    "certificate",
+                    "ssh_key",
+                    "der_blob",
+                    "connection_string",
+                    "basic_auth_url",
+                    "jwt",
+                    "password",
+                    "high_entropy_token",
+                    "bsn",
+                    "iban",
+                    "birthdate"
+                ]
+            },
+            "id": "scrub",
+            "type": "integriq.content-scrub"
+        },
+        {
+            "config": {
+                "mapping": "crm-assignee",
+                "output": "people"
+            },
+            "id": "assignee",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "rules": [
+                    {
+                        "condition": {
+                            "==": [
+                                {
+                                    "var": "json.crmFacts.kind"
+                                },
+                                "lead"
+                            ]
+                        },
+                        "output": "lead-map"
+                    },
+                    {
+                        "condition": {
+                            "==": [
+                                {
+                                    "var": "json.crmFacts.kind"
+                                },
+                                "ticket"
+                            ]
+                        },
+                        "output": "ticket-map"
+                    }
+                ]
+            },
+            "id": "kind-route",
+            "type": "openregister.route"
+        },
+        {
+            "config": {
+                "mapping": "crm-issue-to-lead",
+                "output": "lead"
+            },
+            "id": "lead-map",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "condition": {
+                    "!": [
+                        {
+                            "var": "json.lead._refused"
+                        }
+                    ]
+                }
+            },
+            "id": "lead-mapped",
+            "type": "openregister.filter"
+        },
+        {
+            "config": {
+                "compare": "semantic",
+                "match": [
+                    {
+                        "property": "@self.uuid",
+                        "value": "{{crmFacts.uuid}}"
+                    }
+                ],
+                "operation": "upsert",
+                "output": "written",
+                "payloadFrom": "lead",
+                "register": "pipelinq",
+                "replace": true,
+                "schema": "lead"
+            },
+            "id": "lead-write",
+            "type": "openregister.object-write",
+            "exit": true
+        },
+        {
+            "config": {
+                "mapping": "crm-issue-to-ticket",
+                "output": "ticket"
+            },
+            "id": "ticket-map",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "condition": {
+                    "!": [
+                        {
+                            "var": "json.ticket._refused"
+                        }
+                    ]
+                }
+            },
+            "id": "ticket-mapped",
+            "type": "openregister.filter"
+        },
+        {
+            "config": {
+                "compare": "semantic",
+                "keep": {
+                    "fields": [
+                        "agreement"
+                    ]
+                },
+                "match": [
+                    {
+                        "property": "@self.uuid",
+                        "value": "{{crmFacts.uuid}}"
+                    }
+                ],
+                "operation": "upsert",
+                "output": "written",
+                "payloadFrom": "ticket",
+                "register": "pipelinq",
+                "replace": true,
+                "schema": "ticket"
+            },
+            "id": "ticket-write",
+            "type": "openregister.object-write",
+            "exit": true
+        }
+    ],
+    "slug": "crm-issue-upsert",
+    "trigger": "manual"
+}

@@ -86,3 +86,4 @@ bom-npm.cdx.json
 /LANE-LOG.md
 # nextcloud-vue stylesheet, copied by webpack.config.js (LibraryStylesheetCopy)
 /css/nextcloud-vue.css
+.wp10-logs/

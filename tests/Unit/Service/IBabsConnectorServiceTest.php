@@ -638,4 +638,75 @@ class IBabsConnectorServiceTest extends TestCase {
 
 	}//end testRetrieveBesluitenlijstStoresFile()
 
+	/**
+	 * A poll that finds no besluit yet keeps the sync record as it is and asks again next run.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#requirement-inbound-besluit-sync-req-ris-031
+	 */
+	public function testPollDecisionsLeavesASyncedRecordWithoutBesluit(): void {
+		$source = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['configuration' => ['organisatieId' => 'org-123']],
+			'ibabs-source-20'
+		);
+		$noDecision = ObjectServiceMockBuilder::objectEntity($this, ['statusCode' => 404], 'call-log-20');
+
+		$this->callService
+			->expects($this->exactly(2))
+			->method('call')
+			->with(
+				$source,
+				'/api/v1/organisations/org-123/vergaderingen/verg-020/besluiten',
+				'GET'
+			)
+			->willReturn($noDecision);
+
+		$record = ['caseId' => 'zaak-020', 'risMeetingId' => 'verg-020', 'status' => 'synced'];
+		$syncItems = [$record];
+
+		$this->assertSame([], $this->service->pollDecisions($source, $syncItems));
+		$this->assertSame([$record], $syncItems);
+		$this->assertSame([], $this->service->pollDecisions($source, $syncItems));
+
+	}//end testPollDecisionsLeavesASyncedRecordWithoutBesluit()
+
+	/**
+	 * A 503 from the RIS during a poll is logged through CallService and the poll goes on next run.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#requirement-inbound-besluit-sync-req-ris-031
+	 */
+	public function testPollDecisionsSurvivesAnUnavailableRis(): void {
+		$source = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['configuration' => ['organisatieId' => 'org-123']],
+			'ibabs-source-21'
+		);
+		$unavailable = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['statusCode' => 503, 'response' => ['statusCode' => 503, 'body' => 'Service Unavailable']],
+			'call-log-21'
+		);
+		$decided = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['statusCode' => 200, 'response' => ['statusCode' => 200, 'body' => json_encode(['besluitStatus' => 'aangenomen'])]],
+			'call-log-22'
+		);
+
+		// CallService persists the CallLog of every call, the failed one included.
+		$this->callService
+			->expects($this->exactly(2))
+			->method('call')
+			->willReturnOnConsecutiveCalls($unavailable, $decided);
+
+		$syncItems = [['caseId' => 'zaak-021', 'risMeetingId' => 'verg-021']];
+
+		$this->assertSame([], $this->service->pollDecisions($source, $syncItems));
+		$retried = $this->service->pollDecisions($source, $syncItems);
+		$this->assertSame('Besluit: aangenomen', $retried[0]['zaakStatus']);
+
+	}//end testPollDecisionsSurvivesAnUnavailableRis()
 }//end class

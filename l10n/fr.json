@@ -601,7 +601,13 @@
             "{count} comptes font partie de ce groupe."
         ],
         "New rule": "Nouvelle règle",
-        "Failed to create the rule": "Impossible de créer la règle"
+        "Failed to create the rule": "Impossible de créer la règle",
+        "New": "Nouveau",
+        "Unchanged": "Inchangé",
+        "Created as a disabled draft. Publish it to use it.": "Créé comme brouillon désactivé. Publiez-le pour l'utiliser.",
+        "New draft version {version}. The published version keeps running until you publish the draft.": "Nouvelle version brouillon {version}. La version publiée continue de tourner jusqu'à ce que vous publiiez le brouillon.",
+        "Updates draft version {version}.": "Met à jour la version brouillon {version}.",
+        "Details updated. The version stays the same.": "Détails mis à jour. La version reste la même."
     },
     "plurals": {}
 }

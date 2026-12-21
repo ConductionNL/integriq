@@ -141,4 +141,38 @@ class WusProfileServiceTest extends TestCase {
 		$this->expectException(DigikoppelingException::class);
 		$service->buildSignedRequest('pkio-ref', '<vraag/>');
 	}//end testFailsClosedWithoutMaterial()
+
+	/**
+	 * The signing key comes from the broker under the adapter's certificateRef,
+	 * and none of its material appears in the dispatched message.
+	 *
+	 * @spec openspec/specs/digikoppeling-adapter/spec.md#scenario-the-signing-key-is-brokered-and-never-appears-in-config-or-logs
+	 *
+	 * @return void
+	 */
+	public function testTheSigningKeyIsBrokeredAndNeverInTheMessage(): void {
+		$container = $this->createMock(\Psr\Container\ContainerInterface::class);
+		$asked     = new \ArrayObject();
+		$resolver  = new class($container, $this->certPem, $this->keyPem, $asked) extends PkiOverheidCredentialResolver {
+			public function __construct($container, private string $c, private string $k, private \ArrayObject $asked) {
+				parent::__construct($container);
+			}
+
+			public function resolveSigningMaterial(string $certificateRef): array {
+				$this->asked->append($certificateRef);
+				return ['certificatePem' => $this->c, 'privateKeyPem' => $this->k];
+			}
+		};
+
+		$signed = (new WusProfileService(new WsSecuritySigner(), $resolver))->buildSignedRequest('pkio-ref', '<vraag xmlns="http://stuf">bsn</vraag>');
+
+		$this->assertSame(['pkio-ref'], $asked->getArrayCopy());
+		$keyBody = preg_replace('/-----[^-]+-----|\s+/', '', $this->keyPem);
+		$this->assertNotSame('', $keyBody);
+		foreach (str_split($keyBody, 64) as $line) {
+			$this->assertStringNotContainsString($line, $signed);
+		}
+
+		$this->assertStringNotContainsString('PRIVATE KEY', $signed);
+	}//end testTheSigningKeyIsBrokeredAndNeverInTheMessage()
 }//end class

@@ -99,6 +99,7 @@ object, both of which are evaluated before the declared rule lists.
 - GIVEN an account that is not an administrator and owns no messages
 - WHEN it reads `mail_message` over the generic object API
 - THEN no message is returned
+- @e2e exclude covered by `tests/Unit/Settings/MailSchemaLockdownTest.php::testEveryActionIsDeclaredAndGrantedToNobody` (phpunit; read is granted to nobody, so OpenRegister returns only what the admin and owner checks allow); backend behaviour with no browser surface
 
 #### Scenario: an administrator can still read
 - GIVEN an administrator

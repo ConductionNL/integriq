@@ -621,7 +621,13 @@
         "Could not load registers": "Register konnten nicht geladen werden",
         "Register exported": "Register exportiert",
         "New rule": "Neue Regel",
-        "Failed to create the rule": "Die Regel konnte nicht erstellt werden"
+        "Failed to create the rule": "Die Regel konnte nicht erstellt werden",
+        "New": "Neu",
+        "Unchanged": "Unverändert",
+        "Created as a disabled draft. Publish it to use it.": "Als deaktivierter Entwurf angelegt. Veröffentlichen Sie ihn, um ihn zu verwenden.",
+        "New draft version {version}. The published version keeps running until you publish the draft.": "Neue Entwurfsversion {version}. Die veröffentlichte Version läuft weiter, bis Sie den Entwurf veröffentlichen.",
+        "Updates draft version {version}.": "Aktualisiert Entwurfsversion {version}.",
+        "Details updated. The version stays the same.": "Angaben aktualisiert. Die Version bleibt gleich."
     },
     "plurals": {}
 }

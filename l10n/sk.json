@@ -655,7 +655,13 @@
             "V tejto skupine sú {count} účty.",
             "V tejto skupine je {count} účtov.",
             "V tejto skupine je {count} účtov."
-        ]
+        ],
+        "New": "Nový",
+        "Unchanged": "Nezmenené",
+        "Created as a disabled draft. Publish it to use it.": "Vytvorené ako vypnutý koncept. Ak ho chcete používať, publikujte ho.",
+        "New draft version {version}. The published version keeps running until you publish the draft.": "Nová verzia konceptu {version}. Publikovaná verzia beží ďalej, kým koncept nepublikujete.",
+        "Updates draft version {version}.": "Aktualizuje verziu konceptu {version}.",
+        "Details updated. The version stays the same.": "Údaje aktualizované. Verzia zostáva rovnaká."
     },
     "plurals": {},
     "pluralForm": "nplurals=4; plural=(n % 1 == 0 && n == 1 ? 0 : n % 1 == 0 && n >= 2 && n <= 4 ? 1 : n % 1 != 0 ? 2: 3);"

@@ -355,6 +355,11 @@ class ConfigurationController extends Controller {
 			$written[$type] = array_keys((array)$entities);
 		}
 
+		// The flows answer what the import did to each, including the draft version it opened.
+		if (isset($imported['flows']) === true) {
+			$preview['flows'] = $imported['flows'];
+		}
+
 		return new JSONResponse(array_merge($preview, ['written' => $written]));
 	}//end importPreviewed()
 

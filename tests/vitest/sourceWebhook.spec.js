@@ -32,12 +32,18 @@ beforeEach(() => {
 
 describe('register webhook', () => {
 	it('is a row action on the sources list wired to a registry handler', () => {
-		const manifest = JSON.parse(readFileSync(join(root, 'src/manifest.json'), 'utf8'))
+		const manifest = JSON.parse(
+			readFileSync(join(root, 'src/manifest.json'), 'utf8'),
+		)
 		const page = manifest.pages.find((candidate) => candidate.id === 'Sources')
-		const action = page.config.actions.find((candidate) => candidate.id === 'register-webhook')
+		const action = page.config.actions.find(
+			(candidate) => candidate.id === 'register-webhook',
+		)
 		expect(action.handler).toBe('registerSourceWebhookHandler')
 		const registrySource = readFileSync(join(root, 'src/registry.js'), 'utf8')
-		expect(registrySource.slice(registrySource.indexOf('export default'))).toMatch(/^\s*registerSourceWebhookHandler,$/m)
+		expect(
+			registrySource.slice(registrySource.indexOf('export default')),
+		).toMatch(/^\s*registerSourceWebhookHandler,$/m)
 	})
 
 	it('posts to the webhook endpoint of the row and reports the outcome', async () => {
@@ -45,16 +51,31 @@ describe('register webhook', () => {
 
 		const result = await registerSourceWebhookHandler({ item: { id: 'src 1' } })
 
-		expect(post).toHaveBeenCalledWith('/index.php/apps/integriq/api/sources/src%201/webhook')
+		expect(post).toHaveBeenCalledWith(
+			'/index.php/apps/integriq/api/sources/src%201/webhook',
+		)
 		expect(result.outcome).toBe('registered')
-		expect(showSuccess).toHaveBeenCalledWith('The webhook is registered at the provider.')
+		expect(showSuccess).toHaveBeenCalledWith(
+			'The webhook is registered at the provider.',
+		)
 	})
 
 	it('says why when the server refuses', async () => {
-		post.mockRejectedValue({ response: { data: { outcome: 'register-failed', error: 'The source answered HTTP 403.' } } })
+		post.mockRejectedValue({
+			response: {
+				data: {
+					outcome: 'register-failed',
+					error: 'The source answered HTTP 403.',
+				},
+			},
+		})
 
-		expect(await registerSourceWebhookHandler({ item: { id: 'src-1' } })).toBeNull()
-		expect(showError).toHaveBeenCalledWith('The webhook was not registered: The source answered HTTP 403.')
+		expect(
+			await registerSourceWebhookHandler({ item: { id: 'src-1' } }),
+		).toBeNull()
+		expect(showError).toHaveBeenCalledWith(
+			'The webhook was not registered: The source answered HTTP 403.',
+		)
 	})
 
 	it('names a source without webhook configuration', async () => {

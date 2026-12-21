@@ -516,7 +516,13 @@ OC.L10N.register(
         "_Replay %n call_::_Replay %n calls_": ["Паўторна адправіць %n выклік","Паўторна адправіць %n выклікі","Паўторна адправіць %n выклікаў","Паўторна адправіць %n выкліку"],
         "_{count} activity arrived without an imow-id or activity id and cannot be mapped._::_{count} activities arrived without an imow-id or activity id and cannot be mapped._": ["{count} дзеянне паступіла без imow-id або id дзеяння і не можа быць супастаўлена.","{count} дзеянні паступілі без imow-id або id дзеяння і не могуць быць супастаўлены.","{count} дзеянняў паступіла без imow-id або id дзеяння і не могуць быць супастаўлены.","{count} дзеяння паступіла без imow-id або id дзеяння і не могуць быць супастаўлены."],
         "_%n Berichtenbox letter has waited more than 24 hours for a result from Logius. Its status stays sent; check the ebMS adapter and the Leveranciersportaal._::_%n Berichtenbox letters have waited more than 24 hours for a result from Logius. Their status stays sent; check the ebMS adapter and the Leveranciersportaal._": ["%n ліст Berichtenbox чакае вынік ад Logius больш за 24 гадзіны. Яго статус застаецца «адпраўлена»; праверце адаптар ebMS і Leveranciersportaal.","%n лісты Berichtenbox чакаюць вынік ад Logius больш за 24 гадзіны. Іх статус застаецца «адпраўлена»; праверце адаптар ebMS і Leveranciersportaal.","%n лістоў Berichtenbox чакаюць вынік ад Logius больш за 24 гадзіны. Іх статус застаецца «адпраўлена»; праверце адаптар ebMS і Leveranciersportaal.","%n ліста Berichtenbox чакаюць вынік ад Logius больш за 24 гадзіны. Іх статус застаецца «адпраўлена»; праверце адаптар ebMS і Leveranciersportaal."],
-        "_{count} account is in this group._::_{count} accounts are in this group._": ["У гэтай групе {count} уліковы запіс.","У гэтай групе {count} уліковыя запісы.","У гэтай групе {count} уліковых запісаў.","У гэтай групе {count} уліковага запісу."]
+        "_{count} account is in this group._::_{count} accounts are in this group._": ["У гэтай групе {count} уліковы запіс.","У гэтай групе {count} уліковыя запісы.","У гэтай групе {count} уліковых запісаў.","У гэтай групе {count} уліковага запісу."],
+        "New": "Новы",
+        "Unchanged": "Без змен",
+        "Created as a disabled draft. Publish it to use it.": "Створаны як адключаны чарнавік. Апублікуйце яго, каб выкарыстоўваць.",
+        "New draft version {version}. The published version keeps running until you publish the draft.": "Новая версія-чарнавік {version}. Апублікаваная версія працуе, пакуль вы не апублікуеце чарнавік.",
+        "Updates draft version {version}.": "Абнаўляе версію-чарнавік {version}.",
+        "Details updated. The version stays the same.": "Звесткі абноўлены. Версія застаецца ранейшай."
     },
     "nplurals=4; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<12 || n%100>14) ? 1 : n%10==0 || (n%10>=5 && n%10<=9) || (n%100>=11 && n%100<=14)? 2 : 3);"
 )
