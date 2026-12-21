@@ -803,7 +803,8 @@
             "decode",
             "onError",
             "acceptStatuses",
-            "responseMapping"
+            "responseMapping",
+            "paginate"
         ],
         "configForm": [
             {
