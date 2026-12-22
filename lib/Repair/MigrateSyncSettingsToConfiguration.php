@@ -34,7 +34,6 @@ namespace OCA\Integriq\Repair;
 
 use OCA\Integriq\Kernel\AppIdentity;
 use OCA\Integriq\Service\ConfigurationHandlers\AppConfigMigrationPlan;
-use OCA\Integriq\Service\ConfigurationHandlers\FlowHandler;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
@@ -63,6 +62,13 @@ class MigrateSyncSettingsToConfiguration implements IRepairStep {
 	 * The plan file a package may ship beside its index file.
 	 */
 	public const PLAN_FILE = 'app-config-migration.json';
+
+	/**
+	 * OpenRegister's flow service, read to see whether a package's flow has run.
+	 *
+	 * FlowHandler no longer holds it since flows import through FlowPortability.
+	 */
+	public const FLOW_SERVICE_CLASS = 'OCA\\OpenRegister\\Service\\Flow\\FlowService';
 
 	/**
 	 * The flow status a successful run leaves.
@@ -222,7 +228,7 @@ class MigrateSyncSettingsToConfiguration implements IRepairStep {
 		}
 
 		try {
-			$flows = $this->container->get(FlowHandler::FLOW_SERVICE_CLASS);
+			$flows = $this->container->get(self::FLOW_SERVICE_CLASS);
 			$all   = (array)$flows->findAll(null, null, null, 1000, 0);
 		} catch (Throwable) {
 			return false;
