@@ -216,7 +216,7 @@ class StUFXMLBuilder {
 		];
 
 		foreach ($fieldMap as $key => $xmlName) {
-			if ($scope !== null && in_array(needle: $key, haystack: $scope) === false) {
+			if ($this->inScope(key: $key, scope: $scope) === false) {
 				continue;
 			}
 
@@ -230,14 +230,24 @@ class StUFXMLBuilder {
 			$obj->appendChild($el);
 		}
 
-		if (isset($fields['verblijfsadres']) === true && is_array($fields['verblijfsadres']) === true) {
-			if ($scope === null || in_array(needle: 'verblijfsadres', haystack: $scope) === true) {
-				$obj->appendChild($this->buildVerblijfsadresElement(doc: $doc, adres: $fields['verblijfsadres']));
-			}
+		if (is_array(($fields['verblijfsadres'] ?? null)) === true && $this->inScope(key: 'verblijfsadres', scope: $scope) === true) {
+			$obj->appendChild($this->buildVerblijfsadresElement(doc: $doc, adres: $fields['verblijfsadres']));
 		}
 
 		return $obj;
 	}//end buildPersonObject()
+
+	/**
+	 * Whether a person field is asked for: always without a scope, else only when the scope lists it.
+	 *
+	 * @param string $key The person field key.
+	 * @param array<int, string>|null $scope The requested fields, or null for all.
+	 *
+	 * @return bool
+	 */
+	private function inScope(string $key, ?array $scope): bool {
+		return $scope === null || in_array(needle: $key, haystack: $scope) === true;
+	}//end inScope()
 
 	/**
 	 * Build a BG:verblijfsadres element.
