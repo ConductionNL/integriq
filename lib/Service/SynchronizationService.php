@@ -14622,26 +14622,20 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @param array $config The configuration array, which may include 'subObjectFilepath',
 	 *                      'tags', 'useLabelsAsTags', and 'allowedLabels'.
 	 * @param mixed $endpoint The data containing the endpoint, which can be a string or an array.
-	 * @param string|null $filename A reference to the filename (if available) that will be updated.
-	 * @param array|null $tags A reference to an array of tags (if available) that will be updated.
-	 * @param string|null $objectId A reference to the object id (if available) the file is attached to.
-	 * @param string|null $published A reference to the published status (if available) that will be updated.
-	 * @param int|string|null $registerId A reference to the registerId (if available) that will be updated.
+	 * @param array $context A reference to the context the file is read into, with the keys
+	 *                       `filename`, `tags`, `objectId`, `published` and `registerId`; the
+	 *                       keys it already holds are the values kept when the endpoint has none.
 	 *
 	 * @return mixed The extracted endpoint from the data, or null if not found.
 	 */
 	private function getFileContext(
 		array $config,
 		mixed $endpoint,
-		?string &$filename = null,
-		?array &$tags = [],
-		?string &$objectId = null,
-		?string &$published = null,
-		int|string|null &$registerId = null,
+		array &$context,
 	): mixed {
 		$dataDot = new Dot($endpoint);
 		if (empty($config['objectIdPath']) === false) {
-			$objectId = $dataDot->get($config['objectIdPath']);
+			$context['objectId'] = $dataDot->get($config['objectIdPath']);
 		}
 
 		if (empty($config['subObjectFilepath']) === false) {
@@ -14654,15 +14648,15 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		$labels = $this->fileLabels(file: $endpoint);
 		foreach ($this->labelsKeptAsTags(config: $config, labels: $labels) as $tagValue) {
-			$tags[] = $tagValue;
+			$context['tags'][] = $tagValue;
 		}
 
 		if (empty($endpoint['filename']) === false) {
-			$filename = $endpoint['filename'];
+			$context['filename'] = $endpoint['filename'];
 		}
 
-		$published  = ($endpoint['published'] ?? $published);
-		$registerId = ($endpoint['registerId'] ?? $registerId);
+		$context['published'] = ($endpoint['published'] ?? ($context['published'] ?? null));
+		$context['registerId'] = ($endpoint['registerId'] ?? ($context['registerId'] ?? null));
 
 		return ($endpoint['endpoint'] ?? null);
 	}//end getFileContext()
@@ -15054,17 +15048,24 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 					// Array of object that has file(s).
 				case 'Associative array':
-					$contextObjectId = null;
+					$fileContext = [
+						'filename'   => $filename,
+						'tags'       => $tags,
+						'objectId'   => null,
+						'published'  => $published,
+						'registerId' => $registerId,
+					];
 					// Separate variable to avoid overwriting the original.
 					$actualEndpoint = $this->getFileContext(
 						config: $request->config,
 						endpoint: $request->endpoint,
-						filename: $filename,
-						tags: $tags,
-						objectId: $contextObjectId,
-						published: $published,
-						registerId: $registerId
+						context: $fileContext
 					);
+					$contextObjectId = $fileContext['objectId'];
+					$filename        = $fileContext['filename'];
+					$tags            = $fileContext['tags'];
+					$published       = $fileContext['published'];
+					$registerId      = $fileContext['registerId'];
 					// Use context object ID if specified, otherwise fall back to the original object ID.
 					$targetObjectId = $contextObjectId ?? $request->objectId;
 					if ($actualEndpoint !== null) {
@@ -16489,15 +16490,23 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			// Handle different endpoint types.
 			if (is_array($endpoint) === true) {
 				// This is an object with file metadata (multidimensional array case).
+				$fileContext    = [
+					'filename'   => $filename,
+					'tags'       => $tags,
+					'objectId'   => $contextObjectId,
+					'published'  => $published,
+					'registerId' => $registerId,
+				];
 				$actualEndpoint = $this->getFileContext(
 					config: $request->config,
 					endpoint: $endpoint,
-					filename: $filename,
-					tags: $tags,
-					objectId: $contextObjectId,
-					published: $published,
-					registerId: $registerId
+					context: $fileContext
 				);
+				$contextObjectId = $fileContext['objectId'];
+				$filename        = $fileContext['filename'];
+				$tags            = $fileContext['tags'];
+				$published       = $fileContext['published'];
+				$registerId      = $fileContext['registerId'];
 			} else {
 				// This is a simple endpoint string (indexed array case).
 				$actualEndpoint = $endpoint;
