@@ -65,6 +65,9 @@
                 "read": {
                     "method": "GET",
                     "path": "/repos/{{ key }}/hooks/{{ id }}"
+                },
+                "refusals": {
+                    "403": "GitHub refused to create the repository webhook. A fine-grained token needs the repository permission \"Webhooks: Read and write\" on every listed repository, and the token's account must be allowed to manage those repositories' webhooks (a repository admin). Grant that and run the webhook registration again."
                 }
             },
             "secret": {

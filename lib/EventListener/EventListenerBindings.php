@@ -388,6 +388,9 @@ final class EventListenerBindings {
 		$dispatcher->addServiceListener(eventName: ObjectCreatedEvent::class, className: MailHandlerAccessListener::class);
 		$dispatcher->addServiceListener(eventName: ObjectUpdatedEvent::class, className: MailHandlerAccessListener::class);
 		$dispatcher->addServiceListener(eventName: ObjectDeletedEvent::class, className: MailHandlerAccessListener::class);
+		// A configuration write keeps the stored webhook registration state, so the
+		// provider's hooks are never orphaned.
+		$dispatcher->addServiceListener(eventName: ObjectUpdatingEvent::class, className: WebhookStateGuardListener::class);
 		$dispatcher->addServiceListener(eventName: ObjectCreatingEvent::class, className: ProductChannelSlugGuardListener::class);
 		$dispatcher->addServiceListener(eventName: ObjectUpdatingEvent::class, className: ProductChannelSlugGuardListener::class);
 		// REQ-GTP-005/006 (sandboxed-tenant-scripts): a script rule the instance cannot run is not stored.

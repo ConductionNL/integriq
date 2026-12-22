@@ -123,7 +123,7 @@ final class CrmSync {
 		$jql      = (new SyncCursor())->jql(cursor: $cursor, scope: ['projects' => $projects, 'timeZone' => $timeZone]);
 		$changed  = $pager->fetch(jql: $jql, options: ['cursor' => $cursor]);
 		$lookups  = $pager->fetch(
-			jql: 'project in (' . implode(', ', $projects) . ') AND issuetype in ("Epic", "Sales Kanaal") ORDER BY key ASC',
+			jql: 'project in ("' . implode('", "', $projects) . '") AND issuetype in ("Epic", "Sales Kanaal") ORDER BY key ASC',
 			options: ['fields' => ['summary', 'issuetype']]
 		);
 

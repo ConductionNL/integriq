@@ -43,6 +43,11 @@ use OCA\OpenRegister\Db\ObjectEntity;
  * dry run and the caller did not switch it off. Active and unchanged: kept (and refreshed
  * when `refresh.when` holds). Active and changed: removed and registered again. Not active:
  * removed. A removal the provider refuses keeps its id for the next pass; 404 counts as gone.
+ * `requires` (variable names that must not be empty) and `refusals` (an explanation per
+ * HTTP status of a refused create) are read by {@see RegistrationRules}.
+ *
+ * A flow catalogue that cannot be read is not "absent": the pass answers `flow-unreadable`
+ * and leaves the registration and its state alone.
  *
  * @spec openspec/changes/source-webhook-registration/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
  */
@@ -60,6 +65,20 @@ final class WebhookRegistration {
 	private readonly WebhookRefresh $refresher;
 
 	/**
+	 * Deletes registrations at the provider.
+	 *
+	 * @var WebhookDeletes
+	 */
+	private readonly WebhookDeletes $deletes;
+
+	/**
+	 * Reads the package's refusals and required variables.
+	 *
+	 * @var RegistrationRules
+	 */
+	private readonly RegistrationRules $rules;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param SourceRequests           $requests  Sends the registration requests.
@@ -67,6 +86,7 @@ final class WebhookRegistration {
 	 * @param WebhookFlows             $flows     The flow the webhook delivers to.
 	 * @param WebhookTemplates         $templates Renders the request templates.
 	 * @param ConnectionStoreInterface $store     Writes the state back onto the source.
+	 * @param WebhookStateWrites       $writes    Marks the state writes as the registration's own.
 	 */
 	public function __construct(
 		private readonly SourceRequests $requests,
@@ -74,8 +94,11 @@ final class WebhookRegistration {
 		private readonly WebhookFlows $flows,
 		private readonly WebhookTemplates $templates,
 		private readonly ConnectionStoreInterface $store,
+		private readonly WebhookStateWrites $writes,
 	) {
 		$this->refresher = new WebhookRefresh(requests: $requests, templates: $templates);
+		$this->rules     = new RegistrationRules();
+		$this->deletes   = new WebhookDeletes(requests: $requests, templates: $templates);
 	}//end __construct()
 
 	/**
@@ -85,7 +108,7 @@ final class WebhookRegistration {
 	 * @param array<string, mixed> $options `active` (false switches it off), `dryRun`, `variables` (merged over the source's).
 	 *
 	 * @return array{outcome: string, error?: string} `registered`, `kept`, `refreshed`, `removed`, `absent`,
-	 *                                                 `dry-run`, `not-configured`, `no-secret`, `no-hook-url`, `no-targets` or a failure.
+	 *                                                 `flow-unreadable`, `dry-run`, `not-configured`, `no-secret`, `no-hook-url`, `no-targets` or a failure.
 	 *
 	 * @spec openspec/changes/source-webhook-registration/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
 	 */
@@ -101,7 +124,11 @@ final class WebhookRegistration {
 		}
 
 		$run = new WebhookRun(source: $source, webhook: $webhook);
-		$target = $this->target(source: $source, options: $options);
+		$target = $this->readTarget(source: $source, options: $options);
+		if (isset($target['outcome']) === true) {
+			return $target;
+		}
+
 		if ($target['active'] === false) {
 			return $this->remove(run: $run, outcome: 'absent', variables: (array) ($webhook['variables'] ?? []));
 		}
@@ -115,8 +142,24 @@ final class WebhookRegistration {
 			return ['outcome' => 'no-secret'];
 		}
 
-		return $this->converge(run: $run, context: $context);
+		return ($this->missing(run: $run, context: $context) ?? $this->converge(run: $run, context: $context));
 	}//end ensure()
+
+	/**
+	 * The target, or the `flow-unreadable` outcome when the flow catalogue cannot be read.
+	 *
+	 * @param ObjectEntity         $source  The source.
+	 * @param array<string, mixed> $options The caller's options.
+	 *
+	 * @return array{active: bool, hookUrl: string}|array{outcome: string, error: string}
+	 */
+	private function readTarget(ObjectEntity $source, array $options): array {
+		try {
+			return $this->target(source: $source, options: $options);
+		} catch (WebhookFlowsUnreadable $error) {
+			return ['outcome' => 'flow-unreadable', 'error' => $error->getMessage()];
+		}
+	}//end readTarget()
 
 	/**
 	 * Whether the registration should exist, and the address it points at.
@@ -125,6 +168,8 @@ final class WebhookRegistration {
 	 * @param array<string, mixed> $options The caller's options.
 	 *
 	 * @return array{active: bool, hookUrl: string}
+	 *
+	 * @throws WebhookFlowsUnreadable When the flow catalogue cannot be read.
 	 */
 	private function target(ObjectEntity $source, array $options): array {
 		$data    = (array) $source->getObject();
@@ -195,7 +240,7 @@ final class WebhookRegistration {
 			return $removed;
 		}
 
-		return $this->register(run: $run, creates: $creates, fingerprint: $fingerprint);
+		return $this->register(run: $run, creates: $creates, fingerprint: $fingerprint, variables: (array) $context['variables']);
 	}//end converge()
 
 	/**
@@ -260,15 +305,36 @@ final class WebhookRegistration {
 	}//end fingerprint()
 
 	/**
+	 * The refusal for a registration whose required variable is empty, or null.
+	 *
+	 * @param WebhookRun           $run     The registration being ensured.
+	 * @param array<string, mixed> $context The template context.
+	 *
+	 * @return array{outcome: string, error: string}|null
+	 *
+	 * @spec openspec/changes/fix-webhook-registration-paths-and-refusals/specs/source-webhooks/spec.md#requirement-a-registration-with-an-empty-required-variable-is-refused
+	 */
+	private function missing(WebhookRun $run, array $context): ?array {
+		$name = $this->rules->missingVariable(run: $run, variables: (array) $context['variables']);
+		if ($name === '') {
+			return null;
+		}
+
+		$error = 'Set configuration.webhook.variables.'.$name.' on the source: the webhook is not registered while it is empty.';
+		return ['outcome' => 'missing-variable', 'error' => $error];
+	}//end missing()
+
+	/**
 	 * Create the registrations, store the secrets they answer and keep their ids.
 	 *
 	 * @param WebhookRun                          $run         The registration being ensured.
 	 * @param array<string, array<string, mixed>> $creates     The rendered create requests.
 	 * @param string                              $fingerprint The fingerprint of what is wanted.
+	 * @param array<string, mixed>                $variables   The template variables.
 	 *
 	 * @return array{outcome: string, error?: string}
 	 */
-	private function register(WebhookRun $run, array $creates, string $fingerprint): array {
+	private function register(WebhookRun $run, array $creates, string $fingerprint, array $variables): array {
 		$made = ['ids' => [], 'secrets' => []];
 		foreach ($creates as $key => $create) {
 			$answer = $this->requests->send(source: $run->source, request: $create);
@@ -276,7 +342,7 @@ final class WebhookRegistration {
 			$secret = $run->secretOf(body: $answer['body']);
 			if ($answer['error'] !== '' || $id === '' || $secret === null) {
 				$this->keep(run: $run, ids: $made['ids'], fingerprint: '');
-				return ['outcome' => 'register-failed', 'error' => self::failure(error: $answer['error'])];
+				return ['outcome' => 'register-failed', 'error' => $this->failure(run: $run, answer: $answer)];
 			}
 
 			$made['ids'][$key] = $id;
@@ -286,8 +352,9 @@ final class WebhookRegistration {
 		}
 
 		if ($this->storeSecrets(run: $run, secrets: $made['secrets']) === false) {
-			$this->keep(run: $run, ids: $made['ids'], fingerprint: '');
-			return ['outcome' => 'secret-store-failed'];
+			$left = $this->deletes->all(run: $run, ids: $made['ids'], variables: $variables);
+			$this->keep(run: $run, ids: $left, fingerprint: '');
+			return $this->deletes->failedStore(left: $left);
 		}
 
 		$this->keep(run: $run, ids: $made['ids'], fingerprint: $fingerprint);
@@ -295,15 +362,21 @@ final class WebhookRegistration {
 	}//end register()
 
 	/**
-	 * Why a create failed, secret-free.
+	 * Why a create failed, secret-free: the package's explanation for the status first.
 	 *
-	 * @param string $error The source's error, '' when it answered without an id or secret.
+	 * @param WebhookRun           $run    The registration being ensured.
+	 * @param array<string, mixed> $answer The source's answer: status, body and error.
 	 *
 	 * @return string
 	 */
-	private static function failure(string $error): string {
-		if ($error !== '') {
-			return $error;
+	private function failure(WebhookRun $run, array $answer): string {
+		$hint = $this->rules->refusalFor(run: $run, status: (int) ($answer['status'] ?? 0));
+		if ($hint !== '') {
+			return $hint;
+		}
+
+		if ($answer['error'] !== '') {
+			return (string) $answer['error'];
 		}
 
 		return 'The provider answered without an id or secret.';
@@ -346,16 +419,7 @@ final class WebhookRegistration {
 			return ['outcome' => $outcome];
 		}
 
-		$left   = [];
-		$delete = $run->request(name: 'delete');
-		foreach ($ids as $key => $id) {
-			$request = $this->templates->render(request: $delete, context: ['id' => $id, 'event' => $key, 'key' => $key, 'variables' => $variables]);
-			$answer  = $this->requests->send(source: $run->source, request: $request);
-			if ($answer['error'] !== '' && $answer['status'] !== 404) {
-				$left[$key] = $id;
-			}
-		}
-
+		$left = $this->deletes->all(run: $run, ids: $ids, variables: $variables);
 		$this->keep(run: $run, ids: $left, fingerprint: '');
 		if ($left !== []) {
 			return ['outcome' => 'remove-failed', 'error' => 'The provider refused a removal.'];
@@ -377,6 +441,7 @@ final class WebhookRegistration {
 	 */
 	private function keep(WebhookRun $run, array $ids, string $fingerprint): void {
 		$webhook = $run->withState(state: ['ids' => $ids, 'fingerprint' => $fingerprint]);
-		$this->store->updateSource(uuid: (string) $run->source->getUuid(), changes: ['configuration' => ['webhook' => $webhook]]);
+		$uuid    = (string) $run->source->getUuid();
+		$this->writes->during(uuid: $uuid, write: fn () => $this->store->updateSource(uuid: $uuid, changes: ['configuration' => ['webhook' => $webhook]]));
 	}//end keep()
 }//end class

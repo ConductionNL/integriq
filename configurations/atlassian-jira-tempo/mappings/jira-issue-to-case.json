@@ -6,7 +6,6 @@
         "properties": "jsonToArray",
         "result": "unsetIfValue==",
         "startDate": "unsetIfValue==",
-        "statusHistory": "jsonToArray",
         "tags": "jsonToArray"
     },
     "description": "A Jira issue as a dossiq case. Reads `issue`, `facts` (from `jira-issue-facts`) and `settings`. In `caseTypes: split` the case type, status and property definitions come from the profile the issue type routes to; otherwise from `caseType` and `status`. The identifier is the issue key on create; object-write keeps a stored one.",

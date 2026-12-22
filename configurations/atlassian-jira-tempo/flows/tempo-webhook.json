@@ -1,6 +1,6 @@
 {
     "app": "integriq",
-    "description": "Tempo's worklog webhooks. A signed created or updated delivery reads the worklog back and hands it to the same `tempo-worklog-upsert` and `tempo-leave` the poll uses. A deleted worklog is left to `tempo-reconcile`. Answers Tempo's GET check by echoing `randomString`.",
+    "description": "Tempo's worklog webhooks. The delivery's JSON is the run's item. A signed created or updated delivery reads the worklog back and hands it to the same `tempo-worklog-upsert` and `tempo-leave` the poll uses. A deleted worklog is left to `tempo-reconcile`. Answers Tempo's GET check by echoing `randomString`.",
     "edges": [
         {
             "from": "trigger",
@@ -73,14 +73,25 @@
         {
             "config": {
                 "condition": {
-                    "in": [
+                    "and": [
                         {
-                            "var": "json.body.eventType"
+                            "in": [
+                                {
+                                    "var": "json.eventType"
+                                },
+                                [
+                                    "worklog.created",
+                                    "worklog.updated"
+                                ]
+                            ]
                         },
-                        [
-                            "worklog.created",
-                            "worklog.updated"
-                        ]
+                        {
+                            "!!": [
+                                {
+                                    "var": "json.payload.tempoWorklogId"
+                                }
+                            ]
+                        }
                     ]
                 }
             },
@@ -89,7 +100,7 @@
         },
         {
             "config": {
-                "endpoint": "/worklogs/{{body.payload.tempoWorklogId}}",
+                "endpoint": "/worklogs/{{payload.tempoWorklogId}}",
                 "method": "GET",
                 "output": "worklog",
                 "source": "tempo-cloud",
@@ -103,7 +114,9 @@
         {
             "config": {
                 "remove": [
-                    "body"
+                    "payload",
+                    "eventType",
+                    "eventId"
                 ]
             },
             "id": "tidy",

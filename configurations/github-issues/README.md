@@ -89,11 +89,11 @@ Use this when your organisation does not allow GitHub Apps.
 6. Keep `secretSelector` on `plain` in the `github-webhook` trigger.
 7. Every trigger ships with an empty `runAs`. Set it to the account the sync writes as before you enable the flows.
 
-Comments and edits show as the token's owner.
+Without the Webhooks permission on a listed repository GitHub answers 403, and the registration says so. Comments and edits show as the token's owner.
 
 #### An organisation hook instead
 
-One hook for the whole organisation needs the token's Organization permission "Webhooks: Read and write" (a classic token: `admin:org_hook`) and an account that may manage the organisation's hooks. Configure it explicitly in your overlay: remove `perValue`, set the `create` path to `/orgs/{{ variables.organisation }}/hooks`, the `read` and `delete` paths to `/orgs/{{ variables.organisation }}/hooks/{{ id }}` and `fingerprint` to `["hookUrl", "variables.organisation"]`.
+One hook for the whole organisation needs the token's Organization permission "Webhooks: Read and write" (a classic token: `admin:org_hook`) and an account that may manage the organisation's hooks (an owner). Configure it explicitly in your overlay: remove `perValue`, set the `create` path to `/orgs/{{ variables.organisation }}/hooks`, the `read` and `delete` paths to `/orgs/{{ variables.organisation }}/hooks/{{ id }}` and `fingerprint` to `["hookUrl", "variables.organisation"]`.
 
 ## Next step
 
