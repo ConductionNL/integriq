@@ -37,7 +37,7 @@ use Throwable;
  *
  * @SuppressWarnings(PHPMD.StaticAccess) FlowNodeSupport is the stateless run-context reader every node uses.
  */
-final class ContractCursorHold {
+class ContractCursorHold {
 	/**
 	 * Constructor.
 	 *
