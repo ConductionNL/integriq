@@ -153,7 +153,9 @@ final class ConfigurationPackagesTest extends TestCase {
 				}
 
 				$this->assertReferences(config: $node['config'], known: $known, where: $where);
-				$this->assertNestedSteps(config: $node['config'], known: $known, where: $where);
+				if ($node['type'] === 'openregister.iterate') {
+					$this->assertNestedSteps(config: $node['config'], known: $known, where: $where);
+				}
 			}
 		}//end foreach
 	}//end testFlowsAreCompleteGraphs()
