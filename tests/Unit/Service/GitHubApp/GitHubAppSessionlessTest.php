@@ -219,6 +219,32 @@ final class GitHubAppSessionlessTest extends TestCase {
 	}//end testTheReceiverVerifiesABrokerHeldSecretThroughOpenRegister()
 
 	/**
+	 * On an OpenRegister without the sessionless API (2.2.0-beta.6 on), a consumer that relies on the broker-held
+	 * secret refuses even a correctly signed delivery (401), and the stored-secret check is not reached.
+	 *
+	 * @return void
+	 */
+	public function testWithoutOpenRegistersSessionlessApiABrokerHeldSecretRefuses(): void {
+		$trust       = ['scheme' => 'github', 'credentialRef' => 'cred-1', 'header' => 'X-Hub-Signature-256'];
+		$signatures  = $this->createMock(originalClassName: WebhookSignatureService::class);
+		$signatures->expects($this->never())->method('verify');
+		$sessionless = new SessionlessCredentials(
+			container: $this->container(user: null, access: $this->legacyAccess()),
+			logger: new NullLogger(),
+			credentialsClass: 'OCA\\OpenRegister\\Service\\Credential\\NoSuchSystemOperationCredentials'
+		);
+		$body        = '{"action":"opened"}';
+
+		$this->expectException(exception: DsoSignatureException::class);
+		try {
+			$this->receiver(trust: $trust, signatures: $signatures, sessionless: $sessionless)
+				->authenticate(profile: self::profile(), rawBody: $body, headerOf: static fn (string $name): string => self::sign(body: $body));
+		} finally {
+			$this->assertSame(expected: [], actual: $this->calls);
+		}
+	}//end testWithoutOpenRegistersSessionlessApiABrokerHeldSecretRefuses()
+
+	/**
 	 * A consumer that still holds its own secret keeps the stored-secret check when OpenRegister cannot verify.
 	 *
 	 * @return void
