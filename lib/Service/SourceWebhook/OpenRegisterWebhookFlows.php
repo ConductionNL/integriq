@@ -43,6 +43,11 @@ final class OpenRegisterWebhookFlows implements WebhookFlows {
 	private const CATALOGUE = 'OCA\OpenRegister\Service\Flow\FlowCatalogueInterface';
 
 	/**
+	 * OpenRegister's organisation-scoped flow lookup, which needs no session.
+	 */
+	private const LOOKUP = 'OCA\OpenRegister\Service\Flow\FlowOrganisationLookupInterface';
+
+	/**
 	 * OpenRegister's webhook trigger node type.
 	 */
 	private const TRIGGER_TYPE = 'openregister.trigger-webhook';
@@ -86,7 +91,7 @@ final class OpenRegisterWebhookFlows implements WebhookFlows {
 			return null;
 		}
 
-		$flow = $this->catalogued(uuid: $uuid);
+		$flow = $this->catalogued(uuid: $uuid, organisation: $organisation);
 		if ($flow === null) {
 			return null;
 		}
@@ -100,15 +105,16 @@ final class OpenRegisterWebhookFlows implements WebhookFlows {
 	 * Any other failure, such as a catalogue service that does not resolve, is not
 	 * absence: it is logged and thrown, so the registration is left alone.
 	 *
-	 * @param string $uuid The flow uuid.
+	 * @param string      $uuid         The flow uuid.
+	 * @param string|null $organisation The source's organisation.
 	 *
 	 * @return object|null The flow entity.
 	 *
 	 * @throws WebhookFlowsUnreadable When the catalogue cannot be read.
 	 */
-	private function catalogued(string $uuid): ?object {
+	private function catalogued(string $uuid, ?string $organisation): ?object {
 		try {
-			return $this->container->get(self::CATALOGUE)->find($uuid);
+			return $this->read(uuid: $uuid, organisation: $organisation);
 		} catch (DoesNotExistException) {
 			return null;
 		} catch (Throwable $error) {
@@ -116,6 +122,28 @@ final class OpenRegisterWebhookFlows implements WebhookFlows {
 			throw new WebhookFlowsUnreadable(message: 'The flow catalogue could not be read; see the Nextcloud log.', previous: $error);
 		}
 	}//end catalogued()
+
+	/**
+	 * Read the flow: in the source's organisation without a session when OpenRegister
+	 * offers that lookup, else through the catalogue (the session's organisation).
+	 *
+	 * The occ, cron and scheduled ensure flows have no session, so the catalogue
+	 * would answer "No such flow" there and a pass would remove the registration.
+	 *
+	 * @param string      $uuid         The flow uuid.
+	 * @param string|null $organisation The source's organisation.
+	 *
+	 * @return object The flow entity.
+	 *
+	 * @spec openspec/changes/fix-webhook-registration-paths-and-refusals/specs/source-webhooks/spec.md#requirement-a-registration-without-a-session-finds-its-flow-in-the-sources-organisation
+	 */
+	private function read(string $uuid, ?string $organisation): object {
+		if ((string) $organisation !== '' && $this->container->has(self::LOOKUP) === true) {
+			return $this->container->get(self::LOOKUP)->findInOrganisation($uuid, (string) $organisation);
+		}
+
+		return $this->container->get(self::CATALOGUE)->find($uuid);
+	}//end read()
 
 	/**
 	 * The absolute address of the flow's webhook trigger, '' when it has none.

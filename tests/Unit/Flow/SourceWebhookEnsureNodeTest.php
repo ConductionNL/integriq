@@ -35,6 +35,7 @@ use OCA\Integriq\Service\SourceWebhook\SourceRequests;
 use OCA\Integriq\Service\SourceWebhook\WebhookFlows;
 use OCA\Integriq\Service\SourceWebhook\WebhookRegistration;
 use OCA\Integriq\Service\SourceWebhook\WebhookSecrets;
+use OCA\Integriq\Service\SourceWebhook\WebhookStateWrites;
 use OCA\Integriq\Service\SourceWebhook\WebhookTemplates;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\Flow\FlowNodeCall;
@@ -120,7 +121,8 @@ class SourceWebhookEnsureNodeTest extends TestCase {
 			secrets: $this->createMock(WebhookSecrets::class),
 			flows: $this->createMock(WebhookFlows::class),
 			templates: new WebhookTemplates(),
-			store: $store
+			store: $store,
+			writes: new WebhookStateWrites()
 		);
 	}//end registration()
 

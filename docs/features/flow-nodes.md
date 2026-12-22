@@ -100,7 +100,7 @@ The source configuration names everything provider specific:
       "body": {
         "url": "{{ hookUrl }}",
         "events": ["jira:issue_created", "jira:issue_updated"],
-        "filters": { "issue-related-events-section": "project in ({{ variables.projects|sort|join(', ') }})" },
+        "filters": { "issue-related-events-section": "{% if variables.projects|length > 0 %}project in (\"{{ variables.projects|sort|join('\", \"') }}\"){% endif %}" },
         "secret": "{{ secret }}"
       }
     },
