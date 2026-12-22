@@ -103,7 +103,11 @@ class AccountingSourcePullService {
 	}//end pull()
 
 	/**
-	 * The answer a finished run left at `answer` on its token, or a refusal.
+	 * The answer a finished run left at `answer` on its token, else on its last item, or a refusal.
+	 *
+	 * No step a flow author can place writes the run token, so a package flow
+	 * ends with one item that carries `answer`: a finished run's `items` are its
+	 * last step's output.
 	 *
 	 * @param array{status: int, data: array, reason?: string} $run The runner's result.
 	 *
@@ -117,7 +121,7 @@ class AccountingSourcePullService {
 			return self::refusal(code: self::PULL_FAILED, reason: $reason);
 		}
 
-		$answer = ($run['data']['context']['token']['answer'] ?? null);
+		$answer = ($run['data']['context']['token']['answer'] ?? ($run['data']['items'][0]['json']['answer'] ?? null));
 		if (is_array($answer) === false) {
 			return self::refusal(code: self::NO_ANSWER, reason: 'The accounting source\'s pull flow ended without an answer.');
 		}

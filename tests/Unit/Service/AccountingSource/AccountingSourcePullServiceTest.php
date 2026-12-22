@@ -96,6 +96,19 @@ class AccountingSourcePullServiceTest extends TestCase {
 	}//end testThePullAnswersWithWhatTheFlowLeftOnItsToken()
 
 	/**
+	 * A flow that cannot write its token answers through `answer` on its last item.
+	 *
+	 * @return void
+	 */
+	public function testThePullAnswersWithTheRunsLastItem(): void {
+		$service = $this->service(sourceData: self::source());
+		$answer  = ['ledgerAccounts' => [], 'nextCursor' => 0, 'complete' => true];
+		$this->flows->method('run')->willReturn(['status' => 200, 'data' => ['context' => ['token' => []], 'items' => [['json' => ['answer' => $answer]]]]]);
+
+		$this->assertSame(expected: $answer, actual: $service->pull(app: 'shillinq', connectionKey: 'books'));
+	}//end testThePullAnswersWithTheRunsLastItem()
+
+	/**
 	 * No pull flow, a disabled source and an unlinked connection refuse without running anything.
 	 *
 	 * @return void

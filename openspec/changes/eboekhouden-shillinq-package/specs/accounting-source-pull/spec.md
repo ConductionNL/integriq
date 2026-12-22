@@ -8,7 +8,7 @@ integriq MUST answer the typed command `OCA\Integriq\Event\AccountingSourcePullR
 (ADR-041) without provider code: it resolves the app's declared connection to its linked source,
 refuses a disabled source or one without `configuration.pullFlow`, and otherwise starts a normal,
 inspectable run of that flow with the pull (`app`, `connection`, `cursor`, `periodFrom`, `periodTo`)
-in the run context under `pull`. The answer is the object the run leaves at `answer` on its token:
+in the run context under `pull` (a flow reads it with `set-fields` `compute` `{"var": "context.pull"}`). The answer is the object the run leaves at `answer` on its token, else at `answer` on its last item (no flow step can write the token, and a finished run's items are its last step's output):
 the `AuditfileParser` exchange shape plus `nextCursor`, `complete`, `balances` and `findings`. A run
 that fails, or ends without an answer, refuses with `pull-failed` or `no-answer`; the sibling app
 then records a finding and posts nothing.
@@ -18,6 +18,11 @@ then records a finding and posts nothing.
 - WHEN shillinq dispatches the pull with cursor 10 for January
 - THEN integriq runs that flow with `pull.cursor` 10 and the period in its context
 - AND answers with the run's `token.answer`
+
+#### Scenario: The pull answers with the run's last item
+- GIVEN the pull flow ends with one item carrying `answer` and leaves its token empty
+- WHEN shillinq dispatches the pull
+- THEN integriq answers with that item's `answer`
 
 #### Scenario: A source without a pull flow refuses
 - GIVEN a connection linked to a source without `configuration.pullFlow`
