@@ -5449,7 +5449,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		// Make the initial API call, read denotes that we call an endpoint for a single object.
 		$response = $this->callLogResponse(
-			callLog: $this->callSourceObject(source: $source, endpoint: $endpoint, config: $config, read: true)
+			callLog: $this->callSourceObject(source: $source, endpoint: $endpoint, config: $config, options: ['read' => true])
 		);
 
 		return json_decode($response['body'], true);
@@ -11246,7 +11246,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		}
 
 		try {
-			$callLog = $this->callSourceObject(source: $source, endpoint: $endpoint, config: $config, sink: $sinkPath);
+			$callLog = $this->callSourceObject(source: $source, endpoint: $endpoint, config: $config, options: ['sink' => $sinkPath]);
 			$statusCode = $this->callLogStatusCode(callLog: $callLog);
 			if ($statusCode === null || $statusCode >= 400) {
 				return $this->failedJsonLinesBatch(page: $page, version: $storedVersion);
@@ -11765,17 +11765,15 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @param array $source The source value object to call with.
 	 * @param string $endpoint The endpoint to call.
-	 * @param string $method The HTTP method.
 	 * @param array $config The call configuration.
-	 * @param bool $read Whether this is a single-object read call.
-	 * @param mixed $sink Optional stream resource passed through to CallService::call() as its Guzzle
-	 *                    `sink` option so the response body streams into it (stream-file-content #110);
-	 *                    null = unchanged buffered behaviour.
-	 * @param ExecutionTraceContext|null $trace The active execution trace context, forwarded to
-	 *                                          `CallService::call()` so the call is stamped
-	 *                                          with `traceId` and captured as a `call` step
-	 *                                          (execution-trace REQ-001/REQ-002,
-	 *                                          http-call-engine REQ-011).
+	 * @param array $options The call's options, each optional: `method` (the HTTP method,
+	 *                       default GET), `read` (true for a single-object read call),
+	 *                       `sink` (a stream resource or temp-file path passed through to
+	 *                       CallService::call() as its Guzzle `sink` option so the response
+	 *                       body streams into it, stream-file-content #110; absent = buffered)
+	 *                       and `trace` (the active ExecutionTraceContext, forwarded so the call
+	 *                       is stamped with `traceId` and captured as a `call` step,
+	 *                       execution-trace REQ-001/REQ-002, http-call-engine REQ-011).
 	 *
 	 * @return ObjectEntity The resulting call log (an OpenRegister object).
 	 *
@@ -11783,23 +11781,15 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-trace-scoped-call-correlation-via-call_logsessionid-req-011
 	 * @spec openspec/specs/synchronization-files/spec.md#requirement-binary-file-downloads-shall-stream-to-storage-without-full-in-memory-buffering
 	 */
-	private function callSourceObject(
-		array $source,
-		string $endpoint = '',
-		string $method = 'GET',
-		array $config = [],
-		bool $read = false,
-		mixed $sink = null,
-		?ExecutionTraceContext $trace = null,
-	): ObjectEntity {
+	private function callSourceObject(array $source, string $endpoint = '', array $config = [], array $options = []): ObjectEntity {
 		return $this->callService->call(
 			source: $this->resolveSourceObjectForCall(source: $source),
 			endpoint: $endpoint,
-			method: $method,
+			method: ($options['method'] ?? 'GET'),
 			config: $config,
-			read: $read,
-			sink: $sink,
-			trace: $trace
+			read: ($options['read'] ?? false),
+			sink: ($options['sink'] ?? null),
+			trace: ($options['trace'] ?? null)
 		);
 	}//end callSourceObject()
 
@@ -12425,9 +12415,8 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			callLog: $this->callSourceObject(
 				source: $write->target,
 				endpoint: $this->deleteEndpoint(write: $write),
-				method: $method,
 				config: $targetConfig,
-				trace: $write->trace
+				options: ['method' => $method, 'trace' => $write->trace]
 			)
 		);
 
@@ -12685,9 +12674,8 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			call: fn (): ObjectEntity => $this->callSourceObject(
 				source: $write->target,
 				endpoint: $write->endpoint,
-				method: $method,
 				config: $this->formattedTargetConfig(write: $write, method: $method),
-				trace: $write->trace
+				options: ['method' => $method, 'trace' => $write->trace]
 			)
 		);
 	}//end sendToTarget()
@@ -13712,9 +13700,8 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			$callLog = $this->callSourceObject(
 				source: $request->source,
 				endpoint: $prepared['endpoint'],
-				method: $prepared['config']['method'] ?? 'GET',
 				config: $prepared['config']['sourceConfiguration'] ?? [],
-				sink: $prepared['sinkPath']
+				options: ['method' => ($prepared['config']['method'] ?? 'GET'), 'sink' => $prepared['sinkPath']]
 			);
 
 			return $this->saveFetchedFile(
