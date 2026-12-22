@@ -1,0 +1,22 @@
+{
+  "$comment": "ADR-037 register fragment (call-log-replay-is-a-new-row). The call_log schema is append-only, so a replay writes a row of its own instead of updating the call it replays: replayOf names that call, and deadLetterRef the dead-letter entry a replay that used up the retry policy landed in (lib/Outbound/Call/CallRecorder.php recordReplay()). Sorts after outbound-call-log-investigation-window.json, so its call_log version is the one that applies. See openspec/changes/call-log-replay-is-a-new-row/proposal.md. Does NOT edit lib/Settings/integriq_register.json.",
+  "components": {
+    "schemas": {
+      "call_log": {
+        "version": "1.3.0",
+        "properties": {
+          "deadLetterRef": {
+            "type": "string",
+            "description": "The dead-letter entry this call landed in when it used up its retries",
+            "title": "Dead Letter Entry"
+          },
+          "replayOf": {
+            "type": "string",
+            "description": "The call this row replays. A replay is a row of its own, so the call it replays stays as it was",
+            "title": "Replay Of"
+          }
+        }
+      }
+    }
+  }
+}

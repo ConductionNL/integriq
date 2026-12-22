@@ -3593,7 +3593,10 @@ OC.L10N.register(
         "Source Absent Since": "Source Absent Since",
         "When the source stopped carrying the original record": "When the source stopped carrying the original record",
         "Ended At": "Ended At",
-        "When the record was ended because the source no longer carries it": "When the record was ended because the source no longer carries it"
+        "When the record was ended because the source no longer carries it": "When the record was ended because the source no longer carries it",
+        "Dead Letter Entry": "Dead Letter Entry",
+        "The dead-letter entry this call landed in when it used up its retries": "The dead-letter entry this call landed in when it used up its retries",
+        "The call this row replays. A replay is a row of its own, so the call it replays stays as it was": "The call this row replays. A replay is a row of its own, so the call it replays stays as it was"
     },
     "nplurals=2; plural=(n != 1);"
 )
