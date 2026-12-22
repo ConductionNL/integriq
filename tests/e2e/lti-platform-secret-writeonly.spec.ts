@@ -136,7 +136,15 @@ test.describe('LTI platform: the write-only signing key', () => {
 				.getByText(`https://${RUN}.example.org`, { exact: true })
 				.first(),
 		).toBeVisible({ timeout: 30_000 })
-		await page.waitForLoadState('networkidle')
+		// The page is loaded once a response carries the platform's client id
+		// (ADR-074 rule 4: a network-quiet wait never settles on Nextcloud).
+		await expect
+			.poll(async () =>
+				(await Promise.all(bodies)).some((body) =>
+					body.includes(`${RUN}-client`),
+				),
+			)
+			.toBe(true)
 		const received = await Promise.all(bodies)
 		expect(received.some((body) => body.includes(`${RUN}-client`))).toBe(true)
 		expect(received.filter((body) => body.includes(secret))).toEqual([])
