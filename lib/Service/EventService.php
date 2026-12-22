@@ -548,72 +548,69 @@ class EventService implements EventServiceInterface {
 	 * @spec openspec/specs/events-cloudevents/spec.md#requirement-cloudevent-fan-out-to-matching-subscriptions-req-001
 	 */
 	private function evaluateFilters(array $eventData, array $filters): bool {
-		// Lazily instantiated: symfony/expression-language is not this app's
-		// OWN direct composer dependency (it is transitively bundled by NC
-		// core in production, masking the gap there) — eagerly constructing
-		// it here for every evaluateFilters() call, even when no `expression`
-		// filter is present, made every OTHER dialect (including this
-		// change's `jsonlogic`) fail with "Class ... ExpressionLanguage not
-		// found" in the standalone composer/PHPUnit environment. Pre-existing
-		// bug, uncovered while adding jsonlogic test coverage — no prior test
-		// exercised this method at all.
-		$expressionLanguage = null;
-
 		foreach ($filters as $filter) {
 			foreach ($filter as $dialect => $condition) {
-				switch ($dialect) {
-					case 'exact':
-						foreach ($condition as $field => $value) {
-							if (($eventData[$field] ?? null) !== $value) {
-								return false;
-							}
-						}
-						break;
-
-					case 'prefix':
-						foreach ($condition as $field => $value) {
-							if (str_starts_with(($eventData[$field] ?? ''), $value) === false) {
-								return false;
-							}
-						}
-						break;
-
-					case 'suffix':
-						foreach ($condition as $field => $value) {
-							if (str_ends_with(($eventData[$field] ?? ''), $value) === false) {
-								return false;
-							}
-						}
-						break;
-
-					case 'expression':
-						// A subscriber-written expression: no functions, plain data
-						// only (integriq#967). New filters should use `jsonlogic`.
-						if ($expressionLanguage === null) {
-							$expressionLanguage = new FilterExpressionLanguage();
-						}
-
-						if ($expressionLanguage->evaluateFilter(expression: (string)$condition, eventData: $eventData) === false) {
-							return false;
-						}
-						break;
-
-					case 'jsonlogic':
-						// Same jwadhams/json-logic-php library EndpointService's rule-condition
-						// engine already uses. JsonLogic::apply can return non-boolean truthy/
-						// falsy values (e.g. `""`, `0`, an empty array); a `(bool)` cast applies
-						// PHP's standard truthiness so the filter gates correctly without a
-						// loose `==` comparison.
-						if ((bool)JsonLogic::apply(logic: $condition, data: $eventData) === false) {
-							return false;
-						}
-						break;
-				}//end switch
-			}//end foreach
-		}//end foreach
+				if ($this->dialectPasses(dialect: (string)$dialect, condition: $condition, eventData: $eventData) === false) {
+					return false;
+				}
+			}
+		}
 
 		return true;
 	}//end evaluateFilters()
+
+	/**
+	 * Whether one filter dialect's condition holds for the event data; an unknown dialect holds.
+	 *
+	 * The expression language is built only inside the `expression` arm: symfony/expression-language
+	 * is not this app's own composer dependency, so building it for every dialect broke the others
+	 * in the standalone composer/PHPUnit environment.
+	 *
+	 * @param string $dialect The filter dialect: exact, prefix, suffix, expression or jsonlogic.
+	 * @param mixed $condition The dialect's condition.
+	 * @param array $eventData The event data as plain array.
+	 *
+	 * @return boolean
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) -- JWadhams\JsonLogic exposes only a static `apply()`.
+	 *
+	 * @spec openspec/specs/events-cloudevents/spec.md#requirement-cloudevent-fan-out-to-matching-subscriptions-req-001
+	 */
+	private function dialectPasses(string $dialect, mixed $condition, array $eventData): bool {
+		return match ($dialect) {
+			'exact', 'prefix', 'suffix' => $this->fieldsPass(match: $dialect, fields: (array)$condition, eventData: $eventData),
+			// A subscriber-written expression: no functions, plain data only (integriq#967). New filters use `jsonlogic`.
+			'expression' => (new FilterExpressionLanguage())->evaluateFilter(expression: (string)$condition, eventData: $eventData) !== false,
+			// The same json-logic library EndpointService's rule engine uses; its truthy/falsy results gate through a `(bool)` cast.
+			'jsonlogic' => (bool)JsonLogic::apply(logic: $condition, data: $eventData),
+			default => true,
+		};
+	}//end dialectPasses()
+
+	/**
+	 * Whether every field of a filter condition matches the event data.
+	 *
+	 * @param string $match How a field matches: exact (identical), prefix (starts with) or suffix (ends with).
+	 * @param array $fields Field name => wanted value.
+	 * @param array $eventData The event data as plain array.
+	 *
+	 * @return boolean
+	 */
+	private function fieldsPass(string $match, array $fields, array $eventData): bool {
+		foreach ($fields as $field => $wanted) {
+			$actual = ($eventData[$field] ?? null);
+			$passes = match ($match) {
+				'prefix' => str_starts_with(($actual ?? ''), $wanted),
+				'suffix' => str_ends_with(($actual ?? ''), $wanted),
+				default => $actual === $wanted,
+			};
+			if ($passes === false) {
+				return false;
+			}
+		}
+
+		return true;
+	}//end fieldsPass()
 
 	/**
 	 * Create a new event message.
