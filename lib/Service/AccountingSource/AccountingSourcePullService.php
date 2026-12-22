@@ -1,0 +1,162 @@
+<?php
+
+/**
+ * Answers a sibling app's accounting-source pull by running the linked source's pull flow.
+ *
+ * No provider code: the source names its pull flow in `configuration.pullFlow`, and the flow
+ * (shipped in a configuration package) knows the provider. Every pull is a normal, inspectable
+ * flow run.
+ *
+ * @category Service
+ * @package  OCA\Integriq\Service\AccountingSource
+ *
+ * @author    Conduction Development Team <info@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ *
+ * SPDX-License-Identifier: EUPL-1.2
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ *
+ * @link https://www.integriq.nl
+ */
+
+declare(strict_types=1);
+
+namespace OCA\Integriq\Service\AccountingSource;
+
+use OCA\Integriq\EventListener\ConnectionCallService;
+use OCA\Integriq\Service\EngineFlowRunnerInterface;
+
+/**
+ * Resolves the connection, runs its source's pull flow and returns the run's answer or a refusal.
+ *
+ * @spec openspec/changes/eboekhouden-shillinq-package/specs/accounting-source-pull/spec.md#requirement-a-sibling-apps-accounting-source-pull-runs-the-linked-sources-pull-flow-req-asp-001
+ */
+class AccountingSourcePullService {
+	/**
+	 * Which integriq path starts the run, as the flow run records it.
+	 */
+	public const TRIGGER = 'accounting-source-pull';
+
+	/**
+	 * Refusal: the linked source names no pull flow.
+	 */
+	public const NO_PULL_FLOW = 'no-pull-flow';
+
+	/**
+	 * Refusal: the linked source is disabled.
+	 */
+	public const SOURCE_DISABLED = 'source-disabled';
+
+	/**
+	 * Refusal: the pull flow's run failed.
+	 */
+	public const PULL_FAILED = 'pull-failed';
+
+	/**
+	 * Refusal: the pull flow's run left no answer on its token.
+	 */
+	public const NO_ANSWER = 'no-answer';
+
+	/**
+	 * Constructor.
+	 *
+	 * @param ConnectionCallService     $connections Resolves an app's declared connection to its linked source.
+	 * @param EngineFlowRunnerInterface $flows       Runs the pull flow as a normal flow run.
+	 */
+	public function __construct(
+		private readonly ConnectionCallService $connections,
+		private readonly EngineFlowRunnerInterface $flows,
+	) {
+	}//end __construct()
+
+	/**
+	 * Read one page of the app's accounting source.
+	 *
+	 * @param string $app           The asking app.
+	 * @param string $connectionKey The app's declared connection key.
+	 * @param int    $cursor        The last mutation id the app holds (PHP_INT_MAX: balances only).
+	 * @param string $periodFrom    The period's first day (Y-m-d), or ''.
+	 * @param string $periodTo      The period's last day (Y-m-d), or ''.
+	 *
+	 * @return array<string,mixed> The run's answer, or `['refusal' => ['code' => ..., 'reason' => ...]]`.
+	 *
+	 * @spec openspec/changes/eboekhouden-shillinq-package/specs/accounting-source-pull/spec.md#scenario-the-pull-answers-with-what-the-flow-left-on-its-token
+	 */
+	public function pull(string $app, string $connectionKey, int $cursor=0, string $periodFrom='', string $periodTo=''): array {
+		$linked = $this->connections->linkedSource(app: $app, connectionKey: $connectionKey);
+		if (isset($linked['refusal']) === true) {
+			return $linked;
+		}
+
+		$data    = (array)$linked['source']->getObject();
+		$refusal = self::sourceRefusal(data: $data, title: (string)$linked['title']);
+		if ($refusal !== null) {
+			return $refusal;
+		}
+
+		$pull = ['app' => $app, 'connection' => $connectionKey, 'cursor' => max(0, $cursor), 'periodFrom' => $periodFrom, 'periodTo' => $periodTo];
+
+		$run  = $this->flows->run(flowId: (string)$data['configuration']['pullFlow'], triggerSource: self::TRIGGER, context: ['pull' => $pull]);
+
+		return self::answerOf(run: $run);
+	}//end pull()
+
+	/**
+	 * The answer a finished run left at `answer` on its token, or a refusal.
+	 *
+	 * @param array{status: int, data: array, reason?: string} $run The runner's result.
+	 *
+	 * @return array<string,mixed>
+	 *
+	 * @spec openspec/changes/eboekhouden-shillinq-package/specs/accounting-source-pull/spec.md#scenario-a-failed-run-refuses
+	 */
+	private static function answerOf(array $run): array {
+		if ((int)($run['status'] ?? 0) !== 200) {
+			$reason = 'The accounting source\'s pull flow did not finish: ' . (string)($run['reason'] ?? 'failed') . '.';
+			return self::refusal(code: self::PULL_FAILED, reason: $reason);
+		}
+
+		$answer = ($run['data']['context']['token']['answer'] ?? null);
+		if (is_array($answer) === false) {
+			return self::refusal(code: self::NO_ANSWER, reason: 'The accounting source\'s pull flow ended without an answer.');
+		}
+
+		return $answer;
+	}//end answerOf()
+
+	/**
+	 * Why the linked source cannot be pulled, or null when it can.
+	 *
+	 * @param array<string,mixed> $data  The source's data.
+	 * @param string              $title The connection's title.
+	 *
+	 * @return array<string,mixed>|null
+	 *
+	 * @spec openspec/changes/eboekhouden-shillinq-package/specs/accounting-source-pull/spec.md#scenario-a-source-without-a-pull-flow-refuses
+	 */
+	private static function sourceRefusal(array $data, string $title): ?array {
+		$flow = ($data['configuration']['pullFlow'] ?? null);
+		if (is_string($flow) === false || trim($flow) === '') {
+			return self::refusal(code: self::NO_PULL_FLOW, reason: sprintf('The source of the connection "%s" names no pull flow.', $title));
+		}
+
+		if (($data['isEnabled'] ?? false) !== true) {
+			return self::refusal(code: self::SOURCE_DISABLED, reason: sprintf('The source of the connection "%s" is disabled.', $title));
+		}
+
+		return null;
+	}//end sourceRefusal()
+
+	/**
+	 * A structured refusal.
+	 *
+	 * @param string $code   The refusal code.
+	 * @param string $reason The human-readable reason.
+	 *
+	 * @return array{refusal: array{code: string, reason: string}}
+	 */
+	private static function refusal(string $code, string $reason): array {
+		return ['refusal' => ['code' => $code, 'reason' => $reason]];
+	}//end refusal()
+}//end class

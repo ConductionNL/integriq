@@ -77,7 +77,7 @@ final class SessionLoginSettings {
 	 *
 	 * @spec openspec/changes/eboekhouden-shillinq-package/specs/http-call-engine/spec.md#requirement-a-source-can-log-in-with-a-session-it-opens-through-a-login-call-req-slg-001
 	 */
-	public static function loginOptions(array $resolved): array {
+	public function loginOptions(array $resolved): array {
 		$body = ($resolved['configuration']['authentication']['login']['body'] ?? []);
 		if (is_array($body) === false) {
 			$body = [];

@@ -302,6 +302,6 @@ class SessionLoginSourceCallTest extends TestCase {
 		$this->assertSame(expected: ['X-Session' => 'Bearer t9'], actual: $settings->headerFrom(response: $answer));
 		$this->assertFalse(condition: $settings->isLogout(method: 'DELETE', url: 'https://books.example.invalid/v1/session'));
 		$this->assertSame(expected: 'POST', actual: $settings->loginLine()->method);
-		$this->assertSame(expected: [], actual: SessionLoginSettings::loginOptions(resolved: [])['json']);
+		$this->assertSame(expected: [], actual: $settings->loginOptions(resolved: [])['json']);
 	}//end testSettingsEdges()
 }//end class

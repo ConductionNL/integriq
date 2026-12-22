@@ -183,7 +183,7 @@ final class SessionLoginSourceCall {
 
 		$response = $this->transfer(
 			line: $settings->loginLine(),
-			target: ['url' => $settings->loginUrl(), 'options' => SessionLoginSettings::loginOptions(resolved: $this->resolved(sourceData: $sourceData))]
+			target: ['url' => $settings->loginUrl(), 'options' => $settings->loginOptions(resolved: $this->resolved(sourceData: $sourceData))]
 		);
 		if ($response->getStatusCode() < 200 || $response->getStatusCode() >= 300) {
 			throw new SessionLoginException(message: 'The session login was refused with HTTP ' . $response->getStatusCode() . '.');
