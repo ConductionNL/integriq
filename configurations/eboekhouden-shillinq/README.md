@@ -32,9 +32,35 @@ Two things to know before a first pull:
   backfill, page by page. Start from a later cursor to skip history.
 - **The balances endpoint returns every ledger for the period**, whatever the page limit: the
   page limit bounds the mutation page only.
-- **The mutation page size is a run input.** Pass `pageLimit` in the run's input (for example 25
-  for a dry run) to read a smaller page; without it the page holds 2000 mutations. The ledgers and
-  relations keep their own page size of 2000.
+- **The mutation page size is a run input, or the caller's.** Pass `pageLimit` in the run's input
+  (for example 25 for a dry run) to read a smaller page. A pull from shillinq carries the import
+  batch's `pageLimit` on `context.pull`, and the flow uses that when the run input has none.
+  Without either the page holds 2000 mutations. The ledgers and relations keep their own page
+  size of 2000.
+- **The flow needs `context.pull`.** Started directly, without the pull command, it ends as a
+  failed run that says so, before it reads its settings or calls the source.
+- **Only a batch's first page reads the relations.** A later page carries `masterData` false: it
+  reads the ledger list for the codes its mutations need, but maps no ledger and reads no relation
+  or relation detail. Still open: reading a relation's detail only when it is new or changed.
+
+## First run, for an operator
+
+The first read of a live administration is one small page, checked by hand:
+
+1. **Link the connection.** In integriq, App connections, Add integration: link shillinq's
+   accounting-source connection to the `eboekhouden-api` source. Enable the source first. A
+   disabled source links as `disabled` and is not called; enabling it and choosing Check gives
+   the real probe.
+2. **Create a bounded batch** in shillinq: an ImportBatch with `sourceKind` `accounting-source`,
+   `sourceConnection` the connection's key, the period, `pageLimit` 25, and `sourceCursor` the
+   mutation id to start after (0 starts at the oldest mutation ever booked). The batch reads one
+   page and stops; it reports itself incomplete when the source holds more.
+3. **Stage it and check the call log.** In OpenRegister, the flow run of `eboekhouden-pull`
+   shows every step. In integriq, the source's call log lists each call: the session login,
+   GETs only, and the closing `DELETE /v1/session`. A non-GET call other than the declared
+   session calls must not appear; if one does, stop and report it.
+4. **Read the staged batch** (dry run): the ledgers, relations and at most 25 transactions, with
+   their findings. Only then run a larger batch, starting at the cursor the first one reached.
 
 ## Read-only is a hard requirement
 
