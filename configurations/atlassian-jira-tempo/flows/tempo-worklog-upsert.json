@@ -165,22 +165,9 @@
                 "compare": "semantic",
                 "keep": {
                     "fields": [
-                        "sourceStatus",
-                        "activityCode",
-                        "administrationId",
-                        "approvalState",
-                        "approvedAt",
-                        "breakMinutes",
-                        "costCenter",
-                        "endedAt",
-                        "hourlyRate",
-                        "overtime",
-                        "overtimeCompensation",
-                        "role",
-                        "startedAt",
-                        "timesheetId",
-                        "userId"
-                    ]
+                        "sourceStatus"
+                    ],
+                    "unmapped": true
                 },
                 "match": [
                     {
