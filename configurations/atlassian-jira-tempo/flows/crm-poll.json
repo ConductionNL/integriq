@@ -220,7 +220,7 @@
                 },
                 "limit": 1,
                 "output": "slaFound",
-                "register": "sla",
+                "register": "pipelinq",
                 "schema": "slaPolicy"
             },
             "id": "sla-read",
@@ -253,7 +253,7 @@
                 "operation": "upsert",
                 "output": "slaWritten",
                 "payloadFrom": "sla.payload",
-                "register": "sla",
+                "register": "pipelinq",
                 "replace": true,
                 "schema": "slaPolicy",
                 "skipWhen": "slaExists"

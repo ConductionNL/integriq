@@ -80,6 +80,7 @@ use OCA\OpenRegister\Service\Flow\FlowNodeCall;
 use OCA\OpenRegister\Service\Flow\ICallFlowNode;
 use OCA\OpenRegister\Service\Flow\IFlowNodeConfigForm;
 use OCA\OpenRegister\Service\Flow\IFlowNodeConfigKeys;
+use OCA\OpenRegister\Service\Flow\IFlowReadOnly;
 use OCP\IL10N;
 use OCP\IURLGenerator;
 use Psr\Log\LoggerInterface;
@@ -91,7 +92,7 @@ use UnexpectedValueException;
  *
  * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/tasks.md#1-engine-steps-each-a-thin-adapter-over-a-kept-service
  */
-class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConfigForm, ContractMatchNodeInterface {
+class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConfigForm, ContractMatchNodeInterface, IFlowReadOnly {
 	use FlowNodePaletteDefaults;
 
 	/**
@@ -143,6 +144,7 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 	 * @param IURLGenerator $urlGenerator For the palette icon.
 	 * @param LoggerInterface $logger Run diagnostics.
 	 * @param MappingServiceInterface|null $mappingService Runs a `hashMapping` before the hash.
+	 * @param ContractCursorHold|null $cursorHold Holds the run's cursor when an item is left out.
 	 */
 	public function __construct(
 		private readonly SynchronizationContractServiceInterface $synchronizationContractService,
@@ -151,6 +153,7 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 		private readonly IURLGenerator $urlGenerator,
 		private readonly LoggerInterface $logger,
 		?MappingServiceInterface $mappingService=null,
+		private readonly ?ContractCursorHold $cursorHold=null,
 	) {
 		$this->mappings = new ContractMappings(mappingService: $mappingService, l10n: $l10n, logger: $logger);
 		$this->targets = new ContractTargetSecurer(contracts: $synchronizationContractService, l10n: $l10n, logger: $logger);
@@ -313,6 +316,7 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 			acrossSynchronizations: (($config['matchByOriginIdOnly'] ?? false) === true)
 		);
 
+		$this->targets->followRun(context: $context);
 		$decided = $this->decideItems(
 			indexed: $indexed,
 			originIds: $originIds,
@@ -332,6 +336,8 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 			key: 'contract',
 			report: array_map(static fn (int $count): array => ['count' => $count], $decided['outcomeCounts'])
 		);
+
+		$this->cursorHold?->holdFor(targets: $this->targets, context: $context);
 
 		return $decided['outputList'];
 	}//end matchPage()

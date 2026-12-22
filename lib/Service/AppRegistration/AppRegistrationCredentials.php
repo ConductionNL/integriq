@@ -47,6 +47,13 @@ class AppRegistrationCredentials {
 	private const REQUEST = 'OCA\OpenRegister\Service\Credential\InjectableSecretRequest';
 
 	/**
+	 * FQCN of OpenRegister's field changes for an atomic credential update (openregister#16597).
+	 *
+	 * @var string
+	 */
+	private const CHANGES = 'OCA\OpenRegister\Service\Credential\CredentialFieldChanges';
+
+	/**
 	 * Constructor.
 	 *
 	 * @param ContainerInterface $container Resolves the broker lazily.
@@ -100,7 +107,11 @@ class AppRegistrationCredentials {
 	}//end mint()
 
 	/**
-	 * Add one field to a minted credential.
+	 * Add one field to a minted credential, atomically.
+	 *
+	 * The broker sets the field under the credential's own lock
+	 * (`updateInjectableFields`), so a concurrent completion of the same credential
+	 * cannot be lost the way a read and a whole-document rewrite could lose it.
 	 *
 	 * @param string $userId       The owner.
 	 * @param string $credentialId The credential id.
@@ -109,31 +120,23 @@ class AppRegistrationCredentials {
 	 *
 	 * @return void
 	 *
-	 * @throws RuntimeException When the credential cannot be read or rewritten.
+	 * @throws RuntimeException When the broker cannot update fields, or refuses the update.
 	 *
 	 * @spec openspec/changes/provider-app-registration/specs/provider-app-registration/spec.md#requirement-a-provider-app-is-registered-from-configuration-req-par-001
 	 */
-	public function addField(string $userId, string $credentialId, string $field, string $value): void {
+	public function addField(string $userId, string $credentialId, string $field, #[SensitiveParameter] string $value): void {
 		$broker = $this->broker();
-		if (class_exists(self::REQUEST) === false) {
-			throw new RuntimeException(message: 'The installed OpenRegister broker cannot complete the credential.');
+		if (method_exists($broker, 'updateInjectableFields') === false || class_exists(self::CHANGES) === false || class_exists(self::REQUEST) === false) {
+			throw new RuntimeException(message: 'The installed OpenRegister broker cannot complete the credential. Update OpenRegister first.');
 		}
 
 		$requestClass = self::REQUEST;
-		$request      = new $requestClass($credentialId, BrokeredCallServiceInterface::APP_ID, $userId);
+		$changesClass = self::CHANGES;
 		try {
-			$stored = json_decode((string) $broker->resolveInjectable($credentialId, BrokeredCallServiceInterface::APP_ID, $userId), true);
-		} catch (Throwable $exception) {
-			throw new RuntimeException(message: 'The stored app credential could not be read ('.$exception::class.').');
-		}
-
-		if (is_array($stored) === false) {
-			throw new RuntimeException(message: 'The stored app credential is not a JSON document.');
-		}
-
-		$stored[$field] = $value;
-		try {
-			$broker->rewriteInjectable($request, (string) json_encode($stored, JSON_UNESCAPED_SLASHES));
+			$broker->updateInjectableFields(
+				new $requestClass($credentialId, BrokeredCallServiceInterface::APP_ID, $userId),
+				new $changesClass([$field => $value])
+			);
 		} catch (Throwable $exception) {
 			throw new RuntimeException(message: 'The '.$field.' could not be recorded on the credential ('.$exception::class.').');
 		}

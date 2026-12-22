@@ -28,8 +28,8 @@
             "to": "upsert"
         },
         {
-            "from": "upsert",
-            "id": "upsert-leave",
+            "from": "tidy",
+            "id": "tidy-leave",
             "to": "leave"
         }
     ],
@@ -116,7 +116,8 @@
                 "wait": true
             },
             "id": "upsert",
-            "type": "openregister.sub-flow"
+            "type": "openregister.sub-flow",
+            "exit": true
         },
         {
             "config": {

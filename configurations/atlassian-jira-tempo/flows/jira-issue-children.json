@@ -1,11 +1,11 @@
 {
     "app": "integriq",
-    "description": "The comments and watchers of one issue. A comment becomes one note on the case, or labelled parts when it is longer than a note holds; a note with the same text is not posted twice. Comments come from the issue when Jira embedded them all, else from the comment endpoint. Mapped watchers follow the case.",
+    "description": "The comments and watchers of one issue. A comment becomes one note on the case, or labelled parts when it is longer than a note holds; a note with the same text is not posted twice. Comments come from the issue when Jira embedded them all, else from the comment endpoint. Mapped watchers follow the case. A watchers read that still fails after its retries is recorded as the contract's lastError, so the next run retries the issue.",
     "edges": [
         {
             "from": "trigger",
-            "id": "trigger-comments-route",
-            "to": "comments-route"
+            "id": "trigger-comments-enabled",
+            "to": "comments-enabled"
         },
         {
             "from": "comments-route",
@@ -76,6 +76,21 @@
             "from": "follower-each",
             "id": "follower-each-follow",
             "to": "follow"
+        },
+        {
+            "from": "comments-enabled",
+            "id": "comments-enabled-comments-route",
+            "to": "comments-route"
+        },
+        {
+            "from": "watchers-call",
+            "id": "watchers-call-watchers-failed",
+            "to": "watchers-failed"
+        },
+        {
+            "from": "watchers-failed",
+            "id": "watchers-failed-watchers-error-commit",
+            "to": "watchers-error-commit"
         }
     ],
     "enabled": false,
@@ -85,6 +100,20 @@
             "config": {},
             "id": "trigger",
             "type": "openregister.trigger-manual"
+        },
+        {
+            "config": {
+                "condition": {
+                    "!=": [
+                        {
+                            "var": "json.settings.comments.enabled"
+                        },
+                        false
+                    ]
+                }
+            },
+            "id": "comments-enabled",
+            "type": "openregister.filter"
         },
         {
             "config": {
@@ -125,18 +154,30 @@
         },
         {
             "config": {
-                "as": "message",
+                "as": "part",
                 "keepRecord": true,
-                "path": "note.messages"
+                "path": "note.parts"
             },
             "id": "note-parts-embedded",
             "type": "openregister.explode"
         },
         {
             "config": {
+                "adopt": true,
+                "adoptText": "{{part.adoptText}}",
                 "author": "{{note.author}}",
-                "dedupe": "message",
-                "message": "{{message}}",
+                "authorName": "{{note.authorName}}",
+                "createdAt": "{{note.createdAt}}",
+                "dedupe": "externalId",
+                "externalId": "{{part.externalId}}",
+                "message": "{{part.message}}",
+                "metadata": {
+                    "originalAuthor": "{{note.originalAuthor}}",
+                    "originalAuthorId": "{{note.originalAuthorId}}"
+                },
+                "sourceSystem": "jira",
+                "sourceVersion": "{{note.sourceVersion}}",
+                "unknownAuthor": "external",
                 "uuid": "{{facts.caseUuid}}",
                 "visibility": "internal"
             },
@@ -187,18 +228,30 @@
         },
         {
             "config": {
-                "as": "message",
+                "as": "part",
                 "keepRecord": true,
-                "path": "note.messages"
+                "path": "note.parts"
             },
             "id": "note-parts-fetched",
             "type": "openregister.explode"
         },
         {
             "config": {
+                "adopt": true,
+                "adoptText": "{{part.adoptText}}",
                 "author": "{{note.author}}",
-                "dedupe": "message",
-                "message": "{{message}}",
+                "authorName": "{{note.authorName}}",
+                "createdAt": "{{note.createdAt}}",
+                "dedupe": "externalId",
+                "externalId": "{{part.externalId}}",
+                "message": "{{part.message}}",
+                "metadata": {
+                    "originalAuthor": "{{note.originalAuthor}}",
+                    "originalAuthorId": "{{note.originalAuthorId}}"
+                },
+                "sourceSystem": "jira",
+                "sourceVersion": "{{note.sourceVersion}}",
+                "unknownAuthor": "external",
                 "uuid": "{{facts.caseUuid}}",
                 "visibility": "internal"
             },
@@ -236,6 +289,7 @@
             "config": {
                 "endpoint": "/rest/api/3/issue/{{issue.id}}/watchers",
                 "method": "GET",
+                "onError": "continue",
                 "output": "watchers",
                 "source": "jira-cloud",
                 "responseMapping": {
@@ -269,6 +323,29 @@
             },
             "id": "follow",
             "type": "openregister.object-follow",
+            "exit": true
+        },
+        {
+            "config": {
+                "condition": {
+                    "==": [
+                        {
+                            "var": "json.__error.step"
+                        },
+                        "watchers-call"
+                    ]
+                }
+            },
+            "id": "watchers-failed",
+            "type": "openregister.filter"
+        },
+        {
+            "config": {
+                "contractPosition": "contract",
+                "synchronization": "jira-issues"
+            },
+            "id": "watchers-error-commit",
+            "type": "openconnector.contract-commit",
             "exit": true
         }
     ],

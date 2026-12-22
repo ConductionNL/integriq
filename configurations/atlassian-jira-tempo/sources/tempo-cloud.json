@@ -65,6 +65,19 @@
         "maxCalls": 4,
         "perSeconds": 1
     },
+    "retryPolicy": {
+        "backoffStrategy": "exponential",
+        "baseDelayMs": 1000,
+        "jitter": true,
+        "maxAttempts": 4,
+        "maxDelayMs": 30000,
+        "retryableStatusCodes": [
+            429,
+            502,
+            503,
+            504
+        ]
+    },
     "slug": "tempo-cloud",
     "test": false,
     "type": "api",

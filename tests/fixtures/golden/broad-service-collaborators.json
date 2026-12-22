@@ -16,6 +16,7 @@
     "OCA\\Integriq\\EventListener\\ObjectCreatedEventListener::$synchronizationService": "OCA\\Integriq\\Service\\SynchronizationService",
     "OCA\\Integriq\\EventListener\\ObjectDeletedEventListener::$synchronizationService": "OCA\\Integriq\\Service\\SynchronizationService",
     "OCA\\Integriq\\EventListener\\ObjectUpdatedEventListener::$synchronizationService": "OCA\\Integriq\\Service\\SynchronizationService",
+    "OCA\\Integriq\\Flow\\ContractCursorHold::$service": "OCA\\Integriq\\Service\\SynchronizationService",
     "OCA\\Integriq\\Flow\\ContractSweepNode::$synchronizationService": "OCA\\Integriq\\Service\\SynchronizationService",
     "OCA\\Integriq\\Flow\\FetchFileNode::$synchronizations": "OCA\\Integriq\\Service\\SynchronizationService",
     "OCA\\Integriq\\Flow\\ResolveReferencesNode::$syncService": "OCA\\Integriq\\Service\\SynchronizationService",
