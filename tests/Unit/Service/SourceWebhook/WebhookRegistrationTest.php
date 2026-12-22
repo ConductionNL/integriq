@@ -470,23 +470,52 @@ class WebhookRegistrationTest extends TestCase {
 	}//end testAnInactiveSubscriptionIsRefreshed()
 
 	/**
-	 * A refused secret write keeps the ids for removal and forces a new registration next time.
+	 * A refused secret write removes the new registrations again, so none is left at the provider.
 	 *
 	 * @return void
 	 */
-	public function testARefusedSecretWriteIsReported(): void {
+	public function testARefusedSecretWriteRollsTheRegistrationsBack(): void {
 		$this->store(webhook: self::perEventSubscriptions());
 		$this->refuseWrite = true;
 		$this->answers     = [
 			self::answer(body: ['id' => 1, 'sharedSecret' => 'a']),
 			self::answer(body: ['id' => 2, 'sharedSecret' => 'b']),
 			self::answer(body: ['id' => 3, 'sharedSecret' => 'c']),
+			self::answer(),
+			self::answer(),
+			self::answer(),
 		];
 
-		self::assertSame(['outcome' => 'secret-store-failed'], $this->ensure());
-		self::assertSame(['worklog.created' => '1', 'worklog.updated' => '2', 'worklog.deleted' => '3'], $this->state()['ids']);
+		$result = $this->ensure();
+		self::assertSame('secret-store-failed', $result['outcome']);
+		self::assertStringContainsString('removed again', $result['error']);
+		self::assertSame(['POST', 'POST', 'POST', 'DELETE', 'DELETE', 'DELETE'], array_column($this->calls, 'method'));
+		self::assertSame([], $this->state()['ids']);
 		self::assertSame('', $this->state()['fingerprint']);
-	}//end testARefusedSecretWriteIsReported()
+	}//end testARefusedSecretWriteRollsTheRegistrationsBack()
+
+	/**
+	 * A rollback the provider refuses keeps that id, so a later removal can retry it.
+	 *
+	 * @return void
+	 */
+	public function testARefusedRollbackKeepsTheIdForRemoval(): void {
+		$this->store(webhook: self::perEventSubscriptions());
+		$this->refuseWrite = true;
+		$this->answers     = [
+			self::answer(body: ['id' => 1, 'sharedSecret' => 'a']),
+			self::answer(body: ['id' => 2, 'sharedSecret' => 'b']),
+			self::answer(body: ['id' => 3, 'sharedSecret' => 'c']),
+			self::answer(),
+			self::answer(status: 500),
+			self::answer(status: 404),
+		];
+
+		$result = $this->ensure();
+		self::assertSame('secret-store-failed', $result['outcome']);
+		self::assertStringContainsString('refused removing', $result['error']);
+		self::assertSame(['worklog.updated' => '2'], $this->state()['ids']);
+	}//end testARefusedRollbackKeepsTheIdForRemoval()
 
 	/**
 	 * A create that answers without its secret stops the pass and keeps what was made for removal.

@@ -43,3 +43,19 @@ A package that filters a provider's hook on project keys SHALL quote every key, 
 - **WHEN** its webhook create is rendered
 - **THEN** the filter SHALL be empty, so the hook covers every project
 - **AND** the registration SHALL NOT answer `missing-variable`
+
+### Requirement: A provider secret is stored by credential name or the registration is undone
+
+`registration.secretFrom.credentialRef` MAY name its credential by `credentialId` or by `credentialName`; a name SHALL be resolved to its id the way a call resolves it. When the provider's secret cannot be stored, the registration SHALL delete the hooks it just created at the provider and SHALL answer `secret-store-failed` with an explanation. A hook the provider refuses to delete SHALL stay in the state, so a later removal retries it.
+
+#### Scenario: a secret stored by name
+- **GIVEN** a source whose `secretFrom.credentialRef` is `{credentialName: "hook-secret"}`
+- **WHEN** the provider answers a secret
+- **THEN** the secret SHALL be written over the credential that name resolves to
+
+#### Scenario: the secret cannot be stored
+- **GIVEN** a source with three per-event subscriptions and a broker that refuses the write
+- **WHEN** its webhook is ensured
+- **THEN** the three new subscriptions SHALL be deleted at the provider
+- **AND** no id SHALL be left in the state
+

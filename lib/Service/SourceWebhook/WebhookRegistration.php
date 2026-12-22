@@ -61,6 +61,13 @@ final class WebhookRegistration {
 	private readonly WebhookRefresh $refresher;
 
 	/**
+	 * Deletes registrations at the provider.
+	 *
+	 * @var WebhookDeletes
+	 */
+	private readonly WebhookDeletes $deletes;
+
+	/**
 	 * Reads the package's refusals and required variables.
 	 *
 	 * @var RegistrationRules
@@ -85,6 +92,7 @@ final class WebhookRegistration {
 	) {
 		$this->refresher = new WebhookRefresh(requests: $requests, templates: $templates);
 		$this->rules     = new RegistrationRules();
+		$this->deletes   = new WebhookDeletes(requests: $requests, templates: $templates);
 	}//end __construct()
 
 	/**
@@ -292,8 +300,9 @@ final class WebhookRegistration {
 		}
 
 		if ($this->storeSecrets(run: $run, secrets: $made['secrets']) === false) {
-			$this->keep(run: $run, ids: $made['ids'], fingerprint: '');
-			return ['outcome' => 'secret-store-failed'];
+			$left = $this->deletes->all(run: $run, ids: $made['ids']);
+			$this->keep(run: $run, ids: $left, fingerprint: '');
+			return $this->deletes->failedStore(left: $left);
 		}
 
 		$this->keep(run: $run, ids: $made['ids'], fingerprint: $fingerprint);
@@ -357,16 +366,7 @@ final class WebhookRegistration {
 			return ['outcome' => $outcome];
 		}
 
-		$left   = [];
-		$delete = $run->request(name: 'delete');
-		foreach ($ids as $key => $id) {
-			$request = $this->templates->render(request: $delete, context: ['id' => $id, 'event' => $key]);
-			$answer  = $this->requests->send(source: $run->source, request: $request);
-			if ($answer['error'] !== '' && $answer['status'] !== 404) {
-				$left[$key] = $id;
-			}
-		}
-
+		$left = $this->deletes->all(run: $run, ids: $ids);
 		$this->keep(run: $run, ids: $left, fingerprint: '');
 		if ($left !== []) {
 			return ['outcome' => 'remove-failed', 'error' => 'The provider refused a removal.'];

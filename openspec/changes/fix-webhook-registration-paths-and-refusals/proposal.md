@@ -12,6 +12,8 @@ The live webhook test of 22 Dec 2026 found three registration faults:
 - Generic `registration.refusals`: a package can explain a refused registration per HTTP status. The `github-issues` package explains its 403 (the Organization permission "Webhooks: Read and write", or `admin:org_hook` on a classic token).
 - Generic `registration.requires`: a registration names the variables that must not be empty. With one empty it sends nothing and answers `missing-variable`, naming the variable. `jira-cloud` does not use it: its filter quotes every key (`project in ("GO", "ABC")`), and an empty project list registers the hook without a project filter, the same way the `jira-issues` synchronization reads every project. The `jira-issues` JQL quotes its keys too.
 
+- Tempo's subscriptions answered a secret that could not be stored: `secretFrom.credentialRef` shipped as `{credentialName}` and the write accepted only an id, so 3 subscriptions stayed at Tempo. A name is now resolved to its id, and a secret that cannot be stored rolls the new registrations back.
+
 ## Impact
 - No provider-specific code: the explanations and requirements are package configuration.
 - `WebhookRun::refusalFor()` and `missingVariable()`, `WebhookRegistration::missing()`.
