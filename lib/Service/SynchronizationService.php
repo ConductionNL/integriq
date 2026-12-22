@@ -5502,6 +5502,19 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$extraData = $this->getObjectFromSource(synchronization: $fetch->synchronization, endpoint: $fetch->endpoint, source: $source);
 		$extraData = $this->fetchExtraDataPerResult(fetch: $fetch, extraData: $extraData);
 
+		return $this->shapeExtraData(extraDataConfig: $extraDataConfig, object: $object, extraData: $extraData);
+	}//end fetchExtraDataForObject()
+
+	/**
+	 * Applies the configured key and merge behaviour to fetched extra data.
+	 *
+	 * @param array $extraDataConfig The extra data configuration.
+	 * @param array $object The earlier fetched object.
+	 * @param array $extraData The fetched extra data.
+	 *
+	 * @return array The extra data, keyed and merged with the object as configured.
+	 */
+	private function shapeExtraData(array $extraDataConfig, array $object, array $extraData): array {
 		// Set new key if configured.
 		if (isset($extraDataConfig[$this::KEY_FOR_EXTRA_DATA_LOCATION]) === true) {
 			$extraData = [$extraDataConfig[$this::KEY_FOR_EXTRA_DATA_LOCATION] => $extraData];
@@ -5514,7 +5527,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		}
 
 		return $extraData;
-	}//end fetchExtraDataForObject()
+	}//end shapeExtraData()
 
 	/**
 	 * Resolve the endpoint of an extra-data fetch: dynamic (read from the
@@ -8507,10 +8520,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		[$statement, $parameters, $pageSize] = $this->databaseReadConfig(sourceConfig: ($synchronization['sourceConfig'] ?? []));
 
-		$source = $resolvedSource;
-		if ($source === null) {
-			$source = $this->findSynchronizationSource(synchronization: $synchronization, id: ($synchronization['sourceId'] ?? null))->getObject();
-		}
+		$source = ($resolvedSource ?? $this->findSynchronizationSource(synchronization: $synchronization, id: ($synchronization['sourceId'] ?? null))->getObject());
 
 		$adapter = $this->databaseAdapter();
 		$rows = [];
@@ -8519,14 +8529,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			try {
 				$page = $adapter->read(source: $source, statement: $statement, parameters: $parameters, after: $after, limit: $pageSize);
 			} catch (DatabaseSourceException $exception) {
-				if ($fetchInfo['pagesFetched'] === 0) {
-					throw new Exception('The database source could not be read: ' . $exception->getMessage(), 0, $exception);
-				}
-
-				$fetchInfo['complete'] = false;
-				$fetchInfo['failureReason'] = $exception->getMessage();
-
-				return $rows;
+				return $this->partialDatabaseRead(rows: $rows, fetchInfo: $fetchInfo, exception: $exception);
 			}
 
 			$fetchInfo['pagesFetched']++;
@@ -8537,10 +8540,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			}
 
 			if ($page['next'] !== null && $page['next'] === $after) {
-				$fetchInfo['complete'] = false;
-				$fetchInfo['failureReason'] = 'The page key did not advance; reading stopped.';
-
-				return $rows;
+				return $this->stalledDatabaseRead(rows: $rows, fetchInfo: $fetchInfo);
 			}
 
 			$after = $page['next'];
@@ -8548,6 +8548,43 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		return $rows;
 	}//end getAllObjectsFromDatabase()
+
+	/**
+	 * Handles a failed database page read: the first page throws, a later page ends the read as incomplete.
+	 *
+	 * @param array $rows The rows read so far.
+	 * @param array $fetchInfo The fetch bookkeeping (by reference).
+	 * @param DatabaseSourceException $exception The read failure.
+	 *
+	 * @return array The rows read before the failure.
+	 *
+	 * @throws Exception When the failure is on the first page.
+	 */
+	private function partialDatabaseRead(array $rows, array &$fetchInfo, DatabaseSourceException $exception): array {
+		if ($fetchInfo['pagesFetched'] === 0) {
+			throw new Exception('The database source could not be read: ' . $exception->getMessage(), 0, $exception);
+		}
+
+		$fetchInfo['complete'] = false;
+		$fetchInfo['failureReason'] = $exception->getMessage();
+
+		return $rows;
+	}//end partialDatabaseRead()
+
+	/**
+	 * Ends a database read whose page key stopped advancing, marking it incomplete.
+	 *
+	 * @param array $rows The rows read so far.
+	 * @param array $fetchInfo The fetch bookkeeping (by reference).
+	 *
+	 * @return array The rows read before the stall.
+	 */
+	private function stalledDatabaseRead(array $rows, array &$fetchInfo): array {
+		$fetchInfo['complete'] = false;
+		$fetchInfo['failureReason'] = 'The page key did not advance; reading stopped.';
+
+		return $rows;
+	}//end stalledDatabaseRead()
 
 	/**
 	 * The read statement, its parameters and the page size a database synchronization names.
