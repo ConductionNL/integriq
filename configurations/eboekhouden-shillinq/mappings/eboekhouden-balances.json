@@ -1,0 +1,15 @@
+{
+    "cast": {
+        "balances": "jsonToArray"
+    },
+    "description": "The answer of GET /v1/ledger/balances for a period (`answer`) as shillinq's `balances`: ledger code to balance, rounded to cents, for the reconciliation report.",
+    "mapping": {
+        "balances": "{% set _b = {} %}{% for _r in answer.items ?? [] %}{% set _b = _b|merge({((_r.code ?? '') ~ ''): (_r.balance ?? 0)|round(2)}) %}{% endfor %}{{ _b|json_encode }}"
+    },
+    "name": "e-Boekhouden period balances",
+    "passThrough": false,
+    "reference": "https://integriq.app/configurations/eboekhouden-shillinq/mappings/eboekhouden-balances",
+    "slug": "eboekhouden-balances",
+    "unset": [],
+    "version": "0.1.0"
+}

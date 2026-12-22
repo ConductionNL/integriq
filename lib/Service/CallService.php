@@ -70,6 +70,7 @@ use OCA\Integriq\Service\Call\SourceConfiguration;
 use OCA\Integriq\Service\Call\SourcePacer;
 use OCA\Integriq\Service\Call\PaceHeaders;
 use OCA\Integriq\Service\Call\ReadOnlySource;
+use OCA\Integriq\Service\Call\SessionLoginSourceCall;
 use OCA\Integriq\Service\Helper\ExecutionTraceContext;
 use OCA\Integriq\Service\Helper\OrganisationBoundary;
 use OCA\Integriq\Service\Helper\RegisterSave;
@@ -154,6 +155,13 @@ class CallService implements CallServiceInterface {
 	 * @var PassworkSourceCall|null
 	 */
 	private ?PassworkSourceCall $passworkSourceCall = null;
+
+	/**
+	 * Sends the calls of a `session-login` source (REQ-SLG-001), built on first use.
+	 *
+	 * @var SessionLoginSourceCall|null
+	 */
+	private ?SessionLoginSourceCall $sessionLoginSourceCall = null;
 
 	// Retention defaults moved to job_log / call_log x-openregister-archival annotations (adr-004).
 
@@ -1493,9 +1501,9 @@ class CallService implements CallServiceInterface {
 	}//end dispatchRequest()
 
 	/**
-	 * Send a request over HTTP (Guzzle, or the Passwork session sender) and settle its files.
+	 * Send a request over HTTP (Guzzle, or a session sender) and settle its files.
 	 *
-	 * A passwork-session source may refresh and repeat its call, so it is
+	 * A passwork-session or session-login source may log in and repeat its call, so it is
 	 * always sent synchronously; an asynchronous caller gets it settled. An
 	 * asynchronous Guzzle call removes its files when its promise settles.
 	 *
@@ -1508,13 +1516,14 @@ class CallService implements CallServiceInterface {
 	 */
 	private function dispatchOverHttp(array $request, array $config): mixed {
 		$request['passwork'] = $this->passworkCall(source: $request['source']);
+		$request['session']  = $this->sessionLoginCall(source: $request['source']);
 		$response            = $this->sendGuarded(request: $request, config: $config);
 		if ($response instanceof PromiseInterface) {
 			return $response;
 		}
 
 		$this->removeFiles(config: $config);
-		if ($request['asynchronous'] === true && $request['passwork'] !== null) {
+		if ($request['asynchronous'] === true && ($request['passwork'] !== null || $request['session'] !== null)) {
 			return new FulfilledPromise($response);
 		}
 
@@ -1570,6 +1579,10 @@ class CallService implements CallServiceInterface {
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-outbound-http-call-orchestration-with-calllog-persistence-req-001
 	 */
 	private function sendOnce(array $request, array $config): mixed {
+		if ($request['session'] !== null) {
+			return $request['session']->send(request: $request);
+		}
+
 		if ($request['passwork'] !== null) {
 			return $request['passwork']->send(
 				sourceData: $request['source']->getObject(),
@@ -1606,6 +1619,25 @@ class CallService implements CallServiceInterface {
 
 		return $this->passworkSourceCall;
 	}//end passworkCall()
+
+	/**
+	 * The session-login sender when the source logs in with `session-login`, else null.
+	 *
+	 * @param ObjectEntity $source The source.
+	 *
+	 * @return SessionLoginSourceCall|null
+	 *
+	 * @spec openspec/changes/eboekhouden-shillinq-package/specs/http-call-engine/spec.md#requirement-a-source-can-log-in-with-a-session-it-opens-through-a-login-call-req-slg-001
+	 */
+	private function sessionLoginCall(ObjectEntity $source): ?SessionLoginSourceCall {
+		if (SessionLoginSourceCall::applies(sourceData: $source->getObject()) === false) {
+			return null;
+		}
+
+		$this->sessionLoginSourceCall ??= new SessionLoginSourceCall(broker: $this->brokeredCallService, client: $this->client);
+
+		return $this->sessionLoginSourceCall;
+	}//end sessionLoginCall()
 
 	/**
 	 * Send a request asynchronously and remove its temporary certificate files once it settles.

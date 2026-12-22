@@ -1,0 +1,17 @@
+{
+    "cast": {},
+    "description": "The vendor facts the other mappings read as `settings`. The overlay sets `administration`. `profitAndLossCategories` are the ledger categories that are profit and loss (P); every other ledger is balance (B). `counterLedgerSide` is PROVISIONAL: per mutation type 1-6 the side of the mutation's own ledger, until recorded from a real administration; mutations of those types are marked sign-rule-unverified. Type 7 (memoriaal) is mapped row by row.",
+    "mapping": {
+        "administration": "{{ administration ?? 'administration' }}",
+        "counterLedgerSide": "{{ structured({'1': -1, '2': 1, '3': 1, '4': -1, '5': 1, '6': -1}) }}",
+        "pageLimit": "{{ structured(2000) }}",
+        "profitAndLossCategories": "{{ structured(['VW']) }}",
+        "sourcePrefix": "e-boekhouden"
+    },
+    "name": "e-Boekhouden package settings",
+    "passThrough": false,
+    "reference": "https://integriq.app/configurations/eboekhouden-shillinq/mappings/eboekhouden-settings",
+    "slug": "eboekhouden-settings",
+    "unset": [],
+    "version": "0.1.0"
+}

@@ -224,4 +224,18 @@ final class MappingTransformRuntimeTest extends TestCase {
 		$this->assertSame(expected: [16.67, 16.67, 16.66], actual: $mapped['hours']);
 		$this->assertSame(expected: [1, 3], actual: $mapped['order']);
 	}//end testAListResultLandsAsAList()
+	/**
+	 * contentHash ignores map key order and tells changed content apart.
+	 *
+	 * @return void
+	 */
+	public function testContentHashIgnoresKeyOrderAndSeesChanges(): void {
+		$runtime = new MappingTransformRuntime();
+		$hash    = $runtime->contentHash(value: ['b' => 1, 'a' => ['y' => 'x', 'z' => [2, 1]]]);
+
+		$this->assertSame(expected: $hash, actual: $runtime->contentHash(value: ['a' => ['z' => [2, 1], 'y' => 'x'], 'b' => 1]));
+		$this->assertNotSame(expected: $hash, actual: $runtime->contentHash(value: ['b' => 1, 'a' => ['y' => 'x', 'z' => [1, 2]]]));
+		$this->assertMatchesRegularExpression(pattern: '/^[0-9a-f]{64}$/', string: $hash);
+		$this->assertSame(expected: hash('sha256', '"x"'), actual: $runtime->contentHash(value: 'x'));
+	}//end testContentHashIgnoresKeyOrderAndSeesChanges()
 }//end class
