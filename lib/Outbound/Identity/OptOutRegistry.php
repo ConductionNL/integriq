@@ -223,10 +223,8 @@ class OptOutRegistry implements OptOutRegistryInterface {
 		$decisions = $this->decideMany(
 			channel: '',
 			category: $category,
-			requiresConsent: false,
 			recipients: [['address' => $address, 'caseRef' => (string)$caseRef]],
-			sourceApp: 'integriq',
-			correlationId: ''
+			ask: ['sourceApp' => 'integriq']
 		);
 		$decision = $decisions[$address];
 
@@ -245,13 +243,12 @@ class OptOutRegistry implements OptOutRegistryInterface {
 	 *
 	 * @param string $channel The channel, for example `email` or `sms`.
 	 * @param string $category What kind of message this is.
-	 * @param bool $requiresConsent True for marketing and business-initiated WhatsApp.
 	 * @param list<array<string,mixed>> $recipients Each `{address, caseRef?, listRef?, contactRef?}`.
-	 * @param string $sourceApp The asking app.
-	 * @param string $correlationId The sender's correlation id.
-	 * @param string $baseUrl The instance url the link is built on.
-	 * @param string|null $inReplyTo The inbound message a reply answers.
-	 * @param bool $probe True to answer only: no log row, no link material.
+	 * @param array<string,mixed> $ask The question around the recipients: `sourceApp` (the asking app) and `correlationId`
+	 *                                 (the sender's), both strings and default empty; `requiresConsent` (true for marketing and
+	 *                                 business-initiated WhatsApp), `baseUrl` (the instance url the link is built on),
+	 *                                 `inReplyTo` (the inbound message a reply answers) and `probe` (true to answer only: no
+	 *                                 log row, no link material), each optional.
 	 *
 	 * @return array<string,array<string,mixed>> One decision
 	 *         per recipient, keyed by the address as given.
@@ -264,24 +261,20 @@ class OptOutRegistry implements OptOutRegistryInterface {
 	public function decideMany(
 		string $channel,
 		string $category,
-		bool $requiresConsent,
 		array $recipients,
-		string $sourceApp,
-		string $correlationId,
-		string $baseUrl = '',
-		?string $inReplyTo = null,
-		bool $probe = false,
+		array $ask,
 	): array {
 		$channel = strtolower(trim($channel));
+		$sourceApp = (string)($ask['sourceApp'] ?? '');
 		$run = new SendDecisionRun(
 			channel: $channel,
-			category: $this->categories->canonical(category: $category, inReplyTo: $inReplyTo, sourceApp: $sourceApp)
+			category: $this->categories->canonical(category: $category, inReplyTo: ($ask['inReplyTo'] ?? null), sourceApp: $sourceApp)
 		);
 		$run->sourceApp = $sourceApp;
-		$run->correlationId = $correlationId;
-		$run->probe = $probe;
-		$run->requiresConsent = $requiresConsent;
-		$run->baseUrl = $baseUrl;
+		$run->correlationId = (string)($ask['correlationId'] ?? '');
+		$run->probe = (bool)($ask['probe'] ?? false);
+		$run->requiresConsent = (bool)($ask['requiresConsent'] ?? false);
+		$run->baseUrl = (string)($ask['baseUrl'] ?? '');
 
 		$decisions = [];
 		foreach (array_chunk($recipients, self::CHUNK) as $chunk) {
@@ -355,12 +348,14 @@ class OptOutRegistry implements OptOutRegistryInterface {
 		return $this->decideMany(
 			channel: $send->channel,
 			category: $send->category,
-			requiresConsent: (bool)($send->options['requiresConsent'] ?? false),
 			recipients: $send->recipients,
-			sourceApp: $send->sourceApp,
-			correlationId: (string)($send->options['correlationId'] ?? ''),
-			baseUrl: (string)($send->options['baseUrl'] ?? ''),
-			inReplyTo: $send->inReplyTo()
+			ask: [
+				'requiresConsent' => (bool)($send->options['requiresConsent'] ?? false),
+				'sourceApp' => $send->sourceApp,
+				'correlationId' => (string)($send->options['correlationId'] ?? ''),
+				'baseUrl' => (string)($send->options['baseUrl'] ?? ''),
+				'inReplyTo' => $send->inReplyTo(),
+			]
 		);
 
 	}//end decideListed()
