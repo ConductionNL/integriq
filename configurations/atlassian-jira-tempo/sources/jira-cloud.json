@@ -37,7 +37,7 @@
                         ],
                         "excludeBody": false,
                         "filters": {
-                            "issue-related-events-section": "project in ({{ variables.projects|join(', ') }})"
+                            "issue-related-events-section": "{% if variables.projects|default([])|length > 0 %}project in (\"{{ variables.projects|join('\", \"') }}\"){% endif %}"
                         },
                         "name": "Integriq Jira and Tempo sync",
                         "secret": "{{ secret }}",
