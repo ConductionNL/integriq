@@ -97,7 +97,7 @@
                             ]
                         },
                         {
-                            "==": [
+                            "===": [
                                 {
                                     "var": "json.crmFacts.restricted"
                                 },
