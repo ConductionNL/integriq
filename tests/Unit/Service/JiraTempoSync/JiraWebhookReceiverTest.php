@@ -31,6 +31,7 @@ use OCA\Integriq\Service\JiraTempoSync\JiraIssueCases;
 use OCA\Integriq\Service\JiraTempoSync\JiraReconcile;
 use OCA\Integriq\Service\JiraTempoSync\JiraWebhookDeliveries;
 use OCA\Integriq\Service\JiraTempoSync\JiraWebhookReceiver;
+use OCA\Integriq\Service\SessionlessCredentials;
 use OCA\Integriq\Tests\Unit\Service\JiraTempoSync\Doubles\FakeSystemOperation;
 use OCA\Integriq\Service\JiraTempoSync\ObjectUpserter;
 use OCA\Integriq\Service\JiraTempoSync\NoteSink;
@@ -184,6 +185,23 @@ class JiraWebhookReceiverTest extends TestCase {
 		self::assertCount(expectedCount: 0, haystack: $this->store);
 		self::assertSame(expected: [], actual: $this->seen);
 	}//end testAnUnsignedOrForgedDeliveryIsRefused()
+
+	/**
+	 * On an OpenRegister without the sessionless API (2.2.0-beta.6 on) a correctly signed delivery is refused with 401, and nothing is read.
+	 *
+	 * @return void
+	 */
+	public function testWithoutOpenRegistersSessionlessApiADeliveryIsRefused(): void {
+		$reader  = self::issueReader();
+		$headers = ['X-Hub-Signature' => self::sign(body: self::BODY), 'X-Atlassian-Webhook-Identifier' => 'n-1'];
+
+		$answer = $this->receiver(reader: $reader, credentialsClass: FakeSystemOperation::ABSENT_CLASS)->receive(body: self::BODY, headers: $headers);
+
+		self::assertSame(expected: ['status' => 401, 'outcome' => 'refused'], actual: $answer);
+		self::assertSame(expected: [], actual: $reader->calls);
+		self::assertCount(expectedCount: 0, haystack: $this->store);
+		self::assertSame(expected: [], actual: $this->seen);
+	}//end testWithoutOpenRegistersSessionlessApiADeliveryIsRefused()
 
 	/**
 	 * A retried delivery is acknowledged once more without reading or writing.
@@ -379,7 +397,11 @@ class JiraWebhookReceiverTest extends TestCase {
 	 *
 	 * @return JiraWebhookReceiver The receiver.
 	 */
-	private function receiver(ScriptedSourceReader $reader, string $secret=self::SECRET): JiraWebhookReceiver {
+	private function receiver(
+		ScriptedSourceReader $reader,
+		string $secret=self::SECRET,
+		string $credentialsClass=SessionlessCredentials::CREDENTIALS_CLASS,
+	): JiraWebhookReceiver {
 		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
 		$appConfig->method('getValueString')->willReturnCallback(
 			fn (string $app, string $key, string $default=''): string => ($this->config[$key] ?? $default)
@@ -425,7 +447,7 @@ class JiraWebhookReceiverTest extends TestCase {
 
 		return new JiraWebhookReceiver(
 			settings: new SyncSettings(appConfig: $appConfig),
-			credentials: $system->credentials(),
+			credentials: $system->credentials(credentialsClass: $credentialsClass),
 			deliveries: new JiraWebhookDeliveries(cacheFactory: $factory),
 			reader: $reader,
 			upserter: $upserter,
