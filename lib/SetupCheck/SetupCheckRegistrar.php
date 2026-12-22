@@ -68,5 +68,7 @@ final class SetupCheckRegistrar {
 		$context->registerSetupCheck(ConsumerUserCheck::class);
 		// Names the public endpoints whose anonymous reads rest on OpenRegister's default.
 		$context->registerSetupCheck(PublicEndpointSchemaCheck::class);
+		// Names a stored source schema that would drop the read-only switch on import.
+		$context->registerSetupCheck(SourceReadOnlySchemaCheck::class);
 	}//end registerSetupChecks()
 }

@@ -352,6 +352,7 @@
 	"context.registerSetupCheck(OCA\\Integriq\\SetupCheck\\BerichtenboxCheck)",
 	"context.registerSetupCheck(OCA\\Integriq\\SetupCheck\\ConsumerUserCheck)",
 	"context.registerSetupCheck(OCA\\Integriq\\SetupCheck\\PublicEndpointSchemaCheck)",
+	"context.registerSetupCheck(OCA\\Integriq\\SetupCheck\\SourceReadOnlySchemaCheck)",
 	"context.registerServiceAlias(OCA\\Integriq\\Notification\\AlertRecipientResolverInterface, OCA\\Integriq\\Notification\\ConnectionAlertRecipientResolver)",
 	"context.registerNotifierService(OCA\\Integriq\\Notification\\ApprovalNotifier)",
 	"context.registerNotifierService(OCA\\Integriq\\Notification\\DsoConnectionNotifier)",
