@@ -65,7 +65,11 @@ final class SessionLoginSettings {
 	 * @spec openspec/changes/eboekhouden-shillinq-package/specs/http-call-engine/spec.md#requirement-a-source-can-log-in-with-a-session-it-opens-through-a-login-call-req-slg-001
 	 */
 	public function loginUrl(): string {
-		return $this->url(endpoint: $this->loginLine()->path);
+		// Built from the stored login endpoint, not from CallRequestLine::$path: that
+		// property also holds caller input elsewhere, so it is never a URL source here.
+		$endpoint = (string)preg_replace('/[?#].*$/s', '', (string)($this->part(name: 'login')['endpoint'] ?? ''));
+
+		return $this->url(endpoint: $endpoint);
 	}//end loginUrl()
 
 	/**
