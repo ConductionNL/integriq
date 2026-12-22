@@ -207,15 +207,7 @@ class RedactStoredCallLogHeaders implements IRepairStep {
 			return null;
 		}
 
-		$masked = $response;
-		if (is_array($masked['headers'] ?? null) === true) {
-			$masked['headers'] = $this->registry->redactHeaders(headers: $masked['headers']);
-		}
-
-		if (is_string($masked['body'] ?? null) === true && ($masked['encoding'] ?? 'UTF-8') === 'UTF-8') {
-			$masked['body'] = $this->registry->redactIssuedTokensInJson(body: $masked['body']);
-		}
-
+		$masked = $this->maskedParts(response: $response);
 		if ($masked === $response) {
 			return null;
 		}
@@ -227,4 +219,24 @@ class RedactStoredCallLogHeaders implements IRepairStep {
 
 		return $encoded;
 	}//end maskedResponse()
+
+	/**
+	 * A decoded response with its headers and, when UTF-8, its body masked.
+	 *
+	 * @param array<string, mixed> $response The decoded response.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function maskedParts(array $response): array {
+		$masked = $response;
+		if (is_array($masked['headers'] ?? null) === true) {
+			$masked['headers'] = $this->registry->redactHeaders(headers: $masked['headers']);
+		}
+
+		if (is_string($masked['body'] ?? null) === true && ($masked['encoding'] ?? 'UTF-8') === 'UTF-8') {
+			$masked['body'] = $this->registry->redactIssuedTokensInJson(body: $masked['body']);
+		}
+
+		return $masked;
+	}//end maskedParts()
 }//end class

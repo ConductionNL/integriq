@@ -284,6 +284,21 @@ class ObjectenTokenService implements ObjectenTokenServiceInterface {
 			return $this->verdict(verdict: self::UNKNOWN_CREDENTIAL, principal: '');
 		}
 
+		return $this->objecttypeVerdict(token: $token, objecttype: $objecttype, writing: $writing);
+	}//end verdictFor()
+
+	/**
+	 * The verdict for a known token on one objecttype.
+	 *
+	 * @param array  $token      The token, with its principal and permissions.
+	 * @param string $objecttype The objecttype uuid, or empty for none.
+	 * @param bool   $writing    Whether the request writes.
+	 *
+	 * @return array The verdict.
+	 *
+	 * @spec openspec/specs/objecten-api-facade/spec.md
+	 */
+	private function objecttypeVerdict(array $token, string $objecttype, bool $writing): array {
 		// 2. Does this instance publish the objecttype at all.
 		if ($objecttype !== '' && $this->objecttypes->find(uuid: $objecttype) === null) {
 			return $this->verdict(verdict: self::UNKNOWN_OBJECTTYPE, principal: $token['principal']);
@@ -301,7 +316,7 @@ class ObjectenTokenService implements ObjectenTokenServiceInterface {
 		}
 
 		return $this->verdict(verdict: self::ALLOWED, principal: $token['principal']);
-	}//end verdictFor()
+	}//end objecttypeVerdict()
 
 	/**
 	 * The key from an `Authorization` header, or null.
