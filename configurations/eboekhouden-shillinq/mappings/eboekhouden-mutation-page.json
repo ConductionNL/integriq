@@ -1,0 +1,15 @@
+{
+    "cast": {
+        "mutationPage": "jsonToArray"
+    },
+    "description": "One page of GET /v1/mutation after the cursor (`mutationsPage`) as `mutationPage`: the mutation ids in id order (sorted, then written as a JSON list) (the flow reads each detail in that order), `nextCursor` (the highest id, or the pull's cursor when the page is empty) and `complete` (the page held fewer than `settings.pageLimit` mutations). Reads `pull` and `settings`.",
+    "mapping": {
+        "mutationPage": "{% set _ids = [] %}{% for _m in mutationsPage.items ?? [] %}{% set _ids = _ids|merge([(_m.id ?? 0) + 0]) %}{% endfor %}{% set _rest = {nextCursor: (_ids|length > 0) ? max(_ids) : ((pull.cursor ?? 0) + 0), complete: (_ids|length) < settings.pageLimit}|json_encode %}{{ '{\"ids\":[' ~ (_ids|sort|join(',')) ~ '],' ~ _rest|slice(1) }}"
+    },
+    "name": "e-Boekhouden mutation page",
+    "passThrough": false,
+    "reference": "https://integriq.app/configurations/eboekhouden-shillinq/mappings/eboekhouden-mutation-page",
+    "slug": "eboekhouden-mutation-page",
+    "unset": [],
+    "version": "0.1.0"
+}
