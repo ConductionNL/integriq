@@ -5502,6 +5502,19 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$extraData = $this->getObjectFromSource(synchronization: $fetch->synchronization, endpoint: $fetch->endpoint, source: $source);
 		$extraData = $this->fetchExtraDataPerResult(fetch: $fetch, extraData: $extraData);
 
+		return $this->shapeExtraData(extraDataConfig: $extraDataConfig, object: $object, extraData: $extraData);
+	}//end fetchExtraDataForObject()
+
+	/**
+	 * Applies the configured key and merge behaviour to fetched extra data.
+	 *
+	 * @param array $extraDataConfig The extra data configuration.
+	 * @param array $object The earlier fetched object.
+	 * @param array $extraData The fetched extra data.
+	 *
+	 * @return array The extra data, keyed and merged with the object as configured.
+	 */
+	private function shapeExtraData(array $extraDataConfig, array $object, array $extraData): array {
 		// Set new key if configured.
 		if (isset($extraDataConfig[$this::KEY_FOR_EXTRA_DATA_LOCATION]) === true) {
 			$extraData = [$extraDataConfig[$this::KEY_FOR_EXTRA_DATA_LOCATION] => $extraData];
@@ -5514,7 +5527,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		}
 
 		return $extraData;
-	}//end fetchExtraDataForObject()
+	}//end shapeExtraData()
 
 	/**
 	 * Resolve the endpoint of an extra-data fetch: dynamic (read from the
@@ -7896,23 +7909,35 @@ class SynchronizationService implements SynchronizationServiceInterface {
 				continue;
 			}
 
-			// Process an indexed array (list) of associative arrays.
-			foreach ($propertyData as $subObjectData) {
-				if (is_array($subObjectData) === true && isset($subObjectData['originId']) === true) {
-					$this->processSyncContract(synchronizationId: $synchronizationId, subObjectData: $subObjectData);
-				}
-
-				// Recursively process nested sub-objects.
-				if (is_array($subObjectData) === true && isset($subObjectConfig['subObjects']) === true) {
-					$this->updateContractsForSubObjects(
-						subObjectsConfig: $subObjectConfig['subObjects'],
-						synchronizationId: $synchronizationId,
-						targetObject: $subObjectData
-					);
-				}
-			}
+			$this->updateContractsForSubObjectList(subObjectConfig: $subObjectConfig, synchronizationId: $synchronizationId, list: $propertyData);
 		}//end foreach
 	}//end updateContractsForSubObjects()
+
+	/**
+	 * Processes an indexed list of sub-objects: registers contracts and recurses into nested sub-objects.
+	 *
+	 * @param array $subObjectConfig The configuration of the sub-object property.
+	 * @param string $synchronizationId The ID of the synchronization.
+	 * @param array $list The indexed list of sub-object data.
+	 *
+	 * @return void
+	 */
+	private function updateContractsForSubObjectList(array $subObjectConfig, string $synchronizationId, array $list): void {
+		foreach ($list as $subObjectData) {
+			if (is_array($subObjectData) === true && isset($subObjectData['originId']) === true) {
+				$this->processSyncContract(synchronizationId: $synchronizationId, subObjectData: $subObjectData);
+			}
+
+			// Recursively process nested sub-objects.
+			if (is_array($subObjectData) === true && isset($subObjectConfig['subObjects']) === true) {
+				$this->updateContractsForSubObjects(
+					subObjectsConfig: $subObjectConfig['subObjects'],
+					synchronizationId: $synchronizationId,
+					targetObject: $subObjectData
+				);
+			}
+		}
+	}//end updateContractsForSubObjectList()
 
 	/**
 	 * Process one associative sub-object: its own contract, then any nested sub-objects.
@@ -8495,10 +8520,8 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		[$statement, $parameters, $pageSize] = $this->databaseReadConfig(sourceConfig: ($synchronization['sourceConfig'] ?? []));
 
-		$source = $resolvedSource;
-		if ($source === null) {
-			$source = $this->findSynchronizationSource(synchronization: $synchronization, id: ($synchronization['sourceId'] ?? null))->getObject();
-		}
+		$sourceId = ($synchronization['sourceId'] ?? null);
+		$source   = ($resolvedSource ?? $this->findSynchronizationSource(synchronization: $synchronization, id: $sourceId)->getObject());
 
 		$adapter = $this->databaseAdapter();
 		$rows = [];
@@ -8507,14 +8530,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			try {
 				$page = $adapter->read(source: $source, statement: $statement, parameters: $parameters, after: $after, limit: $pageSize);
 			} catch (DatabaseSourceException $exception) {
-				if ($fetchInfo['pagesFetched'] === 0) {
-					throw new Exception('The database source could not be read: ' . $exception->getMessage(), 0, $exception);
-				}
-
-				$fetchInfo['complete'] = false;
-				$fetchInfo['failureReason'] = $exception->getMessage();
-
-				return $rows;
+				return $this->partialDatabaseRead(rows: $rows, fetchInfo: $fetchInfo, exception: $exception);
 			}
 
 			$fetchInfo['pagesFetched']++;
@@ -8525,10 +8541,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			}
 
 			if ($page['next'] !== null && $page['next'] === $after) {
-				$fetchInfo['complete'] = false;
-				$fetchInfo['failureReason'] = 'The page key did not advance; reading stopped.';
-
-				return $rows;
+				return $this->stalledDatabaseRead(rows: $rows, fetchInfo: $fetchInfo);
 			}
 
 			$after = $page['next'];
@@ -8536,6 +8549,43 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		return $rows;
 	}//end getAllObjectsFromDatabase()
+
+	/**
+	 * Handles a failed database page read: the first page throws, a later page ends the read as incomplete.
+	 *
+	 * @param array $rows The rows read so far.
+	 * @param array $fetchInfo The fetch bookkeeping (by reference).
+	 * @param DatabaseSourceException $exception The read failure.
+	 *
+	 * @return array The rows read before the failure.
+	 *
+	 * @throws Exception When the failure is on the first page.
+	 */
+	private function partialDatabaseRead(array $rows, array &$fetchInfo, DatabaseSourceException $exception): array {
+		if ($fetchInfo['pagesFetched'] === 0) {
+			throw new Exception('The database source could not be read: ' . $exception->getMessage(), 0, $exception);
+		}
+
+		$fetchInfo['complete'] = false;
+		$fetchInfo['failureReason'] = $exception->getMessage();
+
+		return $rows;
+	}//end partialDatabaseRead()
+
+	/**
+	 * Ends a database read whose page key stopped advancing, marking it incomplete.
+	 *
+	 * @param array $rows The rows read so far.
+	 * @param array $fetchInfo The fetch bookkeeping (by reference).
+	 *
+	 * @return array The rows read before the stall.
+	 */
+	private function stalledDatabaseRead(array $rows, array &$fetchInfo): array {
+		$fetchInfo['complete'] = false;
+		$fetchInfo['failureReason'] = 'The page key did not advance; reading stopped.';
+
+		return $rows;
+	}//end stalledDatabaseRead()
 
 	/**
 	 * The read statement, its parameters and the page size a database synchronization names.
@@ -8623,15 +8673,28 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			return self::withoutDatabaseTarget(contract: $synchronizationContract);
 		}
 
+		return self::contractAfterDatabaseWrite(contract: $synchronizationContract, targetConfig: $targetConfig, mappedObject: $mappedObject);
+	}//end updateTargetDatabase()
+
+	/**
+	 * Records the written row on the contract: its target id (when the row carries one) and its hash.
+	 *
+	 * @param array $contract The synchronization contract.
+	 * @param array $targetConfig The target configuration.
+	 * @param array $mappedObject The row that was written.
+	 *
+	 * @return array The contract with targetId and targetHash set.
+	 */
+	private static function contractAfterDatabaseWrite(array $contract, array $targetConfig, array $mappedObject): array {
 		$idField = (string) ($targetConfig['idField'] ?? 'id');
 		if (isset($mappedObject[$idField]) === true && is_scalar($mappedObject[$idField]) === true) {
-			$synchronizationContract['targetId'] = (string) $mappedObject[$idField];
+			$contract['targetId'] = (string) $mappedObject[$idField];
 		}
 
-		$synchronizationContract['targetHash'] = md5(serialize($mappedObject));
+		$contract['targetHash'] = md5(serialize($mappedObject));
 
-		return $synchronizationContract;
-	}//end updateTargetDatabase()
+		return $contract;
+	}//end contractAfterDatabaseWrite()
 
 	/**
 	 * The write statement a database target names for this action: deleteStatement for a delete, statement otherwise.
@@ -9805,7 +9868,6 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$config           = $run->config;
 		$synchronization  = $run->synchronization;
 		$currentPage      = $run->currentPage;
-		$usesNextEndpoint = $run->usesNextEndpoint;
 
 		$sourceConfig = (array)($synchronization['sourceConfig'] ?? []);
 		$mode = PageNavigation::mode(sourceConfig: $sourceConfig);
@@ -9822,6 +9884,26 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		if ($mode === PageNavigation::MODE_LINK_HEADER) {
 			return $this->nextLinkHeaderPage(source: $source, config: $config, currentPage: $currentPage, headers: $headers);
 		}
+
+		return $this->nextPlainPage(run: $run, result: $result, sourceConfig: $sourceConfig);
+	}//end getNextPageInfo()
+
+	/**
+	 * Next page for a source that pages by next-link in the body or by page number.
+	 *
+	 * @param PagedFetch $run The paged fetch run state.
+	 * @param array $result The decoded result of the current page.
+	 * @param array $sourceConfig The source configuration of the synchronization.
+	 *
+	 * @return array|null Next page information, or null when there are no more pages.
+	 */
+	private function nextPlainPage(PagedFetch $run, array $result, array $sourceConfig): ?array {
+		$source           = $run->source;
+		$currentEndpoint  = $run->endpoint;
+		$config           = $run->config;
+		$synchronization  = $run->synchronization;
+		$currentPage      = $run->currentPage;
+		$usesNextEndpoint = $run->usesNextEndpoint;
 
 		// Determine pagination method if not already known.
 		if ($usesNextEndpoint === null && $this->pagesByNextLink(result: $result, synchronization: $synchronization) === true) {
@@ -9860,7 +9942,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 				'usesNextEndpoint' => false,
 			];
 		}//end if
-	}//end getNextPageInfo()
+	}//end nextPlainPage()
 
 	/**
 	 * The page after a body-token page: the same endpoint, the token in the request.
