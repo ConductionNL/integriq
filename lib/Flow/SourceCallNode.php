@@ -60,6 +60,9 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Flow;
 
+use OCA\Integriq\Service\Call\SessionLoginSourceCall;
+use OCA\Integriq\Service\Call\SessionLoginSettings;
+use OCA\Integriq\Service\Call\CallRequestLine;
 use GuzzleHttp\Promise\Create;
 use GuzzleHttp\Promise\PromiseInterface;
 use OCA\Integriq\Exception\ResponseDecodeException;
@@ -468,7 +471,7 @@ class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 	#[Override]
 	public function simulate(FlowNodeCall $call): array {
 		$method = strtoupper(trim((string)($call->config['method'] ?? 'GET')));
-		if (in_array($method, ['GET', 'HEAD'], true) === true) {
+		if (in_array($method, ['GET', 'HEAD'], true) === true || $this->isDeclaredLogout(config: $call->config) === true) {
 			return $this->execute(call: $call);
 		}
 
@@ -477,6 +480,33 @@ class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 			array_values($call->items)
 		);
 	}//end simulate()
+
+	/**
+	 * Whether the step is its session-login source's declared logout, which a dry run
+	 * still sends: it ends the session the dry run's own login opened.
+	 *
+	 * @param array<string, mixed> $config The step's configuration.
+	 *
+	 * @return bool False for a templated source or endpoint, and for any other source.
+	 *
+	 * @spec openspec/changes/eboekhouden-shillinq-package/specs/http-call-engine/spec.md#scenario-a-dry-run-ends-the-session-it-opened
+	 */
+	private function isDeclaredLogout(array $config): bool {
+		$reference = trim((string)($config['source'] ?? ''));
+		$line      = new CallRequestLine(method: (string)($config['method'] ?? ''), endpoint: (string)($config['endpoint'] ?? ''));
+		if ($reference === '' || FlowTemplate::hasPlaceholder(value: $reference.$line->path) === true) {
+			return false;
+		}
+
+		try {
+			$sourceData = (array)$this->resolveSource(reference: $reference)->getObject();
+		} catch (FlowNodeException) {
+			return false;
+		}
+
+		return SessionLoginSourceCall::applies(sourceData: $sourceData) === true
+			&& (new SessionLoginSettings(sourceData: $sourceData))->declaresLogout(line: $line) === true;
+	}//end isDeclaredLogout()
 
 	/**
 	 * Call the source once per item and return one item per input item.

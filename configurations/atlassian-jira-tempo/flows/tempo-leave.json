@@ -1,6 +1,6 @@
 {
     "app": "integriq",
-    "description": "The leave of the people whose leave worklogs changed: per person and year, every leave booking is read back from Tempo, grouped per leave type and merged into periods across gaps of up to three days, and written as humaniq leave requests.",
+    "description": "The leave of the people whose leave worklogs changed: per person and year, every leave booking from December before to January after is read back from Tempo, grouped per leave type and merged into periods across gaps of up to three days, and the periods that touch the year are written as humaniq leave requests. A period keeps its first day, and so its identity, whichever year a run reads.",
     "edges": [
         {
             "from": "trigger",
@@ -53,11 +53,6 @@
             "to": "flatten"
         },
         {
-            "from": "period-each",
-            "id": "period-each-request-map",
-            "to": "request-map"
-        },
-        {
             "from": "request-map",
             "id": "request-map-request-write",
             "to": "request-write"
@@ -81,6 +76,21 @@
             "from": "request-settings",
             "id": "request-settings-period-each",
             "to": "period-each"
+        },
+        {
+            "from": "period-each",
+            "id": "period-each-period-window",
+            "to": "period-window"
+        },
+        {
+            "from": "period-window",
+            "id": "period-window-period-in-year",
+            "to": "period-in-year"
+        },
+        {
+            "from": "period-in-year",
+            "id": "period-in-year-request-map",
+            "to": "request-map"
         }
     ],
     "enabled": false,
@@ -117,7 +127,9 @@
             "config": {
                 "groupBy": [
                     "leaveRow.accountId",
-                    "leaveRow.year"
+                    "leaveRow.year",
+                    "leaveRow.readFrom",
+                    "leaveRow.readTo"
                 ],
                 "reducers": {
                     "bookings": {
@@ -134,9 +146,9 @@
                 "method": "GET",
                 "output": "year",
                 "query": {
-                    "from": "{{leaveRow.year}}-01-01",
+                    "from": "{{leaveRow.readFrom}}",
                     "limit": 5000,
-                    "to": "{{leaveRow.year}}-12-31"
+                    "to": "{{leaveRow.readTo}}"
                 },
                 "responseMapping": {
                     "year": "$"
@@ -158,9 +170,11 @@
         {
             "config": {
                 "remove": [
-                    "year",
-                    "leaveRow"
-                ]
+                    "year"
+                ],
+                "rename": {
+                    "leaveRow": "run"
+                }
             },
             "id": "tidy",
             "type": "openregister.set-fields"
@@ -199,7 +213,8 @@
             "config": {
                 "groupBy": [
                     "leaveRow.accountId",
-                    "leaveRow.leaveType"
+                    "leaveRow.leaveType",
+                    "run.year"
                 ],
                 "reducers": {
                     "accountKeys": {
@@ -265,6 +280,28 @@
             },
             "id": "period-each",
             "type": "openregister.explode"
+        },
+        {
+            "config": {
+                "mapping": "tempo-leave-period-window",
+                "output": "window"
+            },
+            "id": "period-window",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "condition": {
+                    "==": [
+                        {
+                            "var": "json.window.keep"
+                        },
+                        "yes"
+                    ]
+                }
+            },
+            "id": "period-in-year",
+            "type": "openregister.filter"
         },
         {
             "config": {

@@ -70,6 +70,7 @@ use OCA\Integriq\Service\Call\SourceConfiguration;
 use OCA\Integriq\Service\Call\SourcePacer;
 use OCA\Integriq\Service\Call\PaceHeaders;
 use OCA\Integriq\Service\Call\ReadOnlySource;
+use OCA\Integriq\Service\Call\SessionCallLog;
 use OCA\Integriq\Service\Call\SessionLoginSourceCall;
 use OCA\Integriq\Service\Helper\ExecutionTraceContext;
 use OCA\Integriq\Service\Helper\OrganisationBoundary;
@@ -1616,7 +1617,11 @@ class CallService implements CallServiceInterface {
 			return null;
 		}
 
-		$this->sessionLoginSourceCall ??= new SessionLoginSourceCall(broker: $this->brokeredCallService, client: $this->client);
+		$this->sessionLoginSourceCall ??= new SessionLoginSourceCall(
+			broker: $this->brokeredCallService,
+			client: $this->client,
+			recorder: new SessionCallLog(objectService: $this->objectService)
+		);
 
 		return $this->sessionLoginSourceCall;
 	}//end sessionLoginCall()

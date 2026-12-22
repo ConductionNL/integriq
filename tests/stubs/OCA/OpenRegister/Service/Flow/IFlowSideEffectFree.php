@@ -21,7 +21,9 @@
  *
  * @link https://OpenRegister.app
  *
- * @spec openspec/specs/flow-engine/spec.md#requirement-a-flow-can-be-tried-against-an-object-without-effect
+ * Stub of an OpenRegister interface; its requirement is specified in the
+ * openregister repository (flow-engine: a flow can be tried against an object
+ * without effect), not in this repo.
  */
 
 declare(strict_types=1);

@@ -25,6 +25,17 @@ time. integriq runs the flow the source names in `configuration.pullFlow`,
 
 An empty list takes a route that sets it empty, so a pull with nothing new still answers.
 
+Two things to know before a first pull:
+
+- **Cursor 0 reads the oldest mutations.** The pull reads the mutations after its cursor in id
+  order, so a pull that starts at cursor 0 begins at the first mutation ever booked: it is a full
+  backfill, page by page. Start from a later cursor to skip history.
+- **The balances endpoint returns every ledger for the period**, whatever the page limit: the
+  page limit bounds the mutation page only.
+- **The mutation page size is a run input.** Pass `pageLimit` in the run's input (for example 25
+  for a dry run) to read a smaller page; without it the page holds 2000 mutations. The ledgers and
+  relations keep their own page size of 2000.
+
 ## Read-only is a hard requirement
 
 The token for this package opens Conduction's LIVE administration. A single write changes

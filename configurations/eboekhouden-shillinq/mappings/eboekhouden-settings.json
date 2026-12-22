@@ -1,9 +1,10 @@
 {
     "cast": {},
-    "description": "The vendor facts the other mappings read as `settings`. The overlay sets `administration`. `profitAndLossCategories` are the ledger categories that are profit and loss (P); every other ledger is balance (B). `counterLedgerSide` is PROVISIONAL: per mutation type 1-6 the side of the mutation's own ledger, until recorded from a real administration; mutations of those types are marked sign-rule-unverified. Type 7 (memoriaal) is mapped row by row.",
+    "description": "The vendor facts the other mappings read as `settings`. The overlay sets `administration`. `profitAndLossCategories` are the ledger categories that are profit and loss (P); every other ledger is balance (B). `counterLedgerSide` is PROVISIONAL: per mutation type 1-6 the side of the mutation's own ledger, until recorded from a real administration; mutations of those types are marked sign-rule-unverified. Type 7 (memoriaal) is mapped row by row. `pageLimit` is the page size of the offset-paged reads (ledgers, relations) and must match their pageSize; `mutationPageLimit` is the size of one pull's mutation page, taken from the run input `pageLimit` when given (a dry run can read a small page without pinned steps), else 2000.",
     "mapping": {
         "administration": "{{ administration ?? 'administration' }}",
         "counterLedgerSide": "{{ structured({'1': -1, '2': 1, '3': 1, '4': -1, '5': 1, '6': -1}) }}",
+        "mutationPageLimit": "{{ structured(pageLimit ?? 2000) }}",
         "pageLimit": "{{ structured(2000) }}",
         "profitAndLossCategories": "{{ structured(['VW']) }}",
         "sourcePrefix": "e-boekhouden"

@@ -292,6 +292,27 @@ final class EBoekhoudenShillinqPackageTest extends TestCase {
 	}//end testAMutationPageIsReadInIdOrder()
 
 	/**
+	 * The mutation page size is a run input; without it the page holds 2000, and the offset-paged reads keep 2000.
+	 *
+	 * @return void
+	 */
+	public function testTheMutationPageSizeIsARunInput(): void {
+		$mapping = self::json(self::PACKAGE . '/mappings/eboekhouden-settings.json');
+		$given   = $this->engine->executeMapping($mapping, ['administration' => 'adm', 'pageLimit' => 2]);
+		$default = $this->engine->executeMapping($mapping, ['administration' => 'adm']);
+
+		$this->assertEquals(expected: 2, actual: $given['mutationPageLimit']);
+		$this->assertEquals(expected: 2000, actual: $given['pageLimit']);
+		$this->assertEquals(expected: 2000, actual: $default['mutationPageLimit']);
+
+		$page = $this->engine->executeMapping(
+			self::json(self::PACKAGE . '/mappings/eboekhouden-mutation-page.json'),
+			['pull' => ['cursor' => 300], 'mutationsPage' => ['items' => [['id' => 301], ['id' => 302]]], 'settings' => $given]
+		)['mutationPage'];
+		$this->assertFalse($page['complete'], 'a full page of the given size is not the last');
+	}//end testTheMutationPageSizeIsARunInput()
+
+	/**
 	 * The answer carries what shillinq reads, with the per-mutation findings flattened.
 	 *
 	 * @return void
