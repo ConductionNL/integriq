@@ -24,7 +24,7 @@ The polls and the webhooks call the same sub-flows, so both write the same. Ids 
 | Flow | Runs |
 |---|---|
 | `jira-issues-poll`, `tempo-worklogs-poll`, `crm-poll` | Every 15 minutes. With `webhooksActive` set, a poll skips itself while the last one is less than a day old. |
-| `jira-webhook`, `tempo-webhook` | On a signed delivery. A repeated delivery starts no second run. |
+| `jira-webhook`, `tempo-webhook` | On a signed delivery. A repeated delivery starts no second run. The delivery's JSON is the run's item (`issue`, `comment`, `webhookEvent`; `eventType`, `payload`); the request itself is at `context.request`. `jira-webhook` reads the issue back for `jira:issue_*` and `comment_*` events, so a Jira comment becomes exactly one synced note through `jira-issue-upsert`. Any other event ends the run without a step. The Jira webhook does not subscribe to worklogs: Tempo's own webhook carries them. |
 | `jira-reconcile`, `tempo-reconcile`, `strippenkaart-sync` | Weekly. |
 | `webhooks-ensure` | Daily, and from the source's Register webhook button. |
 | `jira-issue-upsert`, `jira-issue-children`, `jira-issue-relations`, `tempo-worklog-upsert`, `tempo-leave`, `crm-issue-upsert` | Called by the flows above. |
