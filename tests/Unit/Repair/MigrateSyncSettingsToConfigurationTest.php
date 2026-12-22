@@ -22,7 +22,7 @@ namespace OCA\Integriq\Tests\Unit\Repair;
 
 use OCA\Integriq\Repair\MigrateSyncSettingsToConfiguration;
 use OCA\Integriq\Service\ConfigurationHandlers\AppConfigMigrationPlan;
-use OCA\Integriq\Service\ConfigurationHandlers\FlowHandler;
+use OCA\Integriq\Service\EngineFlowRunner;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
 use OCP\IAppConfig;
@@ -166,7 +166,7 @@ final class MigrateSyncSettingsToConfigurationTest extends TestCase {
 		};
 
 		$container = $this->createMock(ContainerInterface::class);
-		$container->method('get')->willReturnMap([[OrObjectService::class, $objects], [FlowHandler::FLOW_SERVICE_CLASS, $flows]]);
+		$container->method('get')->willReturnMap([[OrObjectService::class, $objects], [EngineFlowRunner::FLOW_SERVICE_CLASS, $flows]]);
 
 		$appConfig = $this->createMock(IAppConfig::class);
 		$appConfig->method('getValueString')->willReturnCallback(fn (string $app, string $key, string $default=''): string => ($this->config[$key] ?? $default));

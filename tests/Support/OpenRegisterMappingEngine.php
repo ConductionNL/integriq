@@ -65,23 +65,21 @@ final class OpenRegisterMappingEngine {
 	/**
 	 * The OpenRegister classes the engine needs, served from the checkout.
 	 *
+	 * Every class whose name starts with `Mapping` in OpenRegister's `Service`
+	 * and `Twig` namespaces is the engine, so a class the engine gains there
+	 * is served without a change here. The interfaces below live elsewhere.
 	 * Everything else under `OCA\OpenRegister\` stays with the test stubs.
+	 *
+	 * @var string
+	 */
+	public const ENGINE_CLASS_PATTERN = '/^(Service|Twig)\\\\Mapping[A-Za-z0-9]*$/';
+
+	/**
+	 * The engine's interfaces outside the `Mapping*` pattern.
 	 *
 	 * @var array<int, string>
 	 */
-	private const ENGINE_CLASSES = [
-		'Service\\MappingService',
-		'Service\\MappingServiceInterface',
-		'Service\\MappingRun',
-		'Service\\MappingKeyRewrite',
-		'Service\\MappingNativeValue',
-		'Service\\MappingRuleShape',
-		'Service\\MappingTwigSandbox',
-		'Twig\\MappingExtension',
-		'Twig\\MappingRuntime',
-		'Twig\\MappingRuntimeLoader',
-		'Twig\\MappingTwigInstaller',
-		'Twig\\MappingTwigInstallerInterface',
+	public const ENGINE_INTERFACES = [
 		'Db\\MappingMapperInterface',
 		'Kernel\\Contracts\\Core\\TwigFunctionsInstallerInterface',
 		'Kernel\\Contracts\\Integrations\\MappingRunnerInterface',
@@ -176,7 +174,7 @@ final class OpenRegisterMappingEngine {
 					}
 
 					$relative = substr($class, strlen($prefix));
-					if (in_array($relative, self::ENGINE_CLASSES, true) === false) {
+					if (self::servesFromCheckout(relative: $relative) === false) {
 						return;
 					}
 
@@ -199,11 +197,26 @@ final class OpenRegisterMappingEngine {
 	}//end requireEngine()
 
 	/**
+	 * Whether a class under `OCA\OpenRegister\` is served from the checkout.
+	 *
+	 * @param string $relative The class name without the `OCA\OpenRegister\` prefix.
+	 *
+	 * @return bool True for an engine class.
+	 */
+	public static function servesFromCheckout(string $relative): bool {
+		if (in_array($relative, self::ENGINE_INTERFACES, true) === true) {
+			return true;
+		}
+
+		return preg_match(self::ENGINE_CLASS_PATTERN, $relative) === 1;
+	}//end servesFromCheckout()
+
+	/**
 	 * The OpenRegister checkout, or null when none is found.
 	 *
 	 * @return string|null The checkout root.
 	 */
-	private static function source(): ?string {
+	public static function source(): ?string {
 		$candidates = [getenv('INTEGRIQ_OPENREGISTER_SRC'), dirname(__DIR__, 3).'/openregister'];
 		foreach ($candidates as $candidate) {
 			if (is_string($candidate) === true && is_file($candidate.'/lib/Service/MappingService.php') === true) {
