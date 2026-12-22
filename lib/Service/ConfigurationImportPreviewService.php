@@ -622,9 +622,7 @@ class ConfigurationImportPreviewService implements ConfigurationImportPreviewSer
 					continue;
 				}
 
-				$data = $item->getObject();
-				$slug = (string)($data['slug'] ?? $item->getUuid());
-				if ($slug !== '') {
+				foreach ($this->slugsOf(item: $item) as $slug) {
 					$maps[$schema][$slug] = $item->getUuid();
 				}
 			}
@@ -632,4 +630,26 @@ class ConfigurationImportPreviewService implements ConfigurationImportPreviewSer
 
 		return $maps;
 	}//end buildTargetSlugMaps()
+
+	/**
+	 * The slugs an existing object answers to: its data `slug`, then its `@self.slug`, else its uuid.
+	 *
+	 * A seeded object may carry only `@self.slug`; matching on both keeps the preview from
+	 * reporting it as new, as the import itself does (ConfigurationService::buildSchemaSlugMaps).
+	 *
+	 * @param ObjectEntity $item The existing object.
+	 *
+	 * @return non-empty-list<string> The slugs, data slug first.
+	 *
+	 * @spec openspec/specs/configuration-export-import/spec.md
+	 */
+	private function slugsOf(ObjectEntity $item): array {
+		$candidates = [(string)($item->getObject()['slug'] ?? ''), (string)$item->getSlug()];
+		$slugs      = array_values(array_unique(array_filter($candidates, static fn (string $slug): bool => $slug !== '')));
+		if ($slugs === []) {
+			return [(string)$item->getUuid()];
+		}
+
+		return $slugs;
+	}//end slugsOf()
 }//end class
