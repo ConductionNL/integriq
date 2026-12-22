@@ -1,0 +1,38 @@
+# http-call-engine (delta)
+
+## ADDED Requirements
+
+### Requirement: A source can log in with a session it opens through a login call (REQ-SLG-001)
+
+A source with `auth: "session-login"` MUST describe its session in
+`configuration.authentication`: `login` (`method`, `endpoint`, `body`, `tokenPath`), `send`
+(`header`, optional `prefix`) and an optional `logout` (`method`, `endpoint`). The login body may
+hold `{credentialRef: {...}}` placeholders; they MUST be resolved through the credential broker
+only when the engine logs in, and the secret MUST NOT reach the call log. The engine MUST log in
+before the first call, send the session token in the declared header, log in again and repeat
+the call once when the answer is 401, and keep the token in memory only. A call to the declared
+logout line MUST carry the token and end the session. The login and logout MUST pass the source's
+read-only guard (REQ-ROG-001) like any other call: a read-only source that does not declare them
+in `readOnlyAllow` refuses them. A failed login MUST answer 502 with a JSON `error` and send
+nothing else.
+
+#### Scenario: The first call logs in and carries the session token
+- GIVEN a `session-login` source whose login answers `{"token": "t1"}` at `tokenPath` `token`
+- WHEN a flow calls `GET /v1/ledger`
+- THEN the engine first sends the login call with the resolved credential in its body
+- AND the ledger call carries the header `Authorization: t1`
+
+#### Scenario: An expired session is renewed once
+- GIVEN a logged-in `session-login` source
+- WHEN a call answers 401
+- THEN the engine logs in again and repeats the call once with the new token
+
+#### Scenario: A read-only source that does not declare its login sends nothing
+- GIVEN a `session-login` source with `readOnly: true` and an empty `readOnlyAllow`
+- WHEN a flow calls `GET /v1/ledger`
+- THEN the login is refused, no request leaves the process, and the answer is 502 naming the refusal
+
+#### Scenario: The logout call ends the session
+- GIVEN a logged-in `session-login` source with `logout` `DELETE /v1/session`
+- WHEN a flow calls `DELETE /v1/session`
+- THEN that call carries the token and the next call logs in again

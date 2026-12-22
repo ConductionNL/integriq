@@ -53,6 +53,20 @@ class CallServiceReadOnlySourceTest extends TestCase {
 	private array $saved = [];
 
 	/**
+	 * A session-login description, as the e-Boekhouden package ships it (synthetic).
+	 */
+	private const SESSION_LOGIN = [
+		'auth'          => 'session-login',
+		'configuration' => [
+			'authentication' => [
+				'login'  => ['method' => 'POST', 'endpoint' => '/v1/session', 'body' => ['source' => 'test'], 'tokenPath' => 'token'],
+				'send'   => ['header' => 'Authorization'],
+				'logout' => ['method' => 'DELETE', 'endpoint' => '/v1/session'],
+			],
+		],
+	];
+
+	/**
 	 * The HTTP client double.
 	 *
 	 * @var Client&MockObject
@@ -286,6 +300,47 @@ class CallServiceReadOnlySourceTest extends TestCase {
 		$this->assertSame(expected: 200, actual: $this->callLogs()[0]['statusCode']);
 		$this->assertSame(expected: strtoupper($method), actual: strtoupper((string)$sent));
 	}//end testAReadAndTheDeclaredSessionCallsGoOut()
+
+	/**
+	 * A session-login source logs in through its declared login, then sends the read with the token (REQ-SLG-001).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/eboekhouden-shillinq-package/specs/http-call-engine/spec.md#scenario-the-first-call-logs-in-and-carries-the-session-token
+	 */
+	public function testASessionLoginSourceLogsInThroughTheEngine(): void {
+		$service = $this->service();
+		$sent = [];
+		$answers = ['{"token":"t1"}', '[]'];
+		$this->client->expects($this->exactly(count: 2))->method('request')->willReturnCallback(
+			static function (string $method, string $url, array $options = []) use (&$sent, &$answers): Response {
+				$sent[] = [$method, $url, ($options['headers']['Authorization'] ?? null)];
+				return new Response(200, [], (string)array_shift($answers));
+			}
+		);
+
+		$service->call(source: $this->source(extra: self::SESSION_LOGIN), endpoint: '/v1/ledger', method: 'GET');
+
+		$this->assertSame(expected: ['POST', 'https://boeken.example.invalid/v1/session', null], actual: $sent[0]);
+		$this->assertSame(expected: ['GET', 't1'], actual: [$sent[1][0], $sent[1][2]]);
+		$this->assertSame(expected: 200, actual: $this->callLogs()[0]['statusCode']);
+	}//end testASessionLoginSourceLogsInThroughTheEngine()
+
+	/**
+	 * A read-only session-login source without its login in readOnlyAllow sends nothing at all.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/eboekhouden-shillinq-package/specs/http-call-engine/spec.md#scenario-a-read-only-source-that-does-not-declare-its-login-sends-nothing
+	 */
+	public function testAnUndeclaredSessionLoginSendsNothing(): void {
+		$service = $this->service();
+		$this->client->expects($this->never())->method('request');
+
+		$service->call(source: $this->source(extra: self::SESSION_LOGIN + ['readOnlyAllow' => []]), endpoint: '/v1/ledger', method: 'GET');
+
+		$this->assertSame(expected: 502, actual: $this->callLogs()[0]['statusCode']);
+	}//end testAnUndeclaredSessionLoginSendsNothing()
 
 	/**
 	 * A source that is not read-only: readOnly absent, null or false.

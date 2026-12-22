@@ -30,8 +30,12 @@ generic capability is a source authentication type `session-login`:
 - renew once on a 401 or when `expiresPath` has passed.
 
 The login and logout are ordinary engine calls on the same source, so they pass the guard
-only because they are declared. To check before building: whether WP5's signed-exchange
-shapes in integriq can host `session-login` as a second exchange kind instead of a new type.
+only because they are declared. Checked (22 Dec): WP5's signed-exchange shapes
+send their token request with their own HTTP client, so hosting `session-login` there would
+leave the login outside the guard. Decided: a source `auth: "session-login"`, sent by
+`SessionLoginSourceCall` inside the engine's send step. The logout is not called by the engine
+on its own: the flow's last node calls the declared logout line, which the sender recognises,
+sends with the token and forgets the session. The token lives in memory only (spec REQ-SLG-001).
 
 ## D4 — Rate limit: `pace`, not a retry change
 

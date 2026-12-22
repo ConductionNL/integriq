@@ -1,8 +1,9 @@
 # e-Boekhouden to shillinq (read-only), work in progress
 
-Design: `openspec/changes/eboekhouden-shillinq-package/`. Not importable yet: the
-`session-login` authentication (D3), the generic pull listener (task 1b), the mappings and
-the flows are still to be built. There is deliberately no `integriq-configuration.json` yet.
+Design: `openspec/changes/eboekhouden-shillinq-package/`. Not importable yet: the generic
+pull listener (task 1b), the mappings and the flows are still to be built. The source's
+`session-login` authentication (D3, REQ-SLG-001) is built: the engine logs in through the
+declared `POST /v1/session`, after the read-only guard has let that call through. There is deliberately no `integriq-configuration.json` yet.
 
 ## Read-only is a hard requirement
 
