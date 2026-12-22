@@ -787,31 +787,35 @@ class CallService implements CallServiceInterface {
 	 * @spec openspec/specs/http-call-engine/spec.md
 	 */
 	public function getCertificate(array &$config) {
-		if (isset($config['cert']) === true) {
-			if (is_array($config['cert']) === true) {
-				$config['cert'][0] = $this->writeFile(baseFileName: 'certificate', contents: $config['cert'][0]);
-			}
-
-			if (is_array($config['cert']) === false && is_string($config['cert']) === true) {
-				$config['cert'] = $this->writeFile(baseFileName: 'certificate', contents: $config['cert']);
-			}
-		}
-
-		if (isset($config['ssl_key']) === true) {
-			if (is_array($config['ssl_key']) === true) {
-				$config['ssl_key'][0] = $this->writeFile(baseFileName: 'privateKey', contents: $config['ssl_key'][0]);
-			}
-
-			if (is_array($config['ssl_key']) === false && is_string($config['ssl_key']) === true) {
-				$config['ssl_key'] = $this->writeFile(baseFileName: 'privateKey', contents: $config['ssl_key']);
-			}
-		}
-
-		if (isset($config['verify']) === true && is_string($config['verify']) === true) {
-			$config['verify'] = $this->writeFile(baseFileName: 'verify', contents: $config['verify']);
-		}
-
+		$this->writeConfigFile(config: $config, key: 'cert', baseFileName: 'certificate', listAllowed: true);
+		$this->writeConfigFile(config: $config, key: 'ssl_key', baseFileName: 'privateKey', listAllowed: true);
+		$this->writeConfigFile(config: $config, key: 'verify', baseFileName: 'verify', listAllowed: false);
 	}//end getCertificate()
+
+	/**
+	 * Replaces the contents held under one config key by the name of a file they are written to.
+	 *
+	 * @param array $config The configuration, changed in place.
+	 * @param string $key The config key holding the contents.
+	 * @param string $baseFileName The base name of the file to write.
+	 * @param bool $listAllowed Whether the contents may be the first entry of a list (cert and key pairs).
+	 *
+	 * @return void
+	 */
+	private function writeConfigFile(array &$config, string $key, string $baseFileName, bool $listAllowed): void {
+		if (isset($config[$key]) === false) {
+			return;
+		}
+
+		if ($listAllowed === true && is_array($config[$key]) === true) {
+			$config[$key][0] = $this->writeFile(baseFileName: $baseFileName, contents: $config[$key][0]);
+			return;
+		}
+
+		if (is_string($config[$key]) === true) {
+			$config[$key] = $this->writeFile(baseFileName: $baseFileName, contents: $config[$key]);
+		}
+	}//end writeConfigFile()
 
 	/**
 	 * Removes certificates and private keys from disk if they are not necessary anymore.
@@ -1136,10 +1140,7 @@ class CallService implements CallServiceInterface {
 			$rawValue = reset($rawValue);
 		}
 
-		if (is_scalar($rawValue) === false) {
-			return null;
-		}
-
+		// Non-scalar values are never numeric, so this also refuses them.
 		if (is_numeric($rawValue) === false) {
 			return null;
 		}
@@ -1151,29 +1152,13 @@ class CallService implements CallServiceInterface {
 			return null;
 		}
 
-		switch ($kind) {
-			case 'reset':
-				// Reset is a Unix timestamp; clamp to "now + 24h" max — anything
-				// beyond that is treated as adversarial. Anything in the past is
-				// accepted unchanged (already-expired window resets immediately).
-				$maxFuture = (time() + 86400);
-				if ($value > $maxFuture) {
-					return $maxFuture;
-				}
-				return $value;
-			case 'limit':
-			case 'remaining':
-			case 'window':
-				// Sane upper bound — a million calls/window is generous.
-				$maxCounter = 1000000;
-				if ($value > $maxCounter) {
-					return $maxCounter;
-				}
-				return $value;
-			default:
-				return $value;
-		}//end switch
-
+		// Reset is a Unix timestamp, clamped to now + 24h (a later value is treated as adversarial; a past
+		// one is kept, as an already-expired window resets immediately). Counters get a generous bound.
+		return match ($kind) {
+			'reset' => min($value, (time() + 86400)),
+			'limit', 'remaining', 'window' => min($value, 1000000),
+			default => $value,
+		};
 	}//end clampRateLimitHeader()
 
 	/**
