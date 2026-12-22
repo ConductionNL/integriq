@@ -33,16 +33,20 @@ use OCA\Integriq\Service\SourceWebhook\CallServiceSourceRequests;
 use OCA\Integriq\Service\SourceWebhook\OpenRegisterWebhookFlows;
 use OCA\Integriq\Service\SourceWebhook\SourceRequests;
 use OCA\Integriq\Service\SourceWebhook\WebhookFlows;
+use OCA\Integriq\Service\SourceWebhook\WebhookFlowsUnreadable;
 use OCA\Integriq\Service\SourceWebhook\WebhookRegistration;
 use OCA\Integriq\Service\SourceWebhook\WebhookSecrets;
 use OCA\Integriq\Service\SourceWebhook\WebhookTemplates;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\Flow\FlowNodeCall;
+use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IURLGenerator;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
+use Psr\Container\NotFoundExceptionInterface;
+use Psr\Log\LoggerInterface;
 use RuntimeException;
 use UnexpectedValueException;
 
@@ -310,7 +314,7 @@ class SourceWebhookEnsureNodeTest extends TestCase {
 			 */
 			public function find(string $uuid): object {
 				if ($uuid !== 'flow-uuid') {
-					throw new RuntimeException('not found');
+					throw new DoesNotExistException('not found');
 				}
 
 				return $this->flow;
@@ -329,7 +333,7 @@ class SourceWebhookEnsureNodeTest extends TestCase {
 				default => null,
 			}
 		);
-		$flows = new OpenRegisterWebhookFlows(container: $container, urls: $urls, references: $references);
+		$flows = new OpenRegisterWebhookFlows(container: $container, urls: $urls, references: $references, logger: $this->createMock(LoggerInterface::class));
 
 		$found = ['enabled' => true, 'hookUrl' => 'https://cloud.example/index.php/apps/openregister/api/v1/flows/hooks/abc'];
 		self::assertSame($found, $flows->find(flowId: 'flow-uuid'));
@@ -337,6 +341,31 @@ class SourceWebhookEnsureNodeTest extends TestCase {
 		self::assertNull($flows->find(flowId: 'jira-issue-webhook'), 'a slug without an organisation names no flow');
 		self::assertNull($flows->find(flowId: 'other'));
 	}//end testTheFlowAdapter()
+
+	/**
+	 * An unbound or failing flow catalogue is an error, logged and thrown, never "the flow is absent".
+	 *
+	 * @return void
+	 */
+	public function testTheFlowAdapterReportsAnUnreadableCatalogue(): void {
+		$references = $this->createMock(FlowReferenceResolver::class);
+		$references->method('resolve')->willReturn('flow-uuid');
+		$unbound = new class ('Could not resolve FlowCatalogueInterface') extends RuntimeException implements NotFoundExceptionInterface {
+		};
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willThrowException($unbound);
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects(self::once())->method('error');
+		$flows = new OpenRegisterWebhookFlows(container: $container, urls: $this->createMock(IURLGenerator::class), references: $references, logger: $logger);
+
+		try {
+			$flows->find(flowId: 'flow-uuid');
+			self::fail('An unbound catalogue must not read as an absent flow.');
+		} catch (WebhookFlowsUnreadable $error) {
+			self::assertStringContainsString('Could not resolve FlowCatalogueInterface', $error->getMessage());
+			self::assertSame($unbound, $error->getPrevious());
+		}
+	}//end testTheFlowAdapterReportsAnUnreadableCatalogue()
 
 	/**
 	 * The "Register webhook" endpoint answers the outcome, 404 for an unknown source and 409 for a refusal.

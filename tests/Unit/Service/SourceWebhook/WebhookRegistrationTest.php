@@ -26,6 +26,7 @@ namespace OCA\Integriq\Tests\Unit\Service\SourceWebhook;
 use OCA\Integriq\Service\ConnectionStoreInterface;
 use OCA\Integriq\Service\SourceWebhook\SourceRequests;
 use OCA\Integriq\Service\SourceWebhook\WebhookFlows;
+use OCA\Integriq\Service\SourceWebhook\WebhookFlowsUnreadable;
 use OCA\Integriq\Service\SourceWebhook\WebhookRegistration;
 use OCA\Integriq\Service\SourceWebhook\WebhookSecrets;
 use OCA\Integriq\Service\SourceWebhook\WebhookTemplates;
@@ -82,6 +83,13 @@ class WebhookRegistrationTest extends TestCase {
 	 * @var array{enabled: bool, hookUrl: string}|null
 	 */
 	private ?array $flow = ['enabled' => true, 'hookUrl' => self::HOOK];
+
+	/**
+	 * Whether the flow lookup fails: the catalogue cannot be read.
+	 *
+	 * @var bool
+	 */
+	private bool $flowsUnreadable = false;
 
 	/**
 	 * The source as stored: its data, updated by every state write.
@@ -232,6 +240,10 @@ class WebhookRegistrationTest extends TestCase {
 		$flows->method('find')->willReturnCallback(
 			function (string $flowId, ?string $organisation=null): ?array {
 				$this->lookups[] = [$flowId, $organisation];
+				if ($this->flowsUnreadable === true) {
+					throw new WebhookFlowsUnreadable('OpenRegister\'s flow catalogue could not be read: unbound.');
+				}
+
 				return $this->flow;
 			}
 		);
@@ -373,6 +385,25 @@ class WebhookRegistrationTest extends TestCase {
 		$this->flow = ['enabled' => true, 'hookUrl' => self::HOOK];
 		self::assertSame(['outcome' => 'absent'], $this->ensure(options: ['active' => false]));
 	}//end testTheFlowAndTheCallerDecideActivity()
+
+	/**
+	 * A flow catalogue that cannot be read is reported and leaves the stored registration alone.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableFlowCatalogueChangesNothing(): void {
+		$webhook = self::filteredWebhook(projects: ['ALPHA']);
+		$webhook['state'] = ['ids' => ['default' => '42'], 'fingerprint' => 'x'];
+		$this->store(webhook: $webhook);
+		$this->flowsUnreadable = true;
+
+		self::assertSame(
+			['outcome' => 'flow-unreadable', 'error' => 'OpenRegister\'s flow catalogue could not be read: unbound.'],
+			$this->ensure()
+		);
+		self::assertSame([], $this->calls, 'no removal and no registration was sent');
+		self::assertSame(['ids' => ['default' => '42'], 'fingerprint' => 'x'], $this->state());
+	}//end testAnUnreadableFlowCatalogueChangesNothing()
 
 	/**
 	 * A flow named by slug is looked up in the source's organisation (finding 46).

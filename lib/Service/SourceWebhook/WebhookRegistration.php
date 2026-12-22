@@ -42,6 +42,8 @@ use OCA\OpenRegister\Db\ObjectEntity;
  * dry run and the caller did not switch it off. Active and unchanged: kept (and refreshed
  * when `refresh.when` holds). Active and changed: removed and registered again. Not active:
  * removed. A removal the provider refuses keeps its id for the next pass; 404 counts as gone.
+ * A flow catalogue that cannot be read is neither: the pass answers `flow-unreadable` and
+ * changes nothing, so a broken lookup never removes a live registration.
  *
  * @spec openspec/changes/source-webhook-registration/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
  */
@@ -84,11 +86,31 @@ final class WebhookRegistration {
 	 * @param array<string, mixed> $options `active` (false switches it off), `dryRun`, `variables` (merged over the source's).
 	 *
 	 * @return array{outcome: string, error?: string} `registered`, `kept`, `refreshed`, `removed`, `absent`,
-	 *                                                 `dry-run`, `not-configured`, `no-secret`, `no-hook-url` or a failure.
+	 *                                                 `dry-run`, `not-configured`, `no-secret`, `no-hook-url`,
+	 *                                                 `flow-unreadable` (nothing changed) or a failure.
 	 *
 	 * @spec openspec/changes/source-webhook-registration/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
 	 */
 	public function ensure(ObjectEntity $source, array $options=[]): array {
+		try {
+			return $this->ensureReadable(source: $source, options: $options);
+		} catch (WebhookFlowsUnreadable $error) {
+			// Whether the flow exists is unknown, so the stored registration stays as it is.
+			return ['outcome' => 'flow-unreadable', 'error' => $error->getMessage()];
+		}
+	}//end ensure()
+
+	/**
+	 * Bring the registration in line, once the flow it delivers to can be read.
+	 *
+	 * @param ObjectEntity         $source  The source, read raw.
+	 * @param array<string, mixed> $options The caller's options, as for ensure().
+	 *
+	 * @return array{outcome: string, error?: string}
+	 *
+	 * @throws WebhookFlowsUnreadable When the flow catalogue cannot be read; nothing is removed or registered then.
+	 */
+	private function ensureReadable(ObjectEntity $source, array $options): array {
 		$data    = (array) $source->getObject();
 		$webhook = ($data['configuration']['webhook'] ?? null);
 		if (is_array($webhook) === false || is_array($webhook['registration'] ?? null) === false) {
@@ -115,7 +137,7 @@ final class WebhookRegistration {
 		}
 
 		return $this->converge(run: $run, context: $context);
-	}//end ensure()
+	}//end ensureReadable()
 
 	/**
 	 * Whether the registration should exist, and the address it points at.

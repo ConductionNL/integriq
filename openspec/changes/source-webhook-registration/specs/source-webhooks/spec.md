@@ -14,7 +14,9 @@ the caller switches it off. A removal the provider refuses MUST keep its id for 
 404 counts as removed. A secret returned by the provider MUST be written into the named broker
 credential (one value, or a JSON object of secrets by event) and MUST NOT appear in the source, the
 state, the call log or a flow run. `configuration.webhook` MUST NOT be merged into the source's
-requests.
+requests. Only a flow OpenRegister's catalogue reports as not existing counts as absent: when the
+catalogue cannot be resolved or fails, the pass MUST answer `flow-unreadable` with the error, log
+it, and MUST NOT remove or register anything, so a broken lookup never removes a live registration.
 
 #### Scenario: A changed project list re-registers the webhook
 @e2e exclude covered by PHPUnit with a fake call engine
@@ -33,3 +35,9 @@ requests.
 - **GIVEN** a registered webhook
 - **WHEN** its flow is disabled and the ensure step runs
 - **THEN** the registration is deleted at the provider and the state holds no id
+
+#### Scenario: An unreadable flow catalogue changes nothing
+@e2e exclude covered by PHPUnit (WebhookRegistrationTest, SourceWebhookEnsureNodeTest)
+- **GIVEN** a registered webhook and an OpenRegister whose flow catalogue cannot be resolved
+- **WHEN** the ensure step runs
+- **THEN** it answers `flow-unreadable` with the error, the error is logged, no request is sent to the provider and the stored state is unchanged
