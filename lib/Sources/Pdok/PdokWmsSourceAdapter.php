@@ -105,10 +105,10 @@ final class PdokWmsSourceAdapter {
 	 * @param string $dataset PDOK WMS dataset key (e.g. `bgt`, `bag`).
 	 * @param string $layer WMS layer name (e.g. `top10nl`, `2020_ortho25`).
 	 * @param array{0:float,1:float,2:float,3:float} $bbox `[minx, miny, maxx, maxy]` in EPSG:28992 metres.
-	 * @param string $crs CRS identifier (default `EPSG:28992`).
-	 * @param int $width Output width in pixels.
-	 * @param int $height Output height in pixels.
-	 * @param string $format Image MIME type (default `image/png`).
+	 * @param array{crs?:string,width?:int,height?:int,format?:string} $view Rendering options: CRS identifier
+	 *                                                                       (default `EPSG:28992`), output width and
+	 *                                                                       height in pixels (default 512) and image
+	 *                                                                       MIME type (default `image/png`).
 	 *
 	 * @return string Image bytes (PNG/JPEG).
 	 */
@@ -116,10 +116,7 @@ final class PdokWmsSourceAdapter {
 		string $dataset,
 		string $layer,
 		array $bbox,
-		string $crs = 'EPSG:28992',
-		int $width = 512,
-		int $height = 512,
-		string $format = 'image/png',
+		array $view = [],
 	): string {
 		$this->logger->debug(
 			'pdok-wms.getMap',
@@ -129,9 +126,9 @@ final class PdokWmsSourceAdapter {
 				'dataset' => $dataset,
 				'layer' => $layer,
 				'bbox' => $bbox,
-				'crs' => $crs,
-				'width' => $width,
-				'height' => $height,
+				'crs' => ($view['crs'] ?? 'EPSG:28992'),
+				'width' => ($view['width'] ?? 512),
+				'height' => ($view['height'] ?? 512),
 				'active' => $this->isActive(),
 				'flavour' => $this->wmsClient->flavour(),
 			]
@@ -141,10 +138,7 @@ final class PdokWmsSourceAdapter {
 			dataset: $dataset,
 			layer: $layer,
 			bbox: $bbox,
-			crs: $crs,
-			width: $width,
-			height: $height,
-			format: $format
+			view: $view
 		);
 	}//end getMap()
 

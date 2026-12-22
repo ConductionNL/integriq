@@ -29,6 +29,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Service\Endpoint;
 
+use OCA\Integriq\Service\Call\CallRequest;
 use OCA\Integriq\Service\CallServiceInterface;
 use OCA\Integriq\Service\RateLimit\InboundRateLimitService;
 use OCP\AppFramework\Http;
@@ -323,14 +324,16 @@ class McpProxyHandler {
 	private function forward(McpProxyCall $call, array $config, IOutput $output, bool $storeArguments): void {
 		$this->calls->relay(
 			source: $call->source,
-			endpoint: (new McpUpstreamPath())->under(location: (string)($call->source->getObject()['location'] ?? ''), path: $call->upstreamPath),
-			method: $call->request->getMethod(),
-			config: $config,
-			sink: new McpRelayStream(output: $output),
-			onHeaders: static function (ResponseInterface $upstream) use ($output): void {
+			request: new CallRequest(
+				endpoint: (new McpUpstreamPath())->under(location: (string)($call->source->getObject()['location'] ?? ''), path: $call->upstreamPath),
+				method: $call->request->getMethod(),
+				config: $config,
+				sink: new McpRelayStream(output: $output),
+				onHeaders: static function (ResponseInterface $upstream) use ($output): void {
 				self::relayHeaders(upstream: $upstream, output: $output);
 			},
-			withholdBodies: ($storeArguments === false)
+				withholdBodies: ($storeArguments === false)
+			)
 		);
 	}//end forward()
 

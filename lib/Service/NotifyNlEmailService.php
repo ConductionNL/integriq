@@ -144,11 +144,8 @@ class NotifyNlEmailService implements NotifyNlEmailServiceInterface {
 		$row = $this->gate->open(
 			channel: self::LOG_CHANNEL,
 			subjectRef: $objectUri,
-			subject: $templateId,
-			body: '',
-			address: $address,
-			options: $gateOptions,
-			decision: $decision
+			send: ['subject' => $templateId, 'body' => '', 'address' => $address, 'decision' => $decision],
+			options: $gateOptions
 		);
 
 		try {

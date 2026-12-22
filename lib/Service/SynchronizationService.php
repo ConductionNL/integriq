@@ -16048,13 +16048,12 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		}
 
 		$item->trace->addStep(
-			...array_merge(
-				[
-					'type' => 'synchronization',
-					'name' => ($item->synchronization['name'] ?? ($item->synchronization['uuid'] ?? 'synchronization')),
-					'timing' => null,
-				],
-				$step,
+			type: 'synchronization',
+			name: ($step['name'] ?? ($item->synchronization['name'] ?? ($item->synchronization['uuid'] ?? 'synchronization'))),
+			status: $step['status'],
+			detail: array_merge(
+				['timing' => null],
+				array_diff_key($step, ['name' => true, 'status' => true]),
 				['startedAtMicrotime' => $item->stepStart, 'finishedAtMicrotime' => microtime(true)]
 			)
 		);

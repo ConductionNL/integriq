@@ -314,11 +314,13 @@ class DigitalPostService implements DigitalPostServiceInterface {
 		return $this->gate->open(
 			channel: 'digital-post',
 			subjectRef: $event->getCaseRef(),
-			subject: $event->getSubject(),
-			body: $send->body,
-			address: (string)$send->decision['address'],
-			options: ['sourceApp' => $event->getSourceApp(), 'correlationId' => $event->getCorrelationId(), 'caseRef' => $event->getCaseRef()],
-			decision: $send->decision
+			send: [
+				'subject' => $event->getSubject(),
+				'body' => $send->body,
+				'address' => (string)$send->decision['address'],
+				'decision' => $send->decision,
+			],
+			options: ['sourceApp' => $event->getSourceApp(), 'correlationId' => $event->getCorrelationId(), 'caseRef' => $event->getCaseRef()]
 		);
 	}//end openLogRow()
 

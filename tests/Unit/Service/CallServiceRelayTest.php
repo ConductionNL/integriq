@@ -25,6 +25,7 @@ use GuzzleHttp\Client;
 use GuzzleHttp\Psr7\Response;
 use OCA\Integriq\Outbound\Call\BodyCapturePolicy;
 use OCA\Integriq\Service\AuthenticationService;
+use OCA\Integriq\Service\Call\CallRequest;
 use OCA\Integriq\Service\BrokeredCallService;
 use OCA\Integriq\Service\CallService;
 use OCA\Integriq\Service\Endpoint\McpRelayStream;
@@ -145,13 +146,16 @@ class CallServiceRelayTest extends TestCase {
 
 		$log = $service->relay(
 			source: $this->source(),
-			endpoint: '/mcp',
-			method: 'POST',
-			config: ['headers' => ['mcp-session-id' => 'sess-1'], 'body' => '{"jsonrpc":"2.0","id":1,"method":"tools/list"}', 'timeout' => 60],
-			sink: $sink,
-			onHeaders: static function ($upstream) use (&$headersSeen): void {
+			request: new CallRequest(
+				endpoint: '/mcp',
+				method: 'POST',
+				config: ['headers' => ['mcp-session-id' => 'sess-1'], 'body' => '{"jsonrpc":"2.0","id":1,"method":"tools/list"}', 'timeout' => 60],
+				sink: $sink,
+				onHeaders: static function ($upstream) use (&$headersSeen): void {
 				$headersSeen[] = $upstream->getHeaderLine('Mcp-Session-Id');
-			}
+			},
+				withholdBodies: true
+			)
 		);
 
 		$this->assertCount(1, $this->options);
@@ -183,15 +187,18 @@ class CallServiceRelayTest extends TestCase {
 
 		$service->relay(
 			source: $this->source(),
-			endpoint: '/mcp',
-			method: 'POST',
-			config: [
+			request: new CallRequest(
+				endpoint: '/mcp',
+				method: 'POST',
+				config: [
 				'body' => '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"search"}}',
 				'logFields' => ['mcpMethod' => 'tools/call', 'mcpTool' => 'search', 'statusCode' => 999],
 			],
-			sink: $sink,
-			onHeaders: static function (): void {
-			}
+				sink: $sink,
+				onHeaders: static function (): void {
+			},
+				withholdBodies: true
+			)
 		);
 
 		$callLogs = array_values(array_filter($this->saved, static fn (array $row): bool => $row['schema'] === 'call_log'));

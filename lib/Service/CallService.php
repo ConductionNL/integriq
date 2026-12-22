@@ -3749,13 +3749,15 @@ class CallService implements CallServiceInterface {
 		$call->prepared['request']->trace->addStep(
 			type: 'call',
 			name: ($call->prepared['sourceData']['name'] ?? $call->prepared['source']->getUuid()),
-			timing: null,
 			status: $this->callStepStatus(call: $call),
-			input: $traced['request'],
-			output: $traced['response'],
-			startedAtMicrotime: $call->startedAt(),
-			finishedAtMicrotime: $call->endedAt(),
-			spanId: ($call->prepared['spanId'] ?? null),
+			detail: [
+				'timing' => null,
+				'input' => $traced['request'],
+				'output' => $traced['response'],
+				'startedAtMicrotime' => $call->startedAt(),
+				'finishedAtMicrotime' => $call->endedAt(),
+				'spanId' => ($call->prepared['spanId'] ?? null),
+			],
 		);
 	}//end addCallStep()
 
@@ -3917,16 +3919,12 @@ class CallService implements CallServiceInterface {
 	 * gateway uses it to pass an answer, an event stream included, through
 	 * unchanged (gateway-mcp-proxy D2). The call log records no response body.
 	 *
-	 * @param ObjectEntity               $source         The source to call.
-	 * @param string                     $endpoint       The path on the source.
-	 * @param string                     $method         The HTTP method.
-	 * @param array<string, mixed>       $config         The request configuration (headers, body, timeout).
-	 * @param mixed                      $sink           A writable PSR-7 stream the body is relayed into.
-	 * @param callable                   $onHeaders      Called with the PSR-7 response once its headers arrived.
-	 * @param bool                       $withholdBodies When true, the call log keeps no request body either.
-	 * @param ExecutionTraceContext|null $trace          The active execution trace context, when any.
+	 * @param ObjectEntity $source  The source to call.
+	 * @param CallRequest  $request The call: `endpoint`, `method`, `config`, the writable PSR-7 `sink` the body is relayed into,
+	 *                              `onHeaders` (called with the PSR-7 response once its headers arrived), `withholdBodies` (true
+	 *                              keeps the request body out of the call log too) and the active `trace`, when any.
 	 *
-	 * `$config['logFields']` names fields the call log record is written with, such as the MCP method and tool.
+	 * `$request->config['logFields']` names fields the call log record is written with, such as the MCP method and tool.
 	 *
 	 * @return ObjectEntity The call log.
 	 *
@@ -3935,31 +3933,14 @@ class CallService implements CallServiceInterface {
 	 */
 	public function relay(
 		ObjectEntity $source,
-		string $endpoint,
-		string $method,
-		array $config,
-		mixed $sink,
-		callable $onHeaders,
-		bool $withholdBodies = true,
-		?ExecutionTraceContext $trace = null,
+		CallRequest $request,
 	): ObjectEntity {
-		$prepared = $this->prepareCall(
-			source: $source,
-			request: new CallRequest(
-				endpoint: $endpoint,
-				method: $method,
-				config: $config,
-				sink: $sink,
-				trace: $trace,
-				onHeaders: $onHeaders,
-				withholdBodies: $withholdBodies,
-			)
-		);
+		$prepared = $this->prepareCall(source: $source, request: $request);
 		if ($prepared['shortCircuit'] !== null) {
 			return $prepared['shortCircuit'];
 		}
 
-		$prepared = $this->withTraceParent(prepared: $prepared, trace: $trace);
+		$prepared = $this->withTraceParent(prepared: $prepared, trace: $request->trace);
 		$dispatched = $this->dispatchWithRetry(prepared: $prepared);
 		return $this->finalizeCall(prepared: $prepared, dispatched: $dispatched);
 	}//end relay()

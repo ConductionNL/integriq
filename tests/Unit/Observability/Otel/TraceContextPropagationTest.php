@@ -134,7 +134,7 @@ class TraceContextPropagationTest extends TestCase {
 		$this->assertSame('00-4bf92f3577b34da6a3ce929d0e0e4736-' . $withHeader['spanId'] . '-01', $header);
 		$this->assertSame('application/json', $withHeader['config']['headers']['Accept']);
 
-		$trace->addStep(type: 'call', name: 'BRP', timing: null, status: 'success', spanId: $withHeader['spanId']);
+		$trace->addStep(type: 'call', name: 'BRP', status: 'success', detail: ['timing' => null, 'spanId' => $withHeader['spanId']]);
 		$step = $trace->getSteps()[0];
 		$this->assertSame($withHeader['spanId'], (new SpanMapper(new TraceParent()))->stepSpanId(step: $step, traceId: $trace->getTraceId()));
 

@@ -127,7 +127,7 @@ class NotifyNlEmailServiceTest extends TestCase {
 			->willReturn(['send' => true, 'category' => 'reminder']);
 		$this->gate->method('compose')->willReturn(['body' => '', 'unsubscribeLink' => 'https://x/unsub', 'headers' => []]);
 		$this->gate->expects($this->once())->method('open')
-			->with('notifynl', 'obj-1', 'ontvangstbevestiging', '', 'jan@example.nl', $this->anything(), ['send' => true, 'category' => 'reminder'])
+			->with('notifynl', 'obj-1', ['subject' => 'ontvangstbevestiging', 'body' => '', 'address' => 'jan@example.nl', 'decision' => ['send' => true, 'category' => 'reminder']], $this->anything())
 			->willReturn('row-1');
 		$this->notifyNl->expects($this->once())->method('sendEmail')
 			->with(

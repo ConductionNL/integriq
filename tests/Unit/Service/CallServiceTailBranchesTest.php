@@ -31,6 +31,7 @@ use GuzzleHttp\Psr7\Response;
 use GuzzleHttp\Psr7\Utils;
 use OCA\Integriq\Outbound\Call\BodyCapturePolicy;
 use OCA\Integriq\Service\AuthenticationService;
+use OCA\Integriq\Service\Call\CallRequest;
 use OCA\Integriq\Service\BrokeredCallService;
 use OCA\Integriq\Service\CallService;
 use OCA\Integriq\Service\CaseSystem\CaseSystemOperations;
@@ -547,12 +548,15 @@ class CallServiceTailBranchesTest extends TestCase {
 
 		$result = $this->service(client: $client)->relay(
 			source: $this->source(data: ['isEnabled' => false]),
-			endpoint: 'mcp',
-			method: 'POST',
-			config: [],
-			sink: Utils::streamFor(''),
-			onHeaders: static function (): void {
-			}
+			request: new CallRequest(
+				endpoint: 'mcp',
+				method: 'POST',
+				config: [],
+				sink: Utils::streamFor(''),
+				onHeaders: static function (): void {
+			},
+				withholdBodies: true
+			)
 		);
 
 		$this->assertSame(expected: 409, actual: $result->getObject()['statusCode']);
@@ -566,12 +570,15 @@ class CallServiceTailBranchesTest extends TestCase {
 	public function testNonArrayLogFieldsAreDropped(): void {
 		$this->service()->relay(
 			source: $this->source(data: ['isEnabled' => true, 'location' => 'https://api.example.invalid']),
-			endpoint: 'mcp',
-			method: 'POST',
-			config: ['logFields' => 'mcpTool'],
-			sink: Utils::streamFor(''),
-			onHeaders: static function (): void {
-			}
+			request: new CallRequest(
+				endpoint: 'mcp',
+				method: 'POST',
+				config: ['logFields' => 'mcpTool'],
+				sink: Utils::streamFor(''),
+				onHeaders: static function (): void {
+			},
+				withholdBodies: true
+			)
 		);
 
 		$logs = $this->callLogs();

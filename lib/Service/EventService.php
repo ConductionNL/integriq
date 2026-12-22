@@ -913,23 +913,25 @@ class EventService implements EventServiceInterface {
 		$delivery->trace->addStep(
 			type: 'call',
 			name: ($subscriptionData['name'] ?? $subscriptionData['sink'] ?? 'webhook'),
-			timing: null,
 			status: $callStepStatus,
-			input: $sensitiveFieldRegistry->redactArray(
-				data: [
-					'url' => ($subscriptionData['sink'] ?? null),
-					'method' => 'POST',
-					'headers' => $delivery->headers,
-				]
-			),
-			output: $sensitiveFieldRegistry->redactArray(
-				data: [
-					'statusCode' => $response->getStatusCode(),
-					'headers' => $response->getHeaders(),
-				]
-			),
-			startedAtMicrotime: $delivery->startedAt,
-			finishedAtMicrotime: microtime(true),
+			detail: [
+				'timing' => null,
+				'input' => $sensitiveFieldRegistry->redactArray(
+					data: [
+						'url' => ($subscriptionData['sink'] ?? null),
+						'method' => 'POST',
+						'headers' => $delivery->headers,
+					]
+				),
+				'output' => $sensitiveFieldRegistry->redactArray(
+					data: [
+						'statusCode' => $response->getStatusCode(),
+						'headers' => $response->getHeaders(),
+					]
+				),
+				'startedAtMicrotime' => $delivery->startedAt,
+				'finishedAtMicrotime' => microtime(true),
+			],
 		);
 	}//end tracePushCall()
 
@@ -2344,24 +2346,26 @@ class EventService implements EventServiceInterface {
 		$delivery->trace->addStep(
 			type: 'call',
 			name: ($delivery->subscriptionData['name'] ?? $brokerId),
-			timing: null,
 			status: $status,
-			// The routing key is an address, not a secret; the registry masks
-			// every name ending in "key", so it joins after the redaction.
-			input: $registry->redactArray(
-				data: [
-					'brokerId' => $brokerId,
-					'topic' => $publication->getTopic(),
-					'contentMode' => $publication->getContentMode(),
-					'eventId' => $publication->getEventId(),
-					'eventType' => ($cloudEvent['type'] ?? null),
-					'eventSource' => ($cloudEvent['source'] ?? null),
-					'headers' => $publication->getHeaders(),
-				]
-			) + ['routingKey' => $publication->getRoutingKey()],
-			output: $registry->redactArray(data: $output),
-			startedAtMicrotime: $startedAt,
-			finishedAtMicrotime: microtime(true),
+			detail: [
+				'timing' => null,
+				// The routing key is an address, not a secret; the registry masks
+				// every name ending in "key", so it joins after the redaction.
+				'input' => $registry->redactArray(
+					data: [
+						'brokerId' => $brokerId,
+						'topic' => $publication->getTopic(),
+						'contentMode' => $publication->getContentMode(),
+						'eventId' => $publication->getEventId(),
+						'eventType' => ($cloudEvent['type'] ?? null),
+						'eventSource' => ($cloudEvent['source'] ?? null),
+						'headers' => $publication->getHeaders(),
+					]
+				) + ['routingKey' => $publication->getRoutingKey()],
+				'output' => $registry->redactArray(data: $output),
+				'startedAtMicrotime' => $startedAt,
+				'finishedAtMicrotime' => microtime(true),
+			],
 		);
 	}//end traceBrokerPublish()
 
@@ -3389,11 +3393,13 @@ class EventService implements EventServiceInterface {
 		return $this->sendGate->open(
 			channel: $run->optOut['channel'],
 			subjectRef: $run->request->getSubjectId(),
-			subject: $run->request->getSubjectLabel(),
-			body: (string)($run->payload['body'] ?? ''),
-			address: $address,
-			options: $this->deliveryLogOptions(run: $run),
-			decision: $run->optOut['decision']
+			send: [
+				'subject' => $run->request->getSubjectLabel(),
+				'body' => (string)($run->payload['body'] ?? ''),
+				'address' => $address,
+				'decision' => $run->optOut['decision'],
+			],
+			options: $this->deliveryLogOptions(run: $run)
 		);
 
 	}//end openDeliveryLogRow()
