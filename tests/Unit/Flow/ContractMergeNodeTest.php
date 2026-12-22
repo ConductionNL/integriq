@@ -27,6 +27,7 @@ use OCA\Integriq\Service\SynchronizationContractServiceInterface;
 use OCA\OpenRegister\Kernel\Contracts\ObjectActivityAuditInterface;
 use OCA\OpenRegister\Service\Flow\FlowNodeCall;
 use OCA\OpenRegister\Service\Flow\FlowStepReport;
+use OCA\OpenRegister\Service\Flow\IFlowWriteSimulation;
 use OCP\IL10N;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -250,4 +251,25 @@ final class ContractMergeNodeTest extends TestCase {
 		$this->assertNotEmpty($node->configForm());
 		$this->assertSame([], $node->execute(new FlowNodeCall(items: [], config: [])));
 	}//end testPaletteAndEmptyPage()
+	/**
+	 * A dry run merges like a run and writes no conflict on the audit trail.
+	 *
+	 * @return void
+	 */
+	public function testADryRunMergesAndAuditsNothing(): void {
+		$hashes = ['title' => FieldMerge::hash(value: 'Old'), 'body' => FieldMerge::hash(value: 'B')];
+		$item   = self::item(
+			source: ['title' => 'Issue title', 'body' => 'B', 'updated_at' => '2026-12-21T10:05:00+01:00'],
+			target: ['title' => 'Case title', 'body' => 'B', 'updated' => '2026-12-21T10:00:00+01:00'],
+			stamp: ['fieldHashes' => $hashes]
+		);
+		$node = $this->node();
+		$out  = $node->simulate(call: new FlowNodeCall(items: [$item], config: self::config(), context: ['mode' => 'dry-run']));
+
+		$this->assertInstanceOf(IFlowWriteSimulation::class, $node);
+		$this->assertSame(['title' => 'Issue title'], $out[0]['json']['_merge']['toTarget']);
+		$this->assertCount(1, $out[0]['json']['_merge']['conflicts']);
+		$this->assertSame([], $this->audited);
+	}//end testADryRunMergesAndAuditsNothing()
+
 }//end class

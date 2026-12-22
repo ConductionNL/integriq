@@ -80,7 +80,7 @@ final class AppRegistrationStart {
 		$registration = new RegistrationConfig(source: $source);
 		$sourceId     = (string) $source->getUuid();
 		$name         = $this->name(registration: $registration, given: trim((string) ($form['name'] ?? '')));
-		$webhookUrl   = $this->webhookUrl(registration: $registration);
+		$webhookUrl   = $this->webhookUrl(registration: $registration, organisation: $source->getOrganisation());
 		$manifest     = $this->templates->render(
 			request: $registration->section(name: 'manifestTemplate'),
 			context: [
@@ -157,16 +157,17 @@ final class AppRegistrationStart {
 	 * The hook address of the registration's webhook flow, or '' without one.
 	 *
 	 * @param RegistrationConfig $registration The registration.
+	 * @param string|null        $organisation The source's organisation, in which a flow slug is looked up.
 	 *
 	 * @return string
 	 */
-	private function webhookUrl(RegistrationConfig $registration): string {
+	private function webhookUrl(RegistrationConfig $registration, ?string $organisation): string {
 		$flowId = $registration->text(name: 'webhookFlow', default: '');
 		if ($flowId === '') {
 			return '';
 		}
 
-		return (string) ($this->flows->find(flowId: $flowId)['hookUrl'] ?? '');
+		return (string) ($this->flows->find(flowId: $flowId, organisation: $organisation)['hookUrl'] ?? '');
 	}//end webhookUrl()
 
 	/**

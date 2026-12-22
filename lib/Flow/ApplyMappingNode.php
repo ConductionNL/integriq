@@ -215,11 +215,10 @@ class ApplyMappingNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeC
 		FlowConfigGuard::assertNoForbiddenFields(config: $config, l10n: $this->l10n);
 		FlowNodeSupport::assertReference(config: $config, key: 'mapping', l10n: $this->l10n);
 
-		if (array_key_exists('input', $config) === true
-			&& (is_string($config['input']) === false || trim($config['input']) === '')
-		) {
+		// An empty input maps the whole item, as the form says and execute() does.
+		if (array_key_exists('input', $config) === true && is_string($config['input']) === false) {
 			throw new UnexpectedValueException(
-				$this->l10n->t('The "input" field must be a non-empty dot-path when set.')
+				$this->l10n->t('The "input" field must be a dot-path, or empty to map the whole item.')
 			);
 		}
 

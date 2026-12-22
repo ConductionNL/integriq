@@ -67,7 +67,7 @@
         {
             "config": {
                 "condition": {
-                    "==": [
+                    "===": [
                         {
                             "var": "json.facts.restricted"
                         },

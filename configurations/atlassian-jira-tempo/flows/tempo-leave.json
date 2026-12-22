@@ -224,6 +224,19 @@
         {
             "config": {
                 "compare": "semantic",
+                "keep": {
+                    "fields": [
+                        "administrationId",
+                        "approvedAt",
+                        "approvedBy",
+                        "coverageWarningAccepted",
+                        "decisions",
+                        "documentId",
+                        "managerUserId",
+                        "rejectionReason",
+                        "submittedAt"
+                    ]
+                },
                 "match": [
                     {
                         "property": "@self.uuid",

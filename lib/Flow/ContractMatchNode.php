@@ -144,6 +144,7 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 	 * @param IURLGenerator $urlGenerator For the palette icon.
 	 * @param LoggerInterface $logger Run diagnostics.
 	 * @param MappingServiceInterface|null $mappingService Runs a `hashMapping` before the hash.
+	 * @param ContractCursorHold|null $cursorHold Holds the run's cursor when an item is left out.
 	 */
 	public function __construct(
 		private readonly SynchronizationContractServiceInterface $synchronizationContractService,
@@ -152,6 +153,7 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 		private readonly IURLGenerator $urlGenerator,
 		private readonly LoggerInterface $logger,
 		?MappingServiceInterface $mappingService=null,
+		private readonly ?ContractCursorHold $cursorHold=null,
 	) {
 		$this->mappings = new ContractMappings(mappingService: $mappingService, l10n: $l10n, logger: $logger);
 		$this->targets = new ContractTargetSecurer(contracts: $synchronizationContractService, l10n: $l10n, logger: $logger);
@@ -314,6 +316,7 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 			acrossSynchronizations: (($config['matchByOriginIdOnly'] ?? false) === true)
 		);
 
+		$this->targets->followRun(context: $context);
 		$decided = $this->decideItems(
 			indexed: $indexed,
 			originIds: $originIds,
@@ -325,7 +328,6 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 				'hashMapping' => $hashMapping,
 				'targetMapping' => $targetMapping,
 				'outputKey' => $outputKey,
-				'dryRun' => FlowNodeSupport::isDryRun(context: $context),
 			]
 		);
 
@@ -334,6 +336,8 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 			key: 'contract',
 			report: array_map(static fn (int $count): array => ['count' => $count], $decided['outcomeCounts'])
 		);
+
+		$this->cursorHold?->holdFor(targets: $this->targets, context: $context);
 
 		return $decided['outputList'];
 	}//end matchPage()
@@ -353,7 +357,7 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 		// BEFORE anything downstream writes it (contract-first, REQ-021).
 		$outputList = [];
 		$outcomeCounts = ['create' => 0, 'update' => 0, 'skip' => 0, 'invalid' => 0];
-		$this->targets->startPage(reference: $settings['reference'], stepId: $settings['stepId'], dryRun: ($settings['dryRun'] ?? false));
+		$this->targets->startPage(reference: $settings['reference'], stepId: $settings['stepId']);
 		foreach ($indexed as $index => $item) {
 			$json = (array)($item['json'] ?? []);
 			$originId = $originIds[$index];

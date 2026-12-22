@@ -102,6 +102,7 @@ final class OpenRegisterMappingEngine {
 	 * @param OrObjectService|null                $orObjectService                The mapping lookup.
 	 * @param SynchronizationContractService|null $synchronizationContractService Behind the contract id lookups.
 	 * @param MappingLookup|null                  $lookup                         Behind `lookup` / `lookupAll`; null refuses them.
+	 * @param array<string, string>               $accounts                       Behind `resolveUser`: id, email or display name => account id.
 	 *
 	 * @return MappingService The service.
 	 */
@@ -113,6 +114,7 @@ final class OpenRegisterMappingEngine {
 		?OrObjectService $orObjectService = null,
 		?SynchronizationContractService $synchronizationContractService = null,
 		?MappingLookup $lookup = null,
+		array $accounts = [],
 	): MappingService {
 		self::requireEngine();
 
@@ -124,7 +126,7 @@ final class OpenRegisterMappingEngine {
 
 		$service    = null;
 		$dispatcher = self::dispatcher(
-			contribute: static function (RegisterMappingFunctionsEvent $event) use (&$service, $callService, $fileService, $objectService, $synchronizationContractService, $lookup): void {
+			contribute: static function (RegisterMappingFunctionsEvent $event) use (&$service, $callService, $fileService, $objectService, $synchronizationContractService, $lookup, $accounts): void {
 				$runtime = new MappingRuntime(
 					mappingService: $service,
 					callService: $callService,
@@ -143,6 +145,8 @@ final class OpenRegisterMappingEngine {
 				foreach (MappingFunctionRegistrationListener::transformFunctions() as $function) {
 					$event->registerFunction($function);
 				}
+
+				$event->registerFunction(self::resolveUser(accounts: $accounts));
 			}
 		);
 
@@ -157,6 +161,20 @@ final class OpenRegisterMappingEngine {
 
 		return $service;
 	}//end mappingService()
+
+	/**
+	 * OpenRegister's `resolveUser`, over a fixed account list instead of the user manager.
+	 *
+	 * @param array<string, string> $accounts Id, email or display name => account id.
+	 *
+	 * @return TwigFunction The function.
+	 */
+	private static function resolveUser(array $accounts): TwigFunction {
+		return new TwigFunction(
+			name: 'resolveUser',
+			callable: static fn (mixed $value, mixed $fallback=null): mixed => ($accounts[(string) $value] ?? $fallback)
+		);
+	}//end resolveUser()
 
 	/**
 	 * Load the engine from the OpenRegister checkout, or skip the test.
