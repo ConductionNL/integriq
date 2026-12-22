@@ -269,6 +269,7 @@ class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 		'acceptStatuses',
 		'responseMapping',
 		'paginate',
+		'retryPolicy',
 	];
 
 	/**
@@ -565,6 +566,7 @@ class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 
 		// PASS 2 — dispatch the calls CONCURRENTLY, bounded and in input order.
 		$run->settled = $this->dispatchCalls(run: $run);
+		$this->retryTransient(run: $run);
 
 		// PASS 3 — apply the step's policy in INPUT order.
 		//
@@ -611,6 +613,57 @@ class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 			$this->concurrencyLimit(config: $run->config)
 		);
 	}//end dispatchCalls()
+
+	/**
+	 * Call again every item whose answer was a transient provider error, as the retry policy allows.
+	 *
+	 * Runs after the concurrent pass and before the policy pass, one item after
+	 * another, so a retry's pause holds back only the step it belongs to.
+	 *
+	 * @param SourceCallRun $run The step run, its calls settled.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/integrations-as-flow-configuration/specs/flow-sync-steps/spec.md#requirement-a-source-call-retries-a-transient-provider-error-req-fss-007
+	 */
+	private function retryTransient(SourceCallRun $run): void {
+		foreach (array_keys($run->settled) as $index) {
+			if (isset($run->unresolved[$index]) === false) {
+				$run->index = $index;
+				$run->settled[$index] = $this->retryCall(run: $run, settled: $run->settled[$index]);
+			}
+		}
+	}//end retryTransient()
+
+	/**
+	 * The current item's call, made again while it is a transient error.
+	 *
+	 * @param SourceCallRun $run     The step run, `index` naming the item.
+	 * @param array         $settled The item's first settled call.
+	 *
+	 * @return array The last settled call.
+	 *
+	 * @spec openspec/changes/integrations-as-flow-configuration/specs/flow-sync-steps/spec.md#requirement-a-source-call-retries-a-transient-provider-error-req-fss-007
+	 */
+	private function retryCall(SourceCallRun $run, array $settled): array {
+		$target = $this->targetOf(run: $run);
+		$config = SourceCallRequest::build(config: $run->config, json: $run->records[$run->index]);
+
+		return $this->retryOf(run: $run)->settle(settled: $settled, again: fn (): array => $this->settle(target: $target, config: $config));
+	}//end retryCall()
+
+	/**
+	 * The retry of the current item's call: its Source's `retryPolicy`, overridden by the step's.
+	 *
+	 * @param SourceCallRun $run The step run, `index` naming the item.
+	 *
+	 * @return SourceCallRetry The retry.
+	 *
+	 * @spec openspec/changes/integrations-as-flow-configuration/specs/flow-sync-steps/spec.md#requirement-a-source-call-retries-a-transient-provider-error-req-fss-007
+	 */
+	private function retryOf(SourceCallRun $run): SourceCallRetry {
+		return SourceCallRetry::forSource(source: $run->sources[$run->index], config: $run->config);
+	}//end retryOf()
 
 	/**
 	 * Apply the step's policy to the current item's settled call.
@@ -667,7 +720,9 @@ class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 				decode: $run->decode
 			);
 
-			return $this->outcomeOf(settled: $this->settle(target: $target, config: $config), target: $target);
+			$again = fn (): array => $this->settle(target: $target, config: $config);
+
+			return $this->outcomeOf(settled: $this->retryOf(run: $run)->settle(settled: $again(), again: $again), target: $target);
 		};
 
 		return (new SourceCallPager(l10n: $this->l10n))->follow(

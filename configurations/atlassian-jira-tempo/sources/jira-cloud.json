@@ -78,6 +78,19 @@
         "remainingHeader": "X-RateLimit-Remaining",
         "resetHeader": "X-RateLimit-Reset"
     },
+    "retryPolicy": {
+        "backoffStrategy": "exponential",
+        "baseDelayMs": 1000,
+        "jitter": true,
+        "maxAttempts": 4,
+        "maxDelayMs": 30000,
+        "retryableStatusCodes": [
+            429,
+            502,
+            503,
+            504
+        ]
+    },
     "slug": "jira-cloud",
     "test": false,
     "type": "api",

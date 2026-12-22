@@ -102,6 +102,9 @@ final class EBoekhoudenShillinqPackageTest extends TestCase {
 			expected: [['method' => 'POST', 'endpoint' => '/v1/session'], ['method' => 'DELETE', 'endpoint' => '/v1/session']],
 			actual: $source['readOnlyAllow']
 		);
+		// REQ-ROG-002: the switch is also kept in the always-stored configuration.
+		$this->assertTrue($source['configuration']['readOnly']);
+		$this->assertSame(expected: $source['readOnlyAllow'], actual: $source['configuration']['readOnlyAllow']);
 		$this->assertSame(expected: 'eboekhouden-api-token', actual: $source['configuration']['authentication']['login']['body']['accessToken']['credentialRef']['credentialName']);
 	}//end testTheShippedSourceIsReadOnly()
 

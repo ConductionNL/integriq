@@ -1058,4 +1058,42 @@ class ContractCommitNodeTest extends TestCase {
 		}
 	}//end testADryRunCommitsNoContract()
 
+	/**
+	 * A second commit after an optional read records the read's failure on the contract the first commit wrote.
+	 *
+	 * As the Jira package's issue children do for a watchers read that still
+	 * fails after its retries: the item arrives committed, carrying the call's
+	 * error, and the contract gets the error and keeps its target.
+	 *
+	 * @spec openspec/changes/integrations-as-flow-configuration/specs/flow-sync-steps/spec.md#scenario-a-failed-optional-read-is-recorded-on-the-contract
+	 *
+	 * @return void
+	 */
+	public function testAFailedOptionalReadAfterTheCommitIsRecordedOnTheContract(): void {
+		$this->givenOwner();
+		$flow   = json_decode((string)file_get_contents(dirname(__DIR__, 3).'/configurations/atlassian-jira-tempo/flows/jira-issue-children.json'), true);
+		$config = array_values(array_filter($flow['nodes'], static fn (array $node): bool => $node['id'] === 'watchers-error-commit'))[0]['config'];
+
+		$batches = [];
+		$this->contractService->method('persistBulk')->willReturnCallback(
+			static function (array $contracts) use (&$batches): array {
+				$batches[] = $contracts;
+				return $contracts;
+			}
+		);
+
+		$error = ['step' => 'watchers-call', 'node' => 'openconnector.source-call', 'status' => 503, 'message' => 'Service Unavailable'];
+		$this->node->execute(new FlowNodeCall(
+			[['json' => ['contract' => ['outcome' => 'update', 'originId' => 'o-1', 'originHash' => 'h-1', 'contractUuid' => 'c-1', 'targetId' => 't-1', 'committed' => true], '__error' => $error]]],
+			$config,
+			$this->context()
+		));
+
+		$this->assertCount(1, $batches[0]);
+		$this->assertSame('c-1', $batches[0][0]['uuid']);
+		$this->assertSame('Service Unavailable', $batches[0][0]['lastError']);
+		$this->assertSame('t-1', $batches[0][0]['targetId']);
+		$this->assertArrayNotHasKey('originHash', $batches[0][0], 'no hash: the next run never takes the issue as unchanged');
+	}//end testAFailedOptionalReadAfterTheCommitIsRecordedOnTheContract()
+
 }//end class

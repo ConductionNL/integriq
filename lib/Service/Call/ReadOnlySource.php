@@ -11,6 +11,12 @@
  * has been applied, and before any request is built. It reads the source as
  * stored, so a call configuration or a flow can never switch it off.
  *
+ * The switch is read from two places of the stored source: the top-level
+ * `readOnly`/`readOnlyAllow` and the same keys inside its free-form
+ * `configuration`. Either one switches the guard on. The second place is
+ * always stored, so a source schema that predates the guard (and would drop
+ * the top-level properties as undeclared) cannot turn the guard off.
+ *
  * Passes: GET, and the exact non-GET calls the source declares in
  * `readOnlyAllow` (its login and logout, as `{method, endpoint}`), matched on
  * the method and the endpoint path without its query string. Refused: every
@@ -67,8 +73,24 @@ final class ReadOnlySource {
 	 * @spec openspec/changes/source-read-only-guard/specs/http-call-engine/spec.md#requirement-a-read-only-source-sends-only-reads-req-rog-001
 	 */
 	public function applies(): bool {
-		return ($this->sourceData['readOnly'] ?? false) !== false;
+		return ($this->sourceData['readOnly'] ?? false) !== false || ($this->configuration()['readOnly'] ?? false) !== false;
 	}//end applies()
+
+	/**
+	 * The source's free-form configuration; anything but an array holds nothing.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/changes/source-read-only-guard/specs/http-call-engine/spec.md#requirement-the-guard-survives-a-source-schema-that-lags-req-rog-002
+	 */
+	private function configuration(): array {
+		$configuration = ($this->sourceData['configuration'] ?? []);
+		if (is_array($configuration) === false) {
+			return [];
+		}
+
+		return $configuration;
+	}//end configuration()
 
 	/**
 	 * Why the call is refused, or null when it may be sent.
@@ -136,10 +158,13 @@ final class ReadOnlySource {
 	/**
 	 * The declared non-GET calls; a malformed entry declares nothing.
 	 *
+	 * The top-level list is used when it is stored, else the one in the
+	 * configuration: the two places never add up to more than one list.
+	 *
 	 * @return array<int, CallRequestLine>
 	 */
 	private function declaredCalls(): array {
-		$allow = ($this->sourceData['readOnlyAllow'] ?? []);
+		$allow = ($this->sourceData['readOnlyAllow'] ?? $this->configuration()['readOnlyAllow'] ?? []);
 		if (is_array($allow) === false) {
 			return [];
 		}
