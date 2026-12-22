@@ -5791,7 +5791,8 @@
         "The response header that says when the window resets: a Unix time, seconds from now, or a date. Defaults to X-RateLimit-Reset. A Retry-After header always counts as a spent budget until then": "De responseheader die zegt wanneer het venster reset: een Unixtijd, seconden vanaf nu of een datum. Standaard X-RateLimit-Reset. Een Retry-After-header geldt tot dan altijd als opgebruikt budget",
         "When the last write of this record failed": "Wanneer het laatste schrijven van dit record mislukte",
         "Why the last write of this record failed; empty after the next successful write. A synchronization lists the origin ids carrying one as {{ retryOriginIds }}": "Waarom het laatste schrijven van dit record mislukte; leeg na het volgende geslaagde schrijven. Een synchronisatie noemt de oorsprong-id's met een fout als {{ retryOriginIds }}",
-        "The \"input\" field must be a dot-path, or empty to map the whole item.": "Het veld \"input\" moet een puntpad zijn, of leeg om het hele item te mappen."
+        "The \"input\" field must be a dot-path, or empty to map the whole item.": "Het veld \"input\" moet een puntpad zijn, of leeg om het hele item te mappen.",
+        "The source test stopped before the call (%1$s): %2$s": "De brontest stopte vóór de aanroep (%1$s): %2$s"
     },
     "plurals": {}
 }
