@@ -143,6 +143,7 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 	 * @param IURLGenerator $urlGenerator For the palette icon.
 	 * @param LoggerInterface $logger Run diagnostics.
 	 * @param MappingServiceInterface|null $mappingService Runs a `hashMapping` before the hash.
+	 * @param ContractCursorHold|null $cursorHold Holds the run's cursor when an item is left out.
 	 */
 	public function __construct(
 		private readonly SynchronizationContractServiceInterface $synchronizationContractService,
@@ -151,6 +152,7 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 		private readonly IURLGenerator $urlGenerator,
 		private readonly LoggerInterface $logger,
 		?MappingServiceInterface $mappingService=null,
+		private readonly ?ContractCursorHold $cursorHold=null,
 	) {
 		$this->mappings = new ContractMappings(mappingService: $mappingService, l10n: $l10n, logger: $logger);
 		$this->targets = new ContractTargetSecurer(contracts: $synchronizationContractService, l10n: $l10n, logger: $logger);
@@ -332,6 +334,8 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 			key: 'contract',
 			report: array_map(static fn (int $count): array => ['count' => $count], $decided['outcomeCounts'])
 		);
+
+		$this->cursorHold?->holdFor(targets: $this->targets, context: $context);
 
 		return $decided['outputList'];
 	}//end matchPage()

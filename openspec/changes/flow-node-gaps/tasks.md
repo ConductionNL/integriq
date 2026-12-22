@@ -6,6 +6,7 @@
 - [x] 1.4 `source-paginate` proposes after a read, holds on a failed read, nothing in a dry run
 - [x] 1.5 Schema fields `cursorWatermarks`, `pendingCursorRun`, `pendingCursor`
 - [x] 1.6 PHPUnit: `IncrementalCursorLedgerTest`, `FlowRunCursorListenerTest`, `SourcePaginateNodeTest`
+- [x] 1.7 A contract match that leaves an item with an origin id out holds the run's cursors (`ContractCursorHold`, `IncrementalCursorLedger::holdRun`), found by the real Jira run (iafc item 18)
 
 ## 2. Variables and a cursor key per read (finding 19)
 
