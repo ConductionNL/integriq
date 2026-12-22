@@ -3749,13 +3749,15 @@ class CallService implements CallServiceInterface {
 		$call->prepared['request']->trace->addStep(
 			type: 'call',
 			name: ($call->prepared['sourceData']['name'] ?? $call->prepared['source']->getUuid()),
-			timing: null,
 			status: $this->callStepStatus(call: $call),
-			input: $traced['request'],
-			output: $traced['response'],
-			startedAtMicrotime: $call->startedAt(),
-			finishedAtMicrotime: $call->endedAt(),
-			spanId: ($call->prepared['spanId'] ?? null),
+			detail: [
+				'timing' => null,
+				'input' => $traced['request'],
+				'output' => $traced['response'],
+				'startedAtMicrotime' => $call->startedAt(),
+				'finishedAtMicrotime' => $call->endedAt(),
+				'spanId' => ($call->prepared['spanId'] ?? null),
+			],
 		);
 	}//end addCallStep()
 

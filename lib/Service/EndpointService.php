@@ -4495,7 +4495,10 @@ class EndpointService implements EndpointServiceInterface {
 		}
 
 		$context->trace->addStep(
-			...array_merge(['type' => 'rule', 'timing' => $context->timing], $step)
+			type: 'rule',
+			name: $step['name'],
+			status: $step['status'],
+			detail: array_merge(['timing' => $context->timing], array_diff_key($step, ['name' => true, 'status' => true]))
 		);
 	}//end addRuleStep()
 
