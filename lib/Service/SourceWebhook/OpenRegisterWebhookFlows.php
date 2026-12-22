@@ -127,7 +127,7 @@ final class OpenRegisterWebhookFlows implements WebhookFlows {
 	 * Read the flow: in the source's organisation without a session when OpenRegister
 	 * offers that lookup, else through the catalogue (the session's organisation).
 	 *
-	 * occ, cron and the scheduled ensure flows have no session, so the catalogue
+	 * The occ, cron and scheduled ensure flows have no session, so the catalogue
 	 * would answer "No such flow" there and a pass would remove the registration.
 	 *
 	 * @param string      $uuid         The flow uuid.

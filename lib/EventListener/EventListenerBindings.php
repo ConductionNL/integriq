@@ -388,8 +388,8 @@ final class EventListenerBindings {
 		$dispatcher->addServiceListener(eventName: ObjectCreatedEvent::class, className: MailHandlerAccessListener::class);
 		$dispatcher->addServiceListener(eventName: ObjectUpdatedEvent::class, className: MailHandlerAccessListener::class);
 		$dispatcher->addServiceListener(eventName: ObjectDeletedEvent::class, className: MailHandlerAccessListener::class);
-		// fix-webhook-registration-paths-and-refusals: a configuration write keeps the stored
-		// webhook registration state, so the provider's hooks are never orphaned.
+		// A configuration write keeps the stored webhook registration state, so the
+		// provider's hooks are never orphaned.
 		$dispatcher->addServiceListener(eventName: ObjectUpdatingEvent::class, className: WebhookStateGuardListener::class);
 		$dispatcher->addServiceListener(eventName: ObjectCreatingEvent::class, className: ProductChannelSlugGuardListener::class);
 		$dispatcher->addServiceListener(eventName: ObjectUpdatingEvent::class, className: ProductChannelSlugGuardListener::class);
