@@ -32,7 +32,7 @@ use PHPUnit\Framework\TestCase;
 class AuthenticationExtensionTest extends TestCase {
 
 	/**
-	 * The three token functions are registered and each points at the runtime.
+	 * The four token functions are registered and each points at the runtime.
 	 *
 	 * @return void
 	 */
@@ -42,7 +42,7 @@ class AuthenticationExtensionTest extends TestCase {
 			$functions[$function->getName()] = $function->getCallable();
 		}
 
-		$this->assertSame(['oauthToken', 'decosToken', 'jwtToken'], array_keys($functions));
+		$this->assertSame(['oauthToken', 'decosToken', 'jwtToken', 'signedJwtExchangeToken'], array_keys($functions));
 		foreach ($functions as $name => $callable) {
 			$this->assertSame([AuthenticationRuntime::class, $name], $callable);
 		}
