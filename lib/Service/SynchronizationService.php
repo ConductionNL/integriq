@@ -8351,23 +8351,13 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$this->tablesSyncAdapter->assertEnabled();
 
 		$targetConfig = ($synchronization['targetConfig'] ?? []);
-		$tableId = (int)($targetConfig['tableId'] ?? 0);
-		if ($tableId <= 0) {
-			throw new Exception('nextcloud-table target is missing a required targetConfig.tableId');
-		}
+		$tableId = $this->requireTableId(targetConfig: $targetConfig);
 
 		$target = $this->findSynchronizationSource(synchronization: $synchronization, id: ($synchronization['targetId'] ?? null));
 		$targetId = ($synchronizationContract['targetId'] ?? null);
 
 		if ($action === 'delete') {
-			if ($targetId !== null) {
-				$this->tablesSyncAdapter->deleteRow(target: $target, rowId: (string)$targetId);
-			}
-
-			$synchronizationContract['targetId'] = null;
-			$synchronizationContract['targetHash'] = null;
-
-			return $synchronizationContract;
+			return $this->deleteTableRow(contract: $synchronizationContract, target: $target);
 		}
 
 		$columnMapping = ($targetConfig['columnMapping'] ?? []);
@@ -8405,6 +8395,44 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		return $synchronizationContract;
 	}//end updateTargetTable()
+
+	/**
+	 * The Nextcloud Tables table id of a target configuration.
+	 *
+	 * @param array $targetConfig The target configuration.
+	 *
+	 * @return int The table id.
+	 *
+	 * @throws Exception When the table id is missing or not positive.
+	 */
+	private function requireTableId(array $targetConfig): int {
+		$tableId = (int)($targetConfig['tableId'] ?? 0);
+		if ($tableId <= 0) {
+			throw new Exception('nextcloud-table target is missing a required targetConfig.tableId');
+		}
+
+		return $tableId;
+	}//end requireTableId()
+
+	/**
+	 * Delete the row a contract points at and clear the contract's target.
+	 *
+	 * @param array $contract The synchronization contract.
+	 * @param mixed $target   The target source.
+	 *
+	 * @return array The contract without a target.
+	 */
+	private function deleteTableRow(array $contract, mixed $target): array {
+		$targetId = ($contract['targetId'] ?? null);
+		if ($targetId !== null) {
+			$this->tablesSyncAdapter->deleteRow(target: $target, rowId: (string)$targetId);
+		}
+
+		$contract['targetId'] = null;
+		$contract['targetHash'] = null;
+
+		return $contract;
+	}//end deleteTableRow()
 
 	/**
 	 * Get all the object from a source.
