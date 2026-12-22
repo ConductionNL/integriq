@@ -201,6 +201,7 @@
             "config": {
                 "fanOut": true,
                 "flow": "jira-issue-upsert",
+                "keepItems": true,
                 "wait": true
             },
             "id": "upsert",
