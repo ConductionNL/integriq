@@ -13,6 +13,7 @@ The live webhook test of 22 Dec 2026 found three registration faults:
 - Generic `registration.requires`: a registration names the variables that must not be empty. With one empty it sends nothing and answers `missing-variable`, naming the variable. `jira-cloud` does not use it: its filter quotes every key (`project in ("GO", "ABC")`), and an empty project list registers the hook without a project filter, the same way the `jira-issues` synchronization reads every project. The `jira-issues` JQL quotes its keys too.
 
 - Tempo's subscriptions answered a secret that could not be stored: `secretFrom.credentialRef` shipped as `{credentialName}` and the write accepted only an id, so 3 subscriptions stayed at Tempo. A name is now resolved to its id, and a secret that cannot be stored rolls the new registrations back.
+- The registration state lived in `configuration.webhook.state`, so a configuration PATCH overwrote the stored hook ids once and orphaned 3 Tempo subscriptions. Only the registration writes the state now: every other update of a source keeps the stored state (`WebhookStateGuardListener` on OpenRegister's updating event).
 
 ## Impact
 - No provider-specific code: the explanations and requirements are package configuration.

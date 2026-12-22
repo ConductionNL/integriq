@@ -59,3 +59,23 @@ A package that filters a provider's hook on project keys SHALL quote every key, 
 - **THEN** the three new subscriptions SHALL be deleted at the provider
 - **AND** no id SHALL be left in the state
 
+
+### Requirement: A configuration write keeps the webhook registration state
+
+A source's `configuration.webhook.state` (the provider's hook ids and the fingerprint) is the only record of its hooks at the provider. Only the registration SHALL write it. Every other update of the source on OpenRegister's save path (a configuration PATCH, a save of a stale copy, any app or page) SHALL keep the stored state, so the hooks are never orphaned at the provider.
+
+#### Scenario: a configuration PATCH without the webhook
+- **GIVEN** a source with three registered subscriptions in its state
+- **WHEN** its configuration is patched without a `webhook` key
+- **THEN** the saved source SHALL still hold the three ids and the fingerprint
+- **AND** the rest of the patch SHALL be saved as sent
+
+#### Scenario: a stale copy
+- **GIVEN** the same source
+- **WHEN** a copy read before the registration is saved, with an empty state
+- **THEN** the saved state SHALL be the stored one
+
+#### Scenario: the registration writes the state
+- **GIVEN** the same source
+- **WHEN** the registration removes the hooks and writes an empty state
+- **THEN** the empty state SHALL be saved

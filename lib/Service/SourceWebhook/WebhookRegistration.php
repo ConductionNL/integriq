@@ -82,6 +82,7 @@ final class WebhookRegistration {
 	 * @param WebhookFlows             $flows     The flow the webhook delivers to.
 	 * @param WebhookTemplates         $templates Renders the request templates.
 	 * @param ConnectionStoreInterface $store     Writes the state back onto the source.
+	 * @param WebhookStateWrites       $writes    Marks the state writes as the registration's own.
 	 */
 	public function __construct(
 		private readonly SourceRequests $requests,
@@ -89,6 +90,7 @@ final class WebhookRegistration {
 		private readonly WebhookFlows $flows,
 		private readonly WebhookTemplates $templates,
 		private readonly ConnectionStoreInterface $store,
+		private readonly WebhookStateWrites $writes,
 	) {
 		$this->refresher = new WebhookRefresh(requests: $requests, templates: $templates);
 		$this->rules     = new RegistrationRules();
@@ -388,6 +390,7 @@ final class WebhookRegistration {
 	 */
 	private function keep(WebhookRun $run, array $ids, string $fingerprint): void {
 		$webhook = $run->withState(state: ['ids' => $ids, 'fingerprint' => $fingerprint]);
-		$this->store->updateSource(uuid: (string) $run->source->getUuid(), changes: ['configuration' => ['webhook' => $webhook]]);
+		$uuid    = (string) $run->source->getUuid();
+		$this->writes->during(uuid: $uuid, write: fn () => $this->store->updateSource(uuid: $uuid, changes: ['configuration' => ['webhook' => $webhook]]));
 	}//end keep()
 }//end class

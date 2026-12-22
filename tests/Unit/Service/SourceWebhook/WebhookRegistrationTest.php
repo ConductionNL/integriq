@@ -28,6 +28,7 @@ use OCA\Integriq\Service\SourceWebhook\SourceRequests;
 use OCA\Integriq\Service\SourceWebhook\WebhookFlows;
 use OCA\Integriq\Service\SourceWebhook\WebhookRegistration;
 use OCA\Integriq\Service\SourceWebhook\WebhookSecrets;
+use OCA\Integriq\Service\SourceWebhook\WebhookStateWrites;
 use OCA\Integriq\Service\SourceWebhook\WebhookTemplates;
 use OCA\OpenRegister\Db\ObjectEntity;
 use PHPUnit\Framework\TestCase;
@@ -103,6 +104,30 @@ class WebhookRegistrationTest extends TestCase {
 	 * @var string|null
 	 */
 	private ?string $organisation = null;
+
+	/**
+	 * The registration's own state writes.
+	 *
+	 * @var WebhookStateWrites
+	 */
+	private WebhookStateWrites $writes;
+
+	/**
+	 * Per state write: whether it was marked as the registration's own.
+	 *
+	 * @var list<bool>
+	 */
+	private array $marked = [];
+
+	/**
+	 * Fresh fakes per test.
+	 *
+	 * @return void
+	 */
+	protected function setUp(): void {
+		parent::setUp();
+		$this->writes = new WebhookStateWrites();
+	}//end setUp()
 
 	/**
 	 * One filtered webhook signed with a secret from the broker; the id is the tail of `self`.
@@ -239,11 +264,12 @@ class WebhookRegistrationTest extends TestCase {
 		$store = $this->createMock(ConnectionStoreInterface::class);
 		$store->method('updateSource')->willReturnCallback(
 			function (string $uuid, array $changes): void {
+				$this->marked[] = $this->writes->allows(uuid: $uuid);
 				$this->stored['configuration'] = array_replace($this->stored['configuration'], $changes['configuration']);
 			}
 		);
 
-		return new WebhookRegistration(requests: $requests, secrets: $secrets, flows: $flows, templates: new WebhookTemplates(), store: $store);
+		return new WebhookRegistration(requests: $requests, secrets: $secrets, flows: $flows, templates: new WebhookTemplates(), store: $store, writes: $this->writes);
 	}//end registration()
 
 	/**
@@ -277,6 +303,22 @@ class WebhookRegistrationTest extends TestCase {
 		self::assertStringNotContainsString('s3cret-value', (string) json_encode($this->stored));
 		self::assertSame(['Accept' => 'application/json'], $this->stored['configuration']['headers']);
 	}//end testEnablingRegistersTheWebhook()
+
+	/**
+	 * The registration's state write is marked as its own while it runs, and only then,
+	 * so the state guard lets it through and keeps the state on every other write.
+	 *
+	 * @return void
+	 */
+	public function testTheStateWriteIsMarkedAsTheRegistrations(): void {
+		$this->store(webhook: self::filteredWebhook(projects: ['ALPHA']));
+		$this->answers = [self::answer(body: ['self' => 'https://provider.example/rest/webhooks/1.0/webhook/42'], status: 201)];
+
+		self::assertSame(['outcome' => 'registered'], $this->ensure());
+
+		self::assertSame([true], $this->marked);
+		self::assertFalse($this->writes->allows(uuid: 'source-uuid'));
+	}//end testTheStateWriteIsMarkedAsTheRegistrations()
 
 	/**
 	 * The same configuration on the next pass keeps the webhook without a call.
