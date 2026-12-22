@@ -15410,7 +15410,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$config = $ruleConfiguration['write_file'];
 		$dataDot = new Dot($data);
 		$files = $dataDot[$config['filePath']];
-		if (isset($files) === false || empty($files) === true) {
+		if (empty($files) === true) {
 			return $dataDot->jsonSerialize();
 		}
 
@@ -15425,10 +15425,32 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$objectEntity = $objectService->find(id: $objectId);
 		$fileService = $this->containerInterface->get('OCA\OpenRegister\Service\FileService');
 
-		// Check if associative array (multiple files with metadata).
 		// A file that could not be saved fails the rule (integriq#970a), after the
 		// others were tried, instead of reading as a success with a null path.
 		$failed = [];
+		$this->storeRuleFiles(dataDot: $dataDot, config: $config, files: $files, fileService: $fileService, objectEntity: $objectEntity, failed: $failed);
+
+		if ($failed !== []) {
+			throw new Exception(sprintf('%d file(s) could not be saved on object %s: %s', count($failed), $objectId, implode(', ', $failed)));
+		}
+
+		return $dataDot->jsonSerialize();
+	}//end processWriteFileRule()
+
+	/**
+	 * Save the files of a write_file rule and put the saved paths back in the data.
+	 *
+	 * @param Dot    $dataDot      The rule data, changed in place.
+	 * @param array  $config       The write_file configuration.
+	 * @param mixed  $files        The files at the configured path: one content, or several with metadata.
+	 * @param object $fileService  OpenRegister's file service.
+	 * @param object $objectEntity The object the files belong to.
+	 * @param array  $failed       Collects the names of the files that could not be saved.
+	 *
+	 * @return void
+	 */
+	private function storeRuleFiles(Dot $dataDot, array $config, mixed $files, object $fileService, object $objectEntity, array &$failed): void {
+		// Check if associative array (multiple files with metadata).
 		if (is_array($files) === true && isset($files[0]) === true && array_keys($files[0]) !== range(0, count($files[0]) - 1)) {
 			$result = [];
 			foreach ($files as $key => $value) {
@@ -15451,13 +15473,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			$upload = new FileUpload(fileName: $fileName, content: $content, share: $shouldShare, tags: $tags);
 			$dataDot[$config['filePath']] = $this->saveRuleFile(fileService: $fileService, objectEntity: $objectEntity, upload: $upload, failed: $failed);
 		}//end if
-
-		if ($failed !== []) {
-			throw new Exception(sprintf('%d file(s) could not be saved on object %s: %s', count($failed), $objectId, implode(', ', $failed)));
-		}
-
-		return $dataDot->jsonSerialize();
-	}//end processWriteFileRule()
+	}//end storeRuleFiles()
 
 	/**
 	 * Save one file of a write_file rule; a failure is logged and its name collected.

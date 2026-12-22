@@ -479,55 +479,94 @@ class EndpointService implements EndpointServiceInterface {
 	 * @spec openspec/specs/endpoint-runtime/spec.md
 	 */
 	private function parseMessage(array $response, array $responseData): array {
-		if (isset($responseData['message']) === true
-			&& $responseData['message'] === 'Validation failed'
-			&& isset($responseData['errors']) === true
-			&& str_contains(haystack: $responseData['errors'][0]['message'], needle: 'missing') === true
-		) {
-			$startChar = strpos($responseData['errors'][0]['message'], '(') + 1;
-			$endChar = strpos($responseData['errors'][0]['message'], ')');
+		$validationFailed = $this->isValidationFailure(responseData: $responseData);
 
-			$keys = explode(
-				separator: ',',
-				string: substr(
-					string: $responseData['errors'][0]['message'],
-					offset: $startChar,
-					length: ($endChar - $startChar)
-				)
-			);
+		if ($validationFailed === true && str_contains(haystack: $responseData['errors'][0]['message'], needle: 'missing') === true) {
+			return $this->withMissingParams(response: $response, message: $responseData['errors'][0]['message']);
+		}
 
-			$response['detail'] = $responseData['errors'][0]['message'];
-			$response['invalidParams'] = array_map(
-				function (string $key) {
-					return ['property' => trim($key), 'code' => 'required', 'reason' => 'The required property is missing'];
-				},
-				$keys
-			);
-		} elseif (isset($responseData['message']) === true
-			&& $responseData['message'] === 'Validation failed'
-			&& isset($responseData['errors']) === true
-			&& isset($responseData['errors'][0]['errors']) === true
-		) {
-			$response['detail'] = $responseData['errors'][0]['message'];
-			$response['invalidParams'] = array_map(
-				function (string $key, array $message) {
-					if (str_contains(haystack: $message[0], needle: 'type') === true) {
-						$code = 'invalid type';
-					} else {
-						$code = 'invalid value';
-					}
+		if ($validationFailed === true && isset($responseData['errors'][0]['errors']) === true) {
+			return $this->withInvalidParams(response: $response, firstError: $responseData['errors'][0]);
+		}
 
-					return ['property' => $key, 'code' => $code, 'reason' => $message[0]];
-				},
-				array_keys($responseData['errors'][0]['errors']),
-				array_values($responseData['errors'][0]['errors'])
-			);
-		} elseif (isset($responseData['errors']) === true) {
+		if (isset($responseData['errors']) === true) {
 			$response['invalidParams'] = $responseData['errors'];
-		}//end if
+		}
 
 		return $response;
 	}//end parseMessage()
+
+	/**
+	 * Whether a response body is a validation failure that lists its errors.
+	 *
+	 * @param array $responseData The data from the responses found in the rules and openregister.
+	 *
+	 * @return bool True for a 'Validation failed' body with an errors key.
+	 */
+	private function isValidationFailure(array $responseData): bool {
+		return isset($responseData['message']) === true
+			&& $responseData['message'] === 'Validation failed'
+			&& isset($responseData['errors']) === true;
+	}//end isValidationFailure()
+
+	/**
+	 * Adds the properties named in a 'missing (a, b)' message as required-property problems.
+	 *
+	 * @param array $response The response that is build.
+	 * @param string $message The first validation error message.
+	 *
+	 * @return array The response with detail and invalidParams set.
+	 */
+	private function withMissingParams(array $response, string $message): array {
+		$startChar = strpos($message, '(') + 1;
+		$endChar = strpos($message, ')');
+
+		$keys = explode(
+			separator: ',',
+			string: substr(
+				string: $message,
+				offset: $startChar,
+				length: ($endChar - $startChar)
+			)
+		);
+
+		$response['detail'] = $message;
+		$response['invalidParams'] = array_map(
+			function (string $key) {
+				return ['property' => trim($key), 'code' => 'required', 'reason' => 'The required property is missing'];
+			},
+			$keys
+		);
+
+		return $response;
+	}//end withMissingParams()
+
+	/**
+	 * Adds one problem per invalid property of the first validation error.
+	 *
+	 * @param array $response The response that is build.
+	 * @param array $firstError The first validation error, with a nested errors map.
+	 *
+	 * @return array The response with detail and invalidParams set.
+	 */
+	private function withInvalidParams(array $response, array $firstError): array {
+		$response['detail'] = $firstError['message'];
+		$response['invalidParams'] = array_map(
+			function (string $key, array $message) {
+				if (str_contains(haystack: $message[0], needle: 'type') === true) {
+					$code = 'invalid type';
+				} else {
+					$code = 'invalid value';
+				}
+
+				return ['property' => $key, 'code' => $code, 'reason' => $message[0]];
+			},
+			array_keys($firstError['errors']),
+			array_values($firstError['errors'])
+		);
+
+		return $response;
+	}//end withInvalidParams()
 
 	/**
 	 * Transform outgoing errors according to a specified format
@@ -1133,22 +1172,7 @@ class EndpointService implements EndpointServiceInterface {
 			return;
 		}
 
-		if ($error !== null) {
-			$status = 'failed';
-		} elseif ($response !== null) {
-			$statusCode = $response->getStatus();
-			if ($statusCode === 202) {
-				$status = 'running';
-			} elseif ($statusCode >= 200 && $statusCode < 300) {
-				$status = 'success';
-			} elseif ($statusCode >= 400) {
-				$status = 'failed';
-			} else {
-				$status = 'short_circuited';
-			}
-		} else {
-			$status = 'short_circuited';
-		}
+		$status = $this->traceStatus(response: $response, error: $error);
 
 		try {
 			$this->executionTraceService->persist(trace: $trace, status: $status, error: $error, resume: $resume);
@@ -1160,6 +1184,39 @@ class EndpointService implements EndpointServiceInterface {
 		}
 
 	}//end finalizeTrace()
+
+	/**
+	 * Maps the outcome of an execution to the status stored on its trace.
+	 *
+	 * @param Response|null $response The final response, when the execution completed without throwing.
+	 * @param array|null $error The terminal error, when set via the uncaught-exception path.
+	 *
+	 * @return string One of failed, running, success or short_circuited.
+	 */
+	private function traceStatus(?Response $response, ?array $error): string {
+		if ($error !== null) {
+			return 'failed';
+		}
+
+		if ($response === null) {
+			return 'short_circuited';
+		}
+
+		$statusCode = $response->getStatus();
+		if ($statusCode === 202) {
+			return 'running';
+		}
+
+		if ($statusCode >= 200 && $statusCode < 300) {
+			return 'success';
+		}
+
+		if ($statusCode >= 400) {
+			return 'failed';
+		}
+
+		return 'short_circuited';
+	}//end traceStatus()
 
 	/**
 	 * Continue an endpoint request after the `before`-phase rule pipeline
@@ -2384,55 +2441,107 @@ class EndpointService implements EndpointServiceInterface {
 				continue;
 			}
 
-			// If in array of multiple objects and has id.
-			if (is_array($value) === true
-				&& isset($value['id']) === true
-				&& isset($uuidToUrlMap[$value['id']]) === true
-				&& key_exists(key: $key, array: $extend) === false
-			) {
-				$data[$key] = $uuidToUrlMap[$value['id']];
-				continue;
-			}
-
-			// If related object and has id.
-			if ($isRelatedObject === true
-				&& $key === 'id'
-				&& isset($uuidToUrlMap[$value]) === true
-				&& key_exists(key: $key, array: $extend) === false
-			) {
-				$data[$key] = $uuidToUrlMap[$value];
-				continue;
-			}
-
-			// Never replace 'id' or 'uuid' fields but only in previous checks.
-			if ($key === 'id' || $key === 'uuid') {
-				continue;
-			}
-
-			if (is_array($value) === true && array_is_list($value) === true && isset($extend[$key]) === true) {
-				$extend[$key] = array_fill(0, count($value), $extend[$key]);
-			}
-
-			if (is_array($value) === true && empty($value) === false) {
-				if (isset($extend[$key]) === true && is_array($extend[$key]) === true) {
-					$nestedExtend = $extend[$key];
-				} else {
-					$nestedExtend = $extend;
-				}
-
-				$data[$key] = $this->replaceUuidsInArray(
-					data: $value,
-					uuidToUrlMap: $uuidToUrlMap,
-					isRelatedObject: true,
-					extend: $nestedExtend
-				);
-			} elseif (is_string($value) === true && isset($uuidToUrlMap[$value]) === true) {
-				$data[$key] = $uuidToUrlMap[$value];
-			}
-		}//end foreach
+			$data[$key] = $this->rewriteEntry(
+				key: $key,
+				value: $value,
+				uuidToUrlMap: $uuidToUrlMap,
+				isRelatedObject: $isRelatedObject === true,
+				extend: $extend
+			);
+		}
 
 		return $data;
 	}//end replaceUuidsInArray()
+
+	/**
+	 * Rewrites one entry: a mapped reference becomes its URL, a nested array is descended into.
+	 *
+	 * @param string|int $key The entry key.
+	 * @param mixed $value The entry value.
+	 * @param array $uuidToUrlMap An associative array mapping UUIDs to URLs.
+	 * @param bool $isRelatedObject Whether the entry belongs to a related object.
+	 * @param array $extend The extend specification.
+	 *
+	 * @return mixed The rewritten value, or the value itself when nothing applies.
+	 */
+	private function rewriteEntry(string|int $key, mixed $value, array $uuidToUrlMap, bool $isRelatedObject, array $extend): mixed {
+		$url = $this->urlForReference(key: $key, value: $value, uuidToUrlMap: $uuidToUrlMap, isRelatedObject: $isRelatedObject, extend: $extend);
+		if ($url !== null) {
+			return $url;
+		}
+
+		// Never replace 'id' or 'uuid' fields but only in previous checks.
+		if ($key === 'id' || $key === 'uuid') {
+			return $value;
+		}
+
+		if (is_array($value) === true && empty($value) === false) {
+			return $this->replaceUuidsInArray(
+				data: $value,
+				uuidToUrlMap: $uuidToUrlMap,
+				isRelatedObject: true,
+				extend: $this->nestedExtend(key: $key, value: $value, extend: $extend)
+			);
+		}
+
+		if (is_string($value) === true && isset($uuidToUrlMap[$value]) === true) {
+			return $uuidToUrlMap[$value];
+		}
+
+		return $value;
+	}//end rewriteEntry()
+
+	/**
+	 * Finds the URL that replaces a whole entry: an object carrying a mapped id, or the id of a related object.
+	 *
+	 * @param string|int $key The entry key.
+	 * @param mixed $value The entry value.
+	 * @param array $uuidToUrlMap An associative array mapping UUIDs to URLs.
+	 * @param bool $isRelatedObject Whether the entry belongs to a related object.
+	 * @param array $extend The extend specification; an extended key is never replaced.
+	 *
+	 * @return string|null The URL, or null when the entry stays as it is.
+	 */
+	private function urlForReference(string|int $key, mixed $value, array $uuidToUrlMap, bool $isRelatedObject, array $extend): ?string {
+		if (key_exists(key: $key, array: $extend) === true) {
+			return null;
+		}
+
+		if (is_array($value) === true && isset($value['id']) === true && isset($uuidToUrlMap[$value['id']]) === true) {
+			return $uuidToUrlMap[$value['id']];
+		}
+
+		if ($isRelatedObject === true && $key === 'id' && isset($uuidToUrlMap[$value]) === true) {
+			return $uuidToUrlMap[$value];
+		}
+
+		return null;
+	}//end urlForReference()
+
+	/**
+	 * Picks the extend specification that applies below one key.
+	 *
+	 * @param string|int $key The key being descended into.
+	 * @param array $value The nested value.
+	 * @param array $extend The current extend specification.
+	 *
+	 * @return array The extend specification for the nested value.
+	 */
+	private function nestedExtend(string|int $key, array $value, array $extend): array {
+		if (isset($extend[$key]) === false) {
+			return $extend;
+		}
+
+		if (array_is_list($value) === true) {
+			return array_fill(0, count($value), $extend[$key]);
+		}
+
+		if (is_array($extend[$key]) === true) {
+			return $extend[$key];
+		}
+
+		return $extend;
+	}//end nestedExtend()
 
 	/**
 	 * Inverse of replaceInternalReferences, rewriting external references to internal references for query parameters.
@@ -2565,11 +2674,30 @@ class EndpointService implements EndpointServiceInterface {
 			return $returnArray;
 		}
 
-		if (isset($id) === true && in_array(needle: $id, haystack: $ids) === true) {
-			$object = $mapper->find($id);
+		return $this->readSubObjects(mapper: $mapper, ids: $ids, id: ($id ?? null), status: $status);
+	}//end getSubResource()
 
-			return $this->replaceInternalReferences(mapper: $mapper, object: $object);
-		} elseif (isset($id) === true) {
+	/**
+	 * Reads one sub-object, or the whole sub-collection, named by the ids on the main object.
+	 *
+	 * @param ORObjectService|ObjectServiceMapperAdapter|QBMapper $mapper The mapper to read through.
+	 * @param array $ids The ids the main object lists for the property.
+	 * @param mixed $id The requested sub-object id, or null for the whole collection.
+	 * @param int $status The HTTP status, set to 404 when the requested id is not listed.
+	 *
+	 * @return array The sub-object, the collection with its count, or an error body.
+	 */
+	private function readSubObjects(
+		ORObjectService|ObjectServiceMapperAdapter|QBMapper $mapper,
+		array $ids,
+		mixed $id,
+		int &$status,
+	): array {
+		if (isset($id) === true && in_array(needle: $id, haystack: $ids) === true) {
+			return $this->replaceInternalReferences(mapper: $mapper, object: $mapper->find($id));
+		}
+
+		if (isset($id) === true) {
 			$status = 404;
 			return ['error' => 'not found', 'message' => "the subobject with id $id does not exist"];
 		}
@@ -2579,13 +2707,11 @@ class EndpointService implements EndpointServiceInterface {
 			$results[$key] = $this->replaceInternalReferences(mapper: $mapper, object: $result);
 		}
 
-		$returnArray = [
+		return [
 			'count' => count($results),
 			'results' => $results,
 		];
-
-		return $returnArray;
-	}//end getSubResource()
+	}//end readSubObjects()
 
 	/**
 	 * Fetch objects for the endpoint.
