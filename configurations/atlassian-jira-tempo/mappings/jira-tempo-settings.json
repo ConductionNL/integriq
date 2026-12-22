@@ -51,7 +51,7 @@
         "status": "{\"byCategory\": {}, \"byName\": {}}",
         "strippenkaart": "{\"accountAttribute\": \"\", \"accountField\": \"\", \"administrationId\": \"\", \"budgetField\": \"\", \"budgetIssueType\": \"\", \"cardCategory\": \"\", \"currency\": \"EUR\", \"enabled\": false, \"lowBalanceRatio\": 0.1}",
         "tagFields": "{}",
-        "tempo": "{\"accountAttribute\": \"\", \"caseObjectType\": \"dossiq:case\", \"leaveAccounts\": {}, \"leaveGapDays\": 3, \"leaveReasonLabels\": {}, \"maxDescriptionChars\": 2000, \"maxHoursPerBooking\": 24, \"wbsoAttribute\": \"\"}",
+        "tempo": "{\"accountAttribute\": \"\", \"caseObjectType\": \"dossiq:case\", \"leaveAccounts\": {}, \"leaveGapDays\": 3, \"leaveReasonLabels\": {}, \"maxDescriptionChars\": 2000, \"maxHoursPerBooking\": 24, \"wbsoAttribute\": \"\", \"leaveAccountIssues\": {}}",
         "timeZone": "\"Europe/Amsterdam\"",
         "trackerStatus": "{\"done\": \"gesloten\", \"indeterminate\": \"in behandeling\", \"new\": \"open\"}",
         "tshirtSizes": "[\"XS\", \"S\", \"M\", \"L\", \"XL\"]",
