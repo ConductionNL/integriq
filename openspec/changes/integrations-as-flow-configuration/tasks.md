@@ -136,6 +136,7 @@
 - [ ] 6.4 Repair step migrating `jira_tempo_sync*` and `issue_tracker_sync*`. Verify: PHPUnit (idempotent, old keys removed only after a successful flow run).
 - [ ] 6.5 Newman collections (synthetic fixtures + mock server): dry run, real run, idempotence, webhooks, GitHub conflict and echo.
 - [ ] 6.6 Docs.
+- [x] 6.7 Jira comments are synced notes: the note steps dedupe on the Jira comment id (`<id>#<n>` per part of a long comment) and adopt a note an earlier load wrote with the same text (`adopt: true`, text and author untouched; two equal notes are reported `ambiguous`); an author without an account is an external author, no text prefix (iafc item 21, OpenRegister synced notes). Verify: PHPUnit `PackageSyncFindingsTest`, `JiraTempoPackageParityTest::testCommentNotes`.
 
 ## WP7. Parity gate, cut-over, deletion, broker refactor step 2
 

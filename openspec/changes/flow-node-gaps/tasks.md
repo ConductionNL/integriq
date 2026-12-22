@@ -7,6 +7,7 @@
 - [x] 1.5 Schema fields `cursorWatermarks`, `pendingCursorRun`, `pendingCursor`
 - [x] 1.6 PHPUnit: `IncrementalCursorLedgerTest`, `FlowRunCursorListenerTest`, `SourcePaginateNodeTest`
 - [x] 1.7 A contract match that leaves an item with an origin id out holds the run's cursors (`ContractCursorHold`, `IncrementalCursorLedger::holdRun`), found by the real Jira run (iafc item 18)
+- [x] 1.8 A completed run whose object writes failed holds the run's cursors (`FlowRunCursorListener` reads OpenRegister's failed-write count, openregister `flow-run-failed-writes`), iafc item 18's OpenRegister half
 
 ## 2. Variables and a cursor key per read (finding 19)
 
