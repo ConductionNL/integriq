@@ -843,14 +843,10 @@ class EndpointService implements EndpointServiceInterface {
 			);
 
 			// Process rules before handling the request.
-			$ruleResult = $this->processRules(
-				endpoint: $endpoint,
-				request: $request,
-				data: $data,
-				timing: 'before',
-				flowToken: $flowToken,
-				trace: $trace,
-			);
+			$rulesRun = EndpointRuleDispatch::forRun(endpoint: $endpoint, request: $request, timing: 'before');
+			$rulesRun->flowToken = $flowToken;
+			$rulesRun->trace = $trace;
+			$ruleResult = $this->processRules(context: $rulesRun, data: $data);
 
 			$response = $this->dispatchAfterBeforeRules(
 				endpoint: $endpoint,
@@ -1344,16 +1340,12 @@ class EndpointService implements EndpointServiceInterface {
 	 * @spec openspec/specs/endpoint-runtime/spec.md#requirement-an-endpoints-output-mapping-reshapes-its-answer-req-gtp-001
 	 */
 	private function answerSchemaRequest(EndpointRuleDispatch $run, JSONResponse $result): Response {
-		$ruleResult = $this->processRules(
-			endpoint: $run->endpoint,
-			request: $run->request,
-			data: $this->afterRuleData(flowToken: $run->flowToken),
-			timing: 'after',
-			objectId: $result->getData()['id'] ?? null,
-			flowToken: $run->flowToken,
-			trace: $run->trace,
-			dryRun: $run->dryRun
-		);
+		$afterRun = EndpointRuleDispatch::forRun(endpoint: $run->endpoint, request: $run->request, timing: 'after');
+		$afterRun->objectId = $result->getData()['id'] ?? null;
+		$afterRun->flowToken = $run->flowToken;
+		$afterRun->trace = $run->trace;
+		$afterRun->dryRun = $run->dryRun;
+		$ruleResult = $this->processRules(context: $afterRun, data: $this->afterRuleData(flowToken: $run->flowToken));
 
 		if ($ruleResult instanceof Response === true && $ruleResult->getStatus() >= 200 && $ruleResult->getStatus() < 300) {
 			return $ruleResult;
@@ -1512,15 +1504,11 @@ class EndpointService implements EndpointServiceInterface {
 				'body' => $flowToken->getRequestAmended()['parameters'] ?? [],
 			];
 
-			$ruleResult = $this->processRules(
-				endpoint: $endpoint,
-				request: $request,
-				data: $data,
-				timing: 'before',
-				flowToken: $flowToken,
-				resumeAfterOrder: $resumeAfterOrder,
-				trace: $trace
-			);
+			$rulesRun = EndpointRuleDispatch::forRun(endpoint: $endpoint, request: $request, timing: 'before');
+			$rulesRun->flowToken = $flowToken;
+			$rulesRun->resumeAfterOrder = $resumeAfterOrder;
+			$rulesRun->trace = $trace;
+			$ruleResult = $this->processRules(context: $rulesRun, data: $data);
 
 			$response = $this->dispatchAfterBeforeRules(
 				endpoint: $endpoint,
@@ -1604,15 +1592,11 @@ class EndpointService implements EndpointServiceInterface {
 				'body' => ($requestSnapshot['parameters'] ?? []),
 			];
 
-			$ruleResult = $this->processRules(
-				endpoint: $endpoint,
-				request: $syntheticRequest,
-				data: $data,
-				timing: 'before',
-				flowToken: $flowToken,
-				trace: $trace,
-				dryRun: $dryRun
-			);
+			$rulesRun = EndpointRuleDispatch::forRun(endpoint: $endpoint, request: $syntheticRequest, timing: 'before');
+			$rulesRun->flowToken = $flowToken;
+			$rulesRun->trace = $trace;
+			$rulesRun->dryRun = $dryRun;
+			$ruleResult = $this->processRules(context: $rulesRun, data: $data);
 
 			$response = $this->dispatchAfterBeforeRules(
 				endpoint: $endpoint,
@@ -4203,29 +4187,15 @@ class EndpointService implements EndpointServiceInterface {
 	/**
 	 * Processes rules for an endpoint request.
 	 *
-	 * @param ObjectEntity $endpoint The endpoint being processed.
-	 * @param IRequest $request The incoming request.
-	 * @param array $data Current request data envelope.
-	 * @param string $timing Rule timing to filter by ("before" or "after").
-	 * @param string|null $objectId Optional object id (for rules scoped to a single object).
-	 * @param FlowToken|null $flowToken Optional flow token threaded through the rule chain.
-	 * @param integer|null $resumeAfterOrder When resuming a suspended `approval` rule (design.md
-	 *                                       Decision 3), skip every rule whose `order` is not
-	 *                                       strictly greater than this value — they already
-	 *                                       ran before the pipeline suspended. Null for a normal
-	 *                                       (non-resumed) run.
-	 * @param ExecutionTraceContext|null $trace The active execution trace context. When non-null, one ordered
-	 *                                          step is appended per evaluated rule (execution-trace REQ-002,
-	 *                                          rule-pipeline REQ-RULE-010). When null, behaviour is
-	 *                                          byte-for-byte identical to the pre-existing, untraced
-	 *                                          pipeline.
-	 * @param boolean $dryRun When true, write-shaped rule types (`save_object`, `override`,
-	 *                        `locking`, `write_file`, `fileparts_create`,
-	 *                        `filepart_upload`, `composite_fanout`) do not perform their
-	 *                        write — a `skipped_dry_run` step is recorded instead and
-	 *                        evaluation continues against the pre-rule data envelope
-	 *                        (rule-pipeline REQ-RULE-011). Defaults to false, preserving
-	 *                        existing behaviour.
+	 * The run carries the endpoint, request and timing, and optionally the object id, the
+	 * flow token, the resume order of a suspended `approval` rule (design.md Decision 3:
+	 * rules up to it already ran), the active execution trace (one step per evaluated rule,
+	 * execution-trace REQ-002, rule-pipeline REQ-RULE-010; without one the pipeline runs
+	 * untraced) and the dry-run flag (write-shaped rule types record a `skipped_dry_run`
+	 * step instead of writing, rule-pipeline REQ-RULE-011).
+	 *
+	 * @param EndpointRuleDispatch $context The rule pipeline run.
+	 * @param array                $data    Current request data envelope.
 	 *
 	 * @return array|JSONResponse Returns modified data or error response if rule fails.
 	 *
@@ -4234,33 +4204,11 @@ class EndpointService implements EndpointServiceInterface {
 	 * @spec openspec/specs/rule-pipeline/spec.md#requirement-trace-step-emission-during-rule-pipeline-execution-req-rule-010
 	 * @spec openspec/specs/rule-pipeline/spec.md#requirement-dry-run-mode-suppresses-write-shaped-rule-dispatch-req-rule-011
 	 */
-	private function processRules(
-		ObjectEntity $endpoint,
-		IRequest $request,
-		array $data,
-		string $timing,
-		?string $objectId = null,
-		?FlowToken $flowToken = null,
-		?int $resumeAfterOrder = null,
-		?ExecutionTraceContext $trace = null,
-		bool $dryRun = false,
-	): array|Response {
-		$endpointData = $endpoint->getObject();
-		$rules = $endpointData['rules'] ?? [];
+	private function processRules(EndpointRuleDispatch $context, array $data): array|Response {
+		$rules = $context->endpointData['rules'] ?? [];
 		if (empty($rules) === true) {
 			return $data;
 		}
-
-		$context = new EndpointRuleDispatch();
-		$context->endpoint = $endpoint;
-		$context->endpointData = $endpointData;
-		$context->request = $request;
-		$context->timing = $timing;
-		$context->objectId = $objectId;
-		$context->flowToken = $flowToken;
-		$context->resumeAfterOrder = $resumeAfterOrder;
-		$context->trace = $trace;
-		$context->dryRun = $dryRun;
 
 		try {
 			// Get all rules at once and sort by order.
