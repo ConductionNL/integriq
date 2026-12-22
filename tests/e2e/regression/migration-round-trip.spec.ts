@@ -64,6 +64,19 @@ const MIGRATED_SCHEMAS = [
 	'synchronization_contract_log',
 ]
 
+// The schemas the running app keeps writing to on its own: cron jobs, CloudEvent
+// fan-out and synchronization runs add rows between two reads. Their counts can
+// only be held to never dropping; the configuration schemas must hold exactly.
+const RUNTIME_WRITTEN_SCHEMAS = new Set([
+	'event',
+	'event_message',
+	'synchronization_contract',
+	'call_log',
+	'job_log',
+	'synchronization_log',
+	'synchronization_contract_log',
+])
+
 async function apiContext(): Promise<APIRequestContext> {
 	return pwRequest.newContext({
 		baseURL: NEXTCLOUD,
@@ -203,6 +216,13 @@ test.describe('Migration round-trip — post chain-B invariants', () => {
 		// inserts) would diverge here. The migrator is a one-shot; counts hold.
 		for (const schema of MIGRATED_SCHEMAS) {
 			const second = await countSchema(ctx, schema)
+			if (RUNTIME_WRITTEN_SCHEMAS.has(schema)) {
+				expect(
+					second,
+					`schema "${schema}" must not lose rows across reads (was ${first[schema]}, now ${second})`,
+				).toBeGreaterThanOrEqual(first[schema])
+				continue
+			}
 			expect(
 				second,
 				`schema "${schema}" count must be stable across reads (was ${first[schema]}, now ${second})`,
