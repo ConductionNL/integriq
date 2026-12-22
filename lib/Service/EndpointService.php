@@ -2384,55 +2384,107 @@ class EndpointService implements EndpointServiceInterface {
 				continue;
 			}
 
-			// If in array of multiple objects and has id.
-			if (is_array($value) === true
-				&& isset($value['id']) === true
-				&& isset($uuidToUrlMap[$value['id']]) === true
-				&& key_exists(key: $key, array: $extend) === false
-			) {
-				$data[$key] = $uuidToUrlMap[$value['id']];
-				continue;
-			}
-
-			// If related object and has id.
-			if ($isRelatedObject === true
-				&& $key === 'id'
-				&& isset($uuidToUrlMap[$value]) === true
-				&& key_exists(key: $key, array: $extend) === false
-			) {
-				$data[$key] = $uuidToUrlMap[$value];
-				continue;
-			}
-
-			// Never replace 'id' or 'uuid' fields but only in previous checks.
-			if ($key === 'id' || $key === 'uuid') {
-				continue;
-			}
-
-			if (is_array($value) === true && array_is_list($value) === true && isset($extend[$key]) === true) {
-				$extend[$key] = array_fill(0, count($value), $extend[$key]);
-			}
-
-			if (is_array($value) === true && empty($value) === false) {
-				if (isset($extend[$key]) === true && is_array($extend[$key]) === true) {
-					$nestedExtend = $extend[$key];
-				} else {
-					$nestedExtend = $extend;
-				}
-
-				$data[$key] = $this->replaceUuidsInArray(
-					data: $value,
-					uuidToUrlMap: $uuidToUrlMap,
-					isRelatedObject: true,
-					extend: $nestedExtend
-				);
-			} elseif (is_string($value) === true && isset($uuidToUrlMap[$value]) === true) {
-				$data[$key] = $uuidToUrlMap[$value];
-			}
-		}//end foreach
+			$data[$key] = $this->rewriteEntry(
+				key: $key,
+				value: $value,
+				uuidToUrlMap: $uuidToUrlMap,
+				isRelatedObject: $isRelatedObject === true,
+				extend: $extend
+			);
+		}
 
 		return $data;
 	}//end replaceUuidsInArray()
+
+	/**
+	 * Rewrites one entry: a mapped reference becomes its URL, a nested array is descended into.
+	 *
+	 * @param string|int $key The entry key.
+	 * @param mixed $value The entry value.
+	 * @param array $uuidToUrlMap An associative array mapping UUIDs to URLs.
+	 * @param bool $isRelatedObject Whether the entry belongs to a related object.
+	 * @param array $extend The extend specification.
+	 *
+	 * @return mixed The rewritten value, or the value itself when nothing applies.
+	 */
+	private function rewriteEntry(string|int $key, mixed $value, array $uuidToUrlMap, bool $isRelatedObject, array $extend): mixed {
+		$url = $this->urlForReference(key: $key, value: $value, uuidToUrlMap: $uuidToUrlMap, isRelatedObject: $isRelatedObject, extend: $extend);
+		if ($url !== null) {
+			return $url;
+		}
+
+		// Never replace 'id' or 'uuid' fields but only in previous checks.
+		if ($key === 'id' || $key === 'uuid') {
+			return $value;
+		}
+
+		if (is_array($value) === true && empty($value) === false) {
+			return $this->replaceUuidsInArray(
+				data: $value,
+				uuidToUrlMap: $uuidToUrlMap,
+				isRelatedObject: true,
+				extend: $this->nestedExtend(key: $key, value: $value, extend: $extend)
+			);
+		}
+
+		if (is_string($value) === true && isset($uuidToUrlMap[$value]) === true) {
+			return $uuidToUrlMap[$value];
+		}
+
+		return $value;
+	}//end rewriteEntry()
+
+	/**
+	 * Finds the URL that replaces a whole entry: an object carrying a mapped id, or the id of a related object.
+	 *
+	 * @param string|int $key The entry key.
+	 * @param mixed $value The entry value.
+	 * @param array $uuidToUrlMap An associative array mapping UUIDs to URLs.
+	 * @param bool $isRelatedObject Whether the entry belongs to a related object.
+	 * @param array $extend The extend specification; an extended key is never replaced.
+	 *
+	 * @return string|null The URL, or null when the entry stays as it is.
+	 */
+	private function urlForReference(string|int $key, mixed $value, array $uuidToUrlMap, bool $isRelatedObject, array $extend): ?string {
+		if (key_exists(key: $key, array: $extend) === true) {
+			return null;
+		}
+
+		if (is_array($value) === true && isset($value['id']) === true && isset($uuidToUrlMap[$value['id']]) === true) {
+			return $uuidToUrlMap[$value['id']];
+		}
+
+		if ($isRelatedObject === true && $key === 'id' && isset($uuidToUrlMap[$value]) === true) {
+			return $uuidToUrlMap[$value];
+		}
+
+		return null;
+	}//end urlForReference()
+
+	/**
+	 * Picks the extend specification that applies below one key.
+	 *
+	 * @param string|int $key The key being descended into.
+	 * @param array $value The nested value.
+	 * @param array $extend The current extend specification.
+	 *
+	 * @return array The extend specification for the nested value.
+	 */
+	private function nestedExtend(string|int $key, array $value, array $extend): array {
+		if (isset($extend[$key]) === false) {
+			return $extend;
+		}
+
+		if (array_is_list($value) === true) {
+			return array_fill(0, count($value), $extend[$key]);
+		}
+
+		if (is_array($extend[$key]) === true) {
+			return $extend[$key];
+		}
+
+		return $extend;
+	}//end nestedExtend()
 
 	/**
 	 * Inverse of replaceInternalReferences, rewriting external references to internal references for query parameters.
