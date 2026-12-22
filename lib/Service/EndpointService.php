@@ -479,55 +479,94 @@ class EndpointService implements EndpointServiceInterface {
 	 * @spec openspec/specs/endpoint-runtime/spec.md
 	 */
 	private function parseMessage(array $response, array $responseData): array {
-		if (isset($responseData['message']) === true
-			&& $responseData['message'] === 'Validation failed'
-			&& isset($responseData['errors']) === true
-			&& str_contains(haystack: $responseData['errors'][0]['message'], needle: 'missing') === true
-		) {
-			$startChar = strpos($responseData['errors'][0]['message'], '(') + 1;
-			$endChar = strpos($responseData['errors'][0]['message'], ')');
+		$validationFailed = $this->isValidationFailure(responseData: $responseData);
 
-			$keys = explode(
-				separator: ',',
-				string: substr(
-					string: $responseData['errors'][0]['message'],
-					offset: $startChar,
-					length: ($endChar - $startChar)
-				)
-			);
+		if ($validationFailed === true && str_contains(haystack: $responseData['errors'][0]['message'], needle: 'missing') === true) {
+			return $this->withMissingParams(response: $response, message: $responseData['errors'][0]['message']);
+		}
 
-			$response['detail'] = $responseData['errors'][0]['message'];
-			$response['invalidParams'] = array_map(
-				function (string $key) {
-					return ['property' => trim($key), 'code' => 'required', 'reason' => 'The required property is missing'];
-				},
-				$keys
-			);
-		} elseif (isset($responseData['message']) === true
-			&& $responseData['message'] === 'Validation failed'
-			&& isset($responseData['errors']) === true
-			&& isset($responseData['errors'][0]['errors']) === true
-		) {
-			$response['detail'] = $responseData['errors'][0]['message'];
-			$response['invalidParams'] = array_map(
-				function (string $key, array $message) {
-					if (str_contains(haystack: $message[0], needle: 'type') === true) {
-						$code = 'invalid type';
-					} else {
-						$code = 'invalid value';
-					}
+		if ($validationFailed === true && isset($responseData['errors'][0]['errors']) === true) {
+			return $this->withInvalidParams(response: $response, firstError: $responseData['errors'][0]);
+		}
 
-					return ['property' => $key, 'code' => $code, 'reason' => $message[0]];
-				},
-				array_keys($responseData['errors'][0]['errors']),
-				array_values($responseData['errors'][0]['errors'])
-			);
-		} elseif (isset($responseData['errors']) === true) {
+		if (isset($responseData['errors']) === true) {
 			$response['invalidParams'] = $responseData['errors'];
-		}//end if
+		}
 
 		return $response;
 	}//end parseMessage()
+
+	/**
+	 * Whether a response body is a validation failure that lists its errors.
+	 *
+	 * @param array $responseData The data from the responses found in the rules and openregister.
+	 *
+	 * @return bool True for a 'Validation failed' body with an errors key.
+	 */
+	private function isValidationFailure(array $responseData): bool {
+		return isset($responseData['message']) === true
+			&& $responseData['message'] === 'Validation failed'
+			&& isset($responseData['errors']) === true;
+	}//end isValidationFailure()
+
+	/**
+	 * Adds the properties named in a 'missing (a, b)' message as required-property problems.
+	 *
+	 * @param array $response The response that is build.
+	 * @param string $message The first validation error message.
+	 *
+	 * @return array The response with detail and invalidParams set.
+	 */
+	private function withMissingParams(array $response, string $message): array {
+		$startChar = strpos($message, '(') + 1;
+		$endChar = strpos($message, ')');
+
+		$keys = explode(
+			separator: ',',
+			string: substr(
+				string: $message,
+				offset: $startChar,
+				length: ($endChar - $startChar)
+			)
+		);
+
+		$response['detail'] = $message;
+		$response['invalidParams'] = array_map(
+			function (string $key) {
+				return ['property' => trim($key), 'code' => 'required', 'reason' => 'The required property is missing'];
+			},
+			$keys
+		);
+
+		return $response;
+	}//end withMissingParams()
+
+	/**
+	 * Adds one problem per invalid property of the first validation error.
+	 *
+	 * @param array $response The response that is build.
+	 * @param array $firstError The first validation error, with a nested errors map.
+	 *
+	 * @return array The response with detail and invalidParams set.
+	 */
+	private function withInvalidParams(array $response, array $firstError): array {
+		$response['detail'] = $firstError['message'];
+		$response['invalidParams'] = array_map(
+			function (string $key, array $message) {
+				if (str_contains(haystack: $message[0], needle: 'type') === true) {
+					$code = 'invalid type';
+				} else {
+					$code = 'invalid value';
+				}
+
+				return ['property' => $key, 'code' => $code, 'reason' => $message[0]];
+			},
+			array_keys($firstError['errors']),
+			array_values($firstError['errors'])
+		);
+
+		return $response;
+	}//end withInvalidParams()
 
 	/**
 	 * Transform outgoing errors according to a specified format
@@ -1133,22 +1172,7 @@ class EndpointService implements EndpointServiceInterface {
 			return;
 		}
 
-		if ($error !== null) {
-			$status = 'failed';
-		} elseif ($response !== null) {
-			$statusCode = $response->getStatus();
-			if ($statusCode === 202) {
-				$status = 'running';
-			} elseif ($statusCode >= 200 && $statusCode < 300) {
-				$status = 'success';
-			} elseif ($statusCode >= 400) {
-				$status = 'failed';
-			} else {
-				$status = 'short_circuited';
-			}
-		} else {
-			$status = 'short_circuited';
-		}
+		$status = $this->traceStatus(response: $response, error: $error);
 
 		try {
 			$this->executionTraceService->persist(trace: $trace, status: $status, error: $error, resume: $resume);
@@ -1160,6 +1184,39 @@ class EndpointService implements EndpointServiceInterface {
 		}
 
 	}//end finalizeTrace()
+
+	/**
+	 * Maps the outcome of an execution to the status stored on its trace.
+	 *
+	 * @param Response|null $response The final response, when the execution completed without throwing.
+	 * @param array|null $error The terminal error, when set via the uncaught-exception path.
+	 *
+	 * @return string One of failed, running, success or short_circuited.
+	 */
+	private function traceStatus(?Response $response, ?array $error): string {
+		if ($error !== null) {
+			return 'failed';
+		}
+
+		if ($response === null) {
+			return 'short_circuited';
+		}
+
+		$statusCode = $response->getStatus();
+		if ($statusCode === 202) {
+			return 'running';
+		}
+
+		if ($statusCode >= 200 && $statusCode < 300) {
+			return 'success';
+		}
+
+		if ($statusCode >= 400) {
+			return 'failed';
+		}
+
+		return 'short_circuited';
+	}//end traceStatus()
 
 	/**
 	 * Continue an endpoint request after the `before`-phase rule pipeline
