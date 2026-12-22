@@ -28,3 +28,18 @@ A source's `webhook.registration.requires` MAY list variable names. When one of 
 - **GIVEN** the same source
 - **WHEN** its webhook is ensured with the variable `projects` set to `["ALPHA"]`
 - **THEN** the create SHALL be sent with the filter `project in (ALPHA)`
+
+### Requirement: A project filter quotes its keys and is left out without projects
+
+A package that filters a provider's hook on project keys SHALL quote every key, so a key that is a reserved word in the provider's query language is still a key. With an empty project list it SHALL register the hook without a project filter rather than with an empty one.
+
+#### Scenario: a key that is a reserved word
+- **GIVEN** the `jira-cloud` source with the projects `["GO", "ABC"]`
+- **WHEN** its webhook create is rendered
+- **THEN** the filter SHALL be `project in ("GO", "ABC")`
+
+#### Scenario: every project
+- **GIVEN** the `jira-cloud` source with an empty project list
+- **WHEN** its webhook create is rendered
+- **THEN** the filter SHALL be empty, so the hook covers every project
+- **AND** the registration SHALL NOT answer `missing-variable`

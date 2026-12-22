@@ -40,7 +40,7 @@
                         ],
                         "excludeBody": false,
                         "filters": {
-                            "issue-related-events-section": "project in ({{ variables.projects|join(', ') }})"
+                            "issue-related-events-section": "{% if variables.projects|default([])|length > 0 %}project in (\"{{ variables.projects|join('\", \"') }}\"){% endif %}"
                         },
                         "name": "Integriq Jira and Tempo sync",
                         "secret": "{{ secret }}",
@@ -54,10 +54,7 @@
                     "path": "/rest/webhooks/1.0/webhook/{{ id }}"
                 },
                 "idPath": "self",
-                "idPattern": "#/webhook/([0-9]+)$#",
-                "requires": [
-                    "projects"
-                ]
+                "idPattern": "#/webhook/([0-9]+)$#"
             },
             "secret": {
                 "credentialRef": {
