@@ -60,4 +60,25 @@ class AccountingSourcePullRequestedEventTest extends TestCase {
 		$this->assertFalse(condition: $event->readsMasterData());
 		$this->assertSame(expected: 0, actual: $negative->getPageLimit());
 	}//end testALaterBoundedPageReadsOnlyMutations()
+
+	/**
+	 * The page carries everything the pull service reads, bounds included.
+	 *
+	 * @return void
+	 */
+	public function testThePageCarriesTheWholeAsk(): void {
+		$event = new AccountingSourcePullRequestedEvent(
+			sourceApp: 'shillinq',
+			connectionKey: 'books',
+			cursor: 500,
+			periodFrom: '2026-11-01',
+			periodTo: '2026-11-30',
+			pageLimit: 25,
+			reads: AccountingSourcePullRequestedEvent::READS_MUTATIONS
+		);
+
+		$expected = ['connection' => 'books', 'cursor' => 500, 'periodFrom' => '2026-11-01', 'periodTo' => '2026-11-30'];
+
+		$this->assertSame(expected: $expected + ['pageLimit' => 25, 'masterData' => false], actual: $event->page());
+	}//end testThePageCarriesTheWholeAsk()
 }//end class

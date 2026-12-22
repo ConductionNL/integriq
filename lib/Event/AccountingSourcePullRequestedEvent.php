@@ -172,6 +172,24 @@ class AccountingSourcePullRequestedEvent extends Event {
 	}//end readsMasterData()
 
 	/**
+	 * The page asked for, as AccountingSourcePullService::pull() takes it.
+	 *
+	 * @return array{connection: string, cursor: int, periodFrom: string, periodTo: string, pageLimit: int, masterData: bool}
+	 *
+	 * @spec openspec/changes/eboekhouden-shillinq-package/specs/accounting-source-pull/spec.md#requirement-a-sibling-apps-accounting-source-pull-runs-the-linked-sources-pull-flow-req-asp-001
+	 */
+	public function page(): array {
+		return [
+			'connection' => $this->connectionKey,
+			'cursor'     => $this->cursor,
+			'periodFrom' => $this->periodFrom,
+			'periodTo'   => $this->periodTo,
+			'pageLimit'  => $this->getPageLimit(),
+			'masterData' => $this->readsMasterData(),
+		];
+	}//end page()
+
+	/**
 	 * Record the pulled page and mark the request handled.
 	 *
 	 * @param array<string,mixed> $page ledgerAccounts, relations, mutations, nextCursor, complete, findings, balances.
