@@ -104,6 +104,7 @@ use OCA\OpenRegister\Service\Flow\FlowPageCursor;
 use OCA\OpenRegister\Service\Flow\ICallFlowNode;
 use OCA\OpenRegister\Service\Flow\IFlowNodeConfigForm;
 use OCA\OpenRegister\Service\Flow\IFlowNodeConfigKeys;
+use OCA\OpenRegister\Service\Flow\IFlowReadOnly;
 use OCA\OpenRegister\Service\Flow\IFlowNodeLogActions;
 use OCP\IL10N;
 use OCP\IURLGenerator;
@@ -116,7 +117,14 @@ use UnexpectedValueException;
  *
  * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/tasks.md#1-engine-steps-each-a-thin-adapter-over-a-kept-service
  */
-class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConfigForm, IFlowNodeLogActions, SourcePaginateNodeInterface {
+class SourcePaginateNode implements
+	ICallFlowNode,
+	IFlowNodeConfigKeys,
+	IFlowNodeConfigForm,
+	IFlowNodeLogActions,
+	SourcePaginateNodeInterface,
+	IFlowReadOnly
+{
 	use FlowNodePaletteDefaults;
 
 	/**
