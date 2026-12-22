@@ -50,6 +50,7 @@ final class ConfigurationPackagesTest extends TestCase {
 		'openregister.sub-flow', 'openregister.explode', 'openregister.set-fields', 'openregister.filter', 'openregister.route',
 		'openregister.object-read', 'openregister.object-write', 'openregister.flow-state', 'openregister.end', 'openregister.merge',
 		'openregister.batch', 'openregister.aggregate', 'openregister.anti-join', 'openregister.object-note', 'openregister.object-follow',
+		'openregister.iterate',
 		'openconnector.source-paginate', 'openconnector.source-call', 'openconnector.source-probe', 'openconnector.apply-mapping',
 		'openconnector.contract', 'openconnector.contract-commit', 'openconnector.contract-sweep',
 		'integriq.content-scrub', 'integriq.contract-merge', 'integriq.source-webhook-ensure',
@@ -152,6 +153,7 @@ final class ConfigurationPackagesTest extends TestCase {
 				}
 
 				$this->assertReferences(config: $node['config'], known: $known, where: $where);
+				$this->assertNestedSteps(config: $node['config'], known: $known, where: $where);
 			}
 		}//end foreach
 	}//end testFlowsAreCompleteGraphs()
@@ -165,6 +167,23 @@ final class ConfigurationPackagesTest extends TestCase {
 	 *
 	 * @return void
 	 */
+	/**
+	 * The steps a repeat step runs (its page source and its body) use known node types and references.
+	 *
+	 * @param array  $config The repeat step's configuration.
+	 * @param array  $known  The package's components by kind.
+	 * @param string $where  The step, for the failure message.
+	 *
+	 * @return void
+	 */
+	private function assertNestedSteps(array $config, array $known, string $where): void {
+		$steps = array_merge(isset($config['source']) === true ? [$config['source']] : [], (array)($config['body'] ?? []));
+		foreach ($steps as $step) {
+			$this->assertContains($step['type'], self::NODE_TYPES, $where . '.' . ($step['id'] ?? '?'));
+			$this->assertReferences(config: (array)($step['config'] ?? []), known: $known, where: $where . '.' . ($step['id'] ?? '?'));
+		}
+	}//end assertNestedSteps()
+
 	private function assertReferences(array $config, array $known, string $where): void {
 		foreach (['mapping' => 'mapping', 'synchronization' => 'synchronization', 'source' => 'source', 'flow' => 'flow'] as $key => $kind) {
 			$reference = ($config[$key] ?? null);
