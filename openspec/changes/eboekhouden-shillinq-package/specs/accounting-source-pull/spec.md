@@ -24,6 +24,12 @@ then records a finding and posts nothing.
 - WHEN shillinq dispatches the pull
 - THEN integriq answers with that item's `answer`
 
+#### Scenario: A package names its pull flow by slug
+- GIVEN a source whose `configuration.pullFlow` is the slug `eboekhouden-pull`, as the package ships it
+- WHEN shillinq dispatches the pull
+- THEN integriq resolves that slug to the imported flow's uuid in the source's organisation and runs that flow
+- AND a slug that resolves to no flow ends the pull with `pull-failed`, never another flow
+
 #### Scenario: A source without a pull flow refuses
 - GIVEN a connection linked to a source without `configuration.pullFlow`
 - WHEN shillinq dispatches the pull

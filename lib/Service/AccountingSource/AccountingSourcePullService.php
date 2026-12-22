@@ -26,6 +26,8 @@ namespace OCA\Integriq\Service\AccountingSource;
 
 use OCA\Integriq\EventListener\ConnectionCallService;
 use OCA\Integriq\Service\EngineFlowRunnerInterface;
+use OCA\Integriq\Service\FlowReferenceResolver;
+use OCA\OpenRegister\Db\ObjectEntity;
 
 /**
  * Resolves the connection, runs its source's pull flow and returns the run's answer or a refusal.
@@ -63,10 +65,12 @@ class AccountingSourcePullService {
 	 *
 	 * @param ConnectionCallService     $connections Resolves an app's declared connection to its linked source.
 	 * @param EngineFlowRunnerInterface $flows       Runs the pull flow as a normal flow run.
+	 * @param FlowReferenceResolver     $references  Turns the pull flow's slug into the imported flow's uuid.
 	 */
 	public function __construct(
 		private readonly ConnectionCallService $connections,
 		private readonly EngineFlowRunnerInterface $flows,
+		private readonly FlowReferenceResolver $references,
 	) {
 	}//end __construct()
 
@@ -97,10 +101,26 @@ class AccountingSourcePullService {
 
 		$pull = ['app' => $app, 'connection' => $connectionKey, 'cursor' => max(0, $cursor), 'periodFrom' => $periodFrom, 'periodTo' => $periodTo];
 
-		$run  = $this->flows->run(flowId: (string)$data['configuration']['pullFlow'], triggerSource: self::TRIGGER, context: ['pull' => $pull]);
+		$run  = $this->flows->run(flowId: $this->flowOf(source: $linked['source']), triggerSource: self::TRIGGER, context: ['pull' => $pull]);
 
 		return self::answerOf(run: $run);
 	}//end pull()
+
+	/**
+	 * The uuid of the source's pull flow: `configuration.pullFlow` names it by uuid or, as a package
+	 * ships it, by slug in the source's organisation. Empty when it does not resolve, so the run refuses.
+	 *
+	 * @param ObjectEntity $source The linked source.
+	 *
+	 * @return string The flow's uuid, or ''.
+	 *
+	 * @spec openspec/changes/eboekhouden-shillinq-package/specs/accounting-source-pull/spec.md#scenario-a-package-names-its-pull-flow-by-slug
+	 */
+	private function flowOf(ObjectEntity $source): string {
+		$reference = (string)((array)$source->getObject())['configuration']['pullFlow'];
+
+		return (string)($this->references->resolve(reference: $reference, organisation: $source->getOrganisation()) ?? '');
+	}//end flowOf()
 
 	/**
 	 * The answer a finished run left at `answer` on its token, else on its last item, or a refusal.

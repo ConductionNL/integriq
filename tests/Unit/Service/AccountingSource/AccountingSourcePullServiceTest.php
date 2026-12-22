@@ -25,6 +25,7 @@ use OCA\Integriq\EventListener\AccountingSourcePullRequestedListener;
 use OCA\Integriq\EventListener\ConnectionCallService;
 use OCA\Integriq\Service\AccountingSource\AccountingSourcePullService;
 use OCA\Integriq\Service\EngineFlowRunnerInterface;
+use OCA\Integriq\Service\FlowReferenceResolver;
 use OCA\OpenRegister\Db\ObjectEntity;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -64,7 +65,10 @@ class AccountingSourcePullServiceTest extends TestCase {
 		$connections->method('linkedSource')->willReturn($linked);
 		$this->flows = $this->createMock(originalClassName: EngineFlowRunnerInterface::class);
 
-		return new AccountingSourcePullService(connections: $connections, flows: $this->flows);
+		$references = $this->createMock(originalClassName: FlowReferenceResolver::class);
+		$references->method('resolve')->willReturnCallback(static fn (string $reference): ?string => ($reference === 'eboekhouden-pull') ? 'flow-uuid-2' : $reference);
+
+		return new AccountingSourcePullService(connections: $connections, flows: $this->flows, references: $references);
 	}//end service()
 
 	/**
@@ -125,6 +129,18 @@ class AccountingSourcePullServiceTest extends TestCase {
 			$this->assertSame(expected: $code, actual: $service->pull(app: 'shillinq', connectionKey: 'books')['refusal']['code']);
 		}
 	}//end testRefusalsRunNoFlow()
+
+	/**
+	 * A package names its pull flow by slug; the pull runs the flow that slug resolves to.
+	 *
+	 * @return void
+	 */
+	public function testAPackageNamesItsPullFlowBySlug(): void {
+		$service = $this->service(sourceData: ['isEnabled' => true, 'configuration' => ['pullFlow' => 'eboekhouden-pull']]);
+		$this->flows->expects($this->once())->method('run')->with('flow-uuid-2')->willReturn(['status' => 200, 'data' => ['items' => [['json' => ['answer' => ['complete' => true]]]]]]);
+
+		$this->assertSame(expected: ['complete' => true], actual: $service->pull(app: 'shillinq', connectionKey: 'books'));
+	}//end testAPackageNamesItsPullFlowBySlug()
 
 	/**
 	 * A failed run refuses with pull-failed, a run without an answer with no-answer.
