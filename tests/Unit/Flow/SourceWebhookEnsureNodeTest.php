@@ -39,11 +39,13 @@ use OCA\Integriq\Service\SourceWebhook\WebhookStateWrites;
 use OCA\Integriq\Service\SourceWebhook\WebhookTemplates;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\Flow\FlowNodeCall;
+use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IURLGenerator;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
+use Psr\Log\LoggerInterface;
 use RuntimeException;
 use UnexpectedValueException;
 
@@ -312,7 +314,7 @@ class SourceWebhookEnsureNodeTest extends TestCase {
 			 */
 			public function find(string $uuid): object {
 				if ($uuid !== 'flow-uuid') {
-					throw new RuntimeException('not found');
+					throw new DoesNotExistException('not found');
 				}
 
 				return $this->flow;
@@ -331,7 +333,7 @@ class SourceWebhookEnsureNodeTest extends TestCase {
 				default => null,
 			}
 		);
-		$flows = new OpenRegisterWebhookFlows(container: $container, urls: $urls, references: $references);
+		$flows = new OpenRegisterWebhookFlows(container: $container, urls: $urls, references: $references, logger: $this->createMock(LoggerInterface::class));
 
 		$found = ['enabled' => true, 'hookUrl' => 'https://cloud.example/index.php/apps/openregister/api/v1/flows/hooks/abc'];
 		self::assertSame($found, $flows->find(flowId: 'flow-uuid'));

@@ -26,6 +26,7 @@ namespace OCA\Integriq\Tests\Unit\Service\SourceWebhook;
 use OCA\Integriq\Service\ConnectionStoreInterface;
 use OCA\Integriq\Service\SourceWebhook\SourceRequests;
 use OCA\Integriq\Service\SourceWebhook\WebhookFlows;
+use OCA\Integriq\Service\SourceWebhook\WebhookFlowsUnreadable;
 use OCA\Integriq\Service\SourceWebhook\WebhookRegistration;
 use OCA\Integriq\Service\SourceWebhook\WebhookSecrets;
 use OCA\Integriq\Service\SourceWebhook\WebhookStateWrites;
@@ -83,6 +84,13 @@ class WebhookRegistrationTest extends TestCase {
 	 * @var array{enabled: bool, hookUrl: string}|null
 	 */
 	private ?array $flow = ['enabled' => true, 'hookUrl' => self::HOOK];
+
+	/**
+	 * Whether the flow catalogue cannot be read.
+	 *
+	 * @var bool
+	 */
+	private bool $flowUnreadable = false;
 
 	/**
 	 * The source as stored: its data, updated by every state write.
@@ -257,6 +265,10 @@ class WebhookRegistrationTest extends TestCase {
 		$flows->method('find')->willReturnCallback(
 			function (string $flowId, ?string $organisation=null): ?array {
 				$this->lookups[] = [$flowId, $organisation];
+				if ($this->flowUnreadable === true) {
+					throw new WebhookFlowsUnreadable(message: 'The flow catalogue could not be read; see the Nextcloud log.');
+				}
+
 				return $this->flow;
 			}
 		);
@@ -415,6 +427,25 @@ class WebhookRegistrationTest extends TestCase {
 		$this->flow = ['enabled' => true, 'hookUrl' => self::HOOK];
 		self::assertSame(['outcome' => 'absent'], $this->ensure(options: ['active' => false]));
 	}//end testTheFlowAndTheCallerDecideActivity()
+
+	/**
+	 * An unreadable flow catalogue is reported and leaves the registration alone: no call, no state write.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableCatalogueLeavesTheRegistrationAlone(): void {
+		$webhook          = self::filteredWebhook(projects: ['ALPHA']);
+		$webhook['state'] = ['ids' => ['default' => '42'], 'fingerprint' => 'kept-fingerprint'];
+		$this->store(webhook: $webhook);
+		$this->flowUnreadable = true;
+
+		self::assertSame(
+			['outcome' => 'flow-unreadable', 'error' => 'The flow catalogue could not be read; see the Nextcloud log.'],
+			$this->ensure()
+		);
+		self::assertSame([], $this->calls);
+		self::assertSame(['ids' => ['default' => '42'], 'fingerprint' => 'kept-fingerprint'], $this->state());
+	}//end testAnUnreadableCatalogueLeavesTheRegistrationAlone()
 
 	/**
 	 * A flow named by slug is looked up in the source's organisation (finding 46).
