@@ -42,6 +42,8 @@ use OCA\OpenRegister\Db\ObjectEntity;
  * dry run and the caller did not switch it off. Active and unchanged: kept (and refreshed
  * when `refresh.when` holds). Active and changed: removed and registered again. Not active:
  * removed. A removal the provider refuses keeps its id for the next pass; 404 counts as gone.
+ * A flow catalogue that cannot be read is not "absent": the pass answers `flow-unreadable`
+ * and leaves the registration and its state alone.
  *
  * @spec openspec/changes/source-webhook-registration/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
  */
@@ -84,7 +86,7 @@ final class WebhookRegistration {
 	 * @param array<string, mixed> $options `active` (false switches it off), `dryRun`, `variables` (merged over the source's).
 	 *
 	 * @return array{outcome: string, error?: string} `registered`, `kept`, `refreshed`, `removed`, `absent`,
-	 *                                                 `dry-run`, `not-configured`, `no-secret`, `no-hook-url` or a failure.
+	 *                                                 `flow-unreadable`, `dry-run`, `not-configured`, `no-secret`, `no-hook-url` or a failure.
 	 *
 	 * @spec openspec/changes/source-webhook-registration/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
 	 */
@@ -100,7 +102,11 @@ final class WebhookRegistration {
 		}
 
 		$run = new WebhookRun(source: $source, webhook: $webhook);
-		$target = $this->target(source: $source, options: $options);
+		$target = $this->readTarget(source: $source, options: $options);
+		if (isset($target['outcome']) === true) {
+			return $target;
+		}
+
 		if ($target['active'] === false) {
 			return $this->remove(run: $run, outcome: 'absent');
 		}
@@ -118,12 +124,30 @@ final class WebhookRegistration {
 	}//end ensure()
 
 	/**
+	 * The target, or the `flow-unreadable` outcome when the flow catalogue cannot be read.
+	 *
+	 * @param ObjectEntity         $source  The source.
+	 * @param array<string, mixed> $options The caller's options.
+	 *
+	 * @return array{active: bool, hookUrl: string}|array{outcome: string, error: string}
+	 */
+	private function readTarget(ObjectEntity $source, array $options): array {
+		try {
+			return $this->target(source: $source, options: $options);
+		} catch (WebhookFlowsUnreadable $error) {
+			return ['outcome' => 'flow-unreadable', 'error' => $error->getMessage()];
+		}
+	}//end readTarget()
+
+	/**
 	 * Whether the registration should exist, and the address it points at.
 	 *
 	 * @param ObjectEntity         $source  The source; its organisation resolves a flow slug.
 	 * @param array<string, mixed> $options The caller's options.
 	 *
 	 * @return array{active: bool, hookUrl: string}
+	 *
+	 * @throws WebhookFlowsUnreadable When the flow catalogue cannot be read.
 	 */
 	private function target(ObjectEntity $source, array $options): array {
 		$data    = (array) $source->getObject();

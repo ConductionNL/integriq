@@ -84,7 +84,7 @@ A provider that pushes changes (an issue tracker, a time tracker, a code host) n
 }
 ```
 
-The webhook is registered while the source and the flow it delivers to are both enabled and the run is not a dry run. It is removed as soon as one of them is switched off, or when the step sets `active` to `false`. Each item gets `webhook.outcome`: `registered`, `kept`, `refreshed`, `removed`, `absent`, `dry-run`, or why nothing was done (`not-configured`, `no-secret`, `no-hook-url`, `register-failed`, `remove-failed`, `secret-store-failed`).
+The webhook is registered while the source and the flow it delivers to are both enabled and the run is not a dry run. It is removed as soon as one of them is switched off, or when the step sets `active` to `false`. Each item gets `webhook.outcome`: `registered`, `kept`, `refreshed`, `removed`, `absent`, `dry-run`, or why nothing was done (`not-configured`, `no-secret`, `no-hook-url`, `register-failed`, `remove-failed`, `secret-store-failed`, `flow-unreadable`). `flow-unreadable` means OpenRegister's flow catalogue could not be read: the cause is in the Nextcloud log, nothing is sent and the kept registration stays as it was, because an unreadable catalogue is not a missing flow.
 
 The source configuration names everything provider specific:
 
