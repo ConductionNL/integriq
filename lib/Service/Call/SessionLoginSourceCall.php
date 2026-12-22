@@ -188,12 +188,25 @@ final class SessionLoginSourceCall {
 				'options' => $settings->loginOptions(resolved: $this->resolved(sourceData: $sourceData)),
 			]
 		);
-		if ($response->getStatusCode() < 200 || $response->getStatusCode() >= 300) {
-			throw new SessionLoginException(message: 'The session login was refused with HTTP ' . $response->getStatusCode() . '.');
-		}
+		$this->guardAccepted(response: $response);
 
 		return $response;
 	}//end login()
+
+	/**
+	 * Refuse a login answer that is not a 2xx.
+	 *
+	 * @param ResponseInterface $response The login's answer.
+	 *
+	 * @return void
+	 *
+	 * @throws SessionLoginException When the login was refused.
+	 */
+	private function guardAccepted(ResponseInterface $response): void {
+		if ($response->getStatusCode() < 200 || $response->getStatusCode() >= 300) {
+			throw new SessionLoginException(message: 'The session login was refused with HTTP ' . $response->getStatusCode() . '.');
+		}
+	}//end guardAccepted()
 
 	/**
 	 * Refuse the login when the source is read-only for it.
