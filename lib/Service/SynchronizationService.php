@@ -14910,19 +14910,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$config = $this->fetchFileConfig(rule: $rule);
 
 		$dataDot = new Dot($data);
-		if (isset($config['filePath']) === true && $config['filePath'] !== '') {
-			$endpoint = $dataDot->get($config['filePath']);
-		} else {
-			$endpoint = $config['endpoint'];
-		}
-
-		if ($objectId === null && isset($config['objectIdPath']) === true) {
-			$objectId = $dataDot->get($config['objectIdPath']);
-		}
-
-		if (isset($config['originIdPath']) === true) {
-			$config['originId'] = $dataDot->get($config['originIdPath']);
-		}
+		[$endpoint, $objectId] = $this->fetchFileTargets(dataDot: $dataDot, config: $config, objectId: $objectId);
 
 		// If no endpoint is found, return data unchanged.
 		if ($endpoint === null) {
@@ -14960,6 +14948,33 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		return $dataDot->jsonSerialize();
 	}//end processFetchFileRule()
+
+	/**
+	 * Read the endpoint and object id a fetch_file rule works on, and the origin id, from the data.
+	 *
+	 * @param Dot         $dataDot  The rule data.
+	 * @param array       $config   The fetch_file configuration; its originId is set when originIdPath is configured.
+	 * @param string|null $objectId The object id the caller already knows.
+	 *
+	 * @return array{0: mixed, 1: mixed} The endpoint (null when there is none) and the object id.
+	 */
+	private function fetchFileTargets(Dot $dataDot, array &$config, ?string $objectId): array {
+		if (isset($config['filePath']) === true && $config['filePath'] !== '') {
+			$endpoint = $dataDot->get($config['filePath']);
+		} else {
+			$endpoint = $config['endpoint'];
+		}
+
+		if ($objectId === null && isset($config['objectIdPath']) === true) {
+			$objectId = $dataDot->get($config['objectIdPath']);
+		}
+
+		if (isset($config['originIdPath']) === true) {
+			$config['originId'] = $dataDot->get($config['originIdPath']);
+		}
+
+		return [$endpoint, $objectId];
+	}//end fetchFileTargets()
 
 	/**
 	 * Check that OpenRegister is available and return the fetch_file configuration of a rule.
