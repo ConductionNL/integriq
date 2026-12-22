@@ -1,0 +1,15 @@
+{
+    "cast": {
+        "categories": "jsonToArray"
+    },
+    "description": "The answer of `/rest/api/3/status` (under `statuses`) as a map of status id to status category key, for the status history. The map is written as JSON text, because merging numeric keys in Twig renumbers them.",
+    "mapping": {
+        "categories": "{% set _pairs = [] %}{% for _s in (statuses ?? []) %}{% if _s is iterable and (_s.id ?? null) is not null and (_s.statusCategory.key ?? null) is not null %}{% set _pairs = _pairs|merge([(_s.id ~ '')|json_encode ~ ': ' ~ (_s.statusCategory.key ~ '')|json_encode]) %}{% endif %}{% endfor %}{{ '{' ~ _pairs|join(', ') ~ '}' }}"
+    },
+    "name": "Jira statuses to categories",
+    "passThrough": false,
+    "reference": "https://integriq.app/configurations/atlassian-jira-tempo/mappings/jira-status-categories",
+    "slug": "jira-status-categories",
+    "unset": [],
+    "version": "1.0.0"
+}

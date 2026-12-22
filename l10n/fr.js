@@ -518,7 +518,13 @@ OC.L10N.register(
         "_%n Berichtenbox letter has waited more than 24 hours for a result from Logius. Its status stays sent; check the ebMS adapter and the Leveranciersportaal._::_%n Berichtenbox letters have waited more than 24 hours for a result from Logius. Their status stays sent; check the ebMS adapter and the Leveranciersportaal._": ["%n lettre Berichtenbox attend depuis plus de 24 heures un résultat de Logius. Son statut reste envoyé ; vérifiez l'adaptateur ebMS et le Leveranciersportaal.","%n lettres Berichtenbox attendent depuis plus de 24 heures un résultat de Logius. Leur statut reste envoyé ; vérifiez l'adaptateur ebMS et le Leveranciersportaal."],
         "_{count} account is in this group._::_{count} accounts are in this group._": ["{count} compte fait partie de ce groupe.","{count} comptes font partie de ce groupe."],
         "New rule": "Nouvelle règle",
-        "Failed to create the rule": "Impossible de créer la règle"
+        "Failed to create the rule": "Impossible de créer la règle",
+        "New": "Nouveau",
+        "Unchanged": "Inchangé",
+        "Created as a disabled draft. Publish it to use it.": "Créé comme brouillon désactivé. Publiez-le pour l'utiliser.",
+        "New draft version {version}. The published version keeps running until you publish the draft.": "Nouvelle version brouillon {version}. La version publiée continue de tourner jusqu'à ce que vous publiiez le brouillon.",
+        "Updates draft version {version}.": "Met à jour la version brouillon {version}.",
+        "Details updated. The version stays the same.": "Détails mis à jour. La version reste la même."
     },
     "nplurals=2; plural=(n != 1);"
 )

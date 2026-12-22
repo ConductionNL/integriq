@@ -40,3 +40,4 @@ integriq MUST store and update every `digitalPostMessage` as the account of the 
 - **GIVEN** a source of type `digital-post` and no usable digital post account
 - **WHEN** an administrator opens the overview
 - **THEN** the setup check warns that digital post cannot be stored
+- @e2e exclude covered by `tests/Unit/SetupCheck/DigitalPostAccountCheckTest.php::testADigitalPostSourceWithoutAUsableAccountWarns` (phpunit); with a digital-post source and no usable account the setup check answers a warning that digital post is refused and not stored, naming the reason and where to choose the account; the overview is Nextcloud's own page

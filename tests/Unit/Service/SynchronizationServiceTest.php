@@ -3043,4 +3043,54 @@ HTML;
 		);
 		$this->assertCount(count($order), array_unique($this->fetchRun['sinkPaths']), 'each fetch streams into its own temp file');
 	}//end testAnUnorderedFileListIsFetchedAndSavedExactlyOnce()
+
+	/**
+	 * A multi-megabyte raw download is streamed: the transport writes it to a temp FILE
+	 * on disk (a path, not an in-memory buffer), the call log carries no body, and
+	 * FileService receives a stream resource holding every byte rather than a string.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-files/spec.md#scenario-large-binary-download-is-streamed-not-buffered
+	 */
+	public function testALargeBinaryDownloadIsStreamedToDiskAndNeverBufferedAsAString(): void {
+		$bytes = "%PDF-1.7\n" . str_repeat("\x00\x01\xfelarge-binary-chunk", 200000);
+		$this->assertGreaterThan(3 * 1024 * 1024, strlen($bytes), 'the fixture is multi-megabyte');
+
+		$sinkPath = null;
+		$this->callService->expects($this->never())->method('callAsync');
+		$this->callService->method('call')->willReturnCallback(
+			function (...$args) use (&$sinkPath, $bytes) {
+				$sinkPath = $this->sinkArgument($args);
+				file_put_contents((string)$sinkPath, $bytes);
+				$callLog = new \OCA\OpenRegister\Db\ObjectEntity();
+				$callLog->setObject(['response' => ['body' => '', 'headers' => ['Content-Type' => 'application/pdf']]]);
+
+				return $callLog;
+			}
+		);
+
+		$saved = [];
+		$this->arrangeRecordingFileService(
+			function (FileUpload $upload) use (&$saved, &$sinkPath): void {
+				$meta = is_resource($upload->content) ? stream_get_meta_data($upload->content) : [];
+				$saved[] = [
+					'isString' => is_string($upload->content),
+					'uri' => ($meta['uri'] ?? null),
+					'size' => is_resource($upload->content) ? fstat($upload->content)['size'] : null,
+					'hash' => is_resource($upload->content) ? hash('sha256', (string)stream_get_contents($upload->content)) : null,
+				];
+			}
+		);
+
+		$this->runWritingFetchFile([]);
+
+		$this->assertIsString($sinkPath, 'the transport is handed a temp-file PATH, so the body spills to disk');
+		$this->assertStringStartsWith(sys_get_temp_dir(), $sinkPath, 'the sink lives in the temp directory');
+		$this->assertCount(1, $saved);
+		$this->assertFalse($saved[0]['isString'], 'the file content is never handed over as a PHP string');
+		$this->assertSame($sinkPath, $saved[0]['uri'], 'FileService reads the disk-backed temp file itself');
+		$this->assertSame(strlen($bytes), $saved[0]['size'], 'every byte is on disk');
+		$this->assertSame(hash('sha256', $bytes), $saved[0]['hash'], 'the stored content is byte for byte the download');
+	}//end testALargeBinaryDownloadIsStreamedToDiskAndNeverBufferedAsAString()
 }//end class

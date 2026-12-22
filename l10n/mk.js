@@ -516,7 +516,13 @@ OC.L10N.register(
         "_Replay %n call_::_Replay %n calls_": ["Испрати повторно %n повик","Испрати повторно %n повици"],
         "_{count} activity arrived without an imow-id or activity id and cannot be mapped._::_{count} activities arrived without an imow-id or activity id and cannot be mapped._": ["{count} активност пристигна без imow-id или ID на активност и не може да се мапира.","{count} активности пристигнаа без imow-id или ID на активност и не можат да се мапираат."],
         "_%n Berichtenbox letter has waited more than 24 hours for a result from Logius. Its status stays sent; check the ebMS adapter and the Leveranciersportaal._::_%n Berichtenbox letters have waited more than 24 hours for a result from Logius. Their status stays sent; check the ebMS adapter and the Leveranciersportaal._": ["%n писмо од Berichtenbox чека повеќе од 24 часа на резултат од Logius. Неговиот статус останува „испратено“; проверете го ebMS-адаптерот и Leveranciersportaal.","%n писма од Berichtenbox чекаат повеќе од 24 часа на резултат од Logius. Нивниот статус останува „испратено“; проверете го ebMS-адаптерот и Leveranciersportaal."],
-        "_{count} account is in this group._::_{count} accounts are in this group._": ["{count} сметка е во оваа група.","{count} сметки се во оваа група."]
+        "_{count} account is in this group._::_{count} accounts are in this group._": ["{count} сметка е во оваа група.","{count} сметки се во оваа група."],
+        "New": "Ново",
+        "Unchanged": "Непроменето",
+        "Created as a disabled draft. Publish it to use it.": "Создаден како оневозможен нацрт. Објавете го за да го користите.",
+        "New draft version {version}. The published version keeps running until you publish the draft.": "Нова нацрт-верзија {version}. Објавената верзија продолжува да работи додека не го објавите нацртот.",
+        "Updates draft version {version}.": "Ја ажурира нацрт-верзијата {version}.",
+        "Details updated. The version stays the same.": "Деталите се ажурирани. Верзијата останува иста."
     },
     "nplurals=2; plural=(n != 1);"
 )

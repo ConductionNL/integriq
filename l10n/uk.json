@@ -655,7 +655,13 @@
             "У цій групі {count} облікові записи.",
             "У цій групі {count} облікових записів.",
             "У цій групі {count} облікового запису."
-        ]
+        ],
+        "New": "Новий",
+        "Unchanged": "Без змін",
+        "Created as a disabled draft. Publish it to use it.": "Створено як вимкнену чернетку. Опублікуйте її, щоб використовувати.",
+        "New draft version {version}. The published version keeps running until you publish the draft.": "Нова версія-чернетка {version}. Опублікована версія працює, доки ви не опублікуєте чернетку.",
+        "Updates draft version {version}.": "Оновлює версію-чернетку {version}.",
+        "Details updated. The version stays the same.": "Відомості оновлено. Версія залишається тією самою."
     },
     "plurals": {},
     "pluralForm": "nplurals=4; plural=(n % 1 == 0 && n % 10 == 1 && n % 100 != 11 ? 0 : n % 1 == 0 && n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 1 : n % 1 == 0 && (n % 10 ==0 || (n % 10 >=5 && n % 10 <=9) || (n % 100 >=11 && n % 100 <=14 )) ? 2: 3);"

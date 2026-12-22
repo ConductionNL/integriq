@@ -175,6 +175,12 @@ use OCA\Integriq\Service\IssueTrackerSync\OpenRegisterIssueCaseStore;
 use OCA\Integriq\Service\JiraTempoSync\CallServiceSourceReader;
 use OCA\Integriq\Service\JiraTempoSync\CaseIndex;
 use OCA\Integriq\Service\JiraTempoSync\BrokerTempoSecretWriter;
+use OCA\Integriq\Service\SourceWebhook\BrokerWebhookSecrets;
+use OCA\Integriq\Service\SourceWebhook\CallServiceSourceRequests;
+use OCA\Integriq\Service\SourceWebhook\OpenRegisterWebhookFlows;
+use OCA\Integriq\Service\SourceWebhook\SourceRequests;
+use OCA\Integriq\Service\SourceWebhook\WebhookFlows;
+use OCA\Integriq\Service\SourceWebhook\WebhookSecrets;
 use OCA\Integriq\Service\JiraTempoSync\FollowSink;
 use OCA\Integriq\Service\JiraTempoSync\NoteSink;
 use OCA\Integriq\Service\JiraTempoSync\ObjectUpserter;
@@ -540,6 +546,9 @@ class ServiceRegistrarTest extends TestCase {
 		SourceWriter::class => CallServiceSourceReader::class,
 		FollowSink::class => OpenRegisterFollowSink::class,
 		TempoSecretWriter::class => BrokerTempoSecretWriter::class,
+		SourceRequests::class => CallServiceSourceRequests::class,
+		WebhookSecrets::class => BrokerWebhookSecrets::class,
+		WebhookFlows::class => OpenRegisterWebhookFlows::class,
 		EnvironmentServiceInterface::class => EnvironmentService::class,
 		FormsSyncAdapterInterface::class => FormsSyncAdapter::class,
 		PortalConnectionAlertsInterface::class => DsoConnectionAlerts::class,

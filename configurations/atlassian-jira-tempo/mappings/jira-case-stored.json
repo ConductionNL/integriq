@@ -1,0 +1,18 @@
+{
+    "cast": {
+        "inScope": "bool"
+    },
+    "description": "A stored case as the left side of the reconcile's anti-join: its uuid, its Jira key and whether it is already marked. Reads `case` and `settings`; only cases of the configured projects take part.",
+    "mapping": {
+        "caseUuid": "{{ case.uuid ?? case.id ?? '' }}",
+        "inScope": "{% set _k = '' %}{% for _p in (case.properties ?? []) %}{% if (_p.name ?? null) == 'externeSleutel' %}{% set _k = _p.value ~ '' %}{% endif %}{% endfor %}{% set _parts = _k|split('-') %}{{ (_k != '' and '-' in _k and (_parts|slice(0, (_parts|length) - 1)|join('-')) in settings.projects) ? 'true' : 'false' }}",
+        "key": "{% set _k = '' %}{% for _p in (case.properties ?? []) %}{% if (_p.name ?? null) == 'externeSleutel' %}{% set _k = _p.value ~ '' %}{% endif %}{% endfor %}{{ _k }}",
+        "side": "register"
+    },
+    "name": "Stored case for the reconcile",
+    "passThrough": false,
+    "reference": "https://integriq.app/configurations/atlassian-jira-tempo/mappings/jira-case-stored",
+    "slug": "jira-case-stored",
+    "unset": [],
+    "version": "1.0.0"
+}

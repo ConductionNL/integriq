@@ -48,6 +48,7 @@ descriptor can address.
 - THEN the form renders name, description, job class, interval, the four scheduling flags,
   schedule-after, user id, log retention and error retention — in that order, taken from the
   schema's `order`, not alphabetically
+- @e2e exclude covered by `tests/Unit/Settings/JobFormFieldOrderTest.php::testEveryAuthorablePropertyIsOrderedOnTheForm` (phpunit) and `tests/vitest/jobDraft.spec.js::emits one run per field, in order, when nothing is grouped` (vitest); every authorable property carries a unique `order` in the effective job schema and sorting on it gives name, description, job class, interval, the four flags, schedule-after, user id, log and error retention, and the form renders its fields in the given order
 
 #### Scenario: Order and grouping are declared, not coded
 
@@ -62,6 +63,7 @@ descriptor can address.
 - WHEN the user picks a job class
 - THEN the class is recorded, and the Synchronization picker appears directly beneath the
   class field when the chosen class is `SynchronizationAction`
+- @e2e exclude covered by `tests/vitest/jobFormFieldsRender.spec.js::offers enum options with readable job class labels and writes the picked id` and `tests/vitest/jobFormFieldsRender.spec.js::appears after the job class for a synchronization job, lists the synchronizations and writes the nested id` (vitest); picking a class writes jobClass, and for SynchronizationAction the Synchronization picker is the next control after the class select and writes arguments.synchronizationId
 
 #### Scenario: The class select preserves an off-list value
 
@@ -69,6 +71,7 @@ descriptor can address.
   `OCA\Integriq\BackgroundJob\Example*Job`, or an Action class registered by another app
 - THEN the select displays that stored value instead of reading as unset, and saving the job
   does not silently replace it
+- @e2e exclude covered by `tests/vitest/jobFormFieldsRender.spec.js::shows a stored job class the list does not offer instead of reading as unset` (vitest); a stored OCA\Integriq\BackgroundJob\ExampleCleanupJob outside the enum is the select's value, and rendering writes nothing back, so a save keeps it
 
 #### Scenario: Schedule-after round-trips as RFC 3339 with an offset
 
@@ -115,6 +118,7 @@ and close.
 #### Scenario: Running a job
 - WHEN the user confirms the run-job modal
 - THEN `runJob` invokes the backend and the outcome is surfaced
+- @e2e exclude covered by `tests/vitest/v2ActionModals.spec.js::posts the run with its switches and shows the job result` (vitest); RunActionModal (which replaced RunJob.vue) posts the job run to /api/jobs/run/{id} on fire() and moves to its result step with the returned job log rendered
 
 Notes: `RunJob.vue` (2).
 

@@ -1,0 +1,15 @@
+{
+    "cast": {
+        "findings": "jsonToArray"
+    },
+    "description": "The findings for one mapped mutation: `sign-rule-unverified` (warning, for review) for a type whose side is provisional, and `unbalanced-mutation` (error) when the transaction's lines do not add up. Reads `mutation`, `transaction` (the output of eboekhouden-mutation) and `settings`. An unbalanced mutation is still answered, with its finding, never dropped.",
+    "mapping": {
+        "findings": "{% set _f = [] %}{% set _type = (mutation.type ?? '') ~ '' %}{% if (settings.counterLedgerSide[_type] ?? null) is not null %}{% set _f = _f|merge([{severity: 'warning', code: 'sign-rule-unverified', message: 'The debit/credit side and VAT split of this mutation type are provisional until recorded from a real administration; review it.', context: {mutation: (mutation.id ?? '') ~ '', type: _type}}]) %}{% endif %}{% set _t = 0 %}{% for _l in transaction.lines ?? [] %}{% set _t = _t + ((_l.amountType == 'C') ? (0 - _l.amount) : _l.amount) %}{% endfor %}{% set _t = _t|round(2) %}{% if _t|abs >= 0.005 %}{% set _f = _f|merge([{severity: 'error', code: 'unbalanced-mutation', message: 'The rows of this mutation do not balance.', context: {mutation: (mutation.id ?? '') ~ '', difference: _t}}]) %}{% endif %}{{ _f|json_encode }}"
+    },
+    "name": "e-Boekhouden mutation findings",
+    "passThrough": false,
+    "reference": "https://integriq.app/configurations/eboekhouden-shillinq/mappings/eboekhouden-mutation-findings",
+    "slug": "eboekhouden-mutation-findings",
+    "unset": [],
+    "version": "0.1.0"
+}

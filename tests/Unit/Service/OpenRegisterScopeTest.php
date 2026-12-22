@@ -50,4 +50,41 @@ class OpenRegisterScopeTest extends TestCase {
 
 		$this->assertSame([$scope, 'run'], (new OpenRegisterScope(container: $container))->runner());
 	}//end testTheContractFromTheContainerIsTheRunner()
+	/**
+	 * Without the alias for the contract, the concrete class from the container is the runner.
+	 *
+	 * @return void
+	 */
+	public function testWithoutTheContractAliasTheConcreteClassIsTheRunner(): void {
+		$scope     = $this->createMock(SystemOperationContextInterface::class);
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturnCallback(
+			static function (string $id) use ($scope): object {
+				if ($id === SystemWrite::CONTRACT) {
+					throw new class('no alias') extends \RuntimeException implements \Psr\Container\NotFoundExceptionInterface {
+					};
+				}
+
+				self::assertSame('OCA\\OpenRegister\\Service\\SystemOperationContext', $id);
+				return $scope;
+			}
+		);
+
+		$this->assertSame([$scope, 'run'], (new OpenRegisterScope(container: $container))->runner());
+	}//end testWithoutTheContractAliasTheConcreteClassIsTheRunner()
+
+	/**
+	 * When neither the contract nor the class resolves, only the pre-contract class is left.
+	 *
+	 * @return void
+	 */
+	public function testWhenNothingResolvesThePreContractClassIsLeft(): void {
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willThrowException(
+			new class('nothing') extends \RuntimeException implements \Psr\Container\ContainerExceptionInterface {
+			}
+		);
+
+		$this->assertSame([SystemWrite::CONTEXT, 'run'], (new OpenRegisterScope(container: $container))->runner());
+	}//end testWhenNothingResolvesThePreContractClassIsLeft()
 }//end class

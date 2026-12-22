@@ -222,6 +222,59 @@ class EndpointServiceBookkeepingTest extends TestCase {
 		$this->call($this->service(['executionTraceService' => $traces, 'logger' => $logger]), 'finalizeTrace', [$trace, new Response(200)]);
 	}//end testATraceThatCannotBeWrittenIsLogged()
 
+	/**
+	 * A resumed approval run appends its steps to the trace it was suspended
+	 * with and persists that same trace once, as a resume, with its final status.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/execution-trace/spec.md#scenario-an-approval-suspended-executions-resume-appends-to-the-same-trace
+	 */
+	public function testAResumeAppendsToTheSuspendedTrace(): void {
+		$trace = new ExecutionTraceContext(entryPoint: 'endpoint', entryPointId: 'ep-1', traceId: 'trace-suspended', triggeredBy: 'http');
+		$trace->addStep(type: 'rule', name: 'approval', timing: 'before', status: 'success');
+
+		$rules = [
+			'r-approval' => ['order' => 10, 'name' => 'approval', 'type' => 'custom', 'timing' => 'before'],
+			'r-after' => ['order' => 20, 'name' => 'after-approval', 'type' => 'custom', 'timing' => 'before'],
+		];
+		$objects = ObjectServiceMockBuilder::make($this);
+		$objects->method('find')->willReturnCallback(
+			fn (...$args) => ObjectServiceMockBuilder::objectEntity($this, $rules[($args['id'] ?? $args[0])], ($args['id'] ?? $args[0]))
+		);
+		$ran = [];
+		$ruleService = $this->createMock(\OCA\Integriq\Service\RuleService::class);
+		$ruleService->method('processCustomRule')->willReturnCallback(
+			function (...$args) use (&$ran) {
+				$ran[] = ($args['rule'] ?? $args[0])->getUuid();
+				return new JSONResponse(['id' => 'zaak-1'], 201);
+			}
+		);
+
+		$persisted = [];
+		$traces = $this->createMock(ExecutionTraceService::class);
+		$traces->expects($this->once())->method('persist')->willReturnCallback(
+			function (ExecutionTraceContext $trace, string $status, ?array $error = null, bool $resume = false) use (&$persisted): ObjectEntity {
+				$persisted = ['trace' => $trace, 'status' => $status, 'resume' => $resume, 'error' => $error];
+				return new ObjectEntity();
+			}
+		);
+		$request = $this->createMock(IRequest::class);
+		$request->method('getMethod')->willReturn('POST');
+		$endpoint = ObjectServiceMockBuilder::objectEntity($this, ['name' => 'zaken', 'method' => 'POST', 'rules' => array_keys($rules)], 'ep-1');
+
+		$this->service(['executionTraceService' => $traces, 'orObjectService' => $objects, 'ruleService' => $ruleService])
+			->resumeFromApproval(endpoint: $endpoint, request: $request, flowToken: new \OCA\Integriq\Service\Helper\FlowToken(requestOriginal: $request, path: 'zaken/1'), resumeAfterOrder: 10, path: 'zaken/1', trace: $trace);
+
+		$this->assertSame(['r-after'], $ran);
+		$this->assertSame($trace, $persisted['trace']);
+		$this->assertTrue($persisted['resume']);
+		$this->assertSame('success', $persisted['status']);
+		$this->assertNull($persisted['error']);
+		$this->assertSame('trace-suspended', $persisted['trace']->getTraceId());
+		$this->assertSame(['approval', 'after-approval'], array_column($persisted['trace']->getSteps(), 'name'));
+	}//end testAResumeAppendsToTheSuspendedTrace()
+
 	// ---------------------------------------------------------------------
 	// resolveProductForEndpoint and the inbound call log
 	// ---------------------------------------------------------------------

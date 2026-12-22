@@ -26,7 +26,7 @@
  * @link https://OpenRegister.app
  *
  * Test stub: a subset of openregister's real class, carrying only
- * `CONTEXT_KEY`, `put()` and `take()`, kept here only so this repo's test
+ * `CONTEXT_KEY`, `put()`, the sub-step methods and `take()`, kept here only so this repo's test
  * suite can type-check against it. The real class has more (`line()` and its
  * limits among them); those are left out because no test here uses them. The
  * @spec tags on the real copy are omitted here deliberately -- integriq does
@@ -57,6 +57,13 @@ class FlowStepReport {
 	private array $detail = [];
 
 	/**
+	 * The sub-steps of the current hop.
+	 *
+	 * @var FlowSubStepLog|null
+	 */
+	private ?FlowSubStepLog $subSteps = null;
+
+	/**
 	 * Record one piece of detail for the current step's log entry.
 	 *
 	 * A node MUST keep its report bounded itself — the run log is kept for
@@ -72,6 +79,50 @@ class FlowStepReport {
 	}//end put()
 
 	/**
+	 * Record a finished sub-step, under `report.substeps`.
+	 *
+	 * @param FlowSubStep $step The sub-step.
+	 *
+	 * @return void
+	 */
+	public function subStep(FlowSubStep $step): void {
+		$this->subStepLog()->add(step: $step);
+	}//end subStep()
+
+	/**
+	 * Open a sub-step; the sub-steps recorded until endSubStep() are its children.
+	 *
+	 * @param FlowSubStep $step The sub-step.
+	 *
+	 * @return void
+	 */
+	public function beginSubStep(FlowSubStep $step): void {
+		$this->subStepLog()->begin(step: $step);
+	}//end beginSubStep()
+
+	/**
+	 * Close the innermost open sub-step and record it.
+	 *
+	 * @return void
+	 */
+	public function endSubStep(): void {
+		$this->subStepLog()->end();
+	}//end endSubStep()
+
+	/**
+	 * The hop's sub-step log, created on first use.
+	 *
+	 * @return FlowSubStepLog The log.
+	 */
+	private function subStepLog(): FlowSubStepLog {
+		if ($this->subSteps === null) {
+			$this->subSteps = new FlowSubStepLog();
+		}
+
+		return $this->subSteps;
+	}//end subStepLog()
+
+	/**
 	 * Return and clear the current hop's detail.
 	 *
 	 * Clearing on read is what scopes the report to one hop: the engine takes
@@ -81,6 +132,11 @@ class FlowStepReport {
 	 */
 	public function take(): array {
 		$detail = $this->detail;
+		if ($this->subSteps !== null) {
+			$detail = array_merge($detail, $this->subSteps->take());
+			$this->subSteps = null;
+		}
+
 		$this->detail = [];
 
 		return $detail;

@@ -31,6 +31,7 @@ use OCA\Integriq\Flow\FlowOwner;
 use OCA\Integriq\Service\SynchronizationContractService;
 use OCA\OpenRegister\Service\Flow\FlowNodeCall;
 use OCA\OpenRegister\Service\Flow\FlowStepReport;
+use OCA\OpenRegister\Service\Flow\IFlowWriteSimulation;
 use OCP\IL10N;
 use OCP\IURLGenerator;
 use OCP\IUser;
@@ -131,7 +132,7 @@ class ContractCommitNodeTest extends TestCase {
 	 */
 	public function testConfigVocabularyIsPinned(): void {
 		$this->assertSame(
-			['synchronization', 'contractPosition', 'targetIdPosition', 'targetHashPosition', 'onError'],
+			['synchronization', 'contractPosition', 'targetIdPosition', 'targetHashPosition', 'notePosition', 'fieldHashesPosition', 'onError'],
 			$this->node->configKeys()
 		);
 
@@ -310,13 +311,158 @@ class ContractCommitNodeTest extends TestCase {
 			$this->context()
 		));
 
-		$this->assertCount(1, $batches[0]);
-		$this->assertSame('c-2', $batches[0][0]['uuid']);
+		// The failed item records its error on its claimed contract, without
+		// any hash, so the next run neither skips it nor loses its target id.
+		$this->assertCount(2, $batches[0]);
+		$byUuid = array_column($batches[0], null, 'uuid');
+		$this->assertSame('invalid object', $byUuid['c-1']['lastError']);
+		$this->assertSame('t-1', $byUuid['c-1']['targetId']);
+		$this->assertSame('o-1', $byUuid['c-1']['originId']);
+		$this->assertArrayNotHasKey('originHash', $byUuid['c-1']);
+		$this->assertArrayNotHasKey('targetHash', $byUuid['c-1']);
+		$this->assertNotEmpty($byUuid['c-1']['lastErrorAt']);
+
+		// The written item is committed and its error is cleared.
+		$this->assertSame('h-2', $byUuid['c-2']['originHash']);
+		$this->assertNull($byUuid['c-2']['lastError']);
+		$this->assertNull($byUuid['c-2']['lastErrorAt']);
+
 		$this->assertCount(2, $items);
 		$this->assertSame($error, $items[0]['json']['__error']);
 		$this->assertArrayNotHasKey('committed', $items[0]['json']['contract']);
 
 	}//end testAnItemAnEarlierStepFailedOnIsNotCommitted()
+
+	/**
+	 * A refused item is not committed; its reason becomes the contract's lastError.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/flow-call-paging-and-refusals/specs/flow-sync-steps/spec.md#requirement-a-refused-item-reaches-the-contracts-last-error-req-fng-004
+	 */
+	public function testARejectedItemRecordsItsReasonAsTheLastError(): void {
+		$this->givenOwner();
+
+		$batches = [];
+		$this->contractService->method('persistBulk')->willReturnCallback(
+			static function (array $contracts) use (&$batches): array {
+				$batches[] = $contracts;
+				return $contracts;
+			}
+		);
+
+		$items = $this->node->execute(new FlowNodeCall(
+			[
+				['json' => ['contract' => ['outcome' => 'update', 'originId' => 'o-1', 'originHash' => 'h-1', 'contractUuid' => 'c-1', 'targetId' => 't-1'], '_rejected' => ['reason' => 'no project key', 'mapping' => 'm', 'step' => 's']]],
+				['json' => ['contract' => ['outcome' => 'create', 'originId' => 'o-2', 'originHash' => 'h-2', 'contractUuid' => 'c-2', 'targetId' => 't-2'], '_rejected' => []]],
+			],
+			['synchronization' => 'demo-sync'],
+			$this->context()
+		));
+
+		$byUuid = array_column($batches[0], null, 'uuid');
+		$this->assertSame('Rejected: no project key', $byUuid['c-1']['lastError']);
+		$this->assertArrayNotHasKey('originHash', $byUuid['c-1'], 'a refused item is never recorded as unchanged');
+		$this->assertSame('t-1', $byUuid['c-1']['targetId']);
+		$this->assertSame('Rejected without a reason.', $byUuid['c-2']['lastError']);
+		$this->assertArrayNotHasKey('committed', $items[0]['json']['contract']);
+
+	}//end testARejectedItemRecordsItsReasonAsTheLastError()
+
+	/**
+	 * A failed item without a claimed contract has nothing to record on; a skip records nothing.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/source-sync-generics/specs/flow-sync-steps/spec.md#requirement-a-contract-records-the-last-error-and-a-field-merge-base-req-fss-005
+	 */
+	public function testAFailureWithoutAContractRecordsNothing(): void {
+		$this->givenOwner();
+
+		$batches = [];
+		$this->contractService->method('persistBulk')->willReturnCallback(
+			static function (array $contracts) use (&$batches): array {
+				$batches[] = $contracts;
+				return $contracts;
+			}
+		);
+
+		$report = new FlowStepReport();
+		$this->node->execute(new FlowNodeCall(
+			[
+				['json' => ['contract' => ['outcome' => 'create', 'originId' => 'o-1'], '__error' => ['message' => 'x']]],
+				['json' => ['contract' => ['outcome' => 'skip', 'originId' => 'o-2', 'contractUuid' => 'c-2'], '__error' => ['message' => 'y']]],
+			],
+			['synchronization' => 'demo-sync'],
+			$this->context() + [FlowStepReport::CONTEXT_KEY => $report]
+		));
+
+		$this->assertSame([], $batches);
+		$this->assertSame(['commit' => ['committed' => 0, 'skipped' => 2, 'failed' => 0, 'errorsRecorded' => 0]], $report->take());
+	}//end testAFailureWithoutAContractRecordsNothing()
+
+	/**
+	 * The note and the field hashes travel from the decision, or from configured paths, onto the contract.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/source-sync-generics/specs/flow-sync-steps/spec.md#requirement-a-contract-records-the-last-error-and-a-field-merge-base-req-fss-005
+	 */
+	public function testNoteAndFieldHashesAreStored(): void {
+		$this->givenOwner();
+
+		$batches = [];
+		$this->contractService->method('persistBulk')->willReturnCallback(
+			static function (array $contracts) use (&$batches): array {
+				$batches[] = $contracts;
+				return $contracts;
+			}
+		);
+
+		$hashes = ['title' => hash('sha256', 'A'), 'body' => hash('sha256', 'B')];
+		$this->node->execute(new FlowNodeCall(
+			[
+				['json' => ['uuid' => 'obj-1', 'contract' => ['outcome' => 'update', 'originId' => 'o-1', 'originHash' => 'h', 'contractUuid' => 'c-1', 'note' => 'identifier kept', 'fieldHashes' => $hashes]]],
+				['json' => ['uuid' => 'obj-2', 'contract' => ['outcome' => 'create', 'originId' => 'o-2', 'originHash' => 'h', 'contractUuid' => 'c-2', 'note' => '  ']]],
+			],
+			['synchronization' => 'demo-sync'],
+			$this->context()
+		));
+		$byUuid = array_column($batches[0], null, 'uuid');
+		$this->assertSame('identifier kept', $byUuid['c-1']['note']);
+		$this->assertSame($hashes, $byUuid['c-1']['fieldHashes']);
+		$this->assertArrayNotHasKey('note', $byUuid['c-2']);
+		$this->assertArrayNotHasKey('fieldHashes', $byUuid['c-2']);
+
+		$batches = [];
+		$this->node->execute(new FlowNodeCall(
+			[['json' => ['uuid' => 'obj-1', 'write' => ['note' => 'kept 2026-4899', 'hashes' => $hashes], 'contract' => ['outcome' => 'update', 'originId' => 'o-1', 'originHash' => 'h', 'contractUuid' => 'c-1']]]],
+			['synchronization' => 'demo-sync', 'notePosition' => 'write.note', 'fieldHashesPosition' => 'write.hashes'],
+			$this->context()
+		));
+		$this->assertSame('kept 2026-4899', $batches[0][0]['note']);
+		$this->assertSame($hashes, $batches[0][0]['fieldHashes']);
+
+		// contract-merge's result on the item wins over the stored base in the decision.
+		$merged = ['title' => hash('sha256', 'A2')];
+		$batches = [];
+		$this->node->execute(new FlowNodeCall(
+			[['json' => ['uuid' => 'obj-1', '_merge' => ['fieldHashes' => $merged], 'contract' => ['outcome' => 'update', 'originId' => 'o-1', 'originHash' => 'h', 'contractUuid' => 'c-1', 'fieldHashes' => $hashes]]]],
+			['synchronization' => 'demo-sync'],
+			$this->context()
+		));
+		$this->assertSame($merged, $batches[0][0]['fieldHashes']);
+	}//end testNoteAndFieldHashesAreStored()
+
+	/**
+	 * A blank note or field-hashes path is refused, like the other paths.
+	 *
+	 * @return void
+	 */
+	public function testABlankNotePathIsRefused(): void {
+		$this->expectException(\UnexpectedValueException::class);
+		$this->node->validateConfig(config: ['synchronization' => 'demo-sync', 'notePosition' => ' ']);
+	}//end testABlankNotePathIsRefused()
 
 	public function testACreateCommitsTheClaimedContract(): void {
 		$this->givenOwner();
@@ -529,7 +675,7 @@ class ContractCommitNodeTest extends TestCase {
 		));
 
 		$this->assertSame(
-			['commit' => ['committed' => 2, 'skipped' => 3, 'failed' => 0]],
+			['commit' => ['committed' => 2, 'skipped' => 3, 'failed' => 0, 'errorsRecorded' => 0]],
 			$report->take()
 		);
 	}//end testReportsCommittedAndSkippedCounts()
@@ -653,7 +799,7 @@ class ContractCommitNodeTest extends TestCase {
 		));
 
 		$this->assertSame(
-			['commit' => ['committed' => 1, 'skipped' => 0, 'failed' => 1]],
+			['commit' => ['committed' => 1, 'skipped' => 0, 'failed' => 1, 'errorsRecorded' => 0]],
 			$report->take()
 		);
 	}//end testReportsFailedCountOnCaughtPayloadError()
@@ -883,4 +1029,71 @@ class ContractCommitNodeTest extends TestCase {
 
 		return $owner;
 	}//end givenOwner()
+
+	/**
+	 * A dry run plans the page and commits nothing: no bulk upsert, decisions stamped uncommitted.
+	 *
+	 * Simulated twice on one node: the withholding writer is restored after each page.
+	 *
+	 * @return void
+	 */
+	public function testADryRunCommitsNoContract(): void {
+		$this->contractService->expects($this->never())->method('persistBulk');
+		$this->contractService->expects($this->never())->method('persist');
+
+		$items = [
+			['json' => ['uuid' => 'obj-1', 'contract' => ['outcome' => 'create', 'originId' => 'o-1', 'originHash' => 'h-1']]],
+			['json' => ['uuid' => 'obj-2', 'contract' => ['outcome' => 'update', 'originId' => 'o-2', 'originHash' => 'h-2', 'contractUuid' => 'c-2']]],
+			['json' => ['uuid' => 'obj-3', 'contract' => ['outcome' => 'skip', 'originId' => 'o-3']]],
+		];
+		foreach ([1, 2] as $round) {
+			$report = new FlowStepReport();
+			$out    = $this->node->simulate(new FlowNodeCall($items, ['synchronization' => 'demo-sync'], ['mode' => 'dry-run', FlowStepReport::CONTEXT_KEY => $report]));
+
+			$this->assertInstanceOf(IFlowWriteSimulation::class, $this->node);
+			$this->assertFalse($out[0]['json']['contract']['committed']);
+			$this->assertNotSame('', (string)$out[0]['json']['contract']['contractUuid']);
+			$this->assertSame('c-2', $out[1]['json']['contract']['contractUuid']);
+			$this->assertSame(['commit' => ['committed' => 2, 'skipped' => 1, 'failed' => 0, 'errorsRecorded' => 0, 'simulated' => true]], $report->take(), 'round ' . $round);
+		}
+	}//end testADryRunCommitsNoContract()
+
+	/**
+	 * A second commit after an optional read records the read's failure on the contract the first commit wrote.
+	 *
+	 * As the Jira package's issue children do for a watchers read that still
+	 * fails after its retries: the item arrives committed, carrying the call's
+	 * error, and the contract gets the error and keeps its target.
+	 *
+	 * @spec openspec/changes/integrations-as-flow-configuration/specs/flow-sync-steps/spec.md#scenario-a-failed-optional-read-is-recorded-on-the-contract
+	 *
+	 * @return void
+	 */
+	public function testAFailedOptionalReadAfterTheCommitIsRecordedOnTheContract(): void {
+		$this->givenOwner();
+		$flow   = json_decode((string)file_get_contents(dirname(__DIR__, 3).'/configurations/atlassian-jira-tempo/flows/jira-issue-children.json'), true);
+		$config = array_values(array_filter($flow['nodes'], static fn (array $node): bool => $node['id'] === 'watchers-error-commit'))[0]['config'];
+
+		$batches = [];
+		$this->contractService->method('persistBulk')->willReturnCallback(
+			static function (array $contracts) use (&$batches): array {
+				$batches[] = $contracts;
+				return $contracts;
+			}
+		);
+
+		$error = ['step' => 'watchers-call', 'node' => 'openconnector.source-call', 'status' => 503, 'message' => 'Service Unavailable'];
+		$this->node->execute(new FlowNodeCall(
+			[['json' => ['contract' => ['outcome' => 'update', 'originId' => 'o-1', 'originHash' => 'h-1', 'contractUuid' => 'c-1', 'targetId' => 't-1', 'committed' => true], '__error' => $error]]],
+			$config,
+			$this->context()
+		));
+
+		$this->assertCount(1, $batches[0]);
+		$this->assertSame('c-1', $batches[0][0]['uuid']);
+		$this->assertSame('Service Unavailable', $batches[0][0]['lastError']);
+		$this->assertSame('t-1', $batches[0][0]['targetId']);
+		$this->assertArrayNotHasKey('originHash', $batches[0][0], 'no hash: the next run never takes the issue as unchanged');
+	}//end testAFailedOptionalReadAfterTheCommitIsRecordedOnTheContract()
+
 }//end class

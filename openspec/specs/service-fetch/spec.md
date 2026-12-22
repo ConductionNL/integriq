@@ -52,3 +52,4 @@ Integriq MUST answer `GET /api/service-fetches?app={app}` for a signed-in user w
 #### Scenario: the designer picks a fetch
 - **WHEN** a form designer asks for the fetches of `portaliq`
 - **THEN** the answer lists `kadaster-eigenaar` with its inputs and its output `isEigenaar`, and no source or path
+- @e2e exclude covered by `tests/Unit/Controller/ServiceFetchControllerTest.php::testTheDesignerSeesOnlyTheFetchesTheAppMayCall` (phpunit); GET /api/service-fetches?app=portaliq lists kadaster-eigenaar with its bsn input and isEigenaar output, and neither source, path, query nor mappings; a fetch for another app is left out

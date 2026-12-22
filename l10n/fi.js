@@ -516,7 +516,13 @@ OC.L10N.register(
         "_Replay %n call_::_Replay %n calls_": ["Lähetä %n kutsu uudelleen","Lähetä %n kutsua uudelleen"],
         "_{count} activity arrived without an imow-id or activity id and cannot be mapped._::_{count} activities arrived without an imow-id or activity id and cannot be mapped._": ["{count} toiminto saapui ilman imow-id:tä tai toiminnon tunnusta, eikä sitä voi yhdistää.","{count} toimintoa saapui ilman imow-id:tä tai toiminnon tunnusta, eikä niitä voi yhdistää."],
         "_%n Berichtenbox letter has waited more than 24 hours for a result from Logius. Its status stays sent; check the ebMS adapter and the Leveranciersportaal._::_%n Berichtenbox letters have waited more than 24 hours for a result from Logius. Their status stays sent; check the ebMS adapter and the Leveranciersportaal._": ["%n Berichtenbox-kirje on odottanut Logiuksen tulosta yli 24 tuntia. Sen tila pysyy lähetettynä; tarkista ebMS-sovitin ja Leveranciersportaal.","%n Berichtenbox-kirjettä on odottanut Logiuksen tulosta yli 24 tuntia. Niiden tila pysyy lähetettynä; tarkista ebMS-sovitin ja Leveranciersportaal."],
-        "_{count} account is in this group._::_{count} accounts are in this group._": ["Tässä ryhmässä on {count} tili.","Tässä ryhmässä on {count} tiliä."]
+        "_{count} account is in this group._::_{count} accounts are in this group._": ["Tässä ryhmässä on {count} tili.","Tässä ryhmässä on {count} tiliä."],
+        "New": "Uusi",
+        "Unchanged": "Muuttumaton",
+        "Created as a disabled draft. Publish it to use it.": "Luotu käytöstä poistettuna luonnoksena. Julkaise se, jotta voit käyttää sitä.",
+        "New draft version {version}. The published version keeps running until you publish the draft.": "Uusi luonnosversio {version}. Julkaistu versio on käytössä, kunnes julkaiset luonnoksen.",
+        "Updates draft version {version}.": "Päivittää luonnosversion {version}.",
+        "Details updated. The version stays the same.": "Tiedot päivitetty. Versio pysyy samana."
     },
     "nplurals=2; plural=(n != 1);"
 )

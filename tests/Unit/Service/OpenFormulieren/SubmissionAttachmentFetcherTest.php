@@ -34,6 +34,7 @@ use OCP\Http\Client\IResponse;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
+use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use RuntimeException;
 
@@ -77,14 +78,18 @@ class SubmissionAttachmentFetcherTest extends TestCase {
 	 * @param array<string, array{0: int, 1: string}> $answers     URL => [status, body].
 	 * @param list<string>                            $present     File names the object already has.
 	 * @param bool                                    $withService False when OpenRegister has no FileService.
+	 * @param string                                  $scan        The malware check's verdict.
+	 * @param LoggerInterface|null                    $logger      The logger, a null logger when none is given.
 	 *
 	 * @return SubmissionAttachmentFetcher
 	 */
-	private function fetcher(array $answers, array $present = [], bool $withService = true, string $scan = 'clean'): SubmissionAttachmentFetcher {
+	private function fetcher(array $answers, array $present = [], bool $withService = true, string $scan = 'clean', ?LoggerInterface $logger = null): SubmissionAttachmentFetcher {
 		$case = new ObjectEntity();
 		$case->setUuid('case-1');
 		$objects = $this->getMockBuilder(className: ObjectService::class)->disableOriginalConstructor()->getMock();
 		$objects->method('find')->willReturn($case);
+		$objects->expects($this->never())->method('saveObject');
+		$objects->expects($this->never())->method('deleteObject');
 
 		$container = $this->createMock(originalClassName: ContainerInterface::class);
 		if ($withService === true) {
@@ -102,7 +107,7 @@ class SubmissionAttachmentFetcherTest extends TestCase {
 			objectService: $objects,
 			clientService: $this->clients(answers: $answers),
 			container: $container,
-			logger: new NullLogger()
+			logger: ($logger ?? new NullLogger())
 		);
 	}//end fetcher()
 
@@ -234,6 +239,40 @@ class SubmissionAttachmentFetcherTest extends TestCase {
 		$this->assertSame(expected: [SubmissionAttachmentFetcher::TAG], actual: $this->added[0]['tags']);
 		$this->assertSame(expected: 'case-1', actual: $this->added[0]['object']->getUuid());
 	}//end testAFailedAttachmentDoesNotStopTheOthers()
+
+	/**
+	 * A submission whose only attachment is unreachable: the job stores nothing,
+	 * leaves the created case as it was (no object write or delete), records the
+	 * attachment `failed` with the transport's reason, and logs that outcome.
+	 *
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#scenario-an-attachment-that-cannot-be-fetched-does-not-fail-the-submission
+	 *
+	 * @return void
+	 */
+	public function testAnUnreachableOnlyAttachmentIsLoggedFailedAndLeavesTheCase(): void {
+		$logged = [];
+		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$capture = static function (string $message, array $context = []) use (&$logged): void {
+			$logged[] = $message . ' ' . json_encode($context);
+		};
+		$logger->method('warning')->willReturnCallback($capture);
+		$logger->method('info')->willReturnCallback($capture);
+
+		$outcomes = $this->fetcher(answers: [], logger: $logger)->storeOnto(
+			objectId: 'case-1',
+			register: 'dossiq',
+			schema: 'case',
+			refs: [['key' => 'foto', 'url' => 'https://unreachable.of.example.nl/files/1', 'filename' => 'foto.jpg']]
+		);
+
+		$this->assertSame(expected: ['failed'], actual: array_column($outcomes, 'status'));
+		$this->assertSame(expected: 'Connection refused', actual: $outcomes[0]['error']);
+		$this->assertSame(expected: [], actual: $this->added, message: 'nothing is written onto the case');
+		$this->assertCount(expectedCount: 2, haystack: $logged);
+		$this->assertStringContainsString(needle: 'attachment not stored', haystack: $logged[0]);
+		$this->assertStringContainsString(needle: 'unreachable.of.example.nl', haystack: $logged[0]);
+		$this->assertStringContainsString(needle: '{"failed":1}', haystack: $logged[1]);
+	}//end testAnUnreachableOnlyAttachmentIsLoggedFailedAndLeavesTheCase()
 
 	/**
 	 * A non-2xx answer is a failure with the status, not an empty file.

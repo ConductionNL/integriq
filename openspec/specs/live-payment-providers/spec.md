@@ -303,6 +303,7 @@ and report whether the key is accepted and whether it is a `test` or a
 - GIVEN a brokered key Mollie does not accept
 - WHEN the administrator chooses "Check provider"
 - THEN the form reports the refusal, and the key value is not shown
+- @e2e exclude covered by `tests/vitest/paymentsReview.spec.js::reports a refused key with the reason` (vitest) and `tests/Unit/Service/PaymentIntentServiceReviewTest.php::testCheckProviderPinsTheTargetAndPassesOnlyTheCredentialRef` (phpunit); "Check provider" on a key Mollie refuses renders 'The provider refused: <reason>', the draft sent carries only the broker credentialRef and neither it nor the answer shows a key value
 
 ### Requirement: An unknown provider value is refused, not run as the stub (REQ-PRV-004)
 

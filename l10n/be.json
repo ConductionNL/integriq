@@ -655,7 +655,13 @@
             "У гэтай групе {count} уліковыя запісы.",
             "У гэтай групе {count} уліковых запісаў.",
             "У гэтай групе {count} уліковага запісу."
-        ]
+        ],
+        "New": "Новы",
+        "Unchanged": "Без змен",
+        "Created as a disabled draft. Publish it to use it.": "Створаны як адключаны чарнавік. Апублікуйце яго, каб выкарыстоўваць.",
+        "New draft version {version}. The published version keeps running until you publish the draft.": "Новая версія-чарнавік {version}. Апублікаваная версія працуе, пакуль вы не апублікуеце чарнавік.",
+        "Updates draft version {version}.": "Абнаўляе версію-чарнавік {version}.",
+        "Details updated. The version stays the same.": "Звесткі абноўлены. Версія застаецца ранейшай."
     },
     "plurals": {},
     "pluralForm": "nplurals=4; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<12 || n%100>14) ? 1 : n%10==0 || (n%10>=5 && n%10<=9) || (n%100>=11 && n%100<=14)? 2 : 3);"

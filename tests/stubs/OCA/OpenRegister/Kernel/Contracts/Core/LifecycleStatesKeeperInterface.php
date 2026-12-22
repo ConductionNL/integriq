@@ -35,7 +35,8 @@ interface LifecycleStatesKeeperInterface {
 	 *
 	 * @return mixed What the operation returned.
 	 *
-	 * @spec exclude Stub of an OpenRegister interface; its spec (object-lifecycle) lives in OpenRegister.
+	 * Stub of an OpenRegister interface; its requirement is specified in the
+	 * openregister repository (object-lifecycle), not in this repo.
 	 */
 	public function keepingStates(callable $operation): mixed;
 }//end interface

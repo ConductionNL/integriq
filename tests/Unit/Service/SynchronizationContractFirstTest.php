@@ -150,6 +150,15 @@ class SynchronizationContractFirstTest extends TestCase {
 	private array $logged = [];
 
 	/**
+	 * The organisation of whoever runs the synchronization; null for a cron run.
+	 * Contract rows are stamped with it, and a tenant-filtered read only sees
+	 * rows of the active organisation, as OpenRegister's multitenancy filter does.
+	 *
+	 * @var string|null
+	 */
+	private ?string $activeOrganisation = null;
+
+	/**
 	 * Build the store-backed OpenRegister mock and the service.
 	 *
 	 * @return void
@@ -191,6 +200,7 @@ class SynchronizationContractFirstTest extends TestCase {
 				}
 
 				$object['uuid'] = $key;
+				$object['@organisation'] = ($this->contractStore[$key]['@organisation'] ?? $this->activeOrganisation);
 				$this->contractStore[$key] = $object;
 				$this->contractSaves++;
 
@@ -201,7 +211,9 @@ class SynchronizationContractFirstTest extends TestCase {
 		$this->orObjectService->method('find')->willReturnCallback(
 			function ($id, ?ObjectFindOptions $options = null, ...$rest) {
 				if ($options?->schema === 'synchronization_contract') {
-					if (isset($this->contractStore[(string)$id]) === false) {
+					if (isset($this->contractStore[(string)$id]) === false
+						|| $this->hiddenByTenant($this->contractStore[(string)$id], ($rest['_multitenancy'] ?? ($rest[1] ?? true))) === true
+					) {
 						throw new DoesNotExistException('not found');
 					}
 
@@ -221,6 +233,10 @@ class SynchronizationContractFirstTest extends TestCase {
 
 				$matches = [];
 				foreach ($this->contractStore as $uuid => $payload) {
+					if ($this->hiddenByTenant($payload, ($rest['_multitenancy'] ?? ($rest[1] ?? true))) === true) {
+						continue;
+					}
+
 					if (isset($filters['originId']) === true
 						&& in_array(($payload['originId'] ?? null), (array)$filters['originId'], true) === false
 					) {
@@ -345,6 +361,22 @@ class SynchronizationContractFirstTest extends TestCase {
 			}
 		);
 	}//end source()
+
+	/**
+	 * Whether OpenRegister's multitenancy filter hides a contract row from this read.
+	 *
+	 * @param array $payload      The contract row.
+	 * @param mixed $multitenancy The read's `_multitenancy` flag.
+	 *
+	 * @return bool
+	 */
+	private function hiddenByTenant(array $payload, mixed $multitenancy): bool {
+		if ($multitenancy !== true) {
+			return false;
+		}
+
+		return ($payload['@organisation'] ?? null) !== $this->activeOrganisation;
+	}//end hiddenByTenant()
 
 	/**
 	 * The stored contract of an origin id, or null.
@@ -580,4 +612,37 @@ class SynchronizationContractFirstTest extends TestCase {
 		$this->assertCount(1, $this->contractStore);
 		$this->assertSame('target-of-the-dead-run', $this->contractStore[$this->contractUuid('o-1')]['targetId']);
 	}//end testAStaleUnfinishedClaimIsTakenOver()
+
+	/**
+	 * Contracts a manual run wrote inside an organisation are found by a cron run that
+	 * has no active organisation: the second run matches them and writes nothing again.
+	 * Were contract lookups tenant-filtered, the cron run would see no contract and
+	 * write every object a second time.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-a-cron-run-finds-the-contracts-a-manual-run-wrote
+	 */
+	public function testACronRunFindsTheContractsAManualRunWrote(): void {
+		$this->source([['id' => 'o-1', 'name' => 'One'], ['id' => 'o-2', 'name' => 'Two']]);
+
+		$this->activeOrganisation = 'org-manual';
+		$this->service->synchronize(synchronization: $this->synchronization());
+		$this->assertSame(['o-1', 'o-2'], $this->writes);
+		foreach ($this->contractStore as $row) {
+			$this->assertSame('org-manual', $row['@organisation'], 'the manual run wrote its contracts in its organisation');
+		}
+
+		$claimsAfterManualRun = $this->claims;
+
+		$this->activeOrganisation = null;
+		$cron = $this->service->synchronize(synchronization: $this->synchronization());
+
+		$this->assertSame(['o-1', 'o-2'], $this->writes, 'the cron run writes no object again');
+		$this->assertSame(2, $cron['result']['objects']['skipped'], 'the cron run matched both contracts');
+		$this->assertSame(0, $cron['result']['objects']['created']);
+		$this->assertCount(2, $this->contractStore, 'still one contract per object');
+		$this->assertSame($claimsAfterManualRun, $this->claims, 'the cron run finds the contracts, it does not try to claim them anew');
+		$this->assertFalse($this->loggedContains('held by a concurrent run'), 'the skip is a match, not a clash with an unseen claim');
+	}//end testACronRunFindsTheContractsAManualRunWrote()
 }//end class

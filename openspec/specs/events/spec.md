@@ -52,6 +52,7 @@ application's write.
 - **WHEN** an object is created
 - **THEN** the create still returns promptly
 - **AND** the delivery failure is recorded against the message, not the writer
+- @e2e exclude covered by `tests/Unit/Service/EventServiceFanOutOffRequestTest.php::testAnUnreachableSubscriberDoesNotBlockTheWriter` (phpunit); the object write saves its event and queues one job without calling the push sink; the queued run's 30-second timeout is caught and saved on the event_message as failed with the curl error, nothing is thrown
 
 ### Requirement: Active subscriptions SHALL be resolved once per processing run
 Matching MUST NOT re-query the subscription set for every event.

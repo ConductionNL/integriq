@@ -188,6 +188,7 @@ item or `/beheer` route. Its icon MUST already be registered in
 - GIVEN the `UwlrEduVAdapter` descriptor
 - WHEN the catalogue is rendered
 - THEN no new menu item or `/beheer` route is introduced
+- @e2e exclude covered by `tests/Unit/Adapters/Catalogue/UwlrEduVNavigationTest.php::testTheCatalogueCardCarriesNoNewNavigationSurface` (phpunit); every UWLR / Edu-V / Basispoort / Entree route in appinfo/routes.php is an /api/ route and neither src/manifest.json nor any src/manifest.d fragment names the adapter, so no menu item, page or /beheer route comes with it
 
 ### Requirement: The retour acts as the UWLR and Edu-V connection's account (REQ-020)
 

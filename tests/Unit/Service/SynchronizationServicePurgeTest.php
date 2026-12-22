@@ -309,6 +309,8 @@ class SynchronizationServicePurgeTest extends TestCase {
 	 * A purge OpenRegister refuses leaves the object, is not soft deleted, and is listed.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-a-restricted-object-is-not-quietly-soft-deleted
 	 */
 	public function testARefusedPurgeLeavesTheObjectAndIsListed(): void {
 		$result = $this->cleanUp($this->service(['pub-a', 'pub-b'], refuseUuid: 'pub-b'), ['pub-a']);

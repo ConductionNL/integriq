@@ -1,0 +1,47 @@
+# Jira and Tempo
+
+Sync Jira issues to dossiq cases and Tempo worklogs to humaniq. Everything here is configuration: two sources, synchronizations, mappings and OpenRegister flows. Every sync is a flow run you can open, step by step.
+
+## What the package writes
+
+| From | To | Flow |
+|---|---|---|
+| A Jira issue | A dossiq case, and its result once the issue is done | `jira-issue-upsert` |
+| A Jira comment | A synced note on the case, linked to the comment id; a long comment becomes labelled parts | `jira-issue-children` |
+| A Jira watcher | A follower of the case, when the account is in the user map | `jira-issue-children` |
+| A parent or link | `parentCase`, `blockingCases`, `associatedCases` on the case | `jira-issue-relations` |
+| A Tempo worklog | One or more humaniq time entries, as plain objects | `tempo-worklog-upsert` |
+| Leave bookings | humaniq leave requests, merged across gaps of up to three days | `tempo-leave` |
+| Lead and ticket issues | pipelinq leads and tickets, scrubbed of secrets and personal data | `crm-poll`, `crm-issue-upsert` |
+| Prepaid hour cards | shillinq retainer pools and drawdowns | `strippenkaart-sync` |
+| An issue Jira no longer lists | Tracker status `removed-in-jira` on its case | `jira-reconcile`, `jira-webhook` |
+| A worklog Tempo no longer holds | `sourceStatus` `removed-in-tempo` on its time entries | `tempo-reconcile` |
+
+The polls and the webhooks call the same sub-flows, so both write the same. Ids are deterministic: a case gets `uuidFor('jira:case:<issue id>', 'url')`, the uuid the Python importer gave it, so a case it loaded is updated rather than created twice. Its stored identifier is kept.
+
+## Flows
+
+| Flow | Runs |
+|---|---|
+| `jira-issues-poll`, `tempo-worklogs-poll`, `crm-poll` | Every 15 minutes. With `webhooksActive` set, a poll skips itself while the last one is less than a day old. |
+| `jira-webhook`, `tempo-webhook` | On a signed delivery. A repeated delivery starts no second run. |
+| `jira-reconcile`, `tempo-reconcile`, `strippenkaart-sync` | Weekly. |
+| `webhooks-ensure` | Daily, and from the source's Register webhook button. |
+| `jira-issue-upsert`, `jira-issue-children`, `jira-issue-relations`, `tempo-worklog-upsert`, `tempo-leave`, `crm-issue-upsert` | Called by the flows above. |
+
+Every flow arrives disabled.
+
+## Set it up
+
+1. Import the package: Integriq, Configurations, Import, and choose this directory. Check the preview, then confirm.
+2. Put your own values in the `jira-tempo-settings` mapping: site, projects, time zone, user map, case type and statuses, custom field ids, the Tempo account attribute and leave accounts. Keep the values out of this package. Either edit the mapping, or import an overlay that ships a mapping with the same slug, plus the `jira-issues`, `jira-issue-keys` and CRM synchronizations with your project keys in their JQL. Set `comments.enabled` to `false` to sync the cases without their comments.
+3. Register the credentials in the credential broker: `jira-cloud-api-token` (generic-basic), `jira-cloud-webhook-secret` (generic-apikey), `tempo-cloud-api-token` (generic-bearer) and `tempo-cloud-webhook-secrets` (generic-apikey). Register them for the organisation, not as a personal credential: polls, webhooks and `occ` runs have no session, and a personal credential is refused there. Set the location and username of `jira-cloud` and enable both sources.
+   Every trigger ships with an empty `runAs`. Set it, in your overlay or on the flow screen, to the account the sync writes as, before you enable the flow.
+4. Upgrading from the hand-written sync? Run `occ maintenance:repair` after the import. Your `jira_tempo_sync` settings move into the package once; the old keys go after `jira-issues-poll` has run successfully. Secrets do not move: register them in step 3.
+5. Run `jira-issues-poll` as a dry run from the flow screen. Open the run: every step shows what it would create, update or leave unchanged. Nothing is written.
+6. Comments become synced notes (OpenRegister's [synced notes](https://github.com/ConductionNL/openregister/blob/main/docs/features/synced-notes.md)). Each note carries its Jira comment id (`<id>#<n>` for a part of a long comment), and a comment already copied is skipped on that id. A note an earlier load wrote without an id, with the same text, is adopted: it gets the id, and its text and author stay as they are. When the case holds two or more such notes the step leaves them alone and reports them as `ambiguous` in the run, so you can tidy them by hand. A Jira author without an account is written as an external author under their Jira name; no account is created. Needs OpenRegister with synced notes.
+7. Enable the flows. Run `webhooks-ensure` once to register the Jira webhook and the Tempo subscriptions, then set `webhooksActive` to `true`.
+
+## Test it
+
+`tests/postman/integriq-jira-tempo-flows.postman_collection.json` runs the dry run, a real run and a second run that changes nothing, against `tests/mocks/atlassian/server.py`.

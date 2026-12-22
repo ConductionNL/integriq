@@ -243,6 +243,41 @@ class ExchangeTargetDispatcherTest extends TestCase {
 	}//end testAnSwvHandOffNeedsAReceiver()
 
 	/**
+	 * An unreachable SWV receiver: the dossier is not accepted but rejected as
+	 * send-failed, so the job runner keeps it as a rejection to resubmit, and the
+	 * other dossier of the job still goes through.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/swv-handoff/spec.md#scenario-a-failed-hand-off-is-kept
+	 */
+	public function testAnUnreachableSwvReceiverKeepsTheDossierAsASendFailure(): void {
+		$records = [
+			['recordId' => 's-1', 'sourceKind' => 'support-request', 'data' => ['hulpvraagDomein' => 'gedrag']],
+			['recordId' => 's-2', 'sourceKind' => 'support-request', 'data' => ['hulpvraagDomein' => 'leren']],
+		];
+		$this->swvClient->expects($this->exactly(2))->method('handOff')->willReturnCallback(
+			static function (string $receiverId, array $dossier): array {
+				if ($dossier['hulpvraagDomein'] === 'gedrag') {
+					throw new \OCA\Integriq\Adapters\Support\SupplierCallException(message: 'swv-kindkans answered /handoff with status 503.');
+				}
+
+				return ['referenceId' => 'SWV-9', 'acceptedStatus' => 'received'];
+			}
+		);
+
+		$outcome = $this->dispatcher->dispatch(new ExchangeHandOff('job-swv', 'swv', 'export', ['receiverId' => 'swv-kindkans'], $records));
+
+		$this->assertNull($outcome['refusal']);
+		$this->assertSame(['s-2'], $outcome['accepted'], 'the reachable hand-off still goes through');
+		$this->assertCount(1, $outcome['rejected']);
+		$this->assertSame('s-1', $outcome['rejected'][0]['recordId'], 'the failed dossier is kept for a resubmission');
+		$this->assertSame('support-request', $outcome['rejected'][0]['sourceKind']);
+		$this->assertSame('send-failed', $outcome['rejected'][0]['errorCode'], 'the failure is recorded');
+
+	}//end testAnUnreachableSwvReceiverKeepsTheDossierAsASendFailure()
+
+	/**
 	 * A target without an adapter has no handler; the three landed imports do.
 	 *
 	 * @return void

@@ -414,7 +414,8 @@ class SynchronizationFlowGeneratorTest extends TestCase {
 				flowOwner: $flowOwner,
 				l10n: $this->l10n,
 				urlGenerator: $urls,
-				logger: $logger
+				logger: $logger,
+				cursorLedger: $this->createMock(\OCA\Integriq\Service\Synchronization\IncrementalCursorLedger::class)
 			),
 			ApplyMappingNode::NODE_ID => new ApplyMappingNode(
 				mappingService: $this->createMock(MappingService::class),

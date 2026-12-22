@@ -369,9 +369,11 @@ class DSOControllerTest extends TestCase {
 	}//end testVerzoekIdPreservedFromParsedPayload()
 
 	/**
-	 * Test that environment header is accepted without error.
+	 * A pre-production verzoek is accepted and stored with its environment tag.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#requirement-stam-koppelvlak-endpoint-registration-req-dso-001
 	 */
 	public function testEnvironmentHeaderTaggedOnVerzoek(): void {
 		$body = ['verzoekId' => 'dso-env-test'];
@@ -394,6 +396,16 @@ class DSOControllerTest extends TestCase {
 
 		$this->parser->method('validatePayload')->willReturn([]);
 		$this->parser->method('parseRequest')->willReturn(['verzoekId' => 'dso-env-test', 'type' => 'aanvraag']);
+
+		// Processed like a production verzoek, but the stored record carries its environment.
+		$this->ingestService->expects($this->once())
+			->method('ingest')
+			->with(
+				$this->callback(
+					static fn (array $parsedRequest): bool => ($parsedRequest['verzoekId'] === 'dso-env-test'
+						&& ($parsedRequest['environment'] ?? null) === 'pre-productie')
+				)
+			);
 
 		$response = $this->controller->receiveRequest();
 

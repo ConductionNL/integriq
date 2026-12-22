@@ -1,0 +1,68 @@
+{
+    "configuration": "atlassian-jira-tempo",
+    "files": {
+        "flows": [
+            "flows/crm-issue-upsert.json",
+            "flows/crm-poll.json",
+            "flows/jira-issue-children.json",
+            "flows/jira-issue-relations.json",
+            "flows/jira-issue-upsert.json",
+            "flows/jira-issues-poll.json",
+            "flows/jira-reconcile.json",
+            "flows/jira-webhook.json",
+            "flows/strippenkaart-sync.json",
+            "flows/tempo-leave.json",
+            "flows/tempo-reconcile.json",
+            "flows/tempo-webhook.json",
+            "flows/tempo-worklog-upsert.json",
+            "flows/tempo-worklogs-poll.json",
+            "flows/webhooks-ensure.json"
+        ],
+        "mappings": [
+            "mappings/crm-assignee.json",
+            "mappings/crm-context.json",
+            "mappings/crm-issue-facts.json",
+            "mappings/crm-issue-text.json",
+            "mappings/crm-issue-to-lead.json",
+            "mappings/crm-issue-to-ticket.json",
+            "mappings/crm-sla-policy.json",
+            "mappings/jira-case-held.json",
+            "mappings/jira-case-relation-candidates.json",
+            "mappings/jira-case-relations.json",
+            "mappings/jira-case-removed.json",
+            "mappings/jira-case-stored.json",
+            "mappings/jira-comment-to-note.json",
+            "mappings/jira-issue-facts.json",
+            "mappings/jira-issue-listed.json",
+            "mappings/jira-issue-to-case.json",
+            "mappings/jira-issue-to-result.json",
+            "mappings/jira-reconcile-page-ask.json",
+            "mappings/jira-status-categories.json",
+            "mappings/jira-tempo-settings.json",
+            "mappings/jira-watchers-to-followers.json",
+            "mappings/strippenkaart-build.json",
+            "mappings/tempo-leave-period-window.json",
+            "mappings/tempo-leave-to-leave-request.json",
+            "mappings/tempo-time-entry-source-status.json",
+            "mappings/tempo-worklog-entry-ids.json",
+            "mappings/tempo-worklog-facts.json",
+            "mappings/tempo-worklog-to-leave-row.json",
+            "mappings/tempo-worklog-to-time-entry.json"
+        ],
+        "sources": [
+            "sources/jira-cloud.json",
+            "sources/tempo-cloud.json"
+        ],
+        "synchronizations": [
+            "synchronizations/crm-issues.json",
+            "synchronizations/crm-lookups.json",
+            "synchronizations/jira-issue-keys.json",
+            "synchronizations/jira-issues.json",
+            "synchronizations/strippenkaart-budget-issues.json",
+            "synchronizations/strippenkaart-card-issues.json",
+            "synchronizations/tempo-worklogs-all.json",
+            "synchronizations/tempo-worklogs.json"
+        ]
+    },
+    "format": 1
+}
