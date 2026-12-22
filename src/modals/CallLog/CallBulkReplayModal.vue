@@ -13,16 +13,13 @@
   @spec openspec/specs/outbound-call-log/spec.md#requirement-a-failed-call-is-replayed-from-the-screen-singly-and-in-bulk-req-ocd-002
 -->
 <template>
-	<NcModal
+	<CnDialog
 		v-if="open"
-		labelId="call-bulk-replay-title"
+		:name="t('integriq', 'Replay failed calls')"
+		size="normal"
 		data-testid="call-bulk-replay-modal"
-		@close="$emit('close')">
+		@closing="$emit('close')">
 		<div class="callBulkReplay">
-			<h2 id="call-bulk-replay-title">
-				{{ t('integriq', 'Replay failed calls') }}
-			</h2>
-
 			<p v-if="loading">
 				{{ t('integriq', 'Loading the failed calls') }}
 			</p>
@@ -65,39 +62,39 @@
 			<p v-if="summary" role="status" data-testid="call-bulk-replay-summary">
 				{{ summary }}
 			</p>
-
-			<div class="callBulkReplay__actions">
-				<NcButton
-					variant="primary"
-					:disabled="selected.length === 0 || busy"
-					data-testid="call-bulk-replay-send"
-					@click="replay">
-					{{
-						n(
-							'integriq',
-							'Replay %n call',
-							'Replay %n calls',
-							selected.length,
-						)
-					}}
-				</NcButton>
-				<NcButton @click="$emit('close')">
-					{{ t('integriq', 'Close') }}
-				</NcButton>
-			</div>
 		</div>
-	</NcModal>
+		<template #actions>
+			<NcButton
+				variant="primary"
+				:disabled="selected.length === 0 || busy"
+				data-testid="call-bulk-replay-send"
+				@click="replay">
+				{{
+					n(
+						'integriq',
+						'Replay %n call',
+						'Replay %n calls',
+						selected.length,
+					)
+				}}
+			</NcButton>
+			<NcButton @click="$emit('close')">
+				{{ t('integriq', 'Close') }}
+			</NcButton>
+		</template>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import { translatePlural as n, translate as t } from '@nextcloud/l10n'
-import { NcButton, NcCheckboxRadioSwitch, NcModal } from '@nextcloud/vue'
+import { NcButton, NcCheckboxRadioSwitch } from '@nextcloud/vue'
 import { callId, recentFailedCalls, replayCalls } from './callLogApi.js'
 
 export default {
 	name: 'CallBulkReplayModal',
 
-	components: { NcButton, NcCheckboxRadioSwitch, NcModal },
+	components: { CnDialog, NcButton, NcCheckboxRadioSwitch },
 
 	props: {
 		open: {
@@ -246,7 +243,6 @@ export default {
 
 <style scoped>
 .callBulkReplay {
-	padding: calc(var(--default-grid-baseline) * 4);
 	display: flex;
 	flex-direction: column;
 	gap: calc(var(--default-grid-baseline) * 3);
@@ -270,12 +266,5 @@ export default {
 .callBulkReplay__outcome--failed,
 .callBulkReplay__error {
 	color: var(--color-error-text);
-}
-
-.callBulkReplay__actions {
-	display: flex;
-	flex-wrap: wrap;
-	gap: calc(var(--default-grid-baseline) * 2);
-	justify-content: flex-end;
 }
 </style>

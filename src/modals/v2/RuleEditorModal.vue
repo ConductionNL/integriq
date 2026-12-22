@@ -4,9 +4,8 @@
 <!--
   RuleEditorModal — the create/edit surface for a Rule on the Rules index.
 
-  It restores the field set the pre-manifest modal
-  (`src/modals/Rule/EditRule.vue`) offered, which the schema-driven
-  CnFormDialog could not express:
+  It carries the fields the schema-driven CnFormDialog could not
+  express:
 
       name │ description
 
@@ -86,7 +85,7 @@
   @spec openspec/specs/rule-editor-ui/spec.md
 -->
 <template>
-	<NcDialog
+	<CnDialog
 		v-if="show"
 		:name="dialogTitle"
 		size="large"
@@ -396,15 +395,15 @@
 				{{ isCreate ? t('integriq', 'Create') : t('integriq', 'Save') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import { showSuccess } from '@nextcloud/dialogs'
 import {
 	NcButton,
 	NcCheckboxRadioSwitch,
-	NcDialog,
 	NcInputField,
 	NcLoadingIcon,
 	NcNoteCard,
@@ -449,7 +448,7 @@ export default {
 	components: {
 		NcButton,
 		NcCheckboxRadioSwitch,
-		NcDialog,
+		CnDialog,
 		NcInputField,
 		NcLoadingIcon,
 		NcNoteCard,

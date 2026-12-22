@@ -74,7 +74,7 @@
   @spec openspec/specs/sync-editor-ui/spec.md
 -->
 <template>
-	<NcDialog
+	<CnDialog
 		v-if="show"
 		:name="dialogTitle"
 		size="large"
@@ -473,17 +473,16 @@
 				{{ isCreate ? t('integriq', 'Create') : t('integriq', 'Save') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
-import { CnTab, CnTabs } from '@conduction/nextcloud-vue'
+import { CnDialog, CnTab, CnTabs } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { showSuccess } from '@nextcloud/dialogs'
 import { generateUrl } from '@nextcloud/router'
 import {
 	NcButton,
-	NcDialog,
 	NcLoadingIcon,
 	NcNoteCard,
 	NcSelect,
@@ -533,7 +532,7 @@ export default {
 		CnTab,
 		CnTabs,
 		NcButton,
-		NcDialog,
+		CnDialog,
 		NcLoadingIcon,
 		NcNoteCard,
 		NcSelect,

@@ -23,3 +23,12 @@ export function translatePlural(app, singular, plural, count, vars) {
 
 export const t = translate
 export const n = translatePlural
+
+/**
+ * Left-to-right, as every test locale is (CnDialog reads it for its header).
+ *
+ * @return {boolean} False.
+ */
+export function isRTL() {
+	return false
+}
