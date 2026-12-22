@@ -13433,14 +13433,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		$synchronization = $synchronizations[0];
 
-		if (is_array($synchronizationContract) === false) {
-			$synchronizationContract = $this->createContractFromArray(
-				object: [
-					'synchronizationId' => ($synchronization['id'] ?? null),
-					'originId' => $objectId,
-				]
-			);
-		}
+		$synchronizationContract = $this->contractOrNew(contract: $synchronizationContract, synchronization: $synchronization, objectId: $objectId);
 
 		$serializedObject = $object->jsonSerialize();
 
@@ -13456,20 +13449,54 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			log: $log
 		);
 
-		if ($synchronizationContract instanceof Exception) {
+		return $this->persistedContractResult(result: $synchronizationContract);
+	}//end synchronizeToTarget()
+
+	/**
+	 * The contract to synchronize with: the given one, or a new one for the object.
+	 *
+	 * @param mixed  $contract        The contract found or given, if any.
+	 * @param array  $synchronization The synchronization the contract belongs to.
+	 * @param string $objectId        The uuid of the object (the contract's originId).
+	 *
+	 * @return mixed The given contract when it is an array, else a new contract.
+	 */
+	private function contractOrNew(mixed $contract, array $synchronization, string $objectId): mixed {
+		if (is_array($contract) === true) {
+			return $contract;
+		}
+
+		return $this->createContractFromArray(
+			object: [
+				'synchronizationId' => ($synchronization['id'] ?? null),
+				'originId' => $objectId,
+			]
+		);
+	}//end contractOrNew()
+
+	/**
+	 * Persist the contract out of a synchronizeContract result and return it in a list.
+	 *
+	 * The synchronizeContract call returns the
+	 * `['log' => ..., 'contract' => ..., 'resultAction' => ...]` result shape; the contract payload is
+	 * extracted before persisting. An exception result yields an empty list.
+	 *
+	 * @param mixed $result The synchronizeContract result.
+	 *
+	 * @return array The persisted contract in a list, or an empty list.
+	 */
+	private function persistedContractResult(mixed $result): array {
+		if ($result instanceof Exception) {
 			return [];
 		}
 
-		// The synchronizeContract call returns the
-		// `['log' => ..., 'contract' => ..., 'resultAction' => ...]` result
-		// shape; extract the contract payload before persisting.
-		$contract = ($synchronizationContract['contract'] ?? null);
+		$contract = ($result['contract'] ?? null);
 		if (is_array($contract) === true) {
 			$contract = $this->persistContract(contract: $contract);
 		}
 
 		return [$contract];
-	}//end synchronizeToTarget()
+	}//end persistedContractResult()
 
 	/**
 	 * Saves object to OpenRegister.
