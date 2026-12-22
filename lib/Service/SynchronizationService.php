@@ -8673,15 +8673,28 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			return self::withoutDatabaseTarget(contract: $synchronizationContract);
 		}
 
+		return self::contractAfterDatabaseWrite(contract: $synchronizationContract, targetConfig: $targetConfig, mappedObject: $mappedObject);
+	}//end updateTargetDatabase()
+
+	/**
+	 * Records the written row on the contract: its target id (when the row carries one) and its hash.
+	 *
+	 * @param array $contract The synchronization contract.
+	 * @param array $targetConfig The target configuration.
+	 * @param array $mappedObject The row that was written.
+	 *
+	 * @return array The contract with targetId and targetHash set.
+	 */
+	private static function contractAfterDatabaseWrite(array $contract, array $targetConfig, array $mappedObject): array {
 		$idField = (string) ($targetConfig['idField'] ?? 'id');
 		if (isset($mappedObject[$idField]) === true && is_scalar($mappedObject[$idField]) === true) {
-			$synchronizationContract['targetId'] = (string) $mappedObject[$idField];
+			$contract['targetId'] = (string) $mappedObject[$idField];
 		}
 
-		$synchronizationContract['targetHash'] = md5(serialize($mappedObject));
+		$contract['targetHash'] = md5(serialize($mappedObject));
 
-		return $synchronizationContract;
-	}//end updateTargetDatabase()
+		return $contract;
+	}//end contractAfterDatabaseWrite()
 
 	/**
 	 * The write statement a database target names for this action: deleteStatement for a delete, statement otherwise.
