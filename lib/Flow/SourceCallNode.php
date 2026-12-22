@@ -78,6 +78,7 @@ use OCA\OpenRegister\Service\Flow\IFlowNodeLogActions;
 use OCA\OpenRegister\Service\ObjectService as OpenRegisterObjectService;
 use OCP\IL10N;
 use OCP\IURLGenerator;
+use Override;
 use Psr\Log\LoggerInterface;
 use Throwable;
 use UnexpectedValueException;
@@ -132,6 +133,13 @@ class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 	 * @var string
 	 */
 	private const DEFAULT_OUTPUT_KEY = 'response';
+
+	/**
+	 * The write record a dry run puts on an item whose call it does not send.
+	 *
+	 * @var array{outcome: string, uuid: null, error: null}
+	 */
+	private const SKIPPED_WRITE = ['outcome' => 'skipped', 'uuid' => null, 'error' => null];
 
 	/**
 	 * Constructor.
@@ -448,6 +456,28 @@ class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 	}//end validateConfig()
 
 	/**
+	 * In a dry run a read (GET or HEAD) is performed; any other method is reported as skipped and not sent.
+	 *
+	 * @param FlowNodeCall $call The step's items, configuration and run context.
+	 *
+	 * @return array The output items of the read, or the input items marked skipped.
+	 *
+	 * @spec openspec/changes/flow-node-gaps/specs/flow-sync-steps/spec.md#requirement-a-dry-run-performs-the-reading-steps-and-simulates-the-writing-steps-req-fng-003
+	 */
+	#[Override]
+	public function simulate(FlowNodeCall $call): array {
+		$method = strtoupper(trim((string)($call->config['method'] ?? 'GET')));
+		if (in_array($method, ['GET', 'HEAD'], true) === true) {
+			return $this->execute(call: $call);
+		}
+
+		return array_map(
+			static fn (array $item): array => array_replace_recursive($item, ['json' => ['_write' => self::SKIPPED_WRITE]]),
+			array_values($call->items)
+		);
+	}//end simulate()
+
+	/**
 	 * Call the source once per item and return one item per input item.
 	 *
 	 * @param FlowNodeCall $call The input items, the step's configuration and the run context.
@@ -458,26 +488,6 @@ class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 	 *
 	 * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/specs/flow-nodes/spec.md
 	 */
-	/**
-	 * In a dry run a read (GET or HEAD) is performed; any other method is reported as skipped and not sent.
-	 *
-	 * @param FlowNodeCall $call The step's items, configuration and run context.
-	 *
-	 * @return array The output items of the read, or the input items marked skipped.
-	 */
-	#[\Override]
-	public function simulate(FlowNodeCall $call): array {
-		$method = strtoupper(trim((string)($call->config['method'] ?? 'GET')));
-		if (in_array($method, ['GET', 'HEAD'], true) === true) {
-			return $this->execute(call: $call);
-		}
-
-		return array_map(
-			static fn (array $item): array => array_replace_recursive($item, ['json' => ['_write' => ['outcome' => 'skipped']]]),
-			$call->items
-		);
-	}//end simulate()
-
 	public function execute(FlowNodeCall $call): array {
 		// An empty branch makes no call and produces no items. That is the
 		// filter contract, not a failure, so it short-circuits before the

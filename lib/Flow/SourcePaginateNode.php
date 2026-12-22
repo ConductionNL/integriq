@@ -117,7 +117,14 @@ use UnexpectedValueException;
  *
  * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/tasks.md#1-engine-steps-each-a-thin-adapter-over-a-kept-service
  */
-class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConfigForm, IFlowNodeLogActions, SourcePaginateNodeInterface, IFlowReadOnly {
+class SourcePaginateNode implements
+	ICallFlowNode,
+	IFlowNodeConfigKeys,
+	IFlowNodeConfigForm,
+	IFlowNodeLogActions,
+	SourcePaginateNodeInterface,
+	IFlowReadOnly
+{
 	use FlowNodePaletteDefaults;
 
 	/**

@@ -49,3 +49,25 @@ A `source-paginate` read of a synchronization with `syncMode: incremental`, made
 - **GIVEN** a synchronization with a watermark for `acme/one` and none for `acme/two`
 - **WHEN** each key is read
 - **THEN** `acme/one` asks from its watermark and `acme/two` from `backfillFrom`
+
+### Requirement: A dry run performs the reading steps and simulates the writing steps (REQ-FNG-003)
+
+A step that only reads (apply-mapping, contract-match, source-paginate, source-probe) MUST declare OpenRegister's `IFlowReadOnly`, so a dry run performs it. A step that writes (source-call, contract-commit, contract-merge) MUST implement `IFlowWriteSimulation`. Every step MUST read the dry-run flag only through OpenRegister's `FlowRunMode::isDryRun()`. In a dry run, contract-match MUST NOT claim or save a contract; contract-commit MUST plan its page and commit nothing, stamping each decision `committed: false` and reporting `simulated: true`; contract-merge MUST merge and write no conflict on an audit trail; source-call MUST perform a GET or HEAD and send no other method, marking those items `_write.outcome: skipped`.
+
+#### Scenario: A dry run claims and commits no contract
+@e2e exclude covered by PHPUnit with synthetic records; asserted by phpunit:Flow\ContractTargetSecurerTest::testADryRunClaimsAndSavesNothing and phpunit:Flow\ContractCommitNodeTest::testADryRunCommitsNoContract
+- **GIVEN** a dry run of a poll flow over 445 issues with no contracts yet
+- **WHEN** the contract steps run
+- **THEN** no contract is claimed or saved, and each step reports what it would have done
+
+#### Scenario: A dry run reads the source and sends no write
+@e2e exclude covered by PHPUnit; asserted by phpunit:Flow\SourceCallNodeTest::testADryRunPerformsAReadAndSkipsAWrite
+- **GIVEN** a flow with a GET source call and a POST source call
+- **WHEN** it runs as a dry run
+- **THEN** the GET is sent, the POST is not, and its items are marked skipped
+
+#### Scenario: A dry run writes no merge conflict
+@e2e exclude covered by PHPUnit; asserted by phpunit:Flow\ContractMergeNodeTest::testADryRunMergesAndAuditsNothing
+- **GIVEN** a field changed on both sides since the last sync
+- **WHEN** contract-merge runs in a dry run
+- **THEN** the merge result names the conflict, and nothing is written on the target's audit trail

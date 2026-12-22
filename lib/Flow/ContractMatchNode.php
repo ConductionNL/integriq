@@ -316,6 +316,7 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 			acrossSynchronizations: (($config['matchByOriginIdOnly'] ?? false) === true)
 		);
 
+		$this->targets->followRun(context: $context);
 		$decided = $this->decideItems(
 			indexed: $indexed,
 			originIds: $originIds,
@@ -327,7 +328,6 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 				'hashMapping' => $hashMapping,
 				'targetMapping' => $targetMapping,
 				'outputKey' => $outputKey,
-				'dryRun' => FlowNodeSupport::isDryRun(context: $context),
 			]
 		);
 
@@ -357,7 +357,7 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 		// BEFORE anything downstream writes it (contract-first, REQ-021).
 		$outputList = [];
 		$outcomeCounts = ['create' => 0, 'update' => 0, 'skip' => 0, 'invalid' => 0];
-		$this->targets->startPage(reference: $settings['reference'], stepId: $settings['stepId'], dryRun: ($settings['dryRun'] ?? false));
+		$this->targets->startPage(reference: $settings['reference'], stepId: $settings['stepId']);
 		foreach ($indexed as $index => $item) {
 			$json = (array)($item['json'] ?? []);
 			$originId = $originIds[$index];

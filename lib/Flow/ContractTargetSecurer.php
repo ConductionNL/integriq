@@ -31,6 +31,7 @@ namespace OCA\Integriq\Flow;
 use DateTime;
 use OCA\Integriq\Service\SynchronizationContractService;
 use OCA\Integriq\Service\SynchronizationContractServiceInterface;
+use OCA\OpenRegister\Service\Flow\FlowRunMode;
 use OCP\IL10N;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Uid\Uuid;
@@ -109,18 +110,29 @@ class ContractTargetSecurer {
 	 *
 	 * @param string $reference The authored synchronization reference.
 	 * @param string $stepId    The step id, for the log.
-	 * @param bool   $dryRun    Whether the page is matched in a dry run, which claims and saves nothing.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-the-contract-is-persisted-before-the-after-rules-run-req-021
 	 */
-	public function startPage(string $reference, string $stepId, bool $dryRun=false): void {
+	public function startPage(string $reference, string $stepId): void {
 		$this->reference = $reference;
 		$this->stepId = $stepId;
 		$this->leftOut = 0;
-		$this->dryRun = $dryRun;
 	}//end startPage()
+
+	/**
+	 * Follow the run's mode for the pages to come: a dry run claims and saves no contract.
+	 *
+	 * @param array $context The run context.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/flow-node-gaps/specs/flow-sync-steps/spec.md#requirement-a-dry-run-performs-the-reading-steps-and-simulates-the-writing-steps-req-fng-003
+	 */
+	public function followRun(array $context): void {
+		$this->dryRun = (new FlowRunMode())->isDryRun(context: $context);
+	}//end followRun()
 
 	/**
 	 * The synchronization reference of the page being secured.
@@ -152,8 +164,12 @@ class ContractTargetSecurer {
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-the-contract-is-persisted-before-the-after-rules-run-req-021
 	 */
 	public function secureOrRecord(array $decision, ?array $contract, int $index): ?array {
+		if ($this->dryRun === true && ($decision['outcome'] ?? 'invalid') === 'invalid') {
+			return null;
+		}
+
 		if ($this->dryRun === true) {
-			return ((string)($decision['outcome'] ?? 'invalid')) === 'invalid' ? null : $decision;
+			return $decision;
 		}
 
 		try {
