@@ -665,6 +665,20 @@ class CallReplayService implements CallReplayServiceInterface {
 			return true;
 		}
 
+		return $this->bodySurvived(record: $record, request: $request);
+	}//end requestIsKept()
+
+	/**
+	 * Whether the body a write needs was captured and has not aged out.
+	 *
+	 * @param array<string,mixed> $record  The stored call record.
+	 * @param array<string,mixed> $request The request `requestOf()` chose.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/outbound-call-log/spec.md#requirement-captured-bodies-age-out-and-the-record-stays-req-ocd-009
+	 */
+	private function bodySurvived(array $record, array $request): bool {
 		$captured = ($record['bodyCaptured'] ?? null);
 		$hasBody = (isset($request['body']) === true || isset($request['json']) === true);
 
@@ -673,7 +687,7 @@ class CallReplayService implements CallReplayServiceInterface {
 			&& $captured !== false
 			&& ($captured === true || $hasBody === true)
 		);
-	}//end requestIsKept()
+	}//end bodySurvived()
 
 	/**
 	 * Whether a stored request carries a masked personal data value.

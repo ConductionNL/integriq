@@ -86,7 +86,7 @@ final class SamlSchemaLoader {
 			$systemId = substr($systemId, strlen('file://'));
 		}
 
-		if ($root === false || $systemId === '' || preg_match('#^[a-z][a-z0-9+.-]*://#i', $systemId) === 1) {
+		if ($root === false || self::isLocalId(systemId: $systemId) === false) {
 			return null;
 		}
 
@@ -103,4 +103,17 @@ final class SamlSchemaLoader {
 		return $real;
 
 	}//end resolve()
+
+	/**
+	 * Whether a system id is a local path: not empty and without a URL scheme.
+	 *
+	 * @param string $systemId The resource libxml asks for.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-an-identity-provider-adapter-is-one-of-two-vendor-neutral-kinds-req-idpc-001
+	 */
+	private static function isLocalId(string $systemId): bool {
+		return $systemId !== '' && preg_match('#^[a-z][a-z0-9+.-]*://#i', $systemId) !== 1;
+	}//end isLocalId()
 }//end class

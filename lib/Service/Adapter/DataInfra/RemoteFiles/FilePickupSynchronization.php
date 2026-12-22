@@ -263,18 +263,7 @@ class FilePickupSynchronization {
 			return $pickup;
 		}
 
-		$objectFailed = array_values($objectFailed);
-
-		$failedByFile = [];
-		$offset       = 0;
-		foreach ($counts as $name => $count) {
-			$rows   = array_slice($objectFailed, $offset, (int)$count);
-			$offset = ($offset + (int)$count);
-			// A file with no records has nothing that could fail; it is archived as before.
-			if ($rows !== [] && count($rows) === (int)$count && in_array(false, $rows, true) === false) {
-				$failedByFile[(string)$name] = (int)$count;
-			}
-		}
+		$failedByFile = self::filesWithoutWrites(counts: $counts, objectFailed: array_values($objectFailed));
 
 		$picked = [];
 		foreach (($pickup['picked'] ?? []) as $entry) {
@@ -295,6 +284,29 @@ class FilePickupSynchronization {
 		return $pickup;
 
 	}//end holdBackUnwritten()
+
+	/**
+	 * The files none of whose records was written, with their record count.
+	 *
+	 * @param array<string, mixed> $counts       The record count per file name.
+	 * @param array<int, mixed>    $objectFailed Per record, in file order, whether its write failed.
+	 *
+	 * @return array<string, int>
+	 */
+	private static function filesWithoutWrites(array $counts, array $objectFailed): array {
+		$failedByFile = [];
+		$offset       = 0;
+		foreach ($counts as $name => $count) {
+			$rows   = array_slice($objectFailed, $offset, (int)$count);
+			$offset = ($offset + (int)$count);
+			// A file with no records has nothing that could fail; it is archived as before.
+			if ($rows !== [] && count($rows) === (int)$count && in_array(false, $rows, true) === false) {
+				$failedByFile[(string)$name] = (int)$count;
+			}
+		}
+
+		return $failedByFile;
+	}//end filesWithoutWrites()
 
 	/**
 	 * The synchronization's id and pickup configuration, checked.
