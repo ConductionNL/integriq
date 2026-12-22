@@ -16,7 +16,7 @@
     "description": "The values of one organisation's GitHub issue sync: the repositories in scope (owner/name, lower case), label to case type, the default case type, GitHub login to Nextcloud user (logins lower case), property definitions, case status to issue state, the owner of `private:` publish targets and the logins of the app's own bot. Applied at the start of every flow under `settings`. An organisation overlay replaces this mapping as a whole (same slug). Every value is JSON text with a jsonToArray cast, because OpenRegister's mapping engine cannot hold a nested array as a literal value.",
     "mapping": {
         "adapter": "\"github\"",
-        "backfillClosed": "false",
+        "backfillClosed": "true",
         "botLogins": "[]",
         "defaultCaseType": "\"\"",
         "labelCaseTypes": "{}",

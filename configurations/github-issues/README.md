@@ -51,7 +51,7 @@ The flows import disabled, so an import never starts a timer or takes a webhook.
 | `privateOwner` | The owner that a `private:<name>` publish target resolves under. |
 | `botLogins` | The logins of the app's own bot, lower case, so its comments are not filed back. |
 
-List the repositories in `repositories` of the `github-issues-settings` mapping. `github-issues-poll` reads the one `github-issues` synchronization once per repository, with the repository as a variable in the search query (`repo:{{ variables.repository }} is:issue`) and as the cursor key, so every repository keeps its own cursor. A new repository starts with a backfill of its open issues, or of all its issues when `backfillClosed` is `true`. GitHub's search answers at most 1,000 issues per query, so a large backfill takes more than one run: each run moves the cursor to the last issue it read.
+List the repositories in `repositories` of the `github-issues-settings` mapping. `github-issues-poll` reads the one `github-issues` synchronization once per repository, with the repository as a variable in the search query (`repo:{{ variables.repository }} is:issue`) and as the cursor key, so every repository keeps its own cursor. A new repository starts with a backfill of all its issues, open and closed. Set `backfillClosed` to `false` to backfill only the open ones. GitHub's search answers at most 1,000 issues per query, so a large backfill takes more than one run: each run moves the cursor to the last issue it read.
 
 ## Two ways to connect
 
@@ -82,11 +82,12 @@ Tokens come from the signed JWT exchange on the source. Nothing secret is writte
 Use this when your organisation does not allow GitHub Apps.
 
 1. Create a fine-grained personal access token with read and write access to issues on the repositories in scope. A classic token (`ghp_`) is refused.
-2. Register it with the credential broker as `github-issues-token`.
-3. Register a webhook secret of your choice as `github-issues-webhook-secret`.
+2. Register it with the credential broker as `github-issues-token`, provider generic-bearer. The broker only hands the token to the source, which sends it in the package's own `Authorization: Bearer` header. Register it for the organisation, not as a personal credential: polls, webhooks and `occ` runs have no session, and a personal credential is refused there.
+3. Register a webhook secret of your choice as `github-issues-webhook-secret`, provider generic-apikey, also for the organisation.
 4. On the `github-api` source, set `configuration.webhook.variables.organisation` to your organisation's login.
 5. Press **Register webhook** on the source, or run `github-org-webhook-ensure`. It creates the hook with `POST /orgs/{org}/hooks`, points it at the `github-webhook` flow and keeps its id on the source. Removing the source or disabling the flow deletes the hook again.
 6. Keep `secretSelector` on `plain` in the `github-webhook` trigger.
+7. Every trigger ships with an empty `runAs`. Set it to the account the sync writes as before you enable the flows.
 
 The token needs the organisation's `admin:org_hook` permission for step 5. Comments and edits show as the token's owner.
 
