@@ -100,6 +100,36 @@ class AccountingSourcePullServiceTest extends TestCase {
 	}//end testThePullAnswersWithWhatTheFlowLeftOnItsToken()
 
 	/**
+	 * A bounded pull hands its page limit to the flow in context.pull.
+	 *
+	 * @return void
+	 */
+	public function testABoundedPullHandsItsPageLimitToTheFlow(): void {
+		$service = $this->service(sourceData: self::source());
+		$pull    = ['app' => 'shillinq', 'connection' => 'books', 'cursor' => 500, 'periodFrom' => '', 'periodTo' => '', 'pageLimit' => 25];
+		$this->flows->expects($this->once())->method('run')->with('flow-uuid-1', AccountingSourcePullService::TRIGGER, ['pull' => $pull])
+			->willReturn(['status' => 200, 'data' => ['items' => [['json' => ['answer' => ['complete' => false]]]]]]);
+
+		$answer = $service->pull(app: 'shillinq', connectionKey: 'books', cursor: 500, bounds: ['pageLimit' => 25]);
+		$this->assertSame(expected: ['complete' => false], actual: $answer);
+	}//end testABoundedPullHandsItsPageLimitToTheFlow()
+
+	/**
+	 * A later page of a batch tells the flow it already holds the ledgers and relations.
+	 *
+	 * @return void
+	 */
+	public function testALaterPageSaysItHoldsTheMasterData(): void {
+		$service = $this->service(sourceData: self::source());
+		$pull    = ['app' => 'shillinq', 'connection' => 'books', 'cursor' => 7, 'periodFrom' => '', 'periodTo' => '', 'masterData' => false];
+		$this->flows->expects($this->once())->method('run')->with('flow-uuid-1', AccountingSourcePullService::TRIGGER, ['pull' => $pull])
+			->willReturn(['status' => 200, 'data' => ['items' => [['json' => ['answer' => ['complete' => true]]]]]]);
+
+		$answer = $service->pull(app: 'shillinq', connectionKey: 'books', cursor: 7, bounds: ['masterData' => false]);
+		$this->assertSame(expected: ['complete' => true], actual: $answer);
+	}//end testALaterPageSaysItHoldsTheMasterData()
+
+	/**
 	 * A flow that cannot write its token answers through `answer` on its last item.
 	 *
 	 * @return void

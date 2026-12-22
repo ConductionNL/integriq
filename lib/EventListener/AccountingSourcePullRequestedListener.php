@@ -83,7 +83,8 @@ class AccountingSourcePullRequestedListener implements IEventListener {
 				connectionKey: $event->getConnectionKey(),
 				cursor: $event->getCursor(),
 				periodFrom: $event->getPeriodFrom(),
-				periodTo: $event->getPeriodTo()
+				periodTo: $event->getPeriodTo(),
+				bounds: ['pageLimit' => $event->getPageLimit(), 'masterData' => $event->readsMasterData()]
 			);
 		} catch (Throwable $e) {
 			$context = ['app' => $event->getSourceApp(), 'connection' => $event->getConnectionKey(), 'error' => $e::class];

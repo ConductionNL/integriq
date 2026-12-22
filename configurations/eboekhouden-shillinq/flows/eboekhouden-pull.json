@@ -1,20 +1,30 @@
 {
     "app": "integriq",
-    "description": "Answers shillinq's accounting-source pull (integriq REQ-ASP-001) from e-Boekhouden, READ-ONLY: reads the ledgers, the relations with their details, one page of mutations after the pull's cursor in id order with each detail, and the period balances, maps them to shillinq's auditfile shape with their findings, answers with one item carrying `answer`, and ends the session with the declared logout. Every call goes to the read-only source eboekhouden-api, so the call engine refuses anything but GET and the declared session calls. An empty list takes the route that sets it empty, so the run always answers. The source names this flow in configuration.pullFlow; shillinq's import batch starts it, page by page.",
+    "description": "Answers shillinq's accounting-source pull (integriq REQ-ASP-001) from e-Boekhouden, READ-ONLY: reads the ledgers, the relations with their details (both skipped, but for the ledger codes, when the pull says `masterData` false: a later page of a batch that holds them), one page of mutations after the pull's cursor in id order with each detail, and the period balances, maps them to shillinq's auditfile shape with their findings, answers with one item carrying `answer`, and ends the session with the declared logout. Every call goes to the read-only source eboekhouden-api, so the call engine refuses anything but GET and the declared session calls. An empty list takes the route that sets it empty, so the run always answers. The source names this flow in configuration.pullFlow; shillinq's import batch starts it, page by page.",
     "edges": [
         {
             "from": "trigger",
-            "id": "trigger-settings",
-            "to": "settings"
-        },
-        {
-            "from": "settings",
-            "id": "settings-pull",
+            "id": "trigger-pull",
             "to": "pull"
         },
         {
             "from": "pull",
-            "id": "pull-ledgers-read",
+            "id": "pull-pull-route",
+            "to": "pull-route"
+        },
+        {
+            "from": "pull-route",
+            "id": "pull-route-no-pull",
+            "to": "no-pull"
+        },
+        {
+            "from": "pull-route",
+            "id": "pull-route-settings",
+            "to": "settings"
+        },
+        {
+            "from": "settings",
+            "id": "settings-ledgers-read",
             "to": "ledgers-read"
         },
         {
@@ -49,12 +59,22 @@
         },
         {
             "from": "ledgers-none",
-            "id": "ledgers-none-relations-read",
-            "to": "relations-read"
+            "id": "ledgers-none-relations-gate",
+            "to": "relations-gate"
         },
         {
             "from": "ledgers-collect",
-            "id": "ledgers-collect-relations-read",
+            "id": "ledgers-collect-relations-gate",
+            "to": "relations-gate"
+        },
+        {
+            "from": "relations-gate",
+            "id": "relations-gate-relations-none",
+            "to": "relations-none"
+        },
+        {
+            "from": "relations-gate",
+            "id": "relations-gate-relations-read",
             "to": "relations-read"
         },
         {
@@ -188,14 +208,6 @@
         },
         {
             "config": {
-                "mapping": "eboekhouden-settings",
-                "output": "settings"
-            },
-            "id": "settings",
-            "type": "openconnector.apply-mapping"
-        },
-        {
-            "config": {
                 "compute": {
                     "pull": {
                         "var": "context.pull"
@@ -204,6 +216,41 @@
             },
             "id": "pull",
             "type": "openregister.set-fields"
+        },
+        {
+            "config": {
+                "default": "settings",
+                "rules": [
+                    {
+                        "condition": {
+                            "!": [
+                                {
+                                    "var": "json.pull.app"
+                                }
+                            ]
+                        },
+                        "output": "no-pull"
+                    }
+                ]
+            },
+            "id": "pull-route",
+            "type": "openregister.route"
+        },
+        {
+            "config": {
+                "error": true,
+                "message": "eboekhouden-pull answers an accounting-source pull and needs context.pull (app, connection, cursor, period). Start it through the pull command, not directly."
+            },
+            "id": "no-pull",
+            "type": "openregister.end"
+        },
+        {
+            "config": {
+                "mapping": "eboekhouden-settings",
+                "output": "settings"
+            },
+            "id": "settings",
+            "type": "openconnector.apply-mapping"
         },
         {
             "config": {
@@ -240,6 +287,17 @@
             "config": {
                 "default": "ledgers",
                 "rules": [
+                    {
+                        "condition": {
+                            "===": [
+                                {
+                                    "var": "json.pull.masterData"
+                                },
+                                false
+                            ]
+                        },
+                        "output": "ledgers-none"
+                    },
                     {
                         "condition": {
                             "!": [
@@ -300,6 +358,26 @@
             },
             "id": "ledgers-collect",
             "type": "openregister.aggregate"
+        },
+        {
+            "config": {
+                "default": "relations-read",
+                "rules": [
+                    {
+                        "condition": {
+                            "===": [
+                                {
+                                    "var": "json.pull.masterData"
+                                },
+                                false
+                            ]
+                        },
+                        "output": "relations-none"
+                    }
+                ]
+            },
+            "id": "relations-gate",
+            "type": "openregister.route"
         },
         {
             "config": {
