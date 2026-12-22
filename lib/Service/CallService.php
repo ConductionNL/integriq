@@ -165,24 +165,6 @@ class CallService implements CallServiceInterface {
 
 	// Retention defaults moved to job_log / call_log x-openregister-archival annotations (adr-004).
 
-	/**
-	 * Built-in default RetryPolicy applied when neither the Source nor the
-	 * caller configure one. `maxAttempts: 1` reproduces today's single-attempt
-	 * dispatch exactly — retries are strictly opt-in per Source/Synchronization.
-	 *
-	 * @var array<string, mixed>
-	 *
-	 * @spec openspec/specs/http-call-engine/spec.md#requirement-configurable-retry-policy-for-outbound-dispatch-req-007
-	 */
-	private const RETRY_DEFAULT_POLICY = [
-		'maxAttempts' => 1,
-		'backoffStrategy' => 'fixed',
-		'baseDelayMs' => 500,
-		'maxDelayMs' => 30000,
-		'jitter' => false,
-		'retryableStatusCodes' => [429, 502, 503, 504],
-		'retryOnTimeout' => false,
-	];
 
 	/**
 	 * Default consecutive-failure threshold before the per-Source circuit
@@ -2690,31 +2672,7 @@ class CallService implements CallServiceInterface {
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-configurable-retry-policy-for-outbound-dispatch-req-007
 	 */
 	private function resolveEffectiveRetryPolicy(array $sourceData, ?array $override): array {
-		$policy = self::RETRY_DEFAULT_POLICY;
-
-		$sourcePolicy = ($sourceData['retryPolicy'] ?? []);
-		if (is_array($sourcePolicy) === true) {
-			foreach ($sourcePolicy as $key => $value) {
-				if (array_key_exists($key, $policy) === true) {
-					$policy[$key] = $value;
-				}
-			}
-		}
-
-		if (is_array($override) === true) {
-			foreach ($override as $key => $value) {
-				if (array_key_exists($key, $policy) === true) {
-					$policy[$key] = $value;
-				}
-			}
-		}
-
-		$policy['maxAttempts'] = max(1, (int)$policy['maxAttempts']);
-		if (is_array($policy['retryableStatusCodes']) === false) {
-			$policy['retryableStatusCodes'] = self::RETRY_DEFAULT_POLICY['retryableStatusCodes'];
-		}
-
-		return $policy;
+		return RetryPolicy::resolve(sourceData: $sourceData, override: $override);
 	}//end resolveEffectiveRetryPolicy()
 
 	/**
