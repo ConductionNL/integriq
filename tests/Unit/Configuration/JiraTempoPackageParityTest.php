@@ -72,7 +72,7 @@ final class JiraTempoPackageParityTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		parent::setUp();
-		$this->engine = OpenRegisterMappingEngine::mappingService(test: $this);
+		$this->engine = OpenRegisterMappingEngine::mappingService(test: $this, accounts: ['ruth' => 'ruth']);
 	}//end setUp()
 
 	/**
@@ -276,7 +276,8 @@ final class JiraTempoPackageParityTest extends TestCase {
 	}//end testResult()
 
 	/**
-	 * The notes of a comment equal JiraIssueCaseMapper's note cut by CommentParts.
+	 * The notes of a comment equal JiraIssueCaseMapper's note cut by CommentParts, so a
+	 * note the old load wrote is adopted on its text.
 	 *
 	 * @return void
 	 */
@@ -289,7 +290,8 @@ final class JiraTempoPackageParityTest extends TestCase {
 
 			$new = $this->issueMapping('jira-comment-to-note', ['id' => '10001'], $settings, ['comment' => $comment]);
 
-			$this->assertSame($old, $new['messages'], $name);
+			$this->assertSame($old, array_column($new['parts'], 'message'), $name);
+			$this->assertSame($comment['id'], explode('#', (string)$new['parts'][0]['externalId'])[0], $name);
 			$this->assertSame('ruth', $new['author'], $name);
 		}
 	}//end testCommentNotes()

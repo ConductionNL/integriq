@@ -56,6 +56,13 @@ class IncrementalCursorLedger {
 	public const DEFAULT_KEY = '@default';
 
 	/**
+	 * The pending-map entry that holds every cursor key of the run: an item was left out.
+	 *
+	 * @var string
+	 */
+	public const HELD_KEY = '@held';
+
+	/**
 	 * Read once per proposal and once per run end, so the ledger needs only storage.
 	 *
 	 * @param OrObjectService $objectService OpenRegister's object store.
@@ -128,6 +135,32 @@ class IncrementalCursorLedger {
 	}//end propose()
 
 	/**
+	 * Hold every cursor key of a run: an item it read was left out of the write.
+	 *
+	 * The run may still complete, but its cursors stay where they were, so the
+	 * next run reads the left-out item again instead of skipping it for good.
+	 *
+	 * @param ObjectEntity $synchronization The synchronization as stored.
+	 * @param string       $runUuid         The run.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/flow-node-gaps/specs/flow-sync-steps/spec.md#requirement-a-flow-advances-the-incremental-cursor-only-after-a-successful-run-req-fng-001
+	 */
+	public function holdRun(ObjectEntity $synchronization, string $runUuid): void {
+		$data = (array)$synchronization->getObject();
+		$pending = [];
+		if ((string)($data['pendingCursorRun'] ?? '') === $runUuid) {
+			$pending = (array)($data['pendingCursor'] ?? []);
+		}
+
+		$pending[self::HELD_KEY] = ['held' => true];
+		$data['pendingCursorRun'] = $runUuid;
+		$data['pendingCursor'] = $pending;
+		$this->save(synchronization: $synchronization, data: $data);
+	}//end holdRun()
+
+	/**
 	 * Settle every proposal a run left: apply it when the run completed, drop it otherwise.
 	 *
 	 * Idempotent: a settled synchronization no longer names the run, so a
@@ -183,13 +216,20 @@ class IncrementalCursorLedger {
 	/**
 	 * Move every complete, never-failed proposal into the stored watermarks; a watermark never moves back.
 	 *
+	 * Nothing moves when the run was held: it left an item out of the write.
+	 *
 	 * @param array<string, mixed> $data The synchronization's data.
 	 *
 	 * @return array{0: array<string, mixed>, 1: array<string, string>} The data and the watermarks applied, per key.
 	 */
 	private static function apply(array $data): array {
 		$applied = [];
-		foreach ((array)($data['pendingCursor'] ?? []) as $key => $entry) {
+		$pending = (array)($data['pendingCursor'] ?? []);
+		if (isset($pending[self::HELD_KEY]) === true) {
+			return [$data, $applied];
+		}
+
+		foreach ($pending as $key => $entry) {
 			$entry = (array)$entry;
 			$watermark = $entry['watermark'] ?? null;
 			if (($entry['complete'] ?? false) !== true || ($entry['held'] ?? false) === true || is_scalar($watermark) === false) {

@@ -230,17 +230,42 @@ class ConfigurationService implements ConfigurationServiceInterface {
 				continue;
 			}
 
-			$uuid = $item->getUuid();
-			$data = $item->getObject();
-			$slug = $data['slug'] ?? $uuid;
-			if ($uuid !== '' && $slug !== '') {
-				$idToSlug[$uuid] = $slug;
+			$uuid  = (string)$item->getUuid();
+			$slugs = $this->slugsOf(item: $item);
+			if ($uuid === '') {
+				continue;
+			}
+
+			$idToSlug[$uuid] = $slugs[0];
+			foreach ($slugs as $slug) {
 				$slugToId[$slug] = $uuid;
 			}
 		}
 
 		return ['idToSlug' => $idToSlug, 'slugToId' => $slugToId];
 	}//end buildSchemaSlugMaps()
+
+	/**
+	 * The slugs an existing object answers to: its data `slug`, then its `@self.slug`, else its uuid.
+	 *
+	 * A seeded object may carry only `@self.slug`; matching on both keeps an import from
+	 * creating a second copy of it.
+	 *
+	 * @param ObjectEntity $item The existing object.
+	 *
+	 * @return non-empty-list<string> The slugs, data slug first.
+	 *
+	 * @spec openspec/specs/configuration-export-import/spec.md
+	 */
+	private function slugsOf(ObjectEntity $item): array {
+		$candidates = [(string)($item->getObject()['slug'] ?? ''), (string)$item->getSlug()];
+		$slugs      = array_values(array_unique(array_filter($candidates, static fn (string $slug): bool => $slug !== '')));
+		if ($slugs === []) {
+			return [(string)$item->getUuid()];
+		}
+
+		return $slugs;
+	}//end slugsOf()
 
 	/**
 	 * Reset all mapping variables to their initial state and build new mappings.

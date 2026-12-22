@@ -61,6 +61,7 @@ use OCA\Integriq\Observability\Otel\TraceParent;
 use OCA\Integriq\Service\Call\CallData;
 use OCA\Integriq\Service\Call\CallPreparation;
 use OCA\Integriq\Service\Call\CallRequest;
+use OCA\Integriq\Service\Call\CallRequestLine;
 use OCA\Integriq\Service\Call\FeedSource;
 use OCA\Integriq\Service\Call\FinishedCall;
 use OCA\Integriq\Service\Call\SecretRedactor;
@@ -68,6 +69,7 @@ use OCA\Integriq\Service\Call\SecretValueScrubber;
 use OCA\Integriq\Service\Call\SourceConfiguration;
 use OCA\Integriq\Service\Call\SourcePacer;
 use OCA\Integriq\Service\Call\PaceHeaders;
+use OCA\Integriq\Service\Call\ReadOnlySource;
 use OCA\Integriq\Service\Helper\ExecutionTraceContext;
 use OCA\Integriq\Service\Helper\OrganisationBoundary;
 use OCA\Integriq\Service\Helper\RegisterSave;
@@ -3198,8 +3200,16 @@ class CallService implements CallServiceInterface {
 	 */
 	private function hydrateReadableConfiguration(CallPreparation $run): bool {
 		$sourceConfiguration = $run->sourceData['configuration'] ?? null;
-		$fromSource          = (is_array($sourceConfiguration) === true
-			&& $this->brokeredCallService->hasInjectableConfiguration(config: $sourceConfiguration) === true);
+		// Lifecycle settings (a webhook secret, an app registration) never reach a call; their readers resolve them.
+		$requestPart = [];
+		if (is_array($sourceConfiguration) === true) {
+			$requestPart = array_diff_key(
+				$sourceConfiguration,
+				(new SourceConfiguration())->lifecycleSettings(configuration: $sourceConfiguration)
+			);
+		}
+
+		$fromSource = ($requestPart !== [] && $this->brokeredCallService->hasInjectableConfiguration(config: $requestPart) === true);
 		if ($fromSource === false && $this->brokeredCallService->hasInjectableConfiguration(config: $run->config) === false) {
 			return false;
 		}
@@ -3207,8 +3217,9 @@ class CallService implements CallServiceInterface {
 		$locationFromCredential = $this->locationFromCredential(sourceData: $run->sourceData);
 		try {
 			if ($fromSource === true) {
-				$run->sourceData['configuration'] = $this->brokeredCallService->hydrateInjectableConfiguration(
-					config: $sourceConfiguration
+				$run->sourceData['configuration'] = array_replace(
+					$sourceConfiguration,
+					$this->brokeredCallService->hydrateInjectableConfiguration(config: $requestPart)
 				);
 			}
 
@@ -3411,16 +3422,20 @@ class CallService implements CallServiceInterface {
 			return $run->prepared;
 		}
 
-		// Phases 7-7a: merge the configuration and resolve the HTTP method.
-		$this->mergeConfiguration(run: $run);
+		// Phases 7-7a: merge the configuration and resolve the HTTP method; 7a': the read-only guard.
+		if ($this->decideRequest(run: $run) === true) {
+			return $run->prepared;
+		}
 
 		// Phases 7b-7c: brokered or injected credentials.
 		if ($this->resolveCredentials(run: $run) === true) {
 			return $run->prepared;
 		}
 
-		// Phases 8-9: the preRequest hook, normalisation and the URL.
+		// Phases 8-9: the preRequest hook, normalisation and the URL; 9a: the
+		// read-only guard again, on the final headers (caller input included).
 		$this->finishPreparation(run: $run);
+		$this->refuseWrite(run: $run, config: $run->prepared['config']);
 
 		return $run->prepared;
 	}//end prepareCall()
@@ -3624,6 +3639,56 @@ class CallService implements CallServiceInterface {
 		$run->prepared['method'] = $method;
 		$run->config = $config;
 	}//end mergeConfiguration()
+
+	/**
+	 * Phases 7-7a': merge the configuration, resolve the HTTP method, then let
+	 * the read-only guard judge the method that would be sent.
+	 *
+	 * @param CallPreparation $run The call being prepared.
+	 *
+	 * @return bool True when the read-only guard refused the call.
+	 *
+	 * @throws \OCP\DB\Exception On persistence failure of the refusal's CallLog.
+	 *
+	 * @spec openspec/changes/source-read-only-guard/specs/http-call-engine/spec.md#requirement-a-read-only-source-sends-only-reads-req-rog-001
+	 */
+	private function decideRequest(CallPreparation $run): bool {
+		$this->mergeConfiguration(run: $run);
+
+		return $this->refuseWrite(run: $run, config: []);
+	}//end decideRequest()
+
+	/**
+	 * Phases 7a' and 9a: refuse a call a read-only source does not allow. At
+	 * 7a' the method is judged before any credential is resolved or any
+	 * request is built; at 9a the final request configuration is judged again,
+	 * for a method-override header (caller input is merged in at phase 9).
+	 * The source is read as stored, so neither the call configuration nor a
+	 * flow can lift the guard. The refusal is logged as a warning and recorded
+	 * as a 403 call log; nothing is sent.
+	 *
+	 * @param CallPreparation      $run    The call being prepared, its method decided.
+	 * @param array<string, mixed> $config The request configuration whose headers are judged.
+	 *
+	 * @return bool True when the call is refused.
+	 *
+	 * @throws \OCP\DB\Exception On persistence failure of the refusal's CallLog.
+	 *
+	 * @spec openspec/changes/source-read-only-guard/specs/http-call-engine/spec.md#requirement-a-read-only-source-sends-only-reads-req-rog-001
+	 */
+	private function refuseWrite(CallPreparation $run, array $config): bool {
+		$line    = new CallRequestLine(method: (string)$run->prepared['method'], endpoint: $run->request->endpoint);
+		$refusal = (new ReadOnlySource(sourceData: $run->sourceData))->refusal(line: $line, config: $config);
+		if ($refusal === null) {
+			return false;
+		}
+
+		$this->removeFiles(config: $config);
+		$this->logger->warning('Integriq ' . $refusal, ['app' => 'integriq', 'source' => $run->source->getUuid()]);
+		$callLog = $this->saveEarlyErrorLog(source: $run->source, statusCode: 403, statusMessage: $refusal, expires: $run->errorExpires);
+
+		return $this->shortCircuit(run: $run, callLog: $callLog);
+	}//end refuseWrite()
 
 	/**
 	 * Phases 8-9: fire the preRequest hook and capture the postRequest descriptor,

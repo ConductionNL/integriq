@@ -35,6 +35,7 @@ use OCA\Integriq\Service\ResponseDecoder;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\Flow\FlowConcurrency;
 use OCA\OpenRegister\Service\Flow\FlowNodeCall;
+use OCA\OpenRegister\Service\Flow\IFlowWriteSimulation;
 use OCA\OpenRegister\Service\ObjectService as OpenRegisterObjectService;
 use OCP\IL10N;
 use OCP\IURLGenerator;
@@ -1970,5 +1971,27 @@ class SourceCallNodeTest extends TestCase {
 		);
 
 	}//end nodeWithAppRoot()
+
+	/**
+	 * A dry run performs a GET source call and sends no other method, marking those items skipped.
+	 *
+	 * @return void
+	 */
+	public function testADryRunPerformsAReadAndSkipsAWrite(): void {
+		$this->givenSource();
+		$this->givenOwner();
+		$this->callService->expects($this->once())
+			->method('callAsync')
+			->willReturn($this->promisedLog(statusCode: 200, body: '{"status":"ok"}'));
+		$items = [['json' => ['issue' => ['number' => 1]]]];
+
+		$read = $this->node->simulate(new FlowNodeCall($items, ['method' => 'get'] + $this->config(), $this->context()));
+		$this->assertSame(200, $read[0]['json']['echo']['status']);
+
+		$written = $this->node->simulate(new FlowNodeCall($items, ['method' => 'POST'] + $this->config(), $this->context()));
+		$this->assertSame(['outcome' => 'skipped', 'uuid' => null, 'error' => null], $written[0]['json']['_write']);
+		$this->assertSame(1, $written[0]['json']['issue']['number']);
+		$this->assertInstanceOf(IFlowWriteSimulation::class, $this->node);
+	}//end testADryRunPerformsAReadAndSkipsAWrite()
 
 }//end class

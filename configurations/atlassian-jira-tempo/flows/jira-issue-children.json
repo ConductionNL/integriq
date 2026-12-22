@@ -4,8 +4,8 @@
     "edges": [
         {
             "from": "trigger",
-            "id": "trigger-comments-route",
-            "to": "comments-route"
+            "id": "trigger-comments-enabled",
+            "to": "comments-enabled"
         },
         {
             "from": "comments-route",
@@ -76,6 +76,11 @@
             "from": "follower-each",
             "id": "follower-each-follow",
             "to": "follow"
+        },
+        {
+            "from": "comments-enabled",
+            "id": "comments-enabled-comments-route",
+            "to": "comments-route"
         }
     ],
     "enabled": false,
@@ -85,6 +90,20 @@
             "config": {},
             "id": "trigger",
             "type": "openregister.trigger-manual"
+        },
+        {
+            "config": {
+                "condition": {
+                    "!=": [
+                        {
+                            "var": "json.settings.comments.enabled"
+                        },
+                        false
+                    ]
+                }
+            },
+            "id": "comments-enabled",
+            "type": "openregister.filter"
         },
         {
             "config": {
@@ -125,18 +144,29 @@
         },
         {
             "config": {
-                "as": "message",
+                "as": "part",
                 "keepRecord": true,
-                "path": "note.messages"
+                "path": "note.parts"
             },
             "id": "note-parts-embedded",
             "type": "openregister.explode"
         },
         {
             "config": {
+                "adopt": true,
                 "author": "{{note.author}}",
-                "dedupe": "message",
-                "message": "{{message}}",
+                "authorName": "{{note.authorName}}",
+                "createdAt": "{{note.createdAt}}",
+                "dedupe": "externalId",
+                "externalId": "{{part.externalId}}",
+                "message": "{{part.message}}",
+                "metadata": {
+                    "originalAuthor": "{{note.originalAuthor}}",
+                    "originalAuthorId": "{{note.originalAuthorId}}"
+                },
+                "sourceSystem": "jira",
+                "sourceVersion": "{{note.sourceVersion}}",
+                "unknownAuthor": "external",
                 "uuid": "{{facts.caseUuid}}",
                 "visibility": "internal"
             },
@@ -187,18 +217,29 @@
         },
         {
             "config": {
-                "as": "message",
+                "as": "part",
                 "keepRecord": true,
-                "path": "note.messages"
+                "path": "note.parts"
             },
             "id": "note-parts-fetched",
             "type": "openregister.explode"
         },
         {
             "config": {
+                "adopt": true,
                 "author": "{{note.author}}",
-                "dedupe": "message",
-                "message": "{{message}}",
+                "authorName": "{{note.authorName}}",
+                "createdAt": "{{note.createdAt}}",
+                "dedupe": "externalId",
+                "externalId": "{{part.externalId}}",
+                "message": "{{part.message}}",
+                "metadata": {
+                    "originalAuthor": "{{note.originalAuthor}}",
+                    "originalAuthorId": "{{note.originalAuthorId}}"
+                },
+                "sourceSystem": "jira",
+                "sourceVersion": "{{note.sourceVersion}}",
+                "unknownAuthor": "external",
                 "uuid": "{{facts.caseUuid}}",
                 "visibility": "internal"
             },
