@@ -26,6 +26,7 @@ import bundledManifest from './manifest.json'
 import menuLayout from './menu-layout.json'
 import pinia from './pinia.js'
 import customComponents, { registry } from './registry.js'
+import { whenLibraryTranslated } from './utils/whenLibraryTranslated.js'
 
 // Must run before any other import so webpack's publicPath is set before the
 // first lazy chunk loads (fixes chunk 404s on non-/apps install paths).
@@ -74,8 +75,12 @@ registerFlowNodeEditor(
 	'openconnector.synchronization-run',
 	defineAsyncComponent(() => import('./modals/v2/SynchronizationNodeEditor.vue')),
 )
+// With the app id, a library that reads its strings from integriq's own
+// l10n/<lang>.js (or fetches only the reader's catalogue) can do so; the
+// mount waits for a returned promise, because t() is not reactive.
+let libraryTranslationsReady = null
 try {
-	registerTranslations()
+	libraryTranslationsReady = registerTranslations({ appId: 'integriq' })
 } catch (e) {
 	// Non-fatal — lib translations fall back to English source.
 	// eslint-disable-next-line no-console
@@ -274,4 +279,4 @@ app.config.globalProperties.n = n
 
 app.use(pinia)
 app.use(router)
-app.mount('#content')
+whenLibraryTranslated(libraryTranslationsReady, () => app.mount('#content'))
