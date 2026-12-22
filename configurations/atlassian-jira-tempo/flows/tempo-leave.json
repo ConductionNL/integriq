@@ -34,8 +34,8 @@
         },
         {
             "from": "tidy",
-            "id": "tidy-year-row",
-            "to": "year-row"
+            "id": "tidy-year-settings",
+            "to": "year-settings"
         },
         {
             "from": "year-row",
@@ -66,6 +66,11 @@
             "from": "request-map",
             "id": "request-map-request-write",
             "to": "request-write"
+        },
+        {
+            "from": "year-settings",
+            "id": "year-settings-year-row",
+            "to": "year-row"
         }
     ],
     "enabled": false,
@@ -149,6 +154,14 @@
             },
             "id": "tidy",
             "type": "openregister.set-fields"
+        },
+        {
+            "config": {
+                "mapping": "jira-tempo-settings",
+                "output": "settings"
+            },
+            "id": "year-settings",
+            "type": "openconnector.apply-mapping"
         },
         {
             "config": {
