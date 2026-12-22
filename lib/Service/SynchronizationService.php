@@ -4603,9 +4603,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$synchronization = $this->toSynchronization(synchronization: $synchronization);
 		$this->pendingValidationFindings = [];
 
-		if ($flowToken === null) {
-			$flowToken = new FlowToken();
-		}
+		$flowToken ??= new FlowToken();
 
 		// Execution-trace REQ-001: without a caller's trace this run mints and
 		// persists its own; a supplied trace (e.g. a `synchronization` rule in
@@ -4620,16 +4618,12 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		$startTime = microtime(true);
 
-		$run = new ExternSyncRun();
-		$run->synchronization = $synchronization;
-		$run->flowToken = &$flowToken;
-		$run->isTest = $isTest;
-		$run->force = $force;
-		$run->data = $data;
-		$run->mutationType = $mutationType;
-		$run->forceDeletion = $forceDeletion;
-		$run->approvalRequestId = $approvalRequestId;
-		$run->trace = $trace;
+		$run = $this->newExternSyncRun(
+			synchronization: $synchronization,
+			flowToken: $flowToken,
+			options: ['isTest' => $isTest, 'force' => $force, 'forceDeletion' => $forceDeletion, 'approvalRequestId' => $approvalRequestId],
+			input: ['data' => $data, 'mutationType' => $mutationType, 'trace' => $trace]
+		);
 
 		// Shortcut for intern-to-extern sync.
 		if (($synchronization['sourceType'] ?? null) === 'register/schema' && $object !== null) {
@@ -4651,6 +4645,31 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		return $this->runExternToIntern(run: $run, source: $source, triggeredBy: $triggeredBy, startTime: $startTime, ownsTrace: $ownsTrace);
 	}//end synchronize()
+
+	/**
+	 * Build the run state of an extern-to-intern or intern-to-extern synchronization.
+	 *
+	 * @param array           $synchronization The synchronization.
+	 * @param FlowToken       $flowToken       The flow token, shared with the caller by reference.
+	 * @param array           $options         isTest, force, forceDeletion and approvalRequestId.
+	 * @param array           $input           data, mutationType and trace.
+	 *
+	 * @return ExternSyncRun The run.
+	 */
+	private function newExternSyncRun(array $synchronization, FlowToken &$flowToken, array $options, array $input): ExternSyncRun {
+		$run = new ExternSyncRun();
+		$run->synchronization = $synchronization;
+		$run->flowToken = &$flowToken;
+		$run->isTest = $options['isTest'];
+		$run->force = $options['force'];
+		$run->data = $input['data'];
+		$run->mutationType = $input['mutationType'];
+		$run->forceDeletion = $options['forceDeletion'];
+		$run->approvalRequestId = $options['approvalRequestId'];
+		$run->trace = $input['trace'];
+
+		return $run;
+	}//end newExternSyncRun()
 
 	/**
 	 * Run a full extern-to-intern synchronization under its run lock, and record it when it throws.
