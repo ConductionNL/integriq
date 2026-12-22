@@ -65,6 +65,8 @@ class SourceReadOnlySchemaCheck implements ISetupCheck {
 	 *
 	 * @return SetupResult
 	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) SetupResult's named constructors are the only way Nextcloud offers to build one.
+	 *
 	 * @spec openspec/changes/source-read-only-guard/specs/http-call-engine/spec.md#requirement-the-guard-survives-a-source-schema-that-lags-req-rog-002
 	 */
 	public function run(): SetupResult {

@@ -26,6 +26,8 @@ use Symfony\Component\Console\Output\OutputInterface;
 /**
  * Writes what a repair step reports to an occ command's output; progress is not shown.
  *
+ * @SuppressWarnings(PHPMD.UnusedFormalParameter) IOutput's progress methods take parameters this output does not show.
+ *
  * @spec openspec/changes/source-read-only-guard/specs/http-call-engine/spec.md#requirement-the-guard-survives-a-source-schema-that-lags-req-rog-002
  */
 final class ConsoleRepairOutput implements IOutput {
