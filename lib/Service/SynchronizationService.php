@@ -11542,7 +11542,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$records = [];
 
 		foreach (preg_split('/\r\n|\r|\n/', $body) as $line) {
-			$record = $this->markdownRecordFromLine(trim($line));
+			$record = $this->markdownRecordFromLine(trimmed: trim($line));
 			if ($record !== null) {
 				$records[] = $record;
 			}
@@ -11595,7 +11595,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			'name'        => trim($matches['name']),
 			'url'         => trim($matches['url']),
 			'description' => $description,
-			'tags'        => $this->markdownTags($rest),
+			'tags'        => $this->markdownTags(rest: $rest),
 		];
 	}//end markdownRecordFromLine()
 
