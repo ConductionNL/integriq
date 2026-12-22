@@ -72,7 +72,7 @@ final class JiraTempoPackageParityTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		parent::setUp();
-		$this->engine = OpenRegisterMappingEngine::mappingService(test: $this);
+		$this->engine = OpenRegisterMappingEngine::mappingService(test: $this, accounts: ['ruth' => 'ruth']);
 	}//end setUp()
 
 	/**

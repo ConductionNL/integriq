@@ -9035,7 +9035,9 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		if ($at->endpoint !== null) {
 			$fetch->endpoint = $at->endpoint;
-			if (PageNavigation::mode(sourceConfig: $fetch->sourceConfig) === PageNavigation::MODE_LINK_HEADER) {
+			// A next-page URL carries its whole query; a `query` option would replace it and re-read the first page.
+			$byUrl = [PageNavigation::MODE_LINK_HEADER, PageNavigation::MODE_NEXT_LINK];
+			if (in_array(PageNavigation::mode(sourceConfig: $fetch->sourceConfig), $byUrl, true) === true) {
 				unset($fetch->config['query'], $fetch->config['pagination']);
 			}
 

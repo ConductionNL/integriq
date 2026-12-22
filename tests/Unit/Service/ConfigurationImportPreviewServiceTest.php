@@ -112,6 +112,33 @@ class ConfigurationImportPreviewServiceTest extends TestCase {
 	}//end testClassifiesCreatesAndUpdatesWithoutWriting()
 
 	/**
+	 * A seeded source that carries only `@self.slug` (no data slug) is an update, not a second create.
+	 *
+	 * @return void
+	 */
+	public function testASourceKnownOnlyByItsSelfSlugIsAnUpdate(): void {
+		$this->orObjectService->method('findAll')->willReturnCallback(
+			function (array $config = []): array {
+				if (($config['filters']['schema'] ?? '') !== 'source') {
+					return ['results' => [], 'total' => 0];
+				}
+
+				$seeded = ObjectServiceMockBuilder::objectEntity($this, ['name' => 'Seeded'], 'uuid-seeded');
+				$seeded->setSlug('seeded-source');
+
+				return ['results' => [$seeded], 'total' => 1];
+			}
+		);
+
+		$result = (new ConfigurationImportPreviewService($this->orObjectService))->preview(
+			['components' => ['sources' => ['seeded-source' => ['slug' => 'seeded-source', 'name' => 'Seeded']]]]
+		);
+
+		$this->assertSame([], $result['creates']);
+		$this->assertSame('uuid-seeded', $result['updates'][0]['id']);
+	}//end testASourceKnownOnlyByItsSelfSlugIsAnUpdate()
+
+	/**
 	 * A slug that matches an object of a DIFFERENT schema is a collision.
 	 *
 	 * @return void

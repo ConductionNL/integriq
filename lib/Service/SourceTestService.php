@@ -133,6 +133,8 @@ class SourceTestService implements SourceTestServiceInterface {
 	 *
 	 * A step passes on a 2xx/3xx answer that carries its `bodyHas` field. The
 	 * first step that does not pass ends the test, and its error names the step.
+	 * A step whose endpoint uses an empty `{{ source.<path> }}` setting is not
+	 * called: the test fails and names the setting to fill in.
 	 * A passing test answers with the last step's outcome.
 	 *
 	 * @param ObjectEntity                                                       $source The source object.
@@ -154,7 +156,15 @@ class SourceTestService implements SourceTestServiceInterface {
 
 		$expectation = new ProbeExpectation();
 		$test = [];
+		$object = $source->getObject();
 		foreach (array_values($steps) as $position => $step) {
+			$unset = $expectation->emptySetting(endpoint: $step['endpoint'], source: $object);
+			if ($unset !== null) {
+				$error = sprintf('Probe step %d (%s %s) needs `%s`, ', ($position + 1), $step['method'], $step['endpoint'], $unset);
+				$error .= 'which is empty: set it on the source first.';
+				return $this->outcome(outcome: self::OUTCOME_FAILED, result: null, error: $error);
+			}
+
 			$test = $this->call(source: $source, endpoint: $step['endpoint'], method: $step['method'], config: $config);
 			$test = $this->refusedWithout(test: $test, missing: $expectation->missingFieldOf(field: $step['bodyHas'], test: $test));
 			if ($this->stepPassed(test: $test) === false) {

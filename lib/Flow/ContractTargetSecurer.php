@@ -31,6 +31,7 @@ namespace OCA\Integriq\Flow;
 use DateTime;
 use OCA\Integriq\Service\SynchronizationContractService;
 use OCA\Integriq\Service\SynchronizationContractServiceInterface;
+use OCA\OpenRegister\Service\Flow\FlowRunMode;
 use OCP\IL10N;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Uid\Uuid;
@@ -76,6 +77,20 @@ class ContractTargetSecurer {
 	private string $stepId = '';
 
 	/**
+	 * How many items of the page being secured were left out although they have an origin id.
+	 *
+	 * @var int
+	 */
+	private int $leftOut = 0;
+
+	/**
+	 * Whether the page being secured is matched in a dry run.
+	 *
+	 * @var boolean
+	 */
+	private bool $dryRun = false;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param SynchronizationContractServiceInterface $contracts The contract store.
@@ -103,7 +118,39 @@ class ContractTargetSecurer {
 	public function startPage(string $reference, string $stepId): void {
 		$this->reference = $reference;
 		$this->stepId = $stepId;
+		$this->leftOut = 0;
 	}//end startPage()
+
+	/**
+	 * Follow the run's mode for the pages to come: a dry run claims and saves no contract.
+	 *
+	 * @param array $context The run context.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/flow-node-gaps/specs/flow-sync-steps/spec.md#requirement-a-dry-run-performs-the-reading-steps-and-simulates-the-writing-steps-req-fng-003
+	 */
+	public function followRun(array $context): void {
+		$this->dryRun = (new FlowRunMode())->isDryRun(context: $context);
+	}//end followRun()
+
+	/**
+	 * The synchronization reference of the page being secured.
+	 *
+	 * @return string The reference.
+	 */
+	public function reference(): string {
+		return $this->reference;
+	}//end reference()
+
+	/**
+	 * How many items of the page were left out although they have an origin id, so a later run can read them again.
+	 *
+	 * @return int The count.
+	 */
+	public function leftOut(): int {
+		return $this->leftOut;
+	}//end leftOut()
 
 	/**
 	 * Secure one item, or log why it cannot be and return null.
@@ -117,9 +164,19 @@ class ContractTargetSecurer {
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-the-contract-is-persisted-before-the-after-rules-run-req-021
 	 */
 	public function secureOrRecord(array $decision, ?array $contract, int $index): ?array {
+		if ($this->dryRun === true && ($decision['outcome'] ?? 'invalid') === 'invalid') {
+			return null;
+		}
+
+		if ($this->dryRun === true) {
+			return $decision;
+		}
+
 		try {
 			return $this->secure(decision: $decision, contract: $contract, reference: $this->reference);
 		} catch (FlowNodeException $exception) {
+			// An item without an origin id could never be read back; only one with an id counts.
+			$this->leftOut += (int)(($decision['outcome'] ?? 'invalid') !== 'invalid');
 			$this->logger->warning(
 				'[openconnector.contract] Item left out of the write: ' . $exception->getMessage(),
 				[

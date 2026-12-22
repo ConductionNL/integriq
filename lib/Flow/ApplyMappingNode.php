@@ -62,6 +62,7 @@ use OCA\OpenRegister\Service\Flow\FlowNodeCall;
 use OCA\OpenRegister\Service\Flow\ICallFlowNode;
 use OCA\OpenRegister\Service\Flow\IFlowNodeConfigForm;
 use OCA\OpenRegister\Service\Flow\IFlowNodeConfigKeys;
+use OCA\OpenRegister\Service\Flow\IFlowReadOnly;
 use OCP\IL10N;
 use OCP\IURLGenerator;
 use Psr\Log\LoggerInterface;
@@ -73,7 +74,7 @@ use UnexpectedValueException;
  *
  * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/tasks.md#1-engine-steps-each-a-thin-adapter-over-a-kept-service
  */
-class ApplyMappingNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConfigForm, ApplyMappingNodeInterface {
+class ApplyMappingNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConfigForm, ApplyMappingNodeInterface, IFlowReadOnly {
 	use FlowNodePaletteDefaults;
 
 	/**
@@ -214,11 +215,10 @@ class ApplyMappingNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeC
 		FlowConfigGuard::assertNoForbiddenFields(config: $config, l10n: $this->l10n);
 		FlowNodeSupport::assertReference(config: $config, key: 'mapping', l10n: $this->l10n);
 
-		if (array_key_exists('input', $config) === true
-			&& (is_string($config['input']) === false || trim($config['input']) === '')
-		) {
+		// An empty input maps the whole item, as the form says and execute() does.
+		if (array_key_exists('input', $config) === true && is_string($config['input']) === false) {
 			throw new UnexpectedValueException(
-				$this->l10n->t('The "input" field must be a non-empty dot-path when set.')
+				$this->l10n->t('The "input" field must be a dot-path, or empty to map the whole item.')
 			);
 		}
 

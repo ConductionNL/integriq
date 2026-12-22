@@ -31,6 +31,7 @@ use OCA\Integriq\Flow\FlowOwner;
 use OCA\Integriq\Service\SynchronizationContractService;
 use OCA\OpenRegister\Service\Flow\FlowNodeCall;
 use OCA\OpenRegister\Service\Flow\FlowStepReport;
+use OCA\OpenRegister\Service\Flow\IFlowWriteSimulation;
 use OCP\IL10N;
 use OCP\IURLGenerator;
 use OCP\IUser;
@@ -1028,4 +1029,33 @@ class ContractCommitNodeTest extends TestCase {
 
 		return $owner;
 	}//end givenOwner()
+
+	/**
+	 * A dry run plans the page and commits nothing: no bulk upsert, decisions stamped uncommitted.
+	 *
+	 * Simulated twice on one node: the withholding writer is restored after each page.
+	 *
+	 * @return void
+	 */
+	public function testADryRunCommitsNoContract(): void {
+		$this->contractService->expects($this->never())->method('persistBulk');
+		$this->contractService->expects($this->never())->method('persist');
+
+		$items = [
+			['json' => ['uuid' => 'obj-1', 'contract' => ['outcome' => 'create', 'originId' => 'o-1', 'originHash' => 'h-1']]],
+			['json' => ['uuid' => 'obj-2', 'contract' => ['outcome' => 'update', 'originId' => 'o-2', 'originHash' => 'h-2', 'contractUuid' => 'c-2']]],
+			['json' => ['uuid' => 'obj-3', 'contract' => ['outcome' => 'skip', 'originId' => 'o-3']]],
+		];
+		foreach ([1, 2] as $round) {
+			$report = new FlowStepReport();
+			$out    = $this->node->simulate(new FlowNodeCall($items, ['synchronization' => 'demo-sync'], ['mode' => 'dry-run', FlowStepReport::CONTEXT_KEY => $report]));
+
+			$this->assertInstanceOf(IFlowWriteSimulation::class, $this->node);
+			$this->assertFalse($out[0]['json']['contract']['committed']);
+			$this->assertNotSame('', (string)$out[0]['json']['contract']['contractUuid']);
+			$this->assertSame('c-2', $out[1]['json']['contract']['contractUuid']);
+			$this->assertSame(['commit' => ['committed' => 2, 'skipped' => 1, 'failed' => 0, 'errorsRecorded' => 0, 'simulated' => true]], $report->take(), 'round ' . $round);
+		}
+	}//end testADryRunCommitsNoContract()
+
 }//end class

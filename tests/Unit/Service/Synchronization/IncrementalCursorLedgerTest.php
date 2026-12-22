@@ -129,6 +129,41 @@ class IncrementalCursorLedgerTest extends TestCase {
 	}//end testAnIncompleteOrFailedReadNeverMovesTheCursor()
 
 	/**
+	 * A run that left an item out keeps every cursor key where it was, also when it completes.
+	 *
+	 * @return void
+	 */
+	public function testAHeldRunNeverMovesAnyCursor(): void {
+		$this->propose(run: 'run-1', read: new CursorRead(key: '', watermark: '2026-12-05T00:00:00Z', complete: true, failed: false));
+		$this->propose(run: 'run-1', read: new CursorRead(key: 'repo-a', watermark: '2026-12-05T00:00:00Z', complete: true, failed: false));
+		$this->ledger->holdRun(synchronization: $this->entity(), runUuid: 'run-1');
+		$this->propose(run: 'run-1', read: new CursorRead(key: 'repo-b', watermark: '2026-12-06T00:00:00Z', complete: true, failed: false));
+
+		$settled = $this->ledger->settle(runUuid: 'run-1', completed: true);
+
+		$this->assertSame('2026-12-01T00:00:00Z', $this->stored['cursorWatermark']);
+		$this->assertArrayNotHasKey('cursorWatermarks', $this->stored);
+		$this->assertNull($this->stored['pendingCursor']);
+		$this->assertSame([['synchronization' => 'sync-uuid', 'applied' => []]], $settled);
+
+	}//end testAHeldRunNeverMovesAnyCursor()
+
+	/**
+	 * A hold belongs to its run: the next run that leaves nothing out moves the cursor again.
+	 *
+	 * @return void
+	 */
+	public function testAHoldEndsWithItsRun(): void {
+		$this->ledger->holdRun(synchronization: $this->entity(), runUuid: 'run-1');
+		$this->propose(run: 'run-2', read: new CursorRead(key: '', watermark: '2026-12-05T00:00:00Z', complete: true, failed: false));
+
+		$this->ledger->settle(runUuid: 'run-2', completed: true);
+
+		$this->assertSame('2026-12-05T00:00:00Z', $this->stored['cursorWatermark']);
+
+	}//end testAHoldEndsWithItsRun()
+
+	/**
 	 * Each cursor key keeps its own watermark; one repository's read never moves another's.
 	 *
 	 * @return void
