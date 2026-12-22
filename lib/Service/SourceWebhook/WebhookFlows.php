@@ -40,6 +40,8 @@ interface WebhookFlows {
 	 *
 	 * @return array{enabled: bool, hookUrl: string}|null The flow, `hookUrl` '' when it has no webhook trigger.
 	 *
+	 * @throws WebhookFlowsUnreadable When the catalogue cannot be read, so absence cannot be told.
+	 *
 	 * @spec openspec/changes/source-webhook-registration/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
 	 */
 	public function find(string $flowId, ?string $organisation=null): ?array;
