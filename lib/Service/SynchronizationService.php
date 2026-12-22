@@ -10057,6 +10057,42 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	}//end fetchSinglePage()
 
 	/**
+	 * Resolves how many pages one prefetch round opens at once, clamped to 1..MAX_PREFETCH_WINDOW.
+	 *
+	 * @param array $sourceConfig The source configuration (reads prefetchConcurrency).
+	 *
+	 * @return int The window size.
+	 */
+	private function prefetchWindow(array $sourceConfig): int {
+		// Only a WINDOW of pages, never the whole remainder — see PREFETCH_WINDOW.
+		$window = (int)($sourceConfig['prefetchConcurrency'] ?? self::PREFETCH_WINDOW);
+		if ($window < 1) {
+			$window = 1;
+		}
+
+		// CLAMPED AT BOTH ENDS. This is a per-source number in hand-written JSON,
+		// and it decides how many HTTP connections one synchronization opens at
+		// once — a fat-fingered 500 is 500 sockets from one apache worker, against
+		// an upstream that did nothing to deserve it.
+		//
+		// The ceiling is not conservatism: measured 2026-08-14, wider windows are
+		// SLOWER well before this limit. data.overheid.nl over 40 pages took 14.0 s
+		// at a window of 5 and 28.8 s at 40, and against a source answering in
+		// 5.3 ms a window of 10 bought 1.24x rather than the ~10x it implies. There
+		// is no configuration above this worth having.
+		if ($window > self::MAX_PREFETCH_WINDOW) {
+			$this->logger->warning(
+				'prefetchConcurrency of {asked} is above the ceiling of {max} and has been '
+				. 'clamped. Wider windows measured SLOWER, not faster.',
+				['asked' => $window, 'max' => self::MAX_PREFETCH_WINDOW]
+			);
+			$window = self::MAX_PREFETCH_WINDOW;
+		}
+
+		return $window;
+	}//end prefetchWindow()
+
+	/**
 	 * Issue the remaining pages concurrently once the total count is known.
 	 *
 	 * Page one is always fetched serially, because its `Link: …rel="last"`
@@ -10117,30 +10153,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			return;
 		}
 
-		// Only a WINDOW of pages, never the whole remainder — see PREFETCH_WINDOW.
-		$window = (int)($sourceConfig['prefetchConcurrency'] ?? self::PREFETCH_WINDOW);
-		if ($window < 1) {
-			$window = 1;
-		}
-
-		// CLAMPED AT BOTH ENDS. This is a per-source number in hand-written JSON,
-		// and it decides how many HTTP connections one synchronization opens at
-		// once — a fat-fingered 500 is 500 sockets from one apache worker, against
-		// an upstream that did nothing to deserve it.
-		//
-		// The ceiling is not conservatism: measured 2026-08-14, wider windows are
-		// SLOWER well before this limit. data.overheid.nl over 40 pages took 14.0 s
-		// at a window of 5 and 28.8 s at 40, and against a source answering in
-		// 5.3 ms a window of 10 bought 1.24x rather than the ~10x it implies. There
-		// is no configuration above this worth having.
-		if ($window > self::MAX_PREFETCH_WINDOW) {
-			$this->logger->warning(
-				'prefetchConcurrency of {asked} is above the ceiling of {max} and has been '
-				. 'clamped. Wider windows measured SLOWER, not faster.',
-				['asked' => $window, 'max' => self::MAX_PREFETCH_WINDOW]
-			);
-			$window = self::MAX_PREFETCH_WINDOW;
-		}
+		$window = $this->prefetchWindow(sourceConfig: $sourceConfig);
 
 		$until = min($last, ($fromPage + $window - 1));
 
@@ -11611,65 +11624,77 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$records = [];
 
 		foreach (preg_split('/\r\n|\r|\n/', $body) as $line) {
-			$trimmed = trim($line);
-			if ($trimmed === '') {
-				continue;
+			$record = $this->markdownRecordFromLine(trimmed: trim($line));
+			if ($record !== null) {
+				$records[] = $record;
 			}
-
-			// A top-level markdown list item carrying a `[Name](url)` link.
-			// Everything after the link (an optional ` - description` plus
-			// any number of `` `tag` `` fragments) is captured as `$rest` and
-			// decomposed separately below.
-			$matched = preg_match(
-				'/^[-*+]\s*\[(?P<name>[^\]]+)\]\((?P<url>[^)\s]+)[^)]*\)(?:\s*[-:—]?\s*(?P<rest>.*))?$/u',
-				$trimmed,
-				$matches
-			);
-
-			if ($matched !== 1 || trim($matches['name']) === '' || trim($matches['url']) === '') {
-				// Not a matching list item (heading, prose, non-link list
-				// item, malformed line) — skip gracefully, do not throw.
-				continue;
-			}
-
-			// Skip in-document anchors ("#section") and scheme-less/relative
-			// targets. Awesome-list style entries always carry an absolute URL
-			// ("https://..."); a table-of-contents or "back to top" link points
-			// at a fragment. Only absolute-URI links (carrying a scheme)
-			// describe an external-resource record — the rest is navigation
-			// noise, not data. Skip gracefully, do not throw.
-			if (preg_match('~^[a-z][a-z0-9+.\-]*:~i', trim($matches['url'])) !== 1) {
-				continue;
-			}
-
-			$rest = ($matches['rest'] ?? '');
-			$firstTagPos = strpos($rest, '`');
-			if ($firstTagPos === false) {
-				$description = trim($rest);
-			} else {
-				$description = trim(substr($rest, 0, $firstTagPos));
-			}
-
-			$tags = [];
-			if (preg_match_all('/`([^`]*)`/', $rest, $tagMatches) > 0) {
-				foreach ($tagMatches[1] as $tag) {
-					$tag = trim($tag);
-					if ($tag !== '') {
-						$tags[] = $tag;
-					}
-				}
-			}
-
-			$records[] = [
-				'name' => trim($matches['name']),
-				'url' => trim($matches['url']),
-				'description' => $description,
-				'tags' => $tags,
-			];
-		}//end foreach
+		}
 
 		return $records;
 	}//end parseMarkdownResponse()
+
+	/**
+	 * Turns one trimmed markdown line into a record, or null when it is not a list item with an absolute link.
+	 *
+	 * @param string $trimmed The trimmed line.
+	 *
+	 * @return array{name: string, url: string, description: string, tags: array<int, string>}|null
+	 */
+	private function markdownRecordFromLine(string $trimmed): ?array {
+		if ($trimmed === '') {
+			return null;
+		}
+
+		// A top-level markdown list item carrying a `[Name](url)` link.
+		// Everything after the link (an optional ` - description` plus
+		// any number of `` `tag` `` fragments) is captured as `$rest` and
+		// decomposed separately below.
+		$matched = preg_match(
+			'/^[-*+]\s*\[(?P<name>[^\]]+)\]\((?P<url>[^)\s]+)[^)]*\)(?:\s*[-:—]?\s*(?P<rest>.*))?$/u',
+			$trimmed,
+			$matches
+		);
+
+		// Not a matching list item (heading, prose, non-link list item,
+		// malformed line), or a scheme-less/in-document anchor target: those
+		// are navigation noise, not data. Skip gracefully, do not throw.
+		if ($matched !== 1 || trim($matches['name']) === '' || trim($matches['url']) === '') {
+			return null;
+		}
+
+		if (preg_match('~^[a-z][a-z0-9+.\-]*:~i', trim($matches['url'])) !== 1) {
+			return null;
+		}
+
+		$rest        = ($matches['rest'] ?? '');
+		$firstTagPos = strpos($rest, '`');
+		$description = trim($rest);
+		if ($firstTagPos !== false) {
+			$description = trim(substr($rest, 0, $firstTagPos));
+		}
+
+		return [
+			'name'        => trim($matches['name']),
+			'url'         => trim($matches['url']),
+			'description' => $description,
+			'tags'        => $this->markdownTags(rest: $rest),
+		];
+	}//end markdownRecordFromLine()
+
+	/**
+	 * Collects the non-empty `` `tag` `` fragments of a markdown list item tail.
+	 *
+	 * @param string $rest The text after the link.
+	 *
+	 * @return array<int, string> The trimmed tags in order.
+	 */
+	private function markdownTags(string $rest): array {
+		if (preg_match_all('/`([^`]*)`/', $rest, $tagMatches) === 0) {
+			return [];
+		}
+
+		return array_values(array_filter(array_map('trim', $tagMatches[1]), static fn (string $tag): bool => $tag !== ''));
+	}//end markdownTags()
 
 	/**
 	 * Parses an HTML response body into an array of records using CSS
