@@ -3596,7 +3596,15 @@
         "Username and password": "Username and password",
         "Username and password (Basic)": "Username and password (Basic)",
         "Edit source": "Edit source",
-        "Failed to save source": "Failed to save source"
+        "Failed to save source": "Failed to save source",
+        "Source Last Seen": "Source Last Seen",
+        "When the source last carried the original record": "When the source last carried the original record",
+        "Absent At Source": "Absent At Source",
+        "The source no longer carries the original record, and the record was kept": "The source no longer carries the original record, and the record was kept",
+        "Source Absent Since": "Source Absent Since",
+        "When the source stopped carrying the original record": "When the source stopped carrying the original record",
+        "Ended At": "Ended At",
+        "When the record was ended because the source no longer carries it": "When the record was ended because the source no longer carries it"
     },
     "plurals": {}
 }
