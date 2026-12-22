@@ -14,9 +14,10 @@ and no provider code lives in integriq or OpenRegister. This change replaces
 
 - A configuration package `configurations/eboekhouden-shillinq/`: one generic source
   `eboekhouden-api` (read-only, see below), mappings, and flows on the generic nodes
-  (source-call, source-paginate, apply-mapping, object-write with `keep`/`compare`).
-- Flows: ledgers, relations, mutations (cursor `id[gt]`) and period balances, handed to
-  shillinq as its #4059 import batches plus reconciliation. A backfill and a nightly
+  (source-call, source-paginate, apply-mapping).
+- Flows: ledgers, relations, mutations (cursor `id[gt]`) and period balances, returned to
+  shillinq's built import pipeline (#4059) through its existing typed pull command, answered
+  by a generic integriq listener that runs the package's flow. A backfill and a nightly
   incremental run. Read-only, always.
 - The source sets `readOnly: true` with `readOnlyAllow` = `POST /v1/session`,
   `DELETE /v1/session` (integriq#5018, source-read-only-guard). Its `credentialRef` is the

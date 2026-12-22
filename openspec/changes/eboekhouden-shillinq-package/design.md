@@ -40,16 +40,26 @@ source's `pace` (sources-outbound-rate-limit-pacing) already treats a Retry-Afte
 a spent budget until then, for every worker. The package sets `pace` and a `retryPolicy`
 with `maxAttempts: 2` on 429; no engine change.
 
-## D5 — Hand-off to shillinq: object writes into its import batches
+## D5 — Hand-off to shillinq: answer shillinq's pull with a flow
 
-shillinq#4059 (merged) defines source-staged import batches with `sourceRef` idempotency and
-a reconciliation endpoint. The flows write the staged records as OpenRegister objects into
-shillinq's register with `object-write` (`keep` on `sourceRef`, `compare` on the content
-hash), one batch object per run. Chosen over the typed `AccountingSourcePullRequestedEvent`
-because every write is then an inspectable flow-run item, a re-run writes nothing new, and
-shillinq needs no listener code. To verify first: the batch and staged-record schema slugs in
-shillinq's register on its working branch (`main-branch` in ConductionNL/.github
-`fleet-apps.json`).
+shillinq#4059 is built (shillinq main, `lib/Service/Import/AccountingSourceReader.php`): an
+`ImportBatch` with `sourceKind: accounting-source` names an integriq connection
+(`sourceConnection`, `periodFrom`, `periodTo`, `sourceCursor`) and dispatches integriq's
+typed command `OCA\Integriq\Event\AccountingSourcePullRequestedEvent` (ADR-041), page by
+page; the answer is the `AuditfileParser` shape plus `sourceRef`, `balances` and
+`nextCursor`. Dry-run, mapping, posting (`SourceRefLedger` idempotency) and the
+reconciliation report run unchanged.
+
+Decision: keep that contract and answer it with configuration. integriq's listener for the
+event is generic (named by what it does, no provider): it resolves the connection slug to
+the package's pull flow, runs it for the requested kind, period and cursor, and returns the
+flow's output. The flow, not integriq code, knows e-Boekhouden. Rejected: object writes
+into shillinq's register. They would bypass the batch pipeline shillinq already built and
+tested (dry-run report, mapping confirmation, posting), and duplicate its idempotency.
+
+To verify first: whether #4915's event class and listener can be kept as the generic part
+with their provider names removed, and that each flow run stays inspectable (the listener
+starts a normal flow run, not an in-process shortcut).
 
 ## D6 — Flows
 
