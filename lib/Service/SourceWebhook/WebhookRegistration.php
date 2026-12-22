@@ -108,7 +108,8 @@ final class WebhookRegistration {
 	 * @param array<string, mixed> $options `active` (false switches it off), `dryRun`, `variables` (merged over the source's).
 	 *
 	 * @return array{outcome: string, error?: string} `registered`, `kept`, `refreshed`, `removed`, `absent`,
-	 *                                                 `flow-unreadable`, `dry-run`, `not-configured`, `no-secret`, `no-hook-url`, `no-targets` or a failure.
+	 *                                                 `flow-unreadable`, `dry-run`, `not-configured`, `no-secret`, `no-hook-url`,
+	 *                                                 `no-targets` or a failure.
 	 *
 	 * @spec openspec/changes/source-webhook-registration/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
 	 */
