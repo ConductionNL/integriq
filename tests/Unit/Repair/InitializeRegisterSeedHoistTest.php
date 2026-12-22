@@ -36,6 +36,8 @@ use Psr\Log\LoggerInterface;
  * @covers \OCA\Integriq\Repair\InitializeRegister
  */
 final class InitializeRegisterSeedHoistTest extends TestCase {
+	use RoutesTheImport;
+
 
 	/**
 	 * Load the ConfigurationService stand-in when OpenRegister is absent.
@@ -188,8 +190,9 @@ final class InitializeRegisterSeedHoistTest extends TestCase {
 	public function testShippedSeedReferencesResolveWithinTheImport(): void {
 		$captured = [];
 		$service  = $this->createMock(originalClassName: ConfigurationService::class);
-		$service->method('importFromApp')->willReturnCallback(
-			static function (string $appId, array $data, string $version) use (&$captured): array {
+		$this->routeImport(
+			service: $service,
+			handler: static function (string $appId, array $data, string $version) use (&$captured): array {
 				$captured = $data;
 
 				return [];

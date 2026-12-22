@@ -37,6 +37,7 @@ use RuntimeException;
  * OpenRegister's ConfigurationService.
  */
 final class InitializeRegisterRunTest extends TestCase {
+	use RoutesTheImport;
 
 	/**
 	 * Load the ConfigurationService stand-in when OpenRegister is absent.
@@ -109,15 +110,15 @@ final class InitializeRegisterRunTest extends TestCase {
 	public function testImportsMergedDescriptorWithFragmentTaggedVersion(): void {
 		$captured = [];
 		$service  = $this->createMock(ConfigurationService::class);
-		$service->expects($this->once())
-			->method('importFromApp')
-			->willReturnCallback(
-				static function (string $appId, array $data, string $version) use (&$captured): array {
-					$captured = ['appId' => $appId, 'data' => $data, 'version' => $version];
+		$this->routeImport(
+			$service,
+			static function (string $appId, array $data, string $version) use (&$captured): array {
+				$captured = ['appId' => $appId, 'data' => $data, 'version' => $version];
 
-					return [];
-				}
-			);
+				return [];
+			},
+			$this->once()
+		);
 
 		$output = $this->createMock(IOutput::class);
 		$infos  = [];
@@ -155,7 +156,8 @@ final class InitializeRegisterRunTest extends TestCase {
 		$base     = json_decode((string)file_get_contents(__DIR__ . '/../../../lib/Settings/integriq_register.json'), true);
 		$captured = [];
 		$service  = $this->createMock(ConfigurationService::class);
-		$service->method('importFromApp')->willReturnCallback(
+		$this->routeImport(
+			$service,
 			static function (string $appId, array $data, string $version) use (&$captured): array {
 				$captured = $data;
 
@@ -198,7 +200,12 @@ final class InitializeRegisterRunTest extends TestCase {
 	 */
 	public function testFailingImportWarnsAndLogs(): void {
 		$service = $this->createMock(ConfigurationService::class);
-		$service->method('importFromApp')->willThrowException(new RuntimeException('nope'));
+		$this->routeImport(
+			$service,
+			static function (): array {
+				throw new RuntimeException('nope');
+			}
+		);
 
 		$output = $this->createMock(IOutput::class);
 		$output->expects($this->once())
