@@ -154,6 +154,7 @@
         {
             "config": {
                 "adopt": true,
+                "adoptText": "{{part.adoptText}}",
                 "author": "{{note.author}}",
                 "authorName": "{{note.authorName}}",
                 "createdAt": "{{note.createdAt}}",
@@ -227,6 +228,7 @@
         {
             "config": {
                 "adopt": true,
+                "adoptText": "{{part.adoptText}}",
                 "author": "{{note.author}}",
                 "authorName": "{{note.authorName}}",
                 "createdAt": "{{note.createdAt}}",
