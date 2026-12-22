@@ -1193,6 +1193,41 @@ class JobService implements JobServiceInterface {
 	}//end runAsUserId()
 
 	/**
+	 * Whether a scheduled job runs on this tick; a calendar job without a slot gets one saved instead.
+	 *
+	 * @param ObjectEntity $job The job to judge.
+	 *
+	 * @return bool True when the job must be executed now.
+	 */
+	private function isDueToRun(ObjectEntity $job): bool {
+		$jobData = $job->getObject();
+		$nextRun = ($jobData['nextRun'] ?? null);
+		$isCalendar = $this->calendar->isCalendar(jobData: $jobData) === true;
+
+		// A calendar job without a next run, or whose calendar was edited,
+		// gets its next slot computed and saved; it does not run on this tick.
+		if ($isCalendar === true && $this->calendarNeedsNextRun(jobData: $jobData) === true) {
+			try {
+				$this->scheduleCalendarJob(job: $job, jobData: $jobData);
+			} catch (\Throwable $e) {
+				// A malformed calendar or a failed save must not stop the
+				// remaining jobs of this pass.
+				unset($e);
+			}
+
+			return false;
+		}
+
+		// A calendar job whose calendar has no slot never runs on its own.
+		if ($isCalendar === true && empty($nextRun) === true) {
+			return false;
+		}
+
+		// Skip jobs that are not yet due.
+		return ($nextRun === null || (new DateTime($nextRun)) <= new DateTime());
+	}//end isDueToRun()
+
+	/**
 	 * Run all jobs that are scheduled to run (nextRun <= now).
 	 *
 	 * @return ObjectEntity[] Array of job log results.
@@ -1219,32 +1254,7 @@ class JobService implements JobServiceInterface {
 		$results = [];
 
 		foreach ($jobs as $job) {
-			$jobData = $job->getObject();
-			$nextRun = ($jobData['nextRun'] ?? null);
-
-			// A calendar job without a next run, or whose calendar was edited,
-			// gets its next slot computed and saved; it does not run on this tick.
-			if ($this->calendar->isCalendar(jobData: $jobData) === true
-				&& $this->calendarNeedsNextRun(jobData: $jobData) === true
-			) {
-				try {
-					$this->scheduleCalendarJob(job: $job, jobData: $jobData);
-				} catch (\Throwable $e) {
-					// A malformed calendar or a failed save must not stop the
-					// remaining jobs of this pass.
-					unset($e);
-				}
-
-				continue;
-			}
-
-			// A calendar job whose calendar has no slot never runs on its own.
-			if ($this->calendar->isCalendar(jobData: $jobData) === true && empty($nextRun) === true) {
-				continue;
-			}
-
-			// Skip jobs that are not yet due.
-			if ($nextRun !== null && (new DateTime($nextRun)) > new DateTime()) {
+			if ($this->isDueToRun(job: $job) === false) {
 				continue;
 			}
 
