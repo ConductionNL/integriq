@@ -119,6 +119,7 @@ The source configuration names everything provider specific:
 | `registration.create`, `delete` | The requests that register and remove. Every text in them is a template. |
 | `registration.idPath`, `idPattern` | Where the create answer holds the id, and a pattern whose first group is the id. |
 | `registration.perEvent` | One registration per event, `{{ event }}` in the requests. |
+| `registration.perValue` | A context path to a list, such as `variables.repositories`: one registration per value, `{{ key }}` in the requests (the delete and read requests also get `variables`). An empty list registers nothing and answers `no-targets`. |
 | `registration.read`, `refresh` | Read a kept registration, and refresh it when `refresh.when` (`{path, equals}`) holds on the answer. |
 | `registration.secretFrom` | `{path, credentialRef}`: a secret the provider answers is written to that credential. Per event, the credential holds a JSON object of secrets by event. |
 | `registration.fingerprint` | The template values whose change registers again. By default any change in the rendered create request does, a rotated secret included. |

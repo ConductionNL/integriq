@@ -190,6 +190,32 @@ class WebhookRegistrationTest extends TestCase {
 	}//end perEventSubscriptions()
 
 	/**
+	 * One repository hook per listed repository, as the github-issues package registers them.
+	 *
+	 * @param list<string> $repositories The repositories, `owner/name`.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function repositoryHooks(array $repositories): array {
+		return [
+			'flow'         => 'flow-uuid',
+			'variables'    => ['organisation' => 'acme', 'repositories' => $repositories],
+			'secret'       => ['credentialRef' => ['credentialId' => 'webhook-secret']],
+			'registration' => [
+				'perValue'    => 'variables.repositories',
+				'create'      => [
+					'method' => 'POST',
+					'path'   => '/repos/{{ key }}/hooks',
+					'body'   => ['name' => 'web', 'events' => ['issues', 'issue_comment'], 'config' => ['url' => '{{ hookUrl }}', 'secret' => '{{ secret }}']],
+				],
+				'idPath'      => 'id',
+				'delete'      => ['method' => 'DELETE', 'path' => '/repos/{{ key }}/hooks/{{ id }}'],
+				'fingerprint' => ['hookUrl', 'variables.repositories'],
+			],
+		];
+	}//end repositoryHooks()
+
+	/**
 	 * A provider answer.
 	 *
 	 * @param array<mixed> $body   The body.
@@ -621,6 +647,83 @@ class WebhookRegistrationTest extends TestCase {
 		self::assertSame(['outcome' => 'kept'], $this->ensure());
 		self::assertSame([], $this->calls);
 	}//end testANamedFingerprintIgnoresOtherChanges()
+
+	/**
+	 * `perValue` makes one registration per listed repository and keeps each id under it.
+	 *
+	 * @return void
+	 */
+	public function testOneHookPerRepository(): void {
+		$this->store(webhook: self::repositoryHooks(repositories: ['acme/one', 'acme/two']));
+		$this->answers = [self::answer(body: ['id' => 11], status: 201), self::answer(body: ['id' => 12], status: 201)];
+
+		self::assertSame(['outcome' => 'registered'], $this->ensure());
+		self::assertSame(['/repos/acme/one/hooks', '/repos/acme/two/hooks'], array_column($this->calls, 'path'));
+		self::assertSame(self::HOOK, $this->calls[1]['body']['config']['url']);
+		self::assertSame('s3cret-value', $this->calls[1]['body']['config']['secret']);
+		self::assertSame(['acme/one' => '11', 'acme/two' => '12'], $this->state()['ids']);
+	}//end testOneHookPerRepository()
+
+	/**
+	 * A repository added to the list replaces the hooks, each deleted at its own repository.
+	 *
+	 * @return void
+	 */
+	public function testARepositoryAddedReRegisters(): void {
+		$this->store(webhook: self::repositoryHooks(repositories: ['acme/one']));
+		$this->answers = [self::answer(body: ['id' => 11], status: 201)];
+		$this->ensure();
+
+		$this->stored['configuration']['webhook']['variables']['repositories'] = ['acme/one', 'acme/two'];
+		$this->calls   = [];
+		$this->answers = [self::answer(status: 204), self::answer(body: ['id' => 21], status: 201), self::answer(body: ['id' => 22], status: 201)];
+
+		self::assertSame(['outcome' => 'registered'], $this->ensure());
+		self::assertSame(['DELETE /repos/acme/one/hooks/11', 'POST /repos/acme/one/hooks', 'POST /repos/acme/two/hooks'], array_map(static fn (array $call): string => $call['method'].' '.$call['path'], $this->calls));
+		self::assertSame(['acme/one' => '21', 'acme/two' => '22'], $this->state()['ids']);
+	}//end testARepositoryAddedReRegisters()
+
+	/**
+	 * An empty repository list removes what was registered and creates nothing.
+	 *
+	 * @return void
+	 */
+	public function testAnEmptyListRegistersNothing(): void {
+		$this->store(webhook: self::repositoryHooks(repositories: ['acme/one']));
+		$this->answers = [self::answer(body: ['id' => 11], status: 201)];
+		$this->ensure();
+
+		$this->stored['configuration']['webhook']['variables']['repositories'] = [];
+		$this->calls   = [];
+		$this->answers = [self::answer(status: 204)];
+
+		$result = $this->ensure();
+		self::assertSame('no-targets', $result['outcome']);
+		self::assertStringContainsString('perValue', $result['error']);
+		self::assertSame(['DELETE /repos/acme/one/hooks/11'], array_map(static fn (array $call): string => $call['method'].' '.$call['path'], $this->calls));
+		self::assertSame([], $this->state()['ids']);
+	}//end testAnEmptyListRegistersNothing()
+
+	/**
+	 * A delete path that names a configured variable reaches the hook at that organisation.
+	 *
+	 * @return void
+	 */
+	public function testADeleteRendersTheVariables(): void {
+		$webhook = self::repositoryHooks(repositories: []);
+		unset($webhook['registration']['perValue']);
+		$webhook['registration']['create']['path'] = '/orgs/{{ variables.organisation }}/hooks';
+		$webhook['registration']['delete']['path'] = '/orgs/{{ variables.organisation }}/hooks/{{ id }}';
+		$this->store(webhook: $webhook);
+		$this->answers = [self::answer(body: ['id' => 7], status: 201)];
+		$this->ensure();
+
+		$this->calls   = [];
+		$this->answers = [self::answer(status: 204)];
+		self::assertSame(['outcome' => 'removed'], $this->ensure(options: ['active' => false]));
+		self::assertSame('/orgs/acme/hooks/7', $this->calls[0]['path']);
+	}//end testADeleteRendersTheVariables()
+
 	/**
 	 * A refusal the package explains answers with the package's explanation.
 	 *

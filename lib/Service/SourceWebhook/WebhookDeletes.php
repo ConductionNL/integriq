@@ -44,18 +44,19 @@ final class WebhookDeletes {
 	/**
 	 * Delete registrations at the provider.
 	 *
-	 * @param WebhookRun            $run The registration being ensured.
-	 * @param array<string, string> $ids Key => provider id.
+	 * @param WebhookRun            $run       The registration being ensured.
+	 * @param array<string, string> $ids       Key => provider id.
+	 * @param array<string, mixed>  $variables The template variables.
 	 *
 	 * @return array<string, string> The ids the provider refused to delete.
 	 *
 	 * @spec openspec/changes/fix-webhook-registration-paths-and-refusals/specs/source-webhooks/spec.md#requirement-a-provider-secret-is-stored-by-credential-name-or-the-registration-is-undone
 	 */
-	public function all(WebhookRun $run, array $ids): array {
+	public function all(WebhookRun $run, array $ids, array $variables): array {
 		$left   = [];
 		$delete = $run->request(name: 'delete');
 		foreach ($ids as $key => $id) {
-			$request = $this->templates->render(request: $delete, context: ['id' => $id, 'event' => $key]);
+			$request = $this->templates->render(request: $delete, context: ['id' => $id, 'event' => $key, 'key' => $key, 'variables' => $variables]);
 			$answer  = $this->requests->send(source: $run->source, request: $request);
 			if ($answer['error'] !== '' && $answer['status'] !== 404) {
 				$left[$key] = $id;

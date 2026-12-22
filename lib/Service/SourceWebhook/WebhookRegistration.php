@@ -33,7 +33,8 @@ use OCA\OpenRegister\Db\ObjectEntity;
  * - `secret`: an optional credential reference whose secret the templates send as `{{ secret }}`;
  * - `registration`: `create`, `read`, `refresh` (`when` `{path, equals}`), `delete` requests,
  *   `idPath` and `idPattern` (where the answer holds the id), `perEvent` (one registration per
- *   event, `{{ event }}`), `secretFrom` (`{path, credentialRef}`: a secret the provider answers,
+ *   event, `{{ event }}`), `perValue` (a context path such as `variables.repositories`: one
+ *   registration per value, `{{ key }}`), `secretFrom` (`{path, credentialRef}`: a secret the provider answers,
  *   written to the broker) and `fingerprint` (the context paths whose change re-registers;
  *   by default the rendered create requests);
  * - `state`: `{ids, fingerprint}`, written by this class. Never a secret.
@@ -107,7 +108,8 @@ final class WebhookRegistration {
 	 * @param array<string, mixed> $options `active` (false switches it off), `dryRun`, `variables` (merged over the source's).
 	 *
 	 * @return array{outcome: string, error?: string} `registered`, `kept`, `refreshed`, `removed`, `absent`,
-	 *                                                 `flow-unreadable`, `dry-run`, `not-configured`, `no-secret`, `no-hook-url` or a failure.
+	 *                                                 `flow-unreadable`, `dry-run`, `not-configured`, `no-secret`, `no-hook-url`,
+	 *                                                 `no-targets` or a failure.
 	 *
 	 * @spec openspec/changes/source-webhook-registration/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
 	 */
@@ -129,7 +131,7 @@ final class WebhookRegistration {
 		}
 
 		if ($target['active'] === false) {
-			return $this->remove(run: $run, outcome: 'absent');
+			return $this->remove(run: $run, outcome: 'absent', variables: (array) ($webhook['variables'] ?? []));
 		}
 
 		if ($target['hookUrl'] === '') {
@@ -223,19 +225,23 @@ final class WebhookRegistration {
 	 * @return array{outcome: string, error?: string}
 	 */
 	private function converge(WebhookRun $run, array $context): array {
-		$creates     = $this->creates(run: $run, context: $context);
+		$creates = $this->creates(run: $run, context: $context);
+		if ($creates === []) {
+			return $this->nothingToRegister(run: $run, variables: (array) $context['variables']);
+		}
+
 		$fingerprint = $this->fingerprint(run: $run, context: $context, creates: $creates);
 		$kept        = $run->ids();
 		if ($kept !== [] && array_keys($kept) === array_keys($creates) && $run->fingerprint() === $fingerprint) {
 			return $this->refresher->refresh(run: $run, context: $context);
 		}
 
-		$removed = $this->remove(run: $run, outcome: 'absent');
+		$removed = $this->remove(run: $run, outcome: 'absent', variables: (array) $context['variables']);
 		if ($removed['outcome'] === 'remove-failed') {
 			return $removed;
 		}
 
-		return $this->register(run: $run, creates: $creates, fingerprint: $fingerprint);
+		return $this->register(run: $run, creates: $creates, fingerprint: $fingerprint, variables: (array) $context['variables']);
 	}//end converge()
 
 	/**
@@ -248,12 +254,31 @@ final class WebhookRegistration {
 	 */
 	private function creates(WebhookRun $run, array $context): array {
 		$creates = [];
-		foreach ($run->keys() as $key) {
-			$creates[$key] = $this->templates->render(request: $run->request(name: 'create'), context: $context + ['event' => $key]);
+		foreach ($run->keys(context: $context) as $key) {
+			$creates[$key] = $this->templates->render(request: $run->request(name: 'create'), context: $context + ['event' => $key, 'key' => $key]);
 		}
 
 		return $creates;
 	}//end creates()
+
+	/**
+	 * A per-value registration whose list is empty: whatever was registered is removed, nothing is created.
+	 *
+	 * @param WebhookRun           $run       The registration being ensured.
+	 * @param array<string, mixed> $variables The template variables.
+	 *
+	 * @return array{outcome: string, error?: string} `no-targets`, or `remove-failed`.
+	 *
+	 * @spec openspec/changes/fix-webhook-registration-per-repository/specs/source-webhooks/spec.md#requirement-a-registration-may-be-made-once-per-value-of-a-list
+	 */
+	private function nothingToRegister(WebhookRun $run, array $variables): array {
+		$removed = $this->remove(run: $run, outcome: 'no-targets', variables: $variables);
+		if ($removed['outcome'] === 'remove-failed') {
+			return $removed;
+		}
+
+		return ['outcome' => 'no-targets', 'error' => 'The list that registration.perValue names is empty: there is nothing to register a webhook for.'];
+	}//end nothingToRegister()
 
 	/**
 	 * The fingerprint of what is wanted: the named context paths, or the rendered create requests.
@@ -306,10 +331,11 @@ final class WebhookRegistration {
 	 * @param WebhookRun                          $run         The registration being ensured.
 	 * @param array<string, array<string, mixed>> $creates     The rendered create requests.
 	 * @param string                              $fingerprint The fingerprint of what is wanted.
+	 * @param array<string, mixed>                $variables   The template variables.
 	 *
 	 * @return array{outcome: string, error?: string}
 	 */
-	private function register(WebhookRun $run, array $creates, string $fingerprint): array {
+	private function register(WebhookRun $run, array $creates, string $fingerprint, array $variables): array {
 		$made = ['ids' => [], 'secrets' => []];
 		foreach ($creates as $key => $create) {
 			$answer = $this->requests->send(source: $run->source, request: $create);
@@ -327,7 +353,7 @@ final class WebhookRegistration {
 		}
 
 		if ($this->storeSecrets(run: $run, secrets: $made['secrets']) === false) {
-			$left = $this->deletes->all(run: $run, ids: $made['ids']);
+			$left = $this->deletes->all(run: $run, ids: $made['ids'], variables: $variables);
 			$this->keep(run: $run, ids: $left, fingerprint: '');
 			return $this->deletes->failedStore(left: $left);
 		}
@@ -382,18 +408,19 @@ final class WebhookRegistration {
 	/**
 	 * Remove the kept registrations; a refused removal keeps its id.
 	 *
-	 * @param WebhookRun $run     The registration being ensured.
-	 * @param string     $outcome The outcome when nothing was kept.
+	 * @param WebhookRun           $run       The registration being ensured.
+	 * @param string               $outcome   The outcome when nothing was kept.
+	 * @param array<string, mixed> $variables The template variables a delete request may name.
 	 *
 	 * @return array{outcome: string, error?: string} `removed`, the given outcome, or `remove-failed`.
 	 */
-	private function remove(WebhookRun $run, string $outcome): array {
+	private function remove(WebhookRun $run, string $outcome, array $variables): array {
 		$ids = $run->ids();
 		if ($ids === []) {
 			return ['outcome' => $outcome];
 		}
 
-		$left = $this->deletes->all(run: $run, ids: $ids);
+		$left = $this->deletes->all(run: $run, ids: $ids, variables: $variables);
 		$this->keep(run: $run, ids: $left, fingerprint: '');
 		if ($left !== []) {
 			return ['outcome' => 'remove-failed', 'error' => 'The provider refused a removal.'];

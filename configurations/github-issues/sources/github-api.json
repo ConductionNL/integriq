@@ -50,23 +50,24 @@
                         "name": "web"
                     },
                     "method": "POST",
-                    "path": "/orgs/{{ variables.organisation }}/hooks"
+                    "path": "/repos/{{ key }}/hooks"
                 },
                 "delete": {
                     "method": "DELETE",
-                    "path": "/orgs/{{ variables.organisation }}/hooks/{{ id }}"
+                    "path": "/repos/{{ key }}/hooks/{{ id }}"
                 },
                 "fingerprint": [
                     "hookUrl",
-                    "variables.organisation"
+                    "variables.repositories"
                 ],
                 "idPath": "id",
+                "perValue": "variables.repositories",
                 "read": {
                     "method": "GET",
-                    "path": "/orgs/{{ variables.organisation }}/hooks/{{ id }}"
+                    "path": "/repos/{{ key }}/hooks/{{ id }}"
                 },
                 "refusals": {
-                    "403": "GitHub refused to create the organisation webhook. A fine-grained token needs the Organization permission \"Webhooks: Read and write\" (a classic token needs admin:org_hook), and the token's account must be allowed to manage the organisation's webhooks (an organisation owner). Grant that and run the webhook registration again."
+                    "403": "GitHub refused to create the repository webhook. A fine-grained token needs the repository permission \"Webhooks: Read and write\" on every listed repository, and the token's account must be allowed to manage those repositories' webhooks (a repository admin). Grant that and run the webhook registration again."
                 }
             },
             "secret": {
@@ -75,11 +76,12 @@
                 }
             },
             "variables": {
-                "organisation": ""
+                "organisation": "",
+                "repositories": []
             }
         }
     },
-    "description": "The GitHub REST API with a fine-grained personal access token, for organisations that do not install the GitHub App. Register the token with the credential broker as `github-issues-token` (provider generic-bearer) and the organisation webhook secret as `github-issues-webhook-secret`, set `configuration.webhook.variables.organisation`, then enable the source. The App route uses the `github-app` source instead; see the package README.",
+    "description": "The GitHub REST API with a fine-grained personal access token, for organisations that do not install the GitHub App. Register the token with the credential broker as `github-issues-token` (provider generic-bearer) and the webhook secret as `github-issues-webhook-secret`, set `configuration.webhook.variables.organisation` and list the synced repositories (`owner/name`) in `configuration.webhook.variables.repositories`, then enable the source. The webhook is one repository hook per listed repository, which needs only the repository permission Webhooks; an organisation hook is a configuration choice (see the package README). The App route uses the `github-app` source instead.",
     "documentation": "https://docs.github.com/en/rest/issues",
     "isEnabled": false,
     "location": "https://api.github.com",
@@ -94,5 +96,5 @@
     "slug": "github-api",
     "test": false,
     "type": "api",
-    "version": "1.0.0"
+    "version": "1.1.0"
 }
