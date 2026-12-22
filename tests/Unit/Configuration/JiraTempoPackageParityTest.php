@@ -224,7 +224,7 @@ final class JiraTempoPackageParityTest extends TestCase {
 
 		$new = $this->issueMapping('jira-issue-to-case', $issue, $this->settings('single', $userMap), ['categories' => $categories]);
 
-		$this->assertEquals(self::sorted($old), self::sorted($new));
+		$this->assertEquals(self::sorted(self::stored($old)), self::sorted($new));
 	}//end testCaseSingleMode()
 
 	/**
@@ -247,7 +247,7 @@ final class JiraTempoPackageParityTest extends TestCase {
 
 		$new = $this->issueMapping('jira-issue-to-case', $issue, $this->settings('split', $userMap), ['categories' => $categories]);
 
-		$this->assertEquals(self::sorted($old), self::sorted($new));
+		$this->assertEquals(self::sorted(self::stored($old)), self::sorted($new));
 	}//end testCaseSplitMode()
 
 	/**
@@ -412,6 +412,23 @@ final class JiraTempoPackageParityTest extends TestCase {
 
 		return array_values($groups);
 	}//end leaveGroups()
+
+	/**
+	 * The old loader's case as the store keeps it: the status history a list (empty
+	 * without a changelog), its status time in whole seconds in UTC.
+	 *
+	 * @param array<string, mixed> $case The old loader's case.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function stored(array $case): array {
+		$case['statusHistory'] = json_decode((string) ($case['statusHistory'] ?? '[]'), true, 512, JSON_THROW_ON_ERROR);
+		if (isset($case['currentStatusEnteredAt']) === true) {
+			$case['currentStatusEnteredAt'] = (new \DateTimeImmutable($case['currentStatusEnteredAt']))->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\\TH:i:sP');
+		}
+
+		return $case;
+	}//end stored()
 
 	/**
 	 * An array with its keys sorted at every level, lists kept in order.
