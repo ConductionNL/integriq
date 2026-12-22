@@ -5449,7 +5449,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		// Make the initial API call, read denotes that we call an endpoint for a single object.
 		$response = $this->callLogResponse(
-			callLog: $this->callSourceObject(source: $source, endpoint: $endpoint, config: $config, read: true)
+			callLog: $this->callSourceObject(source: $source, endpoint: $endpoint, config: $config, options: ['read' => true])
 		);
 
 		return json_decode($response['body'], true);
@@ -9083,16 +9083,12 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		}
 
 		$result = (array)($pageData['result'] ?? []);
-		$nextInfo = $this->getNextPageInfo(
-			source: $fetch->source,
-			currentEndpoint: (string)$fetch->endpoint,
-			config: $fetch->config,
-			synchronization: $fetch->synchronization,
-			currentPage: $fetch->currentPage,
-			result: $result,
-			usesNextEndpoint: $at?->usesNextEndpoint,
-			headers: (array)($pageData['headers'] ?? [])
-		);
+		$paged = new PagedFetch(source: $fetch->source, synchronization: $fetch->synchronization);
+		$paged->endpoint = (string)$fetch->endpoint;
+		$paged->config = $fetch->config;
+		$paged->currentPage = $fetch->currentPage;
+		$paged->usesNextEndpoint = $at?->usesNextEndpoint;
+		$nextInfo = $this->getNextPageInfo(run: $paged, result: $result, headers: (array)($pageData['headers'] ?? []));
 		if ($nextInfo === null) {
 			return null;
 		}
@@ -9529,15 +9525,14 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		}
 
 		// Use optimized sequential fetching (much faster than the original recursive approach).
-		return $this->fetchAllPagesOptimized(
-			source: $source,
-			endpoint: $endpoint,
-			config: $config,
-			synchronization: $synchronization,
-			currentPage: $currentPage,
-			isTest: $isTest,
-			usesNextEndpoint: $usesNextEndpoint
-		);
+		$run = new PagedFetch(source: $source, synchronization: $synchronization);
+		$run->endpoint = $endpoint;
+		$run->config = $config;
+		$run->currentPage = $currentPage;
+		$run->usesNextEndpoint = $usesNextEndpoint;
+		$run->isTest = $isTest;
+
+		return $this->fetchAllPagesOptimized(run: $run);
 	}//end fetchAllPages()
 
 	/**
@@ -9546,13 +9541,9 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * This method eliminates the recursive overhead of the original implementation
 	 * and uses a simple iterative approach that's much faster and more reliable.
 	 *
-	 * @param array $source The data source configuration
-	 * @param string $endpoint The API endpoint to fetch from
-	 * @param array $config The request configuration
-	 * @param array $synchronization The synchronization context
-	 * @param int $currentPage The starting page number
-	 * @param bool $isTest Whether this is a test run
-	 * @param bool|null $usesNextEndpoint Whether the API uses next endpoint URLs
+	 * @param PagedFetch $run The fetch: source, synchronization, endpoint, request configuration,
+	 *                        starting page, whether the API uses next endpoint URLs and whether
+	 *                        this is a test run.
 	 *
 	 * @return array{objects: array, complete: bool, failureReason: ?string, pagesFetched: int} Combined objects
 	 *                                                                                          from all pages plus fetch-completeness metadata.
@@ -9560,28 +9551,15 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-fetch-completeness-tracking-during-source-pagination-req-009
 	 */
-	private function fetchAllPagesOptimized(
-		array $source,
-		string $endpoint,
-		array $config,
-		array $synchronization,
-		int $currentPage,
-		bool $isTest = false,
-		?bool $usesNextEndpoint = null,
-	): array {
-		$run = new PagedFetch(source: $source, synchronization: $synchronization);
-		$run->endpoint = $endpoint;
-		$run->config = $config;
-		$run->currentPage = $currentPage;
-		$run->usesNextEndpoint = $usesNextEndpoint;
-		$run->sourceConfig = ($synchronization['sourceConfig'] ?? []);
+	private function fetchAllPagesOptimized(PagedFetch $run): array {
+		$run->sourceConfig = ($run->synchronization['sourceConfig'] ?? []);
 		$run->maxPages = $run->sourceConfig['maxPages'] ?? $this::DEFAULT_MAX_PAGES;
 
 		$this->startPagedFetch(run: $run);
 
 		for ($i = 0; $i < $run->maxPages; $i++) {
 			$pageData = $this->fetchSinglePageData(
-				source: $source,
+				source: $run->source,
 				endpoint: $run->endpoint,
 				config: $run->config,
 				synchronization: $run->synchronization
@@ -9599,7 +9577,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			}
 
 			// If test mode is enabled, return only the first object from the first page.
-			if ($isTest === true && empty($pageObjects) === false) {
+			if ($run->isTest === true && empty($pageObjects) === false) {
 				return ['objects' => [$pageObjects[0]], 'complete' => true, 'failureReason' => null, 'pagesFetched' => $run->pageCount];
 			}
 
@@ -11268,7 +11246,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		}
 
 		try {
-			$callLog = $this->callSourceObject(source: $source, endpoint: $endpoint, config: $config, sink: $sinkPath);
+			$callLog = $this->callSourceObject(source: $source, endpoint: $endpoint, config: $config, options: ['sink' => $sinkPath]);
 			$statusCode = $this->callLogStatusCode(callLog: $callLog);
 			if ($statusCode === null || $statusCode >= 400) {
 				return $this->failedJsonLinesBatch(page: $page, version: $storedVersion);
@@ -11787,16 +11765,15 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @param array $source The source value object to call with.
 	 * @param string $endpoint The endpoint to call.
-	 * @param string $method The HTTP method.
 	 * @param array $config The call configuration.
-	 * @param mixed $sink Optional stream resource passed through to CallService::call() as its Guzzle
-	 *                    `sink` option so the response body streams into it (stream-file-content #110);
-	 *                    null = unchanged buffered behaviour.
-	 * @param ExecutionTraceContext|null $trace The active execution trace context, forwarded to
-	 *                                          `CallService::call()` so the call is stamped
-	 *                                          with `traceId` and captured as a `call` step
-	 *                                          (execution-trace REQ-001/REQ-002,
-	 *                                          http-call-engine REQ-011).
+	 * @param array $options The call's options, each optional: `method` (the HTTP method,
+	 *                       default GET), `read` (true for a single-object read call),
+	 *                       `sink` (a stream resource or temp-file path passed through to
+	 *                       CallService::call() as its Guzzle `sink` option so the response
+	 *                       body streams into it, stream-file-content #110; absent = buffered)
+	 *                       and `trace` (the active ExecutionTraceContext, forwarded so the call
+	 *                       is stamped with `traceId` and captured as a `call` step,
+	 *                       execution-trace REQ-001/REQ-002, http-call-engine REQ-011).
 	 *
 	 * @return ObjectEntity The resulting call log (an OpenRegister object).
 	 *
@@ -11804,23 +11781,15 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-trace-scoped-call-correlation-via-call_logsessionid-req-011
 	 * @spec openspec/specs/synchronization-files/spec.md#requirement-binary-file-downloads-shall-stream-to-storage-without-full-in-memory-buffering
 	 */
-	private function callSourceObject(
-		array $source,
-		string $endpoint = '',
-		string $method = 'GET',
-		array $config = [],
-		bool $read = false,
-		mixed $sink = null,
-		?ExecutionTraceContext $trace = null,
-	): ObjectEntity {
+	private function callSourceObject(array $source, string $endpoint = '', array $config = [], array $options = []): ObjectEntity {
 		return $this->callService->call(
 			source: $this->resolveSourceObjectForCall(source: $source),
 			endpoint: $endpoint,
-			method: $method,
+			method: ($options['method'] ?? 'GET'),
 			config: $config,
-			read: $read,
-			sink: $sink,
-			trace: $trace
+			read: ($options['read'] ?? false),
+			sink: ($options['sink'] ?? null),
+			trace: ($options['trace'] ?? null)
 		);
 	}//end callSourceObject()
 
@@ -11844,7 +11813,6 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @param string $endpoint The endpoint to call.
 	 * @param string $method The HTTP method.
 	 * @param array $config The call configuration.
-	 * @param bool $read Whether this is a single-object read call.
 	 * @param mixed $sink Optional temp-file PATH the response body streams into; null =
 	 *                    buffered. Never a stream resource.
 	 * @param callable|null $onHeaders Optional callback invoked with the PSR-7 response once its headers
@@ -12447,9 +12415,8 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			callLog: $this->callSourceObject(
 				source: $write->target,
 				endpoint: $this->deleteEndpoint(write: $write),
-				method: $method,
 				config: $targetConfig,
-				trace: $write->trace
+				options: ['method' => $method, 'trace' => $write->trace]
 			)
 		);
 
@@ -12707,9 +12674,8 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			call: fn (): ObjectEntity => $this->callSourceObject(
 				source: $write->target,
 				endpoint: $write->endpoint,
-				method: $method,
 				config: $this->formattedTargetConfig(write: $write, method: $method),
-				trace: $write->trace
+				options: ['method' => $method, 'trace' => $write->trace]
 			)
 		);
 	}//end sendToTarget()
@@ -13734,9 +13700,8 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			$callLog = $this->callSourceObject(
 				source: $request->source,
 				endpoint: $prepared['endpoint'],
-				method: $prepared['config']['method'] ?? 'GET',
 				config: $prepared['config']['sourceConfiguration'] ?? [],
-				sink: $prepared['sinkPath']
+				options: ['method' => ($prepared['config']['method'] ?? 'GET'), 'sink' => $prepared['sinkPath']]
 			);
 
 			return $this->saveFetchedFile(

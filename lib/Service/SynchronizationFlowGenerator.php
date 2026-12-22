@@ -614,11 +614,14 @@ class SynchronizationFlowGenerator implements SynchronizationFlowGeneratorInterf
 			$this->mapNodesFor(mappingId: $mappingId),
 			$this->writeNodesFor(
 				reference: $reference,
-				idPosition: $idPosition,
-				register: $register,
-				schema: $schema,
-				mapping: $mapping,
-				written: $written,
+				contractConfig: $this->contractConfigFor(reference: $reference, idPosition: $idPosition)
+					+ $this->contractOptions(synchronization: $synchronization, mapped: $mapping !== null),
+				target: [
+					'register' => $register,
+					'schema' => $schema,
+					'written' => $written,
+					'payload' => $this->payloadConfigFor(mapping: $mapping, written: $written),
+				],
 				synchronization: $synchronization
 			)
 		);
@@ -642,28 +645,18 @@ class SynchronizationFlowGenerator implements SynchronizationFlowGeneratorInterf
 	 * only possible now.
 	 *
 	 * @param string $reference The synchronization reference.
-	 * @param string $idPosition The source object's id path.
-	 * @param string $register The target register.
-	 * @param string $schema The target schema.
-	 * @param object|null $mapping The resolved mapping, null when unmapped.
-	 * @param string $written The item path holding what gets written.
+	 * @param array<string, mixed> $contractConfig The contract-match step's configuration.
+	 * @param array $target Where the item is written: `register`, `schema`, `written` (the item path
+	 *                      holding what gets written) and `payload` (the write step's payload
+	 *                      configuration for the mapping, or for none).
 	 * @param array $synchronization The whole record, for its `actions`.
 	 *
 	 * @return array<int, array<string, mixed>> The tail of the pipeline.
 	 *
 	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
-	private function writeNodesFor(
-		string $reference,
-		string $idPosition,
-		string $register,
-		string $schema,
-		?object $mapping,
-		string $written,
-		array $synchronization,
-	): array {
-		$contractConfig = $this->contractConfigFor(reference: $reference, idPosition: $idPosition)
-			+ $this->contractOptions(synchronization: $synchronization, mapped: $mapping !== null);
+	private function writeNodesFor(string $reference, array $contractConfig, array $target, array $synchronization): array {
+		$written = $target['written'];
 
 		return [
 			[
@@ -679,8 +672,8 @@ class SynchronizationFlowGenerator implements SynchronizationFlowGeneratorInterf
 				'id' => 'write',
 				'type' => 'openregister.object-write',
 				'config' => [
-					'register' => $register,
-					'schema' => $schema,
+					'register' => $target['register'],
+					'schema' => $target['schema'],
 					'operation' => 'upsert',
 					'replace' => true,
 					'match' => [
@@ -690,7 +683,7 @@ class SynchronizationFlowGenerator implements SynchronizationFlowGeneratorInterf
 					// keys. Without one they cannot be enumerated at all, so the
 					// source object is written WHOLE — which is what the legacy
 					// engine does for an unmapped synchronization.
-					...$this->payloadConfigFor(mapping: $mapping, written: $written),
+					...$target['payload'],
 					'output' => self::KEY_WRITTEN,
 					// An item the contract step decided is unchanged passes
 					// through UNWRITTEN. Without this the re-run rewrote every

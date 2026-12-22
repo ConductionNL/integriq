@@ -42,6 +42,8 @@ final class RuleOutcome {
 	 * @param ExecutionTraceContext|null $trace              The active execution trace context.
 	 * @param boolean                 $dryRun             Whether write-shaped rule dispatch is suppressed.
 	 * @param array                   $validationFindings Record mode's request finding, carried to the call log.
+	 *
+	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag) dryRun is the run's own dry-run state, carried to the dispatch.
 	 */
 	public function __construct(
 		public readonly array|Response $ruleResult,

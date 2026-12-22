@@ -130,6 +130,10 @@ class StorageService {
 	public function createUpload(string $path, string $fileName, int $size, ?string $objectId = null): array {
 		$this->userManager->get(self::APP_USER);
 		$uploadFolder = $this->rootFolder->get($path);
+		if ($uploadFolder instanceof Folder === false) {
+			throw new InvalidPathException('The upload target ' . $path . ' is not a folder');
+		}
+
 		$partSize = $this->config->getValueInt('integriq', 'part-size', 1000000);
 		$numParts = ceil($size / $partSize);
 
