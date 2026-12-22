@@ -184,12 +184,15 @@ final class PackageSyncFindingsTest extends TestCase {
 			array_map(static fn (int $n): string => '8#'.$n, range(1, count($note['parts']))),
 			array_column($note['parts'], 'externalId')
 		);
+		self::assertSame(trim(str_repeat('abcde ', 8)), $note['parts'][0]['adoptText'], 'part 1 adopts a note an earlier load cut off');
+		self::assertSame([''], array_values(array_unique(array_column(array_slice($note['parts'], 1), 'adoptText'))));
 	}//end testEachPartOfALongCommentHasItsOwnSourceId()
 
 	/**
 	 * Both note steps keep the comment as a synced note: dedupe on the Jira comment id,
 	 * adopt the note an earlier load wrote with the same text (stamping it, text and author
-	 * untouched), and file an unknown author as an external author.
+	 * untouched) or cut off (matched on `adoptText`, then rewritten to part 1), and file an
+	 * unknown author as an external author.
 	 *
 	 * @return void
 	 */
@@ -201,6 +204,7 @@ final class PackageSyncFindingsTest extends TestCase {
 			self::assertSame('{{part.externalId}}', $config['externalId'], $id);
 			self::assertSame('{{part.message}}', $config['message'], $id);
 			self::assertTrue($config['adopt'], $id);
+			self::assertSame('{{part.adoptText}}', $config['adoptText'], $id.': part 1 is matched on the whole comment');
 			self::assertArrayNotHasKey('adoptAuthor', $config, $id.': an adopted note keeps its author');
 			self::assertArrayNotHasKey('sync', $config, $id.': an adopted note keeps its text');
 			self::assertSame('external', $config['unknownAuthor'], $id);
