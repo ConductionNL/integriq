@@ -1148,16 +1148,7 @@ class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 			}
 		}
 
-		if (is_string($body) === false) {
-			$body = '';
-		}
-
-		if ($transportBase64 === true) {
-			$bytes = base64_decode($body, true);
-			if ($bytes !== false) {
-				$body = $bytes;
-			}
-		}
+		$body = $this->bodyBytes(body: $body, transportBase64: $transportBase64);
 
 		$contentType = $this->decoder->contentType(headers: (array)($response['headers'] ?? []));
 
@@ -1184,6 +1175,29 @@ class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 		}
 
 	}//end decodeBody()
+
+	/**
+	 * The response body as a string, with CallService's base64 transport undone.
+	 *
+	 * @param mixed $body The stored body.
+	 * @param bool $transportBase64 Whether the body was stored base64-encoded.
+	 *
+	 * @return string The body bytes.
+	 */
+	private function bodyBytes(mixed $body, bool $transportBase64): string {
+		if (is_string($body) === false) {
+			return '';
+		}
+
+		if ($transportBase64 === true) {
+			$bytes = base64_decode($body, true);
+			if ($bytes !== false) {
+				return $bytes;
+			}
+		}
+
+		return $body;
+	}//end bodyBytes()
 
 	/**
 	 * Apply `responseMapping` onto the item's record.
