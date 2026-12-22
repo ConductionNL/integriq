@@ -1,0 +1,64 @@
+{
+    "configuration": {
+        "authentication": {
+            "type": "session-login",
+            "credential": {
+                "credentialRef": {
+                    "credentialName": "eboekhouden-api-token"
+                }
+            },
+            "login": {
+                "method": "POST",
+                "endpoint": "/v1/session",
+                "json": {
+                    "accessToken": "{{ credential.secret }}",
+                    "source": "integriq"
+                },
+                "tokenPath": "token",
+                "expiresPath": "expiresIn"
+            },
+            "send": {
+                "header": "Authorization",
+                "prefix": ""
+            },
+            "logout": {
+                "method": "DELETE",
+                "endpoint": "/v1/session"
+            }
+        },
+        "headers": {
+            "Accept": "application/json"
+        },
+        "probeEndpoint": "/v1/administration"
+    },
+    "description": "The e-Boekhouden REST API, READ-ONLY. readOnly is on and only the session login and logout are declared, so the call engine refuses every other non-GET call before it is built (integriq#5018). Register the API token with the credential broker as the ORGANISATION credential `eboekhouden-api-token` (provider generic-apikey, allowedApps integriq), on the laptop only; never turn readOnly off. The `session-login` authentication is proposed in openspec change eboekhouden-shillinq-package (D3) and not built yet, so the source stays disabled.",
+    "documentation": "https://api.e-boekhouden.nl/openapi/v1.json",
+    "isEnabled": false,
+    "location": "https://api.e-boekhouden.nl",
+    "name": "e-Boekhouden API (read-only)",
+    "pace": {
+        "maxCalls": 5,
+        "perSeconds": 1
+    },
+    "readOnly": true,
+    "readOnlyAllow": [
+        {
+            "method": "POST",
+            "endpoint": "/v1/session"
+        },
+        {
+            "method": "DELETE",
+            "endpoint": "/v1/session"
+        }
+    ],
+    "retryPolicy": {
+        "maxAttempts": 2,
+        "backoffStrategy": "fixed",
+        "baseDelayMs": 2000,
+        "retryableStatusCodes": [429]
+    },
+    "slug": "eboekhouden-api",
+    "test": false,
+    "type": "api",
+    "version": "0.1.0"
+}
