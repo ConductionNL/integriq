@@ -7,7 +7,7 @@ Sync Jira issues to dossiq cases and Tempo worklogs to humaniq. Everything here 
 | From | To | Flow |
 |---|---|---|
 | A Jira issue | A dossiq case, and its result once the issue is done | `jira-issue-upsert` |
-| A Jira comment | A note on the case; a long comment becomes labelled parts | `jira-issue-children` |
+| A Jira comment | A synced note on the case, linked to the comment id; a long comment becomes labelled parts | `jira-issue-children` |
 | A Jira watcher | A follower of the case, when the account is in the user map | `jira-issue-children` |
 | A parent or link | `parentCase`, `blockingCases`, `associatedCases` on the case | `jira-issue-relations` |
 | A Tempo worklog | One or more humaniq time entries, as plain objects | `tempo-worklog-upsert` |
@@ -39,7 +39,8 @@ Every flow arrives disabled.
    Every trigger ships with an empty `runAs`. Set it, in your overlay or on the flow screen, to the account the sync writes as, before you enable the flow.
 4. Upgrading from the hand-written sync? Run `occ maintenance:repair` after the import. Your `jira_tempo_sync` settings move into the package once; the old keys go after `jira-issues-poll` has run successfully. Secrets do not move: register them in step 3.
 5. Run `jira-issues-poll` as a dry run from the flow screen. Open the run: every step shows what it would create, update or leave unchanged. Nothing is written.
-6. Enable the flows. Run `webhooks-ensure` once to register the Jira webhook and the Tempo subscriptions, then set `webhooksActive` to `true`.
+6. Comments become synced notes (OpenRegister's [synced notes](https://github.com/ConductionNL/openregister/blob/main/docs/features/synced-notes.md)). Each note carries its Jira comment id (`<id>#<n>` for a part of a long comment), and a comment already copied is skipped on that id. A note an earlier load wrote without an id, with the same text, is adopted: it gets the id, and its text and author stay as they are. When the case holds two or more such notes the step leaves them alone and reports them as `ambiguous` in the run, so you can tidy them by hand. A Jira author without an account is written as an external author under their Jira name; no account is created. Needs OpenRegister with synced notes.
+7. Enable the flows. Run `webhooks-ensure` once to register the Jira webhook and the Tempo subscriptions, then set `webhooksActive` to `true`.
 
 ## Test it
 

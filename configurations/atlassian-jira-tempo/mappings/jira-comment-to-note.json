@@ -1,24 +1,30 @@
 {
     "cast": {
         "author": "unsetIfValue==",
+        "authorName": "unsetIfValue==",
+        "createdAt": "unsetIfValue==",
         "jiraCommentId": "unsetIfValue==",
-        "messages": "jsonToArray",
         "originalAuthor": "unsetIfValue==",
-        "originalAuthorId": "unsetIfValue=="
+        "originalAuthorId": "unsetIfValue==",
+        "parts": "jsonToArray",
+        "sourceVersion": "unsetIfValue=="
     },
-    "description": "One Jira comment as the notes of its case. Reads `comment`, `facts` and `settings`. A comment up to the note limit is one note; a longer one is cut into labelled parts of at most `comments.chunk` characters, so nothing is lost. `messages` is exploded into one note each; the note is deduplicated by its text. The author is the account the Jira author resolves to (the user map, then a unique email, then a unique display name); when none does, the note is filed as the run user and its text starts with \"<display name> via Jira:\". originalAuthor and originalAuthorId keep the Jira author.",
+    "description": "One Jira comment as the notes of its case, kept as synced notes. Reads `comment`, `facts` and `settings`. A comment up to the note limit is one part; a longer one is cut into labelled parts of at most `comments.chunk` characters, so nothing is lost. `parts` is exploded into one note each; each part carries its own source id (`externalId`: the comment id, or `<comment id>#<n>` for a part of a long comment), on which the note step deduplicates and adopts. The author is the account the Jira author resolves to (the user map, then a unique email, then a unique display name); when none does, `jira:<accountId>`, which the note step files as an external author named `authorName`. No account is created. originalAuthor and originalAuthorId keep the Jira author in the note's source link.",
     "mapping": {
-        "author": "{% set _a = comment.author ?? null %}{% set _u = null %}{% set _name = '' %}{% if _a is iterable and _a|length > 0 %}{% set _id = (_a.accountId ?? '') ~ '' %}{% set _name = (_a.displayName ?? '') ~ '' %}{% set _u = resolveUser((settings.userMap[_id] ?? '') ~ '') %}{% if _u is null %}{% set _u = resolveUser((_a.emailAddress ?? '') ~ '') %}{% endif %}{% if _u is null %}{% set _u = resolveUser(_name) %}{% endif %}{% endif %}{{ _u ?? '' }}",
+        "author": "{% set _a = comment.author ?? null %}{% set _u = null %}{% set _name = '' %}{% set _id = '' %}{% if _a is iterable and _a|length > 0 %}{% set _id = (_a.accountId ?? '') ~ '' %}{% set _name = (_a.displayName ?? '') ~ '' %}{% set _u = resolveUser((settings.userMap[_id] ?? '') ~ '') %}{% if _u is null %}{% set _u = resolveUser((_a.emailAddress ?? '') ~ '') %}{% endif %}{% if _u is null %}{% set _u = resolveUser(_name) %}{% endif %}{% endif %}{% if _u is not null %}{{ _u }}{% elseif _id != '' %}{{ 'jira:' ~ _id }}{% endif %}",
+        "authorName": "{{ ((comment.author ?? {}).displayName ?? '') ~ '' }}",
+        "createdAt": "{{ (comment.created ?? '') ~ '' }}",
         "jiraCommentId": "{{ comment.id ?? '' }}",
-        "messages": "{% set _a = comment.author ?? null %}{% set _u = null %}{% set _name = '' %}{% if _a is iterable and _a|length > 0 %}{% set _id = (_a.accountId ?? '') ~ '' %}{% set _name = (_a.displayName ?? '') ~ '' %}{% set _u = resolveUser((settings.userMap[_id] ?? '') ~ '') %}{% if _u is null %}{% set _u = resolveUser((_a.emailAddress ?? '') ~ '') %}{% endif %}{% if _u is null %}{% set _u = resolveUser(_name) %}{% endif %}{% endif %}{% set _b = comment.body ?? null %}{% set _full = (_b is not null and _b is not iterable) ? (_b ~ '')|trim : convertFormat(_b, 'adf', 'text') %}{% if _u is null and _name != '' %}{% set _full = _name ~ ' via Jira:\n' ~ _full %}{% endif %}{% if _full|length > settings.comments.maxChars %}{{ textChunks(_full, settings.comments.chunk)|json_encode(320) }}{% else %}{{ [_full]|json_encode(320) }}{% endif %}",
         "objectUuid": "{{ facts.caseUuid }}",
         "originalAuthor": "{{ ((comment.author ?? {}).displayName ?? '') ~ '' }}",
-        "originalAuthorId": "{{ ((comment.author ?? {}).accountId ?? '') ~ '' }}"
+        "originalAuthorId": "{{ ((comment.author ?? {}).accountId ?? '') ~ '' }}",
+        "parts": "{% set _id = (comment.id ?? '') ~ '' %}{% set _b = comment.body ?? null %}{% set _full = (_b is not null and _b is not iterable) ? (_b ~ '')|trim : convertFormat(_b, 'adf', 'text') %}{% if _full|length > settings.comments.maxChars %}{% set _parts = [] %}{% for _c in textChunks(_full, settings.comments.chunk) %}{% set _parts = _parts|merge([{'message': _c, 'externalId': _id ~ '#' ~ loop.index}]) %}{% endfor %}{{ _parts|json_encode(320) }}{% else %}{{ [{'message': _full, 'externalId': _id}]|json_encode(320) }}{% endif %}",
+        "sourceVersion": "{{ ((comment.updated ?? comment.created) ?? '') ~ '' }}"
     },
     "name": "Jira comment to case note",
     "passThrough": false,
     "reference": "https://integriq.app/configurations/atlassian-jira-tempo/mappings/jira-comment-to-note",
     "slug": "jira-comment-to-note",
     "unset": [],
-    "version": "1.1.0"
+    "version": "1.2.0"
 }
