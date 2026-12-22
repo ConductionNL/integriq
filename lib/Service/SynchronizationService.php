@@ -2692,25 +2692,15 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			$object = $this->embedRelatedObjects(synchronization: $synchronization, object: $serializedObject);
 		}
 
-		$originId = $this->internOriginId(object: $object);
-		if ($object instanceof \OCA\OpenRegister\Db\ObjectEntity === true && empty($object->getUuid()) === false) {
-			$originId = $object->getUuid();
-			$object = $object->getObject();
-		}
+		[$originId, $object] = $this->unwrapInternObject(object: $object);
 
 		$object = $this->extendInternForTarget(targetConfig: ($synchronization['targetConfig'] ?? []), object: $object);
 
-		$synchronizationContract = $this->findInternContract(synchronization: $synchronization, originId: $originId);
-		if (is_array($synchronizationContract) === false) {
-			$synchronizationContract = [
-				'synchronizationId' => ($synchronization['id'] ?? null),
-				'originId' => $originId,
-			];
-			// Only persist if not test.
-			if ($isTest === false) {
-				$synchronizationContract = $this->createContractFromArray(object: $synchronizationContract);
-			}
-		}
+		$synchronizationContract = $this->findOrCreateInternContract(
+			synchronization: $synchronization,
+			originId: $originId,
+			isTest: $isTest
+		);
 
 		$result = $this->synchronizeContract(
 			synchronizationContract: $synchronizationContract,
@@ -2726,6 +2716,49 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		return $this->internContractResult(result: $result, isTest: $isTest);
 	}//end synchronizeInternToExtern()
+
+	/**
+	 * Resolve the origin id of an intern object and unwrap an ObjectEntity to its data.
+	 *
+	 * @param \OCA\OpenRegister\Db\ObjectEntity|array $object The intern object.
+	 *
+	 * @return array The origin id and the object data, as [originId, object].
+	 */
+	private function unwrapInternObject(\OCA\OpenRegister\Db\ObjectEntity|array $object): array {
+		$originId = $this->internOriginId(object: $object);
+		if ($object instanceof \OCA\OpenRegister\Db\ObjectEntity === true && empty($object->getUuid()) === false) {
+			return [$object->getUuid(), $object->getObject()];
+		}
+
+		return [$originId, $object];
+	}//end unwrapInternObject()
+
+	/**
+	 * Find the contract of an intern object, or start one (persisted unless this is a test run).
+	 *
+	 * @param array  $synchronization The synchronization.
+	 * @param mixed  $originId        The origin id of the intern object.
+	 * @param ?bool  $isTest          Whether this is a test run, which persists nothing.
+	 *
+	 * @return array The synchronization contract.
+	 */
+	private function findOrCreateInternContract(array $synchronization, mixed $originId, ?bool $isTest): array {
+		$synchronizationContract = $this->findInternContract(synchronization: $synchronization, originId: $originId);
+		if (is_array($synchronizationContract) === true) {
+			return $synchronizationContract;
+		}
+
+		$synchronizationContract = [
+			'synchronizationId' => ($synchronization['id'] ?? null),
+			'originId' => $originId,
+		];
+		// Only persist if not test.
+		if ($isTest === false) {
+			$synchronizationContract = $this->createContractFromArray(object: $synchronizationContract);
+		}
+
+		return $synchronizationContract;
+	}//end findOrCreateInternContract()
 
 	/**
 	 * The pushed object with the objects its `sourceConfig.embedRelated` names (REQ-HRX-003).
@@ -4711,21 +4744,32 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			// `running` for ever; the trace was dropped. Record all three, then let
 			// the caller see the exception as before.
 			$this->recordFailedRun(log: $run->log, result: $run->result, exception: $exception, startTime: $startTime);
-			if ($ownsTrace === true) {
-				$this->persistOwnedTrace(trace: $run->trace, status: 'failed');
-			}
+			$this->persistIfOwned(ownsTrace: $ownsTrace, trace: $run->trace, status: 'failed');
 
 			throw $exception;
 		} finally {
 			$this->releaseRunLock(path: $runLockPath);
 		}//end try
 
-		if ($ownsTrace === true) {
-			$this->persistOwnedTrace(trace: $run->trace, status: $traceStatus);
-		}
+		$this->persistIfOwned(ownsTrace: $ownsTrace, trace: $run->trace, status: $traceStatus);
 
 		return $run->log->jsonSerialize();
 	}//end runExternToIntern()
+
+	/**
+	 * Persist the run's trace when this run opened it.
+	 *
+	 * @param bool                $ownsTrace Whether this run owns the trace.
+	 * @param ExecutionTraceContext $trace The trace of the run.
+	 * @param string              $status    The final trace status.
+	 *
+	 * @return void
+	 */
+	private function persistIfOwned(bool $ownsTrace, ExecutionTraceContext $trace, string $status): void {
+		if ($ownsTrace === true) {
+			$this->persistOwnedTrace(trace: $trace, status: $status);
+		}
+	}//end persistIfOwned()
 
 	/**
 	 * Take the run lock of a synchronization.
@@ -6437,15 +6481,10 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$run->force = $force;
 		$run->object = &$object;
 		$run->sourceConfig = $this->callService->applyConfigDot(($synchronization['sourceConfig'] ?? []));
-		$run->contractLog = $this->openContractLog(run: $run, synchronizationContract: $synchronizationContract);
-		if ($run->contractLog !== null) {
-			$run->contractLog['synchronizationLogId'] = $log?->getId();
-		}
+		$run->contractLog = $this->openLoggedContract(run: $run, contract: $synchronizationContract, log: $log);
 
 		$flowToken->setSyncInputOriginal($object);
-		if ($this->extraDataFetchedBeforeConditions(sourceConfig: $run->sourceConfig) === false) {
-			$object = $this->fetchMultipleExtraData(synchronization: $synchronization, sourceConfig: $run->sourceConfig, object: $object);
-		}
+		$object = $this->fetchExtraDataUnlessLater(run: $run, synchronization: $synchronization, object: $object);
 
 		$flowToken->setSyncOutputAmended($object);
 
@@ -6458,14 +6497,9 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			return $run->mapping;
 		}
 
-		if ($force === false && $this->contractIsCurrent(run: $run, contract: $synchronizationContract) === true) {
-			$synchronizationContract['sourceLastChecked'] = (new DateTime())->format(DateTime::ATOM);
-
-			return [
-				'log' => $this->closeContractLog(contractLog: $run->contractLog),
-				'contract' => $synchronizationContract,
-				'resultAction' => 'skip',
-			];
+		$skipped = $this->skipWhenCurrent(run: $run, contract: $synchronizationContract, force: $force);
+		if ($skipped !== null) {
+			return $skipped;
 		}
 
 		$synchronizationContract['originHash'] = $run->originHash;
@@ -6474,6 +6508,64 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		return $this->writeChangedContract(run: $run, contract: $synchronizationContract);
 	}//end synchronizeContract()
+
+	/**
+	 * Open the contract log of a run and stamp it with the synchronization log it belongs to.
+	 *
+	 * @param ContractRun               $run      The contract run.
+	 * @param array                     $contract The synchronization contract.
+	 * @param SynchronizationRunLog|null $log      The synchronization log of the whole run.
+	 *
+	 * @return array|null The contract log, or null when none is kept.
+	 */
+	private function openLoggedContract(ContractRun $run, array $contract, ?SynchronizationRunLog $log): ?array {
+		$contractLog = $this->openContractLog(run: $run, synchronizationContract: $contract);
+		if ($contractLog !== null) {
+			$contractLog['synchronizationLogId'] = $log?->getId();
+		}
+
+		return $contractLog;
+	}//end openLoggedContract()
+
+	/**
+	 * Fetch the extra data of an object now, unless the source config fetches it before the conditions.
+	 *
+	 * @param ContractRun $run             The contract run.
+	 * @param array|null  $synchronization The synchronization.
+	 * @param array       $object          The object.
+	 *
+	 * @return array The object, with its extra data when it was fetched here.
+	 */
+	private function fetchExtraDataUnlessLater(ContractRun $run, ?array $synchronization, array $object): array {
+		if ($this->extraDataFetchedBeforeConditions(sourceConfig: $run->sourceConfig) === false) {
+			return $this->fetchMultipleExtraData(synchronization: $synchronization, sourceConfig: $run->sourceConfig, object: $object);
+		}
+
+		return $object;
+	}//end fetchExtraDataUnlessLater()
+
+	/**
+	 * The result of a contract whose object did not change, or null when it has to be written.
+	 *
+	 * @param ContractRun $run      The contract run.
+	 * @param array       $contract The synchronization contract.
+	 * @param bool|null   $force    Whether the run is forced.
+	 *
+	 * @return array|null The skip result, or null when the contract is not current or the run is forced.
+	 */
+	private function skipWhenCurrent(ContractRun $run, array $contract, ?bool $force): ?array {
+		if ($force !== false || $this->contractIsCurrent(run: $run, contract: $contract) !== true) {
+			return null;
+		}
+
+		$contract['sourceLastChecked'] = (new DateTime())->format(DateTime::ATOM);
+
+		return [
+			'log' => $this->closeContractLog(contractLog: $run->contractLog),
+			'contract' => $contract,
+			'resultAction' => 'skip',
+		];
+	}//end skipWhenCurrent()
 
 	/**
 	 * Map a changed object, write it to the target and record the contract.
@@ -8221,6 +8313,39 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		$action = $this->actionFor(mutationType: $mutationType, action: $action);
 
+		return $this->writeToTargetType(
+			type: $type,
+			synchronizationContract: $synchronizationContract,
+			synchronization: $synchronization,
+			targetObject: $targetObject,
+			action: $action,
+			mutationType: $mutationType,
+			trace: $trace
+		);
+	}//end updateTarget()
+
+	/**
+	 * Write an object through the writer of the synchronization's target type.
+	 *
+	 * @param mixed                 $type                    The target type of the synchronization.
+	 * @param array                 $synchronizationContract The synchronization contract.
+	 * @param array                 $synchronization         The synchronization.
+	 * @param array                 $targetObject            The object to write, updated by the writer.
+	 * @param string|null           $action                  The action: save or delete.
+	 * @param string|null           $mutationType            The mutation that triggered the write.
+	 * @param ExecutionTraceContext|null $trace              The execution trace.
+	 *
+	 * @return array The updated synchronization contract.
+	 */
+	private function writeToTargetType(
+		mixed $type,
+		array $synchronizationContract,
+		array $synchronization,
+		array &$targetObject,
+		?string $action,
+		?string $mutationType,
+		?ExecutionTraceContext $trace,
+	): array {
 		switch ($type) {
 			case 'register/schema':
 				$synchronizationContract = $this->updateTargetOpenRegister(
@@ -8261,7 +8386,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		}//end switch
 
 		return $synchronizationContract;
-	}//end updateTarget()
+	}//end writeToTargetType()
 
 	/**
 	 * Write an object to the endpoint of an `api` target.
@@ -8551,11 +8676,6 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$type = ($synchronization['sourceType'] ?? null);
 
 		switch ($type) {
-			case 'register/schema':
-				// Not an external fetch: synchronize() pushes a register/schema source's objects out (runInternToExternAll).
-				// Nothing was read, so nothing may be retired for not being seen (#1051).
-				$fetchInfo = self::noFetchInfo(type: $type);
-				break;
 			case 'api':
 				$objects = $this->getAllObjectsFromApi(
 					synchronization: $synchronization,
@@ -8580,7 +8700,9 @@ class SynchronizationService implements SynchronizationServiceInterface {
 				$objects = $this->getAllObjectsFromForm(synchronization: $synchronization, isTest: $isTest);
 				break;
 			default:
-				// A source type without a fetch (`array`, a typo, none) read nothing (#1051).
+				// A register/schema source is pushed out by synchronize() (runInternToExternAll), and a source
+				// type without a fetch (`array`, a typo, none) reads nothing: nothing may be retired for not
+				// being seen (#1051).
 				$fetchInfo = self::noFetchInfo(type: $type);
 				break;
 		}//end switch
@@ -12298,32 +12420,40 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		// Preserve missing query params from current endpoint (e.g. expand=...).
 		// when the API next link only contains paging information.
 		if ($currentEndpoint !== null) {
-			$nextParts = parse_url($nextLink);
-			$currentParts = parse_url($currentEndpoint);
-
-			$nextQuery = [];
-			parse_str($nextParts['query'] ?? '', $nextQuery);
-			$currentQuery = [];
-			parse_str($currentParts['query'] ?? '', $currentQuery);
-
-			foreach ($currentQuery as $key => $value) {
-				if (array_key_exists($key, $nextQuery) === false) {
-					$nextQuery[$key] = $value;
-				}
-			}
-
-			$path = $nextParts['path'] ?? $nextLink;
-			$query = http_build_query($nextQuery);
-
-			if ($query !== '') {
-				return $path . '?' . $query;
-			}
-
-			return $path;
-		}//end if
+			return $this->carryOverQuery(nextLink: $nextLink, currentEndpoint: $currentEndpoint);
+		}
 
 		return $nextLink;
 	}//end getNextEndpoint()
+
+	/**
+	 * Add the query params of the current endpoint that the next link lacks.
+	 *
+	 * @param string $nextLink        The next link, relative to the source location.
+	 * @param string $currentEndpoint The endpoint whose query params are carried over.
+	 *
+	 * @return string The next link's path with the merged query.
+	 */
+	private function carryOverQuery(string $nextLink, string $currentEndpoint): string {
+		$nextParts = parse_url($nextLink);
+		$currentParts = parse_url($currentEndpoint);
+
+		$nextQuery = [];
+		parse_str($nextParts['query'] ?? '', $nextQuery);
+		$currentQuery = [];
+		parse_str($currentParts['query'] ?? '', $currentQuery);
+
+		$nextQuery += $currentQuery;
+
+		$path = $nextParts['path'] ?? $nextLink;
+		$query = http_build_query($nextQuery);
+
+		if ($query !== '') {
+			return $path . '?' . $query;
+		}
+
+		return $path;
+	}//end carryOverQuery()
 
 	/**
 	 * Retrieves the next link for pagination from the API response body.
