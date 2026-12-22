@@ -53,11 +53,6 @@
             "to": "flatten"
         },
         {
-            "from": "flatten",
-            "id": "flatten-period-each",
-            "to": "period-each"
-        },
-        {
             "from": "period-each",
             "id": "period-each-request-map",
             "to": "request-map"
@@ -71,6 +66,21 @@
             "from": "year-settings",
             "id": "year-settings-year-row",
             "to": "year-row"
+        },
+        {
+            "from": "flatten",
+            "id": "flatten-author-read",
+            "to": "author-read"
+        },
+        {
+            "from": "author-read",
+            "id": "author-read-request-settings",
+            "to": "request-settings"
+        },
+        {
+            "from": "request-settings",
+            "id": "request-settings-period-each",
+            "to": "period-each"
         }
     ],
     "enabled": false,
@@ -128,10 +138,10 @@
                     "limit": 5000,
                     "to": "{{leaveRow.year}}-12-31"
                 },
-                "source": "tempo-cloud",
                 "responseMapping": {
                     "year": "$"
-                }
+                },
+                "source": "tempo-cloud"
             },
             "id": "year-read",
             "type": "openconnector.source-call"
@@ -192,6 +202,11 @@
                     "leaveRow.leaveType"
                 ],
                 "reducers": {
+                    "accountKeys": {
+                        "op": "collect",
+                        "path": "leaveRow.accountKey",
+                        "unique": true
+                    },
                     "periods": {
                         "dateField": "leaveRow.day",
                         "gapDays": 3,
@@ -216,6 +231,31 @@
             },
             "id": "flatten",
             "type": "openregister.set-fields"
+        },
+        {
+            "config": {
+                "endpoint": "/rest/api/3/user",
+                "method": "GET",
+                "onError": "continue",
+                "output": "author",
+                "query": {
+                    "accountId": "{{accountId}}"
+                },
+                "responseMapping": {
+                    "author": "$"
+                },
+                "source": "jira-cloud"
+            },
+            "id": "author-read",
+            "type": "openconnector.source-call"
+        },
+        {
+            "config": {
+                "mapping": "jira-tempo-settings",
+                "output": "settings"
+            },
+            "id": "request-settings",
+            "type": "openconnector.apply-mapping"
         },
         {
             "config": {
@@ -248,8 +288,10 @@
                         "managerUserId",
                         "rejectionReason",
                         "submittedAt"
-                    ]
+                    ],
+                    "unmapped": true
                 },
+                "lifecycle": "import",
                 "match": [
                     {
                         "property": "@self.uuid",
@@ -263,9 +305,9 @@
                 "replace": true,
                 "schema": "leaveRequest"
             },
+            "exit": true,
             "id": "request-write",
-            "type": "openregister.object-write",
-            "exit": true
+            "type": "openregister.object-write"
         }
     ],
     "slug": "tempo-leave",
