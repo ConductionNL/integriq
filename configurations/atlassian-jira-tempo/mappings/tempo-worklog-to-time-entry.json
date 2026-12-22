@@ -7,9 +7,10 @@
         "domainObjectType": "setNullIfValue==",
         "employeeId": "setNullIfValue==",
         "hours": "float",
-        "projectId": "setNullIfValue=="
+        "projectId": "setNullIfValue==",
+        "sourceRef": "setNullIfValue=="
     },
-    "description": "One part of a Tempo worklog as a humaniq time entry, written as a plain object. Reads `worklog`, `wfacts` (from `tempo-worklog-facts`), `part` ({index, hours}), `caseUuid` and `caseExists`. The first part keeps the worklog's uuid; later parts get `jira:worklog-part:<uuid>#<n>`.",
+    "description": "One part of a Tempo worklog as a humaniq time entry, written as a plain object. Reads `worklog`, `wfacts` (from `tempo-worklog-facts`), `part` ({index, hours}), `caseUuid` and `caseExists`. The first part keeps the worklog's uuid; later parts get `jira:worklog-part:<uuid>#<n>`. `sourceRef` is the Tempo worklog id (every part carries it), so `tempo-reconcile` can ask Tempo per page of entries.",
     "mapping": {
         "allocationKey": "{% set _acc = '' %}{% for _v in (worklog.attributes['values'] ?? []) %}{% if _v is iterable and (_v.key ?? null) == settings.tempo.accountAttribute %}{% set _acc = _v.value ?? '' %}{% endif %}{% endfor %}{{ _acc }}",
         "billable": "{{ (worklog.billableSeconds ?? false) ? 'true' : 'false' }}",
@@ -21,6 +22,7 @@
         "hours": "{{ part.hours }}",
         "origin": "migration",
         "projectId": "{% set _k = wfacts.issueKey %}{% if _k != '' and '-' in _k %}{% set _parts = _k|split('-') %}{{ uuidFor('jira:project:' ~ (_parts|slice(0, (_parts|length) - 1)|join('-')), 'url') }}{% endif %}",
+        "sourceRef": "{{ worklog.tempoWorklogId ?? '' }}",
         "uuid": "{% if part.index == 0 %}{{ wfacts.entryUuid }}{% else %}{{ uuidFor('jira:worklog-part:' ~ wfacts.entryUuid ~ '#' ~ part.index, 'url') }}{% endif %}"
     },
     "name": "Tempo worklog to humaniq time entry",
