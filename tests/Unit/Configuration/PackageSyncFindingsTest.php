@@ -113,7 +113,7 @@ final class PackageSyncFindingsTest extends TestCase {
 	private function note(array $author): array {
 		$settings = $this->engine->executeMapping(self::json(path: 'atlassian-jira-tempo/mappings/jira-tempo-settings.json'), ['trigger' => true]);
 		$settings['userMap'] = ['acc-1' => 'ruth'];
-		$item = ['comment' => ['id' => '7', 'body' => 'Done.', 'author' => $author], 'facts' => ['caseUuid' => 'c'], 'settings' => $settings];
+		$item = ['comment' => ['id' => '7', 'body' => 'Done.', 'author' => $author, 'created' => '2026-03-01T10:00:00.000+0100'], 'facts' => ['caseUuid' => 'c'], 'settings' => $settings];
 
 		return $this->engine->executeMapping(self::json(path: 'atlassian-jira-tempo/mappings/jira-comment-to-note.json'), $item);
 	}//end note()
@@ -144,23 +144,74 @@ final class PackageSyncFindingsTest extends TestCase {
 		$note = $this->note(author: $author);
 
 		self::assertSame($account, $note['author']);
-		self::assertSame(['Done.'], $note['messages']);
+		self::assertSame([['message' => 'Done.', 'externalId' => '7']], $note['parts']);
 		self::assertSame($author['accountId'], $note['originalAuthorId']);
 	}//end testAResolvedAuthorWritesTheNote()
 
 	/**
-	 * An unknown Jira author creates no account: the note names them and keeps them in its metadata.
+	 * An unknown Jira author creates no account: the note step files it as an external
+	 * author named by the Jira display name, and the text stays the comment's own.
 	 *
 	 * @return void
 	 */
-	public function testAnUnknownAuthorIsNamedInTheText(): void {
+	public function testAnUnknownAuthorIsAnExternalAuthor(): void {
 		$note = $this->note(author: ['accountId' => 'acc-9', 'displayName' => 'Kees Klant']);
 
-		self::assertArrayNotHasKey('author', $note, 'no account is invented; the run user files the note');
-		self::assertSame(["Kees Klant via Jira:\nDone."], $note['messages']);
+		self::assertSame('jira:acc-9', $note['author'], 'no account is invented; an external author id');
+		self::assertSame('Kees Klant', $note['authorName']);
+		self::assertSame([['message' => 'Done.', 'externalId' => '7']], $note['parts'], 'no "via Jira" prefix: the text matches the loaded note');
 		self::assertSame('Kees Klant', $note['originalAuthor']);
 		self::assertSame('acc-9', $note['originalAuthorId']);
-	}//end testAnUnknownAuthorIsNamedInTheText()
+		self::assertSame('2026-03-01T10:00:00.000+0100', $note['createdAt']);
+		self::assertSame('2026-03-01T10:00:00.000+0100', $note['sourceVersion'], 'an unedited comment versions by its creation time');
+	}//end testAnUnknownAuthorIsAnExternalAuthor()
+
+	/**
+	 * Each part of a long comment carries its own source id, so dedupe and adopt see each part.
+	 *
+	 * @return void
+	 */
+	public function testEachPartOfALongCommentHasItsOwnSourceId(): void {
+		$settings = $this->engine->executeMapping(self::json(path: 'atlassian-jira-tempo/mappings/jira-tempo-settings.json'), ['trigger' => true]);
+		$settings['comments']['maxChars'] = 10;
+		$settings['comments']['chunk'] = 10;
+		$item = ['comment' => ['id' => '8', 'body' => str_repeat('abcde ', 8)], 'facts' => ['caseUuid' => 'c'], 'settings' => $settings];
+
+		$note = $this->engine->executeMapping(self::json(path: 'atlassian-jira-tempo/mappings/jira-comment-to-note.json'), $item);
+
+		self::assertGreaterThan(1, count($note['parts']));
+		self::assertSame(
+			array_map(static fn (int $n): string => '8#'.$n, range(1, count($note['parts']))),
+			array_column($note['parts'], 'externalId')
+		);
+	}//end testEachPartOfALongCommentHasItsOwnSourceId()
+
+	/**
+	 * Both note steps keep the comment as a synced note: dedupe on the Jira comment id,
+	 * adopt the note an earlier load wrote with the same text (stamping it, text and author
+	 * untouched), and file an unknown author as an external author.
+	 *
+	 * @return void
+	 */
+	public function testTheNoteStepsDedupeOnTheCommentIdAndAdoptLoadedNotes(): void {
+		foreach (['note-embedded', 'note-fetched'] as $id) {
+			$config = self::node(flow: 'atlassian-jira-tempo/flows/jira-issue-children.json', id: $id)['config'];
+
+			self::assertSame('externalId', $config['dedupe'], $id);
+			self::assertSame('{{part.externalId}}', $config['externalId'], $id);
+			self::assertSame('{{part.message}}', $config['message'], $id);
+			self::assertTrue($config['adopt'], $id);
+			self::assertArrayNotHasKey('adoptAuthor', $config, $id.': an adopted note keeps its author');
+			self::assertArrayNotHasKey('sync', $config, $id.': an adopted note keeps its text');
+			self::assertSame('external', $config['unknownAuthor'], $id);
+			self::assertSame('jira', $config['sourceSystem'], $id);
+		}
+
+		foreach (['note-parts-embedded', 'note-parts-fetched'] as $id) {
+			$config = self::node(flow: 'atlassian-jira-tempo/flows/jira-issue-children.json', id: $id)['config'];
+			self::assertSame(['note.parts', 'part'], [$config['path'], $config['as']], $id);
+		}
+	}//end testTheNoteStepsDedupeOnTheCommentIdAndAdoptLoadedNotes()
 
 	/**
 	 * A CRM assignee is an existing account, else empty.
@@ -179,15 +230,18 @@ final class PackageSyncFindingsTest extends TestCase {
 	}//end testACrmAssigneeIsAnExistingAccountOrEmpty()
 
 	/**
-	 * A closing Jira issue carries its result type for dossiq's closing move; an open one does not.
+	 * A closing Jira issue hands its result type to dossiq's closing move as a
+	 * transition input of case-write, not as a payload field the case schema lacks.
 	 *
 	 * @return void
 	 */
 	public function testAClosingCaseCarriesItsResultType(): void {
 		$mapping = self::json(path: 'atlassian-jira-tempo/mappings/jira-issue-to-case.json');
+		$write   = self::node(flow: 'atlassian-jira-tempo/flows/jira-issue-upsert.json', id: 'case-write');
 
-		self::assertSame('{% if facts.done %}{{ (result.resultType ?? \'\') ~ \'\' }}{% endif %}', $mapping['mapping']['resultType']);
-		self::assertSame('unsetIfValue==', $mapping['cast']['resultType'], 'an open issue sends no result type');
+		self::assertArrayNotHasKey('resultType', $mapping['mapping'], 'the case payload carries no result type');
+		self::assertArrayNotHasKey('resultType', $mapping['cast']);
+		self::assertSame(['resultType' => '{{result.resultType}}'], $write['config']['inputs']);
 	}//end testAClosingCaseCarriesItsResultType()
 
 	/**
