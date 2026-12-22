@@ -86,6 +86,8 @@ final class OpenRegisterMappingEngine {
 		'Kernel\\Contracts\\Core\\TwigFunctionsInstallerInterface',
 		'Kernel\\Contracts\\Integrations\\MappingRunnerInterface',
 		'Twig\\MappingTemplateEscapes',
+		'Twig\\MappingDefinedTest',
+		'Twig\\MappingNullCoalesceBinary',
 		'Twig\\MappingNullCoalesce',
 		'Twig\\MappingLoopKeyVisitor',
 		'Twig\\MappingLexer',
