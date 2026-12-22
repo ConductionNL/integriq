@@ -7896,23 +7896,35 @@ class SynchronizationService implements SynchronizationServiceInterface {
 				continue;
 			}
 
-			// Process an indexed array (list) of associative arrays.
-			foreach ($propertyData as $subObjectData) {
-				if (is_array($subObjectData) === true && isset($subObjectData['originId']) === true) {
-					$this->processSyncContract(synchronizationId: $synchronizationId, subObjectData: $subObjectData);
-				}
-
-				// Recursively process nested sub-objects.
-				if (is_array($subObjectData) === true && isset($subObjectConfig['subObjects']) === true) {
-					$this->updateContractsForSubObjects(
-						subObjectsConfig: $subObjectConfig['subObjects'],
-						synchronizationId: $synchronizationId,
-						targetObject: $subObjectData
-					);
-				}
-			}
+			$this->updateContractsForSubObjectList(subObjectConfig: $subObjectConfig, synchronizationId: $synchronizationId, list: $propertyData);
 		}//end foreach
 	}//end updateContractsForSubObjects()
+
+	/**
+	 * Processes an indexed list of sub-objects: registers contracts and recurses into nested sub-objects.
+	 *
+	 * @param array $subObjectConfig The configuration of the sub-object property.
+	 * @param string $synchronizationId The ID of the synchronization.
+	 * @param array $list The indexed list of sub-object data.
+	 *
+	 * @return void
+	 */
+	private function updateContractsForSubObjectList(array $subObjectConfig, string $synchronizationId, array $list): void {
+		foreach ($list as $subObjectData) {
+			if (is_array($subObjectData) === true && isset($subObjectData['originId']) === true) {
+				$this->processSyncContract(synchronizationId: $synchronizationId, subObjectData: $subObjectData);
+			}
+
+			// Recursively process nested sub-objects.
+			if (is_array($subObjectData) === true && isset($subObjectConfig['subObjects']) === true) {
+				$this->updateContractsForSubObjects(
+					subObjectsConfig: $subObjectConfig['subObjects'],
+					synchronizationId: $synchronizationId,
+					targetObject: $subObjectData
+				);
+			}
+		}
+	}//end updateContractsForSubObjectList()
 
 	/**
 	 * Process one associative sub-object: its own contract, then any nested sub-objects.
@@ -9805,7 +9817,6 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$config           = $run->config;
 		$synchronization  = $run->synchronization;
 		$currentPage      = $run->currentPage;
-		$usesNextEndpoint = $run->usesNextEndpoint;
 
 		$sourceConfig = (array)($synchronization['sourceConfig'] ?? []);
 		$mode = PageNavigation::mode(sourceConfig: $sourceConfig);
@@ -9822,6 +9833,26 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		if ($mode === PageNavigation::MODE_LINK_HEADER) {
 			return $this->nextLinkHeaderPage(source: $source, config: $config, currentPage: $currentPage, headers: $headers);
 		}
+
+		return $this->nextPlainPage(run: $run, result: $result, sourceConfig: $sourceConfig);
+	}//end getNextPageInfo()
+
+	/**
+	 * Next page for a source that pages by next-link in the body or by page number.
+	 *
+	 * @param PagedFetch $run The paged fetch run state.
+	 * @param array $result The decoded result of the current page.
+	 * @param array $sourceConfig The source configuration of the synchronization.
+	 *
+	 * @return array|null Next page information, or null when there are no more pages.
+	 */
+	private function nextPlainPage(PagedFetch $run, array $result, array $sourceConfig): ?array {
+		$source           = $run->source;
+		$currentEndpoint  = $run->endpoint;
+		$config           = $run->config;
+		$synchronization  = $run->synchronization;
+		$currentPage      = $run->currentPage;
+		$usesNextEndpoint = $run->usesNextEndpoint;
 
 		// Determine pagination method if not already known.
 		if ($usesNextEndpoint === null && $this->pagesByNextLink(result: $result, synchronization: $synchronization) === true) {
@@ -9860,7 +9891,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 				'usesNextEndpoint' => false,
 			];
 		}//end if
-	}//end getNextPageInfo()
+	}//end nextPlainPage()
 
 	/**
 	 * The page after a body-token page: the same endpoint, the token in the request.
