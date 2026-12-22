@@ -2458,25 +2458,9 @@ class CallService implements CallServiceInterface {
 		bool $live = false,
 		int &$pacedMs = 0,
 	): ?ObjectEntity {
-		// Phase 3: Guard — source must be enabled.
-		$isEnabled = ($sourceData['isEnabled'] ?? null);
-		if ($isEnabled === null || $isEnabled === false) {
-			return $this->saveEarlyErrorLog(
-				source: $source,
-				statusCode: 409,
-				statusMessage: 'This source is not enabled',
-				expires: $errorExpires,
-			);
-		}
-
-		// Phase 4: Guard — source must have a location, or read it from a credential (integriq#2103).
-		if (empty($sourceData['location'] ?? '') === true && $this->locationFromCredential(sourceData: $sourceData) === false) {
-			return $this->saveEarlyErrorLog(
-				source: $source,
-				statusCode: 409,
-				statusMessage: 'This source has no location',
-				expires: $errorExpires,
-			);
+		$refusal = $this->configurationRefusal(source: $source, sourceData: $sourceData, errorExpires: $errorExpires);
+		if ($refusal !== null) {
+			return $refusal;
 		}
 
 		// Phase 5: Check if Source has a RateLimit and if we need to reset RateLimit-Reset and RateLimit-Remaining.
@@ -2507,6 +2491,42 @@ class CallService implements CallServiceInterface {
 
 		return null;
 	}//end guardCallPreconditions()
+
+	/**
+	 * Phases 3 and 4: the source must be enabled and must have a location, or read one from a credential.
+	 *
+	 * @param ObjectEntity $source The source ObjectEntity.
+	 * @param array $sourceData The mutable source data array (a location read from a credential is set on it).
+	 * @param \DateTime|null $errorExpires Expiry for the error log entry.
+	 *
+	 * @return ObjectEntity|null The early-error CallLog, or null to proceed.
+	 *
+	 * @throws \OCP\DB\Exception On persistence failure.
+	 */
+	private function configurationRefusal(ObjectEntity $source, array &$sourceData, ?\DateTime $errorExpires): ?ObjectEntity {
+		// Phase 3: Guard — source must be enabled.
+		$isEnabled = ($sourceData['isEnabled'] ?? null);
+		if ($isEnabled === null || $isEnabled === false) {
+			return $this->saveEarlyErrorLog(
+				source: $source,
+				statusCode: 409,
+				statusMessage: 'This source is not enabled',
+				expires: $errorExpires,
+			);
+		}
+
+		// Phase 4: Guard — source must have a location, or read it from a credential (integriq#2103).
+		if (empty($sourceData['location'] ?? '') === true && $this->locationFromCredential(sourceData: $sourceData) === false) {
+			return $this->saveEarlyErrorLog(
+				source: $source,
+				statusCode: 409,
+				statusMessage: 'This source has no location',
+				expires: $errorExpires,
+			);
+		}
+
+		return null;
+	}//end configurationRefusal()
 
 	/**
 	 * Phase 6a then 6b: the EU-only egress guard, then the circuit breaker.

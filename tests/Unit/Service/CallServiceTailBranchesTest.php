@@ -271,6 +271,18 @@ class CallServiceTailBranchesTest extends TestCase {
 	}//end testEarlyErrorLogCarriesExpiry()
 
 	/**
+	 * A source that never set isEnabled is refused like a disabled one.
+	 *
+	 * @return void
+	 */
+	public function testASourceWithoutIsEnabledIsRefused(): void {
+		$result = $this->service()->call(source: $this->source(data: ['location' => 'https://api.example.invalid']));
+
+		$this->assertSame(expected: 409, actual: $result->getObject()['statusCode']);
+		$this->assertSame(expected: 'This source is not enabled', actual: $result->getObject()['statusMessage']);
+	}//end testASourceWithoutIsEnabledIsRefused()
+
+	/**
 	 * A successful call's log carries the expiry of the source's log retention.
 	 *
 	 * @return void
