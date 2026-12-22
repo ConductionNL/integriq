@@ -184,12 +184,15 @@ final class PackageSyncFindingsTest extends TestCase {
 			array_map(static fn (int $n): string => '8#'.$n, range(1, count($note['parts']))),
 			array_column($note['parts'], 'externalId')
 		);
+		self::assertSame(trim(str_repeat('abcde ', 8)), $note['parts'][0]['adoptText'], 'part 1 adopts a note an earlier load cut off');
+		self::assertSame([''], array_values(array_unique(array_column(array_slice($note['parts'], 1), 'adoptText'))));
 	}//end testEachPartOfALongCommentHasItsOwnSourceId()
 
 	/**
 	 * Both note steps keep the comment as a synced note: dedupe on the Jira comment id,
 	 * adopt the note an earlier load wrote with the same text (stamping it, text and author
-	 * untouched), and file an unknown author as an external author.
+	 * untouched) or cut off (matched on `adoptText`, then rewritten to part 1), and file an
+	 * unknown author as an external author.
 	 *
 	 * @return void
 	 */
@@ -201,6 +204,7 @@ final class PackageSyncFindingsTest extends TestCase {
 			self::assertSame('{{part.externalId}}', $config['externalId'], $id);
 			self::assertSame('{{part.message}}', $config['message'], $id);
 			self::assertTrue($config['adopt'], $id);
+			self::assertSame('{{part.adoptText}}', $config['adoptText'], $id.': part 1 is matched on the whole comment');
 			self::assertArrayNotHasKey('adoptAuthor', $config, $id.': an adopted note keeps its author');
 			self::assertArrayNotHasKey('sync', $config, $id.': an adopted note keeps its text');
 			self::assertSame('external', $config['unknownAuthor'], $id);
@@ -245,41 +249,95 @@ final class PackageSyncFindingsTest extends TestCase {
 	}//end testAClosingCaseCarriesItsResultType()
 
 	/**
-	 * The writes that replace an object the target app also edits.
+	 * The writes that replace an object the target app also edits: the mapping that feeds
+	 * the write, fields the target app owns, and the fields kept frozen by name.
 	 *
-	 * @return array<string, array{string, string, list<string>}>
+	 * @return array<string, array{string, string, ?string, list<string>, list<string>}>
 	 */
 	public static function ownedFieldWrites(): array {
 		$jira = 'atlassian-jira-tempo/flows/';
 
 		return [
-			'time entry'    => [$jira.'tempo-worklog-upsert.json', 'entry-write', ['sourceStatus', 'approvalState', 'timesheetId', 'userId', 'breakMinutes', 'overtime']],
-			'leave request' => [$jira.'tempo-leave.json', 'request-write', ['approvedBy', 'approvedAt', 'decisions', 'submittedAt']],
-			'case'          => [$jira.'jira-issue-upsert.json', 'case-write', []],
-			'lead'          => [$jira.'crm-issue-upsert.json', 'lead-write', []],
-			'ticket'        => [$jira.'crm-issue-upsert.json', 'ticket-write', []],
+			'time entry' => [$jira.'tempo-worklog-upsert.json', 'entry-write', 'tempo-worklog-to-time-entry', ['sourceStatus', 'approvalState', 'timesheetId', 'userId', 'breakMinutes', 'overtime'], ['sourceStatus']],
+			'case'       => [$jira.'jira-issue-upsert.json', 'case-write', 'jira-issue-to-case', ['parentCase', 'assignee', 'handler'], ['identifier', 'parentCase', 'blockingCases', 'associatedCases']],
+			'lead'       => [$jira.'crm-issue-upsert.json', 'lead-write', null, [], []],
+			'ticket'     => [$jira.'crm-issue-upsert.json', 'ticket-write', null, [], ['agreement']],
 		];
 	}//end ownedFieldWrites()
 
 	/**
-	 * A replace write keeps what the target app owns, and never a field set only on a transition.
+	 * A replace write keeps every field its mapping does not write (keep.unmapped), and freezes
+	 * only the fields it names; a field the target app owns is never written by the mapping.
 	 *
-	 * @param string       $flow   The flow.
-	 * @param string       $id     The write step.
-	 * @param list<string> $owned  Fields that must be kept.
+	 * @param string       $flow    The flow.
+	 * @param string       $id      The write step.
+	 * @param string|null  $mapping The mapping that feeds the write, when its keys are static.
+	 * @param list<string> $owned   Fields the target app owns.
+	 * @param list<string> $frozen  Fields kept by name.
 	 *
 	 * @return void
 	 */
 	#[DataProvider('ownedFieldWrites')]
-	public function testAReplaceWriteKeepsTheFieldsTheAppOwns(string $flow, string $id, array $owned): void {
+	public function testAReplaceWriteKeepsTheFieldsTheAppOwns(string $flow, string $id, ?string $mapping, array $owned, array $frozen): void {
 		$config = self::node(flow: $flow, id: $id)['config'];
 		$kept   = (array) ($config['keep']['fields'] ?? []);
 
 		self::assertTrue($config['replace']);
-		self::assertNotEmpty($kept, $id.' would reset every field the target app set');
-		self::assertSame([], array_values(array_diff($owned, $kept)), $id);
+		self::assertTrue($config['keep']['unmapped'] ?? false, $id.' would reset every field the target app set');
+		self::assertSame($frozen, $kept, $id.' freezes only its named fields');
 		self::assertSame([], array_values(array_intersect(self::SET_ON_TRANSITION, $kept)), $id);
+		if ($mapping !== null) {
+			$written = array_keys(self::json(path: 'atlassian-jira-tempo/mappings/'.$mapping.'.json')['mapping']);
+			self::assertSame([], array_values(array_diff(array_intersect($owned, $written), $frozen)), $id.' writes a field the app owns');
+		}
 	}//end testAReplaceWriteKeepsTheFieldsTheAppOwns()
+
+	/**
+	 * The leave request write keeps humaniq's approval fields by name.
+	 *
+	 * @return void
+	 */
+	public function testALeaveRequestKeepsItsApproval(): void {
+		$config = self::node(flow: 'atlassian-jira-tempo/flows/tempo-leave.json', id: 'request-write')['config'];
+		$kept   = (array) ($config['keep']['fields'] ?? []);
+
+		self::assertTrue($config['replace']);
+		self::assertSame([], array_values(array_diff(['approvedBy', 'approvedAt', 'decisions', 'submittedAt'], $kept)));
+	}//end testALeaveRequestKeepsItsApproval()
+
+	/**
+	 * Issues with and without a status changelog.
+	 *
+	 * @return array<string, array{array<string, mixed>, list<array<string, mixed>>, ?string}>
+	 */
+	public static function caseHistories(): array {
+		$entry = ['status' => 'open', 'enteredAt' => '2026-03-01T10:00:00.123+01:00'];
+
+		return [
+			'no changelog' => [[], [], null],
+			'a changelog'  => [[$entry], [$entry], '2026-03-01T09:00:00+00:00'],
+		];
+	}//end caseHistories()
+
+	/**
+	 * A case's status history is a list, also an empty one, and its status time whole seconds
+	 * in UTC, as the store keeps them, so a re-read is unchanged.
+	 *
+	 * @param list<array<string, mixed>> $history  The facts' status history.
+	 * @param list<array<string, mixed>> $expected The case's status history.
+	 * @param string|null                $entered  The case's status time, or null when absent.
+	 *
+	 * @return void
+	 */
+	#[DataProvider('caseHistories')]
+	public function testACaseStatusHistoryHasTheStoredShape(array $history, array $expected, ?string $entered): void {
+		$settings = $this->engine->executeMapping(self::json(path: 'atlassian-jira-tempo/mappings/jira-tempo-settings.json'), ['trigger' => true]);
+		$item     = ['issue' => ['key' => 'X-1', 'fields' => ['summary' => 'S']], 'facts' => ['key' => 'X-1', 'history' => $history, 'done' => false, 'route' => []], 'settings' => $settings];
+		$case     = $this->engine->executeMapping(self::json(path: 'atlassian-jira-tempo/mappings/jira-issue-to-case.json'), $item);
+
+		self::assertSame($expected, $case['statusHistory']);
+		self::assertSame($entered, $case['currentStatusEnteredAt'] ?? null);
+	}//end testACaseStatusHistoryHasTheStoredShape()
 
 	/**
 	 * Leads and tickets are written with lifecycle import, so a won lead or a closed ticket keeps its state.
