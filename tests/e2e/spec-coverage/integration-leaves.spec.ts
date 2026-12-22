@@ -30,7 +30,7 @@
  * whether or not the app is installed, so it is asserted outright.
  */
 
-import type { APIRequestContext, Page } from '@playwright/test'
+import type { APIRequestContext, Locator, Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
 import { APP_BASE } from './_helpers.ts'
@@ -179,6 +179,29 @@ test.describe('REQ-OCL-001: the declared leaf surface', () => {
 // properties
 // ---------------------------------------------------------------------------
 
+/**
+ * Scroll the detail page down until a locator shows.
+ *
+ * The source detail page renders a widget card only once it scrolls into
+ * view; the leaf widgets sit below the fold (layout rows 19 and 25), so a
+ * page that is never scrolled never renders them.
+ *
+ * @param page The page.
+ * @param target What must become visible.
+ * @param message The assertion message.
+ */
+async function scrollUntilVisible(
+	page: Page,
+	target: Locator,
+	message: string,
+): Promise<void> {
+	await page.mouse.move(700, 500)
+	await expect(async () => {
+		await page.mouse.wheel(0, 1200)
+		await expect(target).toBeVisible({ timeout: 1_000 })
+	}, message).toPass({ timeout: 30_000 })
+}
+
 test.describe('REQ-OCL-002: the leaves on a source detail page', () => {
 	// @e2e integration-leaves::sourcedetail-renders-the-leaf-widgets
 	test('the leaf widgets render on a source detail page', async ({
@@ -222,10 +245,11 @@ test.describe('REQ-OCL-002: the leaves on a source detail page', () => {
 
 		// Files is the one leaf that needs no extra Nextcloud app: its provider
 		// is OpenRegister's own.
-		await expect(
+		await scrollUntilVisible(
+			page,
 			content.getByText('Supplier documents', { exact: false }).first(),
 			'the files leaf must render on a source detail page',
-		).toBeVisible({ timeout: 20_000 })
+		)
 
 		// Deck and Talk render only when their app is installed. Absence is the
 		// documented provider behaviour, so it is tolerated; presence is asserted.

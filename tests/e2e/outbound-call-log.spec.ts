@@ -41,6 +41,9 @@ async function seedCall(
 			direction: 'outbound',
 			request: { method: 'POST', endpoint: '/stuf', body: '<Lk01/>' },
 			response: { body: '<Fo01/>' },
+			// The schema defaults bodyCaptured to false (bodies are kept only
+			// inside an investigation window), and a replay refuses such a record.
+			bodyCaptured: true,
 			statusCode: 500,
 			statusMessage: 'E2E fout van de partner',
 			durationMs: 340,
