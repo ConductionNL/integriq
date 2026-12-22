@@ -2674,11 +2674,30 @@ class EndpointService implements EndpointServiceInterface {
 			return $returnArray;
 		}
 
-		if (isset($id) === true && in_array(needle: $id, haystack: $ids) === true) {
-			$object = $mapper->find($id);
+		return $this->readSubObjects(mapper: $mapper, ids: $ids, id: ($id ?? null), status: $status);
+	}//end getSubResource()
 
-			return $this->replaceInternalReferences(mapper: $mapper, object: $object);
-		} elseif (isset($id) === true) {
+	/**
+	 * Reads one sub-object, or the whole sub-collection, named by the ids on the main object.
+	 *
+	 * @param ORObjectService|ObjectServiceMapperAdapter|QBMapper $mapper The mapper to read through.
+	 * @param array $ids The ids the main object lists for the property.
+	 * @param mixed $id The requested sub-object id, or null for the whole collection.
+	 * @param int $status The HTTP status, set to 404 when the requested id is not listed.
+	 *
+	 * @return array The sub-object, the collection with its count, or an error body.
+	 */
+	private function readSubObjects(
+		ORObjectService|ObjectServiceMapperAdapter|QBMapper $mapper,
+		array $ids,
+		mixed $id,
+		int &$status,
+	): array {
+		if (isset($id) === true && in_array(needle: $id, haystack: $ids) === true) {
+			return $this->replaceInternalReferences(mapper: $mapper, object: $mapper->find($id));
+		}
+
+		if (isset($id) === true) {
 			$status = 404;
 			return ['error' => 'not found', 'message' => "the subobject with id $id does not exist"];
 		}
@@ -2688,13 +2707,11 @@ class EndpointService implements EndpointServiceInterface {
 			$results[$key] = $this->replaceInternalReferences(mapper: $mapper, object: $result);
 		}
 
-		$returnArray = [
+		return [
 			'count' => count($results),
 			'results' => $results,
 		];
-
-		return $returnArray;
-	}//end getSubResource()
+	}//end readSubObjects()
 
 	/**
 	 * Fetch objects for the endpoint.
