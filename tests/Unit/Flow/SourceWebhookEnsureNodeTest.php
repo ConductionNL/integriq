@@ -27,6 +27,7 @@ use OCA\Integriq\Service\BrokeredCallService;
 use OCA\Integriq\Service\BrokeredCallServiceInterface;
 use OCA\Integriq\Service\CallServiceInterface;
 use OCA\Integriq\Service\ConnectionStoreInterface;
+use OCA\Integriq\Service\FlowReferenceResolver;
 use OCA\Integriq\Service\SourceWebhook\BrokerWebhookSecrets;
 use OCA\Integriq\Service\SourceWebhook\CallServiceSourceRequests;
 use OCA\Integriq\Service\SourceWebhook\OpenRegisterWebhookFlows;
@@ -319,9 +320,21 @@ class SourceWebhookEnsureNodeTest extends TestCase {
 		$container->method('get')->willReturn($catalogue);
 		$urls = $this->createMock(IURLGenerator::class);
 		$urls->method('getAbsoluteURL')->willReturnCallback(static fn (string $path): string => 'https://cloud.example'.$path);
-		$flows = new OpenRegisterWebhookFlows(container: $container, urls: $urls);
+		// A configuration package names the flow by slug; the slug is looked up in the source's organisation.
+		$references = $this->createMock(FlowReferenceResolver::class);
+		$references->method('resolve')->willReturnCallback(
+			static fn (string $reference, ?string $organisation): ?string => match ([$reference, $organisation]) {
+				['flow-uuid', null], ['jira-issue-webhook', 'org-1'] => 'flow-uuid',
+				['other', null] => 'other',
+				default => null,
+			}
+		);
+		$flows = new OpenRegisterWebhookFlows(container: $container, urls: $urls, references: $references);
 
-		self::assertSame(['enabled' => true, 'hookUrl' => 'https://cloud.example/index.php/apps/openregister/api/v1/flows/hooks/abc'], $flows->find(flowId: 'flow-uuid'));
+		$found = ['enabled' => true, 'hookUrl' => 'https://cloud.example/index.php/apps/openregister/api/v1/flows/hooks/abc'];
+		self::assertSame($found, $flows->find(flowId: 'flow-uuid'));
+		self::assertSame($found, $flows->find(flowId: 'jira-issue-webhook', organisation: 'org-1'));
+		self::assertNull($flows->find(flowId: 'jira-issue-webhook'), 'a slug without an organisation names no flow');
 		self::assertNull($flows->find(flowId: 'other'));
 	}//end testTheFlowAdapter()
 

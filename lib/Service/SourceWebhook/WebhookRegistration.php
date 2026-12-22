@@ -100,7 +100,7 @@ final class WebhookRegistration {
 		}
 
 		$run = new WebhookRun(source: $source, webhook: $webhook);
-		$target = $this->target(data: $data, webhook: $webhook, options: $options);
+		$target = $this->target(source: $source, options: $options);
 		if ($target['active'] === false) {
 			return $this->remove(run: $run, outcome: 'absent');
 		}
@@ -120,13 +120,14 @@ final class WebhookRegistration {
 	/**
 	 * Whether the registration should exist, and the address it points at.
 	 *
-	 * @param array<string, mixed> $data    The source.
-	 * @param array<string, mixed> $webhook The webhook configuration.
+	 * @param ObjectEntity         $source  The source; its organisation resolves a flow slug.
 	 * @param array<string, mixed> $options The caller's options.
 	 *
 	 * @return array{active: bool, hookUrl: string}
 	 */
-	private function target(array $data, array $webhook, array $options): array {
+	private function target(ObjectEntity $source, array $options): array {
+		$data    = (array) $source->getObject();
+		$webhook = (array) ($data['configuration']['webhook'] ?? []);
 		if (($data['isEnabled'] ?? true) === false || ($options['active'] ?? true) === false) {
 			return ['active' => false, 'hookUrl' => ''];
 		}
@@ -136,7 +137,7 @@ final class WebhookRegistration {
 			return ['active' => true, 'hookUrl' => trim((string) ($webhook['url'] ?? ''))];
 		}
 
-		$flow = $this->flows->find(flowId: $flowId);
+		$flow = $this->flows->find(flowId: $flowId, organisation: $source->getOrganisation());
 		if ($flow === null || $flow['enabled'] === false) {
 			return ['active' => false, 'hookUrl' => ''];
 		}
