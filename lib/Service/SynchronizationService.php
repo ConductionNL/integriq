@@ -13506,47 +13506,14 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		try {
 			$ruleEntities = $this->orderedRuleEntities(rules: $rules);
 
-			// Process each rule in order.
-			foreach ($ruleEntities as $rule) {
-				if ($flowToken !== null) {
-					$data['flowToken'] = $flowToken->__serialize();
-				}
-
-				// Check rule conditions.
-				if ($this->checkRuleConditions(rule: $rule, data: $data) === false || ($rule['timing'] ?? null) !== $timing) {
-					$this->logger->info(
-						'Rule condition check failed for synchronization ' . ($synchronization['name'] ?? '')
-						. ' and rule ' . ($rule['name'] ?? '') . ' of type: ' . ($rule['type'] ?? '')
-					);
-					unset($data['flowToken']);
-					continue;
-				}
-
-				unset($data['flowToken']);
-
-				$this->logger->info(
-					'Applying rule for synchronization ' . ($synchronization['name'] ?? '')
-					. ' with rule ' . ($rule['name'] ?? '') . ' of type ' . ($rule['type'] ?? '')
-				);
-
-				$result = $this->applyRule(rule: $rule, data: $data, scope: ['objectId' => $objectId, 'registerId' => $registerId, 'schemaId' => $schemaId]);
-
-				// If result is JSONResponse, return error immediately.
-				if ($result instanceof JSONResponse) {
-					return $result;
-				}
-
-				// Update data with rule result.
-				$data = $result;
-
-				$this->logger->info(
-					'Successfully applied rule for synchronization ' . ($synchronization['name'] ?? '')
-					. ' with rule ' . ($rule['name'] ?? '') . ' of type ' . ($rule['type'] ?? '')
-					. $this->fetchFileRuleOutcome(rule: $rule, synchronization: $synchronization)
-				);
-			}//end foreach
-
-			return $data;
+			return $this->runRules(
+				synchronization: $synchronization,
+				ruleEntities: $ruleEntities,
+				data: $data,
+				timing: $timing,
+				scope: ['objectId' => $objectId, 'registerId' => $registerId, 'schemaId' => $schemaId],
+				flowToken: $flowToken
+			);
 		} catch (Exception $e) {
 			$this->logger->error(
 				'Error processing rules for synchronization ' . ($synchronization['name'] ?? '') . ': ' . $e->getMessage()
@@ -13554,6 +13521,123 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			return new JSONResponse(['error' => 'Rule processing failed: ' . $e->getMessage()], 500);
 		}//end try
 	}//end processRules()
+
+	/**
+	 * Apply the rules that are due, in order, stopping at the first error response.
+	 *
+	 * @param array          $synchronization The synchronization the rules belong to.
+	 * @param array          $ruleEntities    The rules, in order.
+	 * @param array          $data            The data to apply the rules to.
+	 * @param string         $timing          The timing being processed.
+	 * @param array          $scope           The object, register and schema ids of the run.
+	 * @param FlowToken|null $flowToken       The flow token to expose to the rule conditions, if any.
+	 *
+	 * @return array|JSONResponse The data after the last rule, or the first error response.
+	 */
+	private function runRules(
+		array $synchronization,
+		array $ruleEntities,
+		array $data,
+		string $timing,
+		array $scope,
+		?FlowToken $flowToken,
+	): array|JSONResponse {
+		// Process each rule in order.
+		foreach ($ruleEntities as $rule) {
+			// Check rule conditions.
+			if ($this->ruleIsDue(rule: $rule, data: $data, timing: $timing, flowToken: $flowToken) === false) {
+				$this->logRuleSkipped(synchronization: $synchronization, rule: $rule);
+				unset($data['flowToken']);
+				continue;
+			}
+
+			unset($data['flowToken']);
+
+			$result = $this->applyDueRule(
+				synchronization: $synchronization,
+				rule: $rule,
+				data: $data,
+				scope: $scope
+			);
+
+			// If result is JSONResponse, return error immediately.
+			if ($result instanceof JSONResponse) {
+				return $result;
+			}
+
+			// Update data with rule result.
+			$data = $result;
+		}//end foreach
+
+		return $data;
+	}//end runRules()
+
+	/**
+	 * Log that a rule was skipped because its conditions or timing did not match.
+	 *
+	 * @param array $synchronization The synchronization the rule belongs to.
+	 * @param array $rule            The rule.
+	 *
+	 * @return void
+	 */
+	private function logRuleSkipped(array $synchronization, array $rule): void {
+		$this->logger->info(
+			'Rule condition check failed for synchronization ' . ($synchronization['name'] ?? '')
+			. ' and rule ' . ($rule['name'] ?? '') . ' of type: ' . ($rule['type'] ?? '')
+		);
+	}//end logRuleSkipped()
+
+	/**
+	 * Apply one rule that is due, logging before and after.
+	 *
+	 * @param array $synchronization The synchronization the rule belongs to.
+	 * @param array $rule            The rule.
+	 * @param array $data            The data to apply the rule to.
+	 * @param array $scope           The object, register and schema ids of the run.
+	 *
+	 * @return array|JSONResponse The data after the rule, or the error response.
+	 */
+	private function applyDueRule(array $synchronization, array $rule, array $data, array $scope): array|JSONResponse {
+		$this->logger->info(
+			'Applying rule for synchronization ' . ($synchronization['name'] ?? '')
+			. ' with rule ' . ($rule['name'] ?? '') . ' of type ' . ($rule['type'] ?? '')
+		);
+
+		$result = $this->applyRule(rule: $rule, data: $data, scope: $scope);
+		if ($result instanceof JSONResponse) {
+			return $result;
+		}
+
+		$this->logger->info(
+			'Successfully applied rule for synchronization ' . ($synchronization['name'] ?? '')
+			. ' with rule ' . ($rule['name'] ?? '') . ' of type ' . ($rule['type'] ?? '')
+			. $this->fetchFileRuleOutcome(rule: $rule, synchronization: $synchronization)
+		);
+
+		return $result;
+	}//end applyDueRule()
+
+	/**
+	 * Whether a rule applies now: its conditions hold, evaluated with the flow token in the data, and its timing matches.
+	 *
+	 * @param array          $rule      The rule.
+	 * @param array          $data      The data the conditions are checked against.
+	 * @param string         $timing    The timing being processed.
+	 * @param FlowToken|null $flowToken The flow token to expose to the conditions, if any.
+	 *
+	 * @return bool True when the rule is to be applied.
+	 */
+	private function ruleIsDue(array $rule, array $data, string $timing, ?FlowToken $flowToken): bool {
+		if ($flowToken !== null) {
+			$data['flowToken'] = $flowToken->__serialize();
+		}
+
+		if ($this->checkRuleConditions(rule: $rule, data: $data) === false) {
+			return false;
+		}
+
+		return ($rule['timing'] ?? null) === $timing;
+	}//end ruleIsDue()
 
 	/**
 	 * Resolve the rule ids of a synchronization to rule entities, sorted by order.
