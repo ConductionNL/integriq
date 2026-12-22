@@ -71,7 +71,7 @@ class CatalogControllerTest extends TestCase {
 	 *
 	 * @return CatalogController
 	 */
-	private function makeController(bool $isAdmin = true, bool $authenticated = true): CatalogController {
+	private function makeController(bool $isAdmin = true, bool $authenticated = true, string $matrix = '{}', array $groups = []): CatalogController {
 		$user = null;
 		if ($authenticated === true) {
 			$user = $this->createMock(IUser::class);
@@ -82,11 +82,11 @@ class CatalogControllerTest extends TestCase {
 		$userSession->method('getUser')->willReturn($user);
 
 		$authConfig = $this->createMock(IAppConfig::class);
-		$authConfig->method('getValueString')->willReturn('{}');
+		$authConfig->method('getValueString')->willReturn($matrix);
 
 		$groupManager = $this->createMock(IGroupManager::class);
 		$groupManager->method('isAdmin')->willReturn($isAdmin);
-		$groupManager->method('getUserGroupIds')->willReturn([]);
+		$groupManager->method('getUserGroupIds')->willReturn($groups);
 
 		$actionAuth = new ActionAuthService($authConfig, $groupManager);
 
@@ -167,6 +167,44 @@ class CatalogControllerTest extends TestCase {
 
 		$this->assertSame(Http::STATUS_FORBIDDEN, $response->getStatus());
 	}//end testInstantiateDeniedForUnmappedNonAdmin()
+
+	/**
+	 * An operator whose group the action matrix maps to catalog.instantiate
+	 * passes integriq's check, but the Source is still written under their own
+	 * rights: OpenRegister's admin-only `source` schema refuses it, and the
+	 * refusal is answered, not a created Source.
+	 *
+	 * @spec openspec/specs/connector-catalog/spec.md#scenario-instantiate-action-still-respects-the-source-schemas-data-layer-admin-only-lock
+	 *
+	 * @return void
+	 */
+	public function testAMappedNonAdminIsStillRefusedByTheSourceSchemasAdminLock(): void {
+		$item = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['slug' => 'source-template:brp-haalcentraal', 'mechanism' => 'mock-seeded', 'sourceTemplateSlug' => 'brp-haalcentraal'],
+			'item-uuid'
+		);
+		$this->orObjectService->method('find')->willReturn($item);
+		$this->orObjectService->method('findAll')->willReturn(['results' => [], 'total' => 0]);
+		$this->orObjectService->expects($this->once())
+			->method('saveObject')
+			->willReturnCallback(
+				function ($object, ObjectSaveOptions $options = new ObjectSaveOptions(), bool $_rbac = true): never {
+					$this->assertSame('source', $options->target->schema);
+					$this->assertTrue($_rbac, 'the Source is written under the caller\'s rights, not as the engine');
+					throw new \Exception('You are not allowed to create objects of schema source');
+				}
+			);
+
+		$response = $this->makeController(
+			isAdmin: false,
+			matrix: '{"catalog.instantiate":["koppelbeheer"]}',
+			groups: ['koppelbeheer']
+		)->instantiate('item-uuid');
+
+		$this->assertNotSame(Http::STATUS_CREATED, $response->getStatus());
+		$this->assertStringContainsString('not allowed to create objects of schema source', $response->getData()['error']);
+	}//end testAMappedNonAdminIsStillRefusedByTheSourceSchemasAdminLock()
 
 	/**
 	 * REQ-002 scenario: enabling a flag-gated item writes '1' to its flag.

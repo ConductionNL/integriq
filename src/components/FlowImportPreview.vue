@@ -11,7 +11,10 @@
   @spec openspec/changes/portable-flows/specs/configuration-export-import/spec.md#requirement-the-import-preview-shows-what-happens-to-each-flow
 -->
 <template>
-	<div v-if="entries.length > 0" :class="`${block}__bucket`" data-testid="preview-flows">
+	<div
+		v-if="entries.length > 0"
+		:class="`${block}__bucket`"
+		data-testid="preview-flows">
 		<h5>{{ t('integriq', 'Flows') }} ({{ entries.length }})</h5>
 		<ul>
 			<li
@@ -38,14 +41,14 @@ import { translate as t } from '@nextcloud/l10n'
  */
 export function actionLabel(entry) {
 	switch (entry.action) {
-	case 'create':
-		return t('integriq', 'New')
-	case 'update':
-		return t('integriq', 'Changed')
-	case 'unchanged':
-		return t('integriq', 'Unchanged')
-	default:
-		return t('integriq', 'Failed')
+		case 'create':
+			return t('integriq', 'New')
+		case 'update':
+			return t('integriq', 'Changed')
+		case 'unchanged':
+			return t('integriq', 'Unchanged')
+		default:
+			return t('integriq', 'Failed')
 	}
 }
 
@@ -64,10 +67,16 @@ export function outcome(entry) {
 		return t('integriq', 'Created as a disabled draft. Publish it to use it.')
 	}
 	if (entry.draft === 'new') {
-		return t('integriq', 'New draft version {version}. The published version keeps running until you publish the draft.', { version: entry.draftVersion })
+		return t(
+			'integriq',
+			'New draft version {version}. The published version keeps running until you publish the draft.',
+			{ version: entry.draftVersion },
+		)
 	}
 	if (entry.draft === 'existing') {
-		return t('integriq', 'Updates draft version {version}.', { version: entry.draftVersion })
+		return t('integriq', 'Updates draft version {version}.', {
+			version: entry.draftVersion,
+		})
 	}
 	if (entry.action === 'update') {
 		return t('integriq', 'Details updated. The version stays the same.')
@@ -91,7 +100,10 @@ export default {
 		 * @spec openspec/changes/portable-flows/specs/configuration-export-import/spec.md#requirement-the-import-preview-shows-what-happens-to-each-flow
 		 */
 		entries() {
-			return Object.entries(this.flows || {}).map(([slug, entry]) => ({ slug, ...entry }))
+			return Object.entries(this.flows || {}).map(([slug, entry]) => ({
+				slug,
+				...entry,
+			}))
 		},
 	},
 

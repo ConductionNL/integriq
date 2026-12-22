@@ -192,6 +192,7 @@ with neither a schema nor a source target MUST raise an error.
 - **WHEN** `handleRequest` runs
 - **THEN** the request is proxied to the referenced Source via `CallService`
   and the source's response body and status code are returned.
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceMessageValidationTest.php::testAProxiedAnswerCarriesNoUpstreamSecrets` and `tests/Unit/Service/EndpointServiceMessageValidationTest.php::testAProxiedSourceErrorIsPassedThrough` (phpunit); an endpoint with targetType api and targetId source-1 dispatches through CallService::call() and answers the source's status (200, or its 404) with the source's body; backend behaviour with no browser surface
 
 #### Scenario: failed conditions return 400 with no dispatch
 
@@ -507,6 +508,7 @@ Every endpoint MUST be reachable without a Nextcloud login. An endpoint that nee
 - GIVEN an endpoint with no authentication rule
 - WHEN a caller without a session or key calls it
 - THEN the endpoint answers with its data
+- @e2e exclude covered by `tests/Unit/Controller/EndpointsControllerSimplePathTest.php::testAPublicDataEndpointAnswersAnAnonymousCaller` (phpunit); the endpoint route is a PublicPage without CSRF, the controller takes no user session, and a rule-less endpoint answers 200 with its data
 
 #### Scenario: an authentication rule closes it
 - GIVEN the same endpoint with an authentication rule
@@ -744,6 +746,7 @@ endpoints, which runs no rate limit.
 - **THEN** the first 120 are served and the 121st answers HTTP 429
 - **AND** another client address, or another endpoint, is counted separately
 - **AND** an identified consumer is held to its own consumer or tier limit (REQ-CON-RL-002) instead
+- @e2e exclude covered by `tests/Unit/Service/OriPublicEndpointsTest.php::testThe121stAnonymousRequestInAMinuteIsRefused` (phpunit); 120 calls from one address pass, the 121st answers 429, another address and another endpoint keep their own count, and an identified consumer from the spent address is held to its own limit; backend behaviour with no browser surface
 
 #### Scenario: An endpoint without the setting is not throttled
 

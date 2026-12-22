@@ -259,6 +259,7 @@ a scheduled backoff state, per `synchronization-engine` REQ-008.
   `replayedBy` = the admin's uid
 - **AND** the corresponding `synchronization_contract` SHALL be
   created/updated as if the item had succeeded on first processing
+- @e2e exclude covered by `tests/Unit/Service/SyncItemDeadLetterServiceTest.php::testReplaySuccessMarksEntryReplayedAndPreservesAttempts` (phpunit); a failed entry replayed by alice is saved replayed with replayedBy alice, its payload handed to SynchronizationService::replaySynchronizationItem, which runs the same processSynchronizationObject a first pass runs and so writes the contract; backend behaviour with no browser surface
 
 #### Scenario: replaying an already-replayed entry is rejected
 

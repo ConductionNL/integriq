@@ -640,6 +640,7 @@ silently bypass this guard.
 - AND 0 objects are deleted
 - AND the run's log records the deletion was skipped due to an incomplete
   fetch
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceFetchCompletenessTest.php::testAnIncompleteFetchAgainstAHundredContractsDeletesNothingAndLogsWhy` (phpunit); a fetch that fails on page 2 is incomplete, the deletion pass is refused before it counts candidates (no target write), 0 of 100 contracts are deleted and the skip is logged with its reason
 
 #### Scenario: a 429 rate-limit response blocks deletion
 
@@ -939,6 +940,7 @@ synchronization, the write loop MUST proceed normally and the
 - **THEN** the gate check finds the approved, unconsumed `approval_request`,
   the `updateTarget()` write loop proceeds for every fetched/mapped object,
   and the `approval_request` is marked consumed on completion
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceApprovalGateTest.php::testAnAcceptOfAnUnchangedSourceWrites` (phpunit); synchronize(force: true, approvalRequestId) finds the approved request, writes every previewed object through updateTarget() and marks the request consumed
 
 #### Scenario: an ungated synchronization is unaffected
 @e2e exclude a PHP service call (synchronize() on an ungated synchronization creating no approval_request) with no screen of its own; asserted by PHPUnit
@@ -1527,6 +1529,7 @@ state, and a reset-cursor call does not change `syncMode`.
   (REQ-018 still applies — `syncMode` is still `incremental`)
 - AND restoring deletion detection requires a separate, explicit change of
   `syncMode` to `full`
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceResetCursorTest.php::testResetCursorDeletesNothingAndTheNextRunStillDoesNotDelete` (phpunit); the reset saves only the synchronization, the next complete fetch's deletion pass against 100 contracts is refused as incremental_mode, and only syncMode full lifts that refusal
 
 #### Scenario: a missing synchronization id returns 404
 @e2e exclude an HTTP contract (404 on POST /api/synchronizations/{id}/reset-cursor for an unknown id) with no screen of its own; asserted by Newman
@@ -1792,6 +1795,7 @@ object was written under.
 - WHEN the contract step runs
 - THEN the item is left out of the write, with its reason in the log
 - AND the other items on the page are written
+- @e2e exclude covered by `tests/Unit/Flow/ContractMatchNodeTest.php::testItemsTheFlowCannotSecureAreLeftOutWithTheirReasonAndTheRestIsWritten` (phpunit); an id-less item and an item whose claim fails are left off the step's output with a logged reason each, and the third item goes on to the write
 
 #### Scenario: an item an earlier step failed on is not committed
 
@@ -2018,6 +2022,7 @@ and MUST NOT fall back to a soft delete.
 - GIVEN a publication another object restricts
 - WHEN a purge is attempted
 - THEN the publication stays with its files, and the run lists the refusal with OpenRegister's reason
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServicePurgeTest.php::testARefusedPurgeLeavesTheObjectAndIsListed` (phpunit); OpenRegister's referential-integrity refusal leaves the object undeleted (no soft or permanent delete), the run lists the refusal with OpenRegister's reason, and the contract log records purge_refused
 
 ### Requirement: Run on a register/schema synchronization pushes the ready objects (REQ-RSR-001)
 
@@ -2078,6 +2083,7 @@ that fails SHALL say why:
 - **GIVEN** a manual run in an organisation wrote contracts
 - **WHEN** a cron run with no active organisation runs the same synchronization
 - **THEN** it finds those contracts and does not write their objects again
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationContractFirstTest.php::testACronRunFindsTheContractsAManualRunWrote` (phpunit); contracts written under an organisation are matched by a run with no active organisation, which skips both objects without a new claim or a second write
 
 ### Requirement: A synchronization runs one way (#2172)
 

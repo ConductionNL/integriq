@@ -20,13 +20,20 @@ import { rowId } from './rowId.js'
 export async function registerSourceWebhook(source) {
 	const id = rowId(source)
 	if (!id) {
-		showError(t('integriq', 'This source has no id, so its webhook cannot be registered.'))
+		showError(
+			t(
+				'integriq',
+				'This source has no id, so its webhook cannot be registered.',
+			),
+		)
 		return null
 	}
 
 	try {
 		const { data } = await axios.post(
-			generateUrl(`/apps/integriq/api/sources/${encodeURIComponent(id)}/webhook`),
+			generateUrl(
+				`/apps/integriq/api/sources/${encodeURIComponent(id)}/webhook`,
+			),
 		)
 		showSuccess(outcomeText(data?.outcome))
 		return data
@@ -46,22 +53,39 @@ export async function registerSourceWebhook(source) {
  */
 export function outcomeText(outcome, reason = '') {
 	switch (outcome) {
-	case 'registered':
-		return t('integriq', 'The webhook is registered at the provider.')
-	case 'kept':
-		return t('integriq', 'The webhook was already registered and is unchanged.')
-	case 'refreshed':
-		return t('integriq', 'The webhook was inactive at the provider and is active again.')
-	case 'removed':
-	case 'absent':
-		return t('integriq', 'The source or its flow is switched off, so no webhook is registered.')
-	case 'not-configured':
-		return t('integriq', 'This source declares no webhook.')
-	case 'no-secret':
-		return t('integriq', 'The webhook secret could not be read from its credential.')
-	case 'no-hook-url':
-		return t('integriq', 'The flow of this webhook has no webhook trigger to register.')
-	default:
-		return t('integriq', 'The webhook was not registered: {reason}', { reason })
+		case 'registered':
+			return t('integriq', 'The webhook is registered at the provider.')
+		case 'kept':
+			return t(
+				'integriq',
+				'The webhook was already registered and is unchanged.',
+			)
+		case 'refreshed':
+			return t(
+				'integriq',
+				'The webhook was inactive at the provider and is active again.',
+			)
+		case 'removed':
+		case 'absent':
+			return t(
+				'integriq',
+				'The source or its flow is switched off, so no webhook is registered.',
+			)
+		case 'not-configured':
+			return t('integriq', 'This source declares no webhook.')
+		case 'no-secret':
+			return t(
+				'integriq',
+				'The webhook secret could not be read from its credential.',
+			)
+		case 'no-hook-url':
+			return t(
+				'integriq',
+				'The flow of this webhook has no webhook trigger to register.',
+			)
+		default:
+			return t('integriq', 'The webhook was not registered: {reason}', {
+				reason,
+			})
 	}
 }

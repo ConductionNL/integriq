@@ -112,6 +112,7 @@ config error and MUST NOT fall back to a plaintext key on disk.
 - **THEN** the private key SHALL be resolved through the credential broker
 - **AND** the private key SHALL NOT appear in adapter/source config, exports,
   logs, or error messages
+- @e2e exclude covered by `tests/Unit/Adapters/Digikoppeling/WusProfileServiceTest.php::testTheSigningKeyIsBrokeredAndNeverInTheMessage` (phpunit); the key is asked from the broker under the certificateRef and no line of it appears in the signed message
 
 #### Scenario: absent key material fails closed, no plaintext fallback
 
@@ -130,6 +131,7 @@ A SOAP source MUST be able to switch on WS-Security encryption. When it is on, i
 - GIVEN a SOAP source with encryption on and the partner's certificate set
 - WHEN integriq calls it
 - THEN the SOAP body on the wire is an `EncryptedData` element and the signature still verifies after decryption
+- @e2e exclude covered by `tests/Unit/Adapters/Digikoppeling/WsSecurityEncryptorTest.php::testTheBodyOnTheWireIsAnEncryptedData`, `tests/Unit/Adapters/Digikoppeling/WsSecurityEncryptorTest.php::testTheSignatureVerifiesAfterDecryption` and `tests/Unit/Adapters/Digikoppeling/WsSecurityEncryptorTest.php::testTheWusProfileSignsEncryptsAndOpensAnAnswer` (phpunit); with the partner's certificate the signed request's body is one xenc:EncryptedData (keyed for that certificate, no BSN in clear), and decrypted with the partner's key the organisation's signature verifies; transport with no browser surface
 
 #### Scenario: an answer that cannot be decrypted fails the call
 - GIVEN an encrypted answer for a different key

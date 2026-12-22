@@ -475,6 +475,7 @@ class SchemaAuthorizationRatchetTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/mail-intake/spec.md#requirement-a-message-is-not-readable-by-everyone-who-can-log-in-req-mail-010
+	 * @spec openspec/specs/document-generation-vendor-adapter/spec.md#scenario-an-account-outside-the-group-cannot-read-a-job
 	 */
 	public function testDocumentGenerationIsForTheGroupOnly(): void {
 		$block = (array)($this->schemas()['documentGenerationJob']['authorization'] ?? []);
