@@ -64,6 +64,9 @@
                 "read": {
                     "method": "GET",
                     "path": "/orgs/{{ variables.organisation }}/hooks/{{ id }}"
+                },
+                "refusals": {
+                    "403": "GitHub refused to create the organisation webhook. A fine-grained token needs the Organization permission \"Webhooks: Read and write\" (a classic token needs admin:org_hook), and the token's account must be allowed to manage the organisation's webhooks (an organisation owner). Grant that and run the webhook registration again."
                 }
             },
             "secret": {

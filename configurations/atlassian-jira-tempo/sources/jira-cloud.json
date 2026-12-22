@@ -54,7 +54,10 @@
                     "path": "/rest/webhooks/1.0/webhook/{{ id }}"
                 },
                 "idPath": "self",
-                "idPattern": "#/webhook/([0-9]+)$#"
+                "idPattern": "#/webhook/([0-9]+)$#",
+                "requires": [
+                    "projects"
+                ]
             },
             "secret": {
                 "credentialRef": {

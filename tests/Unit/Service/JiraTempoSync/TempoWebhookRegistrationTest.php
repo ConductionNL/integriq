@@ -80,7 +80,7 @@ class TempoWebhookRegistrationTest extends TestCase {
 
 		self::assertSame(expected: ['outcome' => 'registered'], actual: $this->registration(writer: $writer)->ensure());
 		self::assertSame(expected: ['worklog.created', 'worklog.updated', 'worklog.deleted'], actual: array_column(array_column($writer->calls, 'body'), 'event'));
-		self::assertSame(expected: ['tempo-cloud', '/4/webhooks/subscriptions', 'POST', self::URL], actual: [$writer->calls[0]['slug'], $writer->calls[0]['endpoint'], $writer->calls[0]['method'], $writer->calls[0]['body']['url']]);
+		self::assertSame(expected: ['tempo-cloud', '/webhooks/subscriptions', 'POST', self::URL], actual: [$writer->calls[0]['slug'], $writer->calls[0]['endpoint'], $writer->calls[0]['method'], $writer->calls[0]['body']['url']]);
 		self::assertSame(expected: [['credential-2', ['worklog.created' => 'secret-1', 'worklog.updated' => 'secret-2', 'worklog.deleted' => 'secret-3']]], actual: $this->written);
 		self::assertStringNotContainsString(needle: 'secret-', haystack: $this->config[TempoWebhookRegistration::STATE_KEY]);
 
@@ -101,7 +101,7 @@ class TempoWebhookRegistrationTest extends TestCase {
 		);
 
 		self::assertSame(expected: ['outcome' => 'refreshed'], actual: $this->registration(writer: $writer)->ensure());
-		self::assertSame(expected: ['PATCH', '/4/webhooks/subscriptions/2/refresh'], actual: [$writer->calls[2]['method'], $writer->calls[2]['endpoint']]);
+		self::assertSame(expected: ['PATCH', '/webhooks/subscriptions/2/refresh'], actual: [$writer->calls[2]['method'], $writer->calls[2]['endpoint']]);
 	}//end testAnInactiveSubscriptionIsRefreshed()
 
 	/**
@@ -141,7 +141,7 @@ class TempoWebhookRegistrationTest extends TestCase {
 		$this->refuseSecrets = true;
 		$retry = new ScriptedSourceReader(answers: [ScriptedSourceReader::ok(body: []), self::created(id: 4), self::created(id: 5), self::created(id: 6)]);
 		self::assertSame(expected: ['outcome' => 'secret-store-failed'], actual: $this->registration(writer: $retry)->ensure());
-		self::assertSame(expected: ['DELETE', '/4/webhooks/subscriptions/1'], actual: [$retry->calls[0]['method'], $retry->calls[0]['endpoint']]);
+		self::assertSame(expected: ['DELETE', '/webhooks/subscriptions/1'], actual: [$retry->calls[0]['method'], $retry->calls[0]['endpoint']]);
 		self::assertSame(expected: '', actual: json_decode($this->config[TempoWebhookRegistration::STATE_KEY], true)['url']);
 	}//end testFailuresAreRetriedNextPass()
 

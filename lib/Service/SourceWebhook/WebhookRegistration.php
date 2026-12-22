@@ -42,6 +42,8 @@ use OCA\OpenRegister\Db\ObjectEntity;
  * dry run and the caller did not switch it off. Active and unchanged: kept (and refreshed
  * when `refresh.when` holds). Active and changed: removed and registered again. Not active:
  * removed. A removal the provider refuses keeps its id for the next pass; 404 counts as gone.
+ * `requires` (variable names that must not be empty) and `refusals` (an explanation per
+ * HTTP status of a refused create) are read by {@see RegistrationRules}.
  *
  * @spec openspec/changes/source-webhook-registration/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
  */
@@ -57,6 +59,13 @@ final class WebhookRegistration {
 	 * @var WebhookRefresh
 	 */
 	private readonly WebhookRefresh $refresher;
+
+	/**
+	 * Reads the package's refusals and required variables.
+	 *
+	 * @var RegistrationRules
+	 */
+	private readonly RegistrationRules $rules;
 
 	/**
 	 * Constructor.
@@ -75,6 +84,7 @@ final class WebhookRegistration {
 		private readonly ConnectionStoreInterface $store,
 	) {
 		$this->refresher = new WebhookRefresh(requests: $requests, templates: $templates);
+		$this->rules     = new RegistrationRules();
 	}//end __construct()
 
 	/**
@@ -114,7 +124,7 @@ final class WebhookRegistration {
 			return ['outcome' => 'no-secret'];
 		}
 
-		return $this->converge(run: $run, context: $context);
+		return ($this->missing(run: $run, context: $context) ?? $this->converge(run: $run, context: $context));
 	}//end ensure()
 
 	/**
@@ -236,6 +246,26 @@ final class WebhookRegistration {
 	}//end fingerprint()
 
 	/**
+	 * The refusal for a registration whose required variable is empty, or null.
+	 *
+	 * @param WebhookRun           $run     The registration being ensured.
+	 * @param array<string, mixed> $context The template context.
+	 *
+	 * @return array{outcome: string, error: string}|null
+	 *
+	 * @spec openspec/changes/fix-webhook-registration-paths-and-refusals/specs/source-webhooks/spec.md#requirement-a-registration-with-an-empty-required-variable-is-refused
+	 */
+	private function missing(WebhookRun $run, array $context): ?array {
+		$name = $this->rules->missingVariable(run: $run, variables: (array) $context['variables']);
+		if ($name === '') {
+			return null;
+		}
+
+		$error = 'Set configuration.webhook.variables.'.$name.' on the source: the webhook is not registered while it is empty.';
+		return ['outcome' => 'missing-variable', 'error' => $error];
+	}//end missing()
+
+	/**
 	 * Create the registrations, store the secrets they answer and keep their ids.
 	 *
 	 * @param WebhookRun                          $run         The registration being ensured.
@@ -252,7 +282,7 @@ final class WebhookRegistration {
 			$secret = $run->secretOf(body: $answer['body']);
 			if ($answer['error'] !== '' || $id === '' || $secret === null) {
 				$this->keep(run: $run, ids: $made['ids'], fingerprint: '');
-				return ['outcome' => 'register-failed', 'error' => self::failure(error: $answer['error'])];
+				return ['outcome' => 'register-failed', 'error' => $this->failure(run: $run, answer: $answer)];
 			}
 
 			$made['ids'][$key] = $id;
@@ -271,15 +301,21 @@ final class WebhookRegistration {
 	}//end register()
 
 	/**
-	 * Why a create failed, secret-free.
+	 * Why a create failed, secret-free: the package's explanation for the status first.
 	 *
-	 * @param string $error The source's error, '' when it answered without an id or secret.
+	 * @param WebhookRun           $run    The registration being ensured.
+	 * @param array<string, mixed> $answer The source's answer: status, body and error.
 	 *
 	 * @return string
 	 */
-	private static function failure(string $error): string {
-		if ($error !== '') {
-			return $error;
+	private function failure(WebhookRun $run, array $answer): string {
+		$hint = $this->rules->refusalFor(run: $run, status: (int) ($answer['status'] ?? 0));
+		if ($hint !== '') {
+			return $hint;
+		}
+
+		if ($answer['error'] !== '') {
+			return (string) $answer['error'];
 		}
 
 		return 'The provider answered without an id or secret.';

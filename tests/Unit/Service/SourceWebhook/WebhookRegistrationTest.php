@@ -146,11 +146,11 @@ class WebhookRegistrationTest extends TestCase {
 			'flow'         => 'flow-uuid',
 			'registration' => [
 				'perEvent'   => ['worklog.created', 'worklog.updated', 'worklog.deleted'],
-				'create'     => ['method' => 'POST', 'path' => '/4/webhooks/subscriptions', 'body' => ['url' => '{{ hookUrl }}', 'name' => 'Integriq sync', 'event' => '{{ event }}']],
+				'create'     => ['method' => 'POST', 'path' => '/webhooks/subscriptions', 'body' => ['url' => '{{ hookUrl }}', 'name' => 'Integriq sync', 'event' => '{{ event }}']],
 				'idPath'     => 'id',
-				'read'       => ['method' => 'GET', 'path' => '/4/webhooks/subscriptions/{{ id }}'],
-				'refresh'    => ['method' => 'PATCH', 'path' => '/4/webhooks/subscriptions/{{ id }}/refresh', 'when' => ['path' => 'active', 'equals' => false]],
-				'delete'     => ['method' => 'DELETE', 'path' => '/4/webhooks/subscriptions/{{ id }}'],
+				'read'       => ['method' => 'GET', 'path' => '/webhooks/subscriptions/{{ id }}'],
+				'refresh'    => ['method' => 'PATCH', 'path' => '/webhooks/subscriptions/{{ id }}/refresh', 'when' => ['path' => 'active', 'equals' => false]],
+				'delete'     => ['method' => 'DELETE', 'path' => '/webhooks/subscriptions/{{ id }}'],
 				'secretFrom' => ['path' => 'sharedSecret', 'credentialRef' => ['credentialId' => 'tempo-secrets']],
 			],
 		];
@@ -462,7 +462,7 @@ class WebhookRegistrationTest extends TestCase {
 
 		self::assertSame(['outcome' => 'refreshed'], $this->ensure());
 		self::assertSame(['GET', 'GET', 'PATCH', 'GET'], array_column($this->calls, 'method'));
-		self::assertSame('/4/webhooks/subscriptions/2/refresh', $this->calls[2]['path']);
+		self::assertSame('/webhooks/subscriptions/2/refresh', $this->calls[2]['path']);
 
 		$this->calls   = [];
 		$this->answers = [self::answer(body: ['active' => true]), self::answer(body: ['active' => true]), self::answer(body: ['active' => true])];
@@ -519,4 +519,70 @@ class WebhookRegistrationTest extends TestCase {
 		self::assertSame(['outcome' => 'kept'], $this->ensure());
 		self::assertSame([], $this->calls);
 	}//end testANamedFingerprintIgnoresOtherChanges()
+	/**
+	 * A refusal the package explains answers with the package's explanation.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/fix-webhook-registration-paths-and-refusals/specs/source-webhooks/spec.md#requirement-a-refused-registration-explains-itself-from-configuration
+	 */
+	public function testARefusalTheConfigurationExplainsAnswersWithIt(): void {
+		$webhook = self::filteredWebhook(projects: ['ALPHA']);
+		$webhook['registration']['refusals'] = ['403' => 'The token needs permission to manage webhooks.'];
+		$this->store(webhook: $webhook);
+		$this->answers = [self::answer(status: 403)];
+
+		self::assertSame(['outcome' => 'register-failed', 'error' => 'The token needs permission to manage webhooks.'], $this->ensure());
+	}//end testARefusalTheConfigurationExplainsAnswersWithIt()
+
+	/**
+	 * A refusal of another status keeps the source's own error.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/fix-webhook-registration-paths-and-refusals/specs/source-webhooks/spec.md#requirement-a-refused-registration-explains-itself-from-configuration
+	 */
+	public function testARefusalWithoutAnExplanationKeepsTheSourcesError(): void {
+		$webhook = self::filteredWebhook(projects: ['ALPHA']);
+		$webhook['registration']['refusals'] = ['403' => 'The token needs permission to manage webhooks.', '500' => ['not' => 'text']];
+		$this->store(webhook: $webhook);
+		$this->answers = [self::answer(status: 500)];
+
+		self::assertSame(['outcome' => 'register-failed', 'error' => 'The source answered HTTP 500.'], $this->ensure());
+	}//end testARefusalWithoutAnExplanationKeepsTheSourcesError()
+	/**
+	 * A registration whose required variable is empty sends nothing and says which variable.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/fix-webhook-registration-paths-and-refusals/specs/source-webhooks/spec.md#requirement-a-registration-with-an-empty-required-variable-is-refused
+	 */
+	public function testAnEmptyRequiredVariableIsRefusedBeforeAnyCall(): void {
+		$webhook = self::filteredWebhook(projects: []);
+		$webhook['registration']['requires'] = ['projects'];
+		$this->store(webhook: $webhook);
+
+		$result = $this->ensure();
+
+		self::assertSame('missing-variable', $result['outcome']);
+		self::assertStringContainsString('variables.projects', $result['error']);
+		self::assertSame([], $this->calls);
+	}//end testAnEmptyRequiredVariableIsRefusedBeforeAnyCall()
+
+	/**
+	 * A required variable the caller fills in lets the registration go ahead.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/fix-webhook-registration-paths-and-refusals/specs/source-webhooks/spec.md#requirement-a-registration-with-an-empty-required-variable-is-refused
+	 */
+	public function testARequiredVariableFromTheCallerRegisters(): void {
+		$webhook = self::filteredWebhook(projects: []);
+		$webhook['registration']['requires'] = ['projects'];
+		$this->store(webhook: $webhook);
+		$this->answers = [self::answer(body: ['self' => '/rest/webhooks/1.0/webhook/7'], status: 201)];
+
+		self::assertSame(['outcome' => 'registered'], $this->ensure(options: ['variables' => ['projects' => ['ALPHA']]]));
+		self::assertStringContainsString('project in (ALPHA)', (string) json_encode($this->calls[0]['body']));
+	}//end testARequiredVariableFromTheCallerRegisters()
 }//end class
