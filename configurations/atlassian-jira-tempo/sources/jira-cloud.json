@@ -32,9 +32,6 @@
                             "comment_created",
                             "comment_updated",
                             "comment_deleted",
-                            "worklog_created",
-                            "worklog_updated",
-                            "worklog_deleted",
                             "issuelink_created",
                             "issuelink_deleted"
                         ],

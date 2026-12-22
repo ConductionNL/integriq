@@ -220,14 +220,14 @@ final class GitHubIssuesPackageParityTest extends TestCase {
 		);
 		$expected = (string)$event->comment . "\n\n" . $event->sender . ' on GitHub: ' . (string)$event->commentUrl;
 
-		$note = $this->engine->executeMapping(self::mapping('github-comment-to-note'), ['body' => $payload, 'settings' => $this->settings()]);
+		$note = $this->engine->executeMapping(self::mapping('github-comment-to-note'), $payload + ['settings' => $this->settings()]);
 
 		$this->assertSame($expected, $note['message']);
 		$this->assertSame(self::config()->userFor(login: $event->sender), $note['author'] ?? null);
 		$this->assertFalse($note['own']);
 
 		$payload['sender']['login'] = 'Integriq-Bot[bot]';
-		$own = $this->engine->executeMapping(self::mapping('github-comment-to-note'), ['body' => $payload, 'settings' => $this->settings()]);
+		$own = $this->engine->executeMapping(self::mapping('github-comment-to-note'), $payload + ['settings' => $this->settings()]);
 		$this->assertTrue($own['own']);
 	}//end testCommentNote()
 
