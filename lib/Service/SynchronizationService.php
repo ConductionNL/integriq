@@ -8189,9 +8189,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		// value that cannot change during the run. On 374 records that is 374
 		// object reads whose only purpose was to reconstruct something the caller
 		// already had on the stack.
-		if ($synchronization === null) {
-			$synchronization = $this->findSynchronization(id: ((string)($synchronizationContract['synchronizationId'] ?? '')));
-		}
+		$synchronization = $this->synchronizationOfContract(contract: $synchronizationContract, synchronization: $synchronization);
 
 		$type = ($synchronization['targetType'] ?? null);
 
@@ -8202,9 +8200,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		// contains no object for it.
 		$this->lastTargetWriteBuffered = false;
 
-		if ($mutationType === 'delete') {
-			$action = 'delete';
-		}
+		$action = $this->actionFor(mutationType: $mutationType, action: $action);
 
 		switch ($type) {
 			case 'register/schema':
@@ -8216,11 +8212,9 @@ class SynchronizationService implements SynchronizationServiceInterface {
 				);
 				break;
 			case 'api':
-				$targetConfig = ($synchronization['targetConfig'] ?? []);
-				$synchronizationContract = $this->writeObjectToTarget(
+				$synchronizationContract = $this->updateTargetApi(
+					synchronizationContract: $synchronizationContract,
 					synchronization: $synchronization,
-					contract: $synchronizationContract,
-					endpoint: $targetConfig['endpoint'] ?? '',
 					targetObject: $targetObject,
 					mutationType: $mutationType,
 					trace: $trace
@@ -8249,6 +8243,68 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		return $synchronizationContract;
 	}//end updateTarget()
+
+	/**
+	 * Write an object to the endpoint of an `api` target.
+	 *
+	 * @param array                     $synchronizationContract The synchronization contract.
+	 * @param array                     $synchronization         The synchronization, naming the endpoint in its targetConfig.
+	 * @param array                     $targetObject            The object to write.
+	 * @param string|null               $mutationType            The mutation type, `delete` for a delete.
+	 * @param ExecutionTraceContext|null $trace                  The trace context.
+	 *
+	 * @return array The updated contract.
+	 */
+	private function updateTargetApi(
+		array $synchronizationContract,
+		array $synchronization,
+		array $targetObject,
+		?string $mutationType,
+		?ExecutionTraceContext $trace,
+	): array {
+		$targetConfig = ($synchronization['targetConfig'] ?? []);
+
+		return $this->writeObjectToTarget(
+			synchronization: $synchronization,
+			contract: $synchronizationContract,
+			endpoint: $targetConfig['endpoint'] ?? '',
+			targetObject: $targetObject,
+			mutationType: $mutationType,
+			trace: $trace
+		);
+	}//end updateTargetApi()
+
+	/**
+	 * The synchronization a contract belongs to: the one the caller holds, or else the one stored under the contract.
+	 *
+	 * @param array      $contract        The synchronization contract.
+	 * @param array|null $synchronization The synchronization the caller already has, if any.
+	 *
+	 * @return array The synchronization.
+	 */
+	private function synchronizationOfContract(array $contract, ?array $synchronization): array {
+		if ($synchronization !== null) {
+			return $synchronization;
+		}
+
+		return $this->findSynchronization(id: ((string)($contract['synchronizationId'] ?? '')));
+	}//end synchronizationOfContract()
+
+	/**
+	 * The action to run: a delete mutation always deletes.
+	 *
+	 * @param string|null $mutationType The mutation type.
+	 * @param string|null $action       The requested action.
+	 *
+	 * @return string|null The action to run.
+	 */
+	private function actionFor(?string $mutationType, ?string $action): ?string {
+		if ($mutationType === 'delete') {
+			return 'delete';
+		}
+
+		return $action;
+	}//end actionFor()
 
 	/**
 	 * Deliver an `sftp` or `ftps` target's mapped object as a file, and write the outcome back.
