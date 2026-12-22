@@ -79,3 +79,17 @@ A source's `configuration.webhook.state` (the provider's hook ids and the finger
 - **GIVEN** the same source
 - **WHEN** the registration removes the hooks and writes an empty state
 - **THEN** the empty state SHALL be saved
+
+### Requirement: A registration without a session finds its flow in the source's organisation
+
+The registration runs from occ, cron and scheduled flows, without a session. When the source has an organisation and OpenRegister offers its organisation-scoped flow lookup, the registration SHALL read the flow there instead of through the session's catalogue, so a scheduled pass never reads an existing flow as absent and removes the registration. A flow of another organisation SHALL stay absent.
+
+#### Scenario: a scheduled ensure
+- **GIVEN** a source of organisation `org-a` whose hook delivers to an enabled flow of `org-a`, and no session
+- **WHEN** its webhook is ensured
+- **THEN** the flow SHALL be found and the registration kept
+
+#### Scenario: an OpenRegister without the lookup
+- **GIVEN** an OpenRegister that does not offer the lookup
+- **WHEN** the webhook is ensured
+- **THEN** the flow SHALL be read through the catalogue, as before

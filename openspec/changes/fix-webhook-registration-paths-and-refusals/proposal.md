@@ -14,6 +14,7 @@ The live webhook test of 22 Dec 2026 found three registration faults:
 
 - Tempo's subscriptions answered a secret that could not be stored: `secretFrom.credentialRef` shipped as `{credentialName}` and the write accepted only an id, so 3 subscriptions stayed at Tempo. A name is now resolved to its id, and a secret that cannot be stored rolls the new registrations back.
 - The registration state lived in `configuration.webhook.state`, so a configuration PATCH overwrote the stored hook ids once and orphaned 3 Tempo subscriptions. Only the registration writes the state now: every other update of a source keeps the stored state (`WebhookStateGuardListener` on OpenRegister's updating event).
+- The flow lookup answered "No such flow" without a session, so a scheduled ensure would remove a live registration. With OpenRegister's organisation-scoped lookup the registration reads the flow in the source's organisation; without it, the catalogue as before.
 
 ## Impact
 - No provider-specific code: the explanations and requirements are package configuration.

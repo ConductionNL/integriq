@@ -58,6 +58,20 @@ class OpenRegisterWebhookFlowsTest extends TestCase {
 	private array $logged = [];
 
 	/**
+	 * Whether OpenRegister offers the organisation-scoped lookup.
+	 *
+	 * @var bool
+	 */
+	private bool $lookupBound = false;
+
+	/**
+	 * The services read from the container, by id, in order.
+	 *
+	 * @var list<string>
+	 */
+	public array $read = [];
+
+	/**
 	 * A flow entity with nodes.
 	 *
 	 * @param bool         $enabled Whether the flow is enabled.
@@ -119,11 +133,26 @@ class OpenRegisterWebhookFlowsTest extends TestCase {
 			 * @return object
 			 */
 			public function find(string $uuid): object {
+				$this->test->read[] = 'catalogue:'.$uuid;
 				return $this->test->catalogueAnswer();
 			}//end find()
+
+			/**
+			 * The flow in an organisation, or the configured throwable.
+			 *
+			 * @param string $uuid         The uuid.
+			 * @param string $organisation The organisation.
+			 *
+			 * @return object
+			 */
+			public function findInOrganisation(string $uuid, string $organisation): object {
+				$this->test->read[] = 'organisation:'.$uuid.'@'.$organisation;
+				return $this->test->catalogueAnswer();
+			}//end findInOrganisation()
 		};
 
 		$container = $this->createMock(ContainerInterface::class);
+		$container->method('has')->willReturnCallback(fn (string $id): bool => $this->lookupBound);
 		$container->method('get')->willReturnCallback(
 			function () use ($catalogue): object {
 				if ($this->unresolvable !== null) {
@@ -213,6 +242,49 @@ class OpenRegisterWebhookFlowsTest extends TestCase {
 
 		self::assertCount(1, $this->logged);
 	}//end testAnUnresolvableCatalogueIsAnErrorNotAbsence()
+
+	/**
+	 * Without a session the registration still finds its flow: a source with an organisation
+	 * reads it through OpenRegister's organisation-scoped lookup, not the session's catalogue.
+	 *
+	 * @return void
+	 */
+	public function testASourceWithAnOrganisationFindsItsFlowWithoutASession(): void {
+		$this->lookupBound = true;
+		$this->answer      = self::flow(enabled: true, nodes: [['type' => 'openregister.trigger-webhook', 'config' => ['token' => 'abc']]]);
+
+		self::assertSame(true, $this->flows()->find(flowId: 'flow-uuid', organisation: 'org-a')['enabled']);
+		self::assertSame(['organisation:flow-uuid@org-a'], $this->read);
+	}//end testASourceWithAnOrganisationFindsItsFlowWithoutASession()
+
+	/**
+	 * Without an organisation, or on an OpenRegister without the lookup, the catalogue answers.
+	 *
+	 * @return void
+	 */
+	public function testTheCatalogueAnswersWithoutOrganisationOrLookup(): void {
+		$this->answer = self::flow(enabled: true, nodes: []);
+
+		$this->lookupBound = true;
+		$this->flows()->find(flowId: 'flow-uuid');
+		$this->lookupBound = false;
+		$this->flows()->find(flowId: 'flow-uuid', organisation: 'org-a');
+
+		self::assertSame(['catalogue:flow-uuid', 'catalogue:flow-uuid'], $this->read);
+	}//end testTheCatalogueAnswersWithoutOrganisationOrLookup()
+
+	/**
+	 * A flow of another organisation is absent through the lookup, as through the catalogue.
+	 *
+	 * @return void
+	 */
+	public function testAnotherOrganisationsFlowIsAbsent(): void {
+		$this->lookupBound = true;
+		$this->answer      = new DoesNotExistException('No such flow');
+
+		self::assertNull($this->flows()->find(flowId: 'flow-uuid', organisation: 'org-b'));
+		self::assertSame([], $this->logged);
+	}//end testAnotherOrganisationsFlowIsAbsent()
 
 	/**
 	 * Any other catalogue failure is an error too.

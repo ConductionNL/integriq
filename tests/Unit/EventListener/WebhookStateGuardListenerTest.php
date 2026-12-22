@@ -25,9 +25,7 @@ namespace OCA\Integriq\Tests\Unit\EventListener;
 use OCA\Integriq\EventListener\WebhookStateGuardListener;
 use OCA\Integriq\Service\SourceWebhook\WebhookStateWrites;
 use OCA\OpenRegister\Db\ObjectEntity;
-use OCA\OpenRegister\Db\Register;
 use OCA\OpenRegister\Db\RegisterMapper;
-use OCA\OpenRegister\Db\Schema;
 use OCA\OpenRegister\Db\SchemaMapper;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
 use PHPUnit\Framework\TestCase;
@@ -141,14 +139,24 @@ class WebhookStateGuardListenerTest extends TestCase {
 	 * @return WebhookStateGuardListener
 	 */
 	private function guard(string $schema): WebhookStateGuardListener {
-		$register = new Register();
-		$register->setSlug('integriq');
-		$schemaEntity = new Schema();
-		$schemaEntity->setSlug($schema);
+		$slug = static fn (string $value): object => new class($value) {
+			/**
+			 * @param string $value The slug.
+			 */
+			public function __construct(private string $value) {
+			}
+
+			/**
+			 * @return string The slug.
+			 */
+			public function getSlug(): string {
+				return $this->value;
+			}
+		};
 		$registerMapper = $this->createMock(RegisterMapper::class);
-		$registerMapper->method('find')->willReturn($register);
+		$registerMapper->method('find')->willReturn($slug('integriq'));
 		$schemaMapper = $this->createMock(SchemaMapper::class);
-		$schemaMapper->method('find')->willReturn($schemaEntity);
+		$schemaMapper->method('find')->willReturn($slug($schema));
 
 		return new WebhookStateGuardListener($this->writes, $registerMapper, $schemaMapper, new NullLogger());
 	}//end guard()
