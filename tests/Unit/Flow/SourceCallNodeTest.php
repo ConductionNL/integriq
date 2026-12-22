@@ -2116,4 +2116,46 @@ class SourceCallNodeTest extends TestCase {
 		$this->assertInstanceOf(IFlowWriteSimulation::class, $this->node);
 	}//end testADryRunPerformsAReadAndSkipsAWrite()
 
+	/**
+	 * A dry run still sends a session-login source's declared logout, and skips its other writes.
+	 *
+	 * @return void
+	 */
+	public function testADryRunSendsTheDeclaredLogoutOnly(): void {
+		$source = $this->givenSource();
+		$source->setObject(
+			[
+				'location' => 'https://echo.example.org',
+				'isEnabled' => true,
+				'auth' => 'session-login',
+				'configuration' => ['authentication' => ['logout' => ['method' => 'DELETE', 'endpoint' => '/v1/session']]],
+			]
+		);
+		$this->givenOwner();
+		$this->callService->expects($this->once())
+			->method('callAsync')
+			->willReturn($this->promisedLog(statusCode: 200, body: '{"status":"ok"}'));
+		$items = [['json' => ['n' => 1]]];
+
+		$logout = $this->node->simulate(new FlowNodeCall($items, ['method' => 'delete', 'endpoint' => '/v1/session'] + $this->config(), $this->context()));
+		$this->assertArrayNotHasKey('_write', $logout[0]['json']);
+
+		$other = $this->node->simulate(new FlowNodeCall($items, ['method' => 'DELETE', 'endpoint' => '/v1/mutation/1'] + $this->config(), $this->context()));
+		$this->assertSame('skipped', $other[0]['json']['_write']['outcome']);
+	}//end testADryRunSendsTheDeclaredLogoutOnly()
+
+	/**
+	 * A non-session-login source's DELETE is still skipped in a dry run.
+	 *
+	 * @return void
+	 */
+	public function testADryRunSkipsALogoutShapedCallOnAnOrdinarySource(): void {
+		$this->givenSource();
+		$this->callService->expects($this->never())->method('callAsync');
+		$items = [['json' => ['n' => 1]]];
+
+		$skipped = $this->node->simulate(new FlowNodeCall($items, ['method' => 'DELETE', 'endpoint' => '/v1/session'] + $this->config(), $this->context()));
+		$this->assertSame('skipped', $skipped[0]['json']['_write']['outcome']);
+	}//end testADryRunSkipsALogoutShapedCallOnAnOrdinarySource()
+
 }//end class
