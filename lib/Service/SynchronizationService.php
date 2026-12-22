@@ -4711,21 +4711,32 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			// `running` for ever; the trace was dropped. Record all three, then let
 			// the caller see the exception as before.
 			$this->recordFailedRun(log: $run->log, result: $run->result, exception: $exception, startTime: $startTime);
-			if ($ownsTrace === true) {
-				$this->persistOwnedTrace(trace: $run->trace, status: 'failed');
-			}
+			$this->persistIfOwned(ownsTrace: $ownsTrace, trace: $run->trace, status: 'failed');
 
 			throw $exception;
 		} finally {
 			$this->releaseRunLock(path: $runLockPath);
 		}//end try
 
-		if ($ownsTrace === true) {
-			$this->persistOwnedTrace(trace: $run->trace, status: $traceStatus);
-		}
+		$this->persistIfOwned(ownsTrace: $ownsTrace, trace: $run->trace, status: $traceStatus);
 
 		return $run->log->jsonSerialize();
 	}//end runExternToIntern()
+
+	/**
+	 * Persist the run's trace when this run opened it.
+	 *
+	 * @param bool                $ownsTrace Whether this run owns the trace.
+	 * @param ExecutionTraceContext $trace The trace of the run.
+	 * @param string              $status    The final trace status.
+	 *
+	 * @return void
+	 */
+	private function persistIfOwned(bool $ownsTrace, ExecutionTraceContext $trace, string $status): void {
+		if ($ownsTrace === true) {
+			$this->persistOwnedTrace(trace: $trace, status: $status);
+		}
+	}//end persistIfOwned()
 
 	/**
 	 * Take the run lock of a synchronization.
@@ -8551,11 +8562,6 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$type = ($synchronization['sourceType'] ?? null);
 
 		switch ($type) {
-			case 'register/schema':
-				// Not an external fetch: synchronize() pushes a register/schema source's objects out (runInternToExternAll).
-				// Nothing was read, so nothing may be retired for not being seen (#1051).
-				$fetchInfo = self::noFetchInfo(type: $type);
-				break;
 			case 'api':
 				$objects = $this->getAllObjectsFromApi(
 					synchronization: $synchronization,
@@ -8580,7 +8586,9 @@ class SynchronizationService implements SynchronizationServiceInterface {
 				$objects = $this->getAllObjectsFromForm(synchronization: $synchronization, isTest: $isTest);
 				break;
 			default:
-				// A source type without a fetch (`array`, a typo, none) read nothing (#1051).
+				// A register/schema source is pushed out by synchronize() (runInternToExternAll), and a source
+				// type without a fetch (`array`, a typo, none) reads nothing: nothing may be retired for not
+				// being seen (#1051).
 				$fetchInfo = self::noFetchInfo(type: $type);
 				break;
 		}//end switch
