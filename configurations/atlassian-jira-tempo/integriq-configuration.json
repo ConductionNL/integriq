@@ -41,6 +41,7 @@
             "mappings/jira-tempo-settings.json",
             "mappings/jira-watchers-to-followers.json",
             "mappings/strippenkaart-build.json",
+            "mappings/tempo-leave-period-window.json",
             "mappings/tempo-leave-to-leave-request.json",
             "mappings/tempo-reconcile-page-ask.json",
             "mappings/tempo-time-entry-held.json",

@@ -46,7 +46,7 @@ use ReflectionMethod;
  * handed to the old classes as an IssueSyncConfig and to the mappings as `settings`.
  * This test goes with the classes once the parity gate passes (WP7).
  *
- * @spec openspec/changes/integration-configuration-packages/specs/issue-tracker-sync/spec.md#requirement-the-package-mappings-write-what-the-hand-written-sync-writes-req-its-021
+ * @spec openspec/changes/integration-configuration-packages/specs/issue-tracker-sync/spec.md#requirement-the-github-package-writes-what-the-hand-written-issue-sync-writes-req-its-021
  */
 final class GitHubIssuesPackageParityTest extends TestCase {
 
