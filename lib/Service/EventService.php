@@ -3389,11 +3389,13 @@ class EventService implements EventServiceInterface {
 		return $this->sendGate->open(
 			channel: $run->optOut['channel'],
 			subjectRef: $run->request->getSubjectId(),
-			subject: $run->request->getSubjectLabel(),
-			body: (string)($run->payload['body'] ?? ''),
-			address: $address,
-			options: $this->deliveryLogOptions(run: $run),
-			decision: $run->optOut['decision']
+			send: [
+				'subject' => $run->request->getSubjectLabel(),
+				'body' => (string)($run->payload['body'] ?? ''),
+				'address' => $address,
+				'decision' => $run->optOut['decision'],
+			],
+			options: $this->deliveryLogOptions(run: $run)
 		);
 
 	}//end openDeliveryLogRow()
