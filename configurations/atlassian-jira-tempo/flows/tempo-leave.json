@@ -236,7 +236,6 @@
             "config": {
                 "endpoint": "/rest/api/3/user",
                 "method": "GET",
-                "onError": "continue",
                 "output": "author",
                 "query": {
                     "accountId": "{{accountId}}"
@@ -247,6 +246,7 @@
                 "source": "jira-cloud"
             },
             "id": "author-read",
+            "onError": "continue",
             "type": "openconnector.source-call"
         },
         {
