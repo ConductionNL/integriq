@@ -8520,7 +8520,8 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		[$statement, $parameters, $pageSize] = $this->databaseReadConfig(sourceConfig: ($synchronization['sourceConfig'] ?? []));
 
-		$source = ($resolvedSource ?? $this->findSynchronizationSource(synchronization: $synchronization, id: ($synchronization['sourceId'] ?? null))->getObject());
+		$sourceId = ($synchronization['sourceId'] ?? null);
+		$source   = ($resolvedSource ?? $this->findSynchronizationSource(synchronization: $synchronization, id: $sourceId)->getObject());
 
 		$adapter = $this->databaseAdapter();
 		$rows = [];
