@@ -5793,7 +5793,15 @@
         "When the last write of this record failed": "Wanneer het laatste schrijven van dit record mislukte",
         "Why the last write of this record failed; empty after the next successful write. A synchronization lists the origin ids carrying one as {{ retryOriginIds }}": "Waarom het laatste schrijven van dit record mislukte; leeg na het volgende geslaagde schrijven. Een synchronisatie noemt de oorsprong-id's met een fout als {{ retryOriginIds }}",
         "The \"input\" field must be a dot-path, or empty to map the whole item.": "Het veld \"input\" moet een puntpad zijn, of leeg om het hele item te mappen.",
-        "The source test stopped before the call (%1$s): %2$s": "De brontest stopte vóór de aanroep (%1$s): %2$s"
+        "The source test stopped before the call (%1$s): %2$s": "De brontest stopte vóór de aanroep (%1$s): %2$s",
+        "Cursor Watermarks per Key": "Cursor-watermarks per sleutel",
+        "Options merged into every outbound call of this source: Guzzle request options (headers, query, timeout and so on) and the call engine's call settings. Every key here is a request option. Settings that describe the source itself (webhook and app registration, connection probe, pace) stay outside `request` and never reach a call, a template render or a call log.": "Opties die in elke uitgaande aanroep van deze bron worden samengevoegd: Guzzle-requestopties (headers, query, timeout enzovoort) en de aanroepinstellingen van de aanroepengine. Elke sleutel hier is een requestoptie. Instellingen die de bron zelf beschrijven (webhook- en app-registratie, verbindingstest, tempo) blijven buiten `request` en komen nooit in een aanroep, een sjabloonweergave of een aanroeplog.",
+        "Pending Cursor": "Voorgestelde cursor",
+        "Pending Cursor Run": "Run met voorgestelde cursor",
+        "Request options": "Requestopties",
+        "Stored high-watermarks per cursor key, for a synchronization a flow reads for many scopes (a repository, a project): the `cursorKey` of the `source-paginate` step names the entry. The empty key is `cursorWatermark`.": "Opgeslagen hoogwatermerken per cursorsleutel, voor een synchronisatie die een flow voor veel bereiken leest (een repository, een project): de `cursorKey` van de stap `source-paginate` benoemt het item. De lege sleutel is `cursorWatermark`.",
+        "The flow run whose `source-paginate` reads proposed a cursor advance. The run's end settles it: a completed run moves the cursor, any other end drops the proposal.": "De flow-run waarvan de `source-paginate`-leesacties een cursorvoortgang voorstelden. Het einde van de run beslist: een voltooide run verplaatst de cursor, elk ander einde laat het voorstel vallen.",
+        "The proposal of `pendingCursorRun`, per cursor key (`@default` for `cursorWatermark`): the highest watermark read, whether the read reached its last page, and whether a page of it failed.": "Het voorstel van `pendingCursorRun`, per cursorsleutel (`@default` voor `cursorWatermark`): het hoogste gelezen watermerk, of de leesactie de laatste pagina bereikte, en of een pagina ervan mislukte."
     },
     "plurals": {}
 }
