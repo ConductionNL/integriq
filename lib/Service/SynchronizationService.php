@@ -6885,18 +6885,12 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		// an update.
 		$hadTargetId = $this->pointsAtWrittenTarget(contract: $synchronizationContract);
 
-		// If we already have an id, we need to get the object and update it.
-		if (isset($synchronizationContract['targetId']) === true) {
-			$targetObject['id'] = $synchronizationContract['targetId'];
-		}
-
-		if (isset($sourceConfig['subObjects']) === true) {
-			$targetObject = $this->updateIdsOnSubObjects(
-				subObjectsConfig: $sourceConfig['subObjects'],
-				synchronizationId: ($synchronization['id'] ?? null),
-				targetObject: $targetObject
-			);
-		}
+		$targetObject = $this->withTargetIds(
+			contract: $synchronizationContract,
+			synchronization: $synchronization,
+			sourceConfig: $sourceConfig,
+			targetObject: $targetObject
+		);
 
 		// The targetId names the target as {registerId}/{schemaId}, for example 1/1.
 		$targetId = ($synchronization['targetId'] ?? null);
@@ -6921,6 +6915,33 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		return $synchronizationContract;
 	}//end updateTargetOpenRegister()
+
+	/**
+	 * Put the known target id, and the ids of the sub-objects, on the object that is about to be written.
+	 *
+	 * @param array $contract        The synchronization contract.
+	 * @param array $synchronization The synchronization.
+	 * @param array $sourceConfig    The source configuration, possibly naming sub-objects.
+	 * @param array $targetObject    The object to write.
+	 *
+	 * @return array The object to write, with its ids set.
+	 */
+	private function withTargetIds(array $contract, array $synchronization, array $sourceConfig, array $targetObject): array {
+		// If we already have an id, we need to get the object and update it.
+		if (isset($contract['targetId']) === true) {
+			$targetObject['id'] = $contract['targetId'];
+		}
+
+		if (isset($sourceConfig['subObjects']) === true) {
+			$targetObject = $this->updateIdsOnSubObjects(
+				subObjectsConfig: $sourceConfig['subObjects'],
+				synchronizationId: ($synchronization['id'] ?? null),
+				targetObject: $targetObject
+			);
+		}
+
+		return $targetObject;
+	}//end withTargetIds()
 
 	/**
 	 * Whether a contract points at a target that has been written.
