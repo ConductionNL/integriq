@@ -36,3 +36,9 @@ nothing else.
 - GIVEN a logged-in `session-login` source with `logout` `DELETE /v1/session`
 - WHEN a flow calls `DELETE /v1/session`
 - THEN that call carries the token and the next call logs in again
+
+#### Scenario: A dry run ends the session it opened
+- GIVEN a session-login source that declares its logout, and a flow whose step calls exactly that method and endpoint
+- WHEN the flow runs as a dry run
+- THEN the logout step is sent like a read (it ends the session the dry run's own login opened), and every other non-GET step is still reported as skipped and not sent
+- AND a step with a templated source or endpoint, or on a source that is not session-login, is skipped as before
