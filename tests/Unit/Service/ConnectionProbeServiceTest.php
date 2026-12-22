@@ -349,6 +349,23 @@ class ConnectionProbeServiceTest extends TestCase {
 	}//end testLinkSourceProbesStraightAway()
 
 	/**
+	 * Linking a disabled source reads disabled, not error, and makes no call.
+	 *
+	 * @return void
+	 */
+	public function testLinkingADisabledSourceReadsDisabled(): void {
+		$this->addSource(uuid: 's-books', data: ['isEnabled' => false]);
+		$this->store->method('findRow')->willReturn(['uuid' => 'c-books', 'data' => ['app' => 'shillinq', 'key' => 'books']]);
+		$this->sourceTest->expects($this->never())->method('run');
+
+		$row = $this->makeService()->linkSource('c-books', 's-books');
+
+		$this->assertSame(expected: 'disabled', actual: $row['data']['lastProbe']['status']);
+		$this->assertSame(expected: 'disabled', actual: $row['data']['status']);
+		$this->assertSame(expected: 'The linked source is disabled. Enable it to check the connection.', actual: $row['data']['statusMessage']);
+	}//end testLinkingADisabledSourceReadsDisabled()
+
+	/**
 	 * A connection that already has a source is refused.
 	 *
 	 * @return void

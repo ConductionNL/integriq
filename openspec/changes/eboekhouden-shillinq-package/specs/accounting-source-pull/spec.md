@@ -7,7 +7,9 @@
 integriq MUST answer the typed command `OCA\Integriq\Event\AccountingSourcePullRequestedEvent`
 (ADR-041) without provider code: it resolves the app's declared connection to its linked source,
 refuses a disabled source or one without `configuration.pullFlow`, and otherwise starts a normal,
-inspectable run of that flow with the pull (`app`, `connection`, `cursor`, `periodFrom`, `periodTo`)
+inspectable run of that flow with the pull (`app`, `connection`, `cursor`, `periodFrom`, `periodTo`,
+`pageLimit` when the caller bounds its page, and `masterData` false for a later page of a batch that
+already holds the ledgers and relations)
 in the run context under `pull` (a flow reads it with `set-fields` `compute` `{"var": "context.pull"}`). The answer is the object the run leaves at `answer` on its token, else at `answer` on its last item (no flow step can write the token, and a finished run's items are its last step's output):
 the `AuditfileParser` exchange shape plus `nextCursor`, `complete`, `balances` and `findings`. A run
 that fails, or ends without an answer, refuses with `pull-failed` or `no-answer`; the sibling app
@@ -39,3 +41,21 @@ then records a finding and posts nothing.
 - GIVEN the pull flow's run fails
 - WHEN shillinq dispatches the pull
 - THEN the command is refused with `pull-failed`
+
+#### Scenario: A bounded pull hands its page limit to the flow
+- GIVEN shillinq dispatches the pull with cursor 500 and page limit 25
+- WHEN integriq runs the pull flow
+- THEN the run context holds `pull.pageLimit` 25
+- AND the e-Boekhouden pull flow reads one mutation page of at most 25 after cursor 500
+
+#### Scenario: A direct run without a pull ends as an error
+- GIVEN the e-Boekhouden pull flow is started directly, without `context.pull`
+- WHEN it runs
+- THEN it ends as a failed run whose message says it needs `context.pull`
+- AND it reads its settings and calls the source not at all
+
+#### Scenario: A later page of a batch skips the ledgers and relations
+- GIVEN shillinq has read the first page of a batch
+- WHEN it dispatches the next page with `reads` `mutations`
+- THEN the run context holds `pull.masterData` false
+- AND the e-Boekhouden pull flow reads the ledger list only for the ledger codes, maps no ledger, reads no relation and no relation detail

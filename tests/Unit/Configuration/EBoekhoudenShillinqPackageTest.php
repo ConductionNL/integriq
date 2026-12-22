@@ -313,6 +313,59 @@ final class EBoekhoudenShillinqPackageTest extends TestCase {
 	}//end testTheMutationPageSizeIsARunInput()
 
 	/**
+	 * A caller's bounded batch sizes the mutation page through the pull; a run input still wins.
+	 *
+	 * @return void
+	 */
+	public function testThePullsPageLimitSizesTheMutationPage(): void {
+		$mapping = self::json(self::PACKAGE . '/mappings/eboekhouden-settings.json');
+		$pulled  = $this->engine->executeMapping($mapping, ['administration' => 'adm', 'pull' => ['cursor' => 0, 'pageLimit' => 25]]);
+		$given   = $this->engine->executeMapping($mapping, ['administration' => 'adm', 'pageLimit' => 2, 'pull' => ['pageLimit' => 25]]);
+
+		$this->assertEquals(expected: 25, actual: $pulled['mutationPageLimit']);
+		$this->assertEquals(expected: 2, actual: $given['mutationPageLimit']);
+		$this->assertEquals(expected: 2000, actual: $pulled['pageLimit'], message: 'the offset-paged reads keep their own page size');
+	}//end testThePullsPageLimitSizesTheMutationPage()
+
+	/**
+	 * A direct run without context.pull ends as a failed run with a message, before the settings or any call.
+	 *
+	 * @return void
+	 */
+	public function testARunWithoutAPullEndsAsAnError(): void {
+		$flow  = self::json(self::PACKAGE . '/flows/eboekhouden-pull.json');
+		$nodes = array_column($flow['nodes'], null, 'id');
+		$next  = array_column(array_filter($flow['edges'], static fn (array $edge): bool => $edge['from'] === 'trigger'), 'to');
+
+		$this->assertSame(expected: ['pull'], actual: array_values($next), message: 'the pull is read before anything else');
+		$this->assertSame(expected: 'no-pull', actual: $nodes['pull-route']['config']['rules'][0]['output']);
+		$this->assertSame(expected: 'settings', actual: $nodes['pull-route']['config']['default']);
+		$this->assertSame(expected: 'openregister.end', actual: $nodes['no-pull']['type']);
+		$this->assertTrue($nodes['no-pull']['config']['error']);
+		$this->assertStringContainsString(needle: 'context.pull', haystack: $nodes['no-pull']['config']['message']);
+	}//end testARunWithoutAPullEndsAsAnError()
+
+	/**
+	 * A later page of a batch (`pull.masterData` false) skips the ledger mapping and every relation read,
+	 * and still reads the ledger list for the codes its mutations need.
+	 *
+	 * @return void
+	 */
+	public function testALaterPageSkipsTheMasterData(): void {
+		$flow  = self::json(self::PACKAGE . '/flows/eboekhouden-pull.json');
+		$nodes = array_column($flow['nodes'], null, 'id');
+		$skip  = ['===' => [['var' => 'json.pull.masterData'], false]];
+
+		$this->assertSame(expected: ['condition' => $skip, 'output' => 'ledgers-none'], actual: $nodes['ledgers-route']['config']['rules'][0]);
+		$this->assertSame(expected: ['condition' => $skip, 'output' => 'relations-none'], actual: $nodes['relations-gate']['config']['rules'][0]);
+		$this->assertSame(expected: 'relations-read', actual: $nodes['relations-gate']['config']['default']);
+		$into = array_column(array_filter($flow['edges'], static fn (array $edge): bool => $edge['to'] === 'relations-read'), 'from');
+		$this->assertSame(expected: ['relations-gate'], actual: array_values($into), message: 'only the gate leads to the relation reads');
+		$codes = array_column(array_filter($flow['edges'], static fn (array $edge): bool => $edge['to'] === 'ledger-codes'), 'from');
+		$this->assertSame(expected: ['ledgers-read'], actual: array_values($codes), message: 'the ledger codes are read on every page');
+	}//end testALaterPageSkipsTheMasterData()
+
+	/**
 	 * The answer carries what shillinq reads, with the per-mutation findings flattened.
 	 *
 	 * @return void
