@@ -6481,15 +6481,10 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$run->force = $force;
 		$run->object = &$object;
 		$run->sourceConfig = $this->callService->applyConfigDot(($synchronization['sourceConfig'] ?? []));
-		$run->contractLog = $this->openContractLog(run: $run, synchronizationContract: $synchronizationContract);
-		if ($run->contractLog !== null) {
-			$run->contractLog['synchronizationLogId'] = $log?->getId();
-		}
+		$run->contractLog = $this->openLoggedContract(run: $run, contract: $synchronizationContract, log: $log);
 
 		$flowToken->setSyncInputOriginal($object);
-		if ($this->extraDataFetchedBeforeConditions(sourceConfig: $run->sourceConfig) === false) {
-			$object = $this->fetchMultipleExtraData(synchronization: $synchronization, sourceConfig: $run->sourceConfig, object: $object);
-		}
+		$object = $this->fetchExtraDataUnlessLater(run: $run, synchronization: $synchronization, object: $object);
 
 		$flowToken->setSyncOutputAmended($object);
 
@@ -6502,14 +6497,9 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			return $run->mapping;
 		}
 
-		if ($force === false && $this->contractIsCurrent(run: $run, contract: $synchronizationContract) === true) {
-			$synchronizationContract['sourceLastChecked'] = (new DateTime())->format(DateTime::ATOM);
-
-			return [
-				'log' => $this->closeContractLog(contractLog: $run->contractLog),
-				'contract' => $synchronizationContract,
-				'resultAction' => 'skip',
-			];
+		$skipped = $this->skipWhenCurrent(run: $run, contract: $synchronizationContract, force: $force);
+		if ($skipped !== null) {
+			return $skipped;
 		}
 
 		$synchronizationContract['originHash'] = $run->originHash;
@@ -6518,6 +6508,64 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		return $this->writeChangedContract(run: $run, contract: $synchronizationContract);
 	}//end synchronizeContract()
+
+	/**
+	 * Open the contract log of a run and stamp it with the synchronization log it belongs to.
+	 *
+	 * @param ContractRun               $run      The contract run.
+	 * @param array                     $contract The synchronization contract.
+	 * @param SynchronizationRunLog|null $log      The synchronization log of the whole run.
+	 *
+	 * @return array|null The contract log, or null when none is kept.
+	 */
+	private function openLoggedContract(ContractRun $run, array $contract, ?SynchronizationRunLog $log): ?array {
+		$contractLog = $this->openContractLog(run: $run, synchronizationContract: $contract);
+		if ($contractLog !== null) {
+			$contractLog['synchronizationLogId'] = $log?->getId();
+		}
+
+		return $contractLog;
+	}//end openLoggedContract()
+
+	/**
+	 * Fetch the extra data of an object now, unless the source config fetches it before the conditions.
+	 *
+	 * @param ContractRun $run             The contract run.
+	 * @param array|null  $synchronization The synchronization.
+	 * @param array       $object          The object.
+	 *
+	 * @return array The object, with its extra data when it was fetched here.
+	 */
+	private function fetchExtraDataUnlessLater(ContractRun $run, ?array $synchronization, array $object): array {
+		if ($this->extraDataFetchedBeforeConditions(sourceConfig: $run->sourceConfig) === false) {
+			return $this->fetchMultipleExtraData(synchronization: $synchronization, sourceConfig: $run->sourceConfig, object: $object);
+		}
+
+		return $object;
+	}//end fetchExtraDataUnlessLater()
+
+	/**
+	 * The result of a contract whose object did not change, or null when it has to be written.
+	 *
+	 * @param ContractRun $run      The contract run.
+	 * @param array       $contract The synchronization contract.
+	 * @param bool|null   $force    Whether the run is forced.
+	 *
+	 * @return array|null The skip result, or null when the contract is not current or the run is forced.
+	 */
+	private function skipWhenCurrent(ContractRun $run, array $contract, ?bool $force): ?array {
+		if ($force !== false || $this->contractIsCurrent(run: $run, contract: $contract) !== true) {
+			return null;
+		}
+
+		$contract['sourceLastChecked'] = (new DateTime())->format(DateTime::ATOM);
+
+		return [
+			'log' => $this->closeContractLog(contractLog: $run->contractLog),
+			'contract' => $contract,
+			'resultAction' => 'skip',
+		];
+	}//end skipWhenCurrent()
 
 	/**
 	 * Map a changed object, write it to the target and record the contract.
@@ -8265,6 +8313,39 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		$action = $this->actionFor(mutationType: $mutationType, action: $action);
 
+		return $this->writeToTargetType(
+			type: $type,
+			synchronizationContract: $synchronizationContract,
+			synchronization: $synchronization,
+			targetObject: $targetObject,
+			action: $action,
+			mutationType: $mutationType,
+			trace: $trace
+		);
+	}//end updateTarget()
+
+	/**
+	 * Write an object through the writer of the synchronization's target type.
+	 *
+	 * @param mixed                 $type                    The target type of the synchronization.
+	 * @param array                 $synchronizationContract The synchronization contract.
+	 * @param array                 $synchronization         The synchronization.
+	 * @param array                 $targetObject            The object to write, updated by the writer.
+	 * @param string|null           $action                  The action: save or delete.
+	 * @param string|null           $mutationType            The mutation that triggered the write.
+	 * @param ExecutionTraceContext|null $trace              The execution trace.
+	 *
+	 * @return array The updated synchronization contract.
+	 */
+	private function writeToTargetType(
+		mixed $type,
+		array $synchronizationContract,
+		array $synchronization,
+		array &$targetObject,
+		?string $action,
+		?string $mutationType,
+		?ExecutionTraceContext $trace,
+	): array {
 		switch ($type) {
 			case 'register/schema':
 				$synchronizationContract = $this->updateTargetOpenRegister(
@@ -8305,7 +8386,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		}//end switch
 
 		return $synchronizationContract;
-	}//end updateTarget()
+	}//end writeToTargetType()
 
 	/**
 	 * Write an object to the endpoint of an `api` target.
