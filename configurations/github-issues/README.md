@@ -84,7 +84,7 @@ Use this when your organisation does not allow GitHub Apps.
 1. Create a fine-grained personal access token with read and write access to issues on the repositories in scope. A classic token (`ghp_`) is refused.
 2. Register it with the credential broker as `github-issues-token`, provider generic-bearer. The broker only hands the token to the source, which sends it in the package's own `Authorization: Bearer` header. Register it for the organisation, not as a personal credential: polls, webhooks and `occ` runs have no session, and a personal credential is refused there.
 3. Register a webhook secret of your choice as `github-issues-webhook-secret`, provider generic-apikey, also for the organisation.
-4. On the `github-api` source, set `configuration.webhook.variables.organisation` to your organisation's login.
+4. On the `github-api` source, set `configuration.webhook.variables.organisation` to your organisation's login. Do this before you test the source: its second probe step reads `/orgs/<organisation>`, and while the setting is empty the test stops at that step and names the setting.
 5. Press **Register webhook** on the source, or run `github-org-webhook-ensure`. It creates the hook with `POST /orgs/{org}/hooks`, points it at the `github-webhook` flow and keeps its id on the source. Removing the source or disabling the flow deletes the hook again.
 6. Keep `secretSelector` on `plain` in the `github-webhook` trigger.
 7. Every trigger ships with an empty `runAs`. Set it to the account the sync writes as before you enable the flows.
