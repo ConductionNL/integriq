@@ -2692,25 +2692,15 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			$object = $this->embedRelatedObjects(synchronization: $synchronization, object: $serializedObject);
 		}
 
-		$originId = $this->internOriginId(object: $object);
-		if ($object instanceof \OCA\OpenRegister\Db\ObjectEntity === true && empty($object->getUuid()) === false) {
-			$originId = $object->getUuid();
-			$object = $object->getObject();
-		}
+		[$originId, $object] = $this->unwrapInternObject(object: $object);
 
 		$object = $this->extendInternForTarget(targetConfig: ($synchronization['targetConfig'] ?? []), object: $object);
 
-		$synchronizationContract = $this->findInternContract(synchronization: $synchronization, originId: $originId);
-		if (is_array($synchronizationContract) === false) {
-			$synchronizationContract = [
-				'synchronizationId' => ($synchronization['id'] ?? null),
-				'originId' => $originId,
-			];
-			// Only persist if not test.
-			if ($isTest === false) {
-				$synchronizationContract = $this->createContractFromArray(object: $synchronizationContract);
-			}
-		}
+		$synchronizationContract = $this->findOrCreateInternContract(
+			synchronization: $synchronization,
+			originId: $originId,
+			isTest: $isTest
+		);
 
 		$result = $this->synchronizeContract(
 			synchronizationContract: $synchronizationContract,
@@ -2726,6 +2716,49 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		return $this->internContractResult(result: $result, isTest: $isTest);
 	}//end synchronizeInternToExtern()
+
+	/**
+	 * Resolve the origin id of an intern object and unwrap an ObjectEntity to its data.
+	 *
+	 * @param \OCA\OpenRegister\Db\ObjectEntity|array $object The intern object.
+	 *
+	 * @return array The origin id and the object data, as [originId, object].
+	 */
+	private function unwrapInternObject(\OCA\OpenRegister\Db\ObjectEntity|array $object): array {
+		$originId = $this->internOriginId(object: $object);
+		if ($object instanceof \OCA\OpenRegister\Db\ObjectEntity === true && empty($object->getUuid()) === false) {
+			return [$object->getUuid(), $object->getObject()];
+		}
+
+		return [$originId, $object];
+	}//end unwrapInternObject()
+
+	/**
+	 * Find the contract of an intern object, or start one (persisted unless this is a test run).
+	 *
+	 * @param array  $synchronization The synchronization.
+	 * @param mixed  $originId        The origin id of the intern object.
+	 * @param ?bool  $isTest          Whether this is a test run, which persists nothing.
+	 *
+	 * @return array The synchronization contract.
+	 */
+	private function findOrCreateInternContract(array $synchronization, mixed $originId, ?bool $isTest): array {
+		$synchronizationContract = $this->findInternContract(synchronization: $synchronization, originId: $originId);
+		if (is_array($synchronizationContract) === true) {
+			return $synchronizationContract;
+		}
+
+		$synchronizationContract = [
+			'synchronizationId' => ($synchronization['id'] ?? null),
+			'originId' => $originId,
+		];
+		// Only persist if not test.
+		if ($isTest === false) {
+			$synchronizationContract = $this->createContractFromArray(object: $synchronizationContract);
+		}
+
+		return $synchronizationContract;
+	}//end findOrCreateInternContract()
 
 	/**
 	 * The pushed object with the objects its `sourceConfig.embedRelated` names (REQ-HRX-003).
