@@ -4603,9 +4603,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$synchronization = $this->toSynchronization(synchronization: $synchronization);
 		$this->pendingValidationFindings = [];
 
-		if ($flowToken === null) {
-			$flowToken = new FlowToken();
-		}
+		$flowToken ??= new FlowToken();
 
 		// Execution-trace REQ-001: without a caller's trace this run mints and
 		// persists its own; a supplied trace (e.g. a `synchronization` rule in
@@ -4620,16 +4618,12 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		$startTime = microtime(true);
 
-		$run = new ExternSyncRun();
-		$run->synchronization = $synchronization;
-		$run->flowToken = &$flowToken;
-		$run->isTest = $isTest;
-		$run->force = $force;
-		$run->data = $data;
-		$run->mutationType = $mutationType;
-		$run->forceDeletion = $forceDeletion;
-		$run->approvalRequestId = $approvalRequestId;
-		$run->trace = $trace;
+		$run = $this->newExternSyncRun(
+			synchronization: $synchronization,
+			flowToken: $flowToken,
+			options: ['isTest' => $isTest, 'force' => $force, 'forceDeletion' => $forceDeletion, 'approvalRequestId' => $approvalRequestId],
+			input: ['data' => $data, 'mutationType' => $mutationType, 'trace' => $trace]
+		);
 
 		// Shortcut for intern-to-extern sync.
 		if (($synchronization['sourceType'] ?? null) === 'register/schema' && $object !== null) {
@@ -4651,6 +4645,31 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		return $this->runExternToIntern(run: $run, source: $source, triggeredBy: $triggeredBy, startTime: $startTime, ownsTrace: $ownsTrace);
 	}//end synchronize()
+
+	/**
+	 * Build the run state of an extern-to-intern or intern-to-extern synchronization.
+	 *
+	 * @param array           $synchronization The synchronization.
+	 * @param FlowToken       $flowToken       The flow token, shared with the caller by reference.
+	 * @param array           $options         isTest, force, forceDeletion and approvalRequestId.
+	 * @param array           $input           data, mutationType and trace.
+	 *
+	 * @return ExternSyncRun The run.
+	 */
+	private function newExternSyncRun(array $synchronization, FlowToken &$flowToken, array $options, array $input): ExternSyncRun {
+		$run = new ExternSyncRun();
+		$run->synchronization = $synchronization;
+		$run->flowToken = &$flowToken;
+		$run->isTest = $options['isTest'];
+		$run->force = $options['force'];
+		$run->data = $input['data'];
+		$run->mutationType = $input['mutationType'];
+		$run->forceDeletion = $options['forceDeletion'];
+		$run->approvalRequestId = $options['approvalRequestId'];
+		$run->trace = $input['trace'];
+
+		return $run;
+	}//end newExternSyncRun()
 
 	/**
 	 * Run a full extern-to-intern synchronization under its run lock, and record it when it throws.
@@ -6885,18 +6904,12 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		// an update.
 		$hadTargetId = $this->pointsAtWrittenTarget(contract: $synchronizationContract);
 
-		// If we already have an id, we need to get the object and update it.
-		if (isset($synchronizationContract['targetId']) === true) {
-			$targetObject['id'] = $synchronizationContract['targetId'];
-		}
-
-		if (isset($sourceConfig['subObjects']) === true) {
-			$targetObject = $this->updateIdsOnSubObjects(
-				subObjectsConfig: $sourceConfig['subObjects'],
-				synchronizationId: ($synchronization['id'] ?? null),
-				targetObject: $targetObject
-			);
-		}
+		$targetObject = $this->withTargetIds(
+			contract: $synchronizationContract,
+			synchronization: $synchronization,
+			sourceConfig: $sourceConfig,
+			targetObject: $targetObject
+		);
 
 		// The targetId names the target as {registerId}/{schemaId}, for example 1/1.
 		$targetId = ($synchronization['targetId'] ?? null);
@@ -6921,6 +6934,33 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		return $synchronizationContract;
 	}//end updateTargetOpenRegister()
+
+	/**
+	 * Put the known target id, and the ids of the sub-objects, on the object that is about to be written.
+	 *
+	 * @param array $contract        The synchronization contract.
+	 * @param array $synchronization The synchronization.
+	 * @param array $sourceConfig    The source configuration, possibly naming sub-objects.
+	 * @param array $targetObject    The object to write.
+	 *
+	 * @return array The object to write, with its ids set.
+	 */
+	private function withTargetIds(array $contract, array $synchronization, array $sourceConfig, array $targetObject): array {
+		// If we already have an id, we need to get the object and update it.
+		if (isset($contract['targetId']) === true) {
+			$targetObject['id'] = $contract['targetId'];
+		}
+
+		if (isset($sourceConfig['subObjects']) === true) {
+			$targetObject = $this->updateIdsOnSubObjects(
+				subObjectsConfig: $sourceConfig['subObjects'],
+				synchronizationId: ($synchronization['id'] ?? null),
+				targetObject: $targetObject
+			);
+		}
+
+		return $targetObject;
+	}//end withTargetIds()
 
 	/**
 	 * Whether a contract points at a target that has been written.
@@ -8168,9 +8208,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		// value that cannot change during the run. On 374 records that is 374
 		// object reads whose only purpose was to reconstruct something the caller
 		// already had on the stack.
-		if ($synchronization === null) {
-			$synchronization = $this->findSynchronization(id: ((string)($synchronizationContract['synchronizationId'] ?? '')));
-		}
+		$synchronization = $this->synchronizationOfContract(contract: $synchronizationContract, synchronization: $synchronization);
 
 		$type = ($synchronization['targetType'] ?? null);
 
@@ -8181,9 +8219,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		// contains no object for it.
 		$this->lastTargetWriteBuffered = false;
 
-		if ($mutationType === 'delete') {
-			$action = 'delete';
-		}
+		$action = $this->actionFor(mutationType: $mutationType, action: $action);
 
 		switch ($type) {
 			case 'register/schema':
@@ -8195,11 +8231,9 @@ class SynchronizationService implements SynchronizationServiceInterface {
 				);
 				break;
 			case 'api':
-				$targetConfig = ($synchronization['targetConfig'] ?? []);
-				$synchronizationContract = $this->writeObjectToTarget(
+				$synchronizationContract = $this->updateTargetApi(
+					synchronizationContract: $synchronizationContract,
 					synchronization: $synchronization,
-					contract: $synchronizationContract,
-					endpoint: $targetConfig['endpoint'] ?? '',
 					targetObject: $targetObject,
 					mutationType: $mutationType,
 					trace: $trace
@@ -8228,6 +8262,68 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		return $synchronizationContract;
 	}//end updateTarget()
+
+	/**
+	 * Write an object to the endpoint of an `api` target.
+	 *
+	 * @param array                     $synchronizationContract The synchronization contract.
+	 * @param array                     $synchronization         The synchronization, naming the endpoint in its targetConfig.
+	 * @param array                     $targetObject            The object to write.
+	 * @param string|null               $mutationType            The mutation type, `delete` for a delete.
+	 * @param ExecutionTraceContext|null $trace                  The trace context.
+	 *
+	 * @return array The updated contract.
+	 */
+	private function updateTargetApi(
+		array $synchronizationContract,
+		array $synchronization,
+		array $targetObject,
+		?string $mutationType,
+		?ExecutionTraceContext $trace,
+	): array {
+		$targetConfig = ($synchronization['targetConfig'] ?? []);
+
+		return $this->writeObjectToTarget(
+			synchronization: $synchronization,
+			contract: $synchronizationContract,
+			endpoint: $targetConfig['endpoint'] ?? '',
+			targetObject: $targetObject,
+			mutationType: $mutationType,
+			trace: $trace
+		);
+	}//end updateTargetApi()
+
+	/**
+	 * The synchronization a contract belongs to: the one the caller holds, or else the one stored under the contract.
+	 *
+	 * @param array      $contract        The synchronization contract.
+	 * @param array|null $synchronization The synchronization the caller already has, if any.
+	 *
+	 * @return array The synchronization.
+	 */
+	private function synchronizationOfContract(array $contract, ?array $synchronization): array {
+		if ($synchronization !== null) {
+			return $synchronization;
+		}
+
+		return $this->findSynchronization(id: ((string)($contract['synchronizationId'] ?? '')));
+	}//end synchronizationOfContract()
+
+	/**
+	 * The action to run: a delete mutation always deletes.
+	 *
+	 * @param string|null $mutationType The mutation type.
+	 * @param string|null $action       The requested action.
+	 *
+	 * @return string|null The action to run.
+	 */
+	private function actionFor(?string $mutationType, ?string $action): ?string {
+		if ($mutationType === 'delete') {
+			return 'delete';
+		}
+
+		return $action;
+	}//end actionFor()
 
 	/**
 	 * Deliver an `sftp` or `ftps` target's mapped object as a file, and write the outcome back.
@@ -8330,23 +8426,13 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$this->tablesSyncAdapter->assertEnabled();
 
 		$targetConfig = ($synchronization['targetConfig'] ?? []);
-		$tableId = (int)($targetConfig['tableId'] ?? 0);
-		if ($tableId <= 0) {
-			throw new Exception('nextcloud-table target is missing a required targetConfig.tableId');
-		}
+		$tableId = $this->requireTableId(targetConfig: $targetConfig);
 
 		$target = $this->findSynchronizationSource(synchronization: $synchronization, id: ($synchronization['targetId'] ?? null));
 		$targetId = ($synchronizationContract['targetId'] ?? null);
 
 		if ($action === 'delete') {
-			if ($targetId !== null) {
-				$this->tablesSyncAdapter->deleteRow(target: $target, rowId: (string)$targetId);
-			}
-
-			$synchronizationContract['targetId'] = null;
-			$synchronizationContract['targetHash'] = null;
-
-			return $synchronizationContract;
+			return $this->deleteTableRow(contract: $synchronizationContract, target: $target);
 		}
 
 		$columnMapping = ($targetConfig['columnMapping'] ?? []);
@@ -8384,6 +8470,44 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		return $synchronizationContract;
 	}//end updateTargetTable()
+
+	/**
+	 * The Nextcloud Tables table id of a target configuration.
+	 *
+	 * @param array $targetConfig The target configuration.
+	 *
+	 * @return int The table id.
+	 *
+	 * @throws Exception When the table id is missing or not positive.
+	 */
+	private function requireTableId(array $targetConfig): int {
+		$tableId = (int)($targetConfig['tableId'] ?? 0);
+		if ($tableId <= 0) {
+			throw new Exception('nextcloud-table target is missing a required targetConfig.tableId');
+		}
+
+		return $tableId;
+	}//end requireTableId()
+
+	/**
+	 * Delete the row a contract points at and clear the contract's target.
+	 *
+	 * @param array $contract The synchronization contract.
+	 * @param mixed $target   The target source.
+	 *
+	 * @return array The contract without a target.
+	 */
+	private function deleteTableRow(array $contract, mixed $target): array {
+		$targetId = ($contract['targetId'] ?? null);
+		if ($targetId !== null) {
+			$this->tablesSyncAdapter->deleteRow(target: $target, rowId: (string)$targetId);
+		}
+
+		$contract['targetId'] = null;
+		$contract['targetHash'] = null;
+
+		return $contract;
+	}//end deleteTableRow()
 
 	/**
 	 * Get all the object from a source.
@@ -13309,14 +13433,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		$synchronization = $synchronizations[0];
 
-		if (is_array($synchronizationContract) === false) {
-			$synchronizationContract = $this->createContractFromArray(
-				object: [
-					'synchronizationId' => ($synchronization['id'] ?? null),
-					'originId' => $objectId,
-				]
-			);
-		}
+		$synchronizationContract = $this->contractOrNew(contract: $synchronizationContract, synchronization: $synchronization, objectId: $objectId);
 
 		$serializedObject = $object->jsonSerialize();
 
@@ -13332,20 +13449,54 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			log: $log
 		);
 
-		if ($synchronizationContract instanceof Exception) {
+		return $this->persistedContractResult(result: $synchronizationContract);
+	}//end synchronizeToTarget()
+
+	/**
+	 * The contract to synchronize with: the given one, or a new one for the object.
+	 *
+	 * @param mixed  $contract        The contract found or given, if any.
+	 * @param array  $synchronization The synchronization the contract belongs to.
+	 * @param string $objectId        The uuid of the object (the contract's originId).
+	 *
+	 * @return mixed The given contract when it is an array, else a new contract.
+	 */
+	private function contractOrNew(mixed $contract, array $synchronization, string $objectId): mixed {
+		if (is_array($contract) === true) {
+			return $contract;
+		}
+
+		return $this->createContractFromArray(
+			object: [
+				'synchronizationId' => ($synchronization['id'] ?? null),
+				'originId' => $objectId,
+			]
+		);
+	}//end contractOrNew()
+
+	/**
+	 * Persist the contract out of a synchronizeContract result and return it in a list.
+	 *
+	 * The synchronizeContract call returns the
+	 * `['log' => ..., 'contract' => ..., 'resultAction' => ...]` result shape; the contract payload is
+	 * extracted before persisting. An exception result yields an empty list.
+	 *
+	 * @param mixed $result The synchronizeContract result.
+	 *
+	 * @return array The persisted contract in a list, or an empty list.
+	 */
+	private function persistedContractResult(mixed $result): array {
+		if ($result instanceof Exception) {
 			return [];
 		}
 
-		// The synchronizeContract call returns the
-		// `['log' => ..., 'contract' => ..., 'resultAction' => ...]` result
-		// shape; extract the contract payload before persisting.
-		$contract = ($synchronizationContract['contract'] ?? null);
+		$contract = ($result['contract'] ?? null);
 		if (is_array($contract) === true) {
 			$contract = $this->persistContract(contract: $contract);
 		}
 
 		return [$contract];
-	}//end synchronizeToTarget()
+	}//end persistedContractResult()
 
 	/**
 	 * Saves object to OpenRegister.
@@ -13506,47 +13657,14 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		try {
 			$ruleEntities = $this->orderedRuleEntities(rules: $rules);
 
-			// Process each rule in order.
-			foreach ($ruleEntities as $rule) {
-				if ($flowToken !== null) {
-					$data['flowToken'] = $flowToken->__serialize();
-				}
-
-				// Check rule conditions.
-				if ($this->checkRuleConditions(rule: $rule, data: $data) === false || ($rule['timing'] ?? null) !== $timing) {
-					$this->logger->info(
-						'Rule condition check failed for synchronization ' . ($synchronization['name'] ?? '')
-						. ' and rule ' . ($rule['name'] ?? '') . ' of type: ' . ($rule['type'] ?? '')
-					);
-					unset($data['flowToken']);
-					continue;
-				}
-
-				unset($data['flowToken']);
-
-				$this->logger->info(
-					'Applying rule for synchronization ' . ($synchronization['name'] ?? '')
-					. ' with rule ' . ($rule['name'] ?? '') . ' of type ' . ($rule['type'] ?? '')
-				);
-
-				$result = $this->applyRule(rule: $rule, data: $data, scope: ['objectId' => $objectId, 'registerId' => $registerId, 'schemaId' => $schemaId]);
-
-				// If result is JSONResponse, return error immediately.
-				if ($result instanceof JSONResponse) {
-					return $result;
-				}
-
-				// Update data with rule result.
-				$data = $result;
-
-				$this->logger->info(
-					'Successfully applied rule for synchronization ' . ($synchronization['name'] ?? '')
-					. ' with rule ' . ($rule['name'] ?? '') . ' of type ' . ($rule['type'] ?? '')
-					. $this->fetchFileRuleOutcome(rule: $rule, synchronization: $synchronization)
-				);
-			}//end foreach
-
-			return $data;
+			return $this->runRules(
+				synchronization: $synchronization,
+				ruleEntities: $ruleEntities,
+				data: $data,
+				timing: $timing,
+				scope: ['objectId' => $objectId, 'registerId' => $registerId, 'schemaId' => $schemaId],
+				flowToken: $flowToken
+			);
 		} catch (Exception $e) {
 			$this->logger->error(
 				'Error processing rules for synchronization ' . ($synchronization['name'] ?? '') . ': ' . $e->getMessage()
@@ -13554,6 +13672,123 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			return new JSONResponse(['error' => 'Rule processing failed: ' . $e->getMessage()], 500);
 		}//end try
 	}//end processRules()
+
+	/**
+	 * Apply the rules that are due, in order, stopping at the first error response.
+	 *
+	 * @param array          $synchronization The synchronization the rules belong to.
+	 * @param array          $ruleEntities    The rules, in order.
+	 * @param array          $data            The data to apply the rules to.
+	 * @param string         $timing          The timing being processed.
+	 * @param array          $scope           The object, register and schema ids of the run.
+	 * @param FlowToken|null $flowToken       The flow token to expose to the rule conditions, if any.
+	 *
+	 * @return array|JSONResponse The data after the last rule, or the first error response.
+	 */
+	private function runRules(
+		array $synchronization,
+		array $ruleEntities,
+		array $data,
+		string $timing,
+		array $scope,
+		?FlowToken $flowToken,
+	): array|JSONResponse {
+		// Process each rule in order.
+		foreach ($ruleEntities as $rule) {
+			// Check rule conditions.
+			if ($this->ruleIsDue(rule: $rule, data: $data, timing: $timing, flowToken: $flowToken) === false) {
+				$this->logRuleSkipped(synchronization: $synchronization, rule: $rule);
+				unset($data['flowToken']);
+				continue;
+			}
+
+			unset($data['flowToken']);
+
+			$result = $this->applyDueRule(
+				synchronization: $synchronization,
+				rule: $rule,
+				data: $data,
+				scope: $scope
+			);
+
+			// If result is JSONResponse, return error immediately.
+			if ($result instanceof JSONResponse) {
+				return $result;
+			}
+
+			// Update data with rule result.
+			$data = $result;
+		}//end foreach
+
+		return $data;
+	}//end runRules()
+
+	/**
+	 * Log that a rule was skipped because its conditions or timing did not match.
+	 *
+	 * @param array $synchronization The synchronization the rule belongs to.
+	 * @param array $rule            The rule.
+	 *
+	 * @return void
+	 */
+	private function logRuleSkipped(array $synchronization, array $rule): void {
+		$this->logger->info(
+			'Rule condition check failed for synchronization ' . ($synchronization['name'] ?? '')
+			. ' and rule ' . ($rule['name'] ?? '') . ' of type: ' . ($rule['type'] ?? '')
+		);
+	}//end logRuleSkipped()
+
+	/**
+	 * Apply one rule that is due, logging before and after.
+	 *
+	 * @param array $synchronization The synchronization the rule belongs to.
+	 * @param array $rule            The rule.
+	 * @param array $data            The data to apply the rule to.
+	 * @param array $scope           The object, register and schema ids of the run.
+	 *
+	 * @return array|JSONResponse The data after the rule, or the error response.
+	 */
+	private function applyDueRule(array $synchronization, array $rule, array $data, array $scope): array|JSONResponse {
+		$this->logger->info(
+			'Applying rule for synchronization ' . ($synchronization['name'] ?? '')
+			. ' with rule ' . ($rule['name'] ?? '') . ' of type ' . ($rule['type'] ?? '')
+		);
+
+		$result = $this->applyRule(rule: $rule, data: $data, scope: $scope);
+		if ($result instanceof JSONResponse) {
+			return $result;
+		}
+
+		$this->logger->info(
+			'Successfully applied rule for synchronization ' . ($synchronization['name'] ?? '')
+			. ' with rule ' . ($rule['name'] ?? '') . ' of type ' . ($rule['type'] ?? '')
+			. $this->fetchFileRuleOutcome(rule: $rule, synchronization: $synchronization)
+		);
+
+		return $result;
+	}//end applyDueRule()
+
+	/**
+	 * Whether a rule applies now: its conditions hold, evaluated with the flow token in the data, and its timing matches.
+	 *
+	 * @param array          $rule      The rule.
+	 * @param array          $data      The data the conditions are checked against.
+	 * @param string         $timing    The timing being processed.
+	 * @param FlowToken|null $flowToken The flow token to expose to the conditions, if any.
+	 *
+	 * @return bool True when the rule is to be applied.
+	 */
+	private function ruleIsDue(array $rule, array $data, string $timing, ?FlowToken $flowToken): bool {
+		if ($flowToken !== null) {
+			$data['flowToken'] = $flowToken->__serialize();
+		}
+
+		if ($this->checkRuleConditions(rule: $rule, data: $data) === false) {
+			return false;
+		}
+
+		return ($rule['timing'] ?? null) === $timing;
+	}//end ruleIsDue()
 
 	/**
 	 * Resolve the rule ids of a synchronization to rule entities, sorted by order.
@@ -14910,19 +15145,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$config = $this->fetchFileConfig(rule: $rule);
 
 		$dataDot = new Dot($data);
-		if (isset($config['filePath']) === true && $config['filePath'] !== '') {
-			$endpoint = $dataDot->get($config['filePath']);
-		} else {
-			$endpoint = $config['endpoint'];
-		}
-
-		if ($objectId === null && isset($config['objectIdPath']) === true) {
-			$objectId = $dataDot->get($config['objectIdPath']);
-		}
-
-		if (isset($config['originIdPath']) === true) {
-			$config['originId'] = $dataDot->get($config['originIdPath']);
-		}
+		[$endpoint, $objectId] = $this->fetchFileTargets(dataDot: $dataDot, config: $config, objectId: $objectId);
 
 		// If no endpoint is found, return data unchanged.
 		if ($endpoint === null) {
@@ -14960,6 +15183,33 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		return $dataDot->jsonSerialize();
 	}//end processFetchFileRule()
+
+	/**
+	 * Read the endpoint and object id a fetch_file rule works on, and the origin id, from the data.
+	 *
+	 * @param Dot         $dataDot  The rule data.
+	 * @param array       $config   The fetch_file configuration; its originId is set when originIdPath is configured.
+	 * @param string|null $objectId The object id the caller already knows.
+	 *
+	 * @return array{0: mixed, 1: mixed} The endpoint (null when there is none) and the object id.
+	 */
+	private function fetchFileTargets(Dot $dataDot, array &$config, ?string $objectId): array {
+		if (isset($config['filePath']) === true && $config['filePath'] !== '') {
+			$endpoint = $dataDot->get($config['filePath']);
+		} else {
+			$endpoint = $config['endpoint'];
+		}
+
+		if ($objectId === null && isset($config['objectIdPath']) === true) {
+			$objectId = $dataDot->get($config['objectIdPath']);
+		}
+
+		if (isset($config['originIdPath']) === true) {
+			$config['originId'] = $dataDot->get($config['originIdPath']);
+		}
+
+		return [$endpoint, $objectId];
+	}//end fetchFileTargets()
 
 	/**
 	 * Check that OpenRegister is available and return the fetch_file configuration of a rule.
