@@ -57,7 +57,12 @@ class RegisterImport extends Command {
 	protected function configure(): void {
 		$this->setName(name: 'integriq:register:import')
 			->setDescription(description: 'Import the integriq register and its register.d fragments into OpenRegister')
-			->addOption(name: 'force', shortcut: null, mode: InputOption::VALUE_NONE, description: 'Import even when the stored register has the same version');
+			->addOption(
+				name: 'force',
+				shortcut: null,
+				mode: InputOption::VALUE_NONE,
+				description: 'Import even when the stored register has the same version'
+			);
 	}//end configure()
 
 	/**

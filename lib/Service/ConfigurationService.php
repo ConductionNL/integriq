@@ -182,7 +182,8 @@ class ConfigurationService implements ConfigurationServiceInterface {
 	 * @param SourceHandler $sourceHandler Handler for source configurations.
 	 * @param RuleHandler $ruleHandler Handler for rule configurations.
 	 * @param FlowHandler|null $flowHandler Handler for the OpenRegister flows of a configuration; no flows without it.
-	 * @param SourceGuardSchema|null $sourceGuardSchema Whether the stored source schema holds the read-only switch; without it a read-only source is refused.
+	 * @param SourceGuardSchema|null $sourceGuardSchema Whether the stored source schema holds the read-only switch;
+	 *                                                  without it a read-only source is refused.
 	 *
 	 * @return void
 	 *
