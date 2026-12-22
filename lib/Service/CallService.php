@@ -3232,8 +3232,16 @@ class CallService implements CallServiceInterface {
 	 */
 	private function hydrateReadableConfiguration(CallPreparation $run): bool {
 		$sourceConfiguration = $run->sourceData['configuration'] ?? null;
-		$fromSource          = (is_array($sourceConfiguration) === true
-			&& $this->brokeredCallService->hasInjectableConfiguration(config: $sourceConfiguration) === true);
+		// Lifecycle settings (a webhook secret, an app registration) never reach a call; their readers resolve them.
+		$requestPart = [];
+		if (is_array($sourceConfiguration) === true) {
+			$requestPart = array_diff_key(
+				$sourceConfiguration,
+				(new SourceConfiguration())->lifecycleSettings(configuration: $sourceConfiguration)
+			);
+		}
+
+		$fromSource = ($requestPart !== [] && $this->brokeredCallService->hasInjectableConfiguration(config: $requestPart) === true);
 		if ($fromSource === false && $this->brokeredCallService->hasInjectableConfiguration(config: $run->config) === false) {
 			return false;
 		}
@@ -3241,8 +3249,9 @@ class CallService implements CallServiceInterface {
 		$locationFromCredential = $this->locationFromCredential(sourceData: $run->sourceData);
 		try {
 			if ($fromSource === true) {
-				$run->sourceData['configuration'] = $this->brokeredCallService->hydrateInjectableConfiguration(
-					config: $sourceConfiguration
+				$run->sourceData['configuration'] = array_replace(
+					$sourceConfiguration,
+					$this->brokeredCallService->hydrateInjectableConfiguration(config: $requestPart)
 				);
 			}
 

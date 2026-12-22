@@ -91,6 +91,20 @@ class WebhookRegistrationTest extends TestCase {
 	private array $stored = [];
 
 	/**
+	 * Every flow lookup: [flow reference, organisation].
+	 *
+	 * @var array<int, array{0: string, 1: string|null}>
+	 */
+	private array $lookups = [];
+
+	/**
+	 * The organisation of the source ensure() builds.
+	 *
+	 * @var string|null
+	 */
+	private ?string $organisation = null;
+
+	/**
 	 * One filtered webhook signed with a secret from the broker; the id is the tail of `self`.
 	 *
 	 * @param list<string> $projects The project keys.
@@ -181,6 +195,7 @@ class WebhookRegistrationTest extends TestCase {
 	private function ensure(array $options=[]): array {
 		$source = new ObjectEntity();
 		$source->setUuid('source-uuid');
+		$source->setOrganisation($this->organisation);
 		$source->setObject($this->stored);
 
 		return $this->registration()->ensure(source: $source, options: $options);
@@ -214,7 +229,12 @@ class WebhookRegistrationTest extends TestCase {
 		);
 
 		$flows = $this->createMock(WebhookFlows::class);
-		$flows->method('find')->willReturnCallback(fn (string $flowId): ?array => $this->flow);
+		$flows->method('find')->willReturnCallback(
+			function (string $flowId, ?string $organisation=null): ?array {
+				$this->lookups[] = [$flowId, $organisation];
+				return $this->flow;
+			}
+		);
 
 		$store = $this->createMock(ConnectionStoreInterface::class);
 		$store->method('updateSource')->willReturnCallback(
@@ -353,6 +373,22 @@ class WebhookRegistrationTest extends TestCase {
 		$this->flow = ['enabled' => true, 'hookUrl' => self::HOOK];
 		self::assertSame(['outcome' => 'absent'], $this->ensure(options: ['active' => false]));
 	}//end testTheFlowAndTheCallerDecideActivity()
+
+	/**
+	 * A flow named by slug is looked up in the source's organisation (finding 46).
+	 *
+	 * @return void
+	 */
+	public function testAFlowSlugIsLookedUpInTheSourcesOrganisation(): void {
+		$webhook         = self::filteredWebhook(projects: ['ALPHA']);
+		$webhook['flow'] = 'jira-issue-webhook';
+		$this->store(webhook: $webhook);
+		$this->organisation = 'org-1';
+		$this->answers      = [self::answer(body: ['self' => 'https://provider.example/rest/webhooks/1.0/webhook/7'], status: 201)];
+
+		self::assertSame(['outcome' => 'registered'], $this->ensure());
+		self::assertSame([['jira-issue-webhook', 'org-1']], $this->lookups);
+	}//end testAFlowSlugIsLookedUpInTheSourcesOrganisation()
 
 	/**
 	 * Nothing is registered without the secret, without a hook address, or without configuration.

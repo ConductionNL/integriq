@@ -67,7 +67,7 @@
         {
             "config": {
                 "condition": {
-                    "==": [
+                    "===": [
                         {
                             "var": "json.facts.restricted"
                         },
@@ -143,7 +143,8 @@
                     },
                     "tagPrefixes": [
                         "publicatie:"
-                    ]
+                    ],
+                    "unmapped": true
                 },
                 "lifecycle": "import",
                 "match": [
@@ -157,7 +158,10 @@
                 "payloadFrom": "case",
                 "register": "dossiq",
                 "replace": true,
-                "schema": "case"
+                "schema": "case",
+                "inputs": {
+                    "resultType": "{{result.resultType}}"
+                }
             },
             "id": "case-write",
             "type": "openregister.object-write"

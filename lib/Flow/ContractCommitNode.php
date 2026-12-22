@@ -82,8 +82,10 @@ use OCA\OpenRegister\Service\Flow\ICallFlowNode;
 use OCA\OpenRegister\Service\Flow\IFlowNodeConfigForm;
 use OCA\OpenRegister\Service\Flow\IFlowNodeConfigKeys;
 use OCA\OpenRegister\Service\Flow\IFlowNodeLogActions;
+use OCA\OpenRegister\Service\Flow\IFlowWriteSimulation;
 use OCP\IL10N;
 use OCP\IURLGenerator;
+use Override;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Uid\Uuid;
 use UnexpectedValueException;
@@ -93,7 +95,14 @@ use UnexpectedValueException;
  *
  * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/tasks.md#1-engine-steps-each-a-thin-adapter-over-a-kept-service
  */
-class ContractCommitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConfigForm, IFlowNodeLogActions, ContractCommitNodeInterface {
+class ContractCommitNode implements
+	ICallFlowNode,
+	IFlowNodeConfigKeys,
+	IFlowNodeConfigForm,
+	IFlowNodeLogActions,
+	ContractCommitNodeInterface,
+	IFlowWriteSimulation
+{
 	use FlowNodePaletteDefaults;
 
 	/**
@@ -138,7 +147,7 @@ class ContractCommitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 	 *
 	 * @var ContractPageWriter
 	 */
-	private readonly ContractPageWriter $pageWriter;
+	private ContractPageWriter $pageWriter;
 
 	/**
 	 * Builds the error and the note and field hashes a contract records.
@@ -337,6 +346,32 @@ class ContractCommitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 	}//end execute()
 
 	/**
+	 * A dry run plans the page's contracts like a run and commits none of them.
+	 *
+	 * Each committable item gets its decision stamped `committed: false` with the
+	 * contract uuid it would have had, and the step reports what it would commit.
+	 *
+	 * @param FlowNodeCall $call The input items, the step's configuration and the dry run's context.
+	 *
+	 * @return array The output items, one per input item, in input order.
+	 *
+	 * @throws FlowNodeException When a payload cannot be built under `onError: stop`.
+	 *
+	 * @spec openspec/changes/flow-node-gaps/specs/flow-sync-steps/spec.md#requirement-a-dry-run-performs-the-reading-steps-and-simulates-the-writing-steps-req-fng-003
+	 */
+	#[Override]
+	public function simulate(FlowNodeCall $call): array {
+		$this->validateConfig(config: $call->config);
+		$writer = $this->pageWriter;
+		$this->pageWriter = $writer->withholding();
+		try {
+			return $this->commitPage(call: $call);
+		} finally {
+			$this->pageWriter = $writer;
+		}
+	}//end simulate()
+
+	/**
 	 * Build every committable payload, persist ONCE, then stamp the items.
 	 *
 	 * An empty batch — a page of skips — makes no service call at all: the
@@ -404,7 +439,7 @@ class ContractCommitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 		FlowNodeSupport::report(
 			context: $context,
 			key: 'commit',
-			report: ($this->commitCounts(plans: $plans) + ['errorsRecorded' => $built['errorsRecorded']])
+			report: ($this->commitCounts(plans: $plans) + ['errorsRecorded' => $built['errorsRecorded']] + $this->pageWriter->reportExtras())
 		);
 
 		return $out;
@@ -772,7 +807,7 @@ class ContractCommitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 
 			if (is_string($plan) === true) {
 				$decision = (array)FlowTemplate::lookup(path: $contractPosition, json: $json);
-				$decision['committed'] = true;
+				$decision['committed'] = $this->pageWriter->commits();
 				$decision['contractUuid'] = $plan;
 				$json = FlowTemplate::write(json: $json, path: $contractPosition, value: $decision);
 			} elseif ($plan instanceof FlowNodeException) {

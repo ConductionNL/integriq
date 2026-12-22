@@ -50,6 +50,7 @@ namespace OCA\Integriq\Flow;
 
 use Closure;
 use OCA\OpenRegister\Service\Flow\FlowNodeCall;
+use OCA\OpenRegister\Service\Flow\FlowRunMode;
 use OCA\OpenRegister\Service\Flow\FlowStepReport;
 use OCP\IL10N;
 use Psr\Log\LoggerInterface;
@@ -130,14 +131,16 @@ final class FlowNodeSupport {
 	/**
 	 * Whether the run is a dry run, by the context the engine passes.
 	 *
+	 * Asks OpenRegister's one dry-run flag, so integriq never reads a key of its own.
+	 *
 	 * @param array $context The run context.
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/flow-node-gaps/specs/flow-sync-steps/spec.md#requirement-a-flow-advances-the-incremental-cursor-only-after-a-successful-run-req-fng-001
+	 * @spec openspec/changes/flow-node-gaps/specs/flow-sync-steps/spec.md#requirement-a-dry-run-performs-the-reading-steps-and-simulates-the-writing-steps-req-fng-003
 	 */
 	public static function isDryRun(array $context): bool {
-		return ($context['dryRun'] ?? false) === true || ($context['mode'] ?? '') === 'dry-run';
+		return (new FlowRunMode())->isDryRun(context: $context);
 	}//end isDryRun()
 
 	/**

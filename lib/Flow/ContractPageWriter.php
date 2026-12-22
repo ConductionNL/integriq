@@ -39,6 +39,13 @@ use Throwable;
 class ContractPageWriter {
 
 	/**
+	 * Whether this writer plans a dry run's page and saves nothing.
+	 *
+	 * @var boolean
+	 */
+	private bool $withholding = false;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param SynchronizationContractServiceInterface $contracts The contract store.
@@ -54,6 +61,41 @@ class ContractPageWriter {
 	}//end __construct()
 
 	/**
+	 * A copy of this writer for a dry run: it saves nothing and reports itself simulated.
+	 *
+	 * @return self The withholding copy.
+	 *
+	 * @spec openspec/changes/flow-node-gaps/specs/flow-sync-steps/spec.md#requirement-a-dry-run-performs-the-reading-steps-and-simulates-the-writing-steps-req-fng-003
+	 */
+	public function withholding(): self {
+		$copy = clone $this;
+		$copy->withholding = true;
+		return $copy;
+	}//end withholding()
+
+	/**
+	 * Whether a planned contract counts as committed: always, except in a dry run.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/changes/flow-node-gaps/specs/flow-sync-steps/spec.md#requirement-a-dry-run-performs-the-reading-steps-and-simulates-the-writing-steps-req-fng-003
+	 */
+	public function commits(): bool {
+		return $this->withholding === false;
+	}//end commits()
+
+	/**
+	 * What the step report adds for this writer: `simulated: true` in a dry run, nothing otherwise.
+	 *
+	 * @return array<string, bool>
+	 *
+	 * @spec openspec/changes/flow-node-gaps/specs/flow-sync-steps/spec.md#requirement-a-dry-run-performs-the-reading-steps-and-simulates-the-writing-steps-req-fng-003
+	 */
+	public function reportExtras(): array {
+		return array_filter(['simulated' => $this->withholding]);
+	}//end reportExtras()
+
+	/**
 	 * Persist the page's contracts; return the ones that could not be saved.
 	 *
 	 * @param array<int, array> $payloads  The contract payloads; each carries its `uuid`.
@@ -64,7 +106,7 @@ class ContractPageWriter {
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-the-contract-is-persisted-before-the-after-rules-run-req-021
 	 */
 	public function persist(array $payloads, string $reference): array {
-		if ($payloads === []) {
+		if ($payloads === [] || $this->withholding === true) {
 			return [];
 		}
 

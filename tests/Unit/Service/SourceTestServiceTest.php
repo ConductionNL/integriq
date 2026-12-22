@@ -267,6 +267,48 @@ class SourceTestServiceTest extends TestCase {
 	}//end testProbeStepsMustAllPass()
 
 	/**
+	 * A probe step whose endpoint uses an empty source setting is not called: the
+	 * test fails and names the setting, instead of reporting the API's 404.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/source-sync-generics/specs/source-management/spec.md#requirement-the-connection-test-uses-the-sources-probe-req-src-probe
+	 */
+	public function testAProbeStepWithAnEmptySettingNamesIt(): void {
+		$called = [];
+		$callService = $this->getMockBuilder(className: CallService::class)->disableOriginalConstructor()->onlyMethods(['call'])->getMock();
+		$callService->method('call')->willReturnCallback(
+			function (ObjectEntity $source, string $endpoint, string $method) use (&$called): ObjectEntity {
+				$called[] = $method . ' ' . $endpoint;
+				return $this->callLog(data: ['response' => ['statusCode' => 200, 'statusMessage' => '', 'body' => '{"login":"x"}']]);
+			}
+		);
+		$service = new SourceTestService(callService: $callService, logger: $this->createMock(originalClassName: LoggerInterface::class));
+		$steps = [
+			['endpoint' => '/user', 'bodyHas' => 'login'],
+			['endpoint' => '/orgs/{{ source.configuration.webhook.variables.organisation }}', 'bodyHas' => 'login'],
+		];
+
+		$unset = $service->run(source: $this->probedSource(configuration: ['probeSteps' => $steps, 'webhook' => ['variables' => ['organisation' => ' ']]]));
+		$this->assertSame(expected: ['GET /user'], actual: $called);
+		$this->assertSame(expected: SourceTestService::OUTCOME_FAILED, actual: $unset['outcome']);
+		$setting = 'source.configuration.webhook.variables.organisation';
+		$this->assertSame(
+			expected: 'Probe step 2 (GET /orgs/{{ ' . $setting . ' }}) needs `' . $setting . '`, which is empty: set it on the source first.',
+			actual: $unset['error']
+		);
+
+		$missing = $service->run(source: $this->probedSource(configuration: ['probeSteps' => $steps]));
+		$this->assertSame(expected: SourceTestService::OUTCOME_FAILED, actual: $missing['outcome']);
+
+		$called = [];
+		$filled = ['probeSteps' => $steps, 'webhook' => ['variables' => ['organisation' => 'acme']]];
+		$set = $service->run(source: $this->probedSource(configuration: $filled));
+		$this->assertSame(expected: 2, actual: count($called));
+		$this->assertSame(expected: SourceTestService::OUTCOME_RESPONSE, actual: $set['outcome']);
+	}//end testAProbeStepWithAnEmptySettingNamesIt()
+
+	/**
 	 * A source with probe settings.
 	 *
 	 * @param array<string,mixed> $configuration The source configuration.

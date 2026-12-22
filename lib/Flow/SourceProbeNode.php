@@ -41,6 +41,7 @@ use OCA\OpenRegister\Service\Flow\FlowNodeCall;
 use OCA\OpenRegister\Service\Flow\ICallFlowNode;
 use OCA\OpenRegister\Service\Flow\IFlowNodeConfigForm;
 use OCA\OpenRegister\Service\Flow\IFlowNodeConfigKeys;
+use OCA\OpenRegister\Service\Flow\IFlowReadOnly;
 use OCA\OpenRegister\Service\ObjectService as OpenRegisterObjectService;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IL10N;
@@ -53,7 +54,7 @@ use UnexpectedValueException;
  *
  * @spec openspec/changes/environment-status-sources/specs/environment-status-sources/spec.md#requirement-req-ess-001-a-probe-reports-a-down-source-as-data-with-latency-and-certificate-end
  */
-class SourceProbeNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConfigForm {
+class SourceProbeNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConfigForm, IFlowReadOnly {
 	use FlowNodePaletteDefaults;
 
 	/**

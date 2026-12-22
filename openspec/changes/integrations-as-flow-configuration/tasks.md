@@ -136,6 +136,9 @@
 - [ ] 6.4 Repair step migrating `jira_tempo_sync*` and `issue_tracker_sync*`. Verify: PHPUnit (idempotent, old keys removed only after a successful flow run).
 - [ ] 6.5 Newman collections (synthetic fixtures + mock server): dry run, real run, idempotence, webhooks, GitHub conflict and echo.
 - [ ] 6.6 Docs.
+- [x] 6.7 Jira comments are synced notes: the note steps dedupe on the Jira comment id (`<id>#<n>` per part of a long comment) and adopt a note an earlier load wrote with the same text (`adopt: true`, text and author untouched; two equal notes are reported `ambiguous`); an author without an account is an external author, no text prefix (iafc item 21, OpenRegister synced notes). Verify: PHPUnit `PackageSyncFindingsTest`, `JiraTempoPackageParityTest::testCommentNotes`.
+- [x] 6.8 Every package replace write keeps the fields its mapping does not write with `keep: {unmapped: true}`, and names only the fields it freezes: case `identifier` and its three relation fields, ticket `agreement`, time entry `sourceStatus` (iafc item 31, -269 lines of field lists). Verify: PHPUnit `PackageSyncFindingsTest::testAReplaceWriteKeepsTheFieldsTheAppOwns`.
+- [x] 6.9 A Jira case's `statusHistory` is a list (`[]` without a changelog, cast `jsonToArray`) and `currentStatusEnteredAt` is whole seconds in UTC, as the store keeps them, so a re-read compares unchanged (iafc item 32). Verify: PHPUnit `PackageSyncFindingsTest::testACaseStatusHistoryHasTheStoredShape`, `JiraTempoPackageParityTest` case tests.
 
 ## WP7. Parity gate, cut-over, deletion, broker refactor step 2
 
