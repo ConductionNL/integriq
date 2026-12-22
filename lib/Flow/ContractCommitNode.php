@@ -420,11 +420,8 @@ class ContractCommitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 	private function buildPlans(array $indexed, array $settings): array {
 		$reference = $settings['reference'];
 		$contractPosition = $settings['contractPosition'];
-		$targetIdPosition = $settings['targetIdPosition'];
-		$targetHashPosition = $settings['targetHashPosition'];
 		$onError = $settings['onError'];
 		$stepId = $settings['stepId'];
-		$now = $settings['now'];
 
 		// Nothing is persisted until the whole page has been read, so the
 		// upsert stays ONE call.
@@ -456,15 +453,7 @@ class ContractCommitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 			}
 
 			try {
-				$payload = $this->contractPayload(
-					decision: $decision,
-					json: $json,
-					reference: $reference,
-					targetIdPosition: $targetIdPosition,
-					targetHashPosition: $targetHashPosition,
-					outcome: $outcome,
-					now: $now
-				);
+				$payload = $this->contractPayload(decision: $decision, json: $json, outcome: $outcome, settings: $settings);
 			} catch (FlowNodeException $failure) {
 				$this->logBuildFailure(failure: $failure, stepId: $stepId, reference: $reference, index: $index);
 
@@ -578,12 +567,11 @@ class ContractCommitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 	 *
 	 * @param array $decision The decision block the contract step wrote.
 	 * @param array $json The item's record.
-	 * @param string $reference The authored synchronization reference.
-	 * @param string $targetIdPosition Dot-path to the written object's uuid.
-	 * @param string $targetHashPosition Dot-path to the mapped object, or empty
-	 *                                   to store no target hash.
 	 * @param string $outcome The decision outcome (`create` or `update`).
-	 * @param string $now The commit timestamp, ISO 8601.
+	 * @param array $settings The step's settings: `reference` (the authored synchronization
+	 *                        reference), `targetIdPosition` (dot-path to the written object's
+	 *                        uuid), `targetHashPosition` (dot-path to the mapped object, or
+	 *                        empty to store no target hash) and `now` (the commit timestamp).
 	 *
 	 * @return array<string, mixed> The contract payload.
 	 *
@@ -591,15 +579,8 @@ class ContractCommitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 	 *
 	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
-	private function contractPayload(
-		array $decision,
-		array $json,
-		string $reference,
-		string $targetIdPosition,
-		string $targetHashPosition,
-		string $outcome,
-		string $now,
-	): array {
+	private function contractPayload(array $decision, array $json, string $outcome, array $settings): array {
+		$now = $settings['now'];
 		// A `create` carries the contract the match step claimed before the
 		// write; committing it updates that row. Only a decision from before
 		// claims existed carries none and gets a fresh uuid.
@@ -636,7 +617,7 @@ class ContractCommitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 		// random uuid, recording the planned one would point the contract at
 		// an object that does not exist, and every next run would create one.
 		$targetId = '';
-		$raw = FlowTemplate::lookup(path: $targetIdPosition, json: $json);
+		$raw = FlowTemplate::lookup(path: $settings['targetIdPosition'], json: $json);
 		if (is_scalar($raw) === true) {
 			$targetId = trim((string)$raw);
 		}
@@ -647,7 +628,7 @@ class ContractCommitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 
 		$payload = [
 			'uuid' => $uuid,
-			'synchronizationId' => $reference,
+			'synchronizationId' => $settings['reference'],
 			'originId' => ($decision['originId'] ?? null),
 			'originHash' => ($decision['originHash'] ?? null),
 			'targetId' => $this->nullIfEmpty(value: $targetId),
@@ -657,7 +638,7 @@ class ContractCommitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 			'targetLastSynced' => $now,
 		];
 
-		$targetHash = $this->targetHash(json: $json, targetHashPosition: $targetHashPosition);
+		$targetHash = $this->targetHash(json: $json, targetHashPosition: $settings['targetHashPosition']);
 		if ($targetHash !== null) {
 			$payload['targetHash'] = $targetHash;
 		}
