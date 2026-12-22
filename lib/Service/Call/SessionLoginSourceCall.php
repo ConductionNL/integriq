@@ -55,12 +55,14 @@ final class SessionLoginSourceCall {
 	/**
 	 * Constructor.
 	 *
-	 * @param BrokeredCallServiceInterface $broker Resolves the login body's credential placeholders.
-	 * @param ClientInterface              $client Sends the login, the calls and the logout.
+	 * @param BrokeredCallServiceInterface $broker   Resolves the login body's credential placeholders.
+	 * @param ClientInterface              $client   Sends the login, the calls and the logout.
+	 * @param SessionCallRecorder|null     $recorder Records each login without its body or token.
 	 */
 	public function __construct(
 		private readonly BrokeredCallServiceInterface $broker,
 		private readonly ClientInterface $client,
+		private readonly ?SessionCallRecorder $recorder = null,
 	) {
 	}//end __construct()
 
@@ -183,7 +185,11 @@ final class SessionLoginSourceCall {
 
 		$response = $this->transfer(
 			line: $settings->loginLine(),
-			target: ['url' => $settings->loginUrl(), 'options' => $settings->loginOptions(resolved: $this->resolved(sourceData: $sourceData))]
+			target: [
+				'source'  => $request['source'],
+				'url'     => $settings->loginUrl(),
+				'options' => $settings->loginOptions(resolved: $this->resolved(sourceData: $sourceData)),
+			]
 		);
 		if ($response->getStatusCode() < 200 || $response->getStatusCode() >= 300) {
 			throw new SessionLoginException(message: 'The session login was refused with HTTP ' . $response->getStatusCode() . '.');
@@ -193,22 +199,55 @@ final class SessionLoginSourceCall {
 	}//end login()
 
 	/**
-	 * Send the login request; a transfer failure becomes a session failure that names no secret.
+	 * Send the login request and record it; a transfer failure becomes a session failure that names no secret.
 	 *
-	 * @param CallRequestLine                                    $line   The login's method and path.
-	 * @param array{url: string, options: array<string,mixed>} $target The login's URL and options.
+	 * @param CallRequestLine                                                  $line   The login's method and path.
+	 * @param array{source: object, url: string, options: array<string,mixed>} $target The source, the login's URL and options.
 	 *
 	 * @return ResponseInterface
 	 *
 	 * @throws SessionLoginException When the request could not be completed.
+	 *
+	 * @spec openspec/changes/eboekhouden-shillinq-package/specs/http-call-engine/spec.md#scenario-the-session-login-is-in-the-call-log-without-its-secrets
 	 */
 	private function transfer(CallRequestLine $line, array $target): ResponseInterface {
+		$sent = ['method' => $line->method, 'path' => $line->path, 'started' => hrtime(true)];
 		try {
-			return $this->client->request($line->method, $target['url'], $target['options']);
+			$response = $this->client->request($line->method, $target['url'], $target['options']);
 		} catch (Throwable $exception) {
-			throw new SessionLoginException(message: 'The session login failed (' . $exception::class . ').');
+			$message = 'The session login failed (' . $exception::class . ').';
+			$this->record(target: $target, exchange: $sent + ['statusCode' => 0, 'statusMessage' => $message]);
+			throw new SessionLoginException(message: $message);
 		}
+
+		$this->record(target: $target, exchange: $sent + ['statusCode' => $response->getStatusCode(), 'statusMessage' => $response->getReasonPhrase()]);
+
+		return $response;
 	}//end transfer()
+
+	/**
+	 * Hand a login's method, path, status and duration to the recorder, when there is one.
+	 *
+	 * A recorder that fails does not fail the login: the call log is an audit aid, not a gate.
+	 *
+	 * @param array $target   The source the login was sent for.
+	 * @param array $exchange The method, path, status, status message and start time (hrtime).
+	 *
+	 * @return void
+	 */
+	private function record(array $target, array $exchange): void {
+		if ($this->recorder === null) {
+			return;
+		}
+
+		$exchange['durationMs'] = intdiv(hrtime(true) - $exchange['started'], 1000000);
+		unset($exchange['started']);
+		try {
+			$this->recorder->record(source: $target['source'], exchange: $exchange);
+		} catch (Throwable) {
+			return;
+		}
+	}//end record()
 
 	/**
 	 * The source data with the login body's credential placeholders resolved.
