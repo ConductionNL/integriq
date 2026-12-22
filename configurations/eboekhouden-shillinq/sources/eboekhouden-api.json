@@ -27,7 +27,8 @@
         "headers": {
             "Accept": "application/json"
         },
-        "probeEndpoint": "/v1/administration"
+        "probeEndpoint": "/v1/administration",
+        "pullFlow": "eboekhouden-pull"
     },
     "description": "The e-Boekhouden REST API, READ-ONLY. readOnly is on and only the session login and logout are declared, so the call engine refuses every other non-GET call before it is built (integriq#5018). auth session-login (REQ-SLG-001) logs in through the declared POST /v1/session with the broker-resolved token in its body and sends the session token in Authorization. Register the API token with the credential broker as the ORGANISATION credential `eboekhouden-api-token` (provider generic-apikey, allowedApps integriq), on the laptop only; never turn readOnly off. Disabled until the guard has merged and Ruben has said go.",
     "documentation": "https://api.e-boekhouden.nl/openapi/v1.json",

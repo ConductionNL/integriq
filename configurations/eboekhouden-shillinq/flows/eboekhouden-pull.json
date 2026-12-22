@@ -1,0 +1,612 @@
+{
+    "app": "integriq",
+    "description": "Answers shillinq's accounting-source pull (integriq REQ-ASP-001) from e-Boekhouden, READ-ONLY: reads the ledgers, the relations with their details, one page of mutations after the pull's cursor in id order with each detail, and the period balances, maps them to shillinq's auditfile shape with their findings, answers with one item carrying `answer`, and ends the session with the declared logout. Every call goes to the read-only source eboekhouden-api, so the call engine refuses anything but GET and the declared session calls. An empty list takes the route that sets it empty, so the run always answers. The source names this flow in configuration.pullFlow; shillinq's import batch starts it, page by page.",
+    "edges": [
+        {
+            "from": "trigger",
+            "id": "trigger-settings",
+            "to": "settings"
+        },
+        {
+            "from": "settings",
+            "id": "settings-pull",
+            "to": "pull"
+        },
+        {
+            "from": "pull",
+            "id": "pull-ledgers-read",
+            "to": "ledgers-read"
+        },
+        {
+            "from": "ledgers-read",
+            "id": "ledgers-read-ledger-codes",
+            "to": "ledger-codes"
+        },
+        {
+            "from": "ledger-codes",
+            "id": "ledger-codes-ledgers-route",
+            "to": "ledgers-route"
+        },
+        {
+            "from": "ledgers-route",
+            "id": "ledgers-route-ledgers-none",
+            "to": "ledgers-none"
+        },
+        {
+            "from": "ledgers-route",
+            "id": "ledgers-route-ledgers",
+            "to": "ledgers"
+        },
+        {
+            "from": "ledgers",
+            "id": "ledgers-ledger-map",
+            "to": "ledger-map"
+        },
+        {
+            "from": "ledger-map",
+            "id": "ledger-map-ledgers-collect",
+            "to": "ledgers-collect"
+        },
+        {
+            "from": "ledgers-none",
+            "id": "ledgers-none-relations-read",
+            "to": "relations-read"
+        },
+        {
+            "from": "ledgers-collect",
+            "id": "ledgers-collect-relations-read",
+            "to": "relations-read"
+        },
+        {
+            "from": "relations-read",
+            "id": "relations-read-relations-route",
+            "to": "relations-route"
+        },
+        {
+            "from": "relations-route",
+            "id": "relations-route-relations-none",
+            "to": "relations-none"
+        },
+        {
+            "from": "relations-route",
+            "id": "relations-route-relations",
+            "to": "relations"
+        },
+        {
+            "from": "relations",
+            "id": "relations-relation-detail",
+            "to": "relation-detail"
+        },
+        {
+            "from": "relation-detail",
+            "id": "relation-detail-relation-map",
+            "to": "relation-map"
+        },
+        {
+            "from": "relation-map",
+            "id": "relation-map-relations-collect",
+            "to": "relations-collect"
+        },
+        {
+            "from": "relations-none",
+            "id": "relations-none-mutations-read",
+            "to": "mutations-read"
+        },
+        {
+            "from": "relations-collect",
+            "id": "relations-collect-mutations-read",
+            "to": "mutations-read"
+        },
+        {
+            "from": "mutations-read",
+            "id": "mutations-read-mutation-page",
+            "to": "mutation-page"
+        },
+        {
+            "from": "mutation-page",
+            "id": "mutation-page-mutations-route",
+            "to": "mutations-route"
+        },
+        {
+            "from": "mutations-route",
+            "id": "mutations-route-mutations-none",
+            "to": "mutations-none"
+        },
+        {
+            "from": "mutations-route",
+            "id": "mutations-route-mutations",
+            "to": "mutations"
+        },
+        {
+            "from": "mutations",
+            "id": "mutations-mutation-detail",
+            "to": "mutation-detail"
+        },
+        {
+            "from": "mutation-detail",
+            "id": "mutation-detail-ledger-codes-pick",
+            "to": "ledger-codes-pick"
+        },
+        {
+            "from": "ledger-codes-pick",
+            "id": "ledger-codes-pick-mutation-map",
+            "to": "mutation-map"
+        },
+        {
+            "from": "mutation-map",
+            "id": "mutation-map-transaction-pick",
+            "to": "transaction-pick"
+        },
+        {
+            "from": "transaction-pick",
+            "id": "transaction-pick-mutation-findings",
+            "to": "mutation-findings"
+        },
+        {
+            "from": "mutation-findings",
+            "id": "mutation-findings-mutations-collect",
+            "to": "mutations-collect"
+        },
+        {
+            "from": "mutations-none",
+            "id": "mutations-none-balances-read",
+            "to": "balances-read"
+        },
+        {
+            "from": "mutations-collect",
+            "id": "mutations-collect-balances-read",
+            "to": "balances-read"
+        },
+        {
+            "from": "balances-read",
+            "id": "balances-read-balances-map",
+            "to": "balances-map"
+        },
+        {
+            "from": "balances-map",
+            "id": "balances-map-mutation-page-pick",
+            "to": "mutation-page-pick"
+        },
+        {
+            "from": "mutation-page-pick",
+            "id": "mutation-page-pick-answer",
+            "to": "answer"
+        },
+        {
+            "from": "answer",
+            "id": "answer-logout",
+            "to": "logout"
+        }
+    ],
+    "enabled": false,
+    "name": "eboekhouden-pull",
+    "nodes": [
+        {
+            "config": {},
+            "id": "trigger",
+            "type": "openregister.trigger-manual"
+        },
+        {
+            "config": {
+                "mapping": "eboekhouden-settings",
+                "output": "settings"
+            },
+            "id": "settings",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "compute": {
+                    "pull": {
+                        "var": "context.pull"
+                    }
+                }
+            },
+            "id": "pull",
+            "type": "openregister.set-fields"
+        },
+        {
+            "config": {
+                "endpoint": "/v1/ledger",
+                "method": "GET",
+                "onError": "stop",
+                "output": "ledgersPage",
+                "responseMapping": {
+                    "ledgersPage": "$"
+                },
+                "source": "eboekhouden-api",
+                "query": {
+                    "limit": "{{settings.pageLimit}}"
+                },
+                "paginate": {
+                    "mode": "offset",
+                    "offsetParam": "offset",
+                    "pageSize": 2000,
+                    "resultsPath": "items"
+                }
+            },
+            "id": "ledgers-read",
+            "type": "openconnector.source-call"
+        },
+        {
+            "config": {
+                "mapping": "eboekhouden-ledger-codes",
+                "output": "codes"
+            },
+            "id": "ledger-codes",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "default": "ledgers",
+                "rules": [
+                    {
+                        "condition": {
+                            "!": [
+                                {
+                                    "var": "json.ledgersPage.items.0"
+                                }
+                            ]
+                        },
+                        "output": "ledgers-none"
+                    }
+                ]
+            },
+            "id": "ledgers-route",
+            "type": "openregister.route"
+        },
+        {
+            "config": {
+                "set": {
+                    "ledgerAccounts": []
+                },
+                "remove": [
+                    "ledgersPage"
+                ]
+            },
+            "id": "ledgers-none",
+            "type": "openregister.set-fields"
+        },
+        {
+            "config": {
+                "as": "ledger",
+                "keepRecord": true,
+                "path": "ledgersPage.items"
+            },
+            "id": "ledgers",
+            "type": "openregister.explode"
+        },
+        {
+            "config": {
+                "mapping": "eboekhouden-ledger",
+                "output": "ledgerAccount"
+            },
+            "id": "ledger-map",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "groupBy": [
+                    "settings",
+                    "pull",
+                    "codes"
+                ],
+                "reducers": {
+                    "ledgerAccounts": {
+                        "op": "collect",
+                        "path": "ledgerAccount"
+                    }
+                }
+            },
+            "id": "ledgers-collect",
+            "type": "openregister.aggregate"
+        },
+        {
+            "config": {
+                "endpoint": "/v1/relation",
+                "method": "GET",
+                "onError": "stop",
+                "output": "relationsPage",
+                "responseMapping": {
+                    "relationsPage": "$"
+                },
+                "source": "eboekhouden-api",
+                "query": {
+                    "limit": "{{settings.pageLimit}}"
+                },
+                "paginate": {
+                    "mode": "offset",
+                    "offsetParam": "offset",
+                    "pageSize": 2000,
+                    "resultsPath": "items"
+                }
+            },
+            "id": "relations-read",
+            "type": "openconnector.source-call"
+        },
+        {
+            "config": {
+                "default": "relations",
+                "rules": [
+                    {
+                        "condition": {
+                            "!": [
+                                {
+                                    "var": "json.relationsPage.items.0"
+                                }
+                            ]
+                        },
+                        "output": "relations-none"
+                    }
+                ]
+            },
+            "id": "relations-route",
+            "type": "openregister.route"
+        },
+        {
+            "config": {
+                "set": {
+                    "relations": []
+                },
+                "remove": [
+                    "relationsPage"
+                ]
+            },
+            "id": "relations-none",
+            "type": "openregister.set-fields"
+        },
+        {
+            "config": {
+                "as": "item",
+                "keepRecord": true,
+                "path": "relationsPage.items"
+            },
+            "id": "relations",
+            "type": "openregister.explode"
+        },
+        {
+            "config": {
+                "endpoint": "/v1/relation/{{item.id}}",
+                "method": "GET",
+                "onError": "stop",
+                "output": "detail",
+                "responseMapping": {
+                    "detail": "$"
+                },
+                "source": "eboekhouden-api"
+            },
+            "id": "relation-detail",
+            "type": "openconnector.source-call"
+        },
+        {
+            "config": {
+                "mapping": "eboekhouden-relation",
+                "output": "mapped"
+            },
+            "id": "relation-map",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "groupBy": [
+                    "settings",
+                    "pull",
+                    "codes",
+                    "ledgerAccounts"
+                ],
+                "reducers": {
+                    "relations": {
+                        "op": "collect",
+                        "path": "mapped.relation"
+                    }
+                }
+            },
+            "id": "relations-collect",
+            "type": "openregister.aggregate"
+        },
+        {
+            "config": {
+                "endpoint": "/v1/mutation",
+                "method": "GET",
+                "onError": "stop",
+                "output": "mutationsPage",
+                "responseMapping": {
+                    "mutationsPage": "$"
+                },
+                "source": "eboekhouden-api",
+                "query": {
+                    "id[gt]": "{{pull.cursor}}",
+                    "limit": "{{settings.pageLimit}}"
+                }
+            },
+            "id": "mutations-read",
+            "type": "openconnector.source-call"
+        },
+        {
+            "config": {
+                "mapping": "eboekhouden-mutation-page",
+                "output": "paged"
+            },
+            "id": "mutation-page",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "default": "mutations",
+                "rules": [
+                    {
+                        "condition": {
+                            "!": [
+                                {
+                                    "var": "json.paged.mutationPage.ids.0"
+                                }
+                            ]
+                        },
+                        "output": "mutations-none"
+                    }
+                ]
+            },
+            "id": "mutations-route",
+            "type": "openregister.route"
+        },
+        {
+            "config": {
+                "set": {
+                    "mutations": [],
+                    "mutationFindings": []
+                },
+                "remove": [
+                    "mutationsPage"
+                ]
+            },
+            "id": "mutations-none",
+            "type": "openregister.set-fields"
+        },
+        {
+            "config": {
+                "as": "mutationId",
+                "keepRecord": true,
+                "path": "paged.mutationPage.ids"
+            },
+            "id": "mutations",
+            "type": "openregister.explode"
+        },
+        {
+            "config": {
+                "endpoint": "/v1/mutation/{{mutationId}}",
+                "method": "GET",
+                "onError": "stop",
+                "output": "mutation",
+                "responseMapping": {
+                    "mutation": "$"
+                },
+                "source": "eboekhouden-api"
+            },
+            "id": "mutation-detail",
+            "type": "openconnector.source-call"
+        },
+        {
+            "config": {
+                "compute": {
+                    "ledgerCodes": {
+                        "var": "json.codes.ledgerCodes"
+                    }
+                }
+            },
+            "id": "ledger-codes-pick",
+            "type": "openregister.set-fields"
+        },
+        {
+            "config": {
+                "mapping": "eboekhouden-mutation",
+                "output": "mapped"
+            },
+            "id": "mutation-map",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "compute": {
+                    "transaction": {
+                        "var": "json.mapped.transaction"
+                    }
+                }
+            },
+            "id": "transaction-pick",
+            "type": "openregister.set-fields"
+        },
+        {
+            "config": {
+                "mapping": "eboekhouden-mutation-findings",
+                "output": "checked"
+            },
+            "id": "mutation-findings",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "groupBy": [
+                    "settings",
+                    "pull",
+                    "ledgerAccounts",
+                    "relations",
+                    "paged"
+                ],
+                "reducers": {
+                    "mutations": {
+                        "op": "collect",
+                        "path": "transaction"
+                    },
+                    "mutationFindings": {
+                        "op": "collect",
+                        "path": "checked.findings"
+                    }
+                }
+            },
+            "id": "mutations-collect",
+            "type": "openregister.aggregate"
+        },
+        {
+            "config": {
+                "endpoint": "/v1/ledger/balances",
+                "method": "GET",
+                "onError": "stop",
+                "output": "answer",
+                "responseMapping": {
+                    "answer": "$"
+                },
+                "source": "eboekhouden-api",
+                "query": {
+                    "from": "{{pull.periodFrom}}",
+                    "to": "{{pull.periodTo}}"
+                }
+            },
+            "id": "balances-read",
+            "type": "openconnector.source-call"
+        },
+        {
+            "config": {
+                "mapping": "eboekhouden-balances",
+                "output": "b"
+            },
+            "id": "balances-map",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "compute": {
+                    "mutationPage": {
+                        "var": "json.paged.mutationPage"
+                    }
+                }
+            },
+            "id": "mutation-page-pick",
+            "type": "openregister.set-fields"
+        },
+        {
+            "config": {
+                "mapping": "eboekhouden-pull-answer"
+            },
+            "id": "answer",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "endpoint": "/v1/session",
+                "method": "DELETE",
+                "onError": "stop",
+                "output": "loggedOut",
+                "source": "eboekhouden-api",
+                "acceptStatuses": [
+                    200,
+                    204
+                ]
+            },
+            "id": "logout",
+            "type": "openconnector.source-call",
+            "exit": true
+        }
+    ],
+    "slug": "eboekhouden-pull",
+    "trigger": "manual"
+}

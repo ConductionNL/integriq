@@ -211,6 +211,106 @@ final class EBoekhoudenShillinqPackageTest extends TestCase {
 	}//end testBalancesAreKeyedOnLedgerCode()
 
 	/**
+	 * The pull flow calls only the package's read-only source: GETs, and the declared logout last.
+	 *
+	 * @return void
+	 */
+	public function testThePullFlowOnlyReadsTheReadOnlySource(): void {
+		$source = self::json(self::PACKAGE . '/sources/eboekhouden-api.json');
+		$flow   = self::json(self::PACKAGE . '/flows/eboekhouden-pull.json');
+		$calls  = array_filter($flow['nodes'], static fn (array $node): bool => $node['type'] === 'openconnector.source-call');
+		$writes = array_values(array_filter($calls, static fn (array $node): bool => $node['config']['method'] !== 'GET'));
+
+		$this->assertSame(expected: $flow['slug'], actual: $source['configuration']['pullFlow']);
+		$this->assertSame(expected: ['eboekhouden-api'], actual: array_values(array_unique(array_column(array_column($calls, 'config'), 'source'))));
+		$this->assertSame(expected: [['logout', 'DELETE', '/v1/session', true]], actual: array_map(static fn (array $node): array => [$node['id'], $node['config']['method'], $node['config']['endpoint'], $node['exit'] ?? false], $writes));
+		$this->assertContains(needle: ['method' => 'DELETE', 'endpoint' => '/v1/session'], haystack: $source['readOnlyAllow']);
+	}//end testThePullFlowOnlyReadsTheReadOnlySource()
+
+	/**
+	 * The pull flow is one graph: every edge and route names a node, every mapping ships in the package.
+	 *
+	 * @return void
+	 */
+	public function testThePullFlowIsOneGraphOverPackageMappings(): void {
+		$flow = self::json(self::PACKAGE . '/flows/eboekhouden-pull.json');
+		$ids  = array_column($flow['nodes'], 'id');
+		$to   = array_column($flow['edges'], 'to');
+
+		$this->assertSame(expected: [], actual: array_diff(array_merge(array_column($flow['edges'], 'from'), $to), $ids));
+		$this->assertSame(expected: ['trigger'], actual: array_values(array_diff($ids, $to)));
+		foreach ($flow['nodes'] as $node) {
+			$this->assertGraphNode(node: $node, edges: $flow['edges']);
+		}
+	}//end testThePullFlowIsOneGraphOverPackageMappings()
+
+	/**
+	 * One pull flow node: its mapping ships in the package, and each route output is an edge.
+	 *
+	 * @param array<mixed> $node  The node.
+	 * @param array<mixed> $edges The flow's edges.
+	 *
+	 * @return void
+	 */
+	private function assertGraphNode(array $node, array $edges): void {
+		if (isset($node['config']['mapping']) === true) {
+			$this->assertFileExists(self::PACKAGE . '/mappings/' . $node['config']['mapping'] . '.json');
+		}
+
+		$outputs = array_merge(array_column(($node['config']['rules'] ?? []), 'output'), array_filter([($node['config']['default'] ?? null)]));
+		foreach ($outputs as $output) {
+			$this->assertContains(needle: ['from' => $node['id'], 'id' => $node['id'] . '-' . $output, 'to' => $output], haystack: $edges);
+		}
+	}//end assertGraphNode()
+
+	/**
+	 * Ledger ids map to their codes, numeric ids kept as keys.
+	 *
+	 * @return void
+	 */
+	public function testLedgerIdsMapToTheirCodes(): void {
+		$codes = $this->map('eboekhouden-ledger-codes', ['ledgersPage' => self::json(self::FIXTURES . '/ledger.json')])['ledgerCodes'];
+
+		$this->assertEquals(expected: self::ledgerCodes(), actual: $codes);
+		$this->assertSame(expected: [], actual: $this->map('eboekhouden-ledger-codes', ['ledgersPage' => ['items' => []]])['ledgerCodes']);
+	}//end testLedgerIdsMapToTheirCodes()
+
+	/**
+	 * A mutation page is read in id order; its highest id is the next cursor, a short page is complete.
+	 *
+	 * @return void
+	 */
+	public function testAMutationPageIsReadInIdOrder(): void {
+		$page  = $this->map('eboekhouden-mutation-page', ['pull' => ['cursor' => 300], 'mutationsPage' => ['items' => [['id' => 302], ['id' => 301]]]])['mutationPage'];
+		$empty = $this->map('eboekhouden-mutation-page', ['pull' => ['cursor' => 300], 'mutationsPage' => ['items' => []]])['mutationPage'];
+
+		$this->assertEquals(expected: ['ids' => [301, 302], 'nextCursor' => 302, 'complete' => true], actual: $page);
+		$this->assertEquals(expected: ['ids' => [], 'nextCursor' => 300, 'complete' => true], actual: $empty);
+	}//end testAMutationPageIsReadInIdOrder()
+
+	/**
+	 * The answer carries what shillinq reads, with the per-mutation findings flattened.
+	 *
+	 * @return void
+	 */
+	public function testThePullAnswersInShillinqsShape(): void {
+		$finding = ['severity' => 'warning', 'code' => 'sign-rule-unverified'];
+		$error   = ['severity' => 'error', 'code' => 'unbalanced-mutation'];
+		$answer  = $this->map('eboekhouden-pull-answer', [
+			'ledgerAccounts'   => [['code' => '1100']],
+			'relations'        => [],
+			'mutations'        => [['transactionId' => '7']],
+			'mutationFindings' => [[$error], [], [$finding]],
+			'b'                => ['balances' => ['1100' => -50]],
+			'mutationPage'     => ['nextCursor' => 302, 'complete' => false],
+		])['answer'];
+
+		$this->assertEquals(expected: [['code' => '1100']], actual: $answer['ledgerAccounts']);
+		$this->assertEquals(expected: [$error, $finding], actual: $answer['findings']);
+		$this->assertEquals(expected: [302, false, ['1100' => -50]], actual: [$answer['nextCursor'], $answer['complete'], $answer['balances']]);
+	}//end testThePullAnswersInShillinqsShape()
+
+	/**
 	 * The findings mapping's output for a mutation and its transaction.
 	 *
 	 * @param array<mixed> $mutation    The mutation detail.
