@@ -279,6 +279,7 @@
             "config": {
                 "endpoint": "/rest/api/3/issue/{{issue.id}}/watchers",
                 "method": "GET",
+                "onError": "continue",
                 "output": "watchers",
                 "source": "jira-cloud",
                 "responseMapping": {

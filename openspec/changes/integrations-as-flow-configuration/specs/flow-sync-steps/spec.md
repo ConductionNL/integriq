@@ -59,3 +59,19 @@ The node `integriq.contract-merge` MUST compare each configured field of the sou
 - **GIVEN** a case title changed at 10:00 and the issue title changed at 10:05 since the last sync
 - **WHEN** the merge runs
 - **THEN** the issue title wins and an audit entry `sync.conflict` names both values
+
+### Requirement: A source call retries a transient provider error (REQ-FSS-007)
+
+A source-call step MUST call again, after a pause, when the answer is a transient provider error: a status in the effective retry policy's `retryableStatusCodes` (default 429, 502, 503 and 504). The effective policy is the called Source's `retryPolicy`, overridden per key by the step's own `retryPolicy`; without either, a call is made once, as before. The pause is the policy's backoff (`fixed` or capped `exponential`) or the answer's `Retry-After`, whichever is longer, and never more than `maxDelayMs`. A call is made at most `maxAttempts` times in all. The same retry applies to every page a paginated step reads. A non-transient error (such as a 404) is never retried. A package's optional read (such as Jira watchers) uses `onError: continue`, so one read that keeps failing never stops the item or the backfill.
+
+#### Scenario: A 503 followed by a 200 is retried
+
+- GIVEN a Source with `retryPolicy.maxAttempts` 3
+- WHEN a source-call step's call answers 503 and the next call answers 200
+- THEN the item carries the 200 answer and no error
+
+#### Scenario: A persistent error on an optional read lets the item through
+
+- GIVEN a source-call step with `onError: continue` and a Source with `retryPolicy.maxAttempts` 3
+- WHEN every call answers 503
+- THEN the call is made 3 times and the item continues, carrying the error
