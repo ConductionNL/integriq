@@ -30,7 +30,8 @@ use Psr\Log\LoggerInterface;
 use Throwable;
 
 /**
- * A completed run moves the cursors its reads proposed; a failed, stopped or dead-lettered run drops them.
+ * A completed run moves the cursors its reads proposed; a failed, stopped or dead-lettered run drops them,
+ * and so does a completed run in which any item write failed (OpenRegister's failed-write count).
  *
  * @template-implements IEventListener<Event>
  */
@@ -73,7 +74,9 @@ class FlowRunCursorListener implements IEventListener {
 		}
 
 		try {
-			$settled = $this->ledger->settle(runUuid: $event->getRunUuid(), completed: $event->getStatus() === self::COMPLETED);
+			// A completed run with failed writes holds the cursor, so the next run retries those items.
+			$completed = $event->getStatus() === self::COMPLETED && $event->getFailedWrites() === 0;
+			$settled   = $this->ledger->settle(runUuid: $event->getRunUuid(), completed: $completed);
 		} catch (Throwable $exception) {
 			$this->logger->error(
 				'[integriq] The incremental cursor of flow run {run} could not be settled: {message}',
