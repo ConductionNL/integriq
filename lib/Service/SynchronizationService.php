@@ -12298,32 +12298,40 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		// Preserve missing query params from current endpoint (e.g. expand=...).
 		// when the API next link only contains paging information.
 		if ($currentEndpoint !== null) {
-			$nextParts = parse_url($nextLink);
-			$currentParts = parse_url($currentEndpoint);
-
-			$nextQuery = [];
-			parse_str($nextParts['query'] ?? '', $nextQuery);
-			$currentQuery = [];
-			parse_str($currentParts['query'] ?? '', $currentQuery);
-
-			foreach ($currentQuery as $key => $value) {
-				if (array_key_exists($key, $nextQuery) === false) {
-					$nextQuery[$key] = $value;
-				}
-			}
-
-			$path = $nextParts['path'] ?? $nextLink;
-			$query = http_build_query($nextQuery);
-
-			if ($query !== '') {
-				return $path . '?' . $query;
-			}
-
-			return $path;
-		}//end if
+			return $this->carryOverQuery(nextLink: $nextLink, currentEndpoint: $currentEndpoint);
+		}
 
 		return $nextLink;
 	}//end getNextEndpoint()
+
+	/**
+	 * Add the query params of the current endpoint that the next link lacks.
+	 *
+	 * @param string $nextLink        The next link, relative to the source location.
+	 * @param string $currentEndpoint The endpoint whose query params are carried over.
+	 *
+	 * @return string The next link's path with the merged query.
+	 */
+	private function carryOverQuery(string $nextLink, string $currentEndpoint): string {
+		$nextParts = parse_url($nextLink);
+		$currentParts = parse_url($currentEndpoint);
+
+		$nextQuery = [];
+		parse_str($nextParts['query'] ?? '', $nextQuery);
+		$currentQuery = [];
+		parse_str($currentParts['query'] ?? '', $currentQuery);
+
+		$nextQuery += $currentQuery;
+
+		$path = $nextParts['path'] ?? $nextLink;
+		$query = http_build_query($nextQuery);
+
+		if ($query !== '') {
+			return $path . '?' . $query;
+		}
+
+		return $path;
+	}//end carryOverQuery()
 
 	/**
 	 * Retrieves the next link for pagination from the API response body.
