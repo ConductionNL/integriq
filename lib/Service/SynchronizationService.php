@@ -9975,6 +9975,42 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	}//end fetchSinglePage()
 
 	/**
+	 * Resolves how many pages one prefetch round opens at once, clamped to 1..MAX_PREFETCH_WINDOW.
+	 *
+	 * @param array $sourceConfig The source configuration (reads prefetchConcurrency).
+	 *
+	 * @return int The window size.
+	 */
+	private function prefetchWindow(array $sourceConfig): int {
+		// Only a WINDOW of pages, never the whole remainder — see PREFETCH_WINDOW.
+		$window = (int)($sourceConfig['prefetchConcurrency'] ?? self::PREFETCH_WINDOW);
+		if ($window < 1) {
+			$window = 1;
+		}
+
+		// CLAMPED AT BOTH ENDS. This is a per-source number in hand-written JSON,
+		// and it decides how many HTTP connections one synchronization opens at
+		// once — a fat-fingered 500 is 500 sockets from one apache worker, against
+		// an upstream that did nothing to deserve it.
+		//
+		// The ceiling is not conservatism: measured 2026-08-14, wider windows are
+		// SLOWER well before this limit. data.overheid.nl over 40 pages took 14.0 s
+		// at a window of 5 and 28.8 s at 40, and against a source answering in
+		// 5.3 ms a window of 10 bought 1.24x rather than the ~10x it implies. There
+		// is no configuration above this worth having.
+		if ($window > self::MAX_PREFETCH_WINDOW) {
+			$this->logger->warning(
+				'prefetchConcurrency of {asked} is above the ceiling of {max} and has been '
+				. 'clamped. Wider windows measured SLOWER, not faster.',
+				['asked' => $window, 'max' => self::MAX_PREFETCH_WINDOW]
+			);
+			$window = self::MAX_PREFETCH_WINDOW;
+		}
+
+		return $window;
+	}//end prefetchWindow()
+
+	/**
 	 * Issue the remaining pages concurrently once the total count is known.
 	 *
 	 * Page one is always fetched serially, because its `Link: …rel="last"`
@@ -10035,30 +10071,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			return;
 		}
 
-		// Only a WINDOW of pages, never the whole remainder — see PREFETCH_WINDOW.
-		$window = (int)($sourceConfig['prefetchConcurrency'] ?? self::PREFETCH_WINDOW);
-		if ($window < 1) {
-			$window = 1;
-		}
-
-		// CLAMPED AT BOTH ENDS. This is a per-source number in hand-written JSON,
-		// and it decides how many HTTP connections one synchronization opens at
-		// once — a fat-fingered 500 is 500 sockets from one apache worker, against
-		// an upstream that did nothing to deserve it.
-		//
-		// The ceiling is not conservatism: measured 2026-08-14, wider windows are
-		// SLOWER well before this limit. data.overheid.nl over 40 pages took 14.0 s
-		// at a window of 5 and 28.8 s at 40, and against a source answering in
-		// 5.3 ms a window of 10 bought 1.24x rather than the ~10x it implies. There
-		// is no configuration above this worth having.
-		if ($window > self::MAX_PREFETCH_WINDOW) {
-			$this->logger->warning(
-				'prefetchConcurrency of {asked} is above the ceiling of {max} and has been '
-				. 'clamped. Wider windows measured SLOWER, not faster.',
-				['asked' => $window, 'max' => self::MAX_PREFETCH_WINDOW]
-			);
-			$window = self::MAX_PREFETCH_WINDOW;
-		}
+		$window = $this->prefetchWindow(sourceConfig: $sourceConfig);
 
 		$until = min($last, ($fromPage + $window - 1));
 
