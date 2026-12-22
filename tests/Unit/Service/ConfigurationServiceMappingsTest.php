@@ -47,6 +47,7 @@ use PHPUnit\Framework\TestCase;
  */
 #[CoversClass(ConfigurationService::class)]
 #[UsesClass(PersonalDataSetGuard::class)]
+#[UsesClass(\OCA\Integriq\Service\Call\ReadOnlyImportGuard::class)]
 final class ConfigurationServiceMappingsTest extends TestCase {
 
 	/**
@@ -147,6 +148,20 @@ final class ConfigurationServiceMappingsTest extends TestCase {
 			$this->handlers['rule'],
 		);
 	}//end service()
+
+	/**
+	 * A read-only source is refused before anything is written when no schema readiness is known (fails closed).
+	 *
+	 * @return void
+	 */
+	public function testAReadOnlySourceIsRefusedWhenTheSchemaCannotHoldIt(): void {
+		$service = $this->service(bySchema: []);
+		$this->handlers['source']->expects($this->never())->method($this->anything());
+
+		$this->expectException(\InvalidArgumentException::class);
+		$this->expectExceptionMessage('The source "ledger-api" is read-only');
+		$service->importConfiguration(oas: ['components' => ['sources' => ['ledger-api' => ['slug' => 'ledger-api', 'readOnly' => true]]]]);
+	}//end testAReadOnlySourceIsRefusedWhenTheSchemaCannotHoldIt()
 
 	/**
 	 * An import hands each handler the slug maps of every Integriq object (non-entities skipped,

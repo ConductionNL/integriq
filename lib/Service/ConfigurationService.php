@@ -25,6 +25,8 @@
 
 namespace OCA\Integriq\Service;
 
+use OCA\Integriq\Service\Call\ReadOnlyImportGuard;
+use OCA\Integriq\Service\Call\SourceGuardSchema;
 use OCA\Integriq\Service\ConfigurationHandlers\EndpointHandler;
 use OCA\Integriq\Service\ConfigurationHandlers\JobHandler;
 use OCA\Integriq\Service\ConfigurationHandlers\FlowHandler;
@@ -180,6 +182,7 @@ class ConfigurationService implements ConfigurationServiceInterface {
 	 * @param SourceHandler $sourceHandler Handler for source configurations.
 	 * @param RuleHandler $ruleHandler Handler for rule configurations.
 	 * @param FlowHandler|null $flowHandler Handler for the OpenRegister flows of a configuration; no flows without it.
+	 * @param SourceGuardSchema|null $sourceGuardSchema Whether the stored source schema holds the read-only switch; without it a read-only source is refused.
 	 *
 	 * @return void
 	 *
@@ -196,6 +199,7 @@ class ConfigurationService implements ConfigurationServiceInterface {
 		SourceHandler $sourceHandler,
 		RuleHandler $ruleHandler,
 		private readonly ?FlowHandler $flowHandler = null,
+		private readonly ?SourceGuardSchema $sourceGuardSchema = null,
 	) {
 		$this->registerMapper = $registerMapper;
 		$this->schemaMapper = $schemaMapper;
@@ -1227,6 +1231,8 @@ class ConfigurationService implements ConfigurationServiceInterface {
 		// A set marked as carrying personal data imports only with allow-list
 		// mappings; it is refused before anything is written.
 		$refusals = PersonalDataSetGuard::refusals(document: $oas);
+		// A read-only source the stored schema cannot hold would arrive writable.
+		$refusals = array_merge($refusals, ReadOnlyImportGuard::refusals(document: $oas, missing: $this->sourceGuardSchema?->missingProperties()));
 		if ($refusals !== []) {
 			throw new \InvalidArgumentException(implode(' ', $refusals));
 		}
