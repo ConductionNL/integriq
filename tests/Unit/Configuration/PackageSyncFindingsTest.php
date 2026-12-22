@@ -179,15 +179,18 @@ final class PackageSyncFindingsTest extends TestCase {
 	}//end testACrmAssigneeIsAnExistingAccountOrEmpty()
 
 	/**
-	 * A closing Jira issue carries its result type for dossiq's closing move; an open one does not.
+	 * A closing Jira issue hands its result type to dossiq's closing move as a
+	 * transition input of case-write, not as a payload field the case schema lacks.
 	 *
 	 * @return void
 	 */
 	public function testAClosingCaseCarriesItsResultType(): void {
 		$mapping = self::json(path: 'atlassian-jira-tempo/mappings/jira-issue-to-case.json');
+		$write   = self::node(flow: 'atlassian-jira-tempo/flows/jira-issue-upsert.json', id: 'case-write');
 
-		self::assertSame('{% if facts.done %}{{ (result.resultType ?? \'\') ~ \'\' }}{% endif %}', $mapping['mapping']['resultType']);
-		self::assertSame('unsetIfValue==', $mapping['cast']['resultType'], 'an open issue sends no result type');
+		self::assertArrayNotHasKey('resultType', $mapping['mapping'], 'the case payload carries no result type');
+		self::assertArrayNotHasKey('resultType', $mapping['cast']);
+		self::assertSame(['resultType' => '{{result.resultType}}'], $write['config']['inputs']);
 	}//end testAClosingCaseCarriesItsResultType()
 
 	/**
