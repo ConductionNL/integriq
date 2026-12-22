@@ -59,7 +59,7 @@ final class WebhookRefresh {
 
 		$outcome = 'kept';
 		foreach ($run->ids() as $key => $id) {
-			$idContext = $context + ['id' => $id, 'event' => $key];
+			$idContext = $context + ['id' => $id, 'event' => $key, 'key' => $key];
 			if ($this->needsRefresh(run: $run, context: $idContext) === false) {
 				continue;
 			}
