@@ -1,0 +1,30 @@
+{
+    "conditions": [],
+    "description": "The budget issues that buy hours on a prepaid card, read in full. An organisation overlay sets the budget project, issue type and the account and budget fields.",
+    "name": "Strippenkaart budget issues",
+    "slug": "strippenkaart-budget-issues",
+    "sourceConfig": {
+        "endpoint": "/rest/api/3/search/jql",
+        "headers": [],
+        "idPosition": "id",
+        "lastPagePath": "isLast",
+        "maxPages": 1000,
+        "method": "GET",
+        "pageTokenParam": "nextPageToken",
+        "pageTokenPath": "nextPageToken",
+        "paginationMode": "bodyToken",
+        "query": {
+            "fields": "issuetype,created",
+            "jql": "issuetype = Budget ORDER BY key ASC",
+            "maxResults": 100
+        },
+        "resultsPosition": "issues"
+    },
+    "sourceId": "jira-cloud",
+    "sourceTargetMapping": "",
+    "sourceType": "api",
+    "syncMode": "full",
+    "targetId": "shillinq/retainerPool",
+    "targetType": "register/schema",
+    "version": "1.0.0"
+}

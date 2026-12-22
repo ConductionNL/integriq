@@ -1,0 +1,200 @@
+{
+    "app": "integriq",
+    "description": "One Tempo worklog as humaniq time entries, written as plain objects. A booking over the daily maximum is split into parts with their own uuids. The entry links to the case of its Jira issue when that case exists. Leave is not booked as time; `tempo-leave` handles it.",
+    "edges": [
+        {
+            "from": "trigger",
+            "id": "trigger-issue-read",
+            "to": "issue-read"
+        },
+        {
+            "from": "issue-read",
+            "id": "issue-read-wfacts",
+            "to": "wfacts"
+        },
+        {
+            "from": "wfacts",
+            "id": "wfacts-work",
+            "to": "work"
+        },
+        {
+            "from": "work",
+            "id": "work-contract",
+            "to": "contract"
+        },
+        {
+            "from": "contract",
+            "id": "contract-case-read",
+            "to": "case-read"
+        },
+        {
+            "from": "case-read",
+            "id": "case-read-case-known",
+            "to": "case-known"
+        },
+        {
+            "from": "case-known",
+            "id": "case-known-parts",
+            "to": "parts"
+        },
+        {
+            "from": "parts",
+            "id": "parts-entry-map",
+            "to": "entry-map"
+        },
+        {
+            "from": "entry-map",
+            "id": "entry-map-entry-write",
+            "to": "entry-write"
+        },
+        {
+            "from": "entry-write",
+            "id": "entry-write-commit",
+            "to": "commit"
+        }
+    ],
+    "enabled": false,
+    "name": "tempo-worklog-upsert",
+    "nodes": [
+        {
+            "config": {},
+            "id": "trigger",
+            "type": "openregister.trigger-manual"
+        },
+        {
+            "config": {
+                "acceptStatuses": [
+                    404
+                ],
+                "endpoint": "/rest/api/3/issue/{{worklog.issue.id}}",
+                "method": "GET",
+                "output": "issueRef",
+                "query": {
+                    "fields": "key"
+                },
+                "source": "jira-cloud",
+                "responseMapping": {
+                    "issueRef": "$"
+                }
+            },
+            "id": "issue-read",
+            "type": "openconnector.source-call"
+        },
+        {
+            "config": {
+                "mapping": "tempo-worklog-facts",
+                "output": "wfacts"
+            },
+            "id": "wfacts",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "condition": {
+                    "==": [
+                        {
+                            "var": "json.wfacts.isLeave"
+                        },
+                        false
+                    ]
+                }
+            },
+            "id": "work",
+            "type": "openregister.filter"
+        },
+        {
+            "config": {
+                "idPosition": "worklog.tempoWorklogId",
+                "matchByOriginIdOnly": true,
+                "output": "contract",
+                "synchronization": "tempo-worklogs"
+            },
+            "id": "contract",
+            "type": "openconnector.contract"
+        },
+        {
+            "config": {
+                "filters": {
+                    "id": "{{wfacts.caseUuid}}"
+                },
+                "limit": 1,
+                "output": "caseFound",
+                "register": "dossiq",
+                "schema": "case"
+            },
+            "id": "case-read",
+            "type": "openregister.object-read"
+        },
+        {
+            "config": {
+                "compute": {
+                    "caseExists": {
+                        "!!": [
+                            {
+                                "var": "json.caseFound.0"
+                            }
+                        ]
+                    },
+                    "caseUuid": {
+                        "var": "json.wfacts.caseUuid"
+                    }
+                }
+            },
+            "id": "case-known",
+            "type": "openregister.set-fields"
+        },
+        {
+            "config": {
+                "as": "part",
+                "keepRecord": true,
+                "path": "wfacts.parts"
+            },
+            "id": "parts",
+            "type": "openregister.explode"
+        },
+        {
+            "config": {
+                "mapping": "tempo-worklog-to-time-entry",
+                "output": "entry"
+            },
+            "id": "entry-map",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "compare": "semantic",
+                "keep": {
+                    "fields": [
+                        "sourceStatus"
+                    ]
+                },
+                "match": [
+                    {
+                        "property": "@self.uuid",
+                        "value": "{{entry.uuid}}"
+                    }
+                ],
+                "operation": "upsert",
+                "output": "written",
+                "payloadFrom": "entry",
+                "register": "humaniq",
+                "replace": true,
+                "schema": "timeEntry"
+            },
+            "id": "entry-write",
+            "type": "openregister.object-write"
+        },
+        {
+            "config": {
+                "contractPosition": "contract",
+                "synchronization": "tempo-worklogs",
+                "targetIdPosition": "written.uuid"
+            },
+            "id": "commit",
+            "type": "openconnector.contract-commit",
+            "exit": true
+        }
+    ],
+    "slug": "tempo-worklog-upsert",
+    "trigger": "manual"
+}

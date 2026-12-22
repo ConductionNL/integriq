@@ -1,0 +1,72 @@
+{
+    "auth": "apikey",
+    "configuration": {
+        "authentication": {
+            "token": {
+                "credentialRef": {
+                    "credentialName": "tempo-cloud-api-token"
+                }
+            }
+        },
+        "headers": {
+            "Accept": "application/json",
+            "Authorization": "Bearer {{ source.configuration.authentication.token }}"
+        },
+        "probeEndpoint": "/work-attributes",
+        "webhook": {
+            "flow": "tempo-webhook",
+            "registration": {
+                "create": {
+                    "body": {
+                        "event": "{{ event }}",
+                        "name": "Integriq Jira and Tempo sync",
+                        "url": "{{ hookUrl }}"
+                    },
+                    "method": "POST",
+                    "path": "/4/webhooks/subscriptions"
+                },
+                "delete": {
+                    "method": "DELETE",
+                    "path": "/4/webhooks/subscriptions/{{ id }}"
+                },
+                "idPath": "id",
+                "perEvent": [
+                    "worklog.created",
+                    "worklog.updated",
+                    "worklog.deleted"
+                ],
+                "read": {
+                    "method": "GET",
+                    "path": "/4/webhooks/subscriptions/{{ id }}"
+                },
+                "refresh": {
+                    "method": "PATCH",
+                    "path": "/4/webhooks/subscriptions/{{ id }}/refresh",
+                    "when": {
+                        "equals": false,
+                        "path": "isActive"
+                    }
+                },
+                "secretFrom": {
+                    "credentialRef": {
+                        "credentialName": "tempo-cloud-webhook-secrets"
+                    },
+                    "path": "sharedSecret"
+                }
+            }
+        }
+    },
+    "description": "Tempo REST API v4 (worklogs, work attributes). Register a Tempo API token with the credential broker as `tempo-cloud-api-token` (provider generic-bearer), then enable the source. `webhooks-ensure` subscribes one webhook per worklog event and writes the shared secret Tempo answers into the credential `tempo-cloud-webhook-secrets`, one member per event.",
+    "documentation": "https://apidocs.tempo.io/",
+    "isEnabled": false,
+    "location": "https://api.tempo.io/4",
+    "name": "Tempo Cloud",
+    "pace": {
+        "maxCalls": 4,
+        "perSeconds": 1
+    },
+    "slug": "tempo-cloud",
+    "test": false,
+    "type": "api",
+    "version": "2.0.0"
+}

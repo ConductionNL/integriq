@@ -126,6 +126,8 @@ class SyncItemDeadLetterServiceTest extends TestCase {
 	 * SynchronizationService sets status='replayed', stamps replayedBy/At,
 	 * and preserves the existing attempts[] history.
 	 *
+	 * @spec openspec/specs/dead-letter-replay/spec.md#scenario-replaying-a-failed-item-after-a-mapping-fix-succeeds
+	 *
 	 * @return void
 	 */
 	public function testReplaySuccessMarksEntryReplayedAndPreservesAttempts(): void {

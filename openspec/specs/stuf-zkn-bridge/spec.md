@@ -323,6 +323,7 @@ invocation, not merely declared.
 - WHEN a correctly signed delivery arrives
 - THEN the answer is a Fo03
 - AND a `failed` `stuf_message` row records it
+- @e2e exclude covered by `tests/Unit/Controller/XmlWebhooksConsumerTest.php::testAStufZknWriteTheAccountMayNotMakeIsAnsweredWithAFo03` (phpunit); a signed zakLk01 whose account holds only read is answered 200 with a Fo03 crossreferencing REF-1, no zaak is written, and one engine-written stuf_message row records status failed with OpenRegister's permission refusal
 
 #### Scenario: A connection without a usable account answers 503
 

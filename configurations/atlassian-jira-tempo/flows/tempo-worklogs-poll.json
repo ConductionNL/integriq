@@ -1,0 +1,196 @@
+{
+    "app": "integriq",
+    "cron": "*/15 * * * *",
+    "description": "Every 15 minutes: read the Tempo worklogs updated since the cursor, write each as humaniq time entries and recompute the leave of the people whose leave changed. Skipped while the Tempo webhooks are registered and the last poll is less than a day old.",
+    "edges": [
+        {
+            "from": "trigger",
+            "id": "trigger-settings",
+            "to": "settings"
+        },
+        {
+            "from": "settings",
+            "id": "settings-last-poll",
+            "to": "last-poll"
+        },
+        {
+            "from": "last-poll",
+            "id": "last-poll-guard",
+            "to": "guard"
+        },
+        {
+            "from": "guard",
+            "id": "guard-read",
+            "to": "read"
+        },
+        {
+            "from": "read",
+            "id": "read-worklogs",
+            "to": "worklogs"
+        },
+        {
+            "from": "worklogs",
+            "id": "worklogs-tidy",
+            "to": "tidy"
+        },
+        {
+            "from": "tidy",
+            "id": "tidy-upsert",
+            "to": "upsert"
+        },
+        {
+            "from": "upsert",
+            "id": "upsert-leave",
+            "to": "leave"
+        },
+        {
+            "from": "leave",
+            "id": "leave-now",
+            "to": "now"
+        },
+        {
+            "from": "now",
+            "id": "now-polled",
+            "to": "polled"
+        }
+    ],
+    "enabled": false,
+    "name": "tempo-worklogs-poll",
+    "nodes": [
+        {
+            "config": {
+                "cron": "*/15 * * * *",
+                "runAs": ""
+            },
+            "id": "trigger",
+            "type": "openregister.trigger-schedule"
+        },
+        {
+            "config": {
+                "mapping": "jira-tempo-settings",
+                "output": "settings"
+            },
+            "id": "settings",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "as": "polledAt",
+                "default": 0,
+                "key": "polledAt",
+                "operation": "get"
+            },
+            "id": "last-poll",
+            "type": "openregister.flow-state"
+        },
+        {
+            "config": {
+                "condition": {
+                    "or": [
+                        {
+                            "!": [
+                                {
+                                    "var": "json.settings.webhooksActive"
+                                }
+                            ]
+                        },
+                        {
+                            "<": [
+                                {
+                                    "var": "json.polledAt"
+                                },
+                                {
+                                    "dateFormat": [
+                                        {
+                                            "dateAdd": [
+                                                {
+                                                    "now": []
+                                                },
+                                                "-1 day"
+                                            ]
+                                        },
+                                        "U"
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                }
+            },
+            "id": "guard",
+            "type": "openregister.filter"
+        },
+        {
+            "config": {
+                "output": "page",
+                "synchronization": "tempo-worklogs"
+            },
+            "id": "read",
+            "type": "openconnector.source-paginate"
+        },
+        {
+            "config": {
+                "as": "worklog",
+                "keepRecord": true,
+                "path": "page.results"
+            },
+            "id": "worklogs",
+            "type": "openregister.explode"
+        },
+        {
+            "config": {
+                "remove": [
+                    "page"
+                ]
+            },
+            "id": "tidy",
+            "type": "openregister.set-fields"
+        },
+        {
+            "config": {
+                "fanOut": true,
+                "flow": "tempo-worklog-upsert",
+                "wait": true
+            },
+            "id": "upsert",
+            "type": "openregister.sub-flow"
+        },
+        {
+            "config": {
+                "fanOut": false,
+                "flow": "tempo-leave",
+                "wait": true
+            },
+            "id": "leave",
+            "type": "openregister.sub-flow"
+        },
+        {
+            "config": {
+                "compute": {
+                    "polledNow": {
+                        "dateFormat": [
+                            {
+                                "now": []
+                            },
+                            "U"
+                        ]
+                    }
+                }
+            },
+            "id": "now",
+            "type": "openregister.set-fields"
+        },
+        {
+            "config": {
+                "from": "polledNow",
+                "key": "polledAt",
+                "operation": "set"
+            },
+            "id": "polled",
+            "type": "openregister.flow-state",
+            "exit": true
+        }
+    ],
+    "slug": "tempo-worklogs-poll",
+    "trigger": "schedule"
+}

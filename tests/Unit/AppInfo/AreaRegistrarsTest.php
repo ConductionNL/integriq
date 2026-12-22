@@ -217,19 +217,30 @@ class AreaRegistrarsTest extends TestCase {
 
 	public function testTheFlowRegistrarDelegatesItsListeners(): void {
 		$dispatcher = $this->createMock(IEventDispatcher::class);
-		$dispatcher->expects($this->once())->method('addServiceListener');
+		$dispatcher->expects($this->exactly(2))->method('addServiceListener');
 		(new FlowRegistrar())->registerListeners($dispatcher);
 
 	}//end testTheFlowRegistrarDelegatesItsListeners()
 
 	public function testFlowNodesListenToTheRegisterEvent(): void {
 		$dispatcher = $this->createMock(IEventDispatcher::class);
-		$dispatcher->expects($this->once())->method('addServiceListener')->with(
-			'OCA\OpenRegister\Service\Flow\RegisterFlowNodesEvent',
-			'OCA\Integriq\Flow\FlowNodeListener'
+		$registered = [];
+		$dispatcher->expects($this->exactly(2))->method('addServiceListener')->willReturnCallback(
+			static function (string $event, string $listener) use (&$registered): void {
+				$registered[$event] = $listener;
+			}
 		);
 		(new FlowBindings())->registerListeners($dispatcher);
-		$this->assertTrue(class_exists('OCA\Integriq\Flow\FlowNodeListener'));
+		$this->assertSame(
+			[
+				'OCA\OpenRegister\Service\Flow\RegisterFlowNodesEvent' => 'OCA\Integriq\Flow\FlowNodeListener',
+				'OCA\OpenRegister\Service\Flow\RegisterFlowEntityReadersEvent' => 'OCA\Integriq\Flow\FlowEntityReaderListener',
+			],
+			$registered
+		);
+		foreach ($registered as $listener) {
+			$this->assertTrue(class_exists($listener));
+		}
 
 	}//end testFlowNodesListenToTheRegisterEvent()
 }//end class

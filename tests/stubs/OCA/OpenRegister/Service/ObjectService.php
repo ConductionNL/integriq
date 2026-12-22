@@ -380,7 +380,7 @@ class ObjectService {
 	 * @param int|null $duration Lock duration in seconds.
 	 * @return array<string, mixed>
 	 */
-	public function lockObject(LockRequest $request, bool $advisory = false): array {
+	public function lockObject(LockRequest $request): array {
 		$identifier = $request->identifier;
 		$process = $request->process;
 		$duration = $request->duration;

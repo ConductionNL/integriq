@@ -351,7 +351,12 @@ class ApplyMappingNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeC
 				}
 
 				$mapped = $this->mapOne(json: $json, reference: $itemReference, step: $step, resolved: $mapping);
-				$json = $this->applyResult(json: $json, mapped: $mapped, outputKey: $outputKey);
+				$json = $this->applyResult(
+					json: $json,
+					mapped: $mapped,
+					outputKey: $outputKey,
+					where: ['mapping' => $itemReference, 'step' => $stepId]
+				);
 			} catch (Throwable $exception) {
 				$json[FlowNodeSupport::ERROR_KEY] = $this->failureState(
 					exception: $exception,
@@ -375,16 +380,26 @@ class ApplyMappingNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeC
 	 *
 	 * No output key means the mapped result REPLACES the record — the shape
 	 * the downstream write step expects; a key routes it beside the original.
+	 * A result that refuses the item is not placed: the record keeps what it
+	 * had and carries the refusal under `_rejected`.
 	 *
 	 * @param array $json The item's record.
 	 * @param array $mapped The mapped result.
 	 * @param string $outputKey The author-named output key, or empty.
+	 * @param array{mapping: string, step: string} $where The mapping and the step, recorded on a refusal.
 	 *
 	 * @return array The resulting record.
 	 *
 	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
+	 * @spec openspec/changes/flow-call-paging-and-refusals/specs/flow-sync-steps/spec.md#requirement-a-refused-item-reaches-the-contracts-last-error-req-fng-004
 	 */
-	private function applyResult(array $json, array $mapped, string $outputKey): array {
+	private function applyResult(array $json, array $mapped, string $outputKey, array $where): array {
+		$rejection = FlowNodeSupport::rejectionOf(mapped: $mapped);
+		if ($rejection !== null) {
+			$json[FlowNodeSupport::REJECTED_KEY] = $rejection + $where;
+			return $json;
+		}
+
 		if ($outputKey === '') {
 			return $mapped;
 		}

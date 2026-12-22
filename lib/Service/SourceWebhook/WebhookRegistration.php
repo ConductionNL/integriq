@@ -1,0 +1,356 @@
+<?php
+
+/**
+ * Keeps a source's webhook registration at the provider in step with its configuration.
+ *
+ * @category Service
+ * @package  OCA\Integriq\Service\SourceWebhook
+ *
+ * @author    Conduction Development Team <info@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ *
+ * @version GIT: <git_id>
+ *
+ * @link https://www.Integriq.nl
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ */
+
+declare(strict_types=1);
+
+namespace OCA\Integriq\Service\SourceWebhook;
+
+use OCA\Integriq\Service\ConnectionStoreInterface;
+use OCA\OpenRegister\Db\ObjectEntity;
+
+/**
+ * The registration lifecycle of `source.configuration.webhook`:
+ *
+ * - `flow`: the flow whose webhook trigger address is registered (or `url`, a fixed address);
+ * - `variables`: values the templates may use, such as a project list;
+ * - `secret`: an optional credential reference whose secret the templates send as `{{ secret }}`;
+ * - `registration`: `create`, `read`, `refresh` (`when` `{path, equals}`), `delete` requests,
+ *   `idPath` and `idPattern` (where the answer holds the id), `perEvent` (one registration per
+ *   event, `{{ event }}`), `secretFrom` (`{path, credentialRef}`: a secret the provider answers,
+ *   written to the broker) and `fingerprint` (the context paths whose change re-registers;
+ *   by default the rendered create requests);
+ * - `state`: `{ids, fingerprint}`, written by this class. Never a secret.
+ *
+ * Active means the source is enabled, the flow exists and is enabled, the run is not a
+ * dry run and the caller did not switch it off. Active and unchanged: kept (and refreshed
+ * when `refresh.when` holds). Active and changed: removed and registered again. Not active:
+ * removed. A removal the provider refuses keeps its id for the next pass; 404 counts as gone.
+ *
+ * @spec openspec/changes/source-webhook-registration/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
+ */
+final class WebhookRegistration {
+	/**
+	 * The state key of a registration that is not per event.
+	 */
+	public const SINGLE = 'default';
+
+	/**
+	 * Refreshes kept registrations.
+	 *
+	 * @var WebhookRefresh
+	 */
+	private readonly WebhookRefresh $refresher;
+
+	/**
+	 * Constructor.
+	 *
+	 * @param SourceRequests           $requests  Sends the registration requests.
+	 * @param WebhookSecrets           $secrets   Reads and writes the secrets in the broker.
+	 * @param WebhookFlows             $flows     The flow the webhook delivers to.
+	 * @param WebhookTemplates         $templates Renders the request templates.
+	 * @param ConnectionStoreInterface $store     Writes the state back onto the source.
+	 */
+	public function __construct(
+		private readonly SourceRequests $requests,
+		private readonly WebhookSecrets $secrets,
+		private readonly WebhookFlows $flows,
+		private readonly WebhookTemplates $templates,
+		private readonly ConnectionStoreInterface $store,
+	) {
+		$this->refresher = new WebhookRefresh(requests: $requests, templates: $templates);
+	}//end __construct()
+
+	/**
+	 * Bring the source's webhook registration in line with its configuration.
+	 *
+	 * @param ObjectEntity         $source  The source, read raw.
+	 * @param array<string, mixed> $options `active` (false switches it off), `dryRun`, `variables` (merged over the source's).
+	 *
+	 * @return array{outcome: string, error?: string} `registered`, `kept`, `refreshed`, `removed`, `absent`,
+	 *                                                 `dry-run`, `not-configured`, `no-secret`, `no-hook-url` or a failure.
+	 *
+	 * @spec openspec/changes/source-webhook-registration/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
+	 */
+	public function ensure(ObjectEntity $source, array $options=[]): array {
+		$data    = (array) $source->getObject();
+		$webhook = ($data['configuration']['webhook'] ?? null);
+		if (is_array($webhook) === false || is_array($webhook['registration'] ?? null) === false) {
+			return ['outcome' => 'not-configured'];
+		}
+
+		if (($options['dryRun'] ?? false) === true) {
+			return ['outcome' => 'dry-run'];
+		}
+
+		$run = new WebhookRun(source: $source, webhook: $webhook);
+		$target = $this->target(data: $data, webhook: $webhook, options: $options);
+		if ($target['active'] === false) {
+			return $this->remove(run: $run, outcome: 'absent');
+		}
+
+		if ($target['hookUrl'] === '') {
+			return ['outcome' => 'no-hook-url'];
+		}
+
+		$context = $this->context(webhook: $webhook, hookUrl: $target['hookUrl'], options: $options);
+		if ($context === null) {
+			return ['outcome' => 'no-secret'];
+		}
+
+		return $this->converge(run: $run, context: $context);
+	}//end ensure()
+
+	/**
+	 * Whether the registration should exist, and the address it points at.
+	 *
+	 * @param array<string, mixed> $data    The source.
+	 * @param array<string, mixed> $webhook The webhook configuration.
+	 * @param array<string, mixed> $options The caller's options.
+	 *
+	 * @return array{active: bool, hookUrl: string}
+	 */
+	private function target(array $data, array $webhook, array $options): array {
+		if (($data['isEnabled'] ?? true) === false || ($options['active'] ?? true) === false) {
+			return ['active' => false, 'hookUrl' => ''];
+		}
+
+		$flowId = trim((string) ($webhook['flow'] ?? ''));
+		if ($flowId === '') {
+			return ['active' => true, 'hookUrl' => trim((string) ($webhook['url'] ?? ''))];
+		}
+
+		$flow = $this->flows->find(flowId: $flowId);
+		if ($flow === null || $flow['enabled'] === false) {
+			return ['active' => false, 'hookUrl' => ''];
+		}
+
+		return ['active' => true, 'hookUrl' => $flow['hookUrl']];
+	}//end target()
+
+	/**
+	 * The template context, or null when a configured secret cannot be read.
+	 *
+	 * @param array<string, mixed> $webhook The webhook configuration.
+	 * @param string               $hookUrl The address registered.
+	 * @param array<string, mixed> $options The caller's options.
+	 *
+	 * @return array<string, mixed>|null
+	 */
+	private function context(array $webhook, string $hookUrl, array $options): ?array {
+		$secret = '';
+		$ref    = ($webhook['secret']['credentialRef'] ?? null);
+		if (is_array($ref) === true) {
+			$secret = $this->secrets->read(ref: $ref);
+			if ($secret === '') {
+				return null;
+			}
+		}
+
+		$variables = array_replace((array) ($webhook['variables'] ?? []), (array) ($options['variables'] ?? []));
+
+		return ['hookUrl' => $hookUrl, 'secret' => $secret, 'variables' => $variables];
+	}//end context()
+
+	/**
+	 * Keep a registration whose fingerprint still matches, else replace it.
+	 *
+	 * @param WebhookRun           $run     The registration being ensured.
+	 * @param array<string, mixed> $context The template context.
+	 *
+	 * @return array{outcome: string, error?: string}
+	 */
+	private function converge(WebhookRun $run, array $context): array {
+		$creates     = $this->creates(run: $run, context: $context);
+		$fingerprint = $this->fingerprint(run: $run, context: $context, creates: $creates);
+		$kept        = $run->ids();
+		if ($kept !== [] && array_keys($kept) === array_keys($creates) && $run->fingerprint() === $fingerprint) {
+			return $this->refresher->refresh(run: $run, context: $context);
+		}
+
+		$removed = $this->remove(run: $run, outcome: 'absent');
+		if ($removed['outcome'] === 'remove-failed') {
+			return $removed;
+		}
+
+		return $this->register(run: $run, creates: $creates, fingerprint: $fingerprint);
+	}//end converge()
+
+	/**
+	 * The rendered create request per registration key (the event, or `default`).
+	 *
+	 * @param WebhookRun           $run     The registration being ensured.
+	 * @param array<string, mixed> $context The template context.
+	 *
+	 * @return array<string, array<string, mixed>>
+	 */
+	private function creates(WebhookRun $run, array $context): array {
+		$creates = [];
+		foreach ($run->keys() as $key) {
+			$creates[$key] = $this->templates->render(request: $run->request(name: 'create'), context: $context + ['event' => $key]);
+		}
+
+		return $creates;
+	}//end creates()
+
+	/**
+	 * The fingerprint of what is wanted: the named context paths, or the rendered create requests.
+	 *
+	 * A secret in either is hashed first, so the fingerprint can be stored.
+	 *
+	 * @param WebhookRun                          $run     The registration being ensured.
+	 * @param array<string, mixed>                $context The template context.
+	 * @param array<string, array<string, mixed>> $creates The rendered create requests.
+	 *
+	 * @return string
+	 */
+	private function fingerprint(WebhookRun $run, array $context, array $creates): string {
+		$context['secret'] = hash('sha256', (string) $context['secret']);
+		$paths = $run->fingerprintPaths();
+		$basis = [$creates, $context['secret']];
+		if ($paths !== []) {
+			$basis = [];
+			foreach ($paths as $path) {
+				$basis[$path] = $run->valueAt(data: $context, path: $path);
+			}
+		}
+
+		return hash('sha256', (string) json_encode($basis));
+	}//end fingerprint()
+
+	/**
+	 * Create the registrations, store the secrets they answer and keep their ids.
+	 *
+	 * @param WebhookRun                          $run         The registration being ensured.
+	 * @param array<string, array<string, mixed>> $creates     The rendered create requests.
+	 * @param string                              $fingerprint The fingerprint of what is wanted.
+	 *
+	 * @return array{outcome: string, error?: string}
+	 */
+	private function register(WebhookRun $run, array $creates, string $fingerprint): array {
+		$made = ['ids' => [], 'secrets' => []];
+		foreach ($creates as $key => $create) {
+			$answer = $this->requests->send(source: $run->source, request: $create);
+			$id     = $run->idOf(body: $answer['body']);
+			$secret = $run->secretOf(body: $answer['body']);
+			if ($answer['error'] !== '' || $id === '' || $secret === null) {
+				$this->keep(run: $run, ids: $made['ids'], fingerprint: '');
+				return ['outcome' => 'register-failed', 'error' => self::failure(error: $answer['error'])];
+			}
+
+			$made['ids'][$key] = $id;
+			if ($secret !== '') {
+				$made['secrets'][$key] = $secret;
+			}
+		}
+
+		if ($this->storeSecrets(run: $run, secrets: $made['secrets']) === false) {
+			$this->keep(run: $run, ids: $made['ids'], fingerprint: '');
+			return ['outcome' => 'secret-store-failed'];
+		}
+
+		$this->keep(run: $run, ids: $made['ids'], fingerprint: $fingerprint);
+		return ['outcome' => 'registered'];
+	}//end register()
+
+	/**
+	 * Why a create failed, secret-free.
+	 *
+	 * @param string $error The source's error, '' when it answered without an id or secret.
+	 *
+	 * @return string
+	 */
+	private static function failure(string $error): string {
+		if ($error !== '') {
+			return $error;
+		}
+
+		return 'The provider answered without an id or secret.';
+	}//end failure()
+
+	/**
+	 * Write the provider's secrets to the broker: one plain secret, or a JSON object per event.
+	 *
+	 * @param WebhookRun            $run     The registration being ensured.
+	 * @param array<string, string> $secrets Key => secret.
+	 *
+	 * @return bool True when there is nothing to store or the broker took it.
+	 */
+	private function storeSecrets(WebhookRun $run, array $secrets): bool {
+		$ref = $run->secretTarget();
+		if ($ref === null) {
+			return true;
+		}
+
+		$value = (string) json_encode((object) $secrets);
+		if (array_keys($secrets) === [self::SINGLE]) {
+			$value = $secrets[self::SINGLE];
+		}
+
+		return $this->secrets->write(ref: $ref, secret: $value);
+	}//end storeSecrets()
+
+	/**
+	 * Remove the kept registrations; a refused removal keeps its id.
+	 *
+	 * @param WebhookRun $run     The registration being ensured.
+	 * @param string     $outcome The outcome when nothing was kept.
+	 *
+	 * @return array{outcome: string, error?: string} `removed`, the given outcome, or `remove-failed`.
+	 */
+	private function remove(WebhookRun $run, string $outcome): array {
+		$ids = $run->ids();
+		if ($ids === []) {
+			return ['outcome' => $outcome];
+		}
+
+		$left   = [];
+		$delete = $run->request(name: 'delete');
+		foreach ($ids as $key => $id) {
+			$request = $this->templates->render(request: $delete, context: ['id' => $id, 'event' => $key]);
+			$answer  = $this->requests->send(source: $run->source, request: $request);
+			if ($answer['error'] !== '' && $answer['status'] !== 404) {
+				$left[$key] = $id;
+			}
+		}
+
+		$this->keep(run: $run, ids: $left, fingerprint: '');
+		if ($left !== []) {
+			return ['outcome' => 'remove-failed', 'error' => 'The provider refused a removal.'];
+		}
+
+		return ['outcome' => 'removed'];
+	}//end remove()
+
+	/**
+	 * Keep the state on the source: the ids and the fingerprint, never a secret.
+	 *
+	 * @param WebhookRun            $run         The registration being ensured.
+	 * @param array<string, string> $ids         Key => provider id.
+	 * @param string                $fingerprint The fingerprint, '' to force a new registration next time.
+	 *
+	 * @return void
+	 *
+	 * @throws \RuntimeException When the source can no longer be written.
+	 */
+	private function keep(WebhookRun $run, array $ids, string $fingerprint): void {
+		$webhook = $run->withState(state: ['ids' => $ids, 'fingerprint' => $fingerprint]);
+		$this->store->updateSource(uuid: (string) $run->source->getUuid(), changes: ['configuration' => ['webhook' => $webhook]]);
+	}//end keep()
+}//end class

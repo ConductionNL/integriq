@@ -1,8 +1,8 @@
 <?php
 
 /**
- * Personal data for the outbound content guard: BSN, IBAN, e-mail, phone, postcode with
- * house number and birthdate.
+ * Personal data for the outbound content guard: BSN, IBAN, e-mail, phone, and postcode with
+ * house number. Birthdates are PersonalDateDetector's.
  *
  * @category Service
  * @package  OCA\Integriq\Service\OutboundContentGuard
@@ -29,7 +29,11 @@ namespace OCA\Integriq\Service\OutboundContentGuard;
  * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-personal-data-blocks-a-publish-req-ocg-004
  */
 final class PersonalDataDetector extends RegexDetector {
-	private const NINE_DIGITS = '/(?<!\d)(\d{9})(?!\d)/';
+	/**
+	 * Nine digits touching no other digit and no letter: a run glued to a letter is never a
+	 * BSN, not even after a BSN keyword.
+	 */
+	private const NINE_DIGITS = '/(?<![\dA-Za-z])(\d{9})(?![\dA-Za-z])/';
 
 	private const BSN_NEGATIVE = [
 		'tel',
@@ -75,6 +79,7 @@ final class PersonalDataDetector extends RegexDetector {
 		'referentienummer',
 		'objectid',
 		'uuid',
+		'ms)',
 	];
 
 	private const BSN_POSITIVE = [
@@ -184,25 +189,13 @@ final class PersonalDataDetector extends RegexDetector {
 		'nr',
 	];
 
-	private const DATE = '/(?<!\d)(?:\d{1,2}[-\/ ](?:\d{1,2}|jan\w*|feb\w*|maart|mrt|apr\w*|mei|jun\w*|jul\w*|aug\w*|sep\w*|okt\w*|nov\w*|dec\w*)'
+	/**
+	 * A date: day, month (number or Dutch name) and year, or ISO.
+	 */
+	public const DATE = '/(?<!\d)(?:\d{1,2}[-\/ ](?:\d{1,2}|jan\w*|feb\w*|maart|mrt|apr\w*|mei|jun\w*|jul\w*|aug\w*|sep\w*|okt\w*|nov\w*|dec\w*)'
 		.'[-\/ ]\d{2,4}|\d{4}-\d{2}-\d{2})(?!\d)/i';
 
 	private const YEAR_TOKEN = '/(?<!\d)(?:19|20)\d{2}(?!\d)/';
-
-	private const PERSON_CONTEXT = [
-		'geboren',
-		'geboortedatum',
-		'geb.',
-		'geboortedag',
-		'date of birth',
-		'born',
-		'overleden op',
-		'datum overlijden',
-		'in dienst per',
-		'uit dienst per',
-		'einddatum contract',
-		'startdatum contract',
-	];
 
 	/**
 	 * The personal data in a text.
@@ -234,7 +227,6 @@ final class PersonalDataDetector extends RegexDetector {
 			new MatchRule(pattern: self::EMAIL, type: 'email', accept: self::isEmail(...)),
 			new MatchRule(pattern: self::PHONE, type: 'phone', group: 1, accept: $this->isPhone(...)),
 			new MatchRule(pattern: self::POSTCODE, type: 'postcode_huisnummer', accept: self::isAddress(...)),
-			new MatchRule(pattern: self::DATE, type: 'birthdate', accept: $this->isBirthdate(...)),
 		];
 	}//end rules()
 
@@ -495,16 +487,4 @@ final class PersonalDataDetector extends RegexDetector {
 		return $digits < 1990 || $digits > 2035;
 	}//end writtenAsPostcode()
 
-	/**
-	 * A date within 60 characters of a person-context word (geboren, in dienst per).
-	 *
-	 * @param Candidate $match The date in its text.
-	 *
-	 * @return bool
-	 */
-	private function isBirthdate(Candidate $match): bool {
-		$window = $match->before(length: 60).' '.strtolower($match->value.$match->after(length: 60));
-
-		return $this->regex->containsAny(haystack: $window, needles: self::PERSON_CONTEXT);
-	}//end isBirthdate()
 }//end class

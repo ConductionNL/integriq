@@ -1,0 +1,32 @@
+{
+    "conditions": [],
+    "description": "The issues of the repositories in scope changed since the cursor, followed through the Link header (same origin only). Pull requests share this list and are dropped by the flow. `github-issues-poll` reads it once per repository in `settings.repositories`, with the repository as a variable and as its cursor key, so every repository keeps its own cursor. The first read of a repository backfills its open issues; set `backfillFrom` to start elsewhere.",
+    "name": "GitHub issues",
+    "slug": "github-issues",
+    "sourceConfig": {
+        "backfillFrom": "",
+        "cursorField": "updated_at",
+        "cursorOverlap": "PT1S",
+        "endpoint": "/repos/{{ variables.repository }}/issues",
+        "headers": [],
+        "idPosition": "id",
+        "maxPages": 100,
+        "method": "GET",
+        "paginationMode": "linkHeader",
+        "query": {
+            "direction": "asc",
+            "per_page": 100,
+            "since": "{{ cursor }}",
+            "sort": "updated",
+            "state": "{{ cursor ? 'all' : 'open' }}"
+        },
+        "resultsPosition": "_root"
+    },
+    "sourceId": "github-api",
+    "sourceTargetMapping": "",
+    "sourceType": "api",
+    "syncMode": "incremental",
+    "targetId": "dossiq/case",
+    "targetType": "register/schema",
+    "version": "1.0.0"
+}

@@ -74,6 +74,8 @@ final class OpenRegisterMappingEngine {
 		'Service\\MappingServiceInterface',
 		'Service\\MappingRun',
 		'Service\\MappingKeyRewrite',
+		'Service\\MappingNativeValue',
+		'Service\\MappingRuleShape',
 		'Service\\MappingTwigSandbox',
 		'Twig\\MappingExtension',
 		'Twig\\MappingRuntime',
@@ -140,6 +142,9 @@ final class OpenRegisterMappingEngine {
 				$event->registerFunction(
 					new TwigFunction(name: 'lookupAll', callable: [new MappingListRuntime(lookup: $lookup), 'lookupAll'])
 				);
+				foreach (MappingFunctionRegistrationListener::transformFunctions() as $function) {
+					$event->registerFunction($function);
+				}
 			}
 		);
 

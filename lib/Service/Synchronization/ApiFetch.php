@@ -44,11 +44,18 @@ class ApiFetch {
 	public array $source = [];
 
 	/**
-	 * Extra Twig context: the `cursor` of an incremental run.
+	 * Extra Twig context: the `cursor` of an incremental run and a flow step's `variables`.
 	 *
 	 * @var array
 	 */
 	public array $twigContext = [];
+
+	/**
+	 * The cursor this read renders, or null to render the synchronization's stored `cursorWatermark`.
+	 *
+	 * @var array{watermark: string|null}|null
+	 */
+	public ?array $readCursor = null;
 
 	/**
 	 * The endpoint, rendered when it is a template.

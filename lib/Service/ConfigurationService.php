@@ -27,6 +27,7 @@ namespace OCA\Integriq\Service;
 
 use OCA\Integriq\Service\ConfigurationHandlers\EndpointHandler;
 use OCA\Integriq\Service\ConfigurationHandlers\JobHandler;
+use OCA\Integriq\Service\ConfigurationHandlers\FlowHandler;
 use OCA\Integriq\Service\ConfigurationHandlers\MappingHandler;
 use OCA\Integriq\Service\ConfigurationHandlers\RuleHandler;
 use OCA\Integriq\Service\ConfigurationHandlers\SourceHandler;
@@ -178,8 +179,11 @@ class ConfigurationService implements ConfigurationServiceInterface {
 	 * @param JobHandler $jobHandler Handler for job configurations.
 	 * @param SourceHandler $sourceHandler Handler for source configurations.
 	 * @param RuleHandler $ruleHandler Handler for rule configurations.
+	 * @param FlowHandler|null $flowHandler Handler for the OpenRegister flows of a configuration; no flows without it.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/source-sync-generics/specs/configuration-export-import/spec.md#requirement-a-configuration-export-carries-its-flows-req-cei-flows
 	 */
 	public function __construct(
 		private readonly OrObjectService $orObjectService,
@@ -191,6 +195,7 @@ class ConfigurationService implements ConfigurationServiceInterface {
 		JobHandler $jobHandler,
 		SourceHandler $sourceHandler,
 		RuleHandler $ruleHandler,
+		private readonly ?FlowHandler $flowHandler = null,
 	) {
 		$this->registerMapper = $registerMapper;
 		$this->schemaMapper = $schemaMapper;
@@ -419,8 +424,44 @@ class ConfigurationService implements ConfigurationServiceInterface {
 			$components[$component] = $this->organizeEntitiesByComponent(entities: $list);
 		}
 
+		$flows = ($this->flowHandler?->export(configurationId: $configurationId, idToSlug: $this->configurationIdToSlug(entities: $entities)) ?? []);
+		if ($flows !== []) {
+			$components['flows'] = $flows;
+		}
+
 		return ['components' => $components];
 	}//end exportConfiguration()
+
+	/**
+	 * Per entity type, the configuration's entity ids (uuid and id) mapped to their slugs.
+	 *
+	 * @param array<string, array> $entities The configuration's entities by component.
+	 *
+	 * @return array<string, array<string, string>>
+	 *
+	 * @spec openspec/changes/source-sync-generics/specs/configuration-export-import/spec.md#requirement-a-configuration-export-carries-its-flows-req-cei-flows
+	 */
+	private function configurationIdToSlug(array $entities): array {
+		$idToSlug = [];
+		foreach (self::CONFIGURATION_COMPONENTS as $component => $type) {
+			$idToSlug[$type] = [];
+			foreach (($entities[$component] ?? []) as $entity) {
+				if ($entity instanceof ObjectEntity === false) {
+					continue;
+				}
+
+				$uuid = (string)$entity->getUuid();
+				$slug = (string)($entity->getObject()['slug'] ?? $uuid);
+				foreach ([$uuid, (string)$entity->getId()] as $identifier) {
+					if ($identifier !== '' && $slug !== '') {
+						$idToSlug[$type][$identifier] = $slug;
+					}
+				}
+			}
+		}
+
+		return $idToSlug;
+	}//end configurationIdToSlug()
 
 	/**
 	 * Collect the registers and schemas the endpoints and synchronizations of a
@@ -1170,8 +1211,71 @@ class ConfigurationService implements ConfigurationServiceInterface {
 			$result[$component] = $this->importComponent(handler: $handler, entities: ($oas['components'][$component] ?? []));
 		}
 
+		$flows = (array)($oas['components']['flows'] ?? []);
+		if ($flows !== []) {
+			$result['flows'] = $this->importFlows(flows: $flows, configuration: self::documentConfiguration(components: (array)$oas['components']));
+		}
+
 		return $result;
 	}//end importConfiguration()
+
+	/**
+	 * The one configuration every entity of the document belongs to, or null when there is not exactly one.
+	 *
+	 * A flow exported before flows carried their configuration becomes a member of it on import.
+	 *
+	 * @param array<string, mixed> $components The document's components.
+	 *
+	 * @return string|null
+	 *
+	 * @spec openspec/changes/portable-flows/specs/configuration-export-import/spec.md#requirement-a-configuration-export-carries-its-member-flows
+	 */
+	public static function documentConfiguration(array $components): ?string {
+		$configurations = [];
+		foreach (array_keys(self::IMPORT_COMPONENTS) as $component) {
+			foreach ((array)($components[$component] ?? []) as $entity) {
+				foreach ((array)(((array)$entity)['configurations'] ?? []) as $configuration) {
+					if (is_scalar($configuration) === true && (string)$configuration !== '') {
+						$configurations[(string)$configuration] = true;
+					}
+				}
+			}
+		}
+
+		if (count($configurations) !== 1) {
+			return null;
+		}
+
+		return (string)array_key_first($configurations);
+	}//end documentConfiguration()
+
+	/**
+	 * Import a configuration's flows, after the entities their nodes reference.
+	 *
+	 * The slug maps are read again, so a reference to an entity this import
+	 * just created resolves to its new id.
+	 *
+	 * @param array<string, array<string, mixed>> $flows         The flow definitions by slug.
+	 * @param string|null                         $configuration The configuration a flow that names none becomes a member of.
+	 *
+	 * @return array<string, array<string, mixed>> OpenRegister's report per slug: action, uuid and draft outcome.
+	 *
+	 * @throws \InvalidArgumentException When the flow engine is missing.
+	 *
+	 * @spec openspec/changes/portable-flows/specs/configuration-export-import/spec.md#requirement-an-import-onto-a-published-flow-becomes-a-new-draft-version
+	 */
+	private function importFlows(array $flows, ?string $configuration): array {
+		if ($this->flowHandler === null) {
+			throw new \InvalidArgumentException('The configuration carries flows, but this installation cannot import them.');
+		}
+
+		$slugToId = [];
+		foreach (array_unique(FlowHandler::REFERENCE_KEYS) as $type) {
+			$slugToId[$type] = $this->buildSchemaSlugMaps(schema: $type)['slugToId'];
+		}
+
+		return $this->flowHandler->import(definitions: $flows, slugToId: $slugToId, configuration: $configuration);
+	}//end importFlows()
 
 	/**
 	 * Import the entities of one component with its handler.

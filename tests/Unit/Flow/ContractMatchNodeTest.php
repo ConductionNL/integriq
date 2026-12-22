@@ -558,6 +558,40 @@ class ContractMatchNodeTest extends TestCase {
 	}//end testTargetHashAloneDecidesSkipVersusUpdate()
 
 	/**
+	 * A contract whose last write failed is updated even when nothing changed, and hands on its field hashes.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/source-sync-generics/specs/flow-sync-steps/spec.md#requirement-a-contract-records-the-last-error-and-a-field-merge-base-req-fss-005
+	 */
+	public function testAContractWithALastErrorIsNeverSkipped(): void {
+		$this->givenOwner();
+
+		$json = ['id' => 'o-1', 'value' => 'same'];
+		$hashes = ['title' => hash('sha256', 'T')];
+		$payload = [
+			'uuid' => 'c-1',
+			'originId' => 'o-1',
+			'originHash' => $this->hashOf($json),
+			'targetId' => 't-1',
+			'targetHash' => 'th-1',
+			'fieldHashes' => $hashes,
+		];
+
+		$this->contractService->method('findAllObjects')->willReturnOnConsecutiveCalls(
+			[$this->contractObject(uuid: 'c-1', payload: ($payload + ['lastError' => 'write refused']))],
+			[$this->contractObject(uuid: 'c-1', payload: ($payload + ['lastError' => null]))]
+		);
+
+		$failed = $this->node->execute(new FlowNodeCall([['json' => $json]], ['synchronization' => 'demo-sync'], $this->context()));
+		$cleared = $this->node->execute(new FlowNodeCall([['json' => $json]], ['synchronization' => 'demo-sync'], $this->context()));
+
+		$this->assertSame('update', $failed[0]['json']['contract']['outcome']);
+		$this->assertSame($hashes, $failed[0]['json']['contract']['fieldHashes']);
+		$this->assertSame('skip', $cleared[0]['json']['contract']['outcome']);
+	}//end testAContractWithALastErrorIsNeverSkipped()
+
+	/**
 	 * An EMPTY-string `targetHash` is as good as a missing one.
 	 *
 	 * A contract whose target hash is `''` never completed either, and the
@@ -862,6 +896,47 @@ class ContractMatchNodeTest extends TestCase {
 		$this->assertStringContainsString('Incorrect datetime value', $this->warnings[0]);
 
 	}//end testAFailedClaimLeavesOnlyThatItemOut()
+
+	/**
+	 * On one page, an item without an origin id and an item whose contract cannot be
+	 * claimed are both left out of the write, each with its reason in the log, and the
+	 * remaining item goes on to the write.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-an-item-the-flow-cannot-secure-is-not-written
+	 */
+	public function testItemsTheFlowCannotSecureAreLeftOutWithTheirReasonAndTheRestIsWritten(): void {
+		$this->givenOwner();
+		$this->contractService->method('findAllObjects')->willReturn([]);
+		$claimed = [];
+		$this->contractService->method('claim')->willReturnCallback(
+			static function (array $contract) use (&$claimed): array {
+				if ($contract['originId'] === 'o-unsaveable') {
+					throw new RuntimeException('Deadlock found when trying to get lock');
+				}
+
+				$claimed[] = $contract['originId'];
+
+				return $contract;
+			}
+		);
+
+		$out = $this->node->execute(new FlowNodeCall(
+			[['json' => ['name' => 'no id here']], ['json' => ['id' => 'o-unsaveable']], ['json' => ['id' => 'o-good']]],
+			['synchronization' => 'demo-sync'],
+			$this->context()
+		));
+
+		$this->assertCount(1, $out, 'only the item that could be secured reaches the write');
+		$this->assertSame('o-good', $out[0]['json']['contract']['originId']);
+		$this->assertSame(['o-good'], $claimed, 'no contract is claimed for the id-less item');
+		$this->assertCount(2, $this->warnings, 'each left-out item is logged');
+		$this->assertStringContainsString('Item left out of the write', $this->warnings[0]);
+		$this->assertStringContainsString('no id at the configured id position', $this->warnings[0]);
+		$this->assertStringContainsString('"o-unsaveable"', $this->warnings[1]);
+		$this->assertStringContainsString('Deadlock found when trying to get lock', $this->warnings[1]);
+	}//end testItemsTheFlowCannotSecureAreLeftOutWithTheirReasonAndTheRestIsWritten()
 
 	/**
 	 * A contract without a target uuid gets one saved into it before the write.

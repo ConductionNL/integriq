@@ -1,0 +1,128 @@
+{
+    "app": "integriq",
+    "cron": "*/15 * * * *",
+    "description": "Every 15 minutes: read the issues changed since the cursor and hand each to `github-issue-inbound`. The safety net under the webhook, and the first backfill.",
+    "edges": [
+        {
+            "from": "trigger",
+            "id": "trigger-settings",
+            "to": "settings"
+        },
+        {
+            "from": "settings",
+            "id": "settings-repositories",
+            "to": "repositories"
+        },
+        {
+            "from": "repositories",
+            "id": "repositories-read",
+            "to": "read"
+        },
+        {
+            "from": "read",
+            "id": "read-issues",
+            "to": "issues"
+        },
+        {
+            "from": "issues",
+            "id": "issues-tidy",
+            "to": "tidy"
+        },
+        {
+            "from": "tidy",
+            "id": "tidy-issues-only",
+            "to": "issues-only"
+        },
+        {
+            "from": "issues-only",
+            "id": "issues-only-inbound",
+            "to": "inbound"
+        }
+    ],
+    "enabled": false,
+    "name": "github-issues-poll",
+    "nodes": [
+        {
+            "config": {
+                "cron": "*/15 * * * *",
+                "runAs": ""
+            },
+            "id": "trigger",
+            "type": "openregister.trigger-schedule"
+        },
+        {
+            "config": {
+                "mapping": "github-issues-settings",
+                "output": "settings"
+            },
+            "id": "settings",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "as": "repositoryName",
+                "keep": [
+                    "settings"
+                ],
+                "path": "settings.repositories"
+            },
+            "id": "repositories",
+            "type": "openregister.explode"
+        },
+        {
+            "config": {
+                "cursorKey": "{{ repositoryName }}",
+                "output": "page",
+                "synchronization": "github-issues",
+                "variables": {
+                    "repository": "{{ repositoryName }}"
+                }
+            },
+            "id": "read",
+            "type": "openconnector.source-paginate"
+        },
+        {
+            "config": {
+                "as": "issue",
+                "keepRecord": true,
+                "path": "page.results"
+            },
+            "id": "issues",
+            "type": "openregister.explode"
+        },
+        {
+            "config": {
+                "remove": [
+                    "page"
+                ]
+            },
+            "id": "tidy",
+            "type": "openregister.set-fields"
+        },
+        {
+            "config": {
+                "condition": {
+                    "!": [
+                        {
+                            "var": "json.issue.pull_request"
+                        }
+                    ]
+                }
+            },
+            "id": "issues-only",
+            "type": "openregister.filter"
+        },
+        {
+            "config": {
+                "fanOut": true,
+                "flow": "github-issue-inbound",
+                "wait": true
+            },
+            "id": "inbound",
+            "type": "openregister.sub-flow",
+            "exit": true
+        }
+    ],
+    "slug": "github-issues-poll",
+    "trigger": "schedule"
+}

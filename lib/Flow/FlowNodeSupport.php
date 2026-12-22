@@ -93,6 +93,13 @@ final class FlowNodeSupport {
 	public const ERROR_KEY = '__error';
 
 	/**
+	 * The context key OpenRegister carries the executing run's uuid under (`FlowRunContext::CONTEXT_RUN`).
+	 *
+	 * @var string
+	 */
+	public const RUN_CONTEXT_KEY = 'x-openregister-attribution-run';
+
+	/**
 	 * The step's id, for error messages and item-borne error state.
 	 *
 	 * @param array $config The step's authored configuration.
@@ -119,6 +126,32 @@ final class FlowNodeSupport {
 
 		return $nodeId;
 	}//end stepId()
+
+	/**
+	 * Whether the run is a dry run, by the context the engine passes.
+	 *
+	 * @param array $context The run context.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/changes/flow-node-gaps/specs/flow-sync-steps/spec.md#requirement-a-flow-advances-the-incremental-cursor-only-after-a-successful-run-req-fng-001
+	 */
+	public static function isDryRun(array $context): bool {
+		return ($context['dryRun'] ?? false) === true || ($context['mode'] ?? '') === 'dry-run';
+	}//end isDryRun()
+
+	/**
+	 * The uuid of the executing flow run, or '' when the step runs outside a run (the flow tester, a unit test).
+	 *
+	 * @param array $context The run context.
+	 *
+	 * @return string The run uuid, or ''.
+	 *
+	 * @spec openspec/changes/flow-node-gaps/specs/flow-sync-steps/spec.md#requirement-a-flow-advances-the-incremental-cursor-only-after-a-successful-run-req-fng-001
+	 */
+	public static function runUuid(array $context): string {
+		return trim((string)($context[self::RUN_CONTEXT_KEY] ?? ($context['runUuid'] ?? '')));
+	}//end runUuid()
 
 	/**
 	 * The step's `onError` policy as the node can see it.
@@ -248,6 +281,29 @@ final class FlowNodeSupport {
 	}//end assertReference()
 
 	/**
+	 * Whether a config value is a non-empty list of non-empty strings, such as field paths.
+	 *
+	 * @param mixed $value The config value.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/changes/flow-mapping-functions-and-sync-nodes/specs/flow-sync-steps/spec.md#requirement-a-content-scrub-step-redacts-or-blocks-secrets-and-personal-data-req-fss-004
+	 */
+	public static function isPathList(mixed $value): bool {
+		if (is_array($value) === false || $value === [] || array_is_list($value) === false) {
+			return false;
+		}
+
+		foreach ($value as $path) {
+			if (is_string($path) === false || trim($path) === '') {
+				return false;
+			}
+		}
+
+		return true;
+	}//end isPathList()
+
+	/**
 	 * Write a node's own summary for this hop onto the run log.
 	 *
 	 * The engine hands a {@see FlowStepReport} through the context and drains
@@ -315,4 +371,43 @@ final class FlowNodeSupport {
 
 		return $output;
 	}//end outputKey()
+
+	/**
+	 * The item key a refused item carries its refusal under: `{reason}`, plus the `mapping` and `step` that refused it.
+	 *
+	 * A mapping refuses an item by answering `{"_rejected": {"reason": "..."}}`
+	 * (OpenRegister's mapping `fail()`); a flow can set the same key itself, for
+	 * example on the branch a filter or route sends refused items to. A
+	 * contract-commit step records the reason as the contract's `lastError`.
+	 *
+	 * @var string
+	 */
+	public const REJECTED_KEY = '_rejected';
+
+	/**
+	 * The refusal a mapped result carries, or null when the mapping did not refuse the item.
+	 *
+	 * @param mixed $mapped The mapped result.
+	 *
+	 * @return array{reason: string}|null The refusal.
+	 *
+	 * @spec openspec/changes/flow-call-paging-and-refusals/specs/flow-sync-steps/spec.md#requirement-a-refused-item-reaches-the-contracts-last-error-req-fng-004
+	 */
+	public static function rejectionOf(mixed $mapped): ?array {
+		if (is_array($mapped) === false || array_key_exists(self::REJECTED_KEY, $mapped) === false) {
+			return null;
+		}
+
+		$rejected = $mapped[self::REJECTED_KEY];
+		$reason = $rejected;
+		if (is_array($rejected) === true) {
+			$reason = ($rejected['reason'] ?? '');
+		}
+
+		if (is_scalar($reason) === false) {
+			$reason = '';
+		}
+
+		return ['reason' => trim((string)$reason)];
+	}//end rejectionOf()
 }//end class

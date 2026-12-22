@@ -1,0 +1,80 @@
+{
+    "configuration": "github-issues",
+    "description": "Moves the settings of the hand-written GitHub issue sync (app config `issue_tracker_sync`) into this package's objects once, and removes the old keys after `github-issues-poll` has run successfully.",
+    "requires": "issue_tracker_sync",
+    "appConfig": [
+        "issue_tracker_sync"
+    ],
+    "writes": [
+        {
+            "from": "issue_tracker_sync",
+            "path": "repositories",
+            "type": "mapping",
+            "slug": "github-issues-settings",
+            "to": "mapping.repositories",
+            "encode": "json"
+        },
+        {
+            "from": "issue_tracker_sync",
+            "path": "labelCaseTypes",
+            "type": "mapping",
+            "slug": "github-issues-settings",
+            "to": "mapping.labelCaseTypes",
+            "encode": "json"
+        },
+        {
+            "from": "issue_tracker_sync",
+            "path": "userMap",
+            "type": "mapping",
+            "slug": "github-issues-settings",
+            "to": "mapping.userMap",
+            "encode": "json"
+        },
+        {
+            "from": "issue_tracker_sync",
+            "path": "propertyDefinitions",
+            "type": "mapping",
+            "slug": "github-issues-settings",
+            "to": "mapping.propertyDefinitions",
+            "encode": "json"
+        },
+        {
+            "from": "issue_tracker_sync",
+            "path": "statusMap",
+            "type": "mapping",
+            "slug": "github-issues-settings",
+            "to": "mapping.statusMap",
+            "encode": "json"
+        },
+        {
+            "from": "issue_tracker_sync",
+            "path": "defaultCaseType",
+            "type": "mapping",
+            "slug": "github-issues-settings",
+            "to": "mapping.defaultCaseType",
+            "encode": "json"
+        },
+        {
+            "from": "issue_tracker_sync",
+            "path": "privateOwner",
+            "type": "mapping",
+            "slug": "github-issues-settings",
+            "to": "mapping.privateOwner",
+            "encode": "json"
+        },
+        {
+            "from": "issue_tracker_sync",
+            "path": "backfillClosed",
+            "type": "mapping",
+            "slug": "github-issues-settings",
+            "to": "mapping.backfillClosed",
+            "encode": "json"
+        }
+    ],
+    "completedBy": "github-issues-poll",
+    "remove": [
+        "issue_tracker_sync",
+        "issue_tracker_sync_cursors",
+        "issue_tracker_sync_journal"
+    ]
+}

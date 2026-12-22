@@ -1,0 +1,152 @@
+{
+    "app": "integriq",
+    "description": "A public note on a linked case is posted as a comment on its issue. Notes filed by `github-webhook` do not start this flow.",
+    "edges": [
+        {
+            "from": "trigger",
+            "id": "trigger-settings",
+            "to": "settings"
+        },
+        {
+            "from": "settings",
+            "id": "settings-case",
+            "to": "case"
+        },
+        {
+            "from": "case",
+            "id": "case-comment-map",
+            "to": "comment-map"
+        },
+        {
+            "from": "comment-map",
+            "id": "comment-map-linked",
+            "to": "linked"
+        },
+        {
+            "from": "linked",
+            "id": "linked-contract",
+            "to": "contract"
+        },
+        {
+            "from": "contract",
+            "id": "contract-send",
+            "to": "send"
+        },
+        {
+            "from": "send",
+            "id": "send-commit",
+            "to": "commit"
+        }
+    ],
+    "enabled": false,
+    "name": "github-note-outbound",
+    "nodes": [
+        {
+            "config": {
+                "event": "object.noteAdded",
+                "ignoreWritesFrom": [
+                    "github-webhook"
+                ],
+                "register": "dossiq",
+                "schema": "case",
+                "visibility": [
+                    "public"
+                ]
+            },
+            "id": "trigger",
+            "type": "openregister.trigger-object"
+        },
+        {
+            "config": {
+                "mapping": "github-issues-settings",
+                "output": "settings"
+            },
+            "id": "settings",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "compute": {
+                    "case": {
+                        "var": "json.object"
+                    }
+                }
+            },
+            "id": "case",
+            "type": "openregister.set-fields"
+        },
+        {
+            "config": {
+                "mapping": "note-to-github-comment",
+                "output": "comment"
+            },
+            "id": "comment-map",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "condition": {
+                    "and": [
+                        {
+                            "!!": [
+                                {
+                                    "var": "json.comment.target"
+                                }
+                            ]
+                        },
+                        {
+                            "!=": [
+                                {
+                                    "var": "json.comment.body"
+                                },
+                                ""
+                            ]
+                        }
+                    ]
+                }
+            },
+            "id": "linked",
+            "type": "openregister.filter"
+        },
+        {
+            "config": {
+                "idPosition": "case.externalReference",
+                "matchByOriginIdOnly": true,
+                "output": "contract",
+                "synchronization": "github-issues"
+            },
+            "id": "contract",
+            "type": "openconnector.contract"
+        },
+        {
+            "config": {
+                "body": {
+                    "body": "{{comment.body}}"
+                },
+                "endpoint": "/repos/{{comment.target.repository}}/issues/{{comment.target.number}}/comments",
+                "method": "POST",
+                "output": "sent",
+                "source": "github-api",
+                "responseMapping": {
+                    "sent": "$"
+                }
+            },
+            "id": "send",
+            "type": "openconnector.source-call"
+        },
+        {
+            "config": {
+                "contractPosition": "contract",
+                "synchronization": "github-issues",
+                "targetIdPosition": "case.uuid"
+            },
+            "id": "commit",
+            "type": "openconnector.contract-commit",
+            "exit": true
+        }
+    ],
+    "slug": "github-note-outbound",
+    "trigger": "object",
+    "triggerRegister": "dossiq",
+    "triggerSchema": "case"
+}
