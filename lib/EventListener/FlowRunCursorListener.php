@@ -75,7 +75,13 @@ class FlowRunCursorListener implements IEventListener {
 
 		try {
 			// A completed run with failed writes holds the cursor, so the next run retries those items.
-			$completed = $event->getStatus() === self::COMPLETED && $event->getFailedWrites() === 0;
+			// An OpenRegister without failed-write counts on the event reports none.
+			$failedWrites = 0;
+			if (method_exists($event, 'getFailedWrites') === true) {
+				$failedWrites = $event->getFailedWrites();
+			}
+
+			$completed = $event->getStatus() === self::COMPLETED && $failedWrites === 0;
 			$settled   = $this->ledger->settle(runUuid: $event->getRunUuid(), completed: $completed);
 		} catch (Throwable $exception) {
 			$this->logger->error(
