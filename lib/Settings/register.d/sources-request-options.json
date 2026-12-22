@@ -1,0 +1,22 @@
+{
+  "$comment": "ADR-037 register fragment (integrations-as-flow-configuration WP17). Declares `configuration.request` on `source`: the sub-object whose every key is a request option merged into the source's outbound calls (lib/Service/Call/SourceConfiguration.php, REQUEST_KEY). Every other key in `configuration` that is not a known request option is a lifecycle setting and never reaches a request. Declaring it lets an administrator see and audit it through the object surface. Version 1.9.0 -> 1.10.0 so existing installs re-import the schema; this file sorts after sources-database-adapter.json (1.9.0), so its version is the one that lands. Does NOT edit lib/Settings/integriq_register.json.",
+  "components": {
+    "schemas": {
+      "source": {
+        "version": "1.10.0",
+        "properties": {
+          "configuration": {
+            "properties": {
+              "request": {
+                "type": "object",
+                "title": "Request options",
+                "description": "Options merged into every outbound call of this source: Guzzle request options (headers, query, timeout and so on) and the call engine's call settings. Every key here is a request option. Settings that describe the source itself (webhook and app registration, connection probe, pace) stay outside `request` and never reach a call, a template render or a call log.",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

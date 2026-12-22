@@ -178,17 +178,27 @@ class ApplyMappingNodeTest extends TestCase {
 	}//end testValidateRejectsReservedOutputKey()
 
 	/**
-	 * A blank `input` path is rejected at save.
+	 * An empty `input` path is accepted at save: it maps the whole item, as execute() does.
 	 *
 	 * @return void
 	 */
-	public function testValidateRejectsEmptyInputPath(): void {
+	public function testValidateAcceptsAnEmptyInputPath(): void {
+		$this->node->validateConfig(['mapping' => 'demo-mapping', 'input' => '']);
+		$this->node->validateConfig(['mapping' => 'demo-mapping', 'input' => ' ']);
+		$this->addToAssertionCount(2);
+	}//end testValidateAcceptsAnEmptyInputPath()
+
+	/**
+	 * An `input` that is not a string is rejected at save.
+	 *
+	 * @return void
+	 */
+	public function testValidateRejectsANonStringInputPath(): void {
 		$this->expectException(UnexpectedValueException::class);
 		$this->expectExceptionMessageMatches('/input/');
 
-		$this->node->validateConfig(['mapping' => 'demo-mapping', 'input' => ' ']);
-
-	}//end testValidateRejectsEmptyInputPath()
+		$this->node->validateConfig(['mapping' => 'demo-mapping', 'input' => ['payload']]);
+	}//end testValidateRejectsANonStringInputPath()
 
 	/**
 	 * An unknown `onError` policy is rejected at save.

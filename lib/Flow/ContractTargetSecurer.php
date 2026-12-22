@@ -76,6 +76,13 @@ class ContractTargetSecurer {
 	private string $stepId = '';
 
 	/**
+	 * How many items of the page being secured were left out although they have an origin id.
+	 *
+	 * @var int
+	 */
+	private int $leftOut = 0;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param SynchronizationContractServiceInterface $contracts The contract store.
@@ -103,7 +110,26 @@ class ContractTargetSecurer {
 	public function startPage(string $reference, string $stepId): void {
 		$this->reference = $reference;
 		$this->stepId = $stepId;
+		$this->leftOut = 0;
 	}//end startPage()
+
+	/**
+	 * The synchronization reference of the page being secured.
+	 *
+	 * @return string The reference.
+	 */
+	public function reference(): string {
+		return $this->reference;
+	}//end reference()
+
+	/**
+	 * How many items of the page were left out although they have an origin id, so a later run can read them again.
+	 *
+	 * @return int The count.
+	 */
+	public function leftOut(): int {
+		return $this->leftOut;
+	}//end leftOut()
 
 	/**
 	 * Secure one item, or log why it cannot be and return null.
@@ -120,6 +146,8 @@ class ContractTargetSecurer {
 		try {
 			return $this->secure(decision: $decision, contract: $contract, reference: $this->reference);
 		} catch (FlowNodeException $exception) {
+			// An item without an origin id could never be read back; only one with an id counts.
+			$this->leftOut += (int)(($decision['outcome'] ?? 'invalid') !== 'invalid');
 			$this->logger->warning(
 				'[openconnector.contract] Item left out of the write: ' . $exception->getMessage(),
 				[

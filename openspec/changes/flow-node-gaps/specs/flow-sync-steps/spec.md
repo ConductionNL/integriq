@@ -2,7 +2,7 @@
 
 ### Requirement: A flow advances the incremental cursor only after a successful run (REQ-FNG-001)
 
-A `source-paginate` read of a synchronization with `syncMode: incremental`, made inside a flow run that is not a dry run, MUST propose for that run the highest `sourceConfig.cursorField` value it read. The cursor MUST NOT move before the run ends. When the run ends completed, every proposal of a read that reached its last page and had no failed page MUST be applied; any other end MUST drop the proposals. A failed or incomplete read MUST hold its cursor for the rest of the run. A watermark MUST NOT move back. A dry run MUST NOT propose.
+A `source-paginate` read of a synchronization with `syncMode: incremental`, made inside a flow run that is not a dry run, MUST propose for that run the highest `sourceConfig.cursorField` value it read. The cursor MUST NOT move before the run ends. When the run ends completed, every proposal of a read that reached its last page and had no failed page MUST be applied; any other end MUST drop the proposals. A failed or incomplete read MUST hold its cursor for the rest of the run. A contract match that leaves an item with an origin id out of the write MUST hold every cursor of its synchronization for that run, so the next run reads the item again; an item without an origin id holds nothing, because it can never be read back. A watermark MUST NOT move back. A dry run MUST NOT propose or hold.
 
 #### Scenario: A completed run advances the cursor
 @e2e exclude covered by PHPUnit with synthetic records; asserted by phpunit:Service\Synchronization\IncrementalCursorLedgerTest::testACompletedRunAdvancesTheCursor
@@ -27,6 +27,12 @@ A `source-paginate` read of a synchronization with `syncMode: incremental`, made
 - **GIVEN** a dry run of the poll flow
 - **WHEN** it reads the source
 - **THEN** nothing is proposed and the cursor stays
+
+#### Scenario: A left-out item holds the cursor
+@e2e exclude covered by PHPUnit; asserted by phpunit:Flow\ContractMatchNodeTest::testALeftOutItemHoldsTheRunsCursor and phpunit:Service\Synchronization\IncrementalCursorLedgerTest::testAHeldRunNeverMovesAnyCursor
+- **GIVEN** a run that read issues up to 5 December, and one issue whose contract cannot be claimed
+- **WHEN** the run completes
+- **THEN** every cursor of the synchronization stays where it was, and the next run reads that issue again
 
 ### Requirement: One synchronization reads many scopes, each with its own cursor (REQ-FNG-002)
 

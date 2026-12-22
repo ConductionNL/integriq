@@ -39,13 +39,23 @@
             "to": "upsert"
         },
         {
-            "from": "upsert",
-            "id": "upsert-leave",
+            "from": "tidy",
+            "id": "tidy-leave",
             "to": "leave"
         },
         {
+            "from": "upsert",
+            "id": "upsert-both",
+            "to": "both"
+        },
+        {
             "from": "leave",
-            "id": "leave-now",
+            "id": "leave-both",
+            "to": "both"
+        },
+        {
+            "from": "both",
+            "id": "both-now",
             "to": "now"
         },
         {
@@ -163,6 +173,12 @@
             },
             "id": "leave",
             "type": "openregister.sub-flow"
+        },
+        {
+            "config": {},
+            "id": "both",
+            "type": "openregister.merge",
+            "join": true
         },
         {
             "config": {

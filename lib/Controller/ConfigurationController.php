@@ -31,6 +31,7 @@ namespace OCA\Integriq\Controller;
 
 use OCA\Integriq\Service\ActionAuthServiceInterface;
 use OCA\Integriq\Service\ConfigurationImportPreviewServiceInterface;
+use OCA\Integriq\Service\Configuration\ConfigurationUpload;
 use OCA\Integriq\Service\ConfigurationServiceInterface;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
@@ -45,6 +46,13 @@ use OCP\IUserSession;
 /**
  * Controller exposing configuration export (REQ-006), import preview
  * (REQ-007) and confirmed import (REQ-008/REQ-009).
+ *
+ * Coupling is one over the threshold: the OCP response, attribute and request
+ * types plus one service per concern (export, preview, upload reading, action
+ * authorisation). Splitting the upload reader off took it out of the controller
+ * already; what is left is the controller's own surface.
+ *
+ * @SuppressWarnings(PHPMD.CouplingBetweenObjects)
  *
  * @spec openspec/specs/configuration-export-import/spec.md#requirement-req-006--export-a-configuration-from-the-ui
  *
@@ -63,6 +71,7 @@ class ConfigurationController extends Controller {
 	 * @param IL10N $l The localization service.
 	 * @param IUserSession $userSession The user session.
 	 * @param ActionAuthServiceInterface $actionAuth The action authorization service.
+	 * @param ConfigurationUpload $uploads Reads an uploaded JSON file, package zip or package folder.
 	 *
 	 * @return void
 	 */
@@ -74,6 +83,7 @@ class ConfigurationController extends Controller {
 		private readonly IL10N $l,
 		private readonly IUserSession $userSession,
 		private readonly ActionAuthServiceInterface $actionAuth,
+		private readonly ConfigurationUpload $uploads,
 	) {
 		parent::__construct(appName: $appName, request: $request);
 	}//end __construct()
@@ -172,7 +182,12 @@ class ConfigurationController extends Controller {
 			return $refusal;
 		}
 
-		$preview = $this->previewOf(document: $this->extractDocument());
+		$document = $this->readDocument();
+		if ($document instanceof JSONResponse) {
+			return $document;
+		}
+
+		$preview = $this->previewOf(document: $document);
 		if ($preview instanceof JSONResponse) {
 			return $preview;
 		}
@@ -207,7 +222,10 @@ class ConfigurationController extends Controller {
 			return $refusal;
 		}
 
-		$document = $this->extractDocument();
+		$document = $this->readDocument();
+		if ($document instanceof JSONResponse) {
+			return $document;
+		}
 
 		// Compute the preview BEFORE writing so the summary classifies
 		// against the pre-import state (what was created vs updated).
@@ -220,8 +238,24 @@ class ConfigurationController extends Controller {
 	}//end import()
 
 	/**
+	 * The request's document, or a 400 naming why an uploaded folder or zip is no configuration package.
+	 *
+	 * @return array<string, mixed>|JSONResponse|null The document, null when the request carries none.
+	 */
+	private function readDocument(): array|JSONResponse|null {
+		try {
+			return $this->extractDocument();
+		} catch (\InvalidArgumentException $e) {
+			return new JSONResponse(['error' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
+		}
+	}//end readDocument()
+
+	/**
 	 * Extract the OAS document from the request: either a `document` param
-	 * (JSON body) or an uploaded file named `file` (multipart).
+	 * (JSON body) or an uploaded file named `file` (multipart): one JSON
+	 * document, a zip of a configuration package, or the package folder's files.
+	 *
+	 * @throws \InvalidArgumentException When an uploaded folder or zip is no configuration package.
 	 *
 	 * @return array<string,mixed>|null The decoded document, or null when absent/undecodable.
 	 */
@@ -379,21 +413,18 @@ class ConfigurationController extends Controller {
 	}//end decodedDocument()
 
 	/**
-	 * The document in the uploaded file named `file`, or null.
+	 * The document in the upload named `file` (a JSON file, a package zip or a package folder), or null.
 	 *
 	 * @return array<string,mixed>|null
+	 *
+	 * @throws \InvalidArgumentException When an uploaded folder or zip is no configuration package.
 	 */
 	private function uploadedDocument(): ?array {
 		$upload = $this->request->getUploadedFile('file');
-		if (is_array($upload) === false || isset($upload['tmp_name']) === false || is_string($upload['tmp_name']) === false) {
+		if (is_array($upload) === false || isset($upload['tmp_name']) === false) {
 			return null;
 		}
 
-		$raw = file_get_contents($upload['tmp_name']);
-		if ($raw === false) {
-			return null;
-		}
-
-		return $this->decodedDocument(json: $raw);
+		return $this->uploads->document(upload: $upload);
 	}//end uploadedDocument()
 }//end class
