@@ -34,6 +34,12 @@ A `source-paginate` read of a synchronization with `syncMode: incremental`, made
 - **WHEN** the run completes
 - **THEN** every cursor of the synchronization stays where it was, and the next run reads that issue again
 
+#### Scenario: A failed write holds the cursor
+@e2e exclude covered by PHPUnit; asserted by phpunit:EventListener\FlowRunCursorListenerTest::testACompletedRunWithFailedWritesHoldsTheCursor
+- **GIVEN** a run that read issues up to 5 December, and an object-write step that failed one of them (OpenRegister's `FlowRunTerminalEvent::getFailedWrites()` above zero)
+- **WHEN** the run completes
+- **THEN** every cursor of the synchronization stays where it was, and the next run reads that issue again
+
 ### Requirement: One synchronization reads many scopes, each with its own cursor (REQ-FNG-002)
 
 `source-paginate` MUST accept `variables`, an object rendered against each input item, and MUST make them available to the synchronization's endpoint and query templates as `{{ variables.<name> }}`, also for a full synchronization. It MUST accept `cursorKey`, rendered per item: a non-empty key MUST read and advance its own watermark in `cursorWatermarks`, leaving `cursorWatermark` and every other key untouched.
