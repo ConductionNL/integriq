@@ -114,20 +114,7 @@ class IdpSecretSeam {
 			$this->refuse(reason: self::REASON_KEEPIQ_MISSING, registration: $registration, role: $role, cause: 'Keepiq is not enabled');
 		}
 
-		try {
-			$broker = $this->resolveBroker();
-		} catch (Throwable $exception) {
-			$this->refuse(
-				reason: self::REASON_BROKER_MISSING,
-				registration: $registration,
-				role: $role,
-				cause: 'the credential broker cannot be built ('.$exception::class.')'
-			);
-		}
-
-		if ($broker === null || method_exists($broker, 'resolveInjectable') === false) {
-			$this->refuse(reason: self::REASON_BROKER_MISSING, registration: $registration, role: $role, cause: 'the credential broker is unavailable');
-		}
+		$broker = $this->requireBroker(registration: $registration, role: $role);
 
 		$reference = trim($reference);
 		if ($reference === '') {
@@ -159,6 +146,35 @@ class IdpSecretSeam {
 		return $secret;
 
 	}//end read()
+
+	/**
+	 * The credential broker, or a refusal when it cannot be built or cannot resolve an injectable secret.
+	 *
+	 * @param string $registration The registration id, for the log.
+	 * @param string $role         The role of the secret, for the log.
+	 *
+	 * @return object The broker.
+	 *
+	 * @throws IdpSecretRefusedException When the broker is missing.
+	 */
+	private function requireBroker(string $registration, string $role): object {
+		try {
+			$broker = $this->resolveBroker();
+		} catch (Throwable $exception) {
+			$this->refuse(
+				reason: self::REASON_BROKER_MISSING,
+				registration: $registration,
+				role: $role,
+				cause: 'the credential broker cannot be built ('.$exception::class.')'
+			);
+		}
+
+		if ($broker === null || method_exists($broker, 'resolveInjectable') === false) {
+			$this->refuse(reason: self::REASON_BROKER_MISSING, registration: $registration, role: $role, cause: 'the credential broker is unavailable');
+		}
+
+		return $broker;
+	}//end requireBroker()
 
 	/**
 	 * Log and throw a refusal, naming the registration and the role only.
