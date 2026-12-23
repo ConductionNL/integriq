@@ -10,7 +10,7 @@ A source's webhook registration MAY name `registration.perValue`, a path in the 
 - GIVEN `perValue: variables.repositories` and repositories `acme/one` and `acme/two`
 - WHEN the webhook is ensured
 - THEN `POST /repos/acme/one/hooks` and `POST /repos/acme/two/hooks` are sent and both ids are kept
-- @e2e exclude covered by `tests/Unit/Service/SourceWebhook/WebhookRegistrationTest.php::testOneHookPerRepository` (phpunit); one create per repository, each id kept
+- @e2e exclude covered by `tests/Unit/Service/SourceWebhook/WebhookRegistrationTest.php::testOneHookPerRepository` (phpunit); one create per repository, both ids kept
 
 #### Scenario: An empty list registers nothing
 - GIVEN `perValue: variables.repositories` and an empty list, and a hook registered before
@@ -26,4 +26,4 @@ A delete request MUST be rendered with the source's `variables` besides `id` and
 - GIVEN a delete path `/orgs/{{ variables.organisation }}/hooks/{{ id }}` and organisation `acme`
 - WHEN the registration is removed
 - THEN `DELETE /orgs/acme/hooks/<id>` is sent
-- @e2e exclude covered by `tests/Unit/Service/SourceWebhook/WebhookRegistrationTest.php::testADeleteRendersTheVariables` (phpunit); the delete path renders the source variables
+- @e2e exclude covered by `tests/Unit/Service/SourceWebhook/WebhookRegistrationTest.php::testADeleteRendersTheVariables` (phpunit); the delete path renders the source's variables
