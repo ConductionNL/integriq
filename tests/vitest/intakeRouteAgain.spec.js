@@ -94,6 +94,10 @@ describe('routeAgainOutcome', () => {
 		expect(
 			describeOutcome({ status: 'held', reason: 'No routing rule matched' }),
 		).toEqual({ routed: false, text: 'Still held: No routing rule matched' })
+		expect(describeOutcome({})).toEqual({
+			routed: false,
+			text: 'Still held: No reason given',
+		})
 		expect(describeOutcome({ id: 'x', error: 'Not a held message' })).toEqual({
 			routed: false,
 			text: 'Not a held message',
