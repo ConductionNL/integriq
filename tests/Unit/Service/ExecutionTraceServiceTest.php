@@ -9,9 +9,11 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Tests\Unit\Service;
 
+use OCA\Integriq\Exception\ReplayDryRunUnsupportedException;
 use OCA\Integriq\Service\EventService;
 use OCA\Integriq\Service\ExecutionTraceService;
 use OCA\Integriq\Service\Helper\ExecutionTraceContext;
+use OCA\Integriq\Service\JobService;
 use OCA\Integriq\Service\SynchronizationService;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
@@ -284,4 +286,85 @@ final class ExecutionTraceServiceTest extends TestCase {
 
 		$service->replay(traceId: 'orig-4', actorUid: 'ops-admin', force: true);
 	}//end testForcedReplayOfEventTraceDelegatesToReplayMessage()
+
+	/**
+	 * A dry-run replay of a `job`-entryPoint trace is refused before anything
+	 * runs: a job has no no-write mode, so the job is never executed and no
+	 * new trace is persisted (REQ-005).
+	 *
+	 * @return void
+	 */
+	public function testDryRunReplayOfJobTraceIsRefusedWithoutWrites(): void {
+		$originalTrace = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['traceId' => 'orig-5', 'entryPoint' => 'job', 'entryPointId' => 'job-1', 'status' => 'success', 'steps' => []],
+			'orig-5'
+		);
+
+		$orObjectService = $this->createMock(ORObjectService::class);
+		$orObjectService->method('find')->willReturn($originalTrace);
+		$orObjectService->expects($this->never())->method('saveObject');
+
+		$container = $this->createMock(ContainerInterface::class);
+		$container->expects($this->never())->method('get');
+
+		$service = new ExecutionTraceService($orObjectService, $container, $this->createMock(LoggerInterface::class));
+
+		$this->expectException(ReplayDryRunUnsupportedException::class);
+		$service->replay(traceId: 'orig-5', actorUid: 'admin', force: false);
+	}//end testDryRunReplayOfJobTraceIsRefusedWithoutWrites()
+
+	/**
+	 * A forced replay of a `job`-entryPoint trace runs the job through
+	 * JobService::executeJob() and persists a linked trace with dryRun: false
+	 * (REQ-006).
+	 *
+	 * @return void
+	 */
+	public function testForcedReplayOfJobTraceExecutesTheJob(): void {
+		$originalTrace = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['traceId' => 'orig-6', 'entryPoint' => 'job', 'entryPointId' => 'job-2', 'status' => 'failed', 'steps' => []],
+			'orig-6'
+		);
+		$job = ObjectServiceMockBuilder::objectEntity($this, ['uuid' => 'job-2'], 'job-2');
+
+		$orObjectService = $this->createMock(ORObjectService::class);
+		$orObjectService->method('find')->willReturnCallback(
+			static function (string $id, ...$rest) use ($originalTrace, $job) {
+				unset($rest);
+				if ($id === 'orig-6') {
+					return $originalTrace;
+				}
+
+				return $job;
+			}
+		);
+
+		$savedNewTrace = null;
+		$orObjectService->method('saveObject')->willReturnCallback(
+			function (array $payload) use (&$savedNewTrace) {
+				$savedNewTrace = $payload;
+				return ObjectServiceMockBuilder::objectEntity($this, $payload, ($payload['traceId'] ?? 'new-trace'));
+			}
+		);
+
+		$jobService = $this->createMock(JobService::class);
+		$jobService->expects($this->once())
+			->method('executeJob')
+			->with($job, true, $this->isInstanceOf(ExecutionTraceContext::class))
+			->willReturn(null);
+
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturn($jobService);
+
+		$service = new ExecutionTraceService($orObjectService, $container, $this->createMock(LoggerInterface::class));
+
+		$service->replay(traceId: 'orig-6', actorUid: 'admin', force: true);
+
+		$this->assertNotNull($savedNewTrace);
+		$this->assertFalse($savedNewTrace['dryRun']);
+		$this->assertSame('orig-6', $savedNewTrace['replayOf']);
+		$this->assertSame('success', $savedNewTrace['status']);
+	}//end testForcedReplayOfJobTraceExecutesTheJob()
 }//end class

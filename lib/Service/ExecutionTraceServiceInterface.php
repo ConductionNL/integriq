@@ -19,6 +19,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Service;
 
+use OCA\Integriq\Exception\ReplayDryRunUnsupportedException;
 use OCA\Integriq\Service\Helper\ExecutionTraceContext;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\AppFramework\Db\DoesNotExistException;
@@ -128,6 +129,7 @@ interface ExecutionTraceServiceInterface {
 	 * @return ObjectEntity The new, linked execution_trace.
 	 *
 	 * @throws DoesNotExistException When no such trace exists (controller maps to 404).
+	 * @throws ReplayDryRunUnsupportedException When a job trace is replayed without force (controller maps to 422).
 	 *
 	 * @spec openspec/specs/execution-trace/spec.md#requirement-dry-run-replay-performs-no-writes-req-005
 	 * @spec openspec/specs/execution-trace/spec.md#requirement-forced-replay-reuses-the-original-entry-points-real-dispatch-path-req-006

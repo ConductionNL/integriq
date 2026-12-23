@@ -688,6 +688,7 @@
         "The Integriq Source describing the remote Notificaties API (location, auth).": "The Integriq Source describing the remote Notificaties API (location, auth).",
         "This will perform a REAL write, reusing the original entry point's dispatch path. Are you sure?": "This will perform a REAL write, reusing the original entry point's dispatch path. Are you sure?",
         "Trace not found": "Trace not found",
+        "A job cannot be replayed as a dry run, because a job always writes. Replay it with force to run the job for real.": "A job cannot be replayed as a dry run, because a job always writes. Replay it with force to run the job for real.",
         "Type a kanaal name and press enter (e.g. zaken)": "Type a kanaal name and press enter (e.g. zaken)",
         "Type to add a kanaal name": "Type to add a kanaal name",
         "ambiguous text — reference by id": "ambiguous text — reference by id",

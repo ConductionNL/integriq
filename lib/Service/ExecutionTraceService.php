@@ -30,6 +30,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Service;
 
 use DateTime;
+use OCA\Integriq\Exception\ReplayDryRunUnsupportedException;
 use OCA\Integriq\Service\Otel\TraceExportQueue;
 use OCA\Integriq\Service\Helper\ExecutionTraceContext;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -278,6 +279,7 @@ class ExecutionTraceService implements ExecutionTraceServiceInterface {
 	 * @return ObjectEntity The new, linked execution_trace.
 	 *
 	 * @throws DoesNotExistException When no such trace exists (controller maps to 404).
+	 * @throws ReplayDryRunUnsupportedException When a job trace is replayed without force (controller maps to 422).
 	 *
 	 * @spec openspec/specs/execution-trace/spec.md#requirement-dry-run-replay-performs-no-writes-req-005
 	 * @spec openspec/specs/execution-trace/spec.md#requirement-forced-replay-reuses-the-original-entry-points-real-dispatch-path-req-006
@@ -291,6 +293,12 @@ class ExecutionTraceService implements ExecutionTraceServiceInterface {
 		$originalData = $original->getObject();
 		$entryPoint = (string)($originalData['entryPoint'] ?? '');
 		$entryPointId = ($originalData['entryPointId'] ?? null);
+
+		// A job has no mode that runs without writing, so a dry run of one is
+		// refused before anything is dispatched or a new trace is persisted.
+		if ($entryPoint === 'job' && $force === false) {
+			throw new ReplayDryRunUnsupportedException(entryPoint: $entryPoint);
+		}
 		$steps = (array)($originalData['steps'] ?? []);
 
 		$newTraceEntryPoint = 'endpoint';
@@ -309,7 +317,7 @@ class ExecutionTraceService implements ExecutionTraceServiceInterface {
 
 		$status = match ($entryPoint) {
 			'sync' => $this->replaySync(entryPointId: $entryPointId, steps: $steps, trace: $newTrace, force: $force),
-			'job' => $this->replayJob(entryPointId: $entryPointId, trace: $newTrace, force: $force),
+			'job' => $this->replayJob(entryPointId: $entryPointId, trace: $newTrace),
 			'event' => $this->replayEvent(entryPointId: $entryPointId, actorUid: $actorUid, trace: $newTrace, force: $force),
 			'endpoint' => $this->replayEndpoint(entryPointId: $entryPointId, steps: $steps, trace: $newTrace, force: $force),
 			default => 'failed',
@@ -384,32 +392,23 @@ class ExecutionTraceService implements ExecutionTraceServiceInterface {
 	}//end replaySync()
 
 	/**
-	 * Dispatch a `job`-entryPoint replay via `JobService::executeJob()`
-	 * (REQ-005/REQ-006).
+	 * Dispatch a forced `job`-entryPoint replay via `JobService::executeJob()`
+	 * (REQ-006).
 	 *
-	 * NOTE (deviation, disclosed): `JobService::executeJob()`'s `$forceRun`
-	 * flag only bypasses the enabled/schedule gate — it is NOT a no-write
-	 * dry-run mechanism (confirmed against HEAD: `JobsController::test()`
-	 * already always passes `forceRun: true` for its own "test" endpoint,
-	 * i.e. a real run). Unlike the `sync`/`endpoint` branches, a job-entryPoint
-	 * replay therefore always performs a real run regardless of `$force` —
-	 * there is no existing job-level no-write guarantee to reuse. Flagged as
-	 * a follow-up rather than inventing a new dry-run mechanism out of scope
-	 * for this change.
+	 * Only forced replays reach this: `executeJob()`'s `$forceRun` flag only
+	 * bypasses the enabled/schedule gate and is not a no-write mode
+	 * (`JobsController::test()` passes it too and runs the job for real), so
+	 * replay() refuses a dry run of a job trace before dispatching (REQ-005).
 	 *
 	 * @param string|null $entryPointId The job's uuid.
 	 * @param ExecutionTraceContext $trace The new trace context.
-	 * @param boolean $force Accepted for interface parity with the other branches; does not
-	 *                       change dispatch behaviour (see NOTE above).
 	 *
 	 * @return string success|failed.
 	 */
-	private function replayJob(?string $entryPointId, ExecutionTraceContext $trace, bool $force): string {
+	private function replayJob(?string $entryPointId, ExecutionTraceContext $trace): string {
 		if ($entryPointId === null) {
 			return 'failed';
 		}
-
-		unset($force);
 
 		try {
 			$job = $this->orObjectService->find(

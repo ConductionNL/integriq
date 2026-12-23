@@ -24,6 +24,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Controller;
 
+use OCA\Integriq\Exception\ReplayDryRunUnsupportedException;
 use OCA\Integriq\Service\ActionAuthServiceInterface;
 use OCA\Integriq\Service\ExecutionTraceServiceInterface;
 use OCP\AppFramework\Controller;
@@ -207,7 +208,8 @@ class ExecutionTracesController extends Controller {
 	 *
 	 * @param string $id The trace uuid to replay.
 	 *
-	 * @return JSONResponse The new, linked execution_trace, or 404 when the original trace does not exist.
+	 * @return JSONResponse The new, linked execution_trace, 404 when the original trace does not exist,
+	 *                      or 422 for a dry run of a job trace.
 	 *
 	 * @NoAdminRequired
 	 * @NoCSRFRequired
@@ -235,6 +237,11 @@ class ExecutionTracesController extends Controller {
 			$replayed = $this->executionTraceService->replay(traceId: $id, actorUid: $user->getUID(), force: $force);
 		} catch (DoesNotExistException $e) {
 			return new JSONResponse(['error' => $this->l->t('Trace not found')], 404);
+		} catch (ReplayDryRunUnsupportedException $e) {
+			return new JSONResponse(
+				['error' => $this->l->t('A job cannot be replayed as a dry run, because a job always writes. Replay it with force to run the job for real.')],
+				Http::STATUS_UNPROCESSABLE_ENTITY
+			);
 		}
 
 		return new JSONResponse($replayed->getObject());
