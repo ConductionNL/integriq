@@ -32,15 +32,12 @@
                             "comment_created",
                             "comment_updated",
                             "comment_deleted",
-                            "worklog_created",
-                            "worklog_updated",
-                            "worklog_deleted",
                             "issuelink_created",
                             "issuelink_deleted"
                         ],
                         "excludeBody": false,
                         "filters": {
-                            "issue-related-events-section": "project in ({{ variables.projects|join(', ') }})"
+                            "issue-related-events-section": "{% if variables.projects|default([])|length > 0 %}project in (\"{{ variables.projects|join('\", \"') }}\"){% endif %}"
                         },
                         "name": "Integriq Jira and Tempo sync",
                         "secret": "{{ secret }}",
@@ -77,6 +74,19 @@
         "perSeconds": 1,
         "remainingHeader": "X-RateLimit-Remaining",
         "resetHeader": "X-RateLimit-Reset"
+    },
+    "retryPolicy": {
+        "backoffStrategy": "exponential",
+        "baseDelayMs": 1000,
+        "jitter": true,
+        "maxAttempts": 4,
+        "maxDelayMs": 30000,
+        "retryableStatusCodes": [
+            429,
+            502,
+            503,
+            504
+        ]
     },
     "slug": "jira-cloud",
     "test": false,

@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: EUPL-1.2
  *
  * Backs the pure mapping functions `convertFormat`, `textChunks`,
- * `splitQuantity`, `sortBy` and `dedupeConsecutive`. They need no service,
+ * `splitQuantity`, `sortBy`, `dedupeConsecutive` and `contentHash`. They need no service,
  * so they are contributed even when the service-backed runtime cannot be built.
  *
  * @category Twig
@@ -47,7 +47,7 @@ class MappingTransformRuntime implements RuntimeExtensionInterface {
 	 *
 	 * @var list<string>
 	 */
-	public const FUNCTIONS = ['convertFormat', 'textChunks', 'splitQuantity', 'sortBy', 'dedupeConsecutive'];
+	public const FUNCTIONS = ['convertFormat', 'textChunks', 'splitQuantity', 'sortBy', 'dedupeConsecutive', 'contentHash'];
 
 	/**
 	 * Constructor.
@@ -216,6 +216,43 @@ class MappingTransformRuntime implements RuntimeExtensionInterface {
 
 		return $kept;
 	}//end dedupeConsecutive()
+
+	/**
+	 * The SHA-256 of a value's canonical JSON, map keys sorted at every level: `{{ contentHash(record) }}`.
+	 *
+	 * The same content gives the same hash whatever the key order, so a record
+	 * read again unchanged is recognised as unchanged.
+	 *
+	 * @param mixed $value The value.
+	 *
+	 * @return string The lowercase hex digest.
+	 *
+	 * @spec openspec/changes/eboekhouden-shillinq-package/specs/flow-sync-steps/spec.md#requirement-a-mapping-can-hash-a-records-content-req-fss-010
+	 */
+	public function contentHash(mixed $value): string {
+		$json = json_encode(self::canonical(value: $value), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION);
+
+		return hash('sha256', (string)$json);
+	}//end contentHash()
+
+	/**
+	 * A value with the keys of every map sorted, lists left in order.
+	 *
+	 * @param mixed $value The value.
+	 *
+	 * @return mixed The canonical value.
+	 */
+	private static function canonical(mixed $value): mixed {
+		if (is_array($value) === false) {
+			return $value;
+		}
+
+		if (array_is_list($value) === false) {
+			ksort($value, SORT_STRING);
+		}
+
+		return array_map(static fn (mixed $item): mixed => self::canonical(value: $item), $value);
+	}//end canonical()
 
 	/**
 	 * The chunks of a text, before labelling.

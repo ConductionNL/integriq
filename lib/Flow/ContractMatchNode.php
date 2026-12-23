@@ -80,6 +80,7 @@ use OCA\OpenRegister\Service\Flow\FlowNodeCall;
 use OCA\OpenRegister\Service\Flow\ICallFlowNode;
 use OCA\OpenRegister\Service\Flow\IFlowNodeConfigForm;
 use OCA\OpenRegister\Service\Flow\IFlowNodeConfigKeys;
+use OCA\OpenRegister\Service\Flow\IFlowReadOnly;
 use OCP\IL10N;
 use OCP\IURLGenerator;
 use Psr\Log\LoggerInterface;
@@ -91,7 +92,7 @@ use UnexpectedValueException;
  *
  * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/tasks.md#1-engine-steps-each-a-thin-adapter-over-a-kept-service
  */
-class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConfigForm, ContractMatchNodeInterface {
+class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConfigForm, ContractMatchNodeInterface, IFlowReadOnly {
 	use FlowNodePaletteDefaults;
 
 	/**
@@ -143,6 +144,7 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 	 * @param IURLGenerator $urlGenerator For the palette icon.
 	 * @param LoggerInterface $logger Run diagnostics.
 	 * @param MappingServiceInterface|null $mappingService Runs a `hashMapping` before the hash.
+	 * @param ContractCursorHold|null $cursorHold Holds the run's cursor when an item is left out.
 	 */
 	public function __construct(
 		private readonly SynchronizationContractServiceInterface $synchronizationContractService,
@@ -151,6 +153,7 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 		private readonly IURLGenerator $urlGenerator,
 		private readonly LoggerInterface $logger,
 		?MappingServiceInterface $mappingService=null,
+		private readonly ?ContractCursorHold $cursorHold=null,
 	) {
 		$this->mappings = new ContractMappings(mappingService: $mappingService, l10n: $l10n, logger: $logger);
 		$this->targets = new ContractTargetSecurer(contracts: $synchronizationContractService, l10n: $l10n, logger: $logger);
@@ -228,10 +231,8 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 		FlowConfigGuard::assertNoForbiddenFields(config: $config, l10n: $this->l10n);
 		FlowNodeSupport::assertReference(config: $config, key: 'synchronization', l10n: $this->l10n);
 
-		$this->assertOptionalPath(config: $config, key: 'idPosition');
-		$this->assertOptionalPath(config: $config, key: 'hashPosition');
-		$this->assertOptionalPath(config: $config, key: 'hashMapping');
-		$this->assertOptionalPath(config: $config, key: 'mapping');
+		$optionalPaths = array_intersect_key($config, array_flip(['idPosition', 'hashPosition', 'hashMapping', 'mapping']));
+		FlowConfigPaths::assertOptionalPaths(paths: $optionalPaths, l10n: $this->l10n);
 
 		if (array_key_exists('output', $config) === true) {
 			FlowConfigGuard::assertOutputKeyAllowed(outputKey: (string)$config['output'], l10n: $this->l10n);
@@ -285,9 +286,9 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 		$config = $call->config;
 		$context = $call->context;
 		$reference = trim((string)$config['synchronization']);
-		$idPosition = $this->pathOrDefault(config: $config, key: 'idPosition', default: self::DEFAULT_ID_POSITION);
+		$idPosition = FlowConfigPaths::pathOrDefault(value: ($config['idPosition'] ?? null), default: self::DEFAULT_ID_POSITION);
 		$hashPosition = trim((string)($config['hashPosition'] ?? ''));
-		$outputKey = $this->pathOrDefault(config: $config, key: 'output', default: self::DEFAULT_OUTPUT_KEY);
+		$outputKey = FlowConfigPaths::pathOrDefault(value: ($config['output'] ?? null), default: self::DEFAULT_OUTPUT_KEY);
 		$stepId = FlowNodeSupport::stepId(config: $config, context: $context, nodeId: self::NODE_ID);
 		$hashMapping = $this->mappings->resolve(config: $config, key: 'hashMapping', stepId: $stepId);
 		$targetMapping = $this->mappings->resolve(config: $config, key: 'mapping', stepId: $stepId);
@@ -308,6 +309,7 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 			acrossSynchronizations: (($config['matchByOriginIdOnly'] ?? false) === true)
 		);
 
+		$this->targets->followRun(context: $context);
 		$decided = $this->decideItems(
 			indexed: $indexed,
 			originIds: $originIds,
@@ -327,6 +329,8 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 			key: 'contract',
 			report: array_map(static fn (int $count): array => ['count' => $count], $decided['outcomeCounts'])
 		);
+
+		$this->cursorHold?->holdFor(targets: $this->targets, context: $context);
 
 		return $decided['outputList'];
 	}//end matchPage()
@@ -641,48 +645,4 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 		return $value;
 	}//end sortNested()
 
-	/**
-	 * Read an optional dot-path config value, falling back to its default.
-	 *
-	 * @param array $config The step's authored configuration.
-	 * @param string $key The config key.
-	 * @param string $default The default path.
-	 *
-	 * @return string The path to use.
-	 *
-	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
-	 */
-	private function pathOrDefault(array $config, string $key, string $default): string {
-		$value = trim((string)($config[$key] ?? ''));
-		if ($value === '') {
-			return $default;
-		}
-
-		return $value;
-	}//end pathOrDefault()
-
-	/**
-	 * Reject an optional config key that is set but not a usable dot-path.
-	 *
-	 * @param array $config The step's authored configuration.
-	 * @param string $key The config key.
-	 *
-	 * @return void
-	 *
-	 * @throws UnexpectedValueException When the value is set but unusable.
-	 *
-	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
-	 */
-	private function assertOptionalPath(array $config, string $key): void {
-		if (array_key_exists($key, $config) === false) {
-			return;
-		}
-
-		if (is_string($config[$key]) === false || trim($config[$key]) === '') {
-			throw new UnexpectedValueException(
-				$this->l10n->t('The "%1$s" field must be a non-empty dot-path when set.', [$key])
-			);
-		}
-
-	}//end assertOptionalPath()
 }//end class

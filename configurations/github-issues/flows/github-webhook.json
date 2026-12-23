@@ -1,6 +1,6 @@
 {
     "app": "integriq",
-    "description": "GitHub's webhook, from the App or from the organisation hook. An `issues` or `label` delivery goes to `github-issue-inbound`. An `issue_comment` updates the case the same way and files the comment as a note, unless the app's own bot wrote it. A repeated delivery (same X-GitHub-Delivery) starts no second run.",
+    "description": "GitHub's webhook, from the App, a repository hook or the organisation hook. The delivery's JSON is the run's item; the event name is the X-GitHub-Event header (`context.request.headers`). An `issues` or `label` delivery goes to `github-issue-inbound`. An `issue_comment` updates the case the same way and files the comment as a note, unless the app's own bot wrote it. A repeated delivery (same X-GitHub-Delivery) starts no second run.",
     "edges": [
         {
             "from": "trigger",
@@ -75,6 +75,12 @@
                 "runAs": "",
                 "verification": {
                     "algorithm": "sha256",
+                    "alternatives": [
+                        {
+                            "credentialRef": "github-app",
+                            "secretSelector": "jsonMember:webhookSecret"
+                        }
+                    ],
                     "credentialRef": "github-issues-webhook-secret",
                     "encoding": "hex",
                     "header": "X-Hub-Signature-256",
@@ -103,7 +109,7 @@
                         "condition": {
                             "==": [
                                 {
-                                    "var": "json.headers.x-github-event"
+                                    "var": "context.request.headers.x-github-event"
                                 },
                                 "issue_comment"
                             ]
@@ -114,7 +120,7 @@
                         "condition": {
                             "in": [
                                 {
-                                    "var": "json.headers.x-github-event"
+                                    "var": "context.request.headers.x-github-event"
                                 },
                                 [
                                     "issues",
@@ -133,10 +139,10 @@
             "config": {
                 "compute": {
                     "issue": {
-                        "var": "json.body.issue"
+                        "var": "json.issue"
                     },
                     "repositoryName": {
-                        "var": "json.body.repository.full_name"
+                        "var": "json.repository.full_name"
                     }
                 }
             },
@@ -204,10 +210,10 @@
             "config": {
                 "compute": {
                     "issue": {
-                        "var": "json.body.issue"
+                        "var": "json.issue"
                     },
                     "repositoryName": {
-                        "var": "json.body.repository.full_name"
+                        "var": "json.repository.full_name"
                     }
                 }
             },

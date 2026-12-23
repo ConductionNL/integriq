@@ -40,13 +40,19 @@
 
 ### Requirement: The connection test uses the source's probe (REQ-SRC-PROBE)
 
-Without an endpoint, the connection test MUST call `configuration.probeEndpoint` and apply `configuration.probeExpect`. A source MAY declare `configuration.probeSteps` (each with endpoint, optional method and optional `bodyHas`); the test MUST then pass only when every step passes, and a failure MUST name the step.
+Without an endpoint, the connection test MUST call `configuration.probeEndpoint` and apply `configuration.probeExpect`. A source MAY declare `configuration.probeSteps` (each with endpoint, optional method and optional `bodyHas`); the test MUST then pass only when every step passes, and a failure MUST name the step. A step whose endpoint uses a `{{ source.<path> }}` setting that is empty MUST NOT be called; the test MUST fail and name the setting.
 
 #### Scenario: The second probe step fails
 @e2e exclude covered by PHPUnit for SourceTestService
 - **GIVEN** two probe steps, the second expecting `total_count`
 - **WHEN** the second answer lacks it
 - **THEN** the test is refused with an error naming step 2
+
+#### Scenario: A probe step uses an empty source setting
+@e2e exclude covered by PHPUnit for SourceTestService
+- **GIVEN** a probe step `/orgs/{{ source.configuration.webhook.variables.organisation }}` and no organisation set on the source
+- **WHEN** the connection test reaches that step
+- **THEN** the step is not called, and the test fails with an error naming step 2 and the empty setting instead of the API's 404
 
 ### Requirement: A source pauses on a rate-limit header (REQ-SRC-BUDGET)
 

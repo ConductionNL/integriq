@@ -42,8 +42,10 @@ use OCA\OpenRegister\Service\Flow\FlowNodeCall;
 use OCA\OpenRegister\Service\Flow\ICallFlowNode;
 use OCA\OpenRegister\Service\Flow\IFlowNodeConfigForm;
 use OCA\OpenRegister\Service\Flow\IFlowNodeConfigKeys;
+use OCA\OpenRegister\Service\Flow\IFlowWriteSimulation;
 use OCP\IL10N;
 use OCP\WorkflowEngine\IManager;
+use Override;
 use Psr\Log\LoggerInterface;
 use Throwable;
 use UnexpectedValueException;
@@ -56,7 +58,7 @@ use UnexpectedValueException;
  *
  * @spec openspec/changes/flow-mapping-functions-and-sync-nodes/specs/flow-sync-steps/spec.md#requirement-a-three-way-field-merge-decides-which-side-wins-req-fss-006
  */
-class ContractMergeNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConfigForm {
+class ContractMergeNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConfigForm, IFlowWriteSimulation {
 
 	/**
 	 * The step type.
@@ -220,7 +222,7 @@ class ContractMergeNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 	 * @spec openspec/changes/flow-mapping-functions-and-sync-nodes/specs/flow-sync-steps/spec.md#requirement-a-three-way-field-merge-decides-which-side-wins-req-fss-006
 	 */
 	public function validateConfig(array $config): void {
-		if (FlowNodeSupport::isPathList(value: ($config['fields'] ?? null)) === false) {
+		if (FlowConfigPaths::isPathList(value: ($config['fields'] ?? null)) === false) {
 			throw new UnexpectedValueException($this->l10n->t('A merge step needs "fields": a list of field paths.'));
 		}
 
@@ -256,6 +258,7 @@ class ContractMergeNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 		$step = $this->settings(config: $call->config);
 		$step['stepId']  = FlowNodeSupport::stepId(config: $call->config, context: $call->context, nodeId: self::NODE_ID);
 		$step['onError'] = FlowNodeSupport::onErrorPolicy(config: $call->config, context: $call->context);
+		$step['audit']   = FlowNodeSupport::isDryRun(context: $call->context) === false;
 
 		$out      = [];
 		$outcomes = [];
@@ -274,6 +277,23 @@ class ContractMergeNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 
 		return $out;
 	}//end execute()
+
+	/**
+	 * A dry run merges every item like a run, and writes no conflict on any audit trail.
+	 *
+	 * The merge itself only computes; the conflicts are the step's one write, and
+	 * a dry-run context switches them off.
+	 *
+	 * @param FlowNodeCall $call The items, the step configuration and the dry run's context.
+	 *
+	 * @return array The items, each with its merge result.
+	 *
+	 * @spec openspec/changes/flow-node-gaps/specs/flow-sync-steps/spec.md#requirement-a-dry-run-performs-the-reading-steps-and-simulates-the-writing-steps-req-fng-003
+	 */
+	#[Override]
+	public function simulate(FlowNodeCall $call): array {
+		return $this->execute(call: $call);
+	}//end simulate()
 
 	/**
 	 * The step's paths and options, defaults filled in.
@@ -370,7 +390,9 @@ class ContractMergeNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 		}
 
 		$result['outcome'] = self::outcome(result: $result);
-		$this->auditConflicts(conflicts: $result['conflicts'], objectUuid: FlowTemplate::lookup(path: $step['auditObjectPath'], json: $json));
+		if ($step['audit'] === true) {
+			$this->auditConflicts(conflicts: $result['conflicts'], objectUuid: FlowTemplate::lookup(path: $step['auditObjectPath'], json: $json));
+		}
 
 		return $result;
 	}//end result()

@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -13,6 +13,7 @@
  * OpenRegister object API (an API source and a register/schema target, so no
  * stored record already uses a Tables or Forms kind) and removed afterwards.
  */
+
 import type { Page } from '@playwright/test'
 import type { ApiClient } from './workflows/_fixture.ts'
 

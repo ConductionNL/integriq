@@ -416,6 +416,21 @@ class BrokeredCallService implements BrokeredCallServiceInterface {
 	}//end resolveCredentialRef()
 
 	/**
+	 * The credential id an inner reference names, resolving a `credentialName` the way a call does.
+	 *
+	 * @param array $ref The inner reference, `{credentialId}` or `{credentialName}`.
+	 *
+	 * @return string The credential UUID.
+	 *
+	 * @throws BrokeredCallConfigurationException When the reference is malformed or names no credential.
+	 *
+	 * @spec openspec/changes/fix-webhook-registration-paths-and-refusals/specs/source-webhooks/spec.md#requirement-a-provider-secret-is-stored-by-credential-name-or-the-registration-is-undone
+	 */
+	public function credentialIdOf(array $ref): string {
+		return $this->resolveCredentialId(ref: $this->validateInnerRef(ref: $ref));
+	}//end credentialIdOf()
+
+	/**
 	 * Whether a configuration carries a credential placeholder outside its secret positions.
 	 *
 	 * A source's configuration is mostly per-implementation, not secret: the base URL, a

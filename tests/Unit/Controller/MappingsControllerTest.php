@@ -176,6 +176,32 @@ class MappingsControllerTest extends TestCase {
 	}//end testANonObjectInputIs400()
 
 	/**
+	 * A test without `inputObject` or without `mapping` is a 400 naming both
+	 * fields, and the mapping engine is never called.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/mapping-and-search/spec.md#scenario-test-endpoint-rejects-missing-required-fields
+	 */
+	public function testAMissingInputOrMappingIs400(): void {
+		$cases = [
+			['mapping' => ['mapping' => ['b' => 'a']]],
+			['inputObject' => ['a' => 1]],
+			[],
+		];
+		foreach ($cases as $params) {
+			$mapping = $this->createMock(MappingService::class);
+			$mapping->expects($this->never())->method('executeMapping');
+
+			$sourceMapping = $this->createMock(SourceMappingService::class);
+			$response = $this->controller($params, null, null, $mapping)->test($sourceMapping);
+
+			$this->assertSame(400, $response->getStatus());
+			$this->assertSame('Both `inputObject` and `mapping` are required', $response->getData()['message']);
+		}
+	}//end testAMissingInputOrMappingIs400()
+
+	/**
 	 * Without OpenRegister nothing can be saved: 412.
 	 *
 	 * @return void

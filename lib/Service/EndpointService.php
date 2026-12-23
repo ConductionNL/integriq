@@ -4354,14 +4354,30 @@ class EndpointService implements EndpointServiceInterface {
 				}
 			}
 
-			unset($data['body']['_extendedInput']);
-
-			return $data;
+			return $this->withoutExtendedInput(data: $data);
 		} catch (Exception $e) {
 			$this->logger->error('Error processing rules: ' . $e->getMessage());
 			return new JSONResponse(['error' => 'Rule processing failed'], 500);
 		}//end try
 	}//end processRules()
+
+	/**
+	 * Drop the extended input from the request body once the rules have run.
+	 *
+	 * A save_object rule leaves an ObjectEntity as body, which is not an array, so only an
+	 * array body is touched.
+	 *
+	 * @param array $data Request data envelope after the rule pipeline.
+	 *
+	 * @return array The envelope without the extended input.
+	 */
+	private function withoutExtendedInput(array $data): array {
+		if (isset($data['body']) === true && is_array($data['body']) === true) {
+			unset($data['body']['_extendedInput']);
+		}
+
+		return $data;
+	}//end withoutExtendedInput()
 
 	/**
 	 * Apply one rule of an endpoint's rule pipeline, unless it is skipped.

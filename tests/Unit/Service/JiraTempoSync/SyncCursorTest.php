@@ -49,7 +49,7 @@ class SyncCursorTest extends TestCase {
 	public function testTheReadOverlapsTheCursorByOneMinute(): void {
 		$jql = (new SyncCursor())->jql(cursor: '2026-12-20T09:15:30+00:00', scope: ['projects' => ['ABC', 'DEF'], 'timeZone' => 'Europe/Amsterdam']);
 
-		self::assertSame(expected: 'project in (ABC, DEF) AND updated >= "2026/12/20 10:14" ORDER BY updated ASC', actual: $jql);
+		self::assertSame(expected: 'project in ("ABC", "DEF") AND updated >= "2026/12/20 10:14" ORDER BY updated ASC', actual: $jql);
 		self::assertSame(expected: '2026-12-20T09:14:30Z', actual: (new SyncCursor())->tempoFrom(cursor: '2026-12-20T10:15:30+01:00'));
 	}//end testTheReadOverlapsTheCursorByOneMinute()
 
@@ -61,7 +61,7 @@ class SyncCursorTest extends TestCase {
 	public function testOnlyProjectKeysReachTheJql(): void {
 		$jql = (new SyncCursor())->jql(cursor: null, scope: ['projects' => ['ABC', 'x) OR (1=1', ''], 'timeZone' => 'UTC']);
 
-		self::assertStringStartsWith(prefix: 'project in (ABC) AND ', string: $jql);
+		self::assertStringStartsWith(prefix: 'project in ("ABC") AND ', string: $jql);
 	}//end testOnlyProjectKeysReachTheJql()
 
 	/**
@@ -72,7 +72,7 @@ class SyncCursorTest extends TestCase {
 	public function testFailedIssuesAreReadAgainById(): void {
 		$jql = (new SyncCursor())->jql(cursor: null, scope: ['projects' => ['ABC'], 'timeZone' => 'UTC', 'retry' => ['10001', '1) OR (1=1', '10002']]);
 
-		self::assertSame(expected: '(project in (ABC) AND updated >= "2026/08/24 00:00") OR id in (10001, 10002) ORDER BY updated ASC', actual: $jql);
+		self::assertSame(expected: '(project in ("ABC") AND updated >= "2026/08/24 00:00") OR id in (10001, 10002) ORDER BY updated ASC', actual: $jql);
 	}//end testFailedIssuesAreReadAgainById()
 
 	/**

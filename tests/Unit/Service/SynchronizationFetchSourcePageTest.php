@@ -339,6 +339,31 @@ class SynchronizationFetchSourcePageTest extends TestCase {
 	}//end testLinkHeaderPagesByTheUrlInTheCursor()
 
 	/**
+	 * Next link in the body: page two is read from its own URL, without the first page's query.
+	 *
+	 * A `query` option replaced the URL's own query, so page two re-read offset 0
+	 * and the read stopped after two pages as a repeated next link.
+	 *
+	 * @return void
+	 */
+	public function testANextLinkPageIsReadWithoutTheFirstPagesQuery(): void {
+		$this->pages = [
+			['body' => ['items' => [['id' => 1]], 'next' => 'https://api.example.org/4/search?offset=1&limit=1']],
+			['body' => ['items' => [['id' => 2]], 'next' => 'https://api.example.org/4/search?offset=2&limit=1']],
+			['body' => ['items' => [['id' => 3]]]],
+		];
+
+		$answers = $this->walk(synchronization: $this->synchronization(sourceConfig: ['paginationMode' => 'nextLink', 'query' => ['limit' => 1]]));
+
+		$this->assertSame(['/search', '/search?offset=1&limit=1', '/search?offset=2&limit=1'], array_column($this->calls, 'endpoint'));
+		$this->assertSame(['limit' => 1], $this->calls[0]['config']['query']);
+		$this->assertArrayNotHasKey('query', $this->calls[1]['config']);
+		$this->assertArrayNotHasKey('query', $this->calls[2]['config']);
+		$this->assertCount(3, $answers);
+		$this->assertNull($answers[2]['next']);
+	}//end testANextLinkPageIsReadWithoutTheFirstPagesQuery()
+
+	/**
 	 * A Link rel="last" count travels in the cursor and ends a page-number read without a request past it.
 	 *
 	 * @return void

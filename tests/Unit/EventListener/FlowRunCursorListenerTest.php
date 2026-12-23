@@ -63,6 +63,32 @@ class FlowRunCursorListenerTest extends TestCase {
 	}//end testOnlyACompletedRunApplies()
 
 	/**
+	 * A completed run in which item writes failed holds the cursor; one without applies it.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/flow-node-gaps/specs/flow-sync-steps/spec.md#requirement-a-flow-advances-the-incremental-cursor-only-after-a-successful-run-req-fng-001
+	 */
+	public function testACompletedRunWithFailedWritesHoldsTheCursor(): void {
+		$calls = [];
+		$ledger = $this->createMock(IncrementalCursorLedger::class);
+		$ledger->method('settle')->willReturnCallback(
+			static function (string $runUuid, bool $completed) use (&$calls): array {
+				$calls[] = [$runUuid, $completed];
+				return [];
+			}
+		);
+		$listener = new FlowRunCursorListener(ledger: $ledger, logger: $this->createMock(LoggerInterface::class));
+
+		$listener->handle((new FlowRunTerminalEvent(runUuid: 'run-all-failed', status: 'completed'))->withFailedWrites(count: 445));
+		$listener->handle((new FlowRunTerminalEvent(runUuid: 'run-some-failed', status: 'completed'))->withFailedWrites(count: 1));
+		$listener->handle((new FlowRunTerminalEvent(runUuid: 'run-clean', status: 'completed'))->withFailedWrites(count: 0));
+
+		$this->assertSame([['run-all-failed', false], ['run-some-failed', false], ['run-clean', true]], $calls);
+
+	}//end testACompletedRunWithFailedWritesHoldsTheCursor()
+
+	/**
 	 * A failure to settle is logged, not thrown into the run's own write.
 	 *
 	 * @return void

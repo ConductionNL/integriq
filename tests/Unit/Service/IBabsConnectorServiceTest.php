@@ -709,4 +709,96 @@ class IBabsConnectorServiceTest extends TestCase {
 		$this->assertSame('Besluit: aangenomen', $retried[0]['zaakStatus']);
 
 	}//end testPollDecisionsSurvivesAnUnavailableRis()
+
+	/**
+	 * A retrieved aangenomen besluit carries the Procest zaak status and the besluitdatum.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#requirement-inbound-besluit-sync-req-ris-031
+	 */
+	public function testRetrievedAangenomenBesluitCarriesStatusAndBesluitdatum(): void {
+		$source = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['configuration' => ['organisatieId' => 'org-123']],
+			'ibabs-source-30'
+		);
+		$decided = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['statusCode' => 200, 'response' => ['statusCode' => 200, 'body' => json_encode(['besluitStatus' => 'aangenomen', 'besluitDatum' => '2026-06-01'])]],
+			'call-log-30'
+		);
+		$this->callService->method('call')->willReturn($decided);
+
+		$result = $this->service->pollDecisions($source, [['caseId' => 'zaak-030', 'risMeetingId' => 'verg-030']]);
+
+		$this->assertCount(1, $result);
+		$this->assertSame('zaak-030', $result[0]['caseId']);
+		$this->assertSame('Besluit: aangenomen', $result[0]['zaakStatus']);
+		$this->assertSame('2026-06-01', $result[0]['besluitdatum']);
+
+	}//end testRetrievedAangenomenBesluitCarriesStatusAndBesluitdatum()
+
+	/**
+	 * A verworpen and an aangehouden besluit each map to their own Procest zaak status.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#requirement-inbound-besluit-sync-req-ris-031
+	 */
+	public function testRetrievedVerworpenAndAangehoudenBesluitMapToTheirOwnStatus(): void {
+		$source = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['configuration' => ['organisatieId' => 'org-123']],
+			'ibabs-source-31'
+		);
+		$verworpen = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['statusCode' => 200, 'response' => ['statusCode' => 200, 'body' => json_encode(['besluitStatus' => 'verworpen'])]],
+			'call-log-31'
+		);
+		$aangehouden = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['statusCode' => 200, 'response' => ['statusCode' => 200, 'body' => json_encode(['status' => 'aangehouden'])]],
+			'call-log-32'
+		);
+		$this->callService->method('call')->willReturnOnConsecutiveCalls($verworpen, $aangehouden);
+
+		$result = $this->service->pollDecisions(
+			$source,
+			[
+				['caseId' => 'zaak-031', 'risMeetingId' => 'verg-031'],
+				['caseId' => 'zaak-032', 'risMeetingId' => 'verg-032'],
+			]
+		);
+
+		$this->assertSame('Besluit: verworpen', $result[0]['zaakStatus']);
+		$this->assertSame('Besluit: aangehouden', $result[1]['zaakStatus']);
+
+	}//end testRetrievedVerworpenAndAangehoudenBesluitMapToTheirOwnStatus()
+
+	/**
+	 * A 413 on the proposal upload says the document is too large and gives no vergaderstuk id.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#requirement-collegevoorstel-push-to-ibabs-req-ris-002
+	 */
+	public function testPushProposalPayloadTooLargeAsksForCompression(): void {
+		$source = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['configuration' => ['organisatieId' => 'org-123']],
+			'ibabs-source-33'
+		);
+		$tooLarge = ObjectServiceMockBuilder::objectEntity($this, ['statusCode' => 413], 'call-log-33');
+		$this->callService->method('call')->willReturn($tooLarge);
+
+		$result = $this->service->pushProposal($source, ['onderwerp' => 'Groot voorstel']);
+
+		$this->assertFalse($result['success']);
+		$this->assertNull($result['vergaderstukId']);
+		$this->assertStringContainsString('compressing', $result['message']);
+
+	}//end testPushProposalPayloadTooLargeAsksForCompression()
+
 }//end class

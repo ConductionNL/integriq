@@ -97,7 +97,7 @@
                             ]
                         },
                         {
-                            "==": [
+                            "===": [
                                 {
                                     "var": "json.crmFacts.restricted"
                                 },
@@ -263,7 +263,11 @@
                 "payloadFrom": "lead",
                 "register": "pipelinq",
                 "replace": true,
-                "schema": "lead"
+                "schema": "lead",
+                "lifecycle": "import",
+                "keep": {
+                    "unmapped": true
+                }
             },
             "id": "lead-write",
             "type": "openregister.object-write",
@@ -296,7 +300,8 @@
                 "keep": {
                     "fields": [
                         "agreement"
-                    ]
+                    ],
+                    "unmapped": true
                 },
                 "match": [
                     {
@@ -309,7 +314,8 @@
                 "payloadFrom": "ticket",
                 "register": "pipelinq",
                 "replace": true,
-                "schema": "ticket"
+                "schema": "ticket",
+                "lifecycle": "import"
             },
             "id": "ticket-write",
             "type": "openregister.object-write",

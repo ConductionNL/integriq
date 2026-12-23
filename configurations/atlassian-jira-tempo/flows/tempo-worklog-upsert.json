@@ -166,7 +166,8 @@
                 "keep": {
                     "fields": [
                         "sourceStatus"
-                    ]
+                    ],
+                    "unmapped": true
                 },
                 "match": [
                     {

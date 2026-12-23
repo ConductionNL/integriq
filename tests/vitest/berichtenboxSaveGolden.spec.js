@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction / Integriq Contributors
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -10,6 +10,7 @@
  * field errors and the form state afterwards, so the snapshot pins which
  * secrets are sent and that they are cleared only after a successful save.
  */
+
 import { describe, expect, it, vi } from 'vitest'
 
 const trace = []

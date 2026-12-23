@@ -63,13 +63,25 @@ final class WebhookRun {
 	}//end request()
 
 	/**
-	 * The registration keys: each event of `perEvent`, or the single key. A key is the `{{ event }}` of its requests.
+	 * The registration keys: each value of the list `perValue` names in the context (such as
+	 * `variables.repositories`), each event of `perEvent`, or the single key. A key is the
+	 * `{{ key }}` (and `{{ event }}`) of its requests. An empty `perValue` list has no keys.
+	 *
+	 * @param array<string, mixed> $context The template context.
 	 *
 	 * @return list<string>
 	 *
 	 * @spec openspec/changes/source-webhook-registration/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
 	 */
-	public function keys(): array {
+	public function keys(array $context=[]): array {
+		$perValue = trim((string) ($this->webhook['registration']['perValue'] ?? ''));
+		if ($perValue !== '') {
+			$values = $this->valueAt(data: $context, path: $perValue);
+			$values = array_map('strval', array_filter((array) $values, 'is_scalar'));
+
+			return array_values(array_unique(array_filter($values, static fn (string $value): bool => $value !== '')));
+		}
+
 		$events = array_map('strval', (array) ($this->webhook['registration']['perEvent'] ?? []));
 		$events = array_values(array_filter($events, static fn (string $event): bool => $event !== ''));
 		if ($events === []) {

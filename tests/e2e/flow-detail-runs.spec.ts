@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -9,6 +9,7 @@
  * flow store, app=openconnector). Each test seeds its own flow through the
  * flow API and removes it afterwards; nothing depends on demo data.
  */
+
 import type { ApiClient } from './workflows/_fixture.ts'
 
 import { expect, test } from '@playwright/test'
@@ -148,6 +149,9 @@ test.describe('Flow detail: run by hand and run history', () => {
 	test('opening a run lists its recorded steps with their status', async ({
 		page,
 	}) => {
+		// The wait for the engine below may take up to 90 s on its own, longer
+		// than the 60 s default for a whole test: give the test room for it.
+		test.setTimeout(150_000)
 		const id = await createFlow(`${runId} expand run`)
 		const root = await resolveAppRoot(page)
 		await page.goto(`${root}/flows/${id}`, { waitUntil: 'domcontentloaded' })

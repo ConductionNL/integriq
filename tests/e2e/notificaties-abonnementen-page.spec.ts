@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -9,6 +9,7 @@
  * Notificaties API, so the page is asserted in its empty state, which is what a
  * fresh instance shows.
  */
+
 import { expect, test } from '@playwright/test'
 import { resolveAppRoot } from './support/appRoot.ts'
 

@@ -32,11 +32,17 @@ interface WebhookFlows {
 	/**
 	 * The flow's state and hook address, or null when the flow does not exist.
 	 *
-	 * @param string $flowId The flow uuid.
+	 * A configuration package names the flow by slug; a slug is looked up in the
+	 * organisation of the source that names it (FlowReferenceResolver).
+	 *
+	 * @param string      $flowId       The flow uuid or slug.
+	 * @param string|null $organisation The organisation a slug is looked up in.
 	 *
 	 * @return array{enabled: bool, hookUrl: string}|null The flow, `hookUrl` '' when it has no webhook trigger.
 	 *
+	 * @throws WebhookFlowsUnreadable When the catalogue cannot be read, so absence cannot be told.
+	 *
 	 * @spec openspec/changes/source-webhook-registration/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
 	 */
-	public function find(string $flowId): ?array;
+	public function find(string $flowId, ?string $organisation=null): ?array;
 }//end interface

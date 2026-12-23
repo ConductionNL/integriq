@@ -50,7 +50,7 @@
                 "default_events": ["issues", "issue_comment", "label"]
             },
             "manifestField": "manifest",
-            "webhookFlow": "",
+            "webhookFlow": "github-webhook",
             "dropWhenWebhookPrivate": ["hook_attributes", "default_events"],
             "createUrl": "https://github.com/settings/apps/new?state={{ state }}",
             "orgCreateUrl": "https://github.com/organizations/{{ organization }}/settings/apps/new?state={{ state }}",
@@ -69,7 +69,7 @@
             },
             "credential": {
                 "provider": "generic-private-key",
-                "name": "GitHub App {{ facts.slug }}",
+                "name": "github-app",
                 "fieldMap": {
                     "appId": "id",
                     "privateKeyPem": "pem",
@@ -102,5 +102,6 @@
     "logRetention": 3600,
     "errorRetention": 86400,
     "objectCount": 0,
-    "test": false
+    "test": false,
+    "slug": "github-app"
 }
