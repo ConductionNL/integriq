@@ -1197,6 +1197,53 @@ class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 	 * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/specs/flow-nodes/spec.md
 	 */
 	private function resolveSource(string $reference): ObjectEntity {
+		$source = $this->findSource(reference: $reference);
+
+		return $this->preferredOr(source: $source);
+	}//end resolveSource()
+
+	/**
+	 * The connected source this source prefers, else this source.
+	 *
+	 * A preferred source that does not resolve, or is not connected yet, leaves
+	 * the step on the source it names, exactly as before.
+	 *
+	 * @param ObjectEntity $source The source the step names.
+	 *
+	 * @return ObjectEntity
+	 *
+	 * @spec openspec/changes/github-app-wiring/specs/flow-nodes/spec.md#requirement-a-source-hands-its-calls-to-a-connected-preferred-source
+	 */
+	private function preferredOr(ObjectEntity $source): ObjectEntity {
+		$data      = (array) $source->getObject();
+		$preferred = SourcePreference::preferred(sourceData: $data);
+		if ($preferred === null) {
+			return $source;
+		}
+
+		try {
+			$other = $this->findSource(reference: $preferred);
+		} catch (FlowNodeException) {
+			return $source;
+		}
+
+		if (SourcePreference::connected(sourceData: $data, preferredData: (array) $other->getObject()) === false) {
+			return $source;
+		}
+
+		return $other;
+	}//end preferredOr()
+
+	/**
+	 * Find the Source a reference names, or refuse.
+	 *
+	 * @param string $reference The source's uuid, slug or reference.
+	 *
+	 * @return ObjectEntity
+	 *
+	 * @throws FlowNodeException When the reference resolves to no Source.
+	 */
+	private function findSource(string $reference): ObjectEntity {
 		$source = null;
 
 		try {
@@ -1231,7 +1278,7 @@ class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 		}
 
 		return $source;
-	}//end resolveSource()
+	}//end findSource()
 
 	/**
 	 * Decode the response body in the step's `decode` mode.

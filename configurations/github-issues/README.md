@@ -68,12 +68,10 @@ Use the App unless you cannot install one. It gives:
 
 Set it up:
 
-1. Import `configurations/github-app/sources/github-app.json`.
-2. Set `configuration.registration.webhookFlow` to `github-webhook`. GitHub then sends the App's deliveries to that flow's address, and no separate webhook is needed.
-3. Start the registration from the source. GitHub creates the App and sends you back. integriq stores the App id, private key and webhook secret in one broker credential.
-4. Install the App on the repositories in `repositories`.
-5. In the `github-webhook` flow, set the trigger's `verification.credentialRef` to the App credential and `secretSelector` to `jsonMember:webhookSecret`. The App credential holds the webhook secret as one member next to the key.
-6. In every flow step that calls `github-api`, use the App source instead, or give the App source the slug `github-api`.
+1. Import `configurations/github-app/sources/github-app.json`. Its `webhookFlow` is already `github-webhook`, so GitHub sends the App's deliveries to that flow's address and no separate webhook is needed. When that flow does not exist, the App is created without a webhook.
+2. Start the registration from the source. GitHub creates the App and sends you back. integriq stores the App id, private key and webhook secret in one broker credential.
+3. Install the App on the repositories in `repositories`. Once integriq records the installation, every flow step that names `github-api` calls through the App source instead: `github-api` declares `preferSource` (`github-app`, connected when `registration.state.installed` is set). Until then the steps keep using the token, so the two routes stay alternatives. The `github-org-webhook-ensure` flow then removes the token route's repository hooks, because the App receives the deliveries itself.
+4. In the `github-webhook` flow, set the trigger's `verification.credentialRef` to the App credential and `secretSelector` to `jsonMember:webhookSecret`. The App credential holds the webhook secret as one member next to the key. This is the one hand edit left; OpenRegister does not yet let the trigger choose its credential at run time.
 
 Tokens come from the signed JWT exchange on the source. Nothing secret is written to the source or the package.
 
