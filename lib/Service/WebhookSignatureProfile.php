@@ -55,7 +55,7 @@ final class WebhookSignatureProfile {
 	 *
 	 * @spec openspec/changes/sessionless-credentials-broker-contracts/specs/jira-tempo-sync/spec.md#requirement-sessionless-credential-use-goes-through-openregisters-public-broker-contracts
 	 */
-	public static function partsOf(string $scheme, array $delivery): ?array {
+	public function partsOf(string $scheme, array $delivery): ?array {
 		$profile = (self::SCHEMES[$scheme] ?? null);
 		if ($profile === null) {
 			return null;

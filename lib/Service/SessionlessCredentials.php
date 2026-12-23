@@ -182,9 +182,12 @@ class SessionlessCredentials {
 	 */
 	public function verifyWebhook(string $credentialId, array $delivery): bool {
 		$actingUser = $this->actingUser(credentialId: $credentialId, contract: $this->contracts['hmac']);
-		$parts      = WebhookSignatureProfile::partsOf(scheme: $delivery['scheme'], delivery: $delivery);
+		$parts      = (new WebhookSignatureProfile())->partsOf(scheme: $delivery['scheme'], delivery: $delivery);
 		if ($actingUser === null || $parts === null) {
-			$this->logger->warning('integriq.webhook: delivery refused, no credential, owner, signature or contract to check it', ['scheme' => $delivery['scheme']]);
+			$this->logger->warning(
+				'integriq.webhook: delivery refused, no credential, owner, signature or contract to check it',
+				['scheme' => $delivery['scheme']]
+			);
 			return false;
 		}
 
@@ -239,7 +242,7 @@ class SessionlessCredentials {
 			return null;
 		}
 
-		return $this->owner->of(credentialId: $credentialId);
+		return $this->owner->ownerOf(credentialId: $credentialId);
 	}//end actingUser()
 
 	/**

@@ -55,7 +55,7 @@ class CredentialOwner {
 	 *
 	 * @spec openspec/changes/sessionless-credentials-broker-contracts/specs/jira-tempo-sync/spec.md#requirement-sessionless-credential-use-goes-through-openregisters-public-broker-contracts
 	 */
-	public function of(string $credentialId): ?string {
+	public function ownerOf(string $credentialId): ?string {
 		$owner = $this->recordedOwner(credentialId: $credentialId);
 		if ($owner === '') {
 			return null;
@@ -67,7 +67,7 @@ class CredentialOwner {
 		}
 
 		return $owner;
-	}//end of()
+	}//end ownerOf()
 
 	/**
 	 * The owner recorded on the credential object; empty when it or the object is missing.

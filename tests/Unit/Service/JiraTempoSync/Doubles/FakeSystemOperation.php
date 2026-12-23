@@ -92,9 +92,9 @@ final class FakeSystemOperation implements ContainerInterface {
 			 *
 			 * @return string|null
 			 */
-			public function of(string $credentialId): ?string {
+			public function ownerOf(string $credentialId): ?string {
 				return FakeSystemOperation::OWNER;
-			}//end of()
+			}//end ownerOf()
 		};
 	}//end owner()
 

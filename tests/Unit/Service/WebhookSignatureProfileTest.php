@@ -34,7 +34,7 @@ class WebhookSignatureProfileTest extends TestCase {
 	 * @return void
 	 */
 	public function testAHubSignatureIsReadWithoutItsPrefix(): void {
-		$parts = WebhookSignatureProfile::partsOf(scheme: 'jira', delivery: ['scheme' => 'jira', 'body' => '{}', 'headers' => ['X-Hub-Signature' => ' SHA256=ABCD ']]);
+		$parts = (new WebhookSignatureProfile())->partsOf(scheme: 'jira', delivery: ['scheme' => 'jira', 'body' => '{}', 'headers' => ['X-Hub-Signature' => ' SHA256=ABCD ']]);
 
 		self::assertSame(expected: ['message' => '{}', 'given' => 'abcd', 'selectors' => ['jsonMember:webhookSecret', 'plain']], actual: $parts);
 	}//end testAHubSignatureIsReadWithoutItsPrefix()
@@ -46,11 +46,11 @@ class WebhookSignatureProfileTest extends TestCase {
 	 */
 	public function testATimestampedSchemeSignsBodyAndTimestamp(): void {
 		$headers = ['Tempo-Signature' => 'abcd', 'Tempo-Timestamp' => '1700000000'];
-		$parts   = WebhookSignatureProfile::partsOf(scheme: 'tempo', delivery: ['scheme' => 'tempo', 'body' => '{}', 'headers' => $headers]);
+		$parts   = (new WebhookSignatureProfile())->partsOf(scheme: 'tempo', delivery: ['scheme' => 'tempo', 'body' => '{}', 'headers' => $headers]);
 
 		self::assertSame(expected: '{}1700000000', actual: $parts['message'] ?? null);
 		self::assertSame(expected: ['anyJsonValue', 'plain'], actual: $parts['selectors'] ?? null);
-		self::assertNull(actual: WebhookSignatureProfile::partsOf(scheme: 'tempo', delivery: ['scheme' => 'tempo', 'body' => '{}', 'headers' => ['Tempo-Signature' => 'abcd']]));
+		self::assertNull(actual: (new WebhookSignatureProfile())->partsOf(scheme: 'tempo', delivery: ['scheme' => 'tempo', 'body' => '{}', 'headers' => ['Tempo-Signature' => 'abcd']]));
 	}//end testATimestampedSchemeSignsBodyAndTimestamp()
 
 	/**
@@ -59,8 +59,8 @@ class WebhookSignatureProfileTest extends TestCase {
 	 * @return void
 	 */
 	public function testNothingToCheckIsNull(): void {
-		self::assertNull(actual: WebhookSignatureProfile::partsOf(scheme: 'other', delivery: ['scheme' => 'other', 'body' => '{}', 'headers' => ['X-Hub-Signature' => 'sha256=ab']]));
-		self::assertNull(actual: WebhookSignatureProfile::partsOf(scheme: 'github', delivery: ['scheme' => 'github', 'body' => '{}', 'headers' => []]));
-		self::assertNull(actual: WebhookSignatureProfile::partsOf(scheme: 'github', delivery: ['scheme' => 'github', 'body' => '{}', 'headers' => ['X-Hub-Signature-256' => 'ab']]));
+		self::assertNull(actual: (new WebhookSignatureProfile())->partsOf(scheme: 'other', delivery: ['scheme' => 'other', 'body' => '{}', 'headers' => ['X-Hub-Signature' => 'sha256=ab']]));
+		self::assertNull(actual: (new WebhookSignatureProfile())->partsOf(scheme: 'github', delivery: ['scheme' => 'github', 'body' => '{}', 'headers' => []]));
+		self::assertNull(actual: (new WebhookSignatureProfile())->partsOf(scheme: 'github', delivery: ['scheme' => 'github', 'body' => '{}', 'headers' => ['X-Hub-Signature-256' => 'ab']]));
 	}//end testNothingToCheckIsNull()
 }//end class

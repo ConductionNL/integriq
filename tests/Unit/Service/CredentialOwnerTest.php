@@ -40,7 +40,7 @@ class CredentialOwnerTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnEnabledOwnerActs(): void {
-		self::assertSame(expected: 'alice', actual: $this->owner(owner: 'alice', user: $this->user(enabled: true))->of(credentialId: 'cred-1'));
+		self::assertSame(expected: 'alice', actual: $this->owner(owner: 'alice', user: $this->user(enabled: true))->ownerOf(credentialId: 'cred-1'));
 	}//end testAnEnabledOwnerActs()
 
 	/**
@@ -49,13 +49,13 @@ class CredentialOwnerTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnUnusableOwnerRefuses(): void {
-		self::assertNull(actual: $this->owner(owner: null, user: $this->user(enabled: true))->of(credentialId: 'cred-1'));
-		self::assertNull(actual: $this->owner(owner: 'gone', user: null)->of(credentialId: 'cred-1'));
-		self::assertNull(actual: $this->owner(owner: 'bob', user: $this->user(enabled: false))->of(credentialId: 'cred-1'));
+		self::assertNull(actual: $this->owner(owner: null, user: $this->user(enabled: true))->ownerOf(credentialId: 'cred-1'));
+		self::assertNull(actual: $this->owner(owner: 'gone', user: null)->ownerOf(credentialId: 'cred-1'));
+		self::assertNull(actual: $this->owner(owner: 'bob', user: $this->user(enabled: false))->ownerOf(credentialId: 'cred-1'));
 
 		$objects = $this->createMock(originalClassName: ObjectService::class);
 		$objects->method('find')->willThrowException(new RuntimeException('not found'));
-		self::assertNull(actual: (new CredentialOwner(container: $this->container(objects: $objects, user: null)))->of(credentialId: 'cred-9'));
+		self::assertNull(actual: (new CredentialOwner(container: $this->container(objects: $objects, user: null)))->ownerOf(credentialId: 'cred-9'));
 	}//end testAnUnusableOwnerRefuses()
 
 	/**

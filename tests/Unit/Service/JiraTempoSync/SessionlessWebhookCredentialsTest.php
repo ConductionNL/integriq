@@ -151,7 +151,7 @@ class SessionlessWebhookCredentialsTest extends TestCase {
 	public function testACredentialWithoutAnOwnerIsNotSentToTheBroker(): void {
 		$system = new FakeSystemOperation(secrets: ['credential-1' => 'test-secret']);
 		$owner  = $this->createMock(originalClassName: CredentialOwner::class);
-		$owner->method('of')->willReturn(null);
+		$owner->method('ownerOf')->willReturn(null);
 		$credentials = new SessionlessCredentials(container: $system, logger: new NullLogger(), owner: $owner);
 		$signed      = ['X-Hub-Signature' => 'sha256='.hash_hmac('sha256', self::BODY, 'test-secret')];
 
