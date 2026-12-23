@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction / Integriq Contributors
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -9,6 +9,7 @@
  * and server outcome. Each run records the requests, the reload calls and
  * the preview state; the snapshot pins that trace.
  */
+
 import { describe, expect, it, vi } from 'vitest'
 
 const trace = []

@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -13,6 +13,7 @@
  * OpenRegister object API and removed afterwards. Every save is read back
  * through the object API.
  */
+
 import type { Locator, Page } from '@playwright/test'
 import type { ApiClient } from './workflows/_fixture.ts'
 

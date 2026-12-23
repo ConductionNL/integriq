@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -12,6 +12,7 @@
  * and guards against the post-OR-cutover SynchronizationMapper dispatch
  * regression on the Synchronizations / Endpoints / Cloud events pages.
  */
+
 import { expect, test } from '@playwright/test'
 import {
 	assertNoAppErrors,

@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -12,6 +12,7 @@
  * A step is "moved" when the flow's edges are rewired, so the saved order is read
  * back by walking the stored edges from the trigger.
  */
+
 import type { ApiClient } from './workflows/_fixture.ts'
 
 import { expect, test } from '@playwright/test'
