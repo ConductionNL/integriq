@@ -34,7 +34,7 @@ only to a principal holding a named permission.
 - GIVEN a source without an open window
 - WHEN a call to it returns 500 with a body
 - THEN the record carries the status, the timing and the redacted headers, `bodyCaptured` is false, and neither the request body nor the response body is stored
-- @e2e exclude covered by `tests/Unit/Service/CallServiceBodyCaptureTest.php::testAFailureOutsideAWindowStoresNoBody` (phpunit); backend behaviour with no browser surface
+- e2e: `tests/e2e/call-log-no-window-no-body.spec.ts`
 
 #### Scenario: a credential never reaches the record
 - GIVEN a call whose headers carry an authorization token
