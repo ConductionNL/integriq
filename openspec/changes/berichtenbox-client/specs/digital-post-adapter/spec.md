@@ -69,6 +69,7 @@ With `logius.berichtenbox.feature_flag` set and a complete source, the Berichten
 - THEN the fake records one `POST messages` with action `GLOBE-R-BV-Request`
 - AND its payload validates against the vendored `GLOBEBatchRequest.xsd` with one `Bericht`
 - AND the `digitalPostMessage` stores `batchId`, `berichtId` as `providerReference`, and the adapter's message id
+- @e2e exclude covered by `tests/Unit/Adapters/Berichtenbox/BerichtenboxTransportClientsTest.php::testALetterIsPostedAsAnEbmsMessageRequest` and `tests/Unit/Adapters/Berichtenbox/BerichtenboxLetterBuilderTest.php::testALetterValidatesAgainstTheLogiusSchema` and `tests/Unit/Service/DigitalPost/BerichtenboxProviderTest.php::testASubscribedLetterIsCheckedThenDelivered` (phpunit); one POST messages with action GLOBE-R-BV-Request, a batch the vendored XSD accepts, and batchId and providerReference stored
 
 ### Requirement: The subscription is checked before every send (REQ-DPA-009)
 
