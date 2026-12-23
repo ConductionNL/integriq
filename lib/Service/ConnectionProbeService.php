@@ -291,18 +291,43 @@ class ConnectionProbeService implements ConnectionProbeServiceInterface {
 	 */
 	private function testSource(string $sourceId): array {
 		$source = $this->store->findSource(uuid: $sourceId);
+		$probe  = $this->probeWithoutCall(source: $source);
+		if ($probe !== null || $source === null) {
+			return $probe;
+		}
+
+		return $this->describe(test: $this->sourceTest->run(source: $source));
+	}//end testSource()
+
+	/**
+	 * The probe of a source that is not called: missing, disabled, or behind an open circuit breaker.
+	 *
+	 * A disabled source reads as disabled, not as an error: nothing may call it,
+	 * so there is nothing to probe.
+	 *
+	 * @param ObjectEntity|null $source The linked source, or null when it no longer exists.
+	 *
+	 * @return array{status:string,message:string,at:string}|null The probe, or null when the source can be called.
+	 *
+	 * @spec openspec/specs/connection-registry/spec.md#scenario-linking-a-disabled-source-reads-disabled
+	 */
+	private function probeWithoutCall(?ObjectEntity $source): ?array {
 		if ($source === null) {
 			return $this->probeResult(status: 'error', message: 'The linked source no longer exists.');
 		}
 
 		$sourceData = $source->getObject();
+		if (($sourceData['isEnabled'] ?? true) === false) {
+			return $this->probeResult(status: 'disabled', message: 'The linked source is disabled. Enable it to check the connection.');
+		}
+
 		if (($sourceData['circuitBreakerState'] ?? 'closed') === 'open') {
 			$failures = (int)($sourceData['circuitBreakerFailureCount'] ?? 0);
 			return $this->probeResult(status: 'error', message: 'The circuit breaker is open after ' . $failures . ' failures.');
 		}
 
-		return $this->describe(test: $this->sourceTest->run(source: $source));
-	}//end testSource()
+		return null;
+	}//end probeWithoutCall()
 
 	/**
 	 * Turn a source test outcome into a probe.
@@ -337,7 +362,7 @@ class ConnectionProbeService implements ConnectionProbeServiceInterface {
 	/**
 	 * Build a probe record stamped now.
 	 *
-	 * @param string $status ok or error.
+	 * @param string $status ok, error or disabled.
 	 * @param string $message The short reason.
 	 *
 	 * @return array{status:string,message:string,at:string}

@@ -84,7 +84,7 @@ A provider that pushes changes (an issue tracker, a time tracker, a code host) n
 }
 ```
 
-The webhook is registered while the source and the flow it delivers to are both enabled and the run is not a dry run. It is removed as soon as one of them is switched off, or when the step sets `active` to `false`. Each item gets `webhook.outcome`: `registered`, `kept`, `refreshed`, `removed`, `absent`, `dry-run`, or why nothing was done (`not-configured`, `no-secret`, `no-hook-url`, `register-failed`, `remove-failed`, `secret-store-failed`).
+The webhook is registered while the source and the flow it delivers to are both enabled and the run is not a dry run. It is removed as soon as one of them is switched off, or when the step sets `active` to `false`. Each item gets `webhook.outcome`: `registered`, `kept`, `refreshed`, `removed`, `absent`, `dry-run`, or why nothing was done (`not-configured`, `no-secret`, `no-hook-url`, `register-failed`, `remove-failed`, `secret-store-failed`, `flow-unreadable`). `flow-unreadable` means OpenRegister's flow catalogue could not be read: the cause is in the Nextcloud log, nothing is sent and the kept registration stays as it was, because an unreadable catalogue is not a missing flow.
 
 The source configuration names everything provider specific:
 
@@ -100,7 +100,7 @@ The source configuration names everything provider specific:
       "body": {
         "url": "{{ hookUrl }}",
         "events": ["jira:issue_created", "jira:issue_updated"],
-        "filters": { "issue-related-events-section": "project in ({{ variables.projects|sort|join(', ') }})" },
+        "filters": { "issue-related-events-section": "{% if variables.projects|length > 0 %}project in (\"{{ variables.projects|sort|join('\", \"') }}\"){% endif %}" },
         "secret": "{{ secret }}"
       }
     },
@@ -119,6 +119,7 @@ The source configuration names everything provider specific:
 | `registration.create`, `delete` | The requests that register and remove. Every text in them is a template. |
 | `registration.idPath`, `idPattern` | Where the create answer holds the id, and a pattern whose first group is the id. |
 | `registration.perEvent` | One registration per event, `{{ event }}` in the requests. |
+| `registration.perValue` | A context path to a list, such as `variables.repositories`: one registration per value, `{{ key }}` in the requests (the delete and read requests also get `variables`). An empty list registers nothing and answers `no-targets`. |
 | `registration.read`, `refresh` | Read a kept registration, and refresh it when `refresh.when` (`{path, equals}`) holds on the answer. |
 | `registration.secretFrom` | `{path, credentialRef}`: a secret the provider answers is written to that credential. Per event, the credential holds a JSON object of secrets by event. |
 | `registration.fingerprint` | The template values whose change registers again. By default any change in the rendered create request does, a rotated secret included. |

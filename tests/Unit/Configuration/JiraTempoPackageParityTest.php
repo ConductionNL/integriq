@@ -72,7 +72,7 @@ final class JiraTempoPackageParityTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		parent::setUp();
-		$this->engine = OpenRegisterMappingEngine::mappingService(test: $this);
+		$this->engine = OpenRegisterMappingEngine::mappingService(test: $this, accounts: ['ruth' => 'ruth']);
 	}//end setUp()
 
 	/**
@@ -224,7 +224,7 @@ final class JiraTempoPackageParityTest extends TestCase {
 
 		$new = $this->issueMapping('jira-issue-to-case', $issue, $this->settings('single', $userMap), ['categories' => $categories]);
 
-		$this->assertEquals(self::sorted($old), self::sorted($new));
+		$this->assertEquals(self::sorted(self::stored($old)), self::sorted($new));
 	}//end testCaseSingleMode()
 
 	/**
@@ -247,7 +247,7 @@ final class JiraTempoPackageParityTest extends TestCase {
 
 		$new = $this->issueMapping('jira-issue-to-case', $issue, $this->settings('split', $userMap), ['categories' => $categories]);
 
-		$this->assertEquals(self::sorted($old), self::sorted($new));
+		$this->assertEquals(self::sorted(self::stored($old)), self::sorted($new));
 	}//end testCaseSplitMode()
 
 	/**
@@ -276,7 +276,8 @@ final class JiraTempoPackageParityTest extends TestCase {
 	}//end testResult()
 
 	/**
-	 * The notes of a comment equal JiraIssueCaseMapper's note cut by CommentParts.
+	 * The notes of a comment equal JiraIssueCaseMapper's note cut by CommentParts, so a
+	 * note the old load wrote is adopted on its text.
 	 *
 	 * @return void
 	 */
@@ -289,7 +290,8 @@ final class JiraTempoPackageParityTest extends TestCase {
 
 			$new = $this->issueMapping('jira-comment-to-note', ['id' => '10001'], $settings, ['comment' => $comment]);
 
-			$this->assertSame($old, $new['messages'], $name);
+			$this->assertSame($old, array_column($new['parts'], 'message'), $name);
+			$this->assertSame($comment['id'], explode('#', (string)$new['parts'][0]['externalId'])[0], $name);
 			$this->assertSame('ruth', $new['author'], $name);
 		}
 	}//end testCommentNotes()
@@ -330,12 +332,21 @@ final class JiraTempoPackageParityTest extends TestCase {
 				);
 			}
 
-			$ids = $this->engine->executeMapping(self::mapping('tempo-worklog-entry-ids'), $item)['uuids'];
-			$this->assertSame(array_map(static fn (array $entry): string => (string)$entry['@self']['id'], $old), $ids);
+			$this->assertSame(array_map(static fn (array $entry): string => (string)$entry['@self']['id'], $old), array_column($new, 'uuid'));
+			// Every part carries the worklog id the paged reconcile asks Tempo by; the old mapper had none.
+			$this->assertSame(array_fill(0, count($new), (string)$worklog['tempoWorklogId']), array_map('strval', array_column($new, 'sourceRef')));
+			$new = array_map(
+				static function (array $entry): array {
+					unset($entry['sourceRef']);
+					return $entry;
+				},
+				$new
+			);
 
+			// The package writes `sourceStatus` explicitly, so a new entry does not depend on a schema default.
 			$expected = array_map(
 				static function (array $entry): array {
-					$entry = ['uuid' => $entry['@self']['id']] + $entry;
+					$entry = ['uuid' => $entry['@self']['id'], 'sourceStatus' => 'active'] + $entry;
 					unset($entry['@self']);
 					return $entry;
 				},
@@ -373,15 +384,23 @@ final class JiraTempoPackageParityTest extends TestCase {
 				$range = ['start' => $range['start'], 'end' => $range['end'], 'count' => $range['bookings'], 'sum' => $range['hours']];
 				$new[] = $this->engine->executeMapping(
 					self::mapping('tempo-leave-to-leave-request'),
-					['accountId' => $group['accountId'], 'leaveType' => $group['leaveType'], 'range' => $range, 'settings' => $settings]
+					['accountId' => $group['accountId'], 'leaveType' => $group['leaveType'], 'accountKeys' => array_values(array_unique(array_column($group['rows'], 'accountKey'))), 'range' => $range, 'settings' => $settings]
 				);
 			}
 		}
 
+		// Two deliberate differences from the class (Ruben, 22 Dec 2026): the reason names the
+		// Tempo account keys, and a user no account resolves is left out, never invented.
+		$keys     = ['holiday' => 'VERLOF', 'sick' => 'CONDUCTION'];
 		$expected = array_map(
-			static function (array $request): array {
+			static function (array $request) use ($keys): array {
 				$request = ['uuid' => $request['@self']['id']] + $request;
 				unset($request['@self']);
+				$request['reason'] = preg_replace('/account .*\)$/', 'account ' . $keys[$request['leaveType']] . ')', $request['reason']);
+				if (str_starts_with((string)$request['userId'], 'ex-') === true) {
+					unset($request['userId']);
+				}
+
 				return $request;
 			},
 			$old
@@ -410,6 +429,23 @@ final class JiraTempoPackageParityTest extends TestCase {
 
 		return array_values($groups);
 	}//end leaveGroups()
+
+	/**
+	 * The old loader's case as the store keeps it: the status history its JSON text (`[]`
+	 * without a changelog; dossiq's `statusHistory` is a string), its status time in whole seconds in UTC.
+	 *
+	 * @param array<string, mixed> $case The old loader's case.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function stored(array $case): array {
+		$case['statusHistory'] = (string) ($case['statusHistory'] ?? '[]');
+		if (isset($case['currentStatusEnteredAt']) === true) {
+			$case['currentStatusEnteredAt'] = (new \DateTimeImmutable($case['currentStatusEnteredAt']))->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\\TH:i:sP');
+		}
+
+		return $case;
+	}//end stored()
 
 	/**
 	 * An array with its keys sorted at every level, lists kept in order.

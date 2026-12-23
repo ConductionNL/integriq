@@ -23,7 +23,7 @@
 - 📋 Pas bedrijfsregels toe op endpoint-verkeer en houd een audit trail per object bij
 
     ]]></description>
-	<version>0.5.0-beta.4</version>
+	<version>0.5.0-beta.6</version>
 	<licence>EUPL-1.2</licence>
 	<author mail="info@conduction.nl" homepage="https://www.conduction.nl/">Conduction</author>
 	<namespace>Integriq</namespace>
@@ -689,6 +689,8 @@
 		     for git; import previews and writes only when confirmed. -->
 		<command>OCA\Integriq\Command\Integration\ConfigExport</command>
 		<command>OCA\Integriq\Command\Integration\ConfigImport</command>
+		<!-- source-read-only-guard (REQ-ROG-002): reload the register and its register.d fragments on demand. -->
+		<command>OCA\Integriq\Command\Integration\RegisterImport</command>
 	</commands>
 
 	<settings>

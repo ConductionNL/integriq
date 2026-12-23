@@ -225,11 +225,39 @@ class SourceWebhookEnsureNode implements ICallFlowNode, IFlowNodeConfigKeys, IFl
 		}
 
 		try {
-			return $this->registration->ensure(source: $source, options: $options);
+			return $this->registration->ensure(source: $source, options: $this->handedOver(source: $source, options: $options));
 		} catch (Throwable $exception) {
 			return ['outcome' => 'failed', 'error' => $exception->getMessage()];
 		}
 	}//end ensure()
+
+	/**
+	 * The options, inactive when the source hands its calls to a connected preferred source.
+	 *
+	 * The preferred source (an app) receives the provider's deliveries itself, so this
+	 * source's own hooks are removed rather than kept beside it.
+	 *
+	 * @param ObjectEntity         $source  The source.
+	 * @param array<string, mixed> $options The ensure options.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/changes/github-app-wiring/specs/flow-nodes/spec.md#requirement-a-source-hands-its-calls-to-a-connected-preferred-source
+	 */
+	private function handedOver(ObjectEntity $source, array $options): array {
+		$data      = (array) $source->getObject();
+		$preferred = SourcePreference::preferred(sourceData: $data);
+		if ($preferred === null) {
+			return $options;
+		}
+
+		$other = $this->source(reference: $preferred);
+		if ($other !== null && SourcePreference::connected(sourceData: $data, preferredData: (array) $other->getObject()) === true) {
+			$options['active'] = false;
+		}
+
+		return $options;
+	}//end handedOver()
 
 	/**
 	 * The source a reference names, read raw so its configuration is complete.

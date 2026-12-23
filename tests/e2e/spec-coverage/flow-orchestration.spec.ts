@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -41,6 +41,7 @@
  * migration — the trace surface never used the old step-list editor — and is
  * unchanged below.
  */
+
 import type { Browser, Page } from '@playwright/test'
 import type { ApiClient } from '../workflows/_fixture.ts'
 

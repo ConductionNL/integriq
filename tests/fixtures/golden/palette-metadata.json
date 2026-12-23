@@ -804,7 +804,8 @@
             "onError",
             "acceptStatuses",
             "responseMapping",
-            "paginate"
+            "paginate",
+            "retryPolicy"
         ],
         "configForm": [
             {

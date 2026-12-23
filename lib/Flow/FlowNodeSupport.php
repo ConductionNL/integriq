@@ -50,6 +50,7 @@ namespace OCA\Integriq\Flow;
 
 use Closure;
 use OCA\OpenRegister\Service\Flow\FlowNodeCall;
+use OCA\OpenRegister\Service\Flow\FlowRunMode;
 use OCA\OpenRegister\Service\Flow\FlowStepReport;
 use OCP\IL10N;
 use Psr\Log\LoggerInterface;
@@ -130,14 +131,16 @@ final class FlowNodeSupport {
 	/**
 	 * Whether the run is a dry run, by the context the engine passes.
 	 *
+	 * Asks OpenRegister's one dry-run flag, so integriq never reads a key of its own.
+	 *
 	 * @param array $context The run context.
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/flow-node-gaps/specs/flow-sync-steps/spec.md#requirement-a-flow-advances-the-incremental-cursor-only-after-a-successful-run-req-fng-001
+	 * @spec openspec/changes/flow-node-gaps/specs/flow-sync-steps/spec.md#requirement-a-dry-run-performs-the-reading-steps-and-simulates-the-writing-steps-req-fng-003
 	 */
 	public static function isDryRun(array $context): bool {
-		return ($context['dryRun'] ?? false) === true || ($context['mode'] ?? '') === 'dry-run';
+		return (new FlowRunMode())->isDryRun(context: $context);
 	}//end isDryRun()
 
 	/**
@@ -291,29 +294,6 @@ final class FlowNodeSupport {
 		}
 
 	}//end assertReference()
-
-	/**
-	 * Whether a config value is a non-empty list of non-empty strings, such as field paths.
-	 *
-	 * @param mixed $value The config value.
-	 *
-	 * @return bool
-	 *
-	 * @spec openspec/changes/flow-mapping-functions-and-sync-nodes/specs/flow-sync-steps/spec.md#requirement-a-content-scrub-step-redacts-or-blocks-secrets-and-personal-data-req-fss-004
-	 */
-	public static function isPathList(mixed $value): bool {
-		if (is_array($value) === false || $value === [] || array_is_list($value) === false) {
-			return false;
-		}
-
-		foreach ($value as $path) {
-			if (is_string($path) === false || trim($path) === '') {
-				return false;
-			}
-		}
-
-		return true;
-	}//end isPathList()
 
 	/**
 	 * Write a node's own summary for this hop onto the run log.

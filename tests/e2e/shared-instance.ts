@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Integriq Contributors
  * SPDX-License-Identifier: EUPL-1.2
  *

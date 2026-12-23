@@ -7,7 +7,7 @@ Keep GitHub issues and dossiq cases in step, in both directions. Everything here
 | Kind | Name | What it does |
 |---|---|---|
 | Source | `github-api` | The GitHub REST API with a fine-grained token, plus the organisation webhook. Used by the token route. |
-| Synchronization | `github-issues` | The issues of each repository in scope changed since its cursor, paged by the Link header. |
+| Synchronization | `github-issues` | The issues of each repository in scope changed since its cursor, read through GitHub's issue search (no pull requests) and paged by the Link header. |
 | Mapping | `github-issues-settings` | Your values: repositories, label to case type, user map, status map, bot logins. |
 | Mapping | `github-issue-facts`, `github-issue-to-case` | A GitHub issue as the fields of its case. |
 | Mapping | `github-merge-sides`, `github-merge-apply` | The three fields the two-way merge compares, and the result written to the case. |
@@ -21,7 +21,7 @@ Keep GitHub issues and dossiq cases in step, in both directions. Everything here
 | Flow | `github-case-outbound` | A case change is written to its issue. |
 | Flow | `github-note-outbound` | A public note is posted as a comment. |
 | Flow | `github-case-publish` | A ready case becomes a new issue, after a content scrub. |
-| Flow | `github-org-webhook-ensure` | Keeps the organisation webhook registered. Token route only. |
+| Flow | `github-org-webhook-ensure` | Keeps the token route's webhooks registered: one repository hook per synced repository, or the organisation hook when configured. Token route only. |
 
 A change never echoes back. `github-case-outbound` ignores writes made by `github-issue-inbound`. `github-note-outbound` ignores notes filed by `github-webhook`. A comment the app's own bot wrote is not filed as a note again: list the bot's login in `botLogins`.
 
@@ -51,7 +51,7 @@ The flows import disabled, so an import never starts a timer or takes a webhook.
 | `privateOwner` | The owner that a `private:<name>` publish target resolves under. |
 | `botLogins` | The logins of the app's own bot, lower case, so its comments are not filed back. |
 
-List the repositories in `repositories` of the `github-issues-settings` mapping. `github-issues-poll` reads the one `github-issues` synchronization once per repository, with the repository as a variable in the endpoint (`/repos/{{ variables.repository }}/issues`) and as the cursor key, so every repository keeps its own cursor. A new repository starts with a backfill of its open issues.
+List the repositories in `repositories` of the `github-issues-settings` mapping. `github-issues-poll` reads the one `github-issues` synchronization once per repository, with the repository as a variable in the search query (`repo:{{ variables.repository }} is:issue`) and as the cursor key, so every repository keeps its own cursor. A new repository starts with a backfill of all its issues, open and closed. Set `backfillClosed` to `false` to backfill only the open ones. GitHub's search answers at most 1,000 issues per query, so a large backfill takes more than one run: each run moves the cursor to the last issue it read.
 
 ## Two ways to connect
 
@@ -68,27 +68,30 @@ Use the App unless you cannot install one. It gives:
 
 Set it up:
 
-1. Import `configurations/github-app/sources/github-app.json`.
-2. Set `configuration.registration.webhookFlow` to `github-webhook`. GitHub then sends the App's deliveries to that flow's address, and no separate webhook is needed.
-3. Start the registration from the source. GitHub creates the App and sends you back. integriq stores the App id, private key and webhook secret in one broker credential.
-4. Install the App on the repositories in `repositories`.
-5. In the `github-webhook` flow, set the trigger's `verification.credentialRef` to the App credential and `secretSelector` to `jsonMember:webhookSecret`. The App credential holds the webhook secret as one member next to the key.
-6. In every flow step that calls `github-api`, use the App source instead, or give the App source the slug `github-api`.
+1. Import `configurations/github-app/sources/github-app.json`. Its `webhookFlow` is already `github-webhook`, so GitHub sends the App's deliveries to that flow's address and no separate webhook is needed. When that flow does not exist, the App is created without a webhook.
+2. Start the registration from the source. GitHub creates the App and sends you back. integriq stores the App id, private key and webhook secret in one broker credential.
+3. Install the App on the repositories in `repositories`. Once integriq records the installation, every flow step that names `github-api` calls through the App source instead: `github-api` declares `preferSource` (`github-app`, connected when `registration.state.installed` is set). Until then the steps keep using the token, so the two routes stay alternatives. The `github-org-webhook-ensure` flow then removes the token route's repository hooks, because the App receives the deliveries itself.
+4. Nothing to edit in the `github-webhook` flow: its trigger verifies with `github-issues-webhook-secret` (plain) and, as `verification.alternatives`, with the App credential `github-app` (`secretSelector: jsonMember:webhookSecret`). Alternatives need OpenRegister with webhook verification alternatives; an older OpenRegister ignores them, and then you set `credentialRef` to `github-app` and `secretSelector` to `jsonMember:webhookSecret` by hand.
 
 Tokens come from the signed JWT exchange on the source. Nothing secret is written to the source or the package.
 
-### A fine-grained token and an organisation webhook
+### A fine-grained token and repository webhooks
 
 Use this when your organisation does not allow GitHub Apps.
 
-1. Create a fine-grained personal access token with read and write access to issues on the repositories in scope. A classic token (`ghp_`) is refused.
-2. Register it with the credential broker as `github-issues-token`.
-3. Register a webhook secret of your choice as `github-issues-webhook-secret`.
-4. On the `github-api` source, set `configuration.webhook.variables.organisation` to your organisation's login.
-5. Press **Register webhook** on the source, or run `github-org-webhook-ensure`. It creates the hook with `POST /orgs/{org}/hooks`, points it at the `github-webhook` flow and keeps its id on the source. Removing the source or disabling the flow deletes the hook again.
+1. Create a fine-grained personal access token with read and write access to issues, and read and write access to webhooks, on the repositories in scope (repository permissions Issues and Webhooks). A classic token (`ghp_`) is refused.
+2. Register it with the credential broker as `github-issues-token`, provider generic-bearer. The broker only hands the token to the source, which sends it in the package's own `Authorization: Bearer` header. Register it for the organisation, not as a personal credential: polls, webhooks and `occ` runs have no session, and a personal credential is refused there.
+3. Register a webhook secret of your choice as `github-issues-webhook-secret`, provider generic-apikey, also for the organisation.
+4. On the `github-api` source, set `configuration.webhook.variables.organisation` to your organisation's login and list the synced repositories (`owner/name`, the same list as `repositories` in `github-issues-settings`) in `configuration.webhook.variables.repositories`. Do this before you test the source: its second probe step reads `/orgs/<organisation>`, and while the setting is empty the test stops at that step and names the setting.
+5. Press **Register webhook** on the source, or run `github-org-webhook-ensure`. It creates one hook per repository with `POST /repos/{owner}/{name}/hooks` (`registration.perValue: variables.repositories`), points each at the `github-webhook` flow and keeps their ids on the source. A repository added to the list gets a hook on the next pass; removing the source, emptying the list or disabling the flow deletes the hooks again. With an empty list nothing is registered and the answer is `no-targets`.
 6. Keep `secretSelector` on `plain` in the `github-webhook` trigger.
+7. Every trigger ships with an empty `runAs`. Set it to the account the sync writes as before you enable the flows.
 
-The token needs the organisation's `admin:org_hook` permission for step 5. Comments and edits show as the token's owner.
+Without the Webhooks permission on a listed repository GitHub answers 403, and the registration says so. Comments and edits show as the token's owner.
+
+#### An organisation hook instead
+
+One hook for the whole organisation needs the token's Organization permission "Webhooks: Read and write" (a classic token: `admin:org_hook`) and an account that may manage the organisation's hooks (an owner). Configure it explicitly in your overlay: remove `perValue`, set the `create` path to `/orgs/{{ variables.organisation }}/hooks`, the `read` and `delete` paths to `/orgs/{{ variables.organisation }}/hooks/{{ id }}` and `fingerprint` to `["hookUrl", "variables.organisation"]`.
 
 ## Next step
 

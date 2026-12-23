@@ -1,0 +1,15 @@
+{
+    "cast": {
+        "transaction": "jsonToArray"
+    },
+    "description": "One mutation detail, GET /v1/mutation/{id} (`mutation`), as a transaction in shillinq's auditfile shape. `ledgerCodes` maps ledger id to code. An EX-VAT row adds its vatAmount. For types 1-6 the rows take the side opposite `settings.counterLedgerSide` and one line on the mutation's own ledger balances them (PROVISIONAL, see eboekhouden-mutation-findings); type 7 maps row by row. `booking` is the same mutation in the target's booking system: its type, its own ledger as the main ledger (none for type 7), `inExVat`, and per row the ledger by identity, the amount in cents and the target VAT code from `settings.vatCodes`; a row with VAT whose code maps to null carries `unmapped:<code>` so the target refuses it as a finding instead of dropping the VAT. With `hash` and `sourceRef`.",
+    "mapping": {
+        "transaction": "{% set _type = (mutation.type ?? '') ~ '' %}{% set _ex = ((mutation.inExVat ?? '') ~ '')|upper == 'EX' %}{% set _side = settings.counterLedgerSide[_type] ?? null %}{% set _lines = [] %}{% set _total = 0 %}{% for _r in mutation.rows ?? [] %}{% set _a = ((_r.amount ?? 0) + (_ex ? (_r.vatAmount ?? 0) : 0))|round(2) %}{% if _side is not null %}{% set _a = (0 - _side) * _a %}{% endif %}{% set _total = _total + _a %}{% set _lines = _lines|merge([{accountCode: ledgerCodes[(_r.ledgerId ?? 0) ~ ''] ?? ('id:' ~ (_r.ledgerId ?? 0)), amount: _a|abs, amountType: (_a < 0) ? 'C' : 'D'}]) %}{% endfor %}{% if _side is not null %}{% set _c = (0 - _total)|round(2) %}{% set _lines = _lines|merge([{accountCode: ledgerCodes[(mutation.ledgerId ?? 0) ~ ''] ?? ('id:' ~ (mutation.ledgerId ?? 0)), amount: _c|abs, amountType: (_c < 0) ? 'C' : 'D'}]) %}{% endif %}{% set _ref = settings.sourcePrefix ~ ':' ~ settings.administration ~ ':ledger:' %}{% set _brows = [] %}{% for _r in mutation.rows ?? [] %}{% set _vc = settings.vatCodes[(_r.vatCode ?? '') ~ ''] ?? null %}{% if _vc is null and (_r.vatAmount ?? 0) != 0 %}{% set _vc = 'unmapped:' ~ (_r.vatCode ?? '') %}{% endif %}{% set _brows = _brows|merge([{ledgerId: _ref ~ (_r.ledgerId ?? 0), amount: ((_r.amount ?? 0) * 100)|round, vatCode: _vc, side: 'debit'}]) %}{% endfor %}{% set _booking = {type: _type + 0, mainLedgerId: (_type == '7') ? null : (_ref ~ (mutation.ledgerId ?? 0)), inExVat: _ex ? 'ex' : 'in', lines: _brows} %}{% set _rec = {transactionId: ((mutation.entryNumber ?? '') ~ '') ?: ((mutation.id ?? '') ~ ''), date: (mutation.date ?? '') ~ '', description: (mutation.description ?? '') ~ '', invoiceNumber: (mutation.invoiceNumber ?? '') ~ '', lines: _lines, booking: _booking} %}{{ _rec|merge({hash: contentHash(_rec), sourceRef: settings.sourcePrefix ~ ':' ~ settings.administration ~ ':mutation:' ~ (mutation.id ?? '')})|json_encode }}"
+    },
+    "name": "e-Boekhouden mutation to transaction",
+    "passThrough": false,
+    "reference": "https://integriq.app/configurations/eboekhouden-shillinq/mappings/eboekhouden-mutation",
+    "slug": "eboekhouden-mutation",
+    "unset": [],
+    "version": "0.3.0"
+}

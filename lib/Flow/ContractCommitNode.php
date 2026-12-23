@@ -82,8 +82,10 @@ use OCA\OpenRegister\Service\Flow\ICallFlowNode;
 use OCA\OpenRegister\Service\Flow\IFlowNodeConfigForm;
 use OCA\OpenRegister\Service\Flow\IFlowNodeConfigKeys;
 use OCA\OpenRegister\Service\Flow\IFlowNodeLogActions;
+use OCA\OpenRegister\Service\Flow\IFlowWriteSimulation;
 use OCP\IL10N;
 use OCP\IURLGenerator;
+use Override;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Uid\Uuid;
 use UnexpectedValueException;
@@ -93,7 +95,14 @@ use UnexpectedValueException;
  *
  * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/tasks.md#1-engine-steps-each-a-thin-adapter-over-a-kept-service
  */
-class ContractCommitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConfigForm, IFlowNodeLogActions, ContractCommitNodeInterface {
+class ContractCommitNode implements
+	ICallFlowNode,
+	IFlowNodeConfigKeys,
+	IFlowNodeConfigForm,
+	IFlowNodeLogActions,
+	ContractCommitNodeInterface,
+	IFlowWriteSimulation
+{
 	use FlowNodePaletteDefaults;
 
 	/**
@@ -138,7 +147,7 @@ class ContractCommitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 	 *
 	 * @var ContractPageWriter
 	 */
-	private readonly ContractPageWriter $pageWriter;
+	private ContractPageWriter $pageWriter;
 
 	/**
 	 * Builds the error and the note and field hashes a contract records.
@@ -296,11 +305,9 @@ class ContractCommitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 		FlowConfigGuard::assertNoForbiddenFields(config: $config, l10n: $this->l10n);
 		FlowNodeSupport::assertReference(config: $config, key: 'synchronization', l10n: $this->l10n);
 
-		$this->assertOptionalPath(config: $config, key: 'contractPosition');
-		$this->assertOptionalPath(config: $config, key: 'targetIdPosition');
-		$this->assertOptionalPath(config: $config, key: 'targetHashPosition');
-		$this->assertOptionalPath(config: $config, key: 'notePosition');
-		$this->assertOptionalPath(config: $config, key: 'fieldHashesPosition');
+		$optionalKeys  = ['contractPosition', 'targetIdPosition', 'targetHashPosition', 'notePosition', 'fieldHashesPosition'];
+		$optionalPaths = array_intersect_key($config, array_flip($optionalKeys));
+		FlowConfigPaths::assertOptionalPaths(paths: $optionalPaths, l10n: $this->l10n);
 
 		FlowNodeSupport::assertOnError(config: $config, l10n: $this->l10n);
 
@@ -332,6 +339,32 @@ class ContractCommitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 	}//end execute()
 
 	/**
+	 * A dry run plans the page's contracts like a run and commits none of them.
+	 *
+	 * Each committable item gets its decision stamped `committed: false` with the
+	 * contract uuid it would have had, and the step reports what it would commit.
+	 *
+	 * @param FlowNodeCall $call The input items, the step's configuration and the dry run's context.
+	 *
+	 * @return array The output items, one per input item, in input order.
+	 *
+	 * @throws FlowNodeException When a payload cannot be built under `onError: stop`.
+	 *
+	 * @spec openspec/changes/flow-node-gaps/specs/flow-sync-steps/spec.md#requirement-a-dry-run-performs-the-reading-steps-and-simulates-the-writing-steps-req-fng-003
+	 */
+	#[Override]
+	public function simulate(FlowNodeCall $call): array {
+		$this->validateConfig(config: $call->config);
+		$writer = $this->pageWriter;
+		$this->pageWriter = $writer->withholding();
+		try {
+			return $this->commitPage(call: $call);
+		} finally {
+			$this->pageWriter = $writer;
+		}
+	}//end simulate()
+
+	/**
 	 * Build every committable payload, persist ONCE, then stamp the items.
 	 *
 	 * An empty batch — a page of skips — makes no service call at all: the
@@ -351,8 +384,8 @@ class ContractCommitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 		$config = $call->config;
 		$context = $call->context;
 		$reference = trim((string)$config['synchronization']);
-		$contractPosition = $this->pathOrDefault(config: $config, key: 'contractPosition', default: self::DEFAULT_CONTRACT_POSITION);
-		$targetIdPosition = $this->pathOrDefault(config: $config, key: 'targetIdPosition', default: self::DEFAULT_TARGET_ID_POSITION);
+		$contractPosition = FlowConfigPaths::pathOrDefault(value: ($config['contractPosition'] ?? null), default: self::DEFAULT_CONTRACT_POSITION);
+		$targetIdPosition = FlowConfigPaths::pathOrDefault(value: ($config['targetIdPosition'] ?? null), default: self::DEFAULT_TARGET_ID_POSITION);
 		$targetHashPosition = trim((string)($config['targetHashPosition'] ?? ''));
 		$onError = FlowNodeSupport::onErrorPolicy(config: $config, context: $context);
 		$stepId = FlowNodeSupport::stepId(config: $config, context: $context, nodeId: self::NODE_ID);
@@ -399,7 +432,7 @@ class ContractCommitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 		FlowNodeSupport::report(
 			context: $context,
 			key: 'commit',
-			report: ($this->commitCounts(plans: $plans) + ['errorsRecorded' => $built['errorsRecorded']])
+			report: ($this->commitCounts(plans: $plans) + ['errorsRecorded' => $built['errorsRecorded']] + $this->pageWriter->reportExtras())
 		);
 
 		return $out;
@@ -748,7 +781,7 @@ class ContractCommitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 
 			if (is_string($plan) === true) {
 				$decision = (array)FlowTemplate::lookup(path: $contractPosition, json: $json);
-				$decision['committed'] = true;
+				$decision['committed'] = $this->pageWriter->commits();
 				$decision['contractUuid'] = $plan;
 				$json = FlowTemplate::write(json: $json, path: $contractPosition, value: $decision);
 			} elseif ($plan instanceof FlowNodeException) {
@@ -788,48 +821,4 @@ class ContractCommitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 		return $value;
 	}//end nullIfEmpty()
 
-	/**
-	 * Read an optional dot-path config value, falling back to its default.
-	 *
-	 * @param array $config The step's authored configuration.
-	 * @param string $key The config key.
-	 * @param string $default The default path.
-	 *
-	 * @return string The path to use.
-	 *
-	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
-	 */
-	private function pathOrDefault(array $config, string $key, string $default): string {
-		$value = trim((string)($config[$key] ?? ''));
-		if ($value === '') {
-			return $default;
-		}
-
-		return $value;
-	}//end pathOrDefault()
-
-	/**
-	 * Reject an optional config key that is set but not a usable dot-path.
-	 *
-	 * @param array $config The step's authored configuration.
-	 * @param string $key The config key.
-	 *
-	 * @return void
-	 *
-	 * @throws UnexpectedValueException When the value is set but unusable.
-	 *
-	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
-	 */
-	private function assertOptionalPath(array $config, string $key): void {
-		if (array_key_exists($key, $config) === false) {
-			return;
-		}
-
-		if (is_string($config[$key]) === false || trim($config[$key]) === '') {
-			throw new UnexpectedValueException(
-				$this->l10n->t('The "%1$s" field must be a non-empty dot-path when set.', [$key])
-			);
-		}
-
-	}//end assertOptionalPath()
 }//end class

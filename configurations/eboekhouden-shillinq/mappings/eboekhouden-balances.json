@@ -1,0 +1,17 @@
+{
+    "cast": {
+        "balances": "jsonToArray",
+        "balanceItems": "jsonToArray"
+    },
+    "description": "The answer of GET /v1/ledger/balances for a period (`answer`) as shillinq's `balances`: ledger code to balance, rounded to cents, for the reconciliation report; and `balanceItems`, one item per answered balance (`ledgerRef` when the answer names the ledger's id, `code`, `balance`), so two ledgers that share a code keep both balances.",
+    "mapping": {
+        "balances": "{% set _b = {} %}{% for _r in answer.items ?? [] %}{% set _b = _b|merge({((_r.code ?? '') ~ ''): (_r.balance ?? 0)|round(2)}) %}{% endfor %}{{ _b|json_encode }}",
+        "balanceItems": "{% set _i = [] %}{% for _r in answer.items ?? [] %}{% set _ref = (_r.id ?? '') ~ '' %}{% if _ref != '' %}{% set _ref = settings.sourcePrefix ~ ':' ~ settings.administration ~ ':ledger:' ~ _ref %}{% endif %}{% set _i = _i|merge([{ledgerRef: _ref, code: (_r.code ?? '') ~ '', balance: (_r.balance ?? 0)|round(2)}]) %}{% endfor %}{{ _i|json_encode }}"
+    },
+    "name": "e-Boekhouden period balances",
+    "passThrough": false,
+    "reference": "https://integriq.app/configurations/eboekhouden-shillinq/mappings/eboekhouden-balances",
+    "slug": "eboekhouden-balances",
+    "unset": [],
+    "version": "0.2.0"
+}

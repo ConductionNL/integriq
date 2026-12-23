@@ -50,6 +50,14 @@ use Psr\Log\LoggerInterface;
  * via the `storage_migrated` app-config flag.
  */
 class InitializeRegister implements IRepairStep, InitializeRegisterInterface {
+
+	/**
+	 * Whether the import replaces the stored register even when its version is unchanged.
+	 *
+	 * @var boolean
+	 */
+	private bool $force = false;
+
 	/**
 	 * Constructor.
 	 *
@@ -72,6 +80,20 @@ class InitializeRegister implements IRepairStep, InitializeRegisterInterface {
 	) {
 
 	}//end __construct()
+
+	/**
+	 * A copy that imports even when the stored version is unchanged (`occ integriq:register:import --force`).
+	 *
+	 * @return self
+	 *
+	 * @spec openspec/changes/source-read-only-guard/specs/http-call-engine/spec.md#requirement-the-guard-survives-a-source-schema-that-lags-req-rog-002
+	 */
+	public function forced(): self {
+		$copy        = clone $this;
+		$copy->force = true;
+
+		return $copy;
+	}//end forced()
 
 	/**
 	 * Human-readable name surfaced by `occ` during install / upgrade.
@@ -331,7 +353,7 @@ class InitializeRegister implements IRepairStep, InitializeRegisterInterface {
 	 * @return void
 	 */
 	private function callImportFromApp(object $configurationService, RegisterImportRun $run): void {
-		$import = ['appId' => AppIdentity::APP_ID, 'data' => $run->descriptor, 'version' => $run->version, 'force' => false];
+		$import = ['appId' => AppIdentity::APP_ID, 'data' => $run->descriptor, 'version' => $run->version, 'force' => $this->force];
 		match (class_exists(AppImport::class) === true && method_exists($configurationService, 'importApp') === true) {
 			true => $configurationService->importApp(import: new AppImport(...$import)),
 			false => $configurationService->importFromApp(...$import),

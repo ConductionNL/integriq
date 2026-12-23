@@ -1,6 +1,6 @@
 {
     "app": "integriq",
-    "description": "The leave of the people whose leave worklogs changed: per person and year, every leave booking is read back from Tempo, grouped per leave type and merged into periods across gaps of up to three days, and written as humaniq leave requests.",
+    "description": "The leave of the people whose leave worklogs changed: per person and year, every leave booking from December before to January after is read back from Tempo, grouped per leave type and merged into periods across gaps of up to three days, and the periods that touch the year are written as humaniq leave requests. A period keeps its first day, and so its identity, whichever year a run reads.",
     "edges": [
         {
             "from": "trigger",
@@ -34,8 +34,8 @@
         },
         {
             "from": "tidy",
-            "id": "tidy-year-row",
-            "to": "year-row"
+            "id": "tidy-year-settings",
+            "to": "year-settings"
         },
         {
             "from": "year-row",
@@ -53,19 +53,44 @@
             "to": "flatten"
         },
         {
+            "from": "request-map",
+            "id": "request-map-request-write",
+            "to": "request-write"
+        },
+        {
+            "from": "year-settings",
+            "id": "year-settings-year-row",
+            "to": "year-row"
+        },
+        {
             "from": "flatten",
-            "id": "flatten-period-each",
+            "id": "flatten-author-read",
+            "to": "author-read"
+        },
+        {
+            "from": "author-read",
+            "id": "author-read-request-settings",
+            "to": "request-settings"
+        },
+        {
+            "from": "request-settings",
+            "id": "request-settings-period-each",
             "to": "period-each"
         },
         {
             "from": "period-each",
-            "id": "period-each-request-map",
-            "to": "request-map"
+            "id": "period-each-period-window",
+            "to": "period-window"
         },
         {
-            "from": "request-map",
-            "id": "request-map-request-write",
-            "to": "request-write"
+            "from": "period-window",
+            "id": "period-window-period-in-year",
+            "to": "period-in-year"
+        },
+        {
+            "from": "period-in-year",
+            "id": "period-in-year-request-map",
+            "to": "request-map"
         }
     ],
     "enabled": false,
@@ -102,7 +127,9 @@
             "config": {
                 "groupBy": [
                     "leaveRow.accountId",
-                    "leaveRow.year"
+                    "leaveRow.year",
+                    "leaveRow.readFrom",
+                    "leaveRow.readTo"
                 ],
                 "reducers": {
                     "bookings": {
@@ -119,14 +146,14 @@
                 "method": "GET",
                 "output": "year",
                 "query": {
-                    "from": "{{leaveRow.year}}-01-01",
+                    "from": "{{leaveRow.readFrom}}",
                     "limit": 5000,
-                    "to": "{{leaveRow.year}}-12-31"
+                    "to": "{{leaveRow.readTo}}"
                 },
-                "source": "tempo-cloud",
                 "responseMapping": {
                     "year": "$"
-                }
+                },
+                "source": "tempo-cloud"
             },
             "id": "year-read",
             "type": "openconnector.source-call"
@@ -143,12 +170,22 @@
         {
             "config": {
                 "remove": [
-                    "year",
-                    "leaveRow"
-                ]
+                    "year"
+                ],
+                "rename": {
+                    "leaveRow": "run"
+                }
             },
             "id": "tidy",
             "type": "openregister.set-fields"
+        },
+        {
+            "config": {
+                "mapping": "jira-tempo-settings",
+                "output": "settings"
+            },
+            "id": "year-settings",
+            "type": "openconnector.apply-mapping"
         },
         {
             "config": {
@@ -176,9 +213,15 @@
             "config": {
                 "groupBy": [
                     "leaveRow.accountId",
-                    "leaveRow.leaveType"
+                    "leaveRow.leaveType",
+                    "run.year"
                 ],
                 "reducers": {
+                    "accountKeys": {
+                        "op": "collect",
+                        "path": "leaveRow.accountKey",
+                        "unique": true
+                    },
                     "periods": {
                         "dateField": "leaveRow.day",
                         "gapDays": 3,
@@ -206,12 +249,59 @@
         },
         {
             "config": {
+                "endpoint": "/rest/api/3/user",
+                "method": "GET",
+                "output": "author",
+                "query": {
+                    "accountId": "{{accountId}}"
+                },
+                "responseMapping": {
+                    "author": "$"
+                },
+                "source": "jira-cloud"
+            },
+            "id": "author-read",
+            "onError": "continue",
+            "type": "openconnector.source-call"
+        },
+        {
+            "config": {
+                "mapping": "jira-tempo-settings",
+                "output": "settings"
+            },
+            "id": "request-settings",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
                 "as": "range",
                 "keepRecord": true,
                 "path": "periods"
             },
             "id": "period-each",
             "type": "openregister.explode"
+        },
+        {
+            "config": {
+                "mapping": "tempo-leave-period-window",
+                "output": "window"
+            },
+            "id": "period-window",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "condition": {
+                    "==": [
+                        {
+                            "var": "json.window.keep"
+                        },
+                        "yes"
+                    ]
+                }
+            },
+            "id": "period-in-year",
+            "type": "openregister.filter"
         },
         {
             "config": {
@@ -224,6 +314,21 @@
         {
             "config": {
                 "compare": "semantic",
+                "keep": {
+                    "fields": [
+                        "administrationId",
+                        "approvedAt",
+                        "approvedBy",
+                        "coverageWarningAccepted",
+                        "decisions",
+                        "documentId",
+                        "managerUserId",
+                        "rejectionReason",
+                        "submittedAt"
+                    ],
+                    "unmapped": true
+                },
+                "lifecycle": "import",
                 "match": [
                     {
                         "property": "@self.uuid",
@@ -237,9 +342,9 @@
                 "replace": true,
                 "schema": "leaveRequest"
             },
+            "exit": true,
             "id": "request-write",
-            "type": "openregister.object-write",
-            "exit": true
+            "type": "openregister.object-write"
         }
     ],
     "slug": "tempo-leave",

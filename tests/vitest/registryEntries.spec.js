@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -12,6 +12,7 @@
  * name and every row-action handler as the very function the handler modules
  * export, and no component is loaded while the registry is imported.
  */
+
 import { describe, expect, it, vi } from 'vitest'
 import * as actionHandlers from '@/handlers/actionHandlers.js'
 import * as intakeRuleHandlers from '@/handlers/intakeRuleHandlers.js'

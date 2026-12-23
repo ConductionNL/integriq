@@ -33,7 +33,7 @@
     "mapping": {
         "caseType": "\"\"",
         "caseTypes": "\"single\"",
-        "comments": "{\"chunk\": 990, \"marker\": \" [...]\", \"maxChars\": 1000}",
+        "comments": "{\"chunk\": 990, \"marker\": \" [...]\", \"maxChars\": 1000, \"enabled\": true}",
         "crm": "{\"channelType\": \"\", \"currency\": \"EUR\", \"defaultPriority\": \"normal\", \"enabled\": false, \"epicType\": \"Epic\", \"fields\": {\"account\": \"\", \"chance\": \"\", \"deadline\": \"\", \"firstResponse\": \"\", \"meetingSource\": \"\", \"product\": \"\", \"salesChannel\": \"\", \"targetEnd\": \"\", \"value\": \"\", \"wbso\": \"\", \"wontFix\": \"\"}, \"leadIssueType\": \"\", \"leadProject\": \"\", \"leadStages\": {}, \"notAnObject\": [], \"pipelines\": {\"sales\": {\"title\": \"\"}, \"service\": {\"title\": \"\"}}, \"priorities\": {\"High\": \"high\", \"Highest\": \"urgent\", \"Low\": \"low\", \"Lowest\": \"low\", \"Medium\": \"normal\"}, \"productCategories\": {}, \"sla\": {\"calendar\": \"business-hours\", \"name\": \"\", \"project\": \"\", \"resolutionDuration\": \"P5D\"}, \"ticketCategories\": {}, \"ticketProjects\": [], \"ticketStages\": {}, \"verifyAssignees\": false}",
         "defaultPriority": "\"normaal\"",
         "defaultProfile": "\"issue\"",
@@ -51,7 +51,7 @@
         "status": "{\"byCategory\": {}, \"byName\": {}}",
         "strippenkaart": "{\"accountAttribute\": \"\", \"accountField\": \"\", \"administrationId\": \"\", \"budgetField\": \"\", \"budgetIssueType\": \"\", \"cardCategory\": \"\", \"currency\": \"EUR\", \"enabled\": false, \"lowBalanceRatio\": 0.1}",
         "tagFields": "{}",
-        "tempo": "{\"accountAttribute\": \"\", \"caseObjectType\": \"dossiq:case\", \"leaveAccounts\": {}, \"leaveGapDays\": 3, \"leaveReasonLabels\": {}, \"maxDescriptionChars\": 2000, \"maxHoursPerBooking\": 24, \"wbsoAttribute\": \"\"}",
+        "tempo": "{\"accountAttribute\": \"\", \"caseObjectType\": \"dossiq:case\", \"leaveAccounts\": {}, \"leaveGapDays\": 3, \"leaveReasonLabels\": {}, \"maxDescriptionChars\": 2000, \"maxHoursPerBooking\": 24, \"wbsoAttribute\": \"\", \"leaveAccountIssues\": {}}",
         "timeZone": "\"Europe/Amsterdam\"",
         "trackerStatus": "{\"done\": \"gesloten\", \"indeterminate\": \"in behandeling\", \"new\": \"open\"}",
         "tshirtSizes": "[\"XS\", \"S\", \"M\", \"L\", \"XL\"]",

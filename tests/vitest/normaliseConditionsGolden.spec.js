@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction / Integriq Contributors
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -6,6 +6,7 @@
  * persisted conditions shape below is normalised and the snapshot pins the
  * group node it becomes, and whether a group comes back as the same object.
  */
+
 import { describe, expect, it } from 'vitest'
 import { normaliseConditions } from '../../src/views/Rule/ruleDraft.js'
 

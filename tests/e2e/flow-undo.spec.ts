@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -9,6 +9,7 @@
  * store, app=openconnector). Each test seeds its own flows through the flow API and
  * removes them afterwards; nothing depends on demo data.
  */
+
 import type { Page } from '@playwright/test'
 import type { ApiClient } from './workflows/_fixture.ts'
 

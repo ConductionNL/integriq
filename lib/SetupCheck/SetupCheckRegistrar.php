@@ -71,5 +71,7 @@ final class SetupCheckRegistrar {
 		$context->registerSetupCheck(BerichtenboxCheck::class);
 		$context->registerSetupCheck(ConsumerUserCheck::class);
 		$context->registerSetupCheck(PublicEndpointSchemaCheck::class);
+		// Names a stored source schema that would drop the read-only switch on import.
+		$context->registerSetupCheck(SourceReadOnlySchemaCheck::class);
 	}//end registerSetupChecks()
 }

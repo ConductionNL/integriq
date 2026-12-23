@@ -22,13 +22,16 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Tests\Unit\Controller;
 
-use OCA\Integriq\Service\ActionAuthServiceInterface;
-use OCA\Integriq\Service\ObjectRightsServiceInterface;
+use OCA\Integriq\Command\Integration\ConfigurationDirectoryCodec;
 use OCA\Integriq\Controller\ActionMatrixController;
 use OCA\Integriq\Controller\ConfigurationController;
 use OCA\Integriq\Service\ActionAuthService;
+use OCA\Integriq\Service\ActionAuthServiceInterface;
+use OCA\Integriq\Service\Configuration\ConfigurationUpload;
 use OCA\Integriq\Service\ConfigurationImportPreviewService;
 use OCA\Integriq\Service\ConfigurationService;
+use OCA\Integriq\Service\ObjectRightsServiceInterface;
+use OCA\Integriq\Service\Security\SecretRedactorInterface;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCP\AppFramework\Http;
 use OCP\IAppConfig;
@@ -145,7 +148,12 @@ final class UnreadableControllerFilesTest extends TestCase {
 	 * @return array{0: int, 1: mixed}
 	 */
 	private function previewUpload(string|false $contents): array {
-		$GLOBALS['integriqControllerFileContents'] = ['/tmp/php-upload-iq' => $contents];
+		// The upload is read by ConfigurationUpload: a real temporary file, or a path that does not exist.
+		$path = sys_get_temp_dir().'/integriq-missing-upload-'.uniqid();
+		if ($contents !== false) {
+			$path = (string) tempnam(sys_get_temp_dir(), 'integriq-upload-');
+			file_put_contents($path, $contents);
+		}
 
 		$user = $this->createMock(IUser::class);
 		$user->method('getUID')->willReturn('tester');
@@ -159,7 +167,7 @@ final class UnreadableControllerFilesTest extends TestCase {
 
 		$request = $this->createMock(IRequest::class);
 		$request->method('getParam')->willReturn(null);
-		$request->method('getUploadedFile')->with('file')->willReturn(['tmp_name' => '/tmp/php-upload-iq', 'name' => 'config.json']);
+		$request->method('getUploadedFile')->with('file')->willReturn(['tmp_name' => $path, 'name' => 'config.json']);
 		$l10n = $this->createMock(IL10N::class);
 		$l10n->method('t')->willReturnArgument(0);
 
@@ -173,7 +181,8 @@ final class UnreadableControllerFilesTest extends TestCase {
 			new ConfigurationImportPreviewService($orObjectService),
 			$l10n,
 			$userSession,
-			new ActionAuthService($authConfig, $groupManager)
+			new ActionAuthService($authConfig, $groupManager),
+			new ConfigurationUpload(new ConfigurationDirectoryCodec($this->createMock(SecretRedactorInterface::class)))
 		);
 
 		$response = $controller->previewImport();
@@ -203,4 +212,16 @@ final class UnreadableControllerFilesTest extends TestCase {
 		self::assertSame(Http::STATUS_BAD_REQUEST, $status);
 		self::assertNotSame('Request must carry a JSON configuration document under "document"', $data['error']);
 	}//end testAReadableUploadIsPreviewed()
+
+	/**
+	 * A zip that is no configuration package answers 400 with the reason, not the "no document" error.
+	 *
+	 * @return void
+	 */
+	public function testABrokenZipAnswersWhyItIsNoPackage(): void {
+		[$status, $data] = $this->previewUpload("PK\x03\x04 not really a zip");
+
+		self::assertSame(Http::STATUS_BAD_REQUEST, $status);
+		self::assertStringStartsWith('The zip could not be read', $data['error']);
+	}//end testABrokenZipAnswersWhyItIsNoPackage()
 }//end class

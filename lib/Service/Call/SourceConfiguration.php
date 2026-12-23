@@ -221,6 +221,7 @@ final class SourceConfiguration {
 		'permanentWsdl',
 		'plugin',
 		'port',
+		'preferSource',
 		'probeEndpoint',
 		'probeExpect',
 		'probeSteps',

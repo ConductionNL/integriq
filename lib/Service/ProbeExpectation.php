@@ -94,6 +94,63 @@ final class ProbeExpectation {
 	}//end steps()
 
 	/**
+	 * The first `{{ source.<path> }}` setting in a probe endpoint that is empty on the source, or null.
+	 *
+	 * A probe step such as `/orgs/{{ source.configuration.webhook.variables.organisation }}`
+	 * renders a blank path segment while the setting is unset, and the API then answers
+	 * 404 for a reason that has nothing to do with the credential. Naming the setting
+	 * lets the test say what to fill in instead.
+	 *
+	 * @param string $endpoint The step's endpoint template.
+	 * @param mixed  $source   The source object (anything else reads as empty).
+	 *
+	 * @return string|null The empty setting (`source.<path>`), or null when every one is set.
+	 *
+	 * @spec openspec/changes/source-sync-generics/specs/source-management/spec.md#requirement-the-connection-test-uses-the-sources-probe-req-src-probe
+	 */
+	public function emptySetting(string $endpoint, mixed $source): string|null {
+		preg_match_all('/\{\{\s*source\.([A-Za-z0-9_.]+)\s*\}\}/', $endpoint, $matches);
+		foreach ($matches[1] as $path) {
+			if (self::filled(value: self::valueAt(data: $source, path: $path)) === false) {
+				return 'source.' . $path;
+			}
+		}
+
+		return null;
+	}//end emptySetting()
+
+	/**
+	 * The value at a dotted path in nested arrays, or null when a step of the path is missing.
+	 *
+	 * @param mixed  $data The data.
+	 * @param string $path The dotted path.
+	 *
+	 * @return mixed
+	 */
+	private static function valueAt(mixed $data, string $path): mixed {
+		foreach (explode('.', $path) as $key) {
+			if (is_array($data) === false || array_key_exists($key, $data) === false) {
+				return null;
+			}
+
+			$data = $data[$key];
+		}
+
+		return $data;
+	}//end valueAt()
+
+	/**
+	 * Whether a setting holds a non-blank scalar value.
+	 *
+	 * @param mixed $value The value.
+	 *
+	 * @return bool
+	 */
+	private static function filled(mixed $value): bool {
+		return is_scalar($value) === true && trim((string)$value) !== '';
+	}//end filled()
+
+	/**
 	 * The field a successful answer must carry and does not, or null.
 	 *
 	 * @param mixed               $field The expected field, or null for none.
