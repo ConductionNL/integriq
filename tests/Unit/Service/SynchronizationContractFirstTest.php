@@ -108,6 +108,27 @@ class SynchronizationContractFirstTest extends TestCase {
 	private array $sourceEntity = ['location' => 'https://example.test', 'enabled' => true];
 
 	/**
+	 * Stored mappings by id, each its definition and when it was last edited.
+	 *
+	 * @var array<string, array{definition: array, updated: \DateTime}>
+	 */
+	private array $mappings = [];
+
+	/**
+	 * The target objects handed to each write, in order.
+	 *
+	 * @var array<int, array>
+	 */
+	private array $writtenObjects = [];
+
+	/**
+	 * The mapping service double.
+	 *
+	 * @var MappingService&\PHPUnit\Framework\MockObject\MockObject
+	 */
+	private MappingService $mappingService;
+
+	/**
 	 * How many contract saves succeeded.
 	 *
 	 * @var integer
@@ -183,6 +204,18 @@ class SynchronizationContractFirstTest extends TestCase {
 		$this->orObjectService = ObjectServiceMockBuilder::make($this);
 		$this->callService = $this->createMock(CallService::class);
 		$this->callService->method('applyConfigDot')->willReturnArgument(0);
+		$this->mappingService = $this->createMock(MappingService::class);
+		// Like OpenRegister's engine for a plain rename: each output key reads its input key.
+		$this->mappingService->method('executeMapping')->willReturnCallback(
+			static function ($mapping, array $input): array {
+				$output = [];
+				foreach ((array)($mapping->getObject()['mapping'] ?? []) as $outputKey => $inputKey) {
+					$output[$outputKey] = ($input[$inputKey] ?? null);
+				}
+
+				return $output;
+			}
+		);
 
 		$this->orObjectService->method('saveObject')->willReturnCallback(
 			function ($object, ObjectSaveOptions $options = new ObjectSaveOptions(), ...$rest) {
@@ -232,6 +265,13 @@ class SynchronizationContractFirstTest extends TestCase {
 					}
 
 					return ObjectServiceMockBuilder::objectEntity($this, $this->contractStore[(string)$id], (string)$id);
+				}
+
+				if ($options?->schema === 'mapping' && isset($this->mappings[(string)$id]) === true) {
+					$mapping = ObjectServiceMockBuilder::objectEntity($this, $this->mappings[(string)$id]['definition'], (string)$id);
+					$mapping->setUpdated($this->mappings[(string)$id]['updated']);
+
+					return $mapping;
 				}
 
 				if ($options?->schema === 'rule' && isset($this->rules[(string)$id]) === true) {
@@ -301,7 +341,7 @@ class SynchronizationContractFirstTest extends TestCase {
 			->setConstructorArgs(
 				[
 					$this->callService,
-					$this->createMock(MappingService::class),
+					$this->mappingService,
 					$container,
 					$this->orObjectService,
 					$this->createMock(ObjectService::class),
@@ -333,6 +373,7 @@ class SynchronizationContractFirstTest extends TestCase {
 				}
 
 				$this->writes[] = $originId;
+				$this->writtenObjects[] = (array)($rest[0] ?? []);
 				$this->writtenTargetIds[] = (string)($synchronizationContract['targetId'] ?? '');
 
 				// Like the real write: the object is saved under the uuid the contract names.
@@ -599,6 +640,27 @@ class SynchronizationContractFirstTest extends TestCase {
 		$this->assertSame(1, $second['result']['objects']['deleted']);
 		$this->assertSame(0, $second['result']['objects']['invalid'], 'The shorter fetch is complete, not failed');
 	}//end testAMockSourceThatStopsCarryingARecordAppliesTheDisappearancePolicy()
+
+	/**
+	 * A renamed output field in the synchronization's mapping is written by the
+	 * next run: the edit makes every contract stale, so no object is skipped.
+	 *
+	 * @return void
+	 */
+	public function testARenamedMappingFieldIsWrittenByTheNextRun(): void {
+		$this->mappings['map-1'] = ['definition' => ['mapping' => ['name' => 'naam']], 'updated' => new \DateTime('-1 day')];
+		$this->source([['id' => 'o-1', 'naam' => 'De Vries']]);
+		$synchronization = $this->synchronization() + ['sourceTargetMapping' => 'map-1'];
+
+		$this->service->synchronize(synchronization: $synchronization);
+		$this->mappings['map-1'] = ['definition' => ['mapping' => ['fullName' => 'naam']], 'updated' => new \DateTime('+1 minute')];
+		$this->service->synchronize(synchronization: $synchronization);
+
+		$this->assertSame(['o-1', 'o-1'], $this->writes, 'The edited mapping makes run two write the object again');
+		$this->assertSame(['name' => 'De Vries'], $this->writtenObjects[0]);
+		$this->assertSame(['fullName' => 'De Vries'], $this->writtenObjects[1], 'Run two writes the new field name');
+		$this->assertSame($this->writtenTargetIds[0], $this->writtenTargetIds[1], 'To the same target');
+	}//end testARenamedMappingFieldIsWrittenByTheNextRun()
 
 	/**
 	 * A contract update lost after the write does not lead to a second object.
