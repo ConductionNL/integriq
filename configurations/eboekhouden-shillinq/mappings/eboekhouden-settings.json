@@ -1,18 +1,19 @@
 {
     "cast": {},
-    "description": "The vendor facts the other mappings read as `settings`. `administration` is the e-Boekhouden administration id: from the linked source's `configuration.pullSettings.administration` (handed over as `pull.sourceSettings`), else the overlay's `administration`, else empty, and the flow refuses to read without one. `profitAndLossCategories` are the ledger categories that are profit and loss (P); every other ledger is balance (B). `counterLedgerSide` is PROVISIONAL: per mutation type 1-6 the side of the mutation's own ledger, until recorded from a real administration; mutations of those types are marked sign-rule-unverified. Type 7 (memoriaal) is mapped row by row. `pageLimit` is the page size of the offset-paged reads (ledgers, relations) and must match their pageSize; `mutationPageLimit` is the size of one pull's mutation page, taken from the run input `pageLimit` when given (a dry run can read a small page without pinned steps), else from the pull's `pageLimit` (the caller's bounded batch), else 2000.",
+    "description": "The vendor facts the other mappings read as `settings`. `administration` is the e-Boekhouden administration id: from the linked source's `configuration.pullSettings.administration` (handed over as `pull.sourceSettings`), else the overlay's `administration`, else empty, and the flow refuses to read without one. `profitAndLossCategories` are the ledger categories that are profit and loss (P); every other ledger is balance (B). `counterLedgerSide` is PROVISIONAL: per mutation type 1-6 the side of the mutation's own ledger, until recorded from a real administration; mutations of those types are marked sign-rule-unverified. Type 7 (memoriaal) is mapped row by row. `pageLimit` is the page size of the offset-paged reads (ledgers, relations) and must match their pageSize; `mutationPageLimit` is the size of one pull's mutation page, taken from the run input `pageLimit` when given (a dry run can read a small page without pinned steps), else from the pull's `pageLimit` (the caller's bounded batch), else 2000. `vatCodes` maps each of the source's sixteen VAT codes (its OpenAPI `VatCode` enum) onto the target's VatCode codes, which are named by what they do; AFW and AFW_VERK (an unspecified percentage, booked by price) map to null and must stay a finding, never a guessed code. BU_EU_INK and BI_EU_INK are 0% in the source and reverse charge in the target: PROVISIONAL until the ledger-year reconciliation shows the VAT ledgers agree.",
     "mapping": {
         "administration": "{{ (pull.sourceSettings.administration ?? administration ?? '') ~ '' }}",
         "counterLedgerSide": "{{ structured({'1': -1, '2': 1, '3': 1, '4': -1, '5': 1, '6': -1}) }}",
         "mutationPageLimit": "{{ structured(pageLimit ?? pull.pageLimit ?? 2000) }}",
         "pageLimit": "{{ structured(2000) }}",
         "profitAndLossCategories": "{{ structured(['VW']) }}",
-        "sourcePrefix": "e-boekhouden"
+        "sourcePrefix": "e-boekhouden",
+        "vatCodes": "{{ structured({'HOOG_VERK_21': 'high-sales', 'LAAG_VERK_9': 'low-sales', 'VERL_VERK': 'reverse-charge-sales', 'VERL_VERK_L9': 'reverse-charge-sales', 'AFW': null, 'AFW_VERK': null, 'BU_EU_VERK': 'non-eu-export', 'BI_EU_VERK': 'eu-goods-supply', 'BI_EU_VERK_D': 'eu-services-supply', 'AFST_VERK': 'eu-distance-sales', 'LAAG_INK_9': 'low-purchase', 'HOOG_INK_21': 'high-purchase', 'VERL_INK': 'reverse-charge-domestic', 'BU_EU_INK': 'non-eu-import', 'BI_EU_INK': 'eu-purchase', 'GEEN': 'exempt'}) }}"
     },
     "name": "e-Boekhouden package settings",
     "passThrough": false,
     "reference": "https://integriq.app/configurations/eboekhouden-shillinq/mappings/eboekhouden-settings",
     "slug": "eboekhouden-settings",
     "unset": [],
-    "version": "0.3.0"
+    "version": "0.4.0"
 }
