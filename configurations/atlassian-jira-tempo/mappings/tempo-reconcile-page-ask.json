@@ -1,0 +1,17 @@
+{
+    "cast": {
+        "ask": "jsonToArray",
+        "refCount": "int"
+    },
+    "description": "One page of the time entry reconcile: the Tempo worklog ids (`sourceRef`) of the stored entries on this page, once each, as the body of one Tempo id lookup (at most 100 ids, the page size). Entries without a `sourceRef` (entered by hand, or imported before the field existed and not synced since) are not asked about. Reads `entries`.",
+    "mapping": {
+        "ask": "{% set _ids = [] %}{% for _e in (entries ?? []) %}{% set _r = (_e.sourceRef ?? '') ~ '' %}{% if _r matches '/^[0-9]+$/' and (_r + 0) not in _ids %}{% set _ids = _ids|merge([_r + 0]) %}{% endif %}{% endfor %}{{ {'tempoWorklogIds': _ids}|json_encode(320) }}",
+        "refCount": "{% set _ids = [] %}{% for _e in (entries ?? []) %}{% set _r = (_e.sourceRef ?? '') ~ '' %}{% if _r matches '/^[0-9]+$/' and (_r + 0) not in _ids %}{% set _ids = _ids|merge([_r + 0]) %}{% endif %}{% endfor %}{{ _ids|length }}"
+    },
+    "name": "Reconcile page: worklog ids to ask Tempo",
+    "passThrough": false,
+    "reference": "https://integriq.app/configurations/atlassian-jira-tempo/mappings/tempo-reconcile-page-ask",
+    "slug": "tempo-reconcile-page-ask",
+    "unset": [],
+    "version": "1.0.0"
+}

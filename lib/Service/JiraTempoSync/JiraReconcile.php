@@ -195,7 +195,7 @@ final class JiraReconcile {
 		}
 
 		$read = (new JiraIssuePager(reader: $this->reader, maxPages: 1000))->fetch(
-			jql: 'project in (' . implode(', ', $projects) . ') ORDER BY created ASC',
+			jql: 'project in ("' . implode('", "', $projects) . '") ORDER BY created ASC',
 			options: ['fields' => ['key']]
 		);
 		if ($read->complete === false) {

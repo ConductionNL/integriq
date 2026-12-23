@@ -60,6 +60,9 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Flow;
 
+use OCA\Integriq\Service\Call\SessionLoginSourceCall;
+use OCA\Integriq\Service\Call\SessionLoginSettings;
+use OCA\Integriq\Service\Call\CallRequestLine;
 use GuzzleHttp\Promise\Create;
 use GuzzleHttp\Promise\PromiseInterface;
 use OCA\Integriq\Exception\ResponseDecodeException;
@@ -73,10 +76,12 @@ use OCA\OpenRegister\Service\Flow\FlowNodeCall;
 use OCA\OpenRegister\Service\Flow\ICallFlowNode;
 use OCA\OpenRegister\Service\Flow\IFlowNodeConfigForm;
 use OCA\OpenRegister\Service\Flow\IFlowNodeConfigKeys;
+use OCA\OpenRegister\Service\Flow\IFlowWriteSimulation;
 use OCA\OpenRegister\Service\Flow\IFlowNodeLogActions;
 use OCA\OpenRegister\Service\ObjectService as OpenRegisterObjectService;
 use OCP\IL10N;
 use OCP\IURLGenerator;
+use Override;
 use Psr\Log\LoggerInterface;
 use Throwable;
 use UnexpectedValueException;
@@ -86,7 +91,7 @@ use UnexpectedValueException;
  *
  * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/tasks.md#task-2-sourcecallnode-source-targeting-per-item-execution-response-mapping
  */
-class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConfigForm, IFlowNodeLogActions {
+class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConfigForm, IFlowNodeLogActions, IFlowWriteSimulation {
 	use FlowNodePaletteDefaults;
 
 	/**
@@ -131,6 +136,13 @@ class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 	 * @var string
 	 */
 	private const DEFAULT_OUTPUT_KEY = 'response';
+
+	/**
+	 * The write record a dry run puts on an item whose call it does not send.
+	 *
+	 * @var array{outcome: string, uuid: null, error: null}
+	 */
+	private const SKIPPED_WRITE = ['outcome' => 'skipped', 'uuid' => null, 'error' => null];
 
 	/**
 	 * Constructor.
@@ -259,6 +271,8 @@ class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 		'onError',
 		'acceptStatuses',
 		'responseMapping',
+		'paginate',
+		'retryPolicy',
 	];
 
 	/**
@@ -432,6 +446,9 @@ class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 		SourceCallConfigGuard::assertBodyFrom(config: $config, l10n: $this->l10n);
 		SourceCallConfigGuard::assertOnError(config: $config, l10n: $this->l10n);
 		SourceCallConfigGuard::assertDecode(config: $config, l10n: $this->l10n);
+		if (array_key_exists('paginate', $config) === true) {
+			SourceCallPager::assertConfig(paginate: $config['paginate'], l10n: $this->l10n);
+		}
 
 		// Output keys stay here rather than moving to SourceCallConfigGuard
 		// with their four siblings: this one is not the node's own vocabulary
@@ -441,6 +458,55 @@ class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 		$this->assertOutput(config: $config);
 
 	}//end validateConfig()
+
+	/**
+	 * In a dry run a read (GET or HEAD) is performed; any other method is reported as skipped and not sent.
+	 *
+	 * @param FlowNodeCall $call The step's items, configuration and run context.
+	 *
+	 * @return array The output items of the read, or the input items marked skipped.
+	 *
+	 * @spec openspec/changes/flow-node-gaps/specs/flow-sync-steps/spec.md#requirement-a-dry-run-performs-the-reading-steps-and-simulates-the-writing-steps-req-fng-003
+	 */
+	#[Override]
+	public function simulate(FlowNodeCall $call): array {
+		$method = strtoupper(trim((string)($call->config['method'] ?? 'GET')));
+		if (in_array($method, ['GET', 'HEAD'], true) === true || $this->isDeclaredLogout(config: $call->config) === true) {
+			return $this->execute(call: $call);
+		}
+
+		return array_map(
+			static fn (array $item): array => array_replace_recursive($item, ['json' => ['_write' => self::SKIPPED_WRITE]]),
+			array_values($call->items)
+		);
+	}//end simulate()
+
+	/**
+	 * Whether the step is its session-login source's declared logout, which a dry run
+	 * still sends: it ends the session the dry run's own login opened.
+	 *
+	 * @param array<string, mixed> $config The step's configuration.
+	 *
+	 * @return bool False for a templated source or endpoint, and for any other source.
+	 *
+	 * @spec openspec/changes/eboekhouden-shillinq-package/specs/http-call-engine/spec.md#scenario-a-dry-run-ends-the-session-it-opened
+	 */
+	private function isDeclaredLogout(array $config): bool {
+		$reference = trim((string)($config['source'] ?? ''));
+		$line      = new CallRequestLine(method: (string)($config['method'] ?? ''), endpoint: (string)($config['endpoint'] ?? ''));
+		if ($reference === '' || FlowTemplate::hasPlaceholder(value: $reference.$line->path) === true) {
+			return false;
+		}
+
+		try {
+			$sourceData = (array)$this->resolveSource(reference: $reference)->getObject();
+		} catch (FlowNodeException) {
+			return false;
+		}
+
+		return SessionLoginSourceCall::applies(sourceData: $sourceData) === true
+			&& (new SessionLoginSettings(sourceData: $sourceData))->declaresLogout(line: $line) === true;
+	}//end isDeclaredLogout()
 
 	/**
 	 * Call the source once per item and return one item per input item.
@@ -530,6 +596,7 @@ class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 
 		// PASS 2 — dispatch the calls CONCURRENTLY, bounded and in input order.
 		$run->settled = $this->dispatchCalls(run: $run);
+		$this->retryTransient(run: $run);
 
 		// PASS 3 — apply the step's policy in INPUT order.
 		//
@@ -578,6 +645,57 @@ class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 	}//end dispatchCalls()
 
 	/**
+	 * Call again every item whose answer was a transient provider error, as the retry policy allows.
+	 *
+	 * Runs after the concurrent pass and before the policy pass, one item after
+	 * another, so a retry's pause holds back only the step it belongs to.
+	 *
+	 * @param SourceCallRun $run The step run, its calls settled.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/integrations-as-flow-configuration/specs/flow-sync-steps/spec.md#requirement-a-source-call-retries-a-transient-provider-error-req-fss-007
+	 */
+	private function retryTransient(SourceCallRun $run): void {
+		foreach (array_keys($run->settled) as $index) {
+			if (isset($run->unresolved[$index]) === false) {
+				$run->index = $index;
+				$run->settled[$index] = $this->retryCall(run: $run, settled: $run->settled[$index]);
+			}
+		}
+	}//end retryTransient()
+
+	/**
+	 * The current item's call, made again while it is a transient error.
+	 *
+	 * @param SourceCallRun $run     The step run, `index` naming the item.
+	 * @param array         $settled The item's first settled call.
+	 *
+	 * @return array The last settled call.
+	 *
+	 * @spec openspec/changes/integrations-as-flow-configuration/specs/flow-sync-steps/spec.md#requirement-a-source-call-retries-a-transient-provider-error-req-fss-007
+	 */
+	private function retryCall(SourceCallRun $run, array $settled): array {
+		$target = $this->targetOf(run: $run);
+		$config = SourceCallRequest::build(config: $run->config, json: $run->records[$run->index]);
+
+		return $this->retryOf(run: $run)->settle(settled: $settled, again: fn (): array => $this->settle(target: $target, config: $config));
+	}//end retryCall()
+
+	/**
+	 * The retry of the current item's call: its Source's `retryPolicy`, overridden by the step's.
+	 *
+	 * @param SourceCallRun $run The step run, `index` naming the item.
+	 *
+	 * @return SourceCallRetry The retry.
+	 *
+	 * @spec openspec/changes/integrations-as-flow-configuration/specs/flow-sync-steps/spec.md#requirement-a-source-call-retries-a-transient-provider-error-req-fss-007
+	 */
+	private function retryOf(SourceCallRun $run): SourceCallRetry {
+		return SourceCallRetry::forSource(source: $run->sources[$run->index], config: $run->config);
+	}//end retryOf()
+
+	/**
 	 * Apply the step's policy to the current item's settled call.
 	 *
 	 * @param SourceCallRun $run The step run, `index` naming the item.
@@ -595,6 +713,9 @@ class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 
 		try {
 			$result = $this->outcomeOf(settled: $run->settled[$run->index], target: $this->targetOf(run: $run));
+			if (is_array($run->config['paginate'] ?? null) === true) {
+				$result = $this->followPages(run: $run, first: $result);
+			}
 		} catch (FlowNodeException $exception) {
 			return $this->absorbFailure(run: $run, exception: $exception);
 		}
@@ -604,6 +725,70 @@ class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 
 		return $this->outputItem(run: $run, json: $json);
 	}//end outputFor()
+
+	/**
+	 * Read the pages after the first, through the same source, one after another.
+	 *
+	 * @param SourceCallRun        $run   The step run, `index` naming the item.
+	 * @param array<string, mixed> $first The first call's result.
+	 *
+	 * @return array<string, mixed> The result, its body holding every page's entries.
+	 *
+	 * @throws FlowNodeException When a next page fails.
+	 *
+	 * @spec openspec/changes/flow-call-paging-and-refusals/specs/flow-sync-steps/spec.md#requirement-a-source-call-reads-every-page-of-its-answer-req-fng-003
+	 */
+	private function followPages(SourceCallRun $run, array $first): array {
+		$source = $run->sources[$run->index];
+		$fetch = function (string $endpoint, array $config) use ($run, $source): array {
+			$target = new SourceCallTarget(
+				reference: $run->references[$run->index],
+				source: $source,
+				endpoint: $endpoint,
+				method: $run->method,
+				accepted: $run->accepted,
+				decode: $run->decode
+			);
+
+			$again = fn (): array => $this->settle(target: $target, config: $config);
+
+			return $this->outcomeOf(settled: $this->retryOf(run: $run)->settle(settled: $again(), again: $again), target: $target);
+		};
+
+		return (new SourceCallPager(l10n: $this->l10n))->follow(
+			paginate: (array)$run->config['paginate'],
+			first: $first,
+			request: [
+				'endpoint' => $run->endpoints[$run->index],
+				'config' => SourceCallRequest::build(config: $run->config, json: $run->records[$run->index]),
+				'location' => (string)(((array)$source->getObject())['location'] ?? ''),
+			],
+			fetch: $fetch
+		);
+	}//end followPages()
+
+	/**
+	 * Make one call and wait for it, settled the way the concurrent pass settles a call.
+	 *
+	 * @param SourceCallTarget     $target What the call is made to.
+	 * @param array<string, mixed> $config The request config.
+	 *
+	 * @return array{ok: bool, value?: mixed, error?: \Throwable} The settled call.
+	 */
+	private function settle(SourceCallTarget $target, array $config): array {
+		try {
+			$value = $this->callService->callAsync(
+				source: $target->source,
+				endpoint: $target->endpoint,
+				method: $target->method,
+				config: $config
+			)->wait();
+		} catch (\Throwable $error) {
+			return ['ok' => false, 'error' => $error];
+		}
+
+		return ['ok' => true, 'value' => $value];
+	}//end settle()
 
 	/**
 	 * The call target of the current item.

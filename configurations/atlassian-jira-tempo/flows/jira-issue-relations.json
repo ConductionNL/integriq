@@ -1,0 +1,127 @@
+{
+    "app": "integriq",
+    "description": "After a batch of issues is written: the parent, blocking and associated cases of each, limited to cases that exist, patched onto its case. Runs after the whole batch, so an issue and its parent in one batch are linked in one run.",
+    "edges": [
+        {
+            "from": "trigger",
+            "id": "trigger-candidates",
+            "to": "candidates"
+        },
+        {
+            "from": "candidates",
+            "id": "candidates-has-candidates",
+            "to": "has-candidates"
+        },
+        {
+            "from": "has-candidates",
+            "id": "has-candidates-existing-read",
+            "to": "existing-read"
+        },
+        {
+            "from": "existing-read",
+            "id": "existing-read-existing",
+            "to": "existing"
+        },
+        {
+            "from": "existing",
+            "id": "existing-relations-map",
+            "to": "relations-map"
+        },
+        {
+            "from": "relations-map",
+            "id": "relations-map-relations-write",
+            "to": "relations-write"
+        }
+    ],
+    "enabled": false,
+    "name": "jira-issue-relations",
+    "nodes": [
+        {
+            "config": {},
+            "id": "trigger",
+            "type": "openregister.trigger-manual"
+        },
+        {
+            "config": {
+                "mapping": "jira-case-relation-candidates",
+                "output": "rel"
+            },
+            "id": "candidates",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "condition": {
+                    "!!": [
+                        {
+                            "var": "json.rel.candidates.0"
+                        }
+                    ]
+                }
+            },
+            "id": "has-candidates",
+            "type": "openregister.filter"
+        },
+        {
+            "config": {
+                "filters": {
+                    "id": "{{rel.candidates}}"
+                },
+                "limit": 200,
+                "output": "found",
+                "register": "dossiq",
+                "schema": "case"
+            },
+            "id": "existing-read",
+            "type": "openregister.object-read"
+        },
+        {
+            "config": {
+                "compute": {
+                    "existing": {
+                        "map": [
+                            {
+                                "var": "json.found"
+                            },
+                            {
+                                "var": "json.uuid"
+                            }
+                        ]
+                    }
+                }
+            },
+            "id": "existing",
+            "type": "openregister.set-fields"
+        },
+        {
+            "config": {
+                "mapping": "jira-case-relations",
+                "output": "relations"
+            },
+            "id": "relations-map",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "compare": "semantic",
+                "match": [
+                    {
+                        "property": "@self.uuid",
+                        "value": "{{facts.caseUuid}}"
+                    }
+                ],
+                "operation": "update",
+                "output": "relationsWritten",
+                "payloadFrom": "relations",
+                "register": "dossiq",
+                "replace": false,
+                "schema": "case"
+            },
+            "id": "relations-write",
+            "type": "openregister.object-write",
+            "exit": true
+        }
+    ],
+    "slug": "jira-issue-relations",
+    "trigger": "manual"
+}

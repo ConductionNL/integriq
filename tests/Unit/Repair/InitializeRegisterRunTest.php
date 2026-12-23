@@ -23,7 +23,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Repair;
 
 use OCA\Integriq\Repair\InitializeRegister;
-use OCA\OpenRegister\Service\ConfigurationService;
+use OCA\Integriq\Tests\Support\AppImporterDouble;
 use OCP\IAppConfig;
 use OCP\Migration\IOutput;
 use PHPUnit\Framework\TestCase;
@@ -108,16 +108,13 @@ final class InitializeRegisterRunTest extends TestCase {
 	 */
 	public function testImportsMergedDescriptorWithFragmentTaggedVersion(): void {
 		$captured = [];
-		$service  = $this->createMock(ConfigurationService::class);
-		$service->expects($this->once())
-			->method('importFromApp')
-			->willReturnCallback(
-				static function (string $appId, array $data, string $version) use (&$captured): array {
-					$captured = ['appId' => $appId, 'data' => $data, 'version' => $version];
+		$service  = new AppImporterDouble(
+			static function (string $appId, array $data, string $version) use (&$captured): array {
+				$captured = ['appId' => $appId, 'data' => $data, 'version' => $version];
 
-					return [];
-				}
-			);
+				return [];
+			}
+		);
 
 		$output = $this->createMock(IOutput::class);
 		$infos  = [];
@@ -133,6 +130,7 @@ final class InitializeRegisterRunTest extends TestCase {
 
 		$this->step($service, $logger)->run($output);
 
+		$this->assertSame(1, $service->calls);
 		$this->assertSame('integriq', $captured['appId']);
 		$this->assertSame('2.3.4' . $this->expectedFragmentSuffix(), $captured['version']);
 		$this->assertIsArray($captured['data']);
@@ -154,8 +152,7 @@ final class InitializeRegisterRunTest extends TestCase {
 	public function testFragmentSchemasAreMergedIntoTheDescriptor(): void {
 		$base     = json_decode((string)file_get_contents(__DIR__ . '/../../../lib/Settings/integriq_register.json'), true);
 		$captured = [];
-		$service  = $this->createMock(ConfigurationService::class);
-		$service->method('importFromApp')->willReturnCallback(
+		$service  = new AppImporterDouble(
 			static function (string $appId, array $data, string $version) use (&$captured): array {
 				$captured = $data;
 
@@ -197,8 +194,11 @@ final class InitializeRegisterRunTest extends TestCase {
 	 * @return void
 	 */
 	public function testFailingImportWarnsAndLogs(): void {
-		$service = $this->createMock(ConfigurationService::class);
-		$service->method('importFromApp')->willThrowException(new RuntimeException('nope'));
+		$service = new AppImporterDouble(
+			static function (): array {
+				throw new RuntimeException('nope');
+			}
+		);
 
 		$output = $this->createMock(IOutput::class);
 		$output->expects($this->once())

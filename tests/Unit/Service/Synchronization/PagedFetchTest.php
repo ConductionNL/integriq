@@ -33,7 +33,7 @@ class PagedFetchTest extends TestCase {
 		$this->assertSame(1, $fetch->currentPage);
 		$this->assertNull($fetch->usesNextEndpoint);
 		$this->assertSame(
-			['objects' => [], 'complete' => true, 'failureReason' => null, 'failureStatus' => null, 'pagesFetched' => 0],
+			['objects' => [], 'complete' => true, 'failureReason' => null, 'failureStatus' => null, 'pagesFetched' => 0, 'pageLog' => []],
 			$fetch->result()
 		);
 
@@ -45,11 +45,33 @@ class PagedFetchTest extends TestCase {
 		$fetch->pageCount = 2;
 		$fetch->markIncomplete(reason: 'page 3 answered 503', status: 503);
 		$this->assertSame(
-			['objects' => [['a' => 1], ['a' => 2]], 'complete' => false, 'failureReason' => 'page 3 answered 503', 'failureStatus' => 503, 'pagesFetched' => 2],
+			['objects' => [['a' => 1], ['a' => 2]], 'complete' => false, 'failureReason' => 'page 3 answered 503', 'failureStatus' => 503, 'pagesFetched' => 2, 'pageLog' => []],
 			$fetch->result()
 		);
 
 	}//end testMarkIncompleteRecordsReasonAndStatus()
+
+	/**
+	 * Each page read is recorded with its number, endpoint and object count; a failed page with its status.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/source-sync-generics/specs/source-management/spec.md#requirement-synchronizations-page-by-body-token-and-by-link-header-req-src-page
+	 */
+	public function testRecordPageLogsEachPage(): void {
+		$fetch = new PagedFetch(source: [], synchronization: []);
+		$fetch->endpoint = '/search';
+		$fetch->recordPage(pageData: ['objects' => [1, 2]]);
+		$fetch->currentPage = 2;
+		$fetch->recordPage(pageData: ['objects' => [], 'failed' => true, 'statusCode' => 503]);
+		$this->assertSame(
+			[
+				['page' => 1, 'endpoint' => '/search', 'objects' => 2],
+				['page' => 2, 'endpoint' => '/search', 'objects' => 0, 'failed' => true, 'status' => 503],
+			],
+			$fetch->result()['pageLog']
+		);
+	}//end testRecordPageLogsEachPage()
 
 	public function testMarkIncompleteWithoutStatus(): void {
 		$fetch = new PagedFetch(source: [], synchronization: []);

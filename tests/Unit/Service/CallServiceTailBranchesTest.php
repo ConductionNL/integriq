@@ -313,6 +313,31 @@ class CallServiceTailBranchesTest extends TestCase {
 	}//end testOnlyTheConfiguredHeadersAreMerged()
 
 	/**
+	 * A source's webhook registration is not a request setting, so it never reaches a call.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/source-webhook-registration/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
+	 */
+	public function testTheWebhookRegistrationIsNotMerged(): void {
+		$config = $this->invoke(
+			service: $this->service(),
+			method: 'mergeSourceConfiguration',
+			args: [
+				'config' => [],
+				'sourceData' => [
+					'configuration' => [
+						'headers' => ['Accept' => 'application/json'],
+						'webhook' => ['registration' => ['create' => ['body' => ['url' => '{{ hookUrl }}']]]],
+					],
+				],
+			]
+		);
+
+		$this->assertSame(expected: ['headers' => ['Accept' => 'application/json']], actual: $config);
+	}//end testTheWebhookRegistrationIsNotMerged()
+
+	/**
 	 * A scheme-less host:port that parse_url reads as a scheme still has its port stripped.
 	 *
 	 * @return void

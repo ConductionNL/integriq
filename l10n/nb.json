@@ -600,7 +600,13 @@
             "{count} kontoer er i denne gruppen."
         ],
         "New rule": "Ny regel",
-        "Failed to create the rule": "Regelen kunne ikke opprettes"
+        "Failed to create the rule": "Regelen kunne ikke opprettes",
+        "New": "Ny",
+        "Unchanged": "Uendret",
+        "Created as a disabled draft. Publish it to use it.": "Opprettet som et deaktivert utkast. Publiser det for å bruke det.",
+        "New draft version {version}. The published version keeps running until you publish the draft.": "Ny utkastversjon {version}. Den publiserte versjonen kjører videre til du publiserer utkastet.",
+        "Updates draft version {version}.": "Oppdaterer utkastversjon {version}.",
+        "Details updated. The version stays the same.": "Detaljer oppdatert. Versjonen forblir den samme."
     },
     "plurals": {}
 }

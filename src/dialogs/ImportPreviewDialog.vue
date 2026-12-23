@@ -9,7 +9,9 @@
   Flow:
     1. pick a JSON file (an earlier export, REQ-001-shaped OAS document)
     2. POST /api/configurations/import/preview → render creates / updates /
-       collisions / unresolvedReferences / credentialsNeedingReentry
+       collisions / unresolvedReferences / credentialsNeedingReentry, and
+       per flow whether it is new, changed or unchanged and which draft
+       version the import leaves it on
     3. unresolved references BLOCK confirmation until the operator ticks
        the explicit acknowledgement (REQ-007 blocking-warning decision)
     4. POST /api/configurations/import with confirmed:true (REQ-008)
@@ -30,17 +32,26 @@
 					{{
 						t(
 							'integriq',
-							'Select an exported configuration document (JSON). The import is previewed first. Nothing is written until you confirm.',
+							'Select an exported configuration document (JSON), a configuration package as a zip, or the package folder. The import is previewed first. Nothing is written until you confirm.',
 						)
 					}}
 				</p>
 				<input
 					ref="fileInput"
 					type="file"
-					accept="application/json,.json"
+					accept="application/json,.json,application/zip,.zip"
 					:aria-label="t('integriq', 'Configuration document')"
 					data-testid="import-file-input"
 					@change="onFileChosen" />
+				<label class="oc-import-dialog__folder">
+					{{ t('integriq', 'Or choose a package folder') }}
+					<input
+						type="file"
+						webkitdirectory
+						multiple
+						data-testid="import-folder-input"
+						@change="onFolderChosen" />
+				</label>
 				<NcNoteCard v-if="errorMessage" type="error">
 					{{ errorMessage }}
 				</NcNoteCard>
@@ -72,6 +83,8 @@
 						keyPrefix="u"
 						data-testid="preview-updates" />
 				</div>
+
+				<FlowImportPreview block="oc-import-dialog" :flows="preview.flows" />
 
 				<NcNoteCard
 					v-if="preview.collisions.length > 0"
@@ -147,6 +160,7 @@
 				<NcNoteCard type="success" data-testid="import-success">
 					{{ t('integriq', 'Import completed') }}
 				</NcNoteCard>
+				<FlowImportPreview block="oc-import-dialog" :flows="preview.flows" />
 				<NcNoteCard
 					v-if="preview.credentialsNeedingReentry.length > 0"
 					type="warning"
@@ -201,6 +215,7 @@ import { CnDialog } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
 import { NcButton, NcCheckboxRadioSwitch, NcNoteCard } from '@nextcloud/vue'
+import FlowImportPreview from '../components/FlowImportPreview.vue'
 import PreviewBucket from '../components/PreviewBucket.vue'
 import { withDetail } from '../errorDetail.js'
 import { getRouter } from '../handlers/routerRef.js'
@@ -208,6 +223,34 @@ import closableDialog from '../mixins/closableDialog.js'
 
 /** What parseChosen yields for a file that is not JSON. */
 const INVALID = Symbol('invalid')
+
+/**
+ * Whether a chosen file is a zip (a configuration package), by name or type.
+ *
+ * @param {File} file The chosen file.
+ * @return {boolean}
+ */
+function isZip(file) {
+	return /\.zip$/i.test(file.name) || file.type === 'application/zip'
+}
+
+/**
+ * The multipart form for a zip or a folder's files, each under its path in the folder.
+ *
+ * @param {File[]} files The zip, or the folder's files.
+ * @return {FormData}
+ */
+function uploadForm(files) {
+	const form = new FormData()
+	if (files.length === 1 && isZip(files[0])) {
+		form.append('file', files[0], files[0].name)
+		return form
+	}
+	files.forEach((file) =>
+		form.append('file[]', file, file.webkitRelativePath || file.name),
+	)
+	return form
+}
 
 const EMPTY_PREVIEW = {
 	creates: [],
@@ -221,6 +264,7 @@ export default {
 	name: 'ImportPreviewDialog',
 
 	components: {
+		FlowImportPreview,
 		PreviewBucket,
 		NcButton,
 		NcCheckboxRadioSwitch,
@@ -240,6 +284,7 @@ export default {
 		return {
 			step: 'pick',
 			document: null,
+			upload: null,
 			preview: { ...EMPTY_PREVIEW },
 			unresolvedAcknowledged: false,
 			importRunning: false,
@@ -317,6 +362,7 @@ export default {
 		reset() {
 			this.step = 'pick'
 			this.document = null
+			this.upload = null
 			this.preview = { ...EMPTY_PREVIEW }
 			this.unresolvedAcknowledged = false
 			this.importRunning = false
@@ -336,12 +382,67 @@ export default {
 			if (!file) {
 				return
 			}
+			if (isZip(file)) {
+				await this.previewUpload([file])
+				return
+			}
 			const parsed = await this.parseChosen(file)
 			if (parsed === INVALID) {
 				return
 			}
 			this.document = parsed
+			this.upload = null
 			await this.requestPreview(parsed)
+		},
+
+		/**
+		 * Upload a chosen package folder for the preview; the server joins its files.
+		 *
+		 * @param {Event} event Native folder-input change event.
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/archive/2026-11-30-platform-integrations-as-code/specs/integrations-as-code/spec.md#requirement-a-directory-imports-with-a-preview-and-only-when-confirmed-req-iac-003
+		 */
+		async onFolderChosen(event) {
+			this.errorMessage = ''
+			const files = Array.from(event.target?.files ?? [])
+			if (files.length === 0) {
+				return
+			}
+			await this.previewUpload(files)
+		},
+
+		/**
+		 * Preview a zip or a folder's files; they are kept to send again on confirm.
+		 *
+		 * @param {File[]} files The zip, or the folder's files.
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/archive/2026-11-30-platform-integrations-as-code/specs/integrations-as-code/spec.md#requirement-a-directory-imports-with-a-preview-and-only-when-confirmed-req-iac-003
+		 */
+		async previewUpload(files) {
+			this.document = null
+			this.upload = files
+			try {
+				const url = generateUrl(
+					'/apps/integriq/api/configurations/import/preview',
+				)
+				const { data } = await axios.post(url, uploadForm(files))
+				this.showPreview(data)
+			} catch (err) {
+				this.errorMessage = withDetail(t('integriq', 'Preview failed'), err)
+			}
+		},
+
+		/**
+		 * Show the preview the server answered.
+		 *
+		 * @param {object} data The preview.
+		 * @return {void}
+		 * @spec openspec/specs/configuration-export-import/spec.md#requirement-req-007--preview-an-import-before-writing-anything
+		 */
+		showPreview(data) {
+			this.preview = { ...EMPTY_PREVIEW, ...data }
+			this.unresolvedAcknowledged = false
+			this.step = 'preview'
 		},
 
 		/**
@@ -376,9 +477,7 @@ export default {
 					'/apps/integriq/api/configurations/import/preview',
 				)
 				const { data } = await axios.post(url, { document })
-				this.preview = { ...EMPTY_PREVIEW, ...data }
-				this.unresolvedAcknowledged = false
-				this.step = 'preview'
+				this.showPreview(data)
 			} catch (err) {
 				this.errorMessage = withDetail(t('integriq', 'Preview failed'), err)
 			}
@@ -404,6 +503,12 @@ export default {
 		 */
 		async postImport() {
 			const url = generateUrl('/apps/integriq/api/configurations/import')
+			if (this.upload) {
+				const form = uploadForm(this.upload)
+				form.append('confirmed', 'true')
+				const { data } = await axios.post(url, form)
+				return data
+			}
 			const { data } = await axios.post(url, {
 				document: this.document,
 				confirmed: true,
@@ -419,7 +524,7 @@ export default {
 		 * @spec openspec/specs/configuration-export-import/spec.md#scenario-confirmed-import-proceeds-and-reuses-the-existing-import-pipeline-unchanged
 		 */
 		async confirmImport() {
-			if (!this.document || this.confirmBlocked) {
+			if ((!this.document && !this.upload) || this.confirmBlocked) {
 				return
 			}
 			this.importRunning = true

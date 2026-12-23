@@ -32,6 +32,14 @@ Standard library only. Control endpoints (not part of GitHub):
                           openssl when the mock starts, so a test can store
                           it in the credential broker; no key is committed
 
+For the two-way issue sync package (configurations/github-issues) it also
+answers `GET /repos/{owner}/{repo}/issues` (three synthetic issues, one of
+them a pull request, `Link` paging at PER_REPO_PAGE), `GET /user`,
+`GET /repos/{owner}/{repo}`, `PATCH /repos/{owner}/{repo}/issues/{n}`,
+`POST /repos/{owner}/{repo}/issues/{n}/comments`, and
+`POST|DELETE /orgs/{org}/hooks[/{id}]` for the organisation webhook. Every
+write is recorded in `/__requests`.
+
 Environment: PORT (8080), LIMIT (10, GitHub's code search per minute),
 TOTAL (25 repositories in the corpus), WINDOW (60 seconds until reset).
 """
@@ -56,6 +64,25 @@ KNOWN = [
     ("Amsterdam", "signals-frontend", "main"),
     ("italia", "publiccode-editor", "master"),
 ]
+
+PER_REPO_PAGE = int(os.environ.get("PER_REPO_PAGE", "2"))
+
+LISTED = [
+    {"number": 7, "title": "Synthetic bug", "body": "Steps to reproduce.", "state": "open", "labels": [{"name": "bug"}],
+     "user": {"login": "octo-example", "type": "User"}, "updated_at": "2026-12-20T10:00:00Z", "created_at": "2026-12-01T10:00:00Z"},
+    {"number": 8, "title": "Synthetic question", "body": "", "state": "closed", "state_reason": "completed", "labels": [{"name": "bug"}],
+     "user": {"login": "someone-else", "type": "User"}, "updated_at": "2026-12-20T11:00:00Z", "created_at": "2026-12-02T10:00:00Z"},
+    {"number": 9, "title": "A pull request", "body": "", "state": "open", "labels": [], "pull_request": {"url": "x"},
+     "user": {"login": "octo-example", "type": "User"}, "updated_at": "2026-12-20T12:00:00Z", "created_at": "2026-12-03T10:00:00Z"},
+]
+
+
+def listed_issue(owner, repo, issue):
+    base = "https://api.github.com/repos/%s/%s/issues/%d" % (owner, repo, issue["number"])
+    return dict(issue, id=900000 + issue["number"], url=base,
+                html_url="https://github.com/%s/%s/issues/%d" % (owner, repo, issue["number"]),
+                repository_url="https://api.github.com/repos/%s/%s" % (owner, repo))
+
 
 state = {"remaining": LIMIT, "reset": int(time.time()) + WINDOW, "log": [], "issues": []}
 
@@ -202,7 +229,57 @@ class Handler(BaseHTTPRequestHandler):
                                     "title": issue["title"], "body": issue["body"], "labels": fields.get("labels") or []})
             return self.send_json(201, issue, {"Location": issue["url"]})
 
+        # POST /repos/{owner}/{repo}/issues/{n}/comments
+        if len(parts) == 6 and parts[0] == "repos" and parts[3] == "issues" and parts[5] == "comments":
+            return self.send_json(201, {"id": 700000 + len(state["log"]), "body": json.loads(raw or b"{}").get("body", ""),
+                                        "user": {"login": "integriq-example[bot]", "type": "Bot"}})
+
+        # POST /orgs/{org}/hooks
+        if len(parts) == 3 and parts[0] == "orgs" and parts[2] == "hooks":
+            return self.send_json(201, {"id": 800000 + len(state["log"]), "active": True, "config": json.loads(raw or b"{}").get("config", {})})
+
         return self.send_json(404, {"message": "Not Found", "documentation_url": "https://docs.github.com/rest"})
+
+    def do_PATCH(self):
+        url = urlparse(self.path)
+        length = int(self.headers.get("Content-Length") or 0)
+        raw = self.rfile.read(length) if length > 0 else b""
+        self.record()
+        parts = [p for p in url.path.split("/") if p]
+        if len(parts) == 5 and parts[0] == "repos" and parts[3] == "issues":
+            issue = next((i for i in LISTED if str(i["number"]) == parts[4]), None)
+            if issue is None:
+                return self.send_json(404, {"message": "Not Found"})
+            return self.send_json(200, dict(listed_issue(parts[1], parts[2], issue), **json.loads(raw or b"{}")))
+        return self.send_json(404, {"message": "Not Found"})
+
+    def do_DELETE(self):
+        self.record()
+        parts = [p for p in urlparse(self.path).path.split("/") if p]
+        if len(parts) == 4 and parts[0] == "orgs" and parts[2] == "hooks":
+            return self.send_json(204, {})
+        return self.send_json(404, {"message": "Not Found"})
+
+    def repository_get(self, url):
+        parts = [p for p in url.path.split("/") if p]
+        if url.path == "/user":
+            self.send_json(200, {"login": "integriq-example", "type": "User"}, self.rate_headers())
+            return True
+        if len(parts) == 3 and parts[0] == "repos":
+            self.send_json(200, {"full_name": "%s/%s" % (parts[1], parts[2]), "private": False}, self.rate_headers())
+            return True
+        if len(parts) == 4 and parts[0] == "repos" and parts[3] == "issues":
+            query = parse_qs(url.query)
+            page = max(int(query.get("page", ["1"])[0] or 1), 1)
+            chunk = LISTED[(page - 1) * PER_REPO_PAGE: page * PER_REPO_PAGE]
+            headers = self.rate_headers()
+            if page * PER_REPO_PAGE < len(LISTED):
+                host = self.headers.get("Host", "localhost:%d" % PORT)
+                rest = dict({k: v[0] for k, v in query.items()}, page=str(page + 1))
+                headers["Link"] = '<http://%s%s?%s>; rel="next"' % (host, url.path, urlencode(rest))
+            self.send_json(200, [listed_issue(parts[1], parts[2], i) for i in chunk], headers)
+            return True
+        return False
 
     def record(self):
         state["log"].append({"method": self.command, "path": self.path, "at": int(time.time()),
@@ -224,6 +301,9 @@ class Handler(BaseHTTPRequestHandler):
         if int(time.time()) >= state["reset"]:
             state["remaining"] = LIMIT
             state["reset"] = int(time.time()) + WINDOW
+
+        if url.path != "/search/code" and self.repository_get(url) is True:
+            return None
 
         if url.path != "/search/code":
             return self.send_json(404, {"message": "Not Found",

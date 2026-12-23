@@ -517,7 +517,13 @@ OC.L10N.register(
         "_%n Berichtenbox letter has waited more than 24 hours for a result from Logius. Its status stays sent; check the ebMS adapter and the Leveranciersportaal._::_%n Berichtenbox letters have waited more than 24 hours for a result from Logius. Their status stays sent; check the ebMS adapter and the Leveranciersportaal._": ["%n Berichtenbox-brev har ventet mer enn 24 timer på et resultat fra Logius. Statusen forblir sendt; kontroller ebMS-adapteren og Leveranciersportaal.","%n Berichtenbox-brev har ventet mer enn 24 timer på et resultat fra Logius. Statusen forblir sendt; kontroller ebMS-adapteren og Leveranciersportaal."],
         "_{count} account is in this group._::_{count} accounts are in this group._": ["{count} konto er i denne gruppen.","{count} kontoer er i denne gruppen."],
         "New rule": "Ny regel",
-        "Failed to create the rule": "Regelen kunne ikke opprettes"
+        "Failed to create the rule": "Regelen kunne ikke opprettes",
+        "New": "Ny",
+        "Unchanged": "Uendret",
+        "Created as a disabled draft. Publish it to use it.": "Opprettet som et deaktivert utkast. Publiser det for å bruke det.",
+        "New draft version {version}. The published version keeps running until you publish the draft.": "Ny utkastversjon {version}. Den publiserte versjonen kjører videre til du publiserer utkastet.",
+        "Updates draft version {version}.": "Oppdaterer utkastversjon {version}.",
+        "Details updated. The version stays the same.": "Detaljer oppdatert. Versjonen forblir den samme."
     },
     "nplurals=2; plural=(n != 1);"
 )

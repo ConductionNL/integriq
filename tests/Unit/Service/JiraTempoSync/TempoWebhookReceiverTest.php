@@ -26,6 +26,7 @@ use OCA\Integriq\Service\JiraTempoSync\ObjectUpserter;
 use OCA\Integriq\Service\JiraTempoSync\PayloadDiff;
 use OCA\Integriq\Service\JiraTempoSync\SyncSettings;
 use OCA\Integriq\Service\JiraTempoSync\TempoWebhookReceiver;
+use OCA\Integriq\Service\SessionlessCredentials;
 use OCA\Integriq\Tests\Unit\Service\JiraTempoSync\Doubles\FakeSystemOperation;
 use OCP\IAppConfig;
 use OCP\ICache;
@@ -129,6 +130,22 @@ class TempoWebhookReceiverTest extends TestCase {
 	}//end testRefusalsReadNothing()
 
 	/**
+	 * On an OpenRegister without the sessionless API (2.2.0-beta.6 on) a correctly signed delivery is refused with 401, and nothing is read.
+	 *
+	 * @return void
+	 */
+	public function testWithoutOpenRegistersSessionlessApiADeliveryIsRefused(): void {
+		$reader = new ScriptedSourceReader(answers: []);
+		$body   = self::body(eventId: 'e-1');
+
+		$answer = $this->receiver(reader: $reader, credentialsClass: FakeSystemOperation::ABSENT_CLASS)->receive(body: $body, headers: self::signed(body: $body));
+
+		self::assertSame(expected: ['status' => 401, 'outcome' => 'refused'], actual: $answer);
+		self::assertSame(expected: [], actual: $reader->calls);
+		self::assertSame(expected: [], actual: $this->store);
+	}//end testWithoutOpenRegistersSessionlessApiADeliveryIsRefused()
+
+	/**
 	 * Tempo unreadable is 503 (Tempo retries), a gone worklog 202, a failed write 500.
 	 *
 	 * @return void
@@ -201,7 +218,7 @@ class TempoWebhookReceiverTest extends TestCase {
 	 *
 	 * @return TempoWebhookReceiver The receiver.
 	 */
-	private function receiver(ScriptedSourceReader $reader): TempoWebhookReceiver {
+	private function receiver(ScriptedSourceReader $reader, string $credentialsClass=SessionlessCredentials::CREDENTIALS_CLASS): TempoWebhookReceiver {
 		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
 		$appConfig->method('getValueString')->willReturnCallback(
 			fn (string $app, string $key, string $default=''): string => ($this->config[$key] ?? $default)
@@ -220,7 +237,7 @@ class TempoWebhookReceiverTest extends TestCase {
 
 		return new TempoWebhookReceiver(
 			settings: new SyncSettings(appConfig: $appConfig),
-			credentials: $system->credentials(),
+			credentials: $system->credentials(credentialsClass: $credentialsClass),
 			deliveries: new JiraWebhookDeliveries(cacheFactory: $factory),
 			reader: $reader,
 			upserter: $this->upserter(),

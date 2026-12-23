@@ -1,0 +1,19 @@
+{
+    "cast": {
+        "properties": "jsonToArray"
+    },
+    "description": "A GitHub issue as the fields of its dossiq case. Reads `issue`, `facts` (from `github-issue-facts`), `stored` (the case found by reference, optional) and `settings`. The case keeps its own properties; the tracker properties are written fresh, with their property definition where the settings name one.",
+    "mapping": {
+        "caseType": "{{ facts.caseType }}",
+        "description": "{{ issue.body ?? '' }}",
+        "externalReference": "{{ facts.reference }}",
+        "properties": "{% set _labels = [] %}{% for _it in (issue.labels ?? []) %}{% set _nm = (_it is iterable) ? ((_it['name'] ?? '') ~ '') : (_it is null ? '' : (_it ~ '')) %}{% if _nm != '' %}{% set _labels = _labels|merge([_nm]) %}{% endif %}{% endfor %}{% set _logins = [] %}{% for _it in (issue.assignees ?? []) %}{% set _nm = (_it is iterable) ? ((_it['login'] ?? '') ~ '') : (_it is null ? '' : (_it ~ '')) %}{% if _nm != '' %}{% set _logins = _logins|merge([_nm]) %}{% endif %}{% endfor %}{% set _assigned = [] %}{% for _l in _logins %}{% set _assigned = _assigned|merge([(settings.userMap[_l|lower] ?? _l) ~ '']) %}{% endfor %}{% set _ms = issue.milestone.title ?? null %}{% set vals = {'externeSleutel': facts.reference,'repository': facts.repository,'issueNummer': ((issue.number ?? 0) + 0) ~ '','issueUrl': (issue.html_url ?? '') ~ '','trackerStatus': (issue.state ?? 'open') == 'closed' ? 'gesloten' : 'open','labels': _labels|json_encode,'toegewezen': _assigned|json_encode,'mijlpaal': (_ms is null or _ms is iterable) ? '' : (_ms ~ '')} %}{% set _props = [] %}{% for _e in (stored.properties ?? []) %}{% if _e is iterable and (_e.name ?? null) not in settings.trackerProperties %}{% set _props = _props|merge([_e]) %}{% endif %}{% endfor %}{% for _name, _value in vals %}{% set _entry = {'name': _name, 'value': _value} %}{% if (settings.propertyDefinitions[_name] ?? null) is not null %}{% set _entry = {'propertyDefinition': settings.propertyDefinitions[_name]}|merge(_entry) %}{% endif %}{% set _props = _props|merge([_entry]) %}{% endfor %}{{ _props|json_encode(320) }}",
+        "title": "{{ issue.title ?? '' }}"
+    },
+    "name": "GitHub issue to dossiq case",
+    "passThrough": false,
+    "reference": "https://integriq.app/configurations/github-issues/mappings/github-issue-to-case",
+    "slug": "github-issue-to-case",
+    "unset": [],
+    "version": "1.0.0"
+}

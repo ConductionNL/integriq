@@ -1,0 +1,76 @@
+{
+    "auth": "session-login",
+    "configuration": {
+        "authentication": {
+            "login": {
+                "method": "POST",
+                "endpoint": "/v1/session",
+                "body": {
+                    "accessToken": {
+                        "credentialRef": {
+                            "credentialName": "eboekhouden-api-token"
+                        }
+                    },
+                    "source": "integriq"
+                },
+                "tokenPath": "token"
+            },
+            "send": {
+                "header": "Authorization",
+                "prefix": ""
+            },
+            "logout": {
+                "method": "DELETE",
+                "endpoint": "/v1/session"
+            }
+        },
+        "headers": {
+            "Accept": "application/json"
+        },
+        "probeEndpoint": "/v1/administration",
+        "pullFlow": "eboekhouden-pull",
+        "readOnly": true,
+        "readOnlyAllow": [
+            {
+                "method": "POST",
+                "endpoint": "/v1/session"
+            },
+            {
+                "method": "DELETE",
+                "endpoint": "/v1/session"
+            }
+        ]
+    },
+    "description": "The e-Boekhouden REST API, READ-ONLY. readOnly is on and only the session login and logout are declared, so the call engine refuses every other non-GET call before it is built (integriq#5018). auth session-login (REQ-SLG-001) logs in through the declared POST /v1/session with the broker-resolved token in its body and sends the session token in Authorization. Register the API token with the credential broker as the ORGANISATION credential `eboekhouden-api-token` (provider generic-apikey, allowedApps integriq), on the laptop only; never turn readOnly off. The switch is also kept in configuration, which is always stored, so a source schema that lags cannot drop it (REQ-ROG-002). Disabled until the guard has merged and Ruben has said go.",
+    "documentation": "https://api.e-boekhouden.nl/openapi/v1.json",
+    "isEnabled": false,
+    "location": "https://api.e-boekhouden.nl",
+    "name": "e-Boekhouden API (read-only)",
+    "pace": {
+        "maxCalls": 5,
+        "perSeconds": 1
+    },
+    "readOnly": true,
+    "readOnlyAllow": [
+        {
+            "method": "POST",
+            "endpoint": "/v1/session"
+        },
+        {
+            "method": "DELETE",
+            "endpoint": "/v1/session"
+        }
+    ],
+    "retryPolicy": {
+        "maxAttempts": 2,
+        "backoffStrategy": "fixed",
+        "baseDelayMs": 2000,
+        "retryableStatusCodes": [
+            429
+        ]
+    },
+    "slug": "eboekhouden-api",
+    "test": false,
+    "type": "api",
+    "version": "0.1.0"
+}

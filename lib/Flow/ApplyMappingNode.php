@@ -62,6 +62,7 @@ use OCA\OpenRegister\Service\Flow\FlowNodeCall;
 use OCA\OpenRegister\Service\Flow\ICallFlowNode;
 use OCA\OpenRegister\Service\Flow\IFlowNodeConfigForm;
 use OCA\OpenRegister\Service\Flow\IFlowNodeConfigKeys;
+use OCA\OpenRegister\Service\Flow\IFlowReadOnly;
 use OCP\IL10N;
 use OCP\IURLGenerator;
 use Psr\Log\LoggerInterface;
@@ -73,7 +74,7 @@ use UnexpectedValueException;
  *
  * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/tasks.md#1-engine-steps-each-a-thin-adapter-over-a-kept-service
  */
-class ApplyMappingNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConfigForm, ApplyMappingNodeInterface {
+class ApplyMappingNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConfigForm, ApplyMappingNodeInterface, IFlowReadOnly {
 	use FlowNodePaletteDefaults;
 
 	/**
@@ -214,11 +215,10 @@ class ApplyMappingNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeC
 		FlowConfigGuard::assertNoForbiddenFields(config: $config, l10n: $this->l10n);
 		FlowNodeSupport::assertReference(config: $config, key: 'mapping', l10n: $this->l10n);
 
-		if (array_key_exists('input', $config) === true
-			&& (is_string($config['input']) === false || trim($config['input']) === '')
-		) {
+		// An empty input maps the whole item, as the form says and execute() does.
+		if (array_key_exists('input', $config) === true && is_string($config['input']) === false) {
 			throw new UnexpectedValueException(
-				$this->l10n->t('The "input" field must be a non-empty dot-path when set.')
+				$this->l10n->t('The "input" field must be a dot-path, or empty to map the whole item.')
 			);
 		}
 
@@ -351,7 +351,12 @@ class ApplyMappingNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeC
 				}
 
 				$mapped = $this->mapOne(json: $json, reference: $itemReference, step: $step, resolved: $mapping);
-				$json = $this->applyResult(json: $json, mapped: $mapped, outputKey: $outputKey);
+				$json = $this->applyResult(
+					json: $json,
+					mapped: $mapped,
+					outputKey: $outputKey,
+					where: ['mapping' => $itemReference, 'step' => $stepId]
+				);
 			} catch (Throwable $exception) {
 				$json[FlowNodeSupport::ERROR_KEY] = $this->failureState(
 					exception: $exception,
@@ -375,16 +380,26 @@ class ApplyMappingNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeC
 	 *
 	 * No output key means the mapped result REPLACES the record — the shape
 	 * the downstream write step expects; a key routes it beside the original.
+	 * A result that refuses the item is not placed: the record keeps what it
+	 * had and carries the refusal under `_rejected`.
 	 *
 	 * @param array $json The item's record.
 	 * @param array $mapped The mapped result.
 	 * @param string $outputKey The author-named output key, or empty.
+	 * @param array{mapping: string, step: string} $where The mapping and the step, recorded on a refusal.
 	 *
 	 * @return array The resulting record.
 	 *
 	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
+	 * @spec openspec/changes/flow-call-paging-and-refusals/specs/flow-sync-steps/spec.md#requirement-a-refused-item-reaches-the-contracts-last-error-req-fng-004
 	 */
-	private function applyResult(array $json, array $mapped, string $outputKey): array {
+	private function applyResult(array $json, array $mapped, string $outputKey, array $where): array {
+		$rejection = FlowNodeSupport::rejectionOf(mapped: $mapped);
+		if ($rejection !== null) {
+			$json[FlowNodeSupport::REJECTED_KEY] = $rejection + $where;
+			return $json;
+		}
+
 		if ($outputKey === '') {
 			return $mapped;
 		}

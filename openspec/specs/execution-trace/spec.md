@@ -534,4 +534,4 @@ endpoint SHALL be refused.
 - GIVEN the error sink switched on with an empty endpoint
 - WHEN the administrator saves
 - THEN the save is refused with a message naming the endpoint field
-- @e2e exclude a server-side validation; covered by PHPUnit `SettingsServiceTest::testAnEnabledErrorSinkNeedsAnEndpoint`
+- @e2e exclude a server-side validation; covered by PHPUnit `SettingsServiceErrorSinkTest::testAnEnabledErrorSinkNeedsAnEndpoint`

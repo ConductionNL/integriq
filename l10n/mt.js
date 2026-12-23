@@ -488,7 +488,13 @@ OC.L10N.register(
         "What each synchronisation moved, skipped or refused.": "X'ċaqlaq, qabeż jew irrifjuta kull sinkronizzazzjoni.",
         "Events published and delivered, with their outcome.": "Avvenimenti ppubblikati u kkunsinnati, bir-riżultat tagħhom.",
         "Reports": "Rapporti",
-        "Pick a report to open it.": "Agħżel rapport biex tiftħu."
+        "Pick a report to open it.": "Agħżel rapport biex tiftħu.",
+        "New": "Ġdid",
+        "Unchanged": "Mhux mibdul",
+        "Created as a disabled draft. Publish it to use it.": "Maħluq bħala abbozz diżattivat. Ippubblikah biex tużah.",
+        "New draft version {version}. The published version keeps running until you publish the draft.": "Verżjoni ġdida tal-abbozz {version}. Il-verżjoni ppubblikata tibqa' taħdem sakemm tippubblika l-abbozz.",
+        "Updates draft version {version}.": "Jaġġorna l-verżjoni tal-abbozz {version}.",
+        "Details updated. The version stays the same.": "Id-dettalji ġew aġġornati. Il-verżjoni tibqa' l-istess."
     },
     "nplurals=2; plural=(n != 1);"
 )

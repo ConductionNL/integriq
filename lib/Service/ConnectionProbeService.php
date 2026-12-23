@@ -291,76 +291,43 @@ class ConnectionProbeService implements ConnectionProbeServiceInterface {
 	 */
 	private function testSource(string $sourceId): array {
 		$source = $this->store->findSource(uuid: $sourceId);
+		$probe  = $this->probeWithoutCall(source: $source);
+		if ($probe !== null || $source === null) {
+			return $probe;
+		}
+
+		return $this->describe(test: $this->sourceTest->run(source: $source));
+	}//end testSource()
+
+	/**
+	 * The probe of a source that is not called: missing, disabled, or behind an open circuit breaker.
+	 *
+	 * A disabled source reads as disabled, not as an error: nothing may call it,
+	 * so there is nothing to probe.
+	 *
+	 * @param ObjectEntity|null $source The linked source, or null when it no longer exists.
+	 *
+	 * @return array{status:string,message:string,at:string}|null The probe, or null when the source can be called.
+	 *
+	 * @spec openspec/specs/connection-registry/spec.md#scenario-linking-a-disabled-source-reads-disabled
+	 */
+	private function probeWithoutCall(?ObjectEntity $source): ?array {
 		if ($source === null) {
 			return $this->probeResult(status: 'error', message: 'The linked source no longer exists.');
 		}
 
 		$sourceData = $source->getObject();
+		if (($sourceData['isEnabled'] ?? true) === false) {
+			return $this->probeResult(status: 'disabled', message: 'The linked source is disabled. Enable it to check the connection.');
+		}
+
 		if (($sourceData['circuitBreakerState'] ?? 'closed') === 'open') {
 			$failures = (int)($sourceData['circuitBreakerFailureCount'] ?? 0);
-			return $this->probeResult(
-				status: 'error',
-				message: 'The circuit breaker is open after ' . $failures . ' failures.'
-			);
+			return $this->probeResult(status: 'error', message: 'The circuit breaker is open after ' . $failures . ' failures.');
 		}
 
-		return $this->answered(source: $sourceData, test: $this->sourceTest->run(source: $source, endpoint: self::probeEndpoint(source: $sourceData)));
-	}//end testSource()
-
-	/**
-	 * Describe a source test, refusing an answer that lacks the field the source expects.
-	 *
-	 * @param array<string,mixed>|null $source The source object.
-	 * @param array<string,mixed>      $test   The source test outcome.
-	 *
-	 * @return array{status:string,message:string,at:string}
-	 *
-	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-jira-probe-passes-only-on-a-real-account-req-jts-002
-	 */
-	private function answered(array|null $source, array $test): array {
-		$missing = (new ProbeExpectation())->missingField(source: $source, test: $test);
-		if ($missing === null) {
-			return $this->describe(test: $test);
-		}
-
-		return $this->probeResult(
-			status: 'error',
-			message: 'The source answered with HTTP ' . $test['statusCode'] . ' without `' . $missing . '`: the credential was not accepted.'
-		);
-	}//end answered()
-
-	/**
-	 * The path a probe calls on a source: `configuration.probeEndpoint`, or the source root.
-	 *
-	 * Some APIs answer nothing useful at their root (Passwork answers 404 there), so a
-	 * source can name a cheap read to probe instead. Only a path relative to `location`
-	 * is taken: a value with a scheme or a host would send the probe somewhere else than
-	 * the source the administrator linked, so it falls back to the root.
-	 *
-	 * @param array<string,mixed>|null $source The source object.
-	 *
-	 * @return string The path, empty for the source root.
-	 *
-	 * @spec openspec/changes/passwork-source/specs/passwork-source/spec.md#requirement-integriq-ships-a-passwork-source-template-req-pwk-002
-	 */
-	private static function probeEndpoint(?array $source): string {
-		$configuration = $source['configuration'] ?? [];
-		if (is_array($configuration) === false) {
-			return '';
-		}
-
-		$endpoint = $configuration['probeEndpoint'] ?? '';
-		if (is_string($endpoint) === false) {
-			return '';
-		}
-
-		$endpoint = trim($endpoint);
-		if ($endpoint === '' || str_starts_with($endpoint, '/') === false || str_starts_with($endpoint, '//') === true) {
-			return '';
-		}
-
-		return $endpoint;
-	}//end probeEndpoint()
+		return null;
+	}//end probeWithoutCall()
 
 	/**
 	 * Turn a source test outcome into a probe.
@@ -381,6 +348,10 @@ class ConnectionProbeService implements ConnectionProbeServiceInterface {
 			return $this->probeResult(status: 'error', message: 'The call returned no response: HTTP ' . $reason . '.');
 		}
 
+		if ($test['outcome'] === SourceTestService::OUTCOME_REFUSED) {
+			return $this->probeResult(status: 'error', message: $test['error']);
+		}
+
 		if ($code !== null && $code < 400) {
 			return $this->probeResult(status: 'ok', message: 'The source answered with HTTP ' . $code . '.');
 		}
@@ -391,7 +362,7 @@ class ConnectionProbeService implements ConnectionProbeServiceInterface {
 	/**
 	 * Build a probe record stamped now.
 	 *
-	 * @param string $status ok or error.
+	 * @param string $status ok, error or disabled.
 	 * @param string $message The short reason.
 	 *
 	 * @return array{status:string,message:string,at:string}

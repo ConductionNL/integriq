@@ -25,14 +25,19 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Flow;
 
 use DateTime;
+use OCA\Integriq\Flow\ContractCursorHold;
 use OCA\Integriq\Flow\ContractMatchNode;
 use OCA\Integriq\Flow\FlowNodeException;
 use OCA\Integriq\Flow\FlowOwner;
 use OCA\Integriq\Service\MappingServiceInterface;
+use OCA\Integriq\Service\Synchronization\IncrementalCursorLedger;
 use OCA\Integriq\Service\SynchronizationContractService;
+use OCA\Integriq\Service\SynchronizationServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\Flow\FlowNodeCall;
 use OCA\OpenRegister\Service\Flow\FlowStepReport;
+use OCA\OpenRegister\Service\ObjectService as OrObjectService;
+use OCA\Integriq\Flow\FlowNodeSupport;
 use OCP\IL10N;
 use OCP\IURLGenerator;
 use OCP\IUser;
@@ -120,7 +125,7 @@ class ContractMatchNodeTest extends TestCase {
 	 *
 	 * @return ContractMatchNode The node.
 	 */
-	private function nodeWith(?MappingServiceInterface $mappingService): ContractMatchNode {
+	private function nodeWith(?MappingServiceInterface $mappingService, ?ContractCursorHold $cursorHold=null): ContractMatchNode {
 		$l10n = $this->l10n;
 		$urlGenerator = $this->createMock(IURLGenerator::class);
 		$urlGenerator->method('imagePath')->willReturn('/apps/integriq/img/flow-synchronization-run.svg');
@@ -141,7 +146,8 @@ class ContractMatchNodeTest extends TestCase {
 			l10n: $l10n,
 			urlGenerator: $urlGenerator,
 			logger: $logger,
-			mappingService: $mappingService
+			mappingService: $mappingService,
+			cursorHold: $cursorHold
 		);
 
 	}//end nodeWith()
@@ -558,6 +564,40 @@ class ContractMatchNodeTest extends TestCase {
 	}//end testTargetHashAloneDecidesSkipVersusUpdate()
 
 	/**
+	 * A contract whose last write failed is updated even when nothing changed, and hands on its field hashes.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/source-sync-generics/specs/flow-sync-steps/spec.md#requirement-a-contract-records-the-last-error-and-a-field-merge-base-req-fss-005
+	 */
+	public function testAContractWithALastErrorIsNeverSkipped(): void {
+		$this->givenOwner();
+
+		$json = ['id' => 'o-1', 'value' => 'same'];
+		$hashes = ['title' => hash('sha256', 'T')];
+		$payload = [
+			'uuid' => 'c-1',
+			'originId' => 'o-1',
+			'originHash' => $this->hashOf($json),
+			'targetId' => 't-1',
+			'targetHash' => 'th-1',
+			'fieldHashes' => $hashes,
+		];
+
+		$this->contractService->method('findAllObjects')->willReturnOnConsecutiveCalls(
+			[$this->contractObject(uuid: 'c-1', payload: ($payload + ['lastError' => 'write refused']))],
+			[$this->contractObject(uuid: 'c-1', payload: ($payload + ['lastError' => null]))]
+		);
+
+		$failed = $this->node->execute(new FlowNodeCall([['json' => $json]], ['synchronization' => 'demo-sync'], $this->context()));
+		$cleared = $this->node->execute(new FlowNodeCall([['json' => $json]], ['synchronization' => 'demo-sync'], $this->context()));
+
+		$this->assertSame('update', $failed[0]['json']['contract']['outcome']);
+		$this->assertSame($hashes, $failed[0]['json']['contract']['fieldHashes']);
+		$this->assertSame('skip', $cleared[0]['json']['contract']['outcome']);
+	}//end testAContractWithALastErrorIsNeverSkipped()
+
+	/**
 	 * An EMPTY-string `targetHash` is as good as a missing one.
 	 *
 	 * A contract whose target hash is `''` never completed either, and the
@@ -862,6 +902,70 @@ class ContractMatchNodeTest extends TestCase {
 		$this->assertStringContainsString('Incorrect datetime value', $this->warnings[0]);
 
 	}//end testAFailedClaimLeavesOnlyThatItemOut()
+
+	/**
+	 * A run that leaves an item with an origin id out holds its cursor, so the next poll reads it again.
+	 *
+	 * An item without an origin id holds nothing: it could never be read back,
+	 * and holding for it would stop the synchronization for good. A dry run holds nothing.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/flow-node-gaps/specs/flow-sync-steps/spec.md#requirement-a-flow-advances-the-incremental-cursor-only-after-a-successful-run-req-fng-001
+	 */
+	public function testALeftOutItemHoldsTheRunsCursor(): void {
+		$this->givenOwner();
+		$this->contractService->method('findAllObjects')->willReturn([]);
+		$this->contractService->method('claim')->willReturnCallback(
+			static function (array $contract): array {
+				if ($contract['originId'] === 'o-bad') {
+					throw new RuntimeException('not found in the object index');
+				}
+
+				return $contract;
+			}
+		);
+		$saved = [];
+		$node = $this->nodeWith(mappingService: null, cursorHold: $this->cursorHold(saved: $saved));
+		$run = [FlowNodeSupport::RUN_CONTEXT_KEY => 'run-7'] + $this->context();
+
+		$node->execute(new FlowNodeCall([['json' => ['name' => 'no id']], ['json' => ['id' => 'o-good']]], ['synchronization' => 'demo-sync'], $run));
+		$this->assertSame([], $saved, 'an id-less item holds nothing');
+
+		$node->execute(new FlowNodeCall([['json' => ['id' => 'o-bad']]], ['synchronization' => 'demo-sync'], ['dryRun' => true] + $run));
+		$this->assertSame([], $saved, 'a dry run holds nothing');
+
+		$node->execute(new FlowNodeCall([['json' => ['id' => 'o-bad']], ['json' => ['id' => 'o-good']]], ['synchronization' => 'demo-sync'], $run));
+		$this->assertCount(1, $saved);
+		$this->assertSame('run-7', $saved[0]['pendingCursorRun']);
+		$this->assertSame(['@held' => ['held' => true]], $saved[0]['pendingCursor']);
+
+	}//end testALeftOutItemHoldsTheRunsCursor()
+
+	/**
+	 * A cursor hold over a synchronization store that records every save.
+	 *
+	 * @param array $saved The saved synchronization data, by reference.
+	 *
+	 * @return ContractCursorHold The hold.
+	 */
+	private function cursorHold(array &$saved): ContractCursorHold {
+		$synchronization = new ObjectEntity();
+		$synchronization->setUuid('sync-uuid');
+		$synchronization->setObject(['slug' => 'demo-sync', 'syncMode' => 'incremental']);
+		$service = $this->createMock(SynchronizationServiceInterface::class);
+		$service->method('getSynchronization')->willReturn($synchronization);
+		$objects = $this->createMock(OrObjectService::class);
+		$objects->method('saveObject')->willReturnCallback(
+			static function ($object) use (&$saved, $synchronization): ObjectEntity {
+				$saved[] = $object;
+				return $synchronization;
+			}
+		);
+
+		return new ContractCursorHold(service: $service, ledger: new IncrementalCursorLedger(objectService: $objects));
+
+	}//end cursorHold()
 
 	/**
 	 * On one page, an item without an origin id and an item whose contract cannot be
