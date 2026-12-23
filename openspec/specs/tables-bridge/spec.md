@@ -182,7 +182,9 @@ fetch itself failed or returned a partial page set).
 - **WHEN** `deleteInvalidObjects()` runs
 - **THEN** the row corresponding to the one missing origin id is deleted via
   the Tables API
-- **AND** the corresponding `SynchronizationContract` is removed
+- **AND** the corresponding `SynchronizationContract` is unlinked: its
+  `targetId` and `targetHash` are cleared, so it no longer points at a row
+- @e2e exclude covered by `tests/Unit/Service/Tables/TablesBridgeDeletionPassTest.php::testACompleteFetchDeletesOnlyTheMissingRow` (phpunit); after a complete fetch of nine of ten, only row-10 is deleted through the Tables API and the contract of src-10 is saved with targetId and targetHash null
 
 #### Scenario: a failed or partial source fetch does not trigger row deletion
 
