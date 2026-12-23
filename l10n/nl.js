@@ -5645,6 +5645,8 @@ OC.L10N.register(
         "The HTTP method, for example POST for a login or DELETE for a logout": "De HTTP-methode, bijvoorbeeld POST voor een login of DELETE voor een logout",
         "The exact endpoint path on the source, for example /v1/session": "Het exacte eindpuntpad op de bron, bijvoorbeeld /v1/session",
         "The only non-GET calls a read-only source may send, such as its login and logout. Each entry names a method and an exact endpoint path; the query string is ignored": "De enige niet-GET-aanroepen die een alleen-lezen bron mag versturen, zoals de login en logout. Elke invoer noemt een methode en een exact eindpuntpad; de querystring wordt genegeerd",
+        "The App is not installed on any repository yet. Install it on GitHub and choose the repositories it may use, then test the connection again.": "De app is nog op geen enkele repository geïnstalleerd. Installeer hem op GitHub, kies de repositories die hij mag gebruiken en test de verbinding opnieuw.",
+        "Install the App on GitHub": "Installeer de app op GitHub",
         "Open Sources under Connections": "Open Bronnen onder Koppelingen",
         "Open Flows under Automation": "Open Flows onder Automatisering",
         "Flow runs are the record of what each run actually did. This is the first place to look when a run reports success but the data is not where you expected.": "Flow-uitvoeringen leggen vast wat elke run daadwerkelijk heeft gedaan. Kijk hier eerst als een run slaagt maar de gegevens niet staan waar je ze verwacht.",

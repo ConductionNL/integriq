@@ -30,7 +30,7 @@
 				{{ t('integriq', 'How to set up a GitHub App') }}
 			</a>
 		</p>
-		<GitHubAppCreate @connected="onConnected" />
+		<GitHubAppCreate @connected="onConnected" @facts="onFacts" />
 		<div class="githubApp__row">
 			<NcTextField
 				v-model="credentialId"
@@ -68,6 +68,20 @@
 				<p>{{ hint }}</p>
 			</NcNoteCard>
 		</template>
+
+		<NcNoteCard v-if="installHref" type="info" data-testid="github-app-install">
+			<p>
+				{{
+					t(
+						'integriq',
+						'The App is not installed on any repository yet. Install it on GitHub and choose the repositories it may use, then test the connection again.',
+					)
+				}}
+			</p>
+			<a :href="installHref" target="_blank" rel="noopener noreferrer">
+				{{ t('integriq', 'Install the App on GitHub') }}
+			</a>
+		</NcNoteCard>
 
 		<template v-if="result && result.ok">
 			<NcNoteCard type="success" data-testid="github-app-ok">
@@ -122,6 +136,7 @@ import { translate as t } from '@nextcloud/l10n'
 import { NcButton, NcNoteCard, NcTextField } from '@nextcloud/vue'
 import GitHubAppCreate from './GitHubAppCreate.vue'
 import {
+	installUrl,
 	permissionRows,
 	stepHint,
 	testConnection,
@@ -141,6 +156,7 @@ export default {
 	data() {
 		return {
 			credentialId: '',
+			connection: {},
 			testing: false,
 			result: null,
 			error: '',
@@ -158,6 +174,11 @@ export default {
 			return warningLines(this.result?.warnings)
 		},
 
+		/** @spec openspec/changes/github-app-wiring/specs/github-app-connection/spec.md#requirement-the-connection-shows-where-the-app-is-installed-and-how-to-install-it */
+		installHref() {
+			return installUrl(this.connection, this.result)
+		},
+
 		/** @spec openspec/changes/archive/2026-12-20-github-app-connection/specs/github-app-connection/spec.md#requirement-the-connection-test-proves-the-app-and-its-installation-req-gha-002 */
 		hint() {
 			return stepHint(this.result?.step)
@@ -166,6 +187,17 @@ export default {
 
 	methods: {
 		t,
+
+		/**
+		 * Keep the stored facts of the connection integriq created.
+		 *
+		 * @param {object} connection The facts: App id, slug, installation id, credential id.
+		 * @return {void}
+		 * @spec openspec/changes/github-app-wiring/specs/github-app-connection/spec.md#requirement-the-connection-shows-where-the-app-is-installed-and-how-to-install-it
+		 */
+		onFacts(connection) {
+			this.connection = connection || {}
+		},
 
 		/**
 		 * Test the connection integriq created or stored.

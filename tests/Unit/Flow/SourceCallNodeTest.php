@@ -1031,6 +1031,72 @@ class SourceCallNodeTest extends TestCase {
 	}//end testTemplatedSourceSendsEachItemThroughItsOwnSource()
 
 	/**
+	 * A step on a source that prefers a connected source calls through that one.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/github-app-wiring/specs/flow-nodes/spec.md#scenario-the-steps-call-through-the-connected-app
+	 */
+	public function testAStepCallsThroughTheConnectedPreferredSource(): void {
+		$this->assertSame(['app-uuid'], $this->sentThroughPreferring(installed: true));
+	}//end testAStepCallsThroughTheConnectedPreferredSource()
+
+	/**
+	 * Until the preferred source is connected the step keeps its own source.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/github-app-wiring/specs/flow-nodes/spec.md#scenario-without-a-connected-app-nothing-changes
+	 */
+	public function testAStepKeepsItsSourceUntilThePreferredOneIsConnected(): void {
+		$this->assertSame(['token-uuid'], $this->sentThroughPreferring(installed: false));
+	}//end testAStepKeepsItsSourceUntilThePreferredOneIsConnected()
+
+	/**
+	 * A preferred source that does not exist leaves the step on its own source.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/github-app-wiring/specs/flow-nodes/spec.md#scenario-without-a-connected-app-nothing-changes
+	 */
+	public function testAStepKeepsItsSourceWhenThePreferredOneIsMissing(): void {
+		$this->assertSame(['token-uuid'], $this->sentThroughPreferring(installed: true, preferred: 'missing-app'));
+	}//end testAStepKeepsItsSourceWhenThePreferredOneIsMissing()
+
+	/**
+	 * Run one item on `token-api`, which prefers `example-app`, and return the source uuids called.
+	 *
+	 * @param bool   $installed Whether the preferred source records an installation.
+	 * @param string $preferred The source `token-api` prefers.
+	 *
+	 * @return list<string>
+	 */
+	private function sentThroughPreferring(bool $installed, string $preferred='example-app'): array {
+		$this->givenOwner();
+		$token = new ObjectEntity();
+		$token->setUuid('token-uuid');
+		$token->setObject(['location' => 'https://token.example.org', 'isEnabled' => true, 'configuration' => ['preferSource' => ['source' => $preferred, 'whenSet' => 'registration.state.installed']]]);
+		$app = new ObjectEntity();
+		$app->setUuid('app-uuid');
+		$app->setObject(['location' => 'https://app.example.org', 'isEnabled' => true, 'configuration' => ['registration' => ['state' => ['installed' => $installed]]]]);
+		$sources = ['token-api' => $token, 'example-app' => $app];
+		$this->objectService->method('find')->willReturnCallback(
+			static fn (...$arguments): ?ObjectEntity => ($sources[LegacyObjectArgs::positional(method: 'find', args: $arguments)[0]] ?? null)
+		);
+		$sent = [];
+		$this->callService->method('callAsync')->willReturnCallback(
+			function (...$arguments) use (&$sent): FulfilledPromise {
+				$sent[] = $arguments[0]->getUuid();
+
+				return $this->promisedLog(statusCode: 200, body: '{}', statusMessage: 'OK');
+			}
+		);
+		$this->node->execute(new FlowNodeCall([['json' => []]], array_merge($this->config(), ['source' => 'token-api']), $this->context()));
+
+		return $sent;
+	}//end sentThroughPreferring()
+
+	/**
 	 * Under `continue`, an item whose board has no source fails alone and the others are sent.
 	 *
 	 * @return void
