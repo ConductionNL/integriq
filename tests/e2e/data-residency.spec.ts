@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -138,6 +138,7 @@ test.describe.serial('data residency', () => {
 
 	test('an administrator records where a partner sits', async ({ page }) => {
 		// @e2e connections-declare-data-residency/data-residency::an-administrator-records-where-a-partner-sits
+		// @e2e data-residency::an-administrator-records-where-a-partner-sits
 		await openFromMenu(page)
 		const row = page
 			.getByTestId('egress-table')
@@ -169,6 +170,7 @@ test.describe.serial('data residency', () => {
 
 	test('every destination is in the EU', async ({ page }) => {
 		// @e2e connections-declare-data-residency/data-residency::every-destination-is-in-the-eu
+		// @e2e data-residency::every-destination-is-in-the-eu
 		const rows = await destinations(page.request)
 		const unsourced = rows.filter((d) => d.sourceId === null)
 		test.fail(

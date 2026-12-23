@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction / Integriq Contributors
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -13,6 +13,7 @@
  *
  * @spec openspec/specs/events-cloudevents/spec.md#requirement-the-subscription-form-offers-broker-as-a-delivery-action-req-ebsc-002
  */
+
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import SubscriptionActionFields from '@/modals/EventSubscription/SubscriptionActionFields.vue'

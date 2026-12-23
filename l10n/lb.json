@@ -599,7 +599,13 @@
         "_{count} account is in this group._::_{count} accounts are in this group._": [
             "{count} Kont ass an dësem Grupp.",
             "{count} Konten sinn an dësem Grupp."
-        ]
+        ],
+        "New": "Nei",
+        "Unchanged": "Onverännert",
+        "Created as a disabled draft. Publish it to use it.": "Als deaktivéierten Entworf ugeluecht. Verëffentlecht en, fir en ze benotzen.",
+        "New draft version {version}. The published version keeps running until you publish the draft.": "Nei Entworfversioun {version}. Déi verëffentlecht Versioun leeft weider, bis Dir den Entworf verëffentlecht.",
+        "Updates draft version {version}.": "Aktualiséiert d'Entworfversioun {version}.",
+        "Details updated. The version stays the same.": "Detailer aktualiséiert. D'Versioun bleift déiselwecht."
     },
     "plurals": {}
 }

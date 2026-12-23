@@ -69,6 +69,7 @@ final class TempoReconcile {
 	 * @param TimeEntryIndex  $entries  Lists the imported time entries.
 	 * @param ObjectUpserter  $upserter Writes the mark.
 	 * @param LoggerInterface $logger   Logs counts.
+	 * @param StrippenkaartSync|null $strippenkaart The strippenkaart pass, run after the reconcile.
 	 */
 	public function __construct(
 		private readonly SyncSettings $settings,
@@ -76,6 +77,7 @@ final class TempoReconcile {
 		private readonly TimeEntryIndex $entries,
 		private readonly ObjectUpserter $upserter,
 		private readonly LoggerInterface $logger,
+		private readonly StrippenkaartSync|null $strippenkaart=null,
 	) {
 	}//end __construct()
 
@@ -96,8 +98,25 @@ final class TempoReconcile {
 		}
 
 		$this->logger->info('jira-tempo-sync.reconcile.time-entries', $counts);
+		$this->strippenkaart(today: $today);
+
 		return $counts;
 	}//end run()
+
+	/**
+	 * Run the strippenkaart pass; its failure is logged and never stops the reconcile.
+	 *
+	 * @param string $today The last day Tempo is read for (Y-m-d).
+	 *
+	 * @return void
+	 */
+	private function strippenkaart(string $today): void {
+		try {
+			$this->strippenkaart?->run(today: $today);
+		} catch (Throwable $e) {
+			$this->logger->error('jira-tempo-sync.strippenkaart.failed', ['exception' => get_class($e)]);
+		}
+	}//end strippenkaart()
 
 	/**
 	 * Compare the listed worklogs with the imported entries and mark the difference.

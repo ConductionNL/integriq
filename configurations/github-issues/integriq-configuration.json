@@ -1,0 +1,36 @@
+{
+    "configuration": "github-issues",
+    "files": {
+        "flows": [
+            "flows/github-case-outbound.json",
+            "flows/github-case-publish.json",
+            "flows/github-issue-inbound.json",
+            "flows/github-issues-poll.json",
+            "flows/github-note-outbound.json",
+            "flows/github-org-webhook-ensure.json",
+            "flows/github-webhook.json"
+        ],
+        "mappings": [
+            "mappings/case-to-github-issue-patch.json",
+            "mappings/case-to-github-issue.json",
+            "mappings/github-case-changes.json",
+            "mappings/github-comment-to-note.json",
+            "mappings/github-created-issue.json",
+            "mappings/github-issue-facts.json",
+            "mappings/github-issue-to-case.json",
+            "mappings/github-issues-settings.json",
+            "mappings/github-merge-apply.json",
+            "mappings/github-merge-sides.json",
+            "mappings/github-publish-outcome.json",
+            "mappings/github-review-outcome.json",
+            "mappings/note-to-github-comment.json"
+        ],
+        "sources": [
+            "sources/github-api.json"
+        ],
+        "synchronizations": [
+            "synchronizations/github-issues.json"
+        ]
+    },
+    "format": 1
+}

@@ -57,6 +57,7 @@ unless the caller adds it again.
 - GIVEN a message with an addition
 - WHEN the send completes
 - THEN no standing list, party record or subject is changed by integriq
+- @e2e exclude covered by `tests/Unit/Outbound/RecipientAdditionWritesNothingElseTest.php::testASendWithAnAdditionWritesOnlyItsOwnRecord` (phpunit); resolving a decision with an added gemachtigde, recording the message and handing it over to both addresses saves only the integriq outbound_message record (three writes, the later two under the message's own uuid), deletes nothing, and leaves the caller's standing list unchanged
 
 ### Requirement: A suppression carries a reason and is refused without one (REQ-MRS-003)
 

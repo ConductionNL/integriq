@@ -28,9 +28,10 @@ namespace OCA\Integriq\Service;
 final class ConfigurationImportPreviewRun {
 
 	/**
-	 * The report: creates, updates, collisions, unresolvedReferences and credentialsNeedingReentry.
+	 * The report: creates, updates, collisions, unresolvedReferences and credentialsNeedingReentry, each a list,
+	 * and flows, OpenRegister's report keyed by flow slug.
 	 *
-	 * @var array<string, array<int, array<string, mixed>>>
+	 * @var array<string, array<int|string, array<string, mixed>>>
 	 */
 	public array $result = [
 		'creates' => [],

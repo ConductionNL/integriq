@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -24,11 +24,11 @@
  *   are tried and the one that answers is kept. Confirm is never pressed: it
  *   would import the configuration into this same instance.
  *
- * "An engineer adds a case by hand" is `test.fixme`: its body is not written
- * yet. The add dialog edits `input` and `expectedOutput` as JSON (the page
- * gives both `widget: 'json'`, pinned by
- * tests/vitest/manifestObjectFieldsInDialog.spec.js); driving that JSON editor
- * has no precedent in this suite to copy.
+ * - REQ-IRT-001: "an engineer adds a case by hand" drives the page's add
+ *   dialog. It edits `input` and `expectedOutput` as JSON (the page gives both
+ *   `widget: 'json'`, pinned by tests/vitest/manifestObjectFieldsInDialog.spec.js):
+ *   CodeMirror editors, filled with keyboard.insertText so the editor's
+ *   bracket closing adds nothing.
  *
  * Not here, and why: the synchronization suite leaving the target untouched,
  * the ignored path, the 403 for a user without `regression-suite.run`, and
@@ -355,11 +355,64 @@ test.describe('integration-regression-tests', () => {
 		})
 
 		// @e2e integration-regression-tests::an-engineer-adds-a-case-by-hand
-		test('an engineer adds a case by hand', () => {
-			test.fixme(
-				true,
-				'the body is not written yet; the JSON editor for input and expected output has no driven precedent here, see the header',
+		test('an engineer adds a case by hand', async ({ page, request }) => {
+			const name = `${RUN} by hand`
+			const input = { Name: 'Jan', City: 'Utrecht' }
+			const expectedOutput = { name: 'Jan', city: 'Utrecht' }
+
+			await navTo(page, 'Test cases', '/test-cases')
+			await page
+				.getByRole('button', { name: 'Add Integration test case' })
+				.click()
+			const dialog = page.getByRole('dialog', {
+				name: /Create Integration test case/,
+			})
+			await expect(dialog).toBeVisible({ timeout: 15_000 })
+
+			await dialog.getByRole('textbox', { name: /^Name/ }).fill(name)
+			await dialog
+				.getByRole('textbox', { name: /^Subject(?! type)/ })
+				.fill('lowercase-keys')
+			await dialog.getByRole('combobox', { name: /^Subject type/ }).click()
+			await page.getByRole('option', { name: 'mapping', exact: true }).click()
+
+			// The JSON fields are CodeMirror editors, expected output first. Text is
+			// inserted, not typed, so the editor's bracket closing adds nothing.
+			const editors = dialog.locator('.cm-content')
+			for (const [index, value] of [expectedOutput, input].entries()) {
+				await editors.nth(index).click()
+				await page.keyboard.press('ControlOrMeta+a')
+				await page.keyboard.insertText(JSON.stringify(value))
+			}
+
+			await dialog.getByRole('button', { name: 'Create' }).click()
+			await expect(dialog).toBeHidden({ timeout: 20_000 })
+
+			// Listed for that mapping ...
+			const row = page
+				.getByTestId('cn-object-row')
+				.filter({ hasText: name })
+				.first()
+			await expect(row).toBeVisible({ timeout: 20_000 })
+			await expect(row).toContainText('lowercase-keys')
+
+			// ... with its input and expected output, as entered.
+			const list = await request.get(
+				`${OR_BASE}/integration_test_case?_limit=500`,
+				{ headers: HEADERS },
 			)
+			expect(list.status()).toBe(200)
+			const stored = (
+				(await list.json()).results as Array<Record<string, unknown>>
+			).find((candidate) => candidate.name === name)
+			expect(stored, `the case "${name}" is stored`).toBeTruthy()
+			cleanup.push(['integration_test_case', String(stored!.id)])
+			expect(stored).toMatchObject({
+				subjectType: 'mapping',
+				subjectId: 'lowercase-keys',
+				input,
+				expectedOutput,
+			})
 		})
 	})
 

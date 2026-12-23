@@ -49,6 +49,7 @@ import { refreshPayment } from './refreshPayment.js'
 import { getRouter } from './routerRef.js'
 import { rowId } from './rowId.js'
 import { runAgain } from './runAgain.js'
+import { registerSourceWebhook } from './sourceWebhook.js'
 
 /**
  * Test a source's connection by POSTing to /api/sources/test/{id}.
@@ -134,6 +135,17 @@ export function rerunFailedRunHandler({ item }) {
  */
 export function refreshPaymentHandler({ item }) {
 	return refreshPayment(item)
+}
+
+/**
+ * Register, keep or refresh the webhook a source declares: one POST, no dialog.
+ *
+ * @param {{ actionId: string, item: object }} ctx Row-action context from CnIndexPage.
+ * @return {Promise<object|null>} The outcome.
+ * @spec openspec/changes/source-webhook-registration/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
+ */
+export function registerSourceWebhookHandler({ item }) {
+	return registerSourceWebhook(item)
 }
 
 /**

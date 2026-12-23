@@ -1,0 +1,233 @@
+{
+    "app": "integriq",
+    "description": "One GitHub issue to its case. Skips repositories out of scope, pull requests and issues no case type fits. Finds the case by its reference, keeps the case's own properties and case type, and merges title, body and labels three-way against the contract: the later change wins, a conflict is audited. Called by the poll and the webhook.",
+    "edges": [
+        {
+            "from": "trigger",
+            "id": "trigger-facts",
+            "to": "facts"
+        },
+        {
+            "from": "facts",
+            "id": "facts-in-scope",
+            "to": "in-scope"
+        },
+        {
+            "from": "in-scope",
+            "id": "in-scope-stored-read",
+            "to": "stored-read"
+        },
+        {
+            "from": "stored-read",
+            "id": "stored-read-stored",
+            "to": "stored"
+        },
+        {
+            "from": "stored",
+            "id": "stored-facts-again",
+            "to": "facts-again"
+        },
+        {
+            "from": "facts-again",
+            "id": "facts-again-case-map",
+            "to": "case-map"
+        },
+        {
+            "from": "case-map",
+            "id": "case-map-sides",
+            "to": "sides"
+        },
+        {
+            "from": "sides",
+            "id": "sides-contract",
+            "to": "contract"
+        },
+        {
+            "from": "contract",
+            "id": "contract-merge",
+            "to": "merge"
+        },
+        {
+            "from": "merge",
+            "id": "merge-apply",
+            "to": "apply"
+        },
+        {
+            "from": "apply",
+            "id": "apply-write",
+            "to": "write"
+        },
+        {
+            "from": "write",
+            "id": "write-commit",
+            "to": "commit"
+        }
+    ],
+    "enabled": false,
+    "name": "github-issue-inbound",
+    "nodes": [
+        {
+            "config": {},
+            "id": "trigger",
+            "type": "openregister.trigger-manual"
+        },
+        {
+            "config": {
+                "mapping": "github-issue-facts",
+                "output": "facts"
+            },
+            "id": "facts",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "condition": {
+                    "and": [
+                        {
+                            "==": [
+                                {
+                                    "var": "json.facts.inScope"
+                                },
+                                true
+                            ]
+                        },
+                        {
+                            "==": [
+                                {
+                                    "var": "json.facts.pullRequest"
+                                },
+                                false
+                            ]
+                        },
+                        {
+                            "!=": [
+                                {
+                                    "var": "json.facts.caseType"
+                                },
+                                ""
+                            ]
+                        }
+                    ]
+                }
+            },
+            "id": "in-scope",
+            "type": "openregister.filter"
+        },
+        {
+            "config": {
+                "filters": {
+                    "externalReference": "{{facts.reference}}"
+                },
+                "limit": 1,
+                "output": "storedList",
+                "register": "dossiq",
+                "schema": "case"
+            },
+            "id": "stored-read",
+            "type": "openregister.object-read"
+        },
+        {
+            "config": {
+                "compute": {
+                    "stored": {
+                        "var": "json.storedList.0"
+                    }
+                }
+            },
+            "id": "stored",
+            "type": "openregister.set-fields"
+        },
+        {
+            "config": {
+                "mapping": "github-issue-facts",
+                "output": "facts"
+            },
+            "id": "facts-again",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "mapping": "github-issue-to-case",
+                "output": "case"
+            },
+            "id": "case-map",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "mapping": "github-merge-sides",
+                "output": "sides"
+            },
+            "id": "sides",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "idPosition": "facts.reference",
+                "matchByOriginIdOnly": true,
+                "output": "contract",
+                "synchronization": "github-issues"
+            },
+            "id": "contract",
+            "type": "openconnector.contract"
+        },
+        {
+            "config": {
+                "auditObjectPath": "stored.uuid",
+                "contractPath": "contract",
+                "direction": "toTarget",
+                "fields": [
+                    "title",
+                    "body",
+                    "labels"
+                ],
+                "sourcePath": "sides.source",
+                "sourceTimePath": "facts.updatedAt",
+                "targetPath": "sides.target",
+                "targetTimePath": "stored.updated"
+            },
+            "id": "merge",
+            "type": "integriq.contract-merge"
+        },
+        {
+            "config": {
+                "mapping": "github-merge-apply",
+                "output": "case"
+            },
+            "id": "apply",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "compare": "semantic",
+                "match": [
+                    {
+                        "property": "externalReference",
+                        "value": "{{facts.reference}}"
+                    }
+                ],
+                "operation": "upsert",
+                "output": "written",
+                "payloadFrom": "case",
+                "register": "dossiq",
+                "replace": false,
+                "schema": "case"
+            },
+            "id": "write",
+            "type": "openregister.object-write"
+        },
+        {
+            "config": {
+                "contractPosition": "contract",
+                "fieldHashesPosition": "_merge.fieldHashes",
+                "synchronization": "github-issues",
+                "targetIdPosition": "written.uuid"
+            },
+            "id": "commit",
+            "type": "openconnector.contract-commit",
+            "exit": true
+        }
+    ],
+    "slug": "github-issue-inbound",
+    "trigger": "manual"
+}

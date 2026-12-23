@@ -1,0 +1,17 @@
+{
+    "cast": {
+        "alreadyMarked": "bool",
+        "properties": "jsonToArray"
+    },
+    "description": "The patch that marks a case whose issue Jira no longer holds: its `trackerStatus` property becomes `removed-in-jira`, added when the case has none. Reads `case` (the stored case).",
+    "mapping": {
+        "alreadyMarked": "{% set _m = false %}{% for _p in (case.properties ?? []) %}{% if (_p.name ?? null) == 'trackerStatus' and (_p.value ?? null) == 'removed-in-jira' %}{% set _m = true %}{% endif %}{% endfor %}{{ _m ? 'true' : 'false' }}",
+        "properties": "{% set _props = [] %}{% set _hit = false %}{% for _p in (case.properties ?? []) %}{% if not _hit and (_p.name ?? null) == 'trackerStatus' %}{% set _p = _p|merge({'value': 'removed-in-jira'}) %}{% set _hit = true %}{% endif %}{% set _props = _props|merge([_p]) %}{% endfor %}{% if not _hit %}{% set _props = _props|merge([{'name': 'trackerStatus', 'value': 'removed-in-jira'}]) %}{% endif %}{{ _props|json_encode(320) }}"
+    },
+    "name": "Case removed in Jira",
+    "passThrough": false,
+    "reference": "https://integriq.app/configurations/atlassian-jira-tempo/mappings/jira-case-removed",
+    "slug": "jira-case-removed",
+    "unset": [],
+    "version": "1.0.0"
+}

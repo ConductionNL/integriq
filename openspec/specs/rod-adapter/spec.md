@@ -42,6 +42,7 @@ PEM by value — and MUST refuse closed, naming what is missing, when no
 - GIVEN a future transport implementing `RodProviderInterface`
 - WHEN it is registered
 - THEN it SHALL be selectable via `configuration.provider` with no change to `RodService` or `RodController`
+- @e2e exclude covered by `tests/Unit/Service/Rod/RodProviderRegistryTest.php::testAFutureTransportIsSelectableByItsProviderId` (phpunit); a new RodProviderInterface binding registered beside log is what its provider id selects while the shipped ids keep theirs, and RodService resolves its transport only through that registry from configuration.provider; backend behaviour with no browser surface
 
 ### Requirement: REQ-002: Outbound envelope translation with a literal-leak guard
 
@@ -139,6 +140,7 @@ even when translation fails internally (logged, never a 500).
 - GIVEN a correctly signed retour whose `kenmerk` does not resolve to any known local message
 - WHEN received
 - THEN the endpoint SHALL still respond `{received: true}` (never a 500) and log the unresolved reference
+- @e2e exclude covered by `tests/Unit/Service/RodServiceTest.php::testReceiveReturnWithUnknownKenmerkStillDispatches` (an unknown kenmerk does not throw; the retour row records 'No matching outbound message found for kenmerk') and `tests/Unit/Controller/SignedWebhookReceiptGoldenTest.php::testAVerifiedDeliveryIsStored` (rod retour: a verified delivery is answered 200 `{received: true}`) (phpunit)
 
 ### Requirement: REQ-005: Per-message audit persistence and isolated retry
 

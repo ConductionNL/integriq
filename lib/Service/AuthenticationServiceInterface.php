@@ -75,6 +75,19 @@ interface AuthenticationServiceInterface {
 	public function fetchJWTToken(array $configuration): string;
 
 	/**
+	 * The access token of a `signedJwtExchange` authentication, minted or held until it expires.
+	 *
+	 * @param array $configuration The source's `configuration.authentication`, its placeholders hydrated.
+	 *
+	 * @return string The access token.
+	 *
+	 * @throws BadRequestException When the configuration is unusable, the endpoint unsafe, or the exchange refused.
+	 *
+	 * @spec openspec/changes/signed-jwt-exchange-authentication/specs/source-authentication/spec.md#requirement-a-source-authenticates-by-a-signed-jwt-token-exchange-req-sja-001
+	 */
+	public function fetchSignedJwtExchangeToken(array $configuration): string;
+
+	/**
 	 * Build a WS-Security UsernameToken SOAP header XML string.
 	 *
 	 * Supports PasswordText (plaintext) and PasswordDigest

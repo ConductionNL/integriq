@@ -52,6 +52,7 @@ surface.
 - **WHEN** the sidebar is rendered for that object
 - **THEN** the provider contributes no leaf content the user is not already
   entitled to see (no independent RBAC bypass).
+- @e2e exclude covered by `tests/Unit/Service/Integration/SynchronizationContractProviderContractTest.php::testTheLeafDeclaresItsMetadataAndAddsNoPermissionOfItsOwn` and `tests/Unit/Service/Integration/SynchronizationContractProviderContractTest.php::testTheQueryFiltersOnTheTargetIdOnly` (phpunit); requiresPermission() is null, so OpenRegister shows the leaf only with the object the user may read, and the leaf's query asks only for contracts of that object's id; backend behaviour behind OpenRegister's sidebar
 
 ### Requirement: Provenance projection via targetId query (REQ-OCIP-003)
 

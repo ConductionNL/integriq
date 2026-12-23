@@ -41,6 +41,7 @@ use OCP\IAppConfig;
  * - `watchers` (true): Jira watchers in the user map follow their case.
  * - `tempoWebhookSecret`: broker credential id of the Tempo subscriptions' shared secret.
  * - `cases`, `results`, `timeEntries`, `leaveRequests`: `{register, schema}` targets.
+ * - `strippenkaart`: `{enabled, pools, drawdowns}`, the nightly prepaid-card pass into shillinq.
  * Settings hold no token: the credentials are broker credentials of the sources.
  *
  * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
@@ -70,6 +71,7 @@ final class SyncSettings {
 		'timeEntries'   => ['register' => 'humaniq', 'schema' => 'timeEntry'],
 		'leaveRequests' => ['register' => 'humaniq', 'schema' => 'leaveRequest'],
 		'crm'           => self::CRM_DEFAULTS,
+		'strippenkaart' => self::STRIPPENKAART_DEFAULTS,
 		'webhookSecret' => '',
 		'watchers'      => true,
 		'tempoWebhookSecret' => '',
@@ -84,6 +86,15 @@ final class SyncSettings {
 		'slaPolicies' => ['register' => 'sla', 'schema' => 'slaPolicy'],
 		'leads'       => ['register' => 'pipelinq', 'schema' => 'lead'],
 		'tickets'     => ['register' => 'pipelinq', 'schema' => 'ticket'],
+	];
+
+	/**
+	 * The defaults of the strippenkaart pass (Tempo prepaid hour cards into shillinq), off until enabled.
+	 */
+	public const STRIPPENKAART_DEFAULTS = [
+		'enabled'   => false,
+		'pools'     => ['register' => 'shillinq', 'schema' => 'retainerPool'],
+		'drawdowns' => ['register' => 'shillinq', 'schema' => 'retainerDrawdown'],
 	];
 
 	/**
@@ -111,6 +122,10 @@ final class SyncSettings {
 
 		$settings        = array_replace(self::DEFAULTS, array_intersect_key($stored, self::DEFAULTS));
 		$settings['crm'] = array_replace(self::CRM_DEFAULTS, array_intersect_key((array)$settings['crm'], self::CRM_DEFAULTS));
+		$settings['strippenkaart'] = array_replace(
+			self::STRIPPENKAART_DEFAULTS,
+			array_intersect_key((array)$settings['strippenkaart'], self::STRIPPENKAART_DEFAULTS)
+		);
 
 		return $settings;
 	}//end settings()

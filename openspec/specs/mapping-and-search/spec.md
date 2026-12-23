@@ -160,7 +160,10 @@ registers via `RegisterMapper::findAll()`.
 
 - GIVEN a request without `inputObject` or without `mapping`
 - WHEN `test()` runs
-- THEN an `InvalidArgumentException` is thrown
+- THEN it answers HTTP 400 with the message that both `inputObject` and
+  `mapping` are required, and the mapping is not run
+
+- @e2e exclude covered by `tests/Unit/Controller/MappingsControllerTest.php::testAMissingInputOrMappingIs400` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: Test endpoint validates against a schema when requested
 
@@ -337,6 +340,7 @@ A mapping without `outputFormat` MUST be sent as JSON, as before.
 - GIVEN a synchronization to an API target whose mapping declares `xml`
 - WHEN an object is written
 - THEN the call log shows a request with `Content-Type: application/xml` and an XML body
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationTargetOutputFormatTest.php::testAnXmlMappingIsSentAsXml` (phpunit); writing an object through a synchronization whose target mapping declares xml hands CallService (which writes the call log from that request) a POST with Content-Type application/xml, the rendered XML document as body and no json
 
 ### Requirement: A mapping can look up a value in an allowed register schema (REQ-MFL-004)
 

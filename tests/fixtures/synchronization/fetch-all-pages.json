@@ -13,7 +13,19 @@
                 "complete": true,
                 "failureReason": null,
                 "failureStatus": null,
-                "pagesFetched": 2
+                "pagesFetched": 2,
+                "pageLog": [
+                    {
+                        "page": 1,
+                        "endpoint": "/items",
+                        "objects": 2
+                    },
+                    {
+                        "page": 2,
+                        "endpoint": "/items",
+                        "objects": 0
+                    }
+                ]
             }
         },
         "log": [
@@ -51,7 +63,24 @@
                 "complete": true,
                 "failureReason": null,
                 "failureStatus": null,
-                "pagesFetched": 3
+                "pagesFetched": 3,
+                "pageLog": [
+                    {
+                        "page": 1,
+                        "endpoint": "/items",
+                        "objects": 2
+                    },
+                    {
+                        "page": 2,
+                        "endpoint": "/items",
+                        "objects": 1
+                    },
+                    {
+                        "page": 3,
+                        "endpoint": "/items",
+                        "objects": 0
+                    }
+                ]
             }
         },
         "log": [
@@ -89,7 +118,14 @@
                 "complete": true,
                 "failureReason": null,
                 "failureStatus": null,
-                "pagesFetched": 1
+                "pagesFetched": 1,
+                "pageLog": [
+                    {
+                        "page": 1,
+                        "endpoint": "/items",
+                        "objects": 0
+                    }
+                ]
             }
         },
         "log": [
@@ -107,7 +143,16 @@
                 "complete": false,
                 "failureReason": "page_fetch_failed",
                 "failureStatus": 500,
-                "pagesFetched": 1
+                "pagesFetched": 1,
+                "pageLog": [
+                    {
+                        "page": 1,
+                        "endpoint": "/items",
+                        "objects": 0,
+                        "failed": true,
+                        "status": 500
+                    }
+                ]
             }
         },
         "log": [
@@ -132,7 +177,21 @@
                 "complete": false,
                 "failureReason": "page_fetch_failed",
                 "failureStatus": 502,
-                "pagesFetched": 2
+                "pagesFetched": 2,
+                "pageLog": [
+                    {
+                        "page": 1,
+                        "endpoint": "/items",
+                        "objects": 2
+                    },
+                    {
+                        "page": 2,
+                        "endpoint": "/items",
+                        "objects": 0,
+                        "failed": true,
+                        "status": 502
+                    }
+                ]
             }
         },
         "log": [
@@ -194,7 +253,14 @@
                 "complete": true,
                 "failureReason": null,
                 "failureStatus": null,
-                "pagesFetched": 1
+                "pagesFetched": 1,
+                "pageLog": [
+                    {
+                        "page": 1,
+                        "endpoint": "/items",
+                        "objects": 0
+                    }
+                ]
             }
         },
         "log": [
@@ -222,7 +288,19 @@
                 "complete": false,
                 "failureReason": "max_pages_reached",
                 "failureStatus": null,
-                "pagesFetched": 2
+                "pagesFetched": 2,
+                "pageLog": [
+                    {
+                        "page": 1,
+                        "endpoint": "/items",
+                        "objects": 2
+                    },
+                    {
+                        "page": 2,
+                        "endpoint": "/items",
+                        "objects": 1
+                    }
+                ]
             }
         },
         "log": [
@@ -257,7 +335,14 @@
                 "complete": false,
                 "failureReason": "max_pages_reached",
                 "failureStatus": null,
-                "pagesFetched": 1
+                "pagesFetched": 1,
+                "pageLog": [
+                    {
+                        "page": 1,
+                        "endpoint": "/items",
+                        "objects": 2
+                    }
+                ]
             }
         },
         "log": [
@@ -275,7 +360,8 @@
                 "complete": true,
                 "failureReason": null,
                 "failureStatus": null,
-                "pagesFetched": 0
+                "pagesFetched": 0,
+                "pageLog": []
             }
         },
         "log": []
@@ -297,7 +383,19 @@
                 "complete": true,
                 "failureReason": null,
                 "failureStatus": null,
-                "pagesFetched": 2
+                "pagesFetched": 2,
+                "pageLog": [
+                    {
+                        "page": 1,
+                        "endpoint": "/items",
+                        "objects": 2
+                    },
+                    {
+                        "page": 2,
+                        "endpoint": "/items?cursor=2",
+                        "objects": 1
+                    }
+                ]
             }
         },
         "log": [
@@ -330,7 +428,19 @@
                 "complete": true,
                 "failureReason": null,
                 "failureStatus": null,
-                "pagesFetched": 2
+                "pagesFetched": 2,
+                "pageLog": [
+                    {
+                        "page": 1,
+                        "endpoint": "/items",
+                        "objects": 2
+                    },
+                    {
+                        "page": 2,
+                        "endpoint": "/items?cursor=2",
+                        "objects": 1
+                    }
+                ]
             }
         },
         "log": [
@@ -360,7 +470,14 @@
                 "complete": true,
                 "failureReason": null,
                 "failureStatus": null,
-                "pagesFetched": 1
+                "pagesFetched": 1,
+                "pageLog": [
+                    {
+                        "page": 1,
+                        "endpoint": "/items",
+                        "objects": 2
+                    }
+                ]
             },
             "second": {
                 "objects": [
@@ -377,7 +494,24 @@
                 "complete": true,
                 "failureReason": null,
                 "failureStatus": null,
-                "pagesFetched": 3
+                "pagesFetched": 3,
+                "pageLog": [
+                    {
+                        "page": 1,
+                        "endpoint": "/items",
+                        "objects": 2
+                    },
+                    {
+                        "page": 2,
+                        "endpoint": "/items",
+                        "objects": 1
+                    },
+                    {
+                        "page": 3,
+                        "endpoint": "/items",
+                        "objects": 0
+                    }
+                ]
             }
         },
         "log": [
@@ -430,7 +564,19 @@
                 "complete": true,
                 "failureReason": null,
                 "failureStatus": null,
-                "pagesFetched": 2
+                "pagesFetched": 2,
+                "pageLog": [
+                    {
+                        "page": 1,
+                        "endpoint": "/items",
+                        "objects": 2
+                    },
+                    {
+                        "page": 2,
+                        "endpoint": "/items?cursor=2",
+                        "objects": 1
+                    }
+                ]
             }
         },
         "log": [
@@ -460,7 +606,14 @@
                 "complete": true,
                 "failureReason": null,
                 "failureStatus": null,
-                "pagesFetched": 1
+                "pagesFetched": 1,
+                "pageLog": [
+                    {
+                        "page": 1,
+                        "endpoint": "/items",
+                        "objects": 2
+                    }
+                ]
             }
         },
         "log": [
@@ -485,7 +638,19 @@
                 "complete": true,
                 "failureReason": null,
                 "failureStatus": null,
-                "pagesFetched": 2
+                "pagesFetched": 2,
+                "pageLog": [
+                    {
+                        "page": 1,
+                        "endpoint": "/items",
+                        "objects": 2
+                    },
+                    {
+                        "page": 2,
+                        "endpoint": "/items",
+                        "objects": 0
+                    }
+                ]
             }
         },
         "log": [
@@ -520,7 +685,19 @@
                 "complete": true,
                 "failureReason": null,
                 "failureStatus": null,
-                "pagesFetched": 2
+                "pagesFetched": 2,
+                "pageLog": [
+                    {
+                        "page": 1,
+                        "endpoint": "/items",
+                        "objects": 2
+                    },
+                    {
+                        "page": 2,
+                        "endpoint": "/items",
+                        "objects": 0
+                    }
+                ]
             }
         },
         "log": [
@@ -559,7 +736,24 @@
                 "complete": true,
                 "failureReason": null,
                 "failureStatus": null,
-                "pagesFetched": 3
+                "pagesFetched": 3,
+                "pageLog": [
+                    {
+                        "page": 1,
+                        "endpoint": "/items",
+                        "objects": 2
+                    },
+                    {
+                        "page": 2,
+                        "endpoint": "/items",
+                        "objects": 1
+                    },
+                    {
+                        "page": 3,
+                        "endpoint": "/items",
+                        "objects": 2
+                    }
+                ]
             }
         },
         "log": [
@@ -594,7 +788,14 @@
                 "complete": true,
                 "failureReason": null,
                 "failureStatus": null,
-                "pagesFetched": 1
+                "pagesFetched": 1,
+                "pageLog": [
+                    {
+                        "page": 1,
+                        "endpoint": "/items",
+                        "objects": 2
+                    }
+                ]
             }
         },
         "log": [
@@ -622,7 +823,24 @@
                 "complete": true,
                 "failureReason": null,
                 "failureStatus": null,
-                "pagesFetched": 3
+                "pagesFetched": 3,
+                "pageLog": [
+                    {
+                        "page": 1,
+                        "endpoint": "/items",
+                        "objects": 2
+                    },
+                    {
+                        "page": 2,
+                        "endpoint": "/items",
+                        "objects": 1
+                    },
+                    {
+                        "page": 3,
+                        "endpoint": "/items",
+                        "objects": 0
+                    }
+                ]
             }
         },
         "log": [
@@ -660,7 +878,19 @@
                 "complete": true,
                 "failureReason": null,
                 "failureStatus": null,
-                "pagesFetched": 2
+                "pagesFetched": 2,
+                "pageLog": [
+                    {
+                        "page": 1,
+                        "endpoint": "/items",
+                        "objects": 2
+                    },
+                    {
+                        "page": 2,
+                        "endpoint": "/items",
+                        "objects": 0
+                    }
+                ]
             }
         },
         "log": [
@@ -698,7 +928,19 @@
                 "complete": true,
                 "failureReason": null,
                 "failureStatus": null,
-                "pagesFetched": 2
+                "pagesFetched": 2,
+                "pageLog": [
+                    {
+                        "page": 0,
+                        "endpoint": "/items",
+                        "objects": 2
+                    },
+                    {
+                        "page": 1,
+                        "endpoint": "/items",
+                        "objects": 0
+                    }
+                ]
             }
         },
         "log": [
@@ -746,7 +988,19 @@
                 "complete": true,
                 "failureReason": null,
                 "failureStatus": null,
-                "pagesFetched": 2
+                "pagesFetched": 2,
+                "pageLog": [
+                    {
+                        "page": 1,
+                        "endpoint": "/items",
+                        "objects": 2
+                    },
+                    {
+                        "page": 2,
+                        "endpoint": "/items",
+                        "objects": 0
+                    }
+                ]
             }
         },
         "log": [
@@ -789,7 +1043,14 @@
                 "complete": true,
                 "failureReason": null,
                 "failureStatus": null,
-                "pagesFetched": 1
+                "pagesFetched": 1,
+                "pageLog": [
+                    {
+                        "page": 1,
+                        "endpoint": "/items",
+                        "objects": 2
+                    }
+                ]
             }
         },
         "log": [
@@ -817,7 +1078,19 @@
                 "complete": true,
                 "failureReason": null,
                 "failureStatus": null,
-                "pagesFetched": 2
+                "pagesFetched": 2,
+                "pageLog": [
+                    {
+                        "page": 1,
+                        "endpoint": "/items",
+                        "objects": 2
+                    },
+                    {
+                        "page": 2,
+                        "endpoint": "/items",
+                        "objects": 1
+                    }
+                ]
             }
         },
         "log": [
@@ -858,7 +1131,24 @@
                 "complete": true,
                 "failureReason": null,
                 "failureStatus": null,
-                "pagesFetched": 3
+                "pagesFetched": 3,
+                "pageLog": [
+                    {
+                        "page": 1,
+                        "endpoint": "/items",
+                        "objects": 2
+                    },
+                    {
+                        "page": 2,
+                        "endpoint": "/items",
+                        "objects": 1
+                    },
+                    {
+                        "page": 3,
+                        "endpoint": "/items",
+                        "objects": 0
+                    }
+                ]
             }
         },
         "log": [
@@ -911,7 +1201,14 @@
                 "complete": false,
                 "failureReason": "memory_ceiling_reached",
                 "failureStatus": null,
-                "pagesFetched": 1
+                "pagesFetched": 1,
+                "pageLog": [
+                    {
+                        "page": 1,
+                        "endpoint": "/items",
+                        "objects": 2
+                    }
+                ]
             }
         },
         "log": [
@@ -945,7 +1242,19 @@
                 "complete": true,
                 "failureReason": null,
                 "failureStatus": null,
-                "pagesFetched": 2
+                "pagesFetched": 2,
+                "pageLog": [
+                    {
+                        "page": 1,
+                        "endpoint": "/items",
+                        "objects": 2
+                    },
+                    {
+                        "page": 2,
+                        "endpoint": "/items",
+                        "objects": 0
+                    }
+                ]
             }
         },
         "log": [
@@ -980,7 +1289,19 @@
                 "complete": true,
                 "failureReason": null,
                 "failureStatus": null,
-                "pagesFetched": 2
+                "pagesFetched": 2,
+                "pageLog": [
+                    {
+                        "page": 3,
+                        "endpoint": "/items",
+                        "objects": 2
+                    },
+                    {
+                        "page": 4,
+                        "endpoint": "/items",
+                        "objects": 0
+                    }
+                ]
             }
         },
         "log": [

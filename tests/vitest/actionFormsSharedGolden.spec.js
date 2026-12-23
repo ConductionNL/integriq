@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -7,6 +7,7 @@
  * through it with a scripted axios, and the requests, warnings and options
  * are compared with tests/vitest/golden/actionFormsShared.json.
  */
+
 import { afterAll, afterEach, describe, it, vi } from 'vitest'
 import { goldenFile } from './golden/goldenFile.js'
 

@@ -611,6 +611,7 @@ A rule of type `custom` MUST run the plug-in registered under the id in its `con
 - GIVEN a sibling app that registered the rule plug-in `bsn-mask`
 - WHEN a request passes an endpoint with a custom rule naming `bsn-mask`
 - THEN the plug-in's output is what the next rule and the consumer receive
+- @e2e exclude covered by `tests/Unit/Rule/Plugin/EndpointRulePluginTest.php::testACustomRuleRunsThePluginASiblingAppRegistered` (phpunit); a sibling app's `bsn-mask` plug-in, registered through the dispatcher, runs for a custom rule naming it and its masked body is what the pipeline carries on with; backend behaviour with no browser surface
 
 ### Requirement: A JavaScript rule is refused (REQ-GTP-003)
 

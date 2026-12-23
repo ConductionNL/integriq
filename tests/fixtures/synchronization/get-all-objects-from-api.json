@@ -16,7 +16,8 @@
             "failureReason": null,
             "failureStatus": null,
             "resumePage": null,
-            "sourceVersion": null
+            "sourceVersion": null,
+            "pageLog": []
         },
         "log": [
             [
@@ -81,7 +82,8 @@
             "failureReason": null,
             "failureStatus": null,
             "resumePage": null,
-            "sourceVersion": null
+            "sourceVersion": null,
+            "pageLog": []
         },
         "log": [
             [
@@ -133,7 +135,19 @@
             "failureReason": null,
             "failureStatus": null,
             "resumePage": null,
-            "sourceVersion": null
+            "sourceVersion": null,
+            "pageLog": [
+                {
+                    "page": 1,
+                    "endpoint": "/items",
+                    "objects": 2
+                },
+                {
+                    "page": 2,
+                    "endpoint": "/items",
+                    "objects": 0
+                }
+            ]
         },
         "log": [
             [
@@ -231,7 +245,8 @@
             "failureReason": null,
             "failureStatus": null,
             "resumePage": null,
-            "sourceVersion": null
+            "sourceVersion": null,
+            "pageLog": []
         },
         "log": [
             [
@@ -299,7 +314,19 @@
             "failureReason": null,
             "failureStatus": null,
             "resumePage": null,
-            "sourceVersion": null
+            "sourceVersion": null,
+            "pageLog": [
+                {
+                    "page": 1,
+                    "endpoint": "/items",
+                    "objects": 2
+                },
+                {
+                    "page": 2,
+                    "endpoint": "/items",
+                    "objects": 0
+                }
+            ]
         },
         "log": [
             [
@@ -397,7 +424,19 @@
             "failureReason": null,
             "failureStatus": null,
             "resumePage": null,
-            "sourceVersion": null
+            "sourceVersion": null,
+            "pageLog": [
+                {
+                    "page": 1,
+                    "endpoint": "/items",
+                    "objects": 2
+                },
+                {
+                    "page": 2,
+                    "endpoint": "/items",
+                    "objects": 0
+                }
+            ]
         },
         "log": [
             [
@@ -487,7 +526,8 @@
             "failureReason": null,
             "failureStatus": null,
             "resumePage": null,
-            "sourceVersion": null
+            "sourceVersion": null,
+            "pageLog": []
         },
         "log": [
             [
@@ -552,7 +592,8 @@
             "failureReason": null,
             "failureStatus": null,
             "resumePage": null,
-            "sourceVersion": null
+            "sourceVersion": null,
+            "pageLog": []
         },
         "log": [
             [
@@ -620,7 +661,8 @@
             "failureReason": null,
             "failureStatus": null,
             "resumePage": null,
-            "sourceVersion": null
+            "sourceVersion": null,
+            "pageLog": []
         },
         "log": [
             [
@@ -704,7 +746,8 @@
             "failureReason": null,
             "failureStatus": null,
             "resumePage": null,
-            "sourceVersion": null
+            "sourceVersion": null,
+            "pageLog": []
         },
         "log": [
             [
@@ -779,7 +822,8 @@
             "failureReason": null,
             "failureStatus": null,
             "resumePage": null,
-            "sourceVersion": null
+            "sourceVersion": null,
+            "pageLog": []
         },
         "log": [
             [
@@ -858,7 +902,8 @@
             "failureReason": null,
             "failureStatus": null,
             "resumePage": null,
-            "sourceVersion": null
+            "sourceVersion": null,
+            "pageLog": []
         },
         "log": [
             [
@@ -949,7 +994,8 @@
             "failureReason": null,
             "failureStatus": null,
             "resumePage": null,
-            "sourceVersion": null
+            "sourceVersion": null,
+            "pageLog": []
         },
         "log": [
             [
@@ -980,7 +1026,8 @@
                             }
                         }
                     },
-                    "cursor": "w-1"
+                    "cursor": "w-1",
+                    "cursorDate": null
                 }
             ],
             [
@@ -997,7 +1044,8 @@
                             }
                         }
                     },
-                    "cursor": "w-1"
+                    "cursor": "w-1",
+                    "cursorDate": null
                 }
             ],
             [
@@ -1072,7 +1120,8 @@
             "failureReason": null,
             "failureStatus": null,
             "resumePage": null,
-            "sourceVersion": null
+            "sourceVersion": null,
+            "pageLog": []
         },
         "log": [
             [
@@ -1091,7 +1140,8 @@
                 "{{ cursor }}",
                 {
                     "data": [],
-                    "cursor": ""
+                    "cursor": "",
+                    "cursorDate": null
                 }
             ],
             [
@@ -1159,7 +1209,8 @@
             "failureReason": null,
             "failureStatus": null,
             "resumePage": null,
-            "sourceVersion": null
+            "sourceVersion": null,
+            "pageLog": []
         },
         "log": [
             [
@@ -1230,7 +1281,8 @@
             "failureReason": null,
             "failureStatus": null,
             "resumePage": null,
-            "sourceVersion": null
+            "sourceVersion": null,
+            "pageLog": []
         },
         "log": [
             [
@@ -1253,7 +1305,8 @@
                             "relations": "nope"
                         }
                     },
-                    "cursor": ""
+                    "cursor": "",
+                    "cursorDate": null
                 }
             ],
             [
@@ -1321,7 +1374,8 @@
             "failureReason": null,
             "failureStatus": null,
             "resumePage": null,
-            "sourceVersion": null
+            "sourceVersion": null,
+            "pageLog": []
         },
         "log": [
             [
@@ -1399,7 +1453,8 @@
             "failureReason": null,
             "failureStatus": null,
             "resumePage": null,
-            "sourceVersion": null
+            "sourceVersion": null,
+            "pageLog": []
         },
         "log": [
             [
@@ -1486,7 +1541,8 @@
             "failureReason": null,
             "failureStatus": null,
             "resumePage": null,
-            "sourceVersion": null
+            "sourceVersion": null,
+            "pageLog": []
         },
         "log": [
             [
@@ -1558,7 +1614,8 @@
             "failureReason": null,
             "failureStatus": null,
             "resumePage": null,
-            "sourceVersion": null
+            "sourceVersion": null,
+            "pageLog": []
         },
         "log": [
             [
@@ -1630,7 +1687,8 @@
             "failureReason": null,
             "failureStatus": null,
             "resumePage": null,
-            "sourceVersion": null
+            "sourceVersion": null,
+            "pageLog": []
         },
         "log": [
             [
@@ -1702,7 +1760,8 @@
             "failureReason": null,
             "failureStatus": null,
             "resumePage": null,
-            "sourceVersion": null
+            "sourceVersion": null,
+            "pageLog": []
         },
         "log": [
             [
@@ -1772,7 +1831,8 @@
             "failureReason": null,
             "failureStatus": null,
             "resumePage": null,
-            "sourceVersion": null
+            "sourceVersion": null,
+            "pageLog": []
         },
         "log": [
             [
@@ -1840,7 +1900,8 @@
             "failureReason": null,
             "failureStatus": null,
             "resumePage": null,
-            "sourceVersion": null
+            "sourceVersion": null,
+            "pageLog": []
         },
         "log": [
             [
@@ -1910,7 +1971,19 @@
             "failureReason": null,
             "failureStatus": null,
             "resumePage": null,
-            "sourceVersion": null
+            "sourceVersion": null,
+            "pageLog": [
+                {
+                    "page": 3,
+                    "endpoint": "/items",
+                    "objects": 2
+                },
+                {
+                    "page": 4,
+                    "endpoint": "/items",
+                    "objects": 0
+                }
+            ]
         },
         "log": [
             [
@@ -2024,7 +2097,19 @@
             "failureReason": null,
             "failureStatus": null,
             "resumePage": null,
-            "sourceVersion": null
+            "sourceVersion": null,
+            "pageLog": [
+                {
+                    "page": 1,
+                    "endpoint": "/items",
+                    "objects": 2
+                },
+                {
+                    "page": 2,
+                    "endpoint": "/items",
+                    "objects": 0
+                }
+            ]
         },
         "log": [
             [
@@ -2138,7 +2223,19 @@
             "failureReason": null,
             "failureStatus": null,
             "resumePage": null,
-            "sourceVersion": null
+            "sourceVersion": null,
+            "pageLog": [
+                {
+                    "page": 3,
+                    "endpoint": "/items",
+                    "objects": 2
+                },
+                {
+                    "page": 4,
+                    "endpoint": "/items",
+                    "objects": 0
+                }
+            ]
         },
         "log": [
             [
@@ -2252,7 +2349,19 @@
             "failureReason": null,
             "failureStatus": null,
             "resumePage": null,
-            "sourceVersion": null
+            "sourceVersion": null,
+            "pageLog": [
+                {
+                    "page": 1,
+                    "endpoint": "/items",
+                    "objects": 2
+                },
+                {
+                    "page": 2,
+                    "endpoint": "/items",
+                    "objects": 0
+                }
+            ]
         },
         "log": [
             [
@@ -2371,7 +2480,8 @@
             "failureReason": null,
             "failureStatus": null,
             "resumePage": null,
-            "sourceVersion": null
+            "sourceVersion": null,
+            "pageLog": []
         },
         "log": [
             [
@@ -2479,7 +2589,8 @@
             "failureReason": null,
             "failureStatus": null,
             "resumePage": 1,
-            "sourceVersion": null
+            "sourceVersion": null,
+            "pageLog": []
         },
         "log": [
             [
@@ -2543,7 +2654,8 @@
             "failureReason": "batch_limit_reached",
             "failureStatus": null,
             "resumePage": 3,
-            "sourceVersion": null
+            "sourceVersion": null,
+            "pageLog": []
         },
         "log": [
             [
@@ -2609,7 +2721,8 @@
             "failureReason": "batch_limit_reached",
             "failureStatus": null,
             "resumePage": 1,
-            "sourceVersion": null
+            "sourceVersion": null,
+            "pageLog": []
         },
         "log": [
             [
@@ -2662,7 +2775,8 @@
             "failureReason": null,
             "failureStatus": null,
             "resumePage": null,
-            "sourceVersion": null
+            "sourceVersion": null,
+            "pageLog": []
         },
         "log": [
             [

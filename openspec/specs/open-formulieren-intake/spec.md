@@ -208,6 +208,7 @@ Before the first write, the intake SHALL check that the account of the `open-for
 - **GIVEN** enabled mappings into `case` and `permit`, and a disabled mapping into `archive`
 - **WHEN** an administrator chooses an account that creates in none of them
 - **THEN** the save is refused with "lacks create on case, create on permit"
+- @e2e exclude covered by `tests/Unit/Controller/OpenFormulierenSettingsControllerTest.php::testRightsAreCheckedOnEachEnabledMappingsDestination` (phpunit); with enabled mappings into case (default) and permit and a disabled one into archive, saving an account that only reads is refused with 400 'Account reader lacks create on case, create on permit, which the enabled form mappings write.'; archive is not named
 
 ### Requirement: Attachments are stored on the case the submission created (REQ-005)
 
@@ -220,6 +221,7 @@ Integriq MUST store each attachment ref of an Open Formulieren submission as a f
 - **THEN** the response is 201 with the case reference
 - **AND** a job is queued with the created object, the connection's account and the ref
 - **AND** when the job runs, the case object has the file, tagged `open-formulieren-bijlage`
+- @e2e exclude covered by `tests/Unit/Controller/OpenFormulierenControllerTest.php::testInboundCreatesTheCaseAsTheConnectionAccountAndAnswers201`, `tests/Unit/Service/OpenFormulieren/AttachingSubmitterTest.php::testTheCaseIsCreatedThenItsAttachmentsQueued`, `tests/Unit/Service/OpenFormulieren/FetchOpenFormulierenAttachmentsJobTest.php::testTheAttachmentsAreStoredAsTheQueuedAccount` and `tests/Unit/Service/OpenFormulieren/SubmissionAttachmentFetcherTest.php::testAFailedAttachmentDoesNotStopTheOthers` (phpunit); the submit answers 201 with the case reference, the job is queued with the created object, the connection's account and the refs, runs as that account, and stores the file on the case tagged open-formulieren-bijlage
 
 #### Scenario: An attachment that cannot be fetched does not fail the submission
 
@@ -227,6 +229,7 @@ Integriq MUST store each attachment ref of an Open Formulieren submission as a f
 - **WHEN** it arrives and the job runs
 - **THEN** the response is 201 with the case reference and the case stays as created
 - **AND** the attachment is logged `failed`
+- @e2e exclude covered by `tests/Unit/Service/OpenFormulieren/AttachingSubmitterTest.php::testTheCaseIsCreatedThenItsAttachmentsQueued` and `tests/Unit/Service/OpenFormulieren/SubmissionAttachmentFetcherTest.php::testAnUnreachableOnlyAttachmentIsLoggedFailedAndLeavesTheCase` (phpunit); the answer is OpenRegister's, returned before any attachment is fetched; the job then records the unreachable attachment failed, logs it, and writes or deletes nothing on the case
 
 #### Scenario: An attachment that cannot be fetched does not stop the others
 

@@ -318,6 +318,7 @@ for Source alone (see prior Notes on this requirement).
 - WHEN import runs
 - THEN the entity object is created/updated with masked/absent credential values
 - AND an operator must re-enter credentials in the target environment for the entity to authenticate where applicable
+- @e2e exclude covered by `tests/Unit/Service/ConfigurationServiceTest.php::testAnImportedExportCarriesNoCredentialsForAnyEntityType` and `tests/Unit/Service/ConfigurationImportPreviewServiceTest.php::testCredentialsNeedingReentryFlagsStrippedSources` (phpunit); exporting one credentialed entity of each of the six types and importing it into an empty environment writes all six with neither the plaintext secret nor the redaction mask, and the import preview lists a Source without credentials under credentialsNeedingReentry naming the fields to re-enter
 
 ### Requirement: REQ-006 — Export a configuration from the UI
 
@@ -342,6 +343,7 @@ Notes: This requirement adds reachability only; it does not change REQ-001–REQ
 - WHEN they choose "Everything that writes into one register", pick a register and press Export
 - THEN integriq reads `GET /api/registers/{id}/export` and the browser saves `register-<slug>.json`
 - AND the file holds the endpoints and synchronizations that target that register, with the sources, mappings, rules and jobs they use, with source credentials redacted as in REQ-005
+- @e2e exclude covered by `tests/vitest/exportRegisterRun.spec.js::downloads the register export and closes` (vitest) and `tests/Unit/Service/ConfigurationServiceExportRegisterTest.php::testTheRegisterExport` (phpunit); the register scope GETs /api/registers/zaken/export and saves register-zaken.json, and exportRegister() gathers the register's endpoints and synchronizations with the sources, mappings, rules and jobs they use, each through its handler's redacting export
 
 ### Requirement: REQ-007 — Preview an import before writing anything
 

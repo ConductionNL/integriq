@@ -1,0 +1,28 @@
+{
+    "action": "created",
+    "issue": {
+        "id": 900001,
+        "number": 12,
+        "title": "[webhook test] example",
+        "state": "open",
+        "html_url": "https://github.com/example-org/example-repo/issues/12",
+        "user": {
+            "login": "example-user"
+        }
+    },
+    "comment": {
+        "id": 700001,
+        "html_url": "https://github.com/example-org/example-repo/issues/12#issuecomment-700001",
+        "body": "An example comment",
+        "user": {
+            "login": "example-user"
+        }
+    },
+    "repository": {
+        "id": 1,
+        "full_name": "example-org/example-repo"
+    },
+    "sender": {
+        "login": "example-user"
+    }
+}

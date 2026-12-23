@@ -359,4 +359,41 @@ class EndpointsControllerSimplePathTest extends TestCase {
 
 	}//end testASinglePageHasNoLinksAndAFailingQueryAnswersFiveHundred()
 
+	/**
+	 * An endpoint without an authentication rule answers a caller who has no
+	 * session and no key: the route is a public page that asks for no login or
+	 * CSRF token, the controller reads no user, and the rule-less endpoint
+	 * answers with its data.
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-a-public-data-endpoint-answers-an-anonymous-caller
+	 *
+	 * @return void
+	 */
+	public function testAPublicDataEndpointAnswersAnAnonymousCaller(): void {
+		$route      = new \ReflectionMethod(EndpointsController::class, 'handlePath');
+		$attributes = array_map(static fn (\ReflectionAttribute $a): string => $a->getName(), $route->getAttributes());
+		$this->assertContains(\OCP\AppFramework\Http\Attribute\PublicPage::class, $attributes);
+		$this->assertContains(\OCP\AppFramework\Http\Attribute\NoCSRFRequired::class, $attributes);
+
+		$constructor = new \ReflectionMethod(EndpointsController::class, '__construct');
+		foreach ($constructor->getParameters() as $parameter) {
+			$this->assertNotSame(\OCP\IUserSession::class, (string)$parameter->getType(), 'the endpoint route reads no user');
+		}
+
+		$this->request->method('getMethod')->willReturn('GET');
+		$this->request->method('getHeader')->willReturn('');
+		$this->request->method('getParams')->willReturn(['_path' => 'things/v1/items']);
+		$object = new ObjectEntity();
+		$object->setUuid('u-1');
+		$this->objectService->method('getMapper')->willReturn($this->mapper(['results' => [$object], 'total' => 1, 'page' => 1, 'pages' => 1, 'limit' => 20]));
+
+		$endpoint = $this->simpleEndpoint();
+		$this->assertArrayNotHasKey('rules', $endpoint);
+		$this->assertTrue($this->invoke('isSimpleEndpoint', $endpoint));
+		$response = $this->invoke('dispatchSimpleSchemaRequest', $endpoint);
+
+		$this->assertSame(200, $response->getStatus());
+		$this->assertSame(1, $response->getData()['count']);
+		$this->assertSame([$object->jsonSerialize()], $response->getData()['results']);
+	}//end testAPublicDataEndpointAnswersAnAnonymousCaller()
 }//end class

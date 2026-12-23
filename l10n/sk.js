@@ -516,7 +516,13 @@ OC.L10N.register(
         "_Replay %n call_::_Replay %n calls_": ["Znova odoslať %n volanie","Znova odoslať %n volania","Znova odoslať %n volaní","Znova odoslať %n volaní"],
         "_{count} activity arrived without an imow-id or activity id and cannot be mapped._::_{count} activities arrived without an imow-id or activity id and cannot be mapped._": ["{count} aktivita prišla bez imow-id alebo id aktivity a nemožno ju priradiť.","{count} aktivity prišli bez imow-id alebo id aktivity a nemožno ich priradiť.","{count} aktivít prišlo bez imow-id alebo id aktivity a nemožno ich priradiť.","{count} aktivít prišlo bez imow-id alebo id aktivity a nemožno ich priradiť."],
         "_%n Berichtenbox letter has waited more than 24 hours for a result from Logius. Its status stays sent; check the ebMS adapter and the Leveranciersportaal._::_%n Berichtenbox letters have waited more than 24 hours for a result from Logius. Their status stays sent; check the ebMS adapter and the Leveranciersportaal._": ["%n list Berichtenbox čaká na výsledok od Logius viac ako 24 hodín. Jeho stav zostáva odoslaný; skontrolujte adaptér ebMS a Leveranciersportaal.","%n listy Berichtenbox čakajú na výsledok od Logius viac ako 24 hodín. Ich stav zostáva odoslaný; skontrolujte adaptér ebMS a Leveranciersportaal.","%n listov Berichtenbox čaká na výsledok od Logius viac ako 24 hodín. Ich stav zostáva odoslaný; skontrolujte adaptér ebMS a Leveranciersportaal.","%n listov Berichtenbox čaká na výsledok od Logius viac ako 24 hodín. Ich stav zostáva odoslaný; skontrolujte adaptér ebMS a Leveranciersportaal."],
-        "_{count} account is in this group._::_{count} accounts are in this group._": ["V tejto skupine je {count} účet.","V tejto skupine sú {count} účty.","V tejto skupine je {count} účtov.","V tejto skupine je {count} účtov."]
+        "_{count} account is in this group._::_{count} accounts are in this group._": ["V tejto skupine je {count} účet.","V tejto skupine sú {count} účty.","V tejto skupine je {count} účtov.","V tejto skupine je {count} účtov."],
+        "New": "Nový",
+        "Unchanged": "Nezmenené",
+        "Created as a disabled draft. Publish it to use it.": "Vytvorené ako vypnutý koncept. Ak ho chcete používať, publikujte ho.",
+        "New draft version {version}. The published version keeps running until you publish the draft.": "Nová verzia konceptu {version}. Publikovaná verzia beží ďalej, kým koncept nepublikujete.",
+        "Updates draft version {version}.": "Aktualizuje verziu konceptu {version}.",
+        "Details updated. The version stays the same.": "Údaje aktualizované. Verzia zostáva rovnaká."
     },
     "nplurals=4; plural=(n % 1 == 0 && n == 1 ? 0 : n % 1 == 0 && n >= 2 && n <= 4 ? 1 : n % 1 != 0 ? 2: 3);"
 )

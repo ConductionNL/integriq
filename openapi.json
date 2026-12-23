@@ -2,7 +2,7 @@
     "openapi": "3.0.3",
     "info": {
         "title": "Integriq",
-        "version": "0.5.0-beta.3",
+        "version": "0.5.0-beta.6",
         "description": "The JSON API of Integriq, the integration hub for Nextcloud: sources, endpoints, mappings, synchronisations, jobs and their logs, and the connectors to government and education standards (DSO, StUF, ZGW Notificaties, SCIM, LTI, OpenID4VCI, Peppol and others). The sources, mappings and other objects themselves are stored in OpenRegister and read and written through its API; this document covers the endpoints Integriq adds on top. Endpoints that implement an external protocol keep that protocol's error format.\n\nEvery path is served under `/api/v1/`, the version this document describes. The unversioned `/api/` paths keep working, are deprecated, and name their `/api/v1/` successor in a `Link` header next to a `Deprecation` header. Errors are RFC 9457 problem details (`application/problem+json`), and every response carries an `API-Version` header. Paths that implement an external standard keep the formats of that standard and are not described here; where this app documents them, openapi.standards.json does.",
         "contact": {
             "name": "Conduction B.V.",
@@ -10664,6 +10664,137 @@
                                 }
                             }
                         }
+                    }
+                }
+            }
+        },
+        "/sources/{id}/webhook": {
+            "post": {
+                "operationId": "source-webhook-ensure",
+                "summary": "Register, keep, refresh or remove a source's webhook at its provider",
+                "description": "Runs the webhook registration lifecycle the source declares under configuration.webhook, the same as the integriq.source-webhook-ensure flow step. Send active: false to remove the webhook. Admin-only. The answer names the outcome; it never carries a secret.",
+                "tags": [
+                    "sources"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "description": "The source uuid.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "active": {
+                                        "type": "boolean",
+                                        "description": "False removes the webhook."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The outcome: registered, kept, refreshed, removed or absent.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": true
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Problem404"
+                    },
+                    "409": {
+                        "description": "Nothing was registered: the outcome says why.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": true
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/sources/{id}/app-registration/start": {
+            "post": {
+                "operationId": "app-registration-start",
+                "summary": "Start creating a provider app from a source's registration",
+                "description": "Answers a page that posts the app manifest the source's configuration.registration builds to the provider, with a one-hour nonce. Form fields: ownerType (organization or user), organization and name. Admin-only.",
+                "tags": [
+                    "sources"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "description": "The source uuid.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The page that posts the manifest to the provider.",
+                        "content": {
+                            "text/html": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "303": {
+                        "description": "Back to the sources list with appRegistrationError when the start is refused."
+                    }
+                }
+            }
+        },
+        "/sources/{id}/app-registration/callback": {
+            "get": {
+                "operationId": "app-registration-callback",
+                "summary": "The provider's redirect after the app was created or installed",
+                "description": "With code and state: checks the nonce, exchanges the code, stores the answered fields in one broker credential and sends the browser to install the app. With the configured install parameter: records the installation on that credential. Admin-only; no answer carries a secret.",
+                "tags": [
+                    "sources"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "description": "The source uuid.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "303": {
+                        "description": "On to the provider's install page, or back to the sources list with appRegistration or appRegistrationError."
                     }
                 }
             }

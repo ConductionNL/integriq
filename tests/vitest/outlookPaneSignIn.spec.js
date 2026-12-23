@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -11,6 +11,7 @@
  *
  * @spec openspec/changes/messaging-intake-routing-rules/specs/intake-channels/spec.md#requirement-an-outlook-user-sends-the-open-message-to-intake-from-a-task-pane-req-ire-004
  */
+
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { CREDENTIAL_KEY, Pane } from '../../src/outlook/pane.js'
 
@@ -176,8 +177,8 @@ describe('outlook pane sign-in', () => {
 
 		await pane.signIn()
 
-		// The failure stays on screen beside the sign-in button (render() no
-		// longer clears the line for a signed-out user).
+		// signIn() says Failed and render() leaves that line alone for a
+		// signed-out user, so the failure stays on screen.
 		expect(pane.status.textContent).toBe('Failed')
 		expect(office.store.has(CREDENTIAL_KEY)).toBe(false)
 		expect(offered(pane)).toEqual(['Sign in to Nextcloud'])

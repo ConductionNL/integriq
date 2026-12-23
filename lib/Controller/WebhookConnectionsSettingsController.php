@@ -230,7 +230,7 @@ class WebhookConnectionsSettingsController extends Controller {
 			'configured' => ($consumer !== null),
 			'ambiguous' => $ambiguous,
 			'scheme' => (string)($trust['scheme'] ?? $profile->defaultScheme),
-			'secretConfigured' => ((string)($trust['secret'] ?? '') !== ''),
+			'secretConfigured' => ((string)($trust['secret'] ?? '') !== '' || (string)($trust['credentialRef'] ?? '') !== ''),
 			'header' => (string)($trust['header'] ?? $profile->defaultHeader),
 			'toleranceSeconds' => (int)($trust['toleranceSeconds'] ?? WebhookSignatureServiceInterface::DEFAULT_TOLERANCE_SECONDS),
 			'userId' => $userId,
@@ -312,7 +312,8 @@ class WebhookConnectionsSettingsController extends Controller {
 	}//end usedElsewhere()
 
 	/**
-	 * The consumer data to save, keeping the stored secret when none was sent.
+	 * The consumer data to save, keeping the stored secret when none was sent and the broker
+	 * credential a connected GitHub App named.
 	 *
 	 * @param WebhookProfile       $profile  The webhook.
 	 * @param ObjectEntity|null    $consumer The existing consumer, or null.
@@ -330,17 +331,36 @@ class WebhookConnectionsSettingsController extends Controller {
 			$data = $consumer->getObject();
 		}
 
-		if ($trust['secret'] === '') {
-			$trust['secret'] = (string)(((array)($data['authorizationConfiguration'] ?? []))['secret'] ?? '');
-		}
-
 		$data['authorizationType'] = $profile->authorizationType;
-		$data['authorizationConfiguration'] = $trust;
+		$data['authorizationConfiguration'] = self::keptTrust(trust: $trust, stored: (array)($data['authorizationConfiguration'] ?? []));
 		$data['userId'] = $userId;
 
 		return $data;
 
 	}//end consumerData()
+
+	/**
+	 * The submitted trust, keeping the stored secret when none was sent and a broker credential a GitHub App named.
+	 *
+	 * @param array<string, mixed> $trust  The submitted trust.
+	 * @param array<string, mixed> $stored The stored trust.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-background-jobs-and-the-webhook-use-the-app-credential-without-a-session-req-gha-008
+	 */
+	private static function keptTrust(array $trust, array $stored): array {
+		if ($trust['secret'] === '') {
+			$trust['secret'] = (string)($stored['secret'] ?? '');
+		}
+
+		if ((string)($stored['credentialRef'] ?? '') !== '') {
+			$trust['credentialRef'] = (string)$stored['credentialRef'];
+		}
+
+		return $trust;
+
+	}//end keptTrust()
 
 	/**
 	 * Why the account cannot be the webhook's account, or null when it can.

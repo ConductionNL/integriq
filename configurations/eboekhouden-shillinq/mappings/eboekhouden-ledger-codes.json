@@ -1,0 +1,15 @@
+{
+    "cast": {
+        "ledgerCodes": "jsonToArray"
+    },
+    "description": "The ledger list GET /v1/ledger (`ledgersPage`) as `ledgerCodes`: ledger id to ledger code, which eboekhouden-mutation reads to name each row's account. Built as JSON text so numeric ids stay keys.",
+    "mapping": {
+        "ledgerCodes": "{% set _p = [] %}{% for _l in ledgersPage.items ?? [] %}{% set _p = _p|merge([((_l.id ?? '') ~ '')|json_encode ~ ':' ~ ((_l.code ?? '') ~ '')|json_encode]) %}{% endfor %}{{ '{' ~ _p|join(',') ~ '}' }}"
+    },
+    "name": "e-Boekhouden ledger id to code",
+    "passThrough": false,
+    "reference": "https://integriq.app/configurations/eboekhouden-shillinq/mappings/eboekhouden-ledger-codes",
+    "slug": "eboekhouden-ledger-codes",
+    "unset": [],
+    "version": "0.1.0"
+}

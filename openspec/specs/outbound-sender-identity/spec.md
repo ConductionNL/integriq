@@ -102,6 +102,7 @@ otobo, request-tracker, zammad, znuny).
 - **GIVEN** an identity carrying both a certificate and a signing key
 - **WHEN** the identity is read over the API
 - **THEN** the certificate is returned and the private key is not
+- @e2e exclude covered by `tests/Unit/Settings/SenderIdentityRefPatternTest.php::testTheKeyIsNeverReadAndTheReferenceAndCertificateAre` (phpunit); the effective sender_identity schema declares smimePrivateKey writeOnly and smimeCertificate readable, and a read through the render boundary returns the certificate without the key
 
 ### Requirement: REQ-OSI-004 A recipient's opt-out is held once
 
@@ -337,6 +338,7 @@ credential has been verified.
 - WHEN the object is read over the generic object API, as an administrator
 - THEN the response carries the reference
 - AND the response carries no S/MIME private key material
+- @e2e exclude covered by `tests/Unit/Settings/SenderIdentityRefPatternTest.php::testTheKeyIsNeverReadAndTheReferenceAndCertificateAre` (phpunit); an administrator read (RBAC off) through the render boundary carries smimePrivateKeyRef and no S/MIME private key material
 
 #### Scenario: a mint that cannot be verified changes nothing
 - GIVEN an identity holding an inline signing key
@@ -350,6 +352,7 @@ credential has been verified.
 - GIVEN an identity whose reference points at a credential the broker cannot resolve
 - WHEN an operator reads the identity
 - THEN the reference is visible, so the entry to repair can be identified
+- @e2e exclude covered by `tests/Unit/Settings/SenderIdentityRefPatternTest.php::testTheKeyIsNeverReadAndTheReferenceAndCertificateAre` (phpunit); a reference to a credential the broker cannot resolve is still returned as-is on read, so the entry to repair is named
 
 ### Requirement: REQ-OSI-014 Opt-outs live in a table integriq owns
 

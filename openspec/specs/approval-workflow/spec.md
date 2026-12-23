@@ -122,6 +122,7 @@ return the resumed pipeline's final result (not another 202).
   approver's HTTP response carries the resumed pipeline's final result
 - **AND** `approval_request.status` becomes `approved` with `approverUserId`,
   `approvedAt`, and `resumeResult: 'success'` recorded
+- @e2e exclude covered by `tests/Unit/Controller/ApprovalsControllerTest.php::testApproveEndpointHappyPathResumesAndCompletes`, `tests/Unit/Service/EndpointServiceTest.php::testProcessRulesResumeSkipsRulesThatAlreadyRan`, `tests/Unit/Service/ApprovalServiceTest.php::testRehydrateFlowTokenUsesPublicSetters` and `tests/Unit/Service/ApprovalServiceTest.php::testCompleteApprovalRecordsAudit` (phpunit); the snapshot rehydrates into the FlowToken the resume runs on, approving a pending request at resumeOrder 20 answers the resumed pipeline's own 201 with the request approved, a resumed pipeline runs only the rules after the suspended order, and completeApproval saves status approved with approverUserId, approvedAt and resumeResult success
 
 #### Scenario: a resumed chain failure is recorded, not silently swallowed
 

@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -141,6 +141,7 @@ test.describe('Course marketplace connectors', () => {
 		expect(toolIds.size, 'three different tools').toBe(3)
 	})
 
+	// @e2e course-marketplace-connectors::no-deployment-no-run
 	test('a run without its deployment stops before fetching and says what to set', async ({
 		request,
 	}) => {
@@ -179,6 +180,7 @@ test.describe('Course marketplace connectors', () => {
 		expect(text).toContain('Nothing was fetched or written')
 	})
 
+	// @e2e course-marketplace-connectors::the-selection-is-filled-on-the-synchronization-form
 	test('the selection is filled on the synchronization form and saved as conditions', async ({
 		page,
 		request,

@@ -135,6 +135,26 @@ Then add `crm` to the settings:
 
 It follows `dryRun` like the rest of the sync and keeps its own starting point. Titles, descriptions and comments go through the private-mode scrub before anything is written: secrets, key material, BSN, IBAN and birthdates are replaced with `[REDACTED:<type>]`; client names stay. A read that is incomplete writes nothing. The SLA policy is written once as an inactive draft with a placeholder term; fill in the agreed terms and activate it, and later runs leave it alone. The log line is `jira-tempo-sync.crm` (counts only).
 
+### Strippenkaarten into shillinq
+
+A strippenkaart is a prepaid hour card: a Tempo account in the category *Strippenkaart*. The hours bought are the Jira issues of type *Budget* in the BUDGET project whose *Account* is that card, and every worklog booked on the card draws it down. The sync turns each card into a shillinq prepaid pool with its bundles and its remaining hours, and each worklog on it into a drawdown linked to the same humaniq time entry the worklog sync writes. The ids are the ones the historical import uses, so the two land on the same objects.
+
+A worklog draws on the card its own *Account* attribute names. A worklog without that attribute draws on the card of its issue. A worklog on a card's issue that is booked to another account does not draw on the card.
+
+1. Install shillinq with prepaid pools (the `prepaid-hour-bundles` change). The sync writes to shillinq's `retainerPool` and `retainerDrawdown` schemas.
+2. Add `strippenkaart` to the settings:
+
+```json
+"strippenkaart": {"enabled": true}
+```
+
+| Setting | Default | What it does |
+|---|---|---|
+| `strippenkaart.enabled` | `false` | The strippenkaart pass does nothing until this is `true` (and `enabled` above). |
+| `strippenkaart.pools`, `strippenkaart.drawdowns` | `shillinq`/`retainerPool`, `shillinq`/`retainerDrawdown` | Where the pools and drawdowns are written. |
+
+A card's balance depends on every worklog ever booked on it, so this is a full pass, not an incremental one. It runs once a week with the reconcile job. It reads all Tempo accounts, the Budget issues, the issues on a card and all worklogs, and writes nothing when one of those reads is incomplete. It follows `dryRun`, and a pass over unchanged data changes nothing. Jira holds no price for a bundle, so a pool counts in hours: fill in prices in shillinq. The log line is `jira-tempo-sync.strippenkaart` (counts only).
+
 ## 5. Switch off once Jira is dropped
 
 When the hub has proven itself and Jira is cancelled:

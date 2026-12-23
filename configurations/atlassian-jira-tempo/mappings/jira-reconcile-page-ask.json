@@ -1,0 +1,17 @@
+{
+    "cast": {
+        "ask": "jsonToArray",
+        "keyCount": "int"
+    },
+    "description": "One page of the reconcile: the Jira keys of the stored cases on this page that belong to the configured projects, as the body of a bulk fetch (at most 100 keys, the page size). Reads `cases` and `settings`.",
+    "mapping": {
+        "ask": "{% set _keys = [] %}{% for _c in (cases ?? []) %}{% set _k = '' %}{% for _p in (_c.properties ?? []) %}{% if (_p.name ?? null) == 'externeSleutel' %}{% set _k = _p.value ~ '' %}{% endif %}{% endfor %}{% set _parts = _k|split('-') %}{% if _k != '' and '-' in _k and (_parts|slice(0, (_parts|length) - 1)|join('-')) in settings.projects %}{% set _keys = _keys|merge([_k]) %}{% endif %}{% endfor %}{{ {'issueIdsOrKeys': _keys, 'fields': ['key']}|json_encode(320) }}",
+        "keyCount": "{% set _keys = [] %}{% for _c in (cases ?? []) %}{% set _k = '' %}{% for _p in (_c.properties ?? []) %}{% if (_p.name ?? null) == 'externeSleutel' %}{% set _k = _p.value ~ '' %}{% endif %}{% endfor %}{% set _parts = _k|split('-') %}{% if _k != '' and '-' in _k and (_parts|slice(0, (_parts|length) - 1)|join('-')) in settings.projects %}{% set _keys = _keys|merge([_k]) %}{% endif %}{% endfor %}{{ _keys|length }}"
+    },
+    "name": "Reconcile page: keys to ask Jira",
+    "passThrough": false,
+    "reference": "https://integriq.app/configurations/atlassian-jira-tempo/mappings/jira-reconcile-page-ask",
+    "slug": "jira-reconcile-page-ask",
+    "unset": [],
+    "version": "1.0.0"
+}

@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction / Integriq Contributors
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -8,6 +8,7 @@
  * its slot, a mapping or flow id is picked, or raw JSON is typed. The component
  * logic runs over a plain context; emitted events are recorded.
  */
+
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('@nextcloud/vue', () => ({ NcNoteCard: {}, NcSelect: {} }))

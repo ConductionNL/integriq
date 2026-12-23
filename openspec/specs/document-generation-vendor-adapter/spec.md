@@ -99,6 +99,7 @@ A `documentGenerationJob` MUST be created, read and updated only by an administr
 - GIVEN a `documentGenerationJob` created by a member of `documentgeneratie`
 - WHEN a signed-in account outside the group lists `documentGenerationJob` objects
 - THEN the job is not returned
+- @e2e exclude covered by `tests/Unit/Settings/SchemaAuthorizationRatchetTest.php::testDocumentGenerationIsForTheGroupOnly` (phpunit); the effective register gives documentGenerationJob read (and create, update) to the documentgeneratie group only, so OpenRegister's schema RBAC leaves a job out of a list by an account outside it; register configuration with no browser surface
 
 #### Scenario: The status sweep still settles queued jobs
 - GIVEN a queued job and no session

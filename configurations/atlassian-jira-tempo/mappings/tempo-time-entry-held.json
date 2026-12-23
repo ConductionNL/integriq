@@ -1,0 +1,18 @@
+{
+    "cast": {
+        "changed": "bool",
+        "gone": "bool"
+    },
+    "description": "Whether Tempo still holds the worklog of one stored time entry, by its `sourceRef` against this page's Tempo id lookup (`held.body.results[].tempoWorklogId`). Gives the entry's uuid, the status it should have and whether that changes anything. An entry without a `sourceRef` changes nothing. Reads `entry` and `held`.",
+    "mapping": {
+        "changed": "{% set _r = (entry.sourceRef ?? '') ~ '' %}{% set _held = _r != '' and (_r + 0) in ((held.body.results ?? [])|column('tempoWorklogId')) %}{{ (_r != '' and (entry.sourceStatus ?? 'active') != (_held ? 'active' : 'removed-in-tempo')) ? 'true' : 'false' }}",
+        "entryUuid": "{{ entry.uuid ?? entry.id ?? '' }}",
+        "gone": "{% set _r = (entry.sourceRef ?? '') ~ '' %}{% set _held = _r != '' and (_r + 0) in ((held.body.results ?? [])|column('tempoWorklogId')) %}{{ (_r != '' and not _held) ? 'true' : 'false' }}"
+    },
+    "name": "Time entry still held in Tempo",
+    "passThrough": false,
+    "reference": "https://integriq.app/configurations/atlassian-jira-tempo/mappings/tempo-time-entry-held",
+    "slug": "tempo-time-entry-held",
+    "unset": [],
+    "version": "1.0.0"
+}

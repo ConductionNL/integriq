@@ -1,0 +1,148 @@
+{
+    "app": "integriq",
+    "description": "Tempo's worklog webhooks. The delivery's JSON is the run's item. A signed created or updated delivery reads the worklog back and hands it to the same `tempo-worklog-upsert` and `tempo-leave` the poll uses. A deleted worklog is left to `tempo-reconcile`. Answers Tempo's GET check by echoing `randomString`.",
+    "edges": [
+        {
+            "from": "trigger",
+            "id": "trigger-settings",
+            "to": "settings"
+        },
+        {
+            "from": "settings",
+            "id": "settings-changed",
+            "to": "changed"
+        },
+        {
+            "from": "changed",
+            "id": "changed-worklog-read",
+            "to": "worklog-read"
+        },
+        {
+            "from": "worklog-read",
+            "id": "worklog-read-tidy",
+            "to": "tidy"
+        },
+        {
+            "from": "tidy",
+            "id": "tidy-upsert",
+            "to": "upsert"
+        },
+        {
+            "from": "tidy",
+            "id": "tidy-leave",
+            "to": "leave"
+        }
+    ],
+    "enabled": false,
+    "name": "tempo-webhook",
+    "nodes": [
+        {
+            "config": {
+                "authentication": "profile",
+                "challenge": {
+                    "pattern": "[A-Za-z0-9_-]{1,256}",
+                    "queryParam": "randomString"
+                },
+                "deliveryId": {
+                    "bodyPath": "eventId"
+                },
+                "runAs": "",
+                "verification": {
+                    "algorithm": "sha256",
+                    "credentialRef": "tempo-cloud-webhook-secrets",
+                    "encoding": "hex",
+                    "header": "Tempo-Signature",
+                    "secretSelector": "anyJsonValue",
+                    "signedContent": [
+                        "body",
+                        "header:Tempo-Timestamp"
+                    ]
+                }
+            },
+            "id": "trigger",
+            "type": "openregister.trigger-webhook"
+        },
+        {
+            "config": {
+                "mapping": "jira-tempo-settings",
+                "output": "settings"
+            },
+            "id": "settings",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "condition": {
+                    "and": [
+                        {
+                            "in": [
+                                {
+                                    "var": "json.eventType"
+                                },
+                                [
+                                    "worklog.created",
+                                    "worklog.updated"
+                                ]
+                            ]
+                        },
+                        {
+                            "!!": [
+                                {
+                                    "var": "json.payload.tempoWorklogId"
+                                }
+                            ]
+                        }
+                    ]
+                }
+            },
+            "id": "changed",
+            "type": "openregister.filter"
+        },
+        {
+            "config": {
+                "endpoint": "/worklogs/{{payload.tempoWorklogId}}",
+                "method": "GET",
+                "output": "worklog",
+                "source": "tempo-cloud",
+                "responseMapping": {
+                    "worklog": "$"
+                }
+            },
+            "id": "worklog-read",
+            "type": "openconnector.source-call"
+        },
+        {
+            "config": {
+                "remove": [
+                    "payload",
+                    "eventType",
+                    "eventId"
+                ]
+            },
+            "id": "tidy",
+            "type": "openregister.set-fields"
+        },
+        {
+            "config": {
+                "fanOut": false,
+                "flow": "tempo-worklog-upsert",
+                "wait": true
+            },
+            "id": "upsert",
+            "type": "openregister.sub-flow",
+            "exit": true
+        },
+        {
+            "config": {
+                "fanOut": false,
+                "flow": "tempo-leave",
+                "wait": true
+            },
+            "id": "leave",
+            "type": "openregister.sub-flow",
+            "exit": true
+        }
+    ],
+    "slug": "tempo-webhook",
+    "trigger": "webhook"
+}
