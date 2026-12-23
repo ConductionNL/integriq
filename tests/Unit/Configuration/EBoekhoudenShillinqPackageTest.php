@@ -246,6 +246,30 @@ final class EBoekhoudenShillinqPackageTest extends TestCase {
 	}//end testBalancesAreKeyedOnLedgerCode()
 
 	/**
+	 * Every balance is also one item: with the ledger's reference when the answer names its id, so a shared code keeps both.
+	 *
+	 * @return void
+	 */
+	public function testBalanceItemsKeepEveryLedgerOfASharedCode(): void {
+		$answer = ['items' => [
+			['id' => 11, 'code' => '1600', 'balance' => -121.004],
+			['id' => 12, 'code' => '1600', 'balance' => 21.0],
+			['code' => '8000', 'balance' => -100.0],
+		]];
+		$mapped = $this->map('eboekhouden-balances', ['answer' => $answer]);
+		$prefix = $mapped['balanceItems'][0]['ledgerRef'];
+
+		$this->assertStringEndsWith(suffix: ':adm:ledger:11', string: $prefix);
+		$this->assertEquals(
+			expected: [['1600', -121], ['1600', 21], ['8000', -100]],
+			actual: array_map(static fn (array $item): array => [$item['code'], $item['balance']], $mapped['balanceItems'])
+		);
+		$this->assertStringEndsWith(suffix: ':adm:ledger:12', string: $mapped['balanceItems'][1]['ledgerRef']);
+		$this->assertSame(expected: '', actual: $mapped['balanceItems'][2]['ledgerRef']);
+		$this->assertCount(expectedCount: 2, haystack: $mapped['balances']);
+	}//end testBalanceItemsKeepEveryLedgerOfASharedCode()
+
+	/**
 	 * The pull flow calls only the package's read-only source: GETs, and the declared logout last.
 	 *
 	 * @return void
@@ -474,6 +498,7 @@ final class EBoekhoudenShillinqPackageTest extends TestCase {
 		$this->assertEquals(expected: [['code' => '1100']], actual: $answer['ledgerAccounts']);
 		$this->assertEquals(expected: [$error, $finding], actual: $answer['findings']);
 		$this->assertEquals(expected: [302, false, ['1100' => -50]], actual: [$answer['nextCursor'], $answer['complete'], $answer['balances']]);
+		$this->assertSame(expected: [], actual: $answer['balanceItems']);
 	}//end testThePullAnswersInShillinqsShape()
 
 	/**
