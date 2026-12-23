@@ -529,7 +529,8 @@ class SynchronizationContractFirstTest extends TestCase {
 
 		$this->assertSame(['o-1'], $this->writes, 'Run two matches the kept contract and writes nothing twice');
 		$this->assertCount(1, $this->contractStore, 'No second contract, no second object');
-		$this->assertSame(1, $first['result']['objects']['created']);
+		$this->assertSame(1, $first['result']['objects']['invalid'], 'The item is reported as invalid');
+		$this->assertSame(0, $first['result']['objects']['created']);
 	}//end testAFailingAfterRuleKeepsTheWrittenTargetAndItsContract()
 
 	/**
