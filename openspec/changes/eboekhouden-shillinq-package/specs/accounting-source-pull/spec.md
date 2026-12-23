@@ -77,3 +77,16 @@ then records a finding and posts nothing.
 - WHEN it is mapped
 - THEN its `transactionId` is the mutation `id`
 - AND a mutation with an entry number keeps the entry number
+
+#### Scenario: The pull carries the records the caller already holds
+- GIVEN shillinq dispatches the pull with `known` `{"e-boekhouden:4711:relation:201": "<hash>"}`
+- WHEN integriq runs the pull flow
+- THEN the run context holds `pull.known` with that entry
+- AND an entry whose reference or hash is not a non-empty string is left out, and an empty map adds no `known`
+
+#### Scenario: The e-Boekhouden pull reads a relation's detail only when it is new or changed
+- GIVEN the relation list holds relations 201 and 202, and the pull's `known` holds 201 with the hash of its list item
+- WHEN the e-Boekhouden pull flow runs
+- THEN it reads the detail of 202 only, and the answered relation carries `listHash`, the hash of its list item
+- AND a relation whose list item changed since, or that the caller does not hold, has its detail read
+- AND when every relation is known the flow takes the empty-relations route and still answers

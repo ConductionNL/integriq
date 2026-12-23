@@ -14,7 +14,8 @@ time. integriq runs the flow the source names in `configuration.pullFlow`,
 
 1. reads the ledgers (`GET /v1/ledger`, paged by `offset`, `limit` 2000) and maps each to a
    ledger account (`VW` is profit and loss, the rest balance);
-2. reads the relations and each relation's detail (`GET /v1/relation/{id}`);
+2. reads the relations, and the detail (`GET /v1/relation/{id}`) of each relation that is new or
+   changed against the pull's `known`;
 3. reads one page of mutations after the cursor (`GET /v1/mutation?id[gt]=<cursor>`), each
    detail in id order (`GET /v1/mutation/{id}`), maps it to a transaction and adds its
    findings (`sign-rule-unverified` for the provisional debit/credit side of types 1 to 6,
@@ -43,7 +44,11 @@ Two things to know before a first pull:
   empty string for most mutations; the transaction id is then the mutation `id`.
 - **Only a batch's first page reads the relations.** A later page carries `masterData` false: it
   reads the ledger list for the codes its mutations need, but maps no ledger and reads no relation
-  or relation detail. Still open: reading a relation's detail only when it is new or changed.
+  or relation detail.
+- **A relation's detail is read only when it is new or changed.** The caller hands what it holds
+  as `known` (source reference => `listHash`, the hash of the list item each answered relation
+  carries); a relation whose list item hashes the same is left out of the answer, every other one
+  has its detail read. Without `known` every relation is read.
 
 ## First run, for an operator
 

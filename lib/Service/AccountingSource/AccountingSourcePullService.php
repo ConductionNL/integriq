@@ -125,8 +125,33 @@ class AccountingSourcePullService {
 			'periodTo'   => (string)($page['periodTo'] ?? ''),
 		];
 
-		return self::withBounds(pull: $pull, bounds: $page);
+		return self::withKnown(pull: self::withBounds(pull: $pull, bounds: $page), page: $page);
 	}//end pullOf()
+
+	/**
+	 * The pull with `known` (source reference => list-item hash) when the caller holds records already.
+	 *
+	 * Only string references with a non-empty string hash pass, so a flow can compare them as they are.
+	 *
+	 * @param array<string,mixed> $pull The pull so far.
+	 * @param array<string,mixed> $page The caller's page.
+	 *
+	 * @return array<string,mixed> The pull, with `known` when there is any.
+	 *
+	 * @spec openspec/changes/eboekhouden-shillinq-package/specs/accounting-source-pull/spec.md#requirement-a-sibling-apps-accounting-source-pull-runs-the-linked-sources-pull-flow-req-asp-001
+	 */
+	private static function withKnown(array $pull, array $page): array {
+		$known = array_filter(
+			(array)($page['known'] ?? []),
+			static fn (mixed $hash, mixed $ref): bool => is_string($ref) === true && is_string($hash) === true && $hash !== '',
+			ARRAY_FILTER_USE_BOTH
+		);
+		if ($known !== []) {
+			$pull['known'] = $known;
+		}
+
+		return $pull;
+	}//end withKnown()
 
 	/**
 	 * The pull with the caller's bounds that differ from the flow's own: a page limit above 0,

@@ -446,4 +446,55 @@ final class EBoekhoudenShillinqPackageTest extends TestCase {
 	private static function linesOf(array $transaction): array {
 		return array_map(static fn (array $line): array => ['accountCode' => $line['accountCode'], 'amount' => (int)round((float)$line['amount']), 'amountType' => $line['amountType']], $transaction['lines']);
 	}//end linesOf()
+
+	/**
+	 * Only a relation that is new, or whose list item changed, against the pull's `known` has its detail read.
+	 *
+	 * @return void
+	 */
+	public function testOnlyNewOrChangedRelationsAreRead(): void {
+		$page  = self::json(self::FIXTURES . '/relation.json');
+		$all   = $this->map('eboekhouden-relation-changes', ['relationsPage' => $page, 'pull' => []])['relationChanges'];
+		$known = array_column($all['items'], 'listHash', 'id');
+		$this->assertSame(expected: [201, 202], actual: array_column($all['items'], 'id'), message: 'without known every relation is read');
+		$this->assertSame(expected: 0, actual: $all['known']);
+
+		$pull    = ['known' => ['e-boekhouden:adm:relation:201' => $known[201], 'e-boekhouden:adm:relation:202' => str_repeat('0', 64)]];
+		$changed = $this->map('eboekhouden-relation-changes', ['relationsPage' => $page, 'pull' => $pull])['relationChanges'];
+		$this->assertSame(expected: [202], actual: array_column($changed['items'], 'id'), message: 'an unchanged one is left out, a changed one read');
+		$this->assertSame(expected: 1, actual: $changed['known']);
+
+		$page['items'][0]['code'] = 'R009';
+		$moved = $this->map('eboekhouden-relation-changes', ['relationsPage' => $page, 'pull' => $pull])['relationChanges'];
+		$this->assertSame(expected: [201, 202], actual: array_column($moved['items'], 'id'), message: 'a changed list item is read again');
+	}//end testOnlyNewOrChangedRelationsAreRead()
+
+	/**
+	 * The mapped relation carries the list-item hash the caller hands back as `known`.
+	 *
+	 * @return void
+	 */
+	public function testARelationCarriesItsListHash(): void {
+		$page     = self::json(self::FIXTURES . '/relation.json');
+		$item     = $this->map('eboekhouden-relation-changes', ['relationsPage' => $page, 'pull' => []])['relationChanges']['items'][0];
+		$relation = $this->map('eboekhouden-relation', ['item' => $item, 'detail' => self::json(self::FIXTURES . '/relation-201.json')])['relation'];
+
+		$this->assertSame(expected: $item['listHash'], actual: $relation['listHash']);
+		$this->assertMatchesRegularExpression(pattern: '/^[0-9a-f]{64}$/', string: $relation['listHash']);
+	}//end testARelationCarriesItsListHash()
+
+	/**
+	 * The flow explodes only the relations to read, and an all-known page takes the empty route, so the run still answers.
+	 *
+	 * @return void
+	 */
+	public function testThePullFlowReadsOnlyTheRelationsToRead(): void {
+		$flow  = self::json(self::PACKAGE . '/flows/eboekhouden-pull.json');
+		$nodes = array_column($flow['nodes'], null, 'id');
+
+		$this->assertContains(needle: ['from' => 'relations-read', 'id' => 'relations-read-relation-changes', 'to' => 'relation-changes'], haystack: $flow['edges']);
+		$this->assertSame(expected: 'eboekhouden-relation-changes', actual: $nodes['relation-changes']['config']['mapping']);
+		$this->assertSame(expected: ['!' => [['var' => 'json.changes.relationChanges.items.0']]], actual: $nodes['relations-route']['config']['rules'][0]['condition']);
+		$this->assertSame(expected: 'changes.relationChanges.items', actual: $nodes['relations']['config']['path']);
+	}//end testThePullFlowReadsOnlyTheRelationsToRead()
 }//end class
