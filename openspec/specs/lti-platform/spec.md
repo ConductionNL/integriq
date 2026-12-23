@@ -325,13 +325,15 @@ introduced for this flow.
   bearer token
 - @e2e exclude covered by `tests/Unit/Service/Lti/LtiAgsServiceTest.php::testPublishScoreReusesJwtBearerGrant` (phpunit); backend behaviour with no browser surface
 
-#### Scenario: a token-endpoint failure surfaces as a CallLog error, not a silent drop
+#### Scenario: a token-endpoint failure surfaces as an error, not a silent drop
 
 - **GIVEN** the `lti_platform`'s `auth_token_url` returns an error
 - **WHEN** the Tool-role score-publish flow runs
-- **THEN** the failure SHALL be recorded in the outbound call machinery's
-  observability surface (CallLog) and the score SHALL NOT be silently
-  discarded
+- **THEN** the failure SHALL be logged and `publishScore` SHALL refuse with
+  HTTP 502, no score request SHALL be sent, and the score SHALL NOT be
+  silently discarded
+
+- @e2e exclude covered by `tests/Unit/Service/Lti/LtiAgsServiceTest.php::testTokenEndpointFailureDuringPublishNotSilentlyDropped` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: NRPS inbound roster read (Platform role) via the ADR-008 register/schema dispatch, and outbound roster pull (Tool role) (REQ-LTI-009)
 
