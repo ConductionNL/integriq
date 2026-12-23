@@ -626,23 +626,36 @@ class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 	private function dispatchCalls(SourceCallRun $run): array {
 		return $this->concurrency->map(
 			$run->items,
-			function (array $item, int $index) use ($run): PromiseInterface {
-				// An item whose source did not resolve makes no request; its
-				// failure is applied in the policy pass, in input order.
-				if (isset($run->unresolved[$index]) === true) {
-					return Create::promiseFor(null);
-				}
-
-				return $this->callService->callAsync(
-					source: $run->sources[$index],
-					endpoint: $run->endpoints[$index],
-					method: $run->method,
-					config: SourceCallRequest::build(config: $run->config, json: $run->records[$index])
-				);
-			},
+			fn (array $item, int $index): PromiseInterface => $this->callItem(run: $run, index: $index),
 			$this->concurrencyLimit(config: $run->config)
 		);
 	}//end dispatchCalls()
+
+	/**
+	 * Start one item's call, or settle it as null when its source did not resolve.
+	 *
+	 * An item whose source did not resolve makes no request; its failure is
+	 * applied in the policy pass, in input order.
+	 *
+	 * @param SourceCallRun $run   The step run.
+	 * @param int           $index The item's index.
+	 *
+	 * @return PromiseInterface The item's call.
+	 *
+	 * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/specs/flow-nodes/spec.md
+	 */
+	private function callItem(SourceCallRun $run, int $index): PromiseInterface {
+		if (isset($run->unresolved[$index]) === true) {
+			return Create::promiseFor(null);
+		}
+
+		return $this->callService->callAsync(
+			source: $run->sources[$index],
+			endpoint: $run->endpoints[$index],
+			method: $run->method,
+			config: SourceCallRequest::build(config: $run->config, json: $run->records[$index])
+		);
+	}//end callItem()
 
 	/**
 	 * Call again every item whose answer was a transient provider error, as the retry policy allows.
@@ -1133,17 +1146,32 @@ class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 
 		$name = FlowTemplate::renderReference(template: $run->reference, json: $run->records[$index]);
 		$run->references[$index] = $name;
+		$found = $this->cachedItemSource(name: $name, resolved: $resolved);
+		if ($found instanceof ObjectEntity) {
+			$run->sources[$index] = $found;
+			return;
+		}
+
+		$run->unresolved[$index] = $found;
+	}//end assignItemSource()
+
+	/**
+	 * One item's source by rendered name, looked up once per name in this run.
+	 *
+	 * @param string                                        $name     The rendered source name.
+	 * @param array<string, ObjectEntity|FlowNodeException> $resolved Lookups made so far in this run, by name.
+	 *
+	 * @return ObjectEntity|FlowNodeException The Source, or the item's failure.
+	 *
+	 * @spec openspec/specs/job-board-connectors/spec.md#requirement-a-flow-step-can-pick-its-source-and-mapping-per-item-req-jbc-001
+	 */
+	private function cachedItemSource(string $name, array &$resolved): ObjectEntity|FlowNodeException {
 		if (array_key_exists($name, $resolved) === false) {
 			$resolved[$name] = $this->resolveItemSource(name: $name);
 		}
 
-		if ($resolved[$name] instanceof ObjectEntity) {
-			$run->sources[$index] = $resolved[$name];
-			return;
-		}
-
-		$run->unresolved[$index] = $resolved[$name];
-	}//end assignItemSource()
+		return $resolved[$name];
+	}//end cachedItemSource()
 
 	/**
 	 * Resolve one item's rendered source name, or say why there is none.
@@ -1164,6 +1192,20 @@ class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 			}
 		}
 
+		return $this->noSourceFailure(name: $name, previous: $previous);
+	}//end resolveItemSource()
+
+	/**
+	 * The failure of an item whose rendered source name resolves to no source.
+	 *
+	 * @param string                  $name     The rendered source name.
+	 * @param FlowNodeException|null  $previous Why the lookup failed, when it did.
+	 *
+	 * @return FlowNodeException The item's failure.
+	 *
+	 * @spec openspec/specs/job-board-connectors/spec.md#requirement-a-flow-step-can-pick-its-source-and-mapping-per-item-req-jbc-001
+	 */
+	private function noSourceFailure(string $name, ?FlowNodeException $previous): FlowNodeException {
 		return new FlowNodeException(
 			message: $this->l10n->t(
 				'No source configured: "%1$s". This item makes no request.',
@@ -1172,7 +1214,7 @@ class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 			details: ['kind' => 'source', 'source' => $name],
 			previous: $previous
 		);
-	}//end resolveItemSource()
+	}//end noSourceFailure()
 
 	/**
 	 * Resolve the Source named by the step, or the connected source it prefers.
