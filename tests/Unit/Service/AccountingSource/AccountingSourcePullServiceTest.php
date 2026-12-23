@@ -66,7 +66,11 @@ class AccountingSourcePullServiceTest extends TestCase {
 		$this->flows = $this->createMock(originalClassName: EngineFlowRunnerInterface::class);
 
 		$references = $this->createMock(originalClassName: FlowReferenceResolver::class);
-		$references->method('resolve')->willReturnCallback(static fn (string $reference): ?string => ($reference === 'eboekhouden-pull') ? 'flow-uuid-2' : $reference);
+		$references->method('resolve')->willReturnCallback(static fn (string $reference): ?string => match ($reference) {
+			'eboekhouden-pull' => 'flow-uuid-2',
+			'ghost-slug'       => null,
+			default            => $reference,
+		});
 
 		return new AccountingSourcePullService(connections: $connections, flows: $this->flows, references: $references);
 	}//end service()
@@ -204,6 +208,18 @@ class AccountingSourcePullServiceTest extends TestCase {
 
 		$this->assertSame(expected: ['complete' => true], actual: $service->pull(app: 'shillinq', page: ['connection' => 'books']));
 	}//end testAPackageNamesItsPullFlowBySlug()
+
+	/**
+	 * A slug that resolves to no flow runs no flow of its own: the run gets an empty flow id and the pull refuses.
+	 *
+	 * @return void
+	 */
+	public function testASlugThatResolvesToNoFlowEndsThePullWithPullFailed(): void {
+		$service = $this->service(sourceData: ['isEnabled' => true, 'configuration' => ['pullFlow' => 'ghost-slug']]);
+		$this->flows->expects($this->once())->method('run')->with('')->willReturn(['status' => 404, 'data' => [], 'reason' => 'no such flow']);
+
+		$this->assertSame(expected: 'pull-failed', actual: $service->pull(app: 'shillinq', page: ['connection' => 'books'])['refusal']['code']);
+	}//end testASlugThatResolvesToNoFlowEndsThePullWithPullFailed()
 
 	/**
 	 * A failed run refuses with pull-failed, a run without an answer with no-answer.

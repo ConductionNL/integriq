@@ -16,75 +16,88 @@ that fails, or ends without an answer, refuses with `pull-failed` or `no-answer`
 then records a finding and posts nothing.
 
 #### Scenario: The pull answers with what the flow left on its token
+- @e2e exclude covered by `tests/Unit/Service/AccountingSource/AccountingSourcePullServiceTest.php::testThePullAnswersWithWhatTheFlowLeftOnItsToken` (phpunit)
 - GIVEN a connection linked to an enabled source whose `configuration.pullFlow` names a flow
 - WHEN shillinq dispatches the pull with cursor 10 for January
 - THEN integriq runs that flow with `pull.cursor` 10 and the period in its context
 - AND answers with the run's `token.answer`
 
 #### Scenario: The pull answers with the run's last item
+- @e2e exclude covered by `tests/Unit/Service/AccountingSource/AccountingSourcePullServiceTest.php::testThePullAnswersWithTheRunsLastItem` (phpunit)
 - GIVEN the pull flow ends with one item carrying `answer` and leaves its token empty
 - WHEN shillinq dispatches the pull
 - THEN integriq answers with that item's `answer`
 
 #### Scenario: A package names its pull flow by slug
+- @e2e exclude covered by `tests/Unit/Service/AccountingSource/AccountingSourcePullServiceTest.php::testAPackageNamesItsPullFlowBySlug` and `tests/Unit/Service/AccountingSource/AccountingSourcePullServiceTest.php::testASlugThatResolvesToNoFlowEndsThePullWithPullFailed` (phpunit)
 - GIVEN a source whose `configuration.pullFlow` is the slug `eboekhouden-pull`, as the package ships it
 - WHEN shillinq dispatches the pull
 - THEN integriq resolves that slug to the imported flow's uuid in the source's organisation and runs that flow
 - AND a slug that resolves to no flow ends the pull with `pull-failed`, never another flow
 
 #### Scenario: A source without a pull flow refuses
+- @e2e exclude covered by `tests/Unit/Service/AccountingSource/AccountingSourcePullServiceTest.php::testRefusalsRunNoFlow` (phpunit)
 - GIVEN a connection linked to a source without `configuration.pullFlow`
 - WHEN shillinq dispatches the pull
 - THEN the command is refused with `no-pull-flow` and no flow runs
 
 #### Scenario: A failed run refuses
+- @e2e exclude covered by `tests/Unit/Service/AccountingSource/AccountingSourcePullServiceTest.php::testAFailedRunRefuses` (phpunit)
 - GIVEN the pull flow's run fails
 - WHEN shillinq dispatches the pull
 - THEN the command is refused with `pull-failed`
 
 #### Scenario: A bounded pull hands its page limit to the flow
+- @e2e exclude covered by `tests/Unit/Service/AccountingSource/AccountingSourcePullServiceTest.php::testABoundedPullHandsItsPageLimitToTheFlow` and `tests/Unit/Configuration/EBoekhoudenShillinqPackageTest.php::testThePullsPageLimitSizesTheMutationPage` (phpunit)
 - GIVEN shillinq dispatches the pull with cursor 500 and page limit 25
 - WHEN integriq runs the pull flow
 - THEN the run context holds `pull.pageLimit` 25
 - AND the e-Boekhouden pull flow reads one mutation page of at most 25 after cursor 500
 
 #### Scenario: A direct run without a pull ends as an error
+- @e2e exclude covered by `tests/Unit/Configuration/EBoekhoudenShillinqPackageTest.php::testARunWithoutAPullEndsAsAnError` (phpunit)
 - GIVEN the e-Boekhouden pull flow is started directly, without `context.pull`
 - WHEN it runs
 - THEN it ends as a failed run whose message says it needs `context.pull`
 - AND it reads its settings and calls the source not at all
 
 #### Scenario: A later page of a batch skips the ledgers and relations
+- @e2e exclude covered by `tests/Unit/Service/AccountingSource/AccountingSourcePullServiceTest.php::testALaterPageSaysItHoldsTheMasterData` and `tests/Unit/Configuration/EBoekhoudenShillinqPackageTest.php::testALaterPageSkipsTheMasterData` (phpunit)
 - GIVEN shillinq has read the first page of a batch
 - WHEN it dispatches the next page with `reads` `mutations`
 - THEN the run context holds `pull.masterData` false
 - AND the e-Boekhouden pull flow reads the ledger list only for the ledger codes, maps no ledger, reads no relation and no relation detail
 
 #### Scenario: The pull carries the linked source's pull settings
+- @e2e exclude covered by `tests/Unit/Service/AccountingSource/AccountingSourcePullServiceTest.php::testThePullCarriesTheLinkedSourcesPullSettings` (phpunit)
 - GIVEN the linked source's `configuration.pullSettings` holds `administration` `4711`
 - WHEN a sibling app pulls
 - THEN the run context holds `pull.sourceSettings.administration` `4711`
 - AND a source without pull settings adds no `sourceSettings`
 
 #### Scenario: The e-Boekhouden pull refuses to read without an administration
+- @e2e exclude covered by `tests/Unit/Configuration/EBoekhoudenShillinqPackageTest.php::testTheAdministrationComesFromTheSourceOrTheRunRefuses` (phpunit)
 - GIVEN neither the linked source's pull settings nor the overlay name an administration
 - WHEN the e-Boekhouden pull flow runs
 - THEN it ends at `no-administration` (`openregister.end`, error) before any call to the source
 - AND no source reference is stamped with a placeholder administration
 
 #### Scenario: A mutation without an entry number keeps its id as transaction id
+- @e2e exclude covered by `tests/Unit/Configuration/EBoekhoudenShillinqPackageTest.php::testTheTransactionIdFallsBackToTheMutationId` (phpunit)
 - GIVEN an e-Boekhouden mutation whose `entryNumber` is an empty string
 - WHEN it is mapped
 - THEN its `transactionId` is the mutation `id`
 - AND a mutation with an entry number keeps the entry number
 
 #### Scenario: The pull carries the records the caller already holds
+- @e2e exclude covered by `tests/Unit/Service/AccountingSource/AccountingSourcePullServiceTest.php::testThePullCarriesTheRecordsTheCallerHolds` (phpunit)
 - GIVEN shillinq dispatches the pull with `known` `{"e-boekhouden:4711:relation:201": "<hash>"}`
 - WHEN integriq runs the pull flow
 - THEN the run context holds `pull.known` with that entry
 - AND an entry whose reference or hash is not a non-empty string is left out, and an empty map adds no `known`
 
 #### Scenario: The e-Boekhouden pull reads a relation's detail only when it is new or changed
+- @e2e exclude covered by `tests/Unit/Configuration/EBoekhoudenShillinqPackageTest.php::testOnlyNewOrChangedRelationsAreRead` and `tests/Unit/Configuration/EBoekhoudenShillinqPackageTest.php::testARelationCarriesItsListHash` (phpunit)
 - GIVEN the relation list holds relations 201 and 202, and the pull's `known` holds 201 with the hash of its list item
 - WHEN the e-Boekhouden pull flow runs
 - THEN it reads the detail of 202 only, and the answered relation carries `listHash`, the hash of its list item
