@@ -229,7 +229,24 @@ function deletionGuardNote(guard) {
  * @return {string} Localised explanation.
  */
 function deletionGuardText(reason) {
-	const texts = {
+	const texts = deletionGuardTexts()
+	if (Object.hasOwn(texts, reason)) {
+		return texts[reason]
+	}
+
+	return t(
+		'integriq',
+		'No objects were deleted: a guard stopped the cleanup pass.',
+	)
+}
+
+/**
+ * The explanation per known deletion-guard reason.
+ *
+ * @return {Object<string, string>} Localised explanations keyed by reason.
+ */
+function deletionGuardTexts() {
+	return {
 		incremental_mode: t(
 			'integriq',
 			'No objects were deleted: deletion detection is switched off entirely while this synchronization is in incremental mode. Force deletion cannot override that. Set the sync mode to full first.',
@@ -243,14 +260,6 @@ function deletionGuardText(reason) {
 			'No objects were deleted: the run would have removed an unusually large share of the existing objects, so the deletion-ratio guard stopped it. Check the numbers below. If the deletions are correct, run again with force deletion.',
 		),
 	}
-	if (Object.hasOwn(texts, reason)) {
-		return texts[reason]
-	}
-
-	return t(
-		'integriq',
-		'No objects were deleted: a guard stopped the cleanup pass.',
-	)
 }
 
 /**
@@ -270,7 +279,19 @@ function percent(ratio) {
  * @return {Array<{label: string, value: string}>} Rows for the values that are set.
  */
 function ratioGuardRows(guard) {
-	const rows = [
+	return ratioGuardSpecs(guard)
+		.filter(([key]) => guard[key] !== null && guard[key] !== undefined)
+		.map(([, label, value]) => ({ label, value: value() }))
+}
+
+/**
+ * The known deletion-ratio guard values: key, label and a value formatter.
+ *
+ * @param {object} guard The deletionGuard sub-object.
+ * @return {Array<Array>} One [key, label, formatter] triple per value.
+ */
+function ratioGuardSpecs(guard) {
+	return [
 		[
 			'candidateCount',
 			t('integriq', 'Would have deleted'),
@@ -287,10 +308,6 @@ function ratioGuardRows(guard) {
 			() => percent(guard.threshold),
 		],
 	]
-
-	return rows
-		.filter(([key]) => guard[key] !== null && guard[key] !== undefined)
-		.map(([, label, value]) => ({ label, value: value() }))
 }
 
 /**
@@ -311,7 +328,18 @@ function synchronizationSections(payload) {
 	// clean no-op, and the reason it is not one is the whole point.
 	const sections = guard === null ? [] : [deletionGuardSection(guard)]
 
-	return sections.concat([
+	return sections.concat(synchronizationBodySections(payload, result))
+}
+
+/**
+ * The counters and run-meta sections every synchronization log shows.
+ *
+ * @param {object} payload The returned run log.
+ * @param {object} result The run log's result block.
+ * @return {Array<object>} Render sections.
+ */
+function synchronizationBodySections(payload, result) {
+	return [
 		{
 			id: 'objects',
 			title: t('integriq', 'Objects'),
@@ -324,7 +352,7 @@ function synchronizationSections(payload) {
 			kind: 'meta',
 			value: synchronizationRunMeta(payload),
 		},
-	])
+	]
 }
 
 /**
@@ -458,17 +486,29 @@ function jobSections(payload) {
 		},
 	]
 
+	return sections.concat(stackTraceSections(payload))
+}
+
+/**
+ * The stack-trace section of a job log, or none when it carries no frames.
+ *
+ * @param {object} payload The returned job log.
+ * @return {Array<object>} Zero or one render section.
+ */
+function stackTraceSections(payload) {
 	const frames = Object.values(payload.stackTrace || {})
-	if (frames.length > 0) {
-		sections.push({
+	if (frames.length === 0) {
+		return []
+	}
+
+	return [
+		{
 			id: 'stackTrace',
 			title: t('integriq', 'Stack trace'),
 			kind: 'list',
 			value: frames.map((frame) => String(frame)),
-		})
-	}
-
-	return sections
+		},
+	]
 }
 
 /**
@@ -700,7 +740,29 @@ function jobRunDescriptor() {
  * @return {object} The descriptor.
  */
 function jobTestDescriptor() {
-	const forceRun = {
+	return {
+		title: t('integriq', 'Force run job'),
+		runLabel: t('integriq', 'Force run'),
+		intro: t(
+			'integriq',
+			'This executes the job for real. It is not a dry run. The only difference from a normal run is that the schedule and the enabled flag are ignored.',
+		),
+		options: [forceRunOption()],
+		request: (item) => ({
+			url: `/apps/integriq/api/jobs/test/${rowId(item)}`,
+			body: {},
+		}),
+		...jobResult(),
+	}
+}
+
+/**
+ * The locked 'Force run' option every job test carries.
+ *
+ * @return {object} The option.
+ */
+function forceRunOption() {
+	return {
 		key: 'forceRun',
 		label: t('integriq', 'Force run'),
 		note: t(
@@ -709,21 +771,6 @@ function jobTestDescriptor() {
 		),
 		noteType: 'info',
 		locked: true,
-	}
-
-	return {
-		title: t('integriq', 'Force run job'),
-		runLabel: t('integriq', 'Force run'),
-		intro: t(
-			'integriq',
-			'This executes the job for real. It is not a dry run. The only difference from a normal run is that the schedule and the enabled flag are ignored.',
-		),
-		options: [forceRun],
-		request: (item) => ({
-			url: `/apps/integriq/api/jobs/test/${rowId(item)}`,
-			body: {},
-		}),
-		...jobResult(),
 	}
 }
 
@@ -815,25 +862,27 @@ function flowSections(payload) {
 			id: 'run',
 			title: t('integriq', 'Run'),
 			kind: 'meta',
-			value: [
-				{
-					label: t('integriq', 'Status'),
-					value: payload.status || t('integriq', 'Unknown'),
-				},
-				{
-					label: t('integriq', 'Triggered by'),
-					value: payload.triggeredBy || t('integriq', 'Unknown'),
-				},
-				{
-					label: t('integriq', 'Started'),
-					value: payload.created || t('integriq', 'Unknown'),
-				},
-				{
-					label: t('integriq', 'Updated'),
-					value: payload.updated || t('integriq', 'Unknown'),
-				},
-			],
+			value: flowRunMeta(payload),
 		},
+	]
+}
+
+/**
+ * The meta rows of a flow run.
+ *
+ * @param {object} payload The returned FlowRun.
+ * @return {Array<object>} Label/value rows.
+ */
+function flowRunMeta(payload) {
+	const unknown = t('integriq', 'Unknown')
+	return [
+		{ label: t('integriq', 'Status'), value: payload.status || unknown },
+		{
+			label: t('integriq', 'Triggered by'),
+			value: payload.triggeredBy || unknown,
+		},
+		{ label: t('integriq', 'Started'), value: payload.created || unknown },
+		{ label: t('integriq', 'Updated'), value: payload.updated || unknown },
 	]
 }
 
