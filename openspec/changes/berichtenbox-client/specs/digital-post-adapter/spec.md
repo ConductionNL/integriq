@@ -54,6 +54,7 @@ With `logius.berichtenbox.feature_flag` set and a complete source, the Berichten
 - GIVEN the flag is `1` and the source has every required value
 - WHEN the client is resolved
 - THEN it is `BerichtenboxClientHttp`, and a send is not marked simulated
+- @e2e exclude covered by `tests/Unit/Adapters/AdaptersBindingsRegistrationTest.php::testAFlaggedClientFollowsItsFlag` (phpunit); with the flag at 1 the factory resolves BerichtenboxClientHttp, and BerichtenboxProviderTest::testASubscribedLetterIsCheckedThenDelivered asserts the live send is not simulated
 
 #### Scenario: A flagged source without an adapter refuses and says why
 - GIVEN the flag is `1` and the source has no `adapterUrl`
@@ -187,3 +188,4 @@ The opt-out list and its category rules MUST run before the subscription check, 
 - WHEN a besluit is sent through a live Berichtenbox source
 - THEN the send is refused with `not_subscribed`
 - AND the opt-out log records the override as it does today
+- @e2e exclude covered by `tests/Unit/Service/DigitalPost/DigitalPostServiceTest.php::testABesluitOverridesTheOptOutAndStillNeedsASubscription` (phpunit); an instance-wide opt-out does not stop a besluit, the provider's not_subscribed refusal comes through as the event refusal, and the override is logged
