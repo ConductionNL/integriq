@@ -149,3 +149,40 @@ export function stepHint(step) {
 		)
 	)
 }
+
+/**
+ * GitHub's install page of a connected App, when it is installed nowhere yet:
+ * no installation id stored, a test that failed at the installation, or a
+ * working test that sees no repository. Empty otherwise, and for a slug that
+ * is no GitHub slug.
+ *
+ * @param {{slug?: string, installationId?: string}} connection The stored facts.
+ * @param {object|null} result The last connection test answer.
+ * @return {string} The install page, or ''.
+ * @spec openspec/changes/github-app-wiring/specs/github-app-connection/spec.md#requirement-the-connection-shows-where-the-app-is-installed-and-how-to-install-it
+ */
+export function installUrl(connection, result) {
+	const slug = String(connection?.slug || result?.app?.slug || '')
+	if (!/^[a-z0-9-]{1,100}$/.test(slug) || !installedNowhere(connection, result)) {
+		return ''
+	}
+	return 'https://github.com/apps/' + slug + '/installations/new'
+}
+
+/**
+ * Whether the facts and the last test say the App is installed nowhere.
+ *
+ * @param {{installationId?: string}} connection The stored facts.
+ * @param {object|null} result The last connection test answer.
+ * @return {boolean} True when there is nothing installed to see.
+ * @spec openspec/changes/github-app-wiring/specs/github-app-connection/spec.md#requirement-the-connection-shows-where-the-app-is-installed-and-how-to-install-it
+ */
+function installedNowhere(connection, result) {
+	if (result?.ok) {
+		return Number(result.repositoryCount) === 0
+	}
+	if (result && result.step === 'installation') {
+		return true
+	}
+	return String(connection?.installationId || '') === ''
+}

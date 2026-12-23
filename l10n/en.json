@@ -5526,7 +5526,9 @@
         "Read-only": "Read-only",
         "The HTTP method, for example POST for a login or DELETE for a logout": "The HTTP method, for example POST for a login or DELETE for a logout",
         "The exact endpoint path on the source, for example /v1/session": "The exact endpoint path on the source, for example /v1/session",
-        "The only non-GET calls a read-only source may send, such as its login and logout. Each entry names a method and an exact endpoint path; the query string is ignored": "The only non-GET calls a read-only source may send, such as its login and logout. Each entry names a method and an exact endpoint path; the query string is ignored"
+        "The only non-GET calls a read-only source may send, such as its login and logout. Each entry names a method and an exact endpoint path; the query string is ignored": "The only non-GET calls a read-only source may send, such as its login and logout. Each entry names a method and an exact endpoint path; the query string is ignored",
+        "The App is not installed on any repository yet. Install it on GitHub and choose the repositories it may use, then test the connection again.": "The App is not installed on any repository yet. Install it on GitHub and choose the repositories it may use, then test the connection again.",
+        "Install the App on GitHub": "Install the App on GitHub"
     },
     "plurals": {}
 }

@@ -7,4 +7,4 @@
 - [x] 1.5 PHPUnit tests with synthetic sources
 - [x] 1.6 README: the shorter App setup
 - [x] 2.1 Webhook trigger verifies with the App credential's `webhookSecret` without a hand edit (needs openregister#16830)
-- [ ] 2.2 Admin screen lists the repositories the App is installed on, with GitHub's install link when none
+- [x] 2.2 Admin screen lists the repositories the App is installed on, with GitHub's install link when none (`installUrl`, vitest)

@@ -15,6 +15,7 @@ import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import GitHubAppConnectionSettings from '@/views/admin/GitHubAppConnectionSettings.vue'
 import {
+	installUrl,
 	levelText,
 	permissionRows,
 	stepHint,
@@ -183,5 +184,91 @@ describe('GitHubAppConnectionSettings', () => {
 		expect(wrapper.find('[data-testid="github-app-error"]').text()).toBe(
 			'denied',
 		)
+	})
+
+	it("links to GitHub's install page when the App is installed nowhere", async () => {
+		get.mockResolvedValueOnce({
+			data: {
+				connection: {
+					slug: 'example-integriq',
+					installationId: '',
+					credentialId: 'conn-1',
+				},
+				defaultName: '',
+			},
+		})
+		post.mockResolvedValue({
+			data: { ...working, repositories: [], repositoryCount: 0 },
+		})
+		const wrapper = mount(GitHubAppConnectionSettings)
+		await flushPromises()
+
+		const card = wrapper.find('[data-testid="github-app-install"]')
+		expect(card.exists()).toBe(true)
+		expect(card.find('a').attributes('href')).toBe(
+			'https://github.com/apps/example-integriq/installations/new',
+		)
+	})
+
+	it('shows no install link once the App sees a repository', async () => {
+		get.mockResolvedValueOnce({
+			data: {
+				connection: {
+					slug: 'example-integriq',
+					installationId: '42',
+					credentialId: 'conn-1',
+				},
+				defaultName: '',
+			},
+		})
+		post.mockResolvedValue({ data: working })
+		const wrapper = mount(GitHubAppConnectionSettings)
+		await flushPromises()
+
+		expect(
+			wrapper.find('[data-testid="github-app-repositories"]').text(),
+		).toContain('example-org/example-repo')
+		expect(wrapper.find('[data-testid="github-app-install"]').exists()).toBe(
+			false,
+		)
+	})
+})
+
+describe('installUrl', () => {
+	const page = 'https://github.com/apps/example-integriq/installations/new'
+
+	it('links when no installation id is stored and nothing was tested', () => {
+		expect(
+			installUrl({ slug: 'example-integriq', installationId: '' }, null),
+		).toBe(page)
+		expect(
+			installUrl({ slug: 'example-integriq', installationId: '7' }, null),
+		).toBe('')
+	})
+
+	it('links when the test failed at the installation, not at another step', () => {
+		const facts = { slug: 'example-integriq', installationId: '7' }
+		expect(installUrl(facts, { ok: false, step: 'installation' })).toBe(page)
+		expect(installUrl(facts, { ok: false, step: 'app' })).toBe('')
+	})
+
+	it('links when a working test sees no repository, takes the slug from the test', () => {
+		expect(
+			installUrl(
+				{},
+				{
+					...working,
+					app: { slug: 'example-integriq' },
+					repositoryCount: 0,
+				},
+			),
+		).toBe(page)
+		expect(installUrl({}, working)).toBe('')
+	})
+
+	it('never links for a slug that is no GitHub slug', () => {
+		expect(installUrl({ slug: '../evil' }, null)).toBe('')
+		expect(installUrl({ slug: '' }, null)).toBe('')
+		expect(installUrl(null, null)).toBe('')
 	})
 })
