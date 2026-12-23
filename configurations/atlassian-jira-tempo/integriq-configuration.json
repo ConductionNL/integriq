@@ -43,8 +43,9 @@
             "mappings/strippenkaart-build.json",
             "mappings/tempo-leave-period-window.json",
             "mappings/tempo-leave-to-leave-request.json",
-            "mappings/tempo-time-entry-source-status.json",
-            "mappings/tempo-worklog-entry-ids.json",
+            "mappings/tempo-reconcile-page-ask.json",
+            "mappings/tempo-time-entry-held.json",
+            "mappings/tempo-time-entry-mark.json",
             "mappings/tempo-worklog-facts.json",
             "mappings/tempo-worklog-to-leave-row.json",
             "mappings/tempo-worklog-to-time-entry.json"

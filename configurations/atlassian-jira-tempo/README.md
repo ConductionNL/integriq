@@ -15,7 +15,7 @@ Sync Jira issues to dossiq cases and Tempo worklogs to humaniq. Everything here 
 | Lead and ticket issues | pipelinq leads and tickets, scrubbed of secrets and personal data | `crm-poll`, `crm-issue-upsert` |
 | Prepaid hour cards | shillinq retainer pools and drawdowns | `strippenkaart-sync` |
 | An issue Jira no longer lists | Tracker status `removed-in-jira` on its case | `jira-reconcile`, `jira-webhook` |
-| A worklog Tempo no longer holds | `sourceStatus` `removed-in-tempo` on its time entries | `tempo-reconcile` |
+| A worklog Tempo no longer holds | `sourceStatus` `removed-in-tempo` on its time entries, found by the worklog id in `sourceRef`, a page of 100 entries per Tempo lookup | `tempo-reconcile` |
 
 The polls and the webhooks call the same sub-flows, so both write the same. Ids are deterministic: a case gets `uuidFor('jira:case:<issue id>', 'url')`, the uuid the Python importer gave it, so a case it loaded is updated rather than created twice. Its stored identifier is kept.
 
@@ -41,6 +41,7 @@ Every flow arrives disabled.
 5. Run `jira-issues-poll` as a dry run from the flow screen. Open the run: every step shows what it would create, update or leave unchanged. Nothing is written.
 6. Comments become synced notes (OpenRegister's [synced notes](https://github.com/ConductionNL/openregister/blob/main/docs/features/synced-notes.md)). Each note carries its Jira comment id (`<id>#<n>` for a part of a long comment), and a comment already copied is skipped on that id. A note an earlier load wrote without an id, with the same text, is adopted: it gets the id, and its text and author stay as they are. When the case holds two or more such notes the step leaves them alone and reports them as `ambiguous` in the run, so you can tidy them by hand. A Jira author without an account is written as an external author under their Jira name; no account is created. Needs OpenRegister with synced notes.
 7. Enable the flows. Run `webhooks-ensure` once to register the Jira webhook and the Tempo subscriptions, then set `webhooksActive` to `true`.
+8. Upgrading a package from before 22 Dec 2026? `tempo-reconcile` asks Tempo by the worklog id each time entry carries in `sourceRef`, and entries written earlier have none: the reconcile leaves them alone. Fill it once by re-reading every worklog: set `backfillFrom` on the `tempo-worklogs` synchronization to the date of the oldest worklog and clear its stored cursor, then run `tempo-worklogs-poll`. Each write only adds `sourceRef`, which humaniq accepts also on an approved timesheet.
 
 ## Test it
 
