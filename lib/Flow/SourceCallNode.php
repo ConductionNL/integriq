@@ -563,23 +563,36 @@ class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 	private function dispatchCalls(SourceCallRun $run): array {
 		return $this->concurrency->map(
 			$run->items,
-			function (array $item, int $index) use ($run): PromiseInterface {
-				// An item whose source did not resolve makes no request; its
-				// failure is applied in the policy pass, in input order.
-				if (isset($run->unresolved[$index]) === true) {
-					return Create::promiseFor(null);
-				}
-
-				return $this->callService->callAsync(
-					source: $run->sources[$index],
-					endpoint: $run->endpoints[$index],
-					method: $run->method,
-					config: SourceCallRequest::build(config: $run->config, json: $run->records[$index])
-				);
-			},
+			fn (array $item, int $index): PromiseInterface => $this->callItem(run: $run, index: $index),
 			$this->concurrencyLimit(config: $run->config)
 		);
 	}//end dispatchCalls()
+
+	/**
+	 * Start one item's call, or settle it as null when its source did not resolve.
+	 *
+	 * An item whose source did not resolve makes no request; its failure is
+	 * applied in the policy pass, in input order.
+	 *
+	 * @param SourceCallRun $run   The step run.
+	 * @param int           $index The item's index.
+	 *
+	 * @return PromiseInterface The item's call.
+	 *
+	 * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/specs/flow-nodes/spec.md
+	 */
+	private function callItem(SourceCallRun $run, int $index): PromiseInterface {
+		if (isset($run->unresolved[$index]) === true) {
+			return Create::promiseFor(null);
+		}
+
+		return $this->callService->callAsync(
+			source: $run->sources[$index],
+			endpoint: $run->endpoints[$index],
+			method: $run->method,
+			config: SourceCallRequest::build(config: $run->config, json: $run->records[$index])
+		);
+	}//end callItem()
 
 	/**
 	 * Apply the step's policy to the current item's settled call.
