@@ -79,6 +79,22 @@ class AccountingSourcePullRequestedEventTest extends TestCase {
 
 		$expected = ['connection' => 'books', 'cursor' => 500, 'periodFrom' => '2026-11-01', 'periodTo' => '2026-11-30'];
 
-		$this->assertSame(expected: $expected + ['pageLimit' => 25, 'masterData' => false], actual: $event->page());
+		$this->assertSame(expected: $expected + ['pageLimit' => 25, 'masterData' => false, 'known' => []], actual: $event->page());
 	}//end testThePageCarriesTheWholeAsk()
+
+	/**
+	 * The records the caller holds ride along by source reference and hash; malformed entries are left out.
+	 *
+	 * @return void
+	 */
+	public function testTheKnownRecordsRideAlong(): void {
+		$event = new AccountingSourcePullRequestedEvent(
+			sourceApp: 'shillinq',
+			connectionKey: 'books',
+			known: ['e-boekhouden:adm:relation:201' => 'abc', 'e-boekhouden:adm:relation:202' => '', 7 => 'def', 'x' => ['h']]
+		);
+
+		$this->assertSame(expected: ['e-boekhouden:adm:relation:201' => 'abc'], actual: $event->getKnown());
+		$this->assertSame(expected: ['e-boekhouden:adm:relation:201' => 'abc'], actual: $event->page()['known']);
+	}//end testTheKnownRecordsRideAlong()
 }//end class
