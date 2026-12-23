@@ -280,17 +280,7 @@ class OsoService implements OsoServiceInterface {
 	 * @spec openspec/specs/oso-adapter/spec.md#scenario-one-failing-retry-does-not-abort-the-sweep
 	 */
 	public function retryFailed(): int {
-		$matches = $this->objectService->findAll(
-			config: [
-				'filters' => [
-					'register' => self::REGISTER,
-					'schema' => self::SCHEMA_MESSAGE,
-					'direction' => 'export',
-				],
-			],
-			_rbac: false
-		);
-		$results = ($matches['results'] ?? $matches);
+		$results = $this->messageRows()->all(filters: ['direction' => 'export']);
 
 		$retried = 0;
 		foreach ($results as $message) {
@@ -377,4 +367,13 @@ class OsoService implements OsoServiceInterface {
 
 		return $source;
 	}//end resolveActiveSource()
+
+	/**
+	 * The adapter's message rows, read without RBAC.
+	 *
+	 * @return MessageRows The reader.
+	 */
+	private function messageRows(): MessageRows {
+		return new MessageRows(objectService: $this->objectService, register: self::REGISTER, schema: self::SCHEMA_MESSAGE);
+	}//end messageRows()
 }//end class
