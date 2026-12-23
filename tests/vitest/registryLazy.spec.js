@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -10,6 +10,7 @@
  * in the whole published component library, so its wiring is read from the
  * source, and the lazy wrapper is exercised on its own with a stand-in.
  */
+
 import {
 	lazyComponent,
 	resolveLazyComponent,

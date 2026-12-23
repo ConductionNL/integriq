@@ -222,7 +222,7 @@ class ContractMergeNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 	 * @spec openspec/changes/flow-mapping-functions-and-sync-nodes/specs/flow-sync-steps/spec.md#requirement-a-three-way-field-merge-decides-which-side-wins-req-fss-006
 	 */
 	public function validateConfig(array $config): void {
-		if (FlowNodeSupport::isPathList(value: ($config['fields'] ?? null)) === false) {
+		if (FlowConfigPaths::isPathList(value: ($config['fields'] ?? null)) === false) {
 			throw new UnexpectedValueException($this->l10n->t('A merge step needs "fields": a list of field paths.'));
 		}
 

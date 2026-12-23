@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -7,6 +7,7 @@
  * and duration; a row opens and closes its input and output, each step on
  * its own; and an empty trace says so.
  */
+
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import TraceTimelineWidget from '@/views/ExecutionTrace/TraceTimelineWidget.vue'

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction / Integriq Contributors
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -16,6 +16,7 @@
  *
  * @spec openspec/specs/nextcloud-event-triggers/spec.md#requirement-the-subscription-modal-offers-the-flow-action-kind
  */
+
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import SubscriptionActionFields from '@/modals/EventSubscription/SubscriptionActionFields.vue'

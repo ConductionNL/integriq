@@ -232,7 +232,7 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 		FlowNodeSupport::assertReference(config: $config, key: 'synchronization', l10n: $this->l10n);
 
 		$optionalPaths = array_intersect_key($config, array_flip(['idPosition', 'hashPosition', 'hashMapping', 'mapping']));
-		FlowNodeSupport::assertOptionalPaths(paths: $optionalPaths, l10n: $this->l10n);
+		FlowConfigPaths::assertOptionalPaths(paths: $optionalPaths, l10n: $this->l10n);
 
 		if (array_key_exists('output', $config) === true) {
 			FlowConfigGuard::assertOutputKeyAllowed(outputKey: (string)$config['output'], l10n: $this->l10n);
@@ -291,9 +291,9 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 		$config = $call->config;
 		$context = $call->context;
 		$reference = trim((string)$config['synchronization']);
-		$idPosition = FlowNodeSupport::pathOrDefault(value: ($config['idPosition'] ?? null), default: self::DEFAULT_ID_POSITION);
+		$idPosition = FlowConfigPaths::pathOrDefault(value: ($config['idPosition'] ?? null), default: self::DEFAULT_ID_POSITION);
 		$hashPosition = trim((string)($config['hashPosition'] ?? ''));
-		$outputKey = FlowNodeSupport::pathOrDefault(value: ($config['output'] ?? null), default: self::DEFAULT_OUTPUT_KEY);
+		$outputKey = FlowConfigPaths::pathOrDefault(value: ($config['output'] ?? null), default: self::DEFAULT_OUTPUT_KEY);
 		$stepId = FlowNodeSupport::stepId(config: $config, context: $context, nodeId: self::NODE_ID);
 		$hashMapping = $this->mappings->resolve(config: $config, key: 'hashMapping', stepId: $stepId);
 		$targetMapping = $this->mappings->resolve(config: $config, key: 'mapping', stepId: $stepId);

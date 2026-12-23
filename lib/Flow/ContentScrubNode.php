@@ -212,7 +212,7 @@ class ContentScrubNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeC
 	 * @spec openspec/changes/flow-mapping-functions-and-sync-nodes/specs/flow-sync-steps/spec.md#requirement-a-content-scrub-step-redacts-or-blocks-secrets-and-personal-data-req-fss-004
 	 */
 	public function validateConfig(array $config): void {
-		if (FlowNodeSupport::isPathList(value: ($config['fields'] ?? null)) === false) {
+		if (FlowConfigPaths::isPathList(value: ($config['fields'] ?? null)) === false) {
 			throw new UnexpectedValueException($this->l10n->t('A scrub step needs "fields": a list of field paths.'));
 		}
 
