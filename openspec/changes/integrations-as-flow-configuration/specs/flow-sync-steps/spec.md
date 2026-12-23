@@ -69,12 +69,14 @@ A source-call step MUST call again, after a pause, when the answer is a transien
 - GIVEN a Source with `retryPolicy.maxAttempts` 3
 - WHEN a source-call step's call answers 503 and the next call answers 200
 - THEN the item carries the 200 answer and no error
+- @e2e exclude covered by `tests/Unit/Flow/SourceCallRetryTest.php::testA503ThenA200IsRetriedOnce` (phpunit)
 
 #### Scenario: A persistent error on an optional read lets the item through
 
 - GIVEN a source-call step with `onError: continue` and a Source with `retryPolicy.maxAttempts` 3
 - WHEN every call answers 503
 - THEN the call is made 3 times and the item continues, carrying the error
+- @e2e exclude covered by `tests/Unit/Flow/SourceCallRetryTest.php::testAPersistentErrorStopsAtMaxAttemptsWithExponentialBackoff` and `tests/Unit/Flow/SourceCallRetryTest.php::testTheJiraTempoPackageRetriesAndKeepsGoingOnAnOptionalRead` (phpunit)
 
 #### Scenario: A failed optional read is recorded on the contract
 
@@ -82,3 +84,4 @@ A source-call step MUST call again, after a pause, when the answer is a transien
 - WHEN the watchers read of an issue still fails after its retries
 - THEN the issue's contract, committed by the upsert, gets the read's error as `lastError` and keeps its target
 - AND the next run does not skip the issue as unchanged
+- @e2e exclude covered by `tests/Unit/Flow/ContractCommitNodeTest.php::testAFailedOptionalReadAfterTheCommitIsRecordedOnTheContract` (phpunit)
