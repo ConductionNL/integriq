@@ -21,6 +21,7 @@ namespace OCA\Integriq\Tests\Unit\Service\JiraTempoSync;
 
 use OCA\Integriq\Service\BrokeredCallService;
 use OCA\Integriq\Service\JiraTempoSync\BrokerJiraWebhookSecret;
+use OCA\Integriq\Service\CredentialOwner;
 use OCA\Integriq\Service\SessionlessCredentials;
 use OCA\Integriq\Tests\Unit\Service\JiraTempoSync\Doubles\FakeSystemOperation;
 use OCP\IUser;
@@ -45,11 +46,11 @@ class SessionlessWebhookCredentialsTest extends TestCase {
 	private const BODY = '{"webhookEvent":"jira:issue_updated","issue":{"id":"10001"}}';
 
 	/**
-	 * A signed delivery verifies inside the scope, for integriq, under the configured credential.
+	 * A signed delivery verifies through the broker contract, for integriq, as the credential's owner.
 	 *
 	 * @return void
 	 */
-	public function testTheSignatureIsCheckedInsideTheSystemOperation(): void {
+	public function testTheSignatureIsCheckedByTheBrokerAsTheCredentialOwner(): void {
 		$system      = new FakeSystemOperation(secrets: ['credential-1' => 'test-secret']);
 		$credentials = $system->credentials();
 		$signed      = ['X-Hub-Signature' => 'sha256='.hash_hmac('sha256', self::BODY, 'test-secret')];
@@ -57,9 +58,9 @@ class SessionlessWebhookCredentialsTest extends TestCase {
 		self::assertTrue(condition: $credentials->verifyWebhook(credentialId: 'credential-1', delivery: ['scheme' => 'jira', 'body' => self::BODY, 'headers' => $signed]));
 		self::assertFalse(condition: $credentials->verifyWebhook(credentialId: 'credential-1', delivery: ['scheme' => 'jira', 'body' => self::BODY.' ', 'headers' => $signed]));
 		self::assertFalse(condition: $credentials->verifyWebhook(credentialId: 'credential-2', delivery: ['scheme' => 'jira', 'body' => self::BODY, 'headers' => $signed]));
-		self::assertSame(expected: ['verify', 'credential-1', 'integriq', 'jira'], actual: $system->calls[0]);
-		self::assertFalse(condition: $system->active);
-	}//end testTheSignatureIsCheckedInsideTheSystemOperation()
+		self::assertSame(expected: ['verify', 'credential-1', 'integriq', FakeSystemOperation::OWNER, 'jsonMember:webhookSecret'], actual: $system->calls[0]);
+		self::assertSame(expected: 'plain', actual: $system->calls[1][4]);
+	}//end testTheSignatureIsCheckedByTheBrokerAsTheCredentialOwner()
 
 	/**
 	 * No credential configured, or an OpenRegister that fails, refuses without asking further.
@@ -80,8 +81,7 @@ class SessionlessWebhookCredentialsTest extends TestCase {
 	}//end testAMissingCredentialOrAFailingOpenRegisterRefuses()
 
 	/**
-	 * On an OpenRegister without the sessionless API (2.2.0-beta.6 on), or with the class but without
-	 * its methods, a delivery is refused and a background resolve answers null; OpenRegister is never asked.
+	 * On an OpenRegister without the broker contracts, or with a name that is a class and not the contract, a delivery is refused and a background resolve answers null; OpenRegister is never asked.
 	 *
 	 * @return void
 	 */
@@ -110,7 +110,7 @@ class SessionlessWebhookCredentialsTest extends TestCase {
 					$this->lines[] = (string)$message;
 				}//end log()
 			};
-			$credentials = new SessionlessCredentials(container: $system, logger: $logger, credentialsClass: $absent);
+			$credentials = new SessionlessCredentials(container: $system, logger: $logger, contracts: ['hmac' => $absent, 'injection' => $absent]);
 
 			self::assertFalse(condition: $credentials->available(), message: $absent);
 			self::assertFalse(condition: $credentials->verifyWebhook(credentialId: 'credential-1', delivery: ['scheme' => 'jira', 'body' => self::BODY, 'headers' => $signed]));
@@ -122,11 +122,46 @@ class SessionlessWebhookCredentialsTest extends TestCase {
 		}
 
 		self::assertTrue(condition: SessionlessCredentials::offeredBy());
-		self::assertFalse(condition: SessionlessCredentials::offeredBy(credentialsClass: FakeSystemOperation::ABSENT_CLASS));
+		self::assertFalse(condition: SessionlessCredentials::offeredBy(contract: FakeSystemOperation::ABSENT_CLASS));
 	}//end testWithoutOpenRegistersSessionlessApiDeliveriesAreRefusedAndResolvesAnswerNull()
 
 	/**
-	 * The registration's secret comes from the system operation when there is no session.
+	 * A secret document signs with its webhookSecret member; a timestamped delivery with any key of a rotated set.
+	 *
+	 * @return void
+	 */
+	public function testSecretDocumentsSignThroughTheBrokerSelectors(): void {
+		$system      = new FakeSystemOperation(secrets: ['credential-1' => '{"webhookSecret":"hub-key","token":"t"}', 'credential-2' => '{"old":"k1","new":"k2"}']);
+		$credentials = $system->credentials();
+		$hub         = ['X-Hub-Signature' => 'sha256='.hash_hmac('sha256', self::BODY, 'hub-key')];
+		$stamped     = ['Tempo-Signature' => hash_hmac('sha256', self::BODY.'1700000000', 'k2'), 'Tempo-Timestamp' => '1700000000'];
+
+		self::assertTrue(condition: $credentials->verifyWebhook(credentialId: 'credential-1', delivery: ['scheme' => 'jira', 'body' => self::BODY, 'headers' => $hub]));
+		self::assertCount(expectedCount: 1, haystack: $system->calls);
+		self::assertTrue(condition: $credentials->verifyWebhook(credentialId: 'credential-2', delivery: ['scheme' => 'tempo', 'body' => self::BODY, 'headers' => $stamped]));
+		self::assertFalse(condition: $credentials->verifyWebhook(credentialId: 'credential-2', delivery: ['scheme' => 'tempo', 'body' => self::BODY, 'headers' => ['Tempo-Signature' => 'ab']]));
+		self::assertCount(expectedCount: 2, haystack: $system->calls);
+	}//end testSecretDocumentsSignThroughTheBrokerSelectors()
+
+	/**
+	 * A credential without a usable owner is never sent to the broker.
+	 *
+	 * @return void
+	 */
+	public function testACredentialWithoutAnOwnerIsNotSentToTheBroker(): void {
+		$system = new FakeSystemOperation(secrets: ['credential-1' => 'test-secret']);
+		$owner  = $this->createMock(originalClassName: CredentialOwner::class);
+		$owner->method('of')->willReturn(null);
+		$credentials = new SessionlessCredentials(container: $system, logger: new NullLogger(), owner: $owner);
+		$signed      = ['X-Hub-Signature' => 'sha256='.hash_hmac('sha256', self::BODY, 'test-secret')];
+
+		self::assertFalse(condition: $credentials->verifyWebhook(credentialId: 'credential-1', delivery: ['scheme' => 'jira', 'body' => self::BODY, 'headers' => $signed]));
+		self::assertNull(actual: $credentials->resolve(credentialId: 'credential-1', purpose: 'source-call'));
+		self::assertSame(expected: [], actual: $system->calls);
+	}//end testACredentialWithoutAnOwnerIsNotSentToTheBroker()
+
+	/**
+	 * The registration's secret comes from the injection contract, as the owner, when there is no session.
 	 *
 	 * @return void
 	 */
@@ -138,7 +173,7 @@ class SessionlessWebhookCredentialsTest extends TestCase {
 
 		self::assertSame(expected: 'test-secret', actual: $secrets->secret(credentialId: 'credential-1'));
 		self::assertSame(expected: '', actual: $secrets->secret(credentialId: 'credential-9'));
-		self::assertSame(expected: ['resolve', 'credential-1', 'integriq', 'issue-tracker-webhook-registration'], actual: $system->calls[0]);
+		self::assertSame(expected: ['resolve', 'credential-1', 'integriq', FakeSystemOperation::OWNER], actual: $system->calls[0]);
 	}//end testTheRegistrationSecretIsResolvedWithoutASession()
 
 	/**
