@@ -79,6 +79,13 @@ final class WebhookRegistration {
 	private readonly RegistrationRules $rules;
 
 	/**
+	 * Decides whether the registration should exist, and where it points.
+	 *
+	 * @var WebhookTarget
+	 */
+	private readonly WebhookTarget $target;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param SourceRequests           $requests  Sends the registration requests.
@@ -91,7 +98,7 @@ final class WebhookRegistration {
 	public function __construct(
 		private readonly SourceRequests $requests,
 		private readonly WebhookSecrets $secrets,
-		private readonly WebhookFlows $flows,
+		WebhookFlows $flows,
 		private readonly WebhookTemplates $templates,
 		private readonly ConnectionStoreInterface $store,
 		private readonly WebhookStateWrites $writes,
@@ -99,6 +106,7 @@ final class WebhookRegistration {
 		$this->refresher = new WebhookRefresh(requests: $requests, templates: $templates);
 		$this->rules     = new RegistrationRules();
 		$this->deletes   = new WebhookDeletes(requests: $requests, templates: $templates);
+		$this->target    = new WebhookTarget(flows: $flows);
 	}//end __construct()
 
 	/**
@@ -125,7 +133,7 @@ final class WebhookRegistration {
 		}
 
 		$run = new WebhookRun(source: $source, webhook: $webhook);
-		$target = $this->readTarget(source: $source, options: $options);
+		$target = $this->target->read(source: $source, options: $options);
 		if (isset($target['outcome']) === true) {
 			return $target;
 		}
@@ -145,52 +153,6 @@ final class WebhookRegistration {
 
 		return ($this->missing(run: $run, context: $context) ?? $this->converge(run: $run, context: $context));
 	}//end ensure()
-
-	/**
-	 * The target, or the `flow-unreadable` outcome when the flow catalogue cannot be read.
-	 *
-	 * @param ObjectEntity         $source  The source.
-	 * @param array<string, mixed> $options The caller's options.
-	 *
-	 * @return array{active: bool, hookUrl: string}|array{outcome: string, error: string}
-	 */
-	private function readTarget(ObjectEntity $source, array $options): array {
-		try {
-			return $this->target(source: $source, options: $options);
-		} catch (WebhookFlowsUnreadable $error) {
-			return ['outcome' => 'flow-unreadable', 'error' => $error->getMessage()];
-		}
-	}//end readTarget()
-
-	/**
-	 * Whether the registration should exist, and the address it points at.
-	 *
-	 * @param ObjectEntity         $source  The source; its organisation resolves a flow slug.
-	 * @param array<string, mixed> $options The caller's options.
-	 *
-	 * @return array{active: bool, hookUrl: string}
-	 *
-	 * @throws WebhookFlowsUnreadable When the flow catalogue cannot be read.
-	 */
-	private function target(ObjectEntity $source, array $options): array {
-		$data    = (array) $source->getObject();
-		$webhook = (array) ($data['configuration']['webhook'] ?? []);
-		if (($data['isEnabled'] ?? true) === false || ($options['active'] ?? true) === false) {
-			return ['active' => false, 'hookUrl' => ''];
-		}
-
-		$flowId = trim((string) ($webhook['flow'] ?? ''));
-		if ($flowId === '') {
-			return ['active' => true, 'hookUrl' => trim((string) ($webhook['url'] ?? ''))];
-		}
-
-		$flow = $this->flows->find(flowId: $flowId, organisation: $source->getOrganisation());
-		if ($flow === null || $flow['enabled'] === false) {
-			return ['active' => false, 'hookUrl' => ''];
-		}
-
-		return ['active' => true, 'hookUrl' => $flow['hookUrl']];
-	}//end target()
 
 	/**
 	 * The template context, or null when a configured secret cannot be read.
