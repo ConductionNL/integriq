@@ -70,6 +70,7 @@ A source-call step MUST call again, after a pause, when the answer is a transien
 - GIVEN a Source with `retryPolicy.maxAttempts` 3
 - WHEN a source-call step's call answers 503 and the next call answers 200
 - THEN the item carries the 200 answer and no error
+- @e2e exclude covered by `tests/Unit/Flow/SourceCallRetryTest.php::testA503ThenA200IsRetriedOnce` (phpunit); one retry after the backoff, the 200 answer is the result
 
 #### Scenario: A persistent error on an optional read lets the item through
 - @e2e exclude covered by `tests/Unit/Flow/SourceCallNodeTest.php::testAPersistentTransientErrorStopsAtMaxAttempts` (phpunit)

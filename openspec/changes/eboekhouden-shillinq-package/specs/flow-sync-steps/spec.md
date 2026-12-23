@@ -14,9 +14,11 @@ read again unchanged.
 - GIVEN two records with the same keys and values in a different key order
 - WHEN a mapping renders `{{ contentHash(record) }}` for each
 - THEN both hashes are equal
+- @e2e exclude covered by `tests/Unit/Twig/MappingTransformRuntimeTest.php::testContentHashIgnoresKeyOrderAndSeesChanges` (phpunit); equal hashes for a different key order
 
 #### Scenario: Changed content changes the hash
 - @e2e exclude covered by `tests/Unit/Twig/MappingTransformRuntimeTest.php::testContentHashIgnoresKeyOrderAndSeesChanges` (phpunit)
 - GIVEN a record and the same record with one list reordered
 - WHEN both are hashed
 - THEN the hashes differ
+- @e2e exclude covered by `tests/Unit/Twig/MappingTransformRuntimeTest.php::testContentHashIgnoresKeyOrderAndSeesChanges` (phpunit); a reordered list changes the hash
