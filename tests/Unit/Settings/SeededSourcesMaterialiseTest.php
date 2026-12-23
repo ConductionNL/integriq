@@ -54,15 +54,15 @@ class SeededSourcesMaterialiseTest extends TestCase {
 			return self::$sources;
 		}
 
-		$settings   = dirname(path: __DIR__, levels: 3) . '/lib/Settings';
-		$base       = (string)file_get_contents(filename: $settings . '/integriq_register.json');
+		$settings = dirname(path: __DIR__, levels: 3) . '/lib/Settings';
+		$base = (string)file_get_contents(filename: $settings . '/integriq_register.json');
 		$descriptor = json_decode(json: $base, associative: true, flags: JSON_THROW_ON_ERROR);
-		$merge      = new ReflectionMethod(objectOrMethod: InitializeRegister::class, method: 'deepMergeConfig');
+		$merge = new ReflectionMethod(objectOrMethod: InitializeRegister::class, method: 'deepMergeConfig');
 
 		$fragments = glob(pattern: $settings . '/register.d/*.json');
 		sort(array: $fragments);
 		foreach ($fragments as $fragment) {
-			$overlay    = json_decode(json: (string)file_get_contents(filename: $fragment), associative: true, flags: JSON_THROW_ON_ERROR);
+			$overlay = json_decode(json: (string)file_get_contents(filename: $fragment), associative: true, flags: JSON_THROW_ON_ERROR);
 			$descriptor = $merge->invoke(null, $descriptor, $overlay);
 		}
 
@@ -85,7 +85,7 @@ class SeededSourcesMaterialiseTest extends TestCase {
 	 */
 	private function seeded(string $slug): array {
 		$found = (self::sourcesBySlug()[$slug] ?? []);
-		$this->assertCount(expectedCount: 1, haystack: $found, message: 'Exactly one '.$slug.' source is imported, so a re-import matches it by slug.');
+		$this->assertCount(expectedCount: 1, haystack: $found, message: 'Exactly one ' . $slug . ' source is imported, so a re-import matches it by slug.');
 
 		return $found[0];
 	}//end seeded()
@@ -94,9 +94,9 @@ class SeededSourcesMaterialiseTest extends TestCase {
 	 * Asserts a seeded source's register, location and auth, and that it is
 	 * either dormant or answers from its mock fixture (no live upstream call).
 	 *
-	 * @param string $slug     The source slug.
+	 * @param string $slug The source slug.
 	 * @param string $location The expected base URL, or '' for any non-empty one.
-	 * @param string $auth     The expected auth type.
+	 * @param string $auth The expected auth type.
 	 *
 	 * @return void
 	 */
@@ -115,10 +115,10 @@ class SeededSourcesMaterialiseTest extends TestCase {
 		$mock = (($source['configuration']['mock'] ?? false) === true);
 		$this->assertTrue(
 			condition: ($source['isEnabled'] === false || $mock === true),
-			message: $slug.' is enabled only in mock mode, so a fresh install never calls the real upstream.'
+			message: $slug . ' is enabled only in mock mode, so a fresh install never calls the real upstream.'
 		);
 		if ($mock === true) {
-			$this->assertNotEmpty(actual: ($source['configuration']['mockResponse'] ?? null), message: $slug.' carries its mock fixture.');
+			$this->assertNotEmpty(actual: ($source['configuration']['mockResponse'] ?? null), message: $slug . ' carries its mock fixture.');
 		}
 	}//end assertSeeded()
 

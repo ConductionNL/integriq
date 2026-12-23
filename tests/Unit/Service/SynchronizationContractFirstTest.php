@@ -384,7 +384,7 @@ class SynchronizationContractFirstTest extends TestCase {
 	/**
 	 * Whether OpenRegister's multitenancy filter hides a contract row from this read.
 	 *
-	 * @param array $payload      The contract row.
+	 * @param array $payload The contract row.
 	 * @param mixed $multitenancy The read's `_multitenancy` flag.
 	 *
 	 * @return bool

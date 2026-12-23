@@ -75,8 +75,8 @@ class SynchronizationMockSourceFetchTest extends TestCase {
 	/**
 	 * Run the real fetchAllPages() for one source.
 	 *
-	 * @param SynchronizationService $service       The service.
-	 * @param array<string,mixed>    $configuration The source's configuration.
+	 * @param SynchronizationService $service The service.
+	 * @param array<string,mixed> $configuration The source's configuration.
 	 *
 	 * @return array The fetch result.
 	 */
@@ -162,21 +162,21 @@ class SynchronizationMockSourceFetchTest extends TestCase {
 		$callLog->setObject(
 			[
 				'statusCode' => 200,
-				'response'   => ['statusCode' => 200, 'headers' => [], 'body' => '{"results":[{"id":"live"}]}'],
+				'response' => ['statusCode' => 200, 'headers' => [], 'body' => '{"results":[{"id":"live"}]}'],
 			]
 		);
 		$callService = $this->createMock(originalClassName: CallService::class);
 		$callService->expects($this->atLeastOnce())->method('call')->willReturn($callLog);
 
 		$service = $this->service(callService: $callService);
-		$method  = new ReflectionMethod(SynchronizationService::class, 'fetchAllPages');
+		$method = new ReflectionMethod(SynchronizationService::class, 'fetchAllPages');
 		$method->setAccessible(true);
 		$page = $method->invoke(
 			$service,
 			[
-				'id'            => 'src-1',
-				'_transient'    => true,
-				'uuid'          => 'src-1',
+				'id' => 'src-1',
+				'_transient' => true,
+				'uuid' => 'src-1',
 				'configuration' => ['mock' => false, 'mockResponse' => ['results' => [['id' => 'canned']]]],
 			],
 			'https://example.invalid/records',
@@ -201,7 +201,7 @@ class SynchronizationMockSourceFetchTest extends TestCase {
 		$callLog->setObject(
 			[
 				'statusCode' => 200,
-				'response'   => ['statusCode' => 200, 'headers' => [], 'body' => '{"results":[{"id":"upstream"}]}'],
+				'response' => ['statusCode' => 200, 'headers' => [], 'body' => '{"results":[{"id":"upstream"}]}'],
 			]
 		);
 		$callService = $this->createMock(originalClassName: CallService::class);
