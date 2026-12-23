@@ -15,6 +15,7 @@ Integriq MUST offer a `digipoort-sbr` source type with a `log` provider and a `w
 - GIVEN a `wus` source whose certificate reference the broker cannot resolve
 - WHEN an instance is delivered
 - THEN the delivery fails with a reason naming the certificate, and the filing is not marked delivered
+- @e2e exclude covered by `tests/Unit/Service/Digipoort/WusDigipoortProviderTest.php::testAMissingCertificateFailsClosedAndSendsNothing` (phpunit); unusable certificate material refuses the delivery naming the certificate, nothing is sent, and no kenmerk is returned
 
 ### Requirement: A filing request becomes one delivery (REQ-DPS-002)
 
