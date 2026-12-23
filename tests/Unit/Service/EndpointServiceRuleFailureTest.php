@@ -42,6 +42,11 @@ class EndpointServiceRuleFailureTest extends TestCase {
 		return $entity;
 	}
 
+	/**
+	 * A throwing rule answers 500 and the later rule never runs.
+	 *
+	 * @return void
+	 */
 	public function testAThrowingRuleAnswers500AndStopsThePipeline(): void {
 		$rules = ['r1' => $this->rule(name: 'broken', type: 'bogus-type', order: 1), 'r2' => $this->rule(name: 'later', type: 'error', order: 2)];
 		$objects = $this->createMock(originalClassName: ORObjectService::class);
