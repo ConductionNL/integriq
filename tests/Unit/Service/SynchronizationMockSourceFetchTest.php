@@ -75,8 +75,8 @@ class SynchronizationMockSourceFetchTest extends TestCase {
 	/**
 	 * Run the real fetchAllPages() for one source.
 	 *
-	 * @param SynchronizationService $service       The service.
-	 * @param array<string,mixed>    $configuration The source's configuration.
+	 * @param SynchronizationService $service The service.
+	 * @param array<string,mixed> $configuration The source's configuration.
 	 *
 	 * @return array The fetch result.
 	 */
@@ -162,21 +162,21 @@ class SynchronizationMockSourceFetchTest extends TestCase {
 		$callLog->setObject(
 			[
 				'statusCode' => 200,
-				'response'   => ['statusCode' => 200, 'headers' => [], 'body' => '{"results":[{"id":"live"}]}'],
+				'response' => ['statusCode' => 200, 'headers' => [], 'body' => '{"results":[{"id":"live"}]}'],
 			]
 		);
 		$callService = $this->createMock(originalClassName: CallService::class);
 		$callService->expects($this->atLeastOnce())->method('call')->willReturn($callLog);
 
 		$service = $this->service(callService: $callService);
-		$method  = new ReflectionMethod(SynchronizationService::class, 'fetchAllPages');
+		$method = new ReflectionMethod(SynchronizationService::class, 'fetchAllPages');
 		$method->setAccessible(true);
 		$page = $method->invoke(
 			$service,
 			[
-				'id'            => 'src-1',
-				'_transient'    => true,
-				'uuid'          => 'src-1',
+				'id' => 'src-1',
+				'_transient' => true,
+				'uuid' => 'src-1',
 				'configuration' => ['mock' => false, 'mockResponse' => ['results' => [['id' => 'canned']]]],
 			],
 			'https://example.invalid/records',
@@ -190,4 +190,37 @@ class SynchronizationMockSourceFetchTest extends TestCase {
 
 		self::assertSame(expected: [['id' => 'live']], actual: $page['objects']);
 	}//end testALiveSourceStillCallsOut()
+
+	/**
+	 * Removing the flag, even with the canned body left behind, makes the fetch call the upstream again.
+	 *
+	 * @return void
+	 */
+	public function testRemovingTheMockFlagRestoresTheRealCall(): void {
+		$callLog = new ObjectEntity();
+		$callLog->setObject(
+			[
+				'statusCode' => 200,
+				'response' => ['statusCode' => 200, 'headers' => [], 'body' => '{"results":[{"id":"upstream"}]}'],
+			]
+		);
+		$callService = $this->createMock(originalClassName: CallService::class);
+		$callService->expects($this->atLeastOnce())->method('call')->willReturn($callLog);
+
+		$method = new ReflectionMethod(SynchronizationService::class, 'fetchAllPages');
+		$method->setAccessible(true);
+		$page = $method->invoke(
+			$this->service(callService: $callService),
+			['id' => 'src-1', '_transient' => true, 'uuid' => 'src-1', 'configuration' => ['mockResponse' => ['results' => [['id' => 'canned']]]]],
+			'https://example.invalid/records',
+			[],
+			['id' => 'sync-1', 'sourceConfig' => ['resultsPosition' => 'results']],
+			1,
+			false,
+			null,
+			false
+		);
+
+		self::assertSame(expected: [['id' => 'upstream']], actual: $page['objects']);
+	}//end testRemovingTheMockFlagRestoresTheRealCall()
 }//end class

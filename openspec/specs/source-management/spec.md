@@ -140,6 +140,7 @@ company lookup, person lookup, and SMS/WhatsApp dispatch out of the box.
   removes `configuration.mock`
 - **THEN** the leaf performs the real upstream call against the production
   `location` with no other change required
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationMockSourceFetchTest.php::testRemovingTheMockFlagRestoresTheRealCall` and `tests/Unit/Service/SynchronizationMockSourceFetchTest.php::testALiveSourceStillCallsOut` (phpunit); with `configuration.mock` removed or off, the fetch calls the source through CallService and reads the upstream answer, even when the old `mockResponse` is still there
 
 ### Requirement: Pre-built BRP HaalCentraal source seed
 
@@ -372,6 +373,7 @@ whose `configuration.mock` is absent or false MUST be fetched as before.
 - **THEN** the fetch is complete and empty, not failed
 - **AND** the synchronization's disappearance policy applies to the record
 - @e2e source-owned-records::an-employee-who-left-the-directory-is-ended-not-erased
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationMockSourceFetchTest.php::testAnEmptyCannedAnswerIsAnEmptyPageNotAFailure` and `tests/Unit/Service/SynchronizationContractFirstTest.php::testAMockSourceThatStopsCarryingARecordAppliesTheDisappearancePolicy` (phpunit); a mock source answers from its canned body without a call, an answer that lost a record is a complete fetch with no failure reason, and the run's disappearance pass retires the record it no longer carries
 
 #### Scenario: a live source is still called
 
