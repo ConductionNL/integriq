@@ -1,0 +1,21 @@
+{
+    "eventId": "00000000-0000-4000-8000-000000000001",
+    "eventType": "worklog.updated",
+    "payload": {
+        "tempoWorklogId": 9001,
+        "issue": {
+            "id": 10042
+        },
+        "timeSpentSeconds": 3600,
+        "billableSeconds": 3600,
+        "startDate": "2026-12-01",
+        "startTime": "08:00:00",
+        "description": "An example worklog",
+        "author": {
+            "accountId": "acc-example-1"
+        },
+        "updater": {
+            "accountId": "acc-example-1"
+        }
+    }
+}

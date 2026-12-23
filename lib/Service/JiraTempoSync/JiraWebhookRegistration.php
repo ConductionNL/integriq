@@ -161,7 +161,7 @@ final class JiraWebhookRegistration {
 			'name'        => 'Integriq Jira and Tempo sync',
 			'url'         => $wanted['url'],
 			'events'      => self::EVENTS,
-			'filters'     => ['issue-related-events-section' => 'project in ('.implode(', ', $wanted['projects']).')'],
+			'filters'     => ['issue-related-events-section' => 'project in ("'.implode('", "', $wanted['projects']).'")'],
 			'excludeBody' => false,
 			'secret'      => $wanted['secret'],
 		];

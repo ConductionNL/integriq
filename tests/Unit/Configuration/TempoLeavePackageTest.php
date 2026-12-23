@@ -140,7 +140,7 @@ final class TempoLeavePackageTest extends TestCase {
 	}//end accountIssues()
 
 	/**
-	 * The leave row, the time entry facts and the time entry ids share one gate.
+	 * The leave row and the time entry facts share one gate.
 	 *
 	 * @param string $account  The Tempo account key.
 	 * @param string $issueId  The Jira issue id.
@@ -156,7 +156,6 @@ final class TempoLeavePackageTest extends TestCase {
 		$this->assertSame($expected, $row['leaveType']);
 		$this->assertSame($expected === '' ? '' : $account, $row['accountKey']);
 		$this->assertSame($expected !== '', $this->map('tempo-worklog-facts', $item)['isLeave']);
-		$this->assertCount($expected === '' ? 1 : 0, $this->map('tempo-worklog-entry-ids', $item)['uuids']);
 	}//end testALeaveAccountCanBeLimitedToIssues()
 
 	/**

@@ -321,8 +321,8 @@ final class PackageSyncFindingsTest extends TestCase {
 	}//end caseHistories()
 
 	/**
-	 * A case's status history is a list, also an empty one, and its status time whole seconds
-	 * in UTC, as the store keeps them, so a re-read is unchanged.
+	 * A case's status history is the JSON text of a list, also of an empty one, because dossiq
+	 * declares `statusHistory` a string; its status time is whole seconds in UTC.
 	 *
 	 * @param list<array<string, mixed>> $history  The facts' status history.
 	 * @param list<array<string, mixed>> $expected The case's status history.
@@ -336,7 +336,8 @@ final class PackageSyncFindingsTest extends TestCase {
 		$item     = ['issue' => ['key' => 'X-1', 'fields' => ['summary' => 'S']], 'facts' => ['key' => 'X-1', 'history' => $history, 'done' => false, 'route' => []], 'settings' => $settings];
 		$case     = $this->engine->executeMapping(self::json(path: 'atlassian-jira-tempo/mappings/jira-issue-to-case.json'), $item);
 
-		self::assertSame($expected, $case['statusHistory']);
+		self::assertIsString($case['statusHistory']);
+		self::assertSame($expected, json_decode($case['statusHistory'], true, 512, JSON_THROW_ON_ERROR));
 		self::assertSame($entered, $case['currentStatusEnteredAt'] ?? null);
 	}//end testACaseStatusHistoryHasTheStoredShape()
 

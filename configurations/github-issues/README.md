@@ -21,7 +21,7 @@ Keep GitHub issues and dossiq cases in step, in both directions. Everything here
 | Flow | `github-case-outbound` | A case change is written to its issue. |
 | Flow | `github-note-outbound` | A public note is posted as a comment. |
 | Flow | `github-case-publish` | A ready case becomes a new issue, after a content scrub. |
-| Flow | `github-org-webhook-ensure` | Keeps the organisation webhook registered. Token route only. |
+| Flow | `github-org-webhook-ensure` | Keeps the token route's webhooks registered: one repository hook per synced repository, or the organisation hook when configured. Token route only. |
 
 A change never echoes back. `github-case-outbound` ignores writes made by `github-issue-inbound`. `github-note-outbound` ignores notes filed by `github-webhook`. A comment the app's own bot wrote is not filed as a note again: list the bot's login in `botLogins`.
 
@@ -77,19 +77,23 @@ Set it up:
 
 Tokens come from the signed JWT exchange on the source. Nothing secret is written to the source or the package.
 
-### A fine-grained token and an organisation webhook
+### A fine-grained token and repository webhooks
 
 Use this when your organisation does not allow GitHub Apps.
 
-1. Create a fine-grained personal access token with read and write access to issues on the repositories in scope. A classic token (`ghp_`) is refused.
+1. Create a fine-grained personal access token with read and write access to issues, and read and write access to webhooks, on the repositories in scope (repository permissions Issues and Webhooks). A classic token (`ghp_`) is refused.
 2. Register it with the credential broker as `github-issues-token`, provider generic-bearer. The broker only hands the token to the source, which sends it in the package's own `Authorization: Bearer` header. Register it for the organisation, not as a personal credential: polls, webhooks and `occ` runs have no session, and a personal credential is refused there.
 3. Register a webhook secret of your choice as `github-issues-webhook-secret`, provider generic-apikey, also for the organisation.
-4. On the `github-api` source, set `configuration.webhook.variables.organisation` to your organisation's login. Do this before you test the source: its second probe step reads `/orgs/<organisation>`, and while the setting is empty the test stops at that step and names the setting.
-5. Press **Register webhook** on the source, or run `github-org-webhook-ensure`. It creates the hook with `POST /orgs/{org}/hooks`, points it at the `github-webhook` flow and keeps its id on the source. Removing the source or disabling the flow deletes the hook again.
+4. On the `github-api` source, set `configuration.webhook.variables.organisation` to your organisation's login and list the synced repositories (`owner/name`, the same list as `repositories` in `github-issues-settings`) in `configuration.webhook.variables.repositories`. Do this before you test the source: its second probe step reads `/orgs/<organisation>`, and while the setting is empty the test stops at that step and names the setting.
+5. Press **Register webhook** on the source, or run `github-org-webhook-ensure`. It creates one hook per repository with `POST /repos/{owner}/{name}/hooks` (`registration.perValue: variables.repositories`), points each at the `github-webhook` flow and keeps their ids on the source. A repository added to the list gets a hook on the next pass; removing the source, emptying the list or disabling the flow deletes the hooks again. With an empty list nothing is registered and the answer is `no-targets`.
 6. Keep `secretSelector` on `plain` in the `github-webhook` trigger.
 7. Every trigger ships with an empty `runAs`. Set it to the account the sync writes as before you enable the flows.
 
-The token needs the organisation's `admin:org_hook` permission for step 5. Comments and edits show as the token's owner.
+Without the Webhooks permission on a listed repository GitHub answers 403, and the registration says so. Comments and edits show as the token's owner.
+
+#### An organisation hook instead
+
+One hook for the whole organisation needs the token's Organization permission "Webhooks: Read and write" (a classic token: `admin:org_hook`) and an account that may manage the organisation's hooks (an owner). Configure it explicitly in your overlay: remove `perValue`, set the `create` path to `/orgs/{{ variables.organisation }}/hooks`, the `read` and `delete` paths to `/orgs/{{ variables.organisation }}/hooks/{{ id }}` and `fingerprint` to `["hookUrl", "variables.organisation"]`.
 
 ## Next step
 

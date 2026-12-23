@@ -42,6 +42,20 @@ class AccountingSourcePullRequestedEvent extends Event {
 	use CommandAnswer;
 
 	/**
+	 * The page reads the ledgers, the relations and the mutations.
+	 *
+	 * @var string
+	 */
+	public const READS_ALL = 'all';
+
+	/**
+	 * The page reads the mutations only: the caller already holds the ledgers and relations.
+	 *
+	 * @var string
+	 */
+	public const READS_MUTATIONS = 'mutations';
+
+	/**
 	 * Constructor.
 	 *
 	 * @param string $sourceApp     The calling app id, for example `shillinq`.
@@ -50,6 +64,9 @@ class AccountingSourcePullRequestedEvent extends Event {
 	 * @param string $periodFrom    First day of the period to read balances for, Y-m-d; empty for none.
 	 * @param string $periodTo      Last day, inclusive, Y-m-d; empty for none.
 	 * @param string $correlationId Caller-generated id, for the caller's own bookkeeping.
+	 * @param int    $pageLimit     The most mutations the page holds; 0 for the source's own page size.
+	 * @param string $reads         What the page reads: READS_ALL, or READS_MUTATIONS for a later page of a
+	 *                              batch that already holds the ledgers and relations.
 	 *
 	 * @spec openspec/changes/eboekhouden-shillinq-package/specs/accounting-source-pull/spec.md#requirement-a-sibling-apps-accounting-source-pull-runs-the-linked-sources-pull-flow-req-asp-001
 	 */
@@ -60,6 +77,8 @@ class AccountingSourcePullRequestedEvent extends Event {
 		private readonly string $periodFrom='',
 		private readonly string $periodTo='',
 		private readonly string $correlationId='',
+		private readonly int $pageLimit=0,
+		private readonly string $reads=self::READS_ALL,
 	) {
 		parent::__construct();
 	}//end __construct()
@@ -129,6 +148,46 @@ class AccountingSourcePullRequestedEvent extends Event {
 	public function getCorrelationId(): string {
 		return $this->correlationId;
 	}//end getCorrelationId()
+
+	/**
+	 * The most mutations the page holds, or 0 for the source's own page size.
+	 *
+	 * @return int
+	 *
+	 * @spec openspec/changes/eboekhouden-shillinq-package/specs/accounting-source-pull/spec.md#requirement-a-sibling-apps-accounting-source-pull-runs-the-linked-sources-pull-flow-req-asp-001
+	 */
+	public function getPageLimit(): int {
+		return max(0, $this->pageLimit);
+	}//end getPageLimit()
+
+	/**
+	 * Whether the page also reads the ledgers and relations: false only for READS_MUTATIONS.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/changes/eboekhouden-shillinq-package/specs/accounting-source-pull/spec.md#requirement-a-sibling-apps-accounting-source-pull-runs-the-linked-sources-pull-flow-req-asp-001
+	 */
+	public function readsMasterData(): bool {
+		return $this->reads !== self::READS_MUTATIONS;
+	}//end readsMasterData()
+
+	/**
+	 * The page asked for, as AccountingSourcePullService::pull() takes it.
+	 *
+	 * @return array{connection: string, cursor: int, periodFrom: string, periodTo: string, pageLimit: int, masterData: bool}
+	 *
+	 * @spec openspec/changes/eboekhouden-shillinq-package/specs/accounting-source-pull/spec.md#requirement-a-sibling-apps-accounting-source-pull-runs-the-linked-sources-pull-flow-req-asp-001
+	 */
+	public function page(): array {
+		return [
+			'connection' => $this->connectionKey,
+			'cursor'     => $this->cursor,
+			'periodFrom' => $this->periodFrom,
+			'periodTo'   => $this->periodTo,
+			'pageLimit'  => $this->getPageLimit(),
+			'masterData' => $this->readsMasterData(),
+		];
+	}//end page()
 
 	/**
 	 * Record the pulled page and mark the request handled.

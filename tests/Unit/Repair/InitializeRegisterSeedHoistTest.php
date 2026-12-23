@@ -22,7 +22,7 @@ namespace OCA\Integriq\Tests\Unit\Repair;
 
 use OCA\Integriq\Repair\InitializeRegister;
 use OCA\Integriq\Repair\SchemaSeedHoist;
-use OCA\OpenRegister\Service\ConfigurationService;
+use OCA\Integriq\Tests\Support\AppImporterDouble;
 use OCP\IAppConfig;
 use OCP\Migration\IOutput;
 use PHPUnit\Framework\TestCase;
@@ -36,8 +36,6 @@ use Psr\Log\LoggerInterface;
  * @covers \OCA\Integriq\Repair\InitializeRegister
  */
 final class InitializeRegisterSeedHoistTest extends TestCase {
-	use RoutesTheImport;
-
 
 	/**
 	 * Load the ConfigurationService stand-in when OpenRegister is absent.
@@ -189,10 +187,8 @@ final class InitializeRegisterSeedHoistTest extends TestCase {
 	 */
 	public function testShippedSeedReferencesResolveWithinTheImport(): void {
 		$captured = [];
-		$service  = $this->createMock(originalClassName: ConfigurationService::class);
-		$this->routeImport(
-			service: $service,
-			handler: static function (string $appId, array $data, string $version) use (&$captured): array {
+		$service  = new AppImporterDouble(
+			onImport: static function (string $appId, array $data, string $version) use (&$captured): array {
 				$captured = $data;
 
 				return [];

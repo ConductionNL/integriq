@@ -81,7 +81,9 @@ class SynchronizationTenantScopingTest extends TestCase {
 		$this->l->method('t')->willReturnArgument(0);
 
 		$this->session = $this->createMock(originalClassName: IUserSession::class);
-		$this->session->method('getUser')->willReturn($this->createMock(originalClassName: IUser::class));
+		$user = $this->createMock(originalClassName: IUser::class);
+		$user->method('getUID')->willReturn('tester');
+		$this->session->method('getUser')->willReturn($user);
 	}//end setUp()
 
 	/**

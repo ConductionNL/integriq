@@ -94,10 +94,40 @@ class AccountingSourcePullServiceTest extends TestCase {
 			['pull' => ['app' => 'shillinq', 'connection' => 'books', 'cursor' => 10, 'periodFrom' => '2026-01-01', 'periodTo' => '2026-01-31']]
 		)->willReturn(['status' => 200, 'data' => ['context' => ['token' => ['answer' => $answer]]]]);
 
-		$result = $service->pull(app: 'shillinq', connectionKey: 'books', cursor: 10, periodFrom: '2026-01-01', periodTo: '2026-01-31');
+		$result = $service->pull(app: 'shillinq', page: ['connection' => 'books', 'cursor' => 10, 'periodFrom' => '2026-01-01', 'periodTo' => '2026-01-31']);
 
 		$this->assertSame(expected: $answer, actual: $result);
 	}//end testThePullAnswersWithWhatTheFlowLeftOnItsToken()
+
+	/**
+	 * A bounded pull hands its page limit to the flow in context.pull.
+	 *
+	 * @return void
+	 */
+	public function testABoundedPullHandsItsPageLimitToTheFlow(): void {
+		$service = $this->service(sourceData: self::source());
+		$pull    = ['app' => 'shillinq', 'connection' => 'books', 'cursor' => 500, 'periodFrom' => '', 'periodTo' => '', 'pageLimit' => 25];
+		$this->flows->expects($this->once())->method('run')->with('flow-uuid-1', AccountingSourcePullService::TRIGGER, ['pull' => $pull])
+			->willReturn(['status' => 200, 'data' => ['items' => [['json' => ['answer' => ['complete' => false]]]]]]);
+
+		$answer = $service->pull(app: 'shillinq', page: ['connection' => 'books', 'cursor' => 500, 'pageLimit' => 25]);
+		$this->assertSame(expected: ['complete' => false], actual: $answer);
+	}//end testABoundedPullHandsItsPageLimitToTheFlow()
+
+	/**
+	 * A later page of a batch tells the flow it already holds the ledgers and relations.
+	 *
+	 * @return void
+	 */
+	public function testALaterPageSaysItHoldsTheMasterData(): void {
+		$service = $this->service(sourceData: self::source());
+		$pull    = ['app' => 'shillinq', 'connection' => 'books', 'cursor' => 7, 'periodFrom' => '', 'periodTo' => '', 'masterData' => false];
+		$this->flows->expects($this->once())->method('run')->with('flow-uuid-1', AccountingSourcePullService::TRIGGER, ['pull' => $pull])
+			->willReturn(['status' => 200, 'data' => ['items' => [['json' => ['answer' => ['complete' => true]]]]]]);
+
+		$answer = $service->pull(app: 'shillinq', page: ['connection' => 'books', 'cursor' => 7, 'masterData' => false]);
+		$this->assertSame(expected: ['complete' => true], actual: $answer);
+	}//end testALaterPageSaysItHoldsTheMasterData()
 
 	/**
 	 * A flow that cannot write its token answers through `answer` on its last item.
@@ -109,7 +139,7 @@ class AccountingSourcePullServiceTest extends TestCase {
 		$answer  = ['ledgerAccounts' => [], 'nextCursor' => 0, 'complete' => true];
 		$this->flows->method('run')->willReturn(['status' => 200, 'data' => ['context' => ['token' => []], 'items' => [['json' => ['answer' => $answer]]]]]);
 
-		$this->assertSame(expected: $answer, actual: $service->pull(app: 'shillinq', connectionKey: 'books'));
+		$this->assertSame(expected: $answer, actual: $service->pull(app: 'shillinq', page: ['connection' => 'books']));
 	}//end testThePullAnswersWithTheRunsLastItem()
 
 	/**
@@ -126,7 +156,7 @@ class AccountingSourcePullServiceTest extends TestCase {
 		foreach ($cases as $code => $data) {
 			$service = $this->service(sourceData: $data);
 			$this->flows->expects($this->never())->method('run');
-			$this->assertSame(expected: $code, actual: $service->pull(app: 'shillinq', connectionKey: 'books')['refusal']['code']);
+			$this->assertSame(expected: $code, actual: $service->pull(app: 'shillinq', page: ['connection' => 'books'])['refusal']['code']);
 		}
 	}//end testRefusalsRunNoFlow()
 
@@ -139,7 +169,7 @@ class AccountingSourcePullServiceTest extends TestCase {
 		$service = $this->service(sourceData: ['isEnabled' => true, 'configuration' => ['pullFlow' => 'eboekhouden-pull']]);
 		$this->flows->expects($this->once())->method('run')->with('flow-uuid-2')->willReturn(['status' => 200, 'data' => ['items' => [['json' => ['answer' => ['complete' => true]]]]]]);
 
-		$this->assertSame(expected: ['complete' => true], actual: $service->pull(app: 'shillinq', connectionKey: 'books'));
+		$this->assertSame(expected: ['complete' => true], actual: $service->pull(app: 'shillinq', page: ['connection' => 'books']));
 	}//end testAPackageNamesItsPullFlowBySlug()
 
 	/**
@@ -154,8 +184,8 @@ class AccountingSourcePullServiceTest extends TestCase {
 			['status' => 200, 'data' => ['context' => ['token' => []]]]
 		);
 
-		$this->assertSame(expected: 'pull-failed', actual: $service->pull(app: 'shillinq', connectionKey: 'books')['refusal']['code']);
-		$this->assertSame(expected: 'no-answer', actual: $service->pull(app: 'shillinq', connectionKey: 'books')['refusal']['code']);
+		$this->assertSame(expected: 'pull-failed', actual: $service->pull(app: 'shillinq', page: ['connection' => 'books'])['refusal']['code']);
+		$this->assertSame(expected: 'no-answer', actual: $service->pull(app: 'shillinq', page: ['connection' => 'books'])['refusal']['code']);
 	}//end testAFailedRunRefuses()
 
 	/**

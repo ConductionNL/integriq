@@ -77,18 +77,19 @@ class AccountingSourcePullService {
 	/**
 	 * Read one page of the app's accounting source.
 	 *
-	 * @param string $app           The asking app.
-	 * @param string $connectionKey The app's declared connection key.
-	 * @param int    $cursor        The last mutation id the app holds (PHP_INT_MAX: balances only).
-	 * @param string $periodFrom    The period's first day (Y-m-d), or ''.
-	 * @param string $periodTo      The period's last day (Y-m-d), or ''.
+	 * @param string              $app  The asking app.
+	 * @param array<string,mixed> $page The page asked for: the app's declared `connection` key, the `cursor` (the last
+	 *                                  mutation id the app holds; PHP_INT_MAX: balances only), `periodFrom` and
+	 *                                  `periodTo` (Y-m-d, or ''), and the caller's bounds: `pageLimit` (the most
+	 *                                  mutations the page holds) and `masterData` (false: a later page that already
+	 *                                  holds the ledgers and relations).
 	 *
 	 * @return array<string,mixed> The run's answer, or `['refusal' => ['code' => ..., 'reason' => ...]]`.
 	 *
 	 * @spec openspec/changes/eboekhouden-shillinq-package/specs/accounting-source-pull/spec.md#scenario-the-pull-answers-with-what-the-flow-left-on-its-token
 	 */
-	public function pull(string $app, string $connectionKey, int $cursor=0, string $periodFrom='', string $periodTo=''): array {
-		$linked = $this->connections->linkedSource(app: $app, connectionKey: $connectionKey);
+	public function pull(string $app, array $page=[]): array {
+		$linked = $this->connections->linkedSource(app: $app, connectionKey: (string)($page['connection'] ?? ''));
 		if (isset($linked['refusal']) === true) {
 			return $linked;
 		}
@@ -99,12 +100,56 @@ class AccountingSourcePullService {
 			return $refusal;
 		}
 
-		$pull = ['app' => $app, 'connection' => $connectionKey, 'cursor' => max(0, $cursor), 'periodFrom' => $periodFrom, 'periodTo' => $periodTo];
-
-		$run  = $this->flows->run(flowId: $this->flowOf(source: $linked['source']), triggerSource: self::TRIGGER, context: ['pull' => $pull]);
+		$context = ['pull' => self::pullOf(app: $app, page: $page)];
+		$run     = $this->flows->run(flowId: $this->flowOf(source: $linked['source']), triggerSource: self::TRIGGER, context: $context);
 
 		return self::answerOf(run: $run);
 	}//end pull()
+
+	/**
+	 * The pull the flow reads at `context.pull`: the app, the connection, the cursor, the period and the caller's bounds.
+	 *
+	 * @param string              $app  The asking app.
+	 * @param array<string,mixed> $page The page asked for, as pull() takes it.
+	 *
+	 * @return array<string,mixed>
+	 *
+	 * @spec openspec/changes/eboekhouden-shillinq-package/specs/accounting-source-pull/spec.md#scenario-the-pull-answers-with-what-the-flow-left-on-its-token
+	 */
+	private static function pullOf(string $app, array $page): array {
+		$pull = [
+			'app'        => $app,
+			'connection' => (string)($page['connection'] ?? ''),
+			'cursor'     => max(0, (int)($page['cursor'] ?? 0)),
+			'periodFrom' => (string)($page['periodFrom'] ?? ''),
+			'periodTo'   => (string)($page['periodTo'] ?? ''),
+		];
+
+		return self::withBounds(pull: $pull, bounds: $page);
+	}//end pullOf()
+
+	/**
+	 * The pull with the caller's bounds that differ from the flow's own: a page limit above 0,
+	 * and `masterData` false for a later page of a batch that already holds the ledgers and relations.
+	 *
+	 * @param array<string,mixed>                       $pull   The pull.
+	 * @param array{pageLimit?: int, masterData?: bool} $bounds The caller's bounds.
+	 *
+	 * @return array<string,mixed>
+	 *
+	 * @spec openspec/changes/eboekhouden-shillinq-package/specs/accounting-source-pull/spec.md#scenario-a-bounded-pull-hands-its-page-limit-to-the-flow
+	 */
+	private static function withBounds(array $pull, array $bounds): array {
+		if ((int)($bounds['pageLimit'] ?? 0) > 0) {
+			$pull['pageLimit'] = (int)$bounds['pageLimit'];
+		}
+
+		if (($bounds['masterData'] ?? true) === false) {
+			$pull['masterData'] = false;
+		}
+
+		return $pull;
+	}//end withBounds()
 
 	/**
 	 * The uuid of the source's pull flow: `configuration.pullFlow` names it by uuid or, as a package

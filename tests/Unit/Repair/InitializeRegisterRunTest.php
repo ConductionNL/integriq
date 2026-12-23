@@ -23,7 +23,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Repair;
 
 use OCA\Integriq\Repair\InitializeRegister;
-use OCA\OpenRegister\Service\ConfigurationService;
+use OCA\Integriq\Tests\Support\AppImporterDouble;
 use OCP\IAppConfig;
 use OCP\Migration\IOutput;
 use PHPUnit\Framework\TestCase;
@@ -37,7 +37,6 @@ use RuntimeException;
  * OpenRegister's ConfigurationService.
  */
 final class InitializeRegisterRunTest extends TestCase {
-	use RoutesTheImport;
 
 	/**
 	 * Load the ConfigurationService stand-in when OpenRegister is absent.
@@ -109,15 +108,12 @@ final class InitializeRegisterRunTest extends TestCase {
 	 */
 	public function testImportsMergedDescriptorWithFragmentTaggedVersion(): void {
 		$captured = [];
-		$service  = $this->createMock(ConfigurationService::class);
-		$this->routeImport(
-			$service,
+		$service  = new AppImporterDouble(
 			static function (string $appId, array $data, string $version) use (&$captured): array {
 				$captured = ['appId' => $appId, 'data' => $data, 'version' => $version];
 
 				return [];
-			},
-			$this->once()
+			}
 		);
 
 		$output = $this->createMock(IOutput::class);
@@ -134,6 +130,7 @@ final class InitializeRegisterRunTest extends TestCase {
 
 		$this->step($service, $logger)->run($output);
 
+		$this->assertSame(1, $service->calls);
 		$this->assertSame('integriq', $captured['appId']);
 		$this->assertSame('2.3.4' . $this->expectedFragmentSuffix(), $captured['version']);
 		$this->assertIsArray($captured['data']);
@@ -155,9 +152,7 @@ final class InitializeRegisterRunTest extends TestCase {
 	public function testFragmentSchemasAreMergedIntoTheDescriptor(): void {
 		$base     = json_decode((string)file_get_contents(__DIR__ . '/../../../lib/Settings/integriq_register.json'), true);
 		$captured = [];
-		$service  = $this->createMock(ConfigurationService::class);
-		$this->routeImport(
-			$service,
+		$service  = new AppImporterDouble(
 			static function (string $appId, array $data, string $version) use (&$captured): array {
 				$captured = $data;
 
@@ -199,9 +194,7 @@ final class InitializeRegisterRunTest extends TestCase {
 	 * @return void
 	 */
 	public function testFailingImportWarnsAndLogs(): void {
-		$service = $this->createMock(ConfigurationService::class);
-		$this->routeImport(
-			$service,
+		$service = new AppImporterDouble(
 			static function (): array {
 				throw new RuntimeException('nope');
 			}

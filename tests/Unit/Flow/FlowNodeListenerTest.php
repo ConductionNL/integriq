@@ -61,6 +61,7 @@ use OCA\Integriq\Service\SourceWebhook\SourceRequests;
 use OCA\Integriq\Service\SourceWebhook\WebhookFlows;
 use OCA\Integriq\Service\SourceWebhook\WebhookRegistration;
 use OCA\Integriq\Service\SourceWebhook\WebhookSecrets;
+use OCA\Integriq\Service\SourceWebhook\WebhookStateWrites;
 use OCA\Integriq\Service\SourceWebhook\WebhookTemplates;
 use OCA\Integriq\Service\PeerCertificateReader;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -311,7 +312,8 @@ class FlowNodeListenerTest extends TestCase {
 					secrets: $this->createMock(WebhookSecrets::class),
 					flows: $this->createMock(WebhookFlows::class),
 					templates: new WebhookTemplates(),
-					store: $this->createMock(ConnectionStoreInterface::class)
+					store: $this->createMock(ConnectionStoreInterface::class),
+					writes: new WebhookStateWrites()
 				),
 				store: $this->createMock(ConnectionStoreInterface::class),
 				l10n: $l10n,
