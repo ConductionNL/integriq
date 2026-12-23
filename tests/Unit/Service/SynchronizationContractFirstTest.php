@@ -534,6 +534,40 @@ class SynchronizationContractFirstTest extends TestCase {
 	}//end testAFailingAfterRuleKeepsTheWrittenTargetAndItsContract()
 
 	/**
+	 * After a failing `after` rule, a changed source object on the next run
+	 * updates the target the kept contract names instead of creating another.
+	 *
+	 * @return void
+	 */
+	public function testAfterAFailingAfterRuleTheNextRunUpdatesTheSameTarget(): void {
+		$this->rules['rule-after'] = ['name' => 'Fetch the file', 'type' => 'no-such-rule', 'timing' => 'after', 'order' => 1];
+		$objects = [['id' => 'o-1', 'v' => 1]];
+		$page = 0;
+		$this->callService->method('call')->willReturnCallback(
+			function (...$args) use (&$page, &$objects) {
+				$page++;
+				$items = (($page % 2) === 1) ? $objects : [];
+
+				return ObjectServiceMockBuilder::objectEntity(
+					$this,
+					['response' => ['statusCode' => 200, 'body' => json_encode(['items' => $items]), 'encoding' => 'UTF-8', 'headers' => []]],
+					'call-' . $page
+				);
+			}
+		);
+		$synchronization = $this->synchronization() + ['actions' => ['rule-after']];
+
+		$this->service->synchronize(synchronization: $synchronization);
+		$objects = [['id' => 'o-1', 'v' => 2]];
+		$this->service->synchronize(synchronization: $synchronization);
+
+		$this->assertSame(['o-1', 'o-1'], $this->writes, 'Run two writes the changed object again');
+		$this->assertCount(2, $this->writtenTargetIds);
+		$this->assertSame($this->writtenTargetIds[0], $this->writtenTargetIds[1], 'Run two updates the same target object');
+		$this->assertCount(1, $this->contractStore, 'No second contract, no second target object');
+	}//end testAfterAFailingAfterRuleTheNextRunUpdatesTheSameTarget()
+
+	/**
 	 * A contract update lost after the write does not lead to a second object.
 	 *
 	 * The target uuid is random, but it is saved with the claim BEFORE the
