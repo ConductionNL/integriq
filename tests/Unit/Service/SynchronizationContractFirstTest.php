@@ -101,6 +101,13 @@ class SynchronizationContractFirstTest extends TestCase {
 	private array $deletes = [];
 
 	/**
+	 * The source object the run reads.
+	 *
+	 * @var array<string, mixed>
+	 */
+	private array $sourceEntity = ['location' => 'https://example.test', 'enabled' => true];
+
+	/**
 	 * How many contract saves succeeded.
 	 *
 	 * @var integer
@@ -231,7 +238,7 @@ class SynchronizationContractFirstTest extends TestCase {
 					return ObjectServiceMockBuilder::objectEntity($this, $this->rules[(string)$id], (string)$id);
 				}
 
-				return ObjectServiceMockBuilder::objectEntity($this, ['location' => 'https://example.test', 'enabled' => true], 'source-1');
+				return ObjectServiceMockBuilder::objectEntity($this, $this->sourceEntity, 'source-1');
 			}
 		);
 
@@ -310,7 +317,8 @@ class SynchronizationContractFirstTest extends TestCase {
 		$this->service->method('updateTarget')->willReturnCallback(
 			function (array $synchronizationContract, ...$rest) {
 				$originId = (string)$synchronizationContract['originId'];
-				$action = ($rest['action'] ?? 'save');
+				// PHPUnit hands the arguments over positionally: action is the third.
+				$action = ($rest['action'] ?? ($rest[1] ?? 'save'));
 				if ($action !== 'save') {
 					$this->deletes[] = $originId;
 
@@ -566,6 +574,31 @@ class SynchronizationContractFirstTest extends TestCase {
 		$this->assertSame($this->writtenTargetIds[0], $this->writtenTargetIds[1], 'Run two updates the same target object');
 		$this->assertCount(1, $this->contractStore, 'No second contract, no second target object');
 	}//end testAfterAFailingAfterRuleTheNextRunUpdatesTheSameTarget()
+
+	/**
+	 * A mock source whose canned answer loses a record still ends in a complete
+	 * fetch, so the run's disappearance pass (here the default delete) removes it.
+	 *
+	 * @return void
+	 */
+	public function testAMockSourceThatStopsCarryingARecordAppliesTheDisappearancePolicy(): void {
+		$this->callService->expects($this->never())->method('call');
+		$records = [['id' => 'o-1'], ['id' => 'o-2'], ['id' => 'o-3'], ['id' => 'o-4'], ['id' => 'o-5']];
+		$this->sourceEntity['configuration'] = ['mock' => true, 'mockResponse' => ['items' => $records]];
+
+		$synchronization = $this->synchronization();
+		$synchronization['sourceConfig']['deletionRatioThreshold'] = 0.5;
+
+		$first = $this->service->synchronize(synchronization: $synchronization);
+		$this->sourceEntity['configuration']['mockResponse'] = ['items' => array_slice($records, 1)];
+		$second = $this->service->synchronize(synchronization: $synchronization);
+
+		$this->assertSame(['o-1', 'o-2', 'o-3', 'o-4', 'o-5'], $this->writes, 'The records are written from the canned answer');
+		$this->assertSame(5, $first['result']['objects']['created']);
+		$this->assertSame(['o-1'], $this->deletes, 'The record the source no longer carries is removed');
+		$this->assertSame(1, $second['result']['objects']['deleted']);
+		$this->assertSame(0, $second['result']['objects']['invalid'], 'The shorter fetch is complete, not failed');
+	}//end testAMockSourceThatStopsCarryingARecordAppliesTheDisappearancePolicy()
 
 	/**
 	 * A contract update lost after the write does not lead to a second object.

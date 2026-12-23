@@ -372,6 +372,7 @@ whose `configuration.mock` is absent or false MUST be fetched as before.
 - **THEN** the fetch is complete and empty, not failed
 - **AND** the synchronization's disappearance policy applies to the record
 - @e2e source-owned-records::an-employee-who-left-the-directory-is-ended-not-erased
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationMockSourceFetchTest.php::testAnEmptyCannedAnswerIsAnEmptyPageNotAFailure` and `tests/Unit/Service/SynchronizationContractFirstTest.php::testAMockSourceThatStopsCarryingARecordAppliesTheDisappearancePolicy` (phpunit); a mock source answers from its canned body without a call, an answer that lost a record is a complete fetch with no failure reason, and the run's disappearance pass retires the record it no longer carries
 
 #### Scenario: a live source is still called
 
