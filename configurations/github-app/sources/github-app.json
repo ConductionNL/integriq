@@ -1,0 +1,107 @@
+{
+    "name": "GitHub App",
+    "description": "A GitHub App this instance creates and connects with one click, and the GitHub API reached with its installation token. Start the registration from the source; GitHub calls back to integriq, which stores the App id, private key and webhook secret in one broker credential, then records the installation. No credentials are committed.",
+    "version": "0.1.0",
+    "location": "https://api.github.com",
+    "isEnabled": false,
+    "type": "api",
+    "configuration": {
+        "headers": {
+            "Accept": "application/vnd.github+json",
+            "X-GitHub-Api-Version": "2022-11-28",
+            "Authorization": "Bearer {{ signedJwtExchangeToken(source) }}"
+        },
+        "authentication": {
+            "type": "signedJwtExchange",
+            "keyField": "privateKeyPem",
+            "algorithm": "RS256",
+            "claims": {
+                "iss": "{{ credential.appId }}"
+            },
+            "issuedAtSkewSeconds": 60,
+            "lifetimeSeconds": 540,
+            "tokenEndpoint": "https://api.github.com/app/installations/{{ credential.installationId }}/access_tokens",
+            "tokenHeaders": {
+                "Accept": "application/vnd.github+json",
+                "X-GitHub-Api-Version": "2022-11-28"
+            },
+            "tokenPath": "token",
+            "expiresPath": "expires_at",
+            "expectStatus": 201,
+            "marginSeconds": 120,
+            "rejectKeyPrefixes": ["ghp_", "github_pat_", "gho_", "ghu_"]
+        },
+        "registration": {
+            "manifestTemplate": {
+                "name": "{{ name }}",
+                "url": "{{ homepage }}",
+                "redirect_url": "{{ callbackUrl }}",
+                "setup_url": "{{ callbackUrl }}",
+                "setup_on_update": true,
+                "public": false,
+                "default_permissions": {
+                    "issues": "write",
+                    "metadata": "read"
+                },
+                "hook_attributes": {
+                    "url": "{{ webhookUrl }}",
+                    "active": true
+                },
+                "default_events": ["issues", "issue_comment", "label"]
+            },
+            "manifestField": "manifest",
+            "webhookFlow": "github-webhook",
+            "dropWhenWebhookPrivate": ["hook_attributes", "default_events"],
+            "createUrl": "https://github.com/settings/apps/new?state={{ state }}",
+            "orgCreateUrl": "https://github.com/organizations/{{ organization }}/settings/apps/new?state={{ state }}",
+            "ownerPattern": "/^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/",
+            "defaultName": "{{ instanceName }} integriq",
+            "nameMaxLength": 34,
+            "conversion": {
+                "method": "POST",
+                "url": "https://api.github.com/app-manifests/{{ code }}/conversions",
+                "headers": {
+                    "Accept": "application/vnd.github+json",
+                    "X-GitHub-Api-Version": "2022-11-28"
+                },
+                "expect": 201,
+                "codePattern": "/^[A-Za-z0-9_-]{1,100}$/"
+            },
+            "credential": {
+                "provider": "generic-private-key",
+                "name": "github-app",
+                "fieldMap": {
+                    "appId": "id",
+                    "privateKeyPem": "pem",
+                    "webhookSecret": "webhook_secret",
+                    "clientSecret": "client_secret",
+                    "clientId": "client_id"
+                },
+                "defaults": {
+                    "installationId": ""
+                },
+                "required": ["appId", "privateKeyPem"],
+                "writeTo": "authentication.credential"
+            },
+            "requiredFacts": ["appId", "slug"],
+            "facts": {
+                "appId": "id",
+                "slug": "slug",
+                "name": "name",
+                "owner": "owner.login"
+            },
+            "install": {
+                "urlTemplate": "https://github.com/apps/{{ facts.slug }}/installations/new",
+                "callbackParam": "installation_id",
+                "pattern": "/^[0-9]{1,20}$/",
+                "credentialField": "installationId"
+            }
+        }
+    },
+    "endpointsConfig": [],
+    "logRetention": 3600,
+    "errorRetention": 86400,
+    "objectCount": 0,
+    "test": false,
+    "slug": "github-app"
+}

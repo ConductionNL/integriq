@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -11,6 +11,7 @@
  *
  * @spec openspec/changes/archive/2026-11-24-messaging-payments-review/specs/live-payment-providers/spec.md
  */
+
 import { buildManifest } from '@conduction/nextcloud-vue/src/utils/buildManifest.js'
 import { flushPromises, mount } from '@vue/test-utils'
 import { readFileSync } from 'node:fs'
@@ -352,8 +353,15 @@ describe('payment provider step', () => {
 		await wrapper.find('button').trigger('click')
 		await flushPromises()
 
-		expect(wrapper.find('[role="status"]').text()).toBe(
+		const result = wrapper.find('[role="status"]')
+		expect(result.text()).toBe(
 			'The provider refused: Mollie responded with HTTP 401.',
 		)
+		// The draft carries only the broker reference: no key value is sent or shown.
+		expect(post.mock.calls[0][1]).toEqual({ configuration: MOLLIE })
+		expect(JSON.stringify(post.mock.calls[0][1])).not.toMatch(
+			/apiKey|secret|test_|live_/,
+		)
+		expect(result.text()).not.toContain('cred-1')
 	})
 })

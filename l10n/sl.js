@@ -516,7 +516,13 @@ OC.L10N.register(
         "_Replay %n call_::_Replay %n calls_": ["Ponovno pošlji %n klic","Ponovno pošlji %n klica","Ponovno pošlji %n klice","Ponovno pošlji %n klicev"],
         "_{count} activity arrived without an imow-id or activity id and cannot be mapped._::_{count} activities arrived without an imow-id or activity id and cannot be mapped._": ["{count} dejavnost je prispela brez imow-id ali ID-ja dejavnosti in je ni mogoče preslikati.","{count} dejavnosti sta prispeli brez imow-id ali ID-ja dejavnosti in ju ni mogoče preslikati.","{count} dejavnosti so prispele brez imow-id ali ID-ja dejavnosti in jih ni mogoče preslikati.","{count} dejavnosti je prispelo brez imow-id ali ID-ja dejavnosti in jih ni mogoče preslikati."],
         "_%n Berichtenbox letter has waited more than 24 hours for a result from Logius. Its status stays sent; check the ebMS adapter and the Leveranciersportaal._::_%n Berichtenbox letters have waited more than 24 hours for a result from Logius. Their status stays sent; check the ebMS adapter and the Leveranciersportaal._": ["%n pismo Berichtenbox že več kot 24 ur čaka na rezultat iz Logiusa. Njegovo stanje ostaja »poslano«; preverite adapter ebMS in Leveranciersportaal.","%n pismi Berichtenbox že več kot 24 ur čakata na rezultat iz Logiusa. Njuno stanje ostaja »poslano«; preverite adapter ebMS in Leveranciersportaal.","%n pisma Berichtenbox že več kot 24 ur čakajo na rezultat iz Logiusa. Njihovo stanje ostaja »poslano«; preverite adapter ebMS in Leveranciersportaal.","%n pisem Berichtenbox že več kot 24 ur čaka na rezultat iz Logiusa. Njihovo stanje ostaja »poslano«; preverite adapter ebMS in Leveranciersportaal."],
-        "_{count} account is in this group._::_{count} accounts are in this group._": ["{count} račun je v tej skupini.","{count} računa sta v tej skupini.","{count} računi so v tej skupini.","{count} računov je v tej skupini."]
+        "_{count} account is in this group._::_{count} accounts are in this group._": ["{count} račun je v tej skupini.","{count} računa sta v tej skupini.","{count} računi so v tej skupini.","{count} računov je v tej skupini."],
+        "New": "Novo",
+        "Unchanged": "Nespremenjeno",
+        "Created as a disabled draft. Publish it to use it.": "Ustvarjeno kot onemogočen osnutek. Objavite ga, da ga boste lahko uporabljali.",
+        "New draft version {version}. The published version keeps running until you publish the draft.": "Nova različica osnutka {version}. Objavljena različica deluje, dokler ne objavite osnutka.",
+        "Updates draft version {version}.": "Posodobi različico osnutka {version}.",
+        "Details updated. The version stays the same.": "Podrobnosti posodobljene. Različica ostane enaka."
     },
     "nplurals=4; plural=(n%100==1 ? 0 : n%100==2 ? 1 : n%100==3 || n%100==4 ? 2 : 3);"
 )

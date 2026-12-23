@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -8,6 +8,7 @@
  * form: rows are kept while typed, secrets are masked, and the script limits
  * are stored as numbers or removed when cleared.
  */
+
 import { translate } from '@nextcloud/l10n'
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'

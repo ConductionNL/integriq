@@ -1,0 +1,333 @@
+{
+    "app": "integriq",
+    "description": "Jira's admin webhook. The delivery's JSON is the run's item. A signed issue or comment delivery reads the issue back from Jira and hands it to the same `jira-issue-upsert` the poll uses, which also files the issue's comments as synced notes (one per Jira comment id); a deleted issue marks its case `removed-in-jira`. Every other event (links, worklogs, anything without an issue id) ends the run without a step. A repeated delivery (same X-Atlassian-Webhook-Identifier) starts no second run.",
+    "edges": [
+        {
+            "from": "trigger",
+            "id": "trigger-settings",
+            "to": "settings"
+        },
+        {
+            "from": "settings",
+            "id": "settings-event-route",
+            "to": "event-route"
+        },
+        {
+            "from": "event-route",
+            "id": "event-route-issue-read",
+            "to": "issue-read"
+        },
+        {
+            "from": "issue-read",
+            "id": "issue-read-statuses",
+            "to": "statuses"
+        },
+        {
+            "from": "statuses",
+            "id": "statuses-categories",
+            "to": "categories"
+        },
+        {
+            "from": "categories",
+            "id": "categories-issues",
+            "to": "issues"
+        },
+        {
+            "from": "issues",
+            "id": "issues-tidy",
+            "to": "tidy"
+        },
+        {
+            "from": "tidy",
+            "id": "tidy-upsert",
+            "to": "upsert"
+        },
+        {
+            "from": "upsert",
+            "id": "upsert-relations",
+            "to": "relations"
+        },
+        {
+            "from": "event-route",
+            "id": "event-route-deleted-uuid",
+            "to": "deleted-uuid"
+        },
+        {
+            "from": "deleted-uuid",
+            "id": "deleted-uuid-deleted-read",
+            "to": "deleted-read"
+        },
+        {
+            "from": "deleted-read",
+            "id": "deleted-read-deleted-each",
+            "to": "deleted-each"
+        },
+        {
+            "from": "deleted-each",
+            "id": "deleted-each-deleted-map",
+            "to": "deleted-map"
+        },
+        {
+            "from": "deleted-map",
+            "id": "deleted-map-not-marked",
+            "to": "not-marked"
+        },
+        {
+            "from": "not-marked",
+            "id": "not-marked-deleted-write",
+            "to": "deleted-write"
+        }
+    ],
+    "enabled": false,
+    "name": "jira-webhook",
+    "nodes": [
+        {
+            "config": {
+                "authentication": "profile",
+                "deliveryId": {
+                    "header": "X-Atlassian-Webhook-Identifier"
+                },
+                "runAs": "",
+                "verification": {
+                    "algorithm": "sha256",
+                    "credentialRef": "jira-cloud-webhook-secret",
+                    "encoding": "hex",
+                    "header": "X-Hub-Signature",
+                    "prefix": "sha256=",
+                    "secretSelector": "plain",
+                    "signedContent": [
+                        "body"
+                    ]
+                }
+            },
+            "id": "trigger",
+            "type": "openregister.trigger-webhook"
+        },
+        {
+            "config": {
+                "mapping": "jira-tempo-settings",
+                "output": "settings"
+            },
+            "id": "settings",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "rules": [
+                    {
+                        "condition": {
+                            "and": [
+                                {
+                                    "==": [
+                                        {
+                                            "var": "json.webhookEvent"
+                                        },
+                                        "jira:issue_deleted"
+                                    ]
+                                },
+                                {
+                                    "!!": [
+                                        {
+                                            "var": "json.issue.id"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "output": "deleted-uuid"
+                    },
+                    {
+                        "condition": {
+                            "and": [
+                                {
+                                    "in": [
+                                        {
+                                            "var": "json.webhookEvent"
+                                        },
+                                        [
+                                            "jira:issue_created",
+                                            "jira:issue_updated",
+                                            "comment_created",
+                                            "comment_updated",
+                                            "comment_deleted"
+                                        ]
+                                    ]
+                                },
+                                {
+                                    "!!": [
+                                        {
+                                            "var": "json.issue.id"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "output": "issue-read"
+                    }
+                ]
+            },
+            "id": "event-route",
+            "type": "openregister.route"
+        },
+        {
+            "config": {
+                "endpoint": "/rest/api/3/search/jql",
+                "method": "GET",
+                "output": "found",
+                "query": {
+                    "expand": "changelog",
+                    "fields": "*all",
+                    "jql": "id = {{issue.id}}",
+                    "maxResults": 1
+                },
+                "source": "jira-cloud",
+                "responseMapping": {
+                    "found": "$"
+                }
+            },
+            "id": "issue-read",
+            "type": "openconnector.source-call"
+        },
+        {
+            "config": {
+                "endpoint": "/rest/api/3/status",
+                "method": "GET",
+                "output": "statuses",
+                "source": "jira-cloud",
+                "responseMapping": {
+                    "statuses": "$"
+                }
+            },
+            "id": "statuses",
+            "type": "openconnector.source-call"
+        },
+        {
+            "config": {
+                "mapping": "jira-status-categories",
+                "output": "jiraStatuses"
+            },
+            "id": "categories",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "as": "issue",
+                "keepRecord": true,
+                "path": "found.issues"
+            },
+            "id": "issues",
+            "type": "openregister.explode"
+        },
+        {
+            "config": {
+                "remove": [
+                    "found",
+                    "statuses",
+                    "webhookEvent",
+                    "webhookEventId",
+                    "issue_event_type_name",
+                    "comment",
+                    "changelog",
+                    "user",
+                    "timestamp",
+                    "matchedWebhookIds"
+                ]
+            },
+            "id": "tidy",
+            "type": "openregister.set-fields"
+        },
+        {
+            "config": {
+                "fanOut": true,
+                "flow": "jira-issue-upsert",
+                "wait": true
+            },
+            "id": "upsert",
+            "type": "openregister.sub-flow"
+        },
+        {
+            "config": {
+                "fanOut": false,
+                "flow": "jira-issue-relations",
+                "wait": true
+            },
+            "id": "relations",
+            "type": "openregister.sub-flow",
+            "exit": true
+        },
+        {
+            "config": {
+                "mapping": "jira-issue-listed",
+                "output": "row"
+            },
+            "id": "deleted-uuid",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "filters": {
+                    "id": "{{row.caseUuid}}"
+                },
+                "limit": 1,
+                "output": "stored",
+                "register": "dossiq",
+                "schema": "case"
+            },
+            "id": "deleted-read",
+            "type": "openregister.object-read"
+        },
+        {
+            "config": {
+                "as": "case",
+                "keepRecord": true,
+                "path": "stored"
+            },
+            "id": "deleted-each",
+            "type": "openregister.explode"
+        },
+        {
+            "config": {
+                "mapping": "jira-case-removed",
+                "output": "removal"
+            },
+            "id": "deleted-map",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "condition": {
+                    "==": [
+                        {
+                            "var": "json.removal.alreadyMarked"
+                        },
+                        false
+                    ]
+                }
+            },
+            "id": "not-marked",
+            "type": "openregister.filter"
+        },
+        {
+            "config": {
+                "compare": "semantic",
+                "match": [
+                    {
+                        "property": "@self.uuid",
+                        "value": "{{case.uuid}}"
+                    }
+                ],
+                "operation": "update",
+                "output": "marked",
+                "payloadFrom": "removal",
+                "register": "dossiq",
+                "replace": false,
+                "schema": "case"
+            },
+            "id": "deleted-write",
+            "type": "openregister.object-write",
+            "exit": true
+        }
+    ],
+    "slug": "jira-webhook",
+    "trigger": "webhook"
+}

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -8,6 +8,7 @@
  * add-in mailbox, the developer portal group and the extra personal data
  * fields. Each shows what the server holds and saves what the form says.
  */
+
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import DeveloperPortalSettings from '@/views/admin/DeveloperPortalSettings.vue'

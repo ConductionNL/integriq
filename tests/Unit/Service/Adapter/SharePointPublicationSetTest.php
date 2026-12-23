@@ -253,6 +253,9 @@ class SharePointPublicationSetTest extends TestCase {
 
 	/**
 	 * Two dossiers become two draft publications with titles, a source reference and no publication date.
+	 * The first dossier's "publicatiedatum" column is filled, and still nothing is published.
+	 *
+	 * @spec openspec/specs/document-cms-connectors/spec.md#scenario-nothing-goes-live-without-an-editor
 	 *
 	 * @return void
 	 */

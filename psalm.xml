@@ -32,6 +32,9 @@
         <file name="tests/stubs/OCA/OpenRegister/Service/Config/RegisterShareableConfigTypesEvent.php" />
         <file name="tests/stubs/OCA/OpenRegister/Service/Consumer/ConsumerAuthorization.php" />
         <file name="tests/stubs/OCA/OpenRegister/Service/Consumer/ResolvedConsumer.php" />
+        <!-- source-entity-reader: OpenRegister's entity-read contract (openregister#16592). -->
+        <file name="tests/stubs/OCA/OpenRegister/Service/Flow/FlowEntityReadRequest.php" />
+        <file name="tests/stubs/OCA/OpenRegister/Service/Flow/RegisterFlowEntityReadersEvent.php" />
     </stubs>
     <issueHandlers>
         <!-- psalm 7: #[\Override] is checked by PHP when a class links. Psalm judges the
@@ -89,6 +92,7 @@
                 <referencedClass name="OCP\Share\IManager"/>
                 <!-- OpenRegister cross-app classes (loaded dynamically) -->
                 <referencedClass name="OCA\OpenRegister\Db\ObjectEntity"/>
+                <referencedClass name="OCA\OpenRegister\Kernel\Contracts\Value\AppImport"/>
                 <referencedClass name="OCA\OpenRegister\Db\RegisterMapper"/>
                 <referencedClass name="OCA\OpenRegister\Db\SchemaMapper"/>
                 <referencedClass name="OCA\OpenRegister\Event\DeepLinkRegistrationEvent"/>

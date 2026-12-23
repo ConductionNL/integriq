@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -14,6 +14,7 @@
  * GitHub answers and tests/vitest/githubAppConnectionSettings.spec.js renders
  * the App, its permissions, repositories and warnings.
  */
+
 import { expect, test } from '@playwright/test'
 
 const RUN = Date.now().toString(36)

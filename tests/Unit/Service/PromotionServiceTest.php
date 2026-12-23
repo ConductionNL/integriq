@@ -324,6 +324,8 @@ class PromotionServiceTest extends TestCase {
 	 * REQ-003 — preview merges the target's own creates/updates/collisions
 	 * response with the locally-scanned credentialRefsNeedingRebind bucket.
 	 *
+	 * @spec openspec/specs/environments-and-promotion/spec.md#scenario-preview-reflects-the-targets-own-createsupdatescollisions-classification
+	 *
 	 * @return void
 	 */
 	public function testPreviewMergesTargetResponseWithCredentialRefsNeedingRebindBucket(): void {
@@ -337,7 +339,7 @@ class PromotionServiceTest extends TestCase {
 
 		$targetResponse = [
 			'creates' => [['type' => 'source', 'slug' => 'new-source']],
-			'updates' => [],
+			'updates' => [['type' => 'source', 'slug' => 'my-api-source']],
 			'collisions' => [],
 			'unresolvedReferences' => [],
 			'credentialsNeedingReentry' => [],
@@ -354,7 +356,10 @@ class PromotionServiceTest extends TestCase {
 
 		$preview = $this->service->preview('cfg-1', 'acceptance', []);
 
+		// The target's own classification is passed on unchanged: the slug it
+		// already holds is an update, the one it does not is a create.
 		$this->assertSame($targetResponse['creates'], $preview['creates']);
+		$this->assertSame($targetResponse['updates'], $preview['updates']);
 		$this->assertCount(1, $preview['credentialRefsNeedingRebind']);
 		$this->assertSame('my-api-source', $preview['credentialRefsNeedingRebind'][0]['slug']);
 		$this->assertFalse($preview['credentialRefsNeedingRebind'][0]['rebound']);

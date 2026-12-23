@@ -215,73 +215,45 @@ class ConnectionProbeServiceTest extends TestCase {
 	}//end testPassingSourceIsConfigured()
 
 	/**
-	 * A probe calls the source's `configuration.probeEndpoint`; without one, or with
-	 * a value that is not a path on the source, it calls the source root (REQ-PWK-002).
+	 * A probe leaves the endpoint to the source test, which reads the source's own
+	 * probe settings, so a probe and the Test connection button call the same path.
 	 *
 	 * @return void
 	 */
-	public function testProbeCallsTheSourcesProbeEndpoint(): void {
+	public function testProbeLetsTheSourceTestPickTheEndpoint(): void {
 		$this->addSource(uuid: 's-1', data: ['configuration' => ['probeEndpoint' => '/api/v1/vaults']]);
-		$this->addSource(uuid: 's-2');
-		$this->addSource(uuid: 's-3', data: ['configuration' => ['probeEndpoint' => 'https://elsewhere.example/api']]);
-		$this->addSource(uuid: 's-4', data: ['configuration' => ['probeEndpoint' => '//elsewhere.example/api']]);
-		$this->addSource(uuid: 's-5', data: ['configuration' => ['probeEndpoint' => ['/api']]]);
 		$called = [];
-		$this->sourceTest->expects($this->exactly(count: 5))->method('run')
+		$this->sourceTest->expects($this->once())->method('run')
 			->willReturnCallback(function (ObjectEntity $source, string $endpoint = '') use (&$called): array {
-				$called[$source->getUuid()] = $endpoint;
+				$called = [$source->getUuid(), $endpoint];
 				return $this->testOutcome(outcome: SourceTestService::OUTCOME_RESPONSE, code: 200);
 			});
 
-		$service = $this->makeService();
-		foreach (['s-1', 's-2', 's-3', 's-4', 's-5'] as $sourceId) {
-			$service->probe(['uuid' => 'c-' . $sourceId, 'data' => ['app' => 'keepiq', 'key' => 'passwork', 'source' => $sourceId]]);
-		}
+		$this->makeService()->probe(['uuid' => 'c-1', 'data' => ['app' => 'keepiq', 'key' => 'passwork', 'source' => 's-1']]);
 
-		$this->assertSame(
-			expected: ['s-1' => '/api/v1/vaults', 's-2' => '', 's-3' => '', 's-4' => '', 's-5' => ''],
-			actual: $called
-		);
-	}//end testProbeCallsTheSourcesProbeEndpoint()
+		$this->assertSame(expected: ['s-1', ''], actual: $called);
+	}//end testProbeLetsTheSourceTestPickTheEndpoint()
 
 	/**
-	 * A probe that expects a body field reads a 2xx without it as a refused credential.
-	 *
-	 * An expired Jira token answers `/rest/api/3/myself` with 404, and a proxy or a
-	 * login page can answer 200 with no account at all; only a body with `accountId`
-	 * is a real account.
+	 * A refused probe turns the row red with the source test's reason.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-jira-probe-passes-only-on-a-real-account-req-jts-002
 	 */
-	public function testProbeExpectsTheNamedBodyField(): void {
-		$jira = ['configuration' => ['probeEndpoint' => '/rest/api/3/myself', 'probeExpect' => ['bodyHas' => 'accountId']]];
-		$this->addSource(uuid: 's-account', data: $jira);
-		$this->addSource(uuid: 's-empty', data: $jira);
-		$this->addSource(uuid: 's-expired', data: $jira);
-		$bodies = ['s-account' => [200, '{"accountId":"a-1"}'], 's-empty' => [200, '{}'], 's-expired' => [404, '']];
-		$this->sourceTest->method('run')
-			->willReturnCallback(function (ObjectEntity $source) use ($bodies): array {
-				[$code, $body] = $bodies[$source->getUuid()];
-				$outcome = $this->testOutcome(outcome: SourceTestService::OUTCOME_RESPONSE, code: $code, message: 'Not Found');
-				$outcome['result'] = ['response' => ['statusCode' => $code, 'body' => $body]];
-				return $outcome;
-			});
+	public function testRefusedProbeIsAnError(): void {
+		$this->addSource(uuid: 's-1');
+		$refused = $this->testOutcome(outcome: SourceTestService::OUTCOME_REFUSED, code: 200);
+		$refused['error'] = 'The source answered with HTTP 200 without `accountId`: the credential was not accepted.';
+		$this->sourceTest->method('run')->willReturn($refused);
 
-		$service = $this->makeService();
-		$probe = static function (string $sourceId) use ($service): array {
-			$row = ['uuid' => 'c-' . $sourceId, 'data' => ['app' => 'integriq', 'key' => 'jira', 'source' => $sourceId]];
-			return $service->probe($row)['data']['lastProbe'];
-		};
+		$probe = $this->makeService()->probe(['uuid' => 'c-1', 'data' => ['app' => 'integriq', 'key' => 'jira', 'source' => 's-1']])['data']['lastProbe'];
 
-		$this->assertSame(expected: 'ok', actual: $probe('s-account')['status']);
 		$this->assertSame(
-			expected: 'The source answered with HTTP 200 without `accountId`: the credential was not accepted.',
-			actual: $probe('s-empty')['message']
+			expected: ['error', 'The source answered with HTTP 200 without `accountId`: the credential was not accepted.'],
+			actual: [$probe['status'], $probe['message']]
 		);
-		$this->assertSame(expected: 'The source answered with HTTP 404 Not Found.', actual: $probe('s-expired')['message']);
-	}//end testProbeExpectsTheNamedBodyField()
+	}//end testRefusedProbeIsAnError()
 
 	/**
 	 * A failed call and a missing source are both errors.
@@ -375,6 +347,23 @@ class ConnectionProbeServiceTest extends TestCase {
 		$this->assertSame(expected: 'ok', actual: $row['data']['lastProbe']['status']);
 		$this->assertSame(expected: 'c-kvk', actual: $this->saves[0][0]);
 	}//end testLinkSourceProbesStraightAway()
+
+	/**
+	 * Linking a disabled source reads disabled, not error, and makes no call.
+	 *
+	 * @return void
+	 */
+	public function testLinkingADisabledSourceReadsDisabled(): void {
+		$this->addSource(uuid: 's-books', data: ['isEnabled' => false]);
+		$this->store->method('findRow')->willReturn(['uuid' => 'c-books', 'data' => ['app' => 'shillinq', 'key' => 'books']]);
+		$this->sourceTest->expects($this->never())->method('run');
+
+		$row = $this->makeService()->linkSource('c-books', 's-books');
+
+		$this->assertSame(expected: 'disabled', actual: $row['data']['lastProbe']['status']);
+		$this->assertSame(expected: 'disabled', actual: $row['data']['status']);
+		$this->assertSame(expected: 'The linked source is disabled. Enable it to check the connection.', actual: $row['data']['statusMessage']);
+	}//end testLinkingADisabledSourceReadsDisabled()
 
 	/**
 	 * A connection that already has a source is refused.

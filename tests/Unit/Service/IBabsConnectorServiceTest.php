@@ -638,4 +638,167 @@ class IBabsConnectorServiceTest extends TestCase {
 
 	}//end testRetrieveBesluitenlijstStoresFile()
 
+	/**
+	 * A poll that finds no besluit yet keeps the sync record as it is and asks again next run.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#requirement-inbound-besluit-sync-req-ris-031
+	 */
+	public function testPollDecisionsLeavesASyncedRecordWithoutBesluit(): void {
+		$source = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['configuration' => ['organisatieId' => 'org-123']],
+			'ibabs-source-20'
+		);
+		$noDecision = ObjectServiceMockBuilder::objectEntity($this, ['statusCode' => 404], 'call-log-20');
+
+		$this->callService
+			->expects($this->exactly(2))
+			->method('call')
+			->with(
+				$source,
+				'/api/v1/organisations/org-123/vergaderingen/verg-020/besluiten',
+				'GET'
+			)
+			->willReturn($noDecision);
+
+		$record = ['caseId' => 'zaak-020', 'risMeetingId' => 'verg-020', 'status' => 'synced'];
+		$syncItems = [$record];
+
+		$this->assertSame([], $this->service->pollDecisions($source, $syncItems));
+		$this->assertSame([$record], $syncItems);
+		$this->assertSame([], $this->service->pollDecisions($source, $syncItems));
+
+	}//end testPollDecisionsLeavesASyncedRecordWithoutBesluit()
+
+	/**
+	 * A 503 from the RIS during a poll is logged through CallService and the poll goes on next run.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#requirement-inbound-besluit-sync-req-ris-031
+	 */
+	public function testPollDecisionsSurvivesAnUnavailableRis(): void {
+		$source = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['configuration' => ['organisatieId' => 'org-123']],
+			'ibabs-source-21'
+		);
+		$unavailable = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['statusCode' => 503, 'response' => ['statusCode' => 503, 'body' => 'Service Unavailable']],
+			'call-log-21'
+		);
+		$decided = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['statusCode' => 200, 'response' => ['statusCode' => 200, 'body' => json_encode(['besluitStatus' => 'aangenomen'])]],
+			'call-log-22'
+		);
+
+		// CallService persists the CallLog of every call, the failed one included.
+		$this->callService
+			->expects($this->exactly(2))
+			->method('call')
+			->willReturnOnConsecutiveCalls($unavailable, $decided);
+
+		$syncItems = [['caseId' => 'zaak-021', 'risMeetingId' => 'verg-021']];
+
+		$this->assertSame([], $this->service->pollDecisions($source, $syncItems));
+		$retried = $this->service->pollDecisions($source, $syncItems);
+		$this->assertSame('Besluit: aangenomen', $retried[0]['zaakStatus']);
+
+	}//end testPollDecisionsSurvivesAnUnavailableRis()
+
+	/**
+	 * A retrieved aangenomen besluit carries the Procest zaak status and the besluitdatum.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#requirement-inbound-besluit-sync-req-ris-031
+	 */
+	public function testRetrievedAangenomenBesluitCarriesStatusAndBesluitdatum(): void {
+		$source = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['configuration' => ['organisatieId' => 'org-123']],
+			'ibabs-source-30'
+		);
+		$decided = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['statusCode' => 200, 'response' => ['statusCode' => 200, 'body' => json_encode(['besluitStatus' => 'aangenomen', 'besluitDatum' => '2026-06-01'])]],
+			'call-log-30'
+		);
+		$this->callService->method('call')->willReturn($decided);
+
+		$result = $this->service->pollDecisions($source, [['caseId' => 'zaak-030', 'risMeetingId' => 'verg-030']]);
+
+		$this->assertCount(1, $result);
+		$this->assertSame('zaak-030', $result[0]['caseId']);
+		$this->assertSame('Besluit: aangenomen', $result[0]['zaakStatus']);
+		$this->assertSame('2026-06-01', $result[0]['besluitdatum']);
+
+	}//end testRetrievedAangenomenBesluitCarriesStatusAndBesluitdatum()
+
+	/**
+	 * A verworpen and an aangehouden besluit each map to their own Procest zaak status.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#requirement-inbound-besluit-sync-req-ris-031
+	 */
+	public function testRetrievedVerworpenAndAangehoudenBesluitMapToTheirOwnStatus(): void {
+		$source = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['configuration' => ['organisatieId' => 'org-123']],
+			'ibabs-source-31'
+		);
+		$verworpen = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['statusCode' => 200, 'response' => ['statusCode' => 200, 'body' => json_encode(['besluitStatus' => 'verworpen'])]],
+			'call-log-31'
+		);
+		$aangehouden = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['statusCode' => 200, 'response' => ['statusCode' => 200, 'body' => json_encode(['status' => 'aangehouden'])]],
+			'call-log-32'
+		);
+		$this->callService->method('call')->willReturnOnConsecutiveCalls($verworpen, $aangehouden);
+
+		$result = $this->service->pollDecisions(
+			$source,
+			[
+				['caseId' => 'zaak-031', 'risMeetingId' => 'verg-031'],
+				['caseId' => 'zaak-032', 'risMeetingId' => 'verg-032'],
+			]
+		);
+
+		$this->assertSame('Besluit: verworpen', $result[0]['zaakStatus']);
+		$this->assertSame('Besluit: aangehouden', $result[1]['zaakStatus']);
+
+	}//end testRetrievedVerworpenAndAangehoudenBesluitMapToTheirOwnStatus()
+
+	/**
+	 * A 413 on the proposal upload says the document is too large and gives no vergaderstuk id.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#requirement-collegevoorstel-push-to-ibabs-req-ris-002
+	 */
+	public function testPushProposalPayloadTooLargeAsksForCompression(): void {
+		$source = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['configuration' => ['organisatieId' => 'org-123']],
+			'ibabs-source-33'
+		);
+		$tooLarge = ObjectServiceMockBuilder::objectEntity($this, ['statusCode' => 413], 'call-log-33');
+		$this->callService->method('call')->willReturn($tooLarge);
+
+		$result = $this->service->pushProposal($source, ['onderwerp' => 'Groot voorstel']);
+
+		$this->assertFalse($result['success']);
+		$this->assertNull($result['vergaderstukId']);
+		$this->assertStringContainsString('compressing', $result['message']);
+
+	}//end testPushProposalPayloadTooLargeAsksForCompression()
+
 }//end class

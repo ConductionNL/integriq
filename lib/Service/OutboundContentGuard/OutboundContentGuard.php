@@ -37,13 +37,6 @@ class OutboundContentGuard {
 	private const FINGERPRINT_LENGTH = 16;
 
 	/**
-	 * The detectors, in order.
-	 *
-	 * @var list<ContentDetector>
-	 */
-	private readonly array $detectors;
-
-	/**
 	 * A guard with the standard detectors and the register's denylist.
 	 *
 	 * @param DenylistSource  $denylist The administrator's denylist.
@@ -53,11 +46,10 @@ class OutboundContentGuard {
 	 * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-a-hit-is-redacted-and-sent-to-review-req-ocg-005
 	 */
 	public function __construct(
-		DenylistSource $denylist,
+		private readonly DenylistSource $denylist,
 		private readonly IConfig $config,
 		private readonly LoggerInterface $logger,
 	) {
-		$this->detectors = [new KeyMaterialDetector(), new SecretDetector(), new PersonalDataDetector(), new DenylistDetector(source: $denylist)];
 	}//end __construct()
 
 	/**
@@ -71,12 +63,7 @@ class OutboundContentGuard {
 	 * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-a-hit-is-redacted-and-sent-to-review-req-ocg-005
 	 */
 	public function check(string $text, string $context=''): GuardVerdict {
-		$hits = [];
-		foreach ($this->detectors as $detector) {
-			$hits[] = $detector->find($text);
-		}
-
-		$verdict = $this->redact(text: $text, hits: self::merge(hits: array_merge(...$hits)));
+		$verdict = $this->scrub(text: $text, profile: new ScrubProfile());
 		if ($verdict->blocked() === true) {
 			$fingerprints = array_column($verdict->findings, 'fingerprint');
 			$this->logger->warning(
@@ -87,6 +74,85 @@ class OutboundContentGuard {
 
 		return $verdict;
 	}//end check()
+
+	/**
+	 * One text through the detectors a profile names, without the publish log line.
+	 *
+	 * A flow step's run trace records the counts per type instead.
+	 *
+	 * @param string       $text    The text.
+	 * @param ScrubProfile $profile The detectors, finding types and options.
+	 *
+	 * @return GuardVerdict
+	 *
+	 * @spec openspec/changes/flow-mapping-functions-and-sync-nodes/specs/flow-sync-steps/spec.md#requirement-a-content-scrub-step-redacts-or-blocks-secrets-and-personal-data-req-fss-004
+	 */
+	public function scrub(string $text, ScrubProfile $profile): GuardVerdict {
+		$hits = [];
+		foreach ($this->detectors(profile: $profile) as $detector) {
+			$hits[] = $detector->find($text);
+		}
+
+		$kept = array_values(array_filter(array_merge(...$hits), static fn (ContentHit $hit): bool => $profile->keeps(type: $hit->type)));
+
+		return $this->redact(text: $text, hits: self::merge(hits: self::everyOccurrence(text: $text, hits: $kept, types: $profile->everyOccurrence)));
+	}//end scrub()
+
+	/**
+	 * The detectors a profile names, in the standard order.
+	 *
+	 * @param ScrubProfile $profile The profile.
+	 *
+	 * @return list<ContentDetector>
+	 */
+	private function detectors(ScrubProfile $profile): array {
+		$byName = [
+			'keyMaterial' => [new KeyMaterialDetector()],
+			'secret' => [new SecretDetector()],
+			'personalData' => [
+				new PersonalDataDetector(),
+				new PersonalDateDetector(personContext: ($profile->personContext ?? PersonalDateDetector::PERSON_CONTEXT)),
+			],
+			'denylist' => [new DenylistDetector(source: $this->denylist)],
+		];
+		$detectors = [];
+		foreach (ScrubProfile::DETECTORS as $name) {
+			if (in_array($name, $profile->detectors, true) === true) {
+				array_push($detectors, ...$byName[$name]);
+			}
+		}
+
+		return $detectors;
+	}//end detectors()
+
+	/**
+	 * The hits plus, for the listed types, every other place their matched value occurs.
+	 *
+	 * @param string           $text  The text.
+	 * @param list<ContentHit> $hits  The hits.
+	 * @param list<string>     $types The types whose value is redacted wherever it occurs.
+	 *
+	 * @return list<ContentHit>
+	 */
+	private static function everyOccurrence(string $text, array $hits, array $types): array {
+		$values = [];
+		foreach ($hits as $hit) {
+			if (in_array($hit->type, $types, true) === true) {
+				$values[substr($text, $hit->start, ($hit->end - $hit->start))] = $hit->type;
+			}
+		}
+
+		foreach ($values as $value => $type) {
+			$value  = (string)$value;
+			$offset = strpos($text, $value);
+			while ($value !== '' && $offset !== false) {
+				$hits[] = new ContentHit(type: $type, start: $offset, end: ($offset + strlen($value)));
+				$offset = strpos($text, $value, ($offset + strlen($value)));
+			}
+		}
+
+		return $hits;
+	}//end everyOccurrence()
 
 	/**
 	 * Overlapping hits merged into one span; the first-starting (then the longest) names it.

@@ -57,15 +57,15 @@ final class GitHubAppSyncWiring {
 	 * @param IConfig            $config         The config holding issue_tracker_sync.
 	 * @param ContainerInterface $container      The server container, to reach the webhook consumer services.
 	 * @param bool|null          $brokerVerifies Whether OpenRegister verifies signatures; detected when null.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) SessionlessCredentials::offeredBy() is a pure class and method probe.
 	 */
 	public function __construct(
 		private readonly IConfig $config,
 		private readonly ContainerInterface $container,
 		?bool $brokerVerifies = null,
 	) {
-		$this->brokerVerifies = ($brokerVerifies ??
-			(class_exists(SessionlessCredentials::CREDENTIALS_CLASS) === true
-			&& interface_exists(SessionlessCredentials::CONTEXT_CLASS) === true));
+		$this->brokerVerifies = ($brokerVerifies ?? SessionlessCredentials::offeredBy());
 	}//end __construct()
 
 	/**

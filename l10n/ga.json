@@ -487,7 +487,13 @@
         "What each synchronisation moved, skipped or refused.": "Cad a bhog, a scipeáil nó a dhiúltaigh gach sioncrónú.",
         "Events published and delivered, with their outcome.": "Imeachtaí foilsithe agus seachadta, lena dtoradh.",
         "Reports": "Tuairiscí",
-        "Pick a report to open it.": "Roghnaigh tuairisc chun í a oscailt."
+        "Pick a report to open it.": "Roghnaigh tuairisc chun í a oscailt.",
+        "New": "Nua",
+        "Unchanged": "Gan athrú",
+        "Created as a disabled draft. Publish it to use it.": "Cruthaithe mar dhréacht díchumasaithe. Foilsigh é chun é a úsáid.",
+        "New draft version {version}. The published version keeps running until you publish the draft.": "Leagan dréachta nua {version}. Leanann an leagan foilsithe ag rith go dtí go bhfoilsíonn tú an dréacht.",
+        "Updates draft version {version}.": "Nuashonraíonn sé leagan dréachta {version}.",
+        "Details updated. The version stays the same.": "Sonraí nuashonraithe. Fanann an leagan mar an gcéanna."
     },
     "plurals": {}
 }

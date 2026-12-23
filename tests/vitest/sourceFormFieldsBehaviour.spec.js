@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -14,6 +14,7 @@
  * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md#requirement-one-provider-seam-with-log-berichtenbox-and-postex-bindings-req-dpa-001
  * @spec openspec/changes/archive/2026-11-24-messaging-sms-providers-and-notifynl-mail/specs/notifynl-sms-channel/spec.md#requirement-a-caller-picks-the-sms-source-and-the-form-picks-the-provider-req-smsp-003
  */
+
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { reactive } from 'vue'
@@ -695,5 +696,34 @@ describe('SourceFormFields behaviour', () => {
 
 		await wrapper.setProps({ formData: { type: 'api', configuration: {} } })
 		expect(wrapper.vm.otherConfigurationText).toBe('')
+	})
+
+	it('the header and query editors write their rows through their own events, and a payment source writes its provider settings', async () => {
+		const configuration = { 'headers.Accept': 'json', listMethod: 'GET' }
+		const { wrapper, writes } = mountFields({ type: 'api', configuration })
+
+		const editors = wrapper.findAllComponents({ name: 'KeyValueEditor' })
+		expect(editors).toHaveLength(2)
+
+		editors[0].vm.$emit('update:rows', [{ key: 'X-Key', value: 'abc' }])
+		expect(writes.at(-1)).toEqual([
+			'configuration',
+			{ listMethod: 'GET', headers: { 'X-Key': 'abc' } },
+		])
+
+		editors[1].vm.$emit('update:rows', [{ key: 'page', value: '2' }])
+		expect(writes.at(-1)).toEqual([
+			'configuration',
+			{ 'headers.Accept': 'json', listMethod: 'GET', query: { page: '2' } },
+		])
+
+		await wrapper.setProps({
+			formData: { type: 'payment', configuration: { provider: 'mollie' } },
+		})
+		const payment = wrapper.findComponent({ name: 'PaymentProviderFields' })
+		expect(payment.exists()).toBe(true)
+		expect(payment.props('configuration')).toEqual({ provider: 'mollie' })
+		payment.vm.$emit('update:configuration', { provider: 'stripe' })
+		expect(writes.at(-1)).toEqual(['configuration', { provider: 'stripe' }])
 	})
 })

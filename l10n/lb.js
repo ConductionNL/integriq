@@ -516,7 +516,13 @@ OC.L10N.register(
         "_Replay %n call_::_Replay %n calls_": ["%n Opruff nei schécken","%n Oprufer nei schécken"],
         "_{count} activity arrived without an imow-id or activity id and cannot be mapped._::_{count} activities arrived without an imow-id or activity id and cannot be mapped._": ["{count} Aktivitéit koum ouni imow-id oder Aktivitéits-ID un a kann net zougeuerdent ginn.","{count} Aktivitéite koumen ouni imow-id oder Aktivitéits-ID un a kënnen net zougeuerdent ginn."],
         "_%n Berichtenbox letter has waited more than 24 hours for a result from Logius. Its status stays sent; check the ebMS adapter and the Leveranciersportaal._::_%n Berichtenbox letters have waited more than 24 hours for a result from Logius. Their status stays sent; check the ebMS adapter and the Leveranciersportaal._": ["%n Berichtenbox-Bréif waart zënter méi wéi 24 Stonnen op e Resultat vu Logius. Säi Status bleift „geschéckt“; kontrolléiert den ebMS-Adapter an de Leveranciersportaal.","%n Berichtenbox-Bréiwer waarden zënter méi wéi 24 Stonnen op e Resultat vu Logius. Hire Status bleift „geschéckt“; kontrolléiert den ebMS-Adapter an de Leveranciersportaal."],
-        "_{count} account is in this group._::_{count} accounts are in this group._": ["{count} Kont ass an dësem Grupp.","{count} Konten sinn an dësem Grupp."]
+        "_{count} account is in this group._::_{count} accounts are in this group._": ["{count} Kont ass an dësem Grupp.","{count} Konten sinn an dësem Grupp."],
+        "New": "Nei",
+        "Unchanged": "Onverännert",
+        "Created as a disabled draft. Publish it to use it.": "Als deaktivéierten Entworf ugeluecht. Verëffentlecht en, fir en ze benotzen.",
+        "New draft version {version}. The published version keeps running until you publish the draft.": "Nei Entworfversioun {version}. Déi verëffentlecht Versioun leeft weider, bis Dir den Entworf verëffentlecht.",
+        "Updates draft version {version}.": "Aktualiséiert d'Entworfversioun {version}.",
+        "Details updated. The version stays the same.": "Detailer aktualiséiert. D'Versioun bleift déiselwecht."
     },
     "nplurals=2; plural=(n != 1);"
 )

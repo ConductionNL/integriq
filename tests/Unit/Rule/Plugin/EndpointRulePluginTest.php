@@ -140,6 +140,8 @@ class EndpointRulePluginTest extends TestCase {
 	 * GIVEN a sibling app that registered `bsn-mask`, WHEN a custom rule names
 	 * it, THEN the plug-in's output is what the pipeline carries on with.
 	 *
+	 * @spec openspec/specs/rule-pipeline/spec.md#scenario-a-sibling-app-adds-its-own-step-to-an-endpoint
+	 *
 	 * @return void
 	 */
 	public function testACustomRuleRunsThePluginASiblingAppRegistered(): void {

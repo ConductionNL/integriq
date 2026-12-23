@@ -47,6 +47,7 @@ use PHPUnit\Framework\TestCase;
  */
 #[CoversClass(ConfigurationService::class)]
 #[UsesClass(PersonalDataSetGuard::class)]
+#[UsesClass(\OCA\Integriq\Service\Call\ReadOnlyImportGuard::class)]
 final class ConfigurationServiceMappingsTest extends TestCase {
 
 	/**
@@ -149,6 +150,20 @@ final class ConfigurationServiceMappingsTest extends TestCase {
 	}//end service()
 
 	/**
+	 * A read-only source is refused before anything is written when no schema readiness is known (fails closed).
+	 *
+	 * @return void
+	 */
+	public function testAReadOnlySourceIsRefusedWhenTheSchemaCannotHoldIt(): void {
+		$service = $this->service(bySchema: []);
+		$this->handlers['source']->expects($this->never())->method($this->anything());
+
+		$this->expectException(\InvalidArgumentException::class);
+		$this->expectExceptionMessage('The source "ledger-api" is read-only');
+		$service->importConfiguration(oas: ['components' => ['sources' => ['ledger-api' => ['slug' => 'ledger-api', 'readOnly' => true]]]]);
+	}//end testAReadOnlySourceIsRefusedWhenTheSchemaCannotHoldIt()
+
+	/**
 	 * An import hands each handler the slug maps of every Integriq object (non-entities skipped,
 	 * uuid standing in for a missing slug) and of every OpenRegister register and schema.
 	 *
@@ -187,6 +202,32 @@ final class ConfigurationServiceMappingsTest extends TestCase {
 		$this->assertSame(['zaak' => '11'], $mappings['schema']['slugToId']);
 		$this->assertSame(['idToSlug' => [], 'slugToId' => []], $mappings['endpoint']);
 	}//end testImportHandsTheHandlersEveryIdToSlugMap()
+
+	/**
+	 * A seeded source that carries only `@self.slug` is found by that slug, so the import updates it
+	 * instead of creating a second one; with both slugs either finds it, the data slug names it.
+	 *
+	 * @return void
+	 */
+	public function testAnObjectIsFoundByItsSelfSlugToo(): void {
+		$seeded = self::entity('src-seeded', ['name' => 'Seeded']);
+		$seeded->setSlug('seeded-source');
+		$both = self::entity('src-both', ['slug' => 'data-slug']);
+		$both->setSlug('self-slug');
+		$service = $this->service(bySchema: ['source' => [$seeded, $both]]);
+		$seen    = null;
+		$this->handlers['source']->method('import')->willReturnCallback(
+			static function (array $data, array $mappings) use (&$seen): ObjectEntity {
+				$seen = $mappings['source'];
+				return self::entity('src-seeded', $data);
+			}
+		);
+
+		$service->importConfiguration(['components' => ['sources' => ['seeded-source' => ['slug' => 'seeded-source']]]]);
+
+		$this->assertSame(['seeded-source' => 'src-seeded', 'data-slug' => 'src-both', 'self-slug' => 'src-both'], $seen['slugToId']);
+		$this->assertSame(['src-seeded' => 'seeded-source', 'src-both' => 'data-slug'], $seen['idToSlug']);
+	}//end testAnObjectIsFoundByItsSelfSlugToo()
 
 	/**
 	 * A register export takes only endpoints that target a register/schema of that register.

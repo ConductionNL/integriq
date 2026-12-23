@@ -108,4 +108,20 @@ class AuthenticationRuntime implements RuntimeExtensionInterface {
 		);
 
 	}//end jwtToken()
+
+	/**
+	 * The access token of a source whose authentication is a signed JWT exchange.
+	 *
+	 * @param array $source The source data array (from ObjectEntity::getObject()).
+	 *
+	 * @return string
+	 *
+	 * @spec openspec/changes/signed-jwt-exchange-authentication/specs/source-authentication/spec.md#requirement-a-source-authenticates-by-a-signed-jwt-token-exchange-req-sja-001
+	 */
+	public function signedJwtExchangeToken(array $source): string {
+		return $this->authService->fetchSignedJwtExchangeToken(
+			configuration: (array) ($source['configuration']['authentication'] ?? [])
+		);
+
+	}//end signedJwtExchangeToken()
 }//end class

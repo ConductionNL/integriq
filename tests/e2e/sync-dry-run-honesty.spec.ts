@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -8,6 +8,7 @@
  * on a page (the manifest wires no Run now / Test row action to a
  * synchronizations index), so only the dialog half is driven here.
  */
+
 import type { Page } from '@playwright/test'
 import type { ApiClient } from './workflows/_fixture.ts'
 

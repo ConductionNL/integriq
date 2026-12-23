@@ -26,6 +26,7 @@ save throws.
 - THEN the response body is written into a `php://temp` stream that spills to disk past its in-memory threshold
 - AND the stream resource is passed to `FileService::saveFile`/`addFile` as `$content`
 - AND the full file content is never assigned to a PHP string variable on this path
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceTest.php::testALargeBinaryDownloadIsStreamedToDiskAndNeverBufferedAsAString` (phpunit); a 4 MB download goes to a temp-file path in the temp directory and FileService receives a stream on that file, byte for byte, never a string
 
 #### Scenario: Temporary stream is always released
 - GIVEN a binary download is being streamed to storage
@@ -123,6 +124,7 @@ already provided by `CallService`, and MUST NOT introduce `react/http`.
 - WHEN the files are fetched concurrently
 - THEN each async request retains CallService's auth, certificate cleanup, rate limiting, and call logging
 - AND no separate HTTP client or `react/http` is used
+- @e2e exclude covered by `tests/Unit/Service/CallServiceTest.php::testAnAsynchronousFetchKeepsAuthCertificateCleanupAndCallLogging` and `tests/Unit/Service/CallServiceTest.php::testAnAsynchronousFetchFromARateLimitedSourceIsRefusedWithoutDispatch` (phpunit); callAsync() sends the source's auth header and client certificate through Guzzle's requestAsync (never a blocking request), removes the certificate files once settled, logs the call, and refuses a rate-limited source with a logged 429 without dispatching
 
 ### Requirement: Concurrency SHALL be capped and configurable
 

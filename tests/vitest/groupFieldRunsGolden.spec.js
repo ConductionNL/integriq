@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction / Integriq Contributors
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -6,6 +6,7 @@
  * with grouped, ungrouped, split and malformed descriptors are grouped into
  * render runs, and the snapshot pins the runs, their keys and their members.
  */
+
 import { describe, expect, it } from 'vitest'
 import { groupFieldRuns } from '../../src/modals/v2/jobDraft.js'
 

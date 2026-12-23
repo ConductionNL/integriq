@@ -1,0 +1,15 @@
+{
+    "cast": {
+        "#": "jsonToArray"
+    },
+    "description": "The text of a CRM issue before the scrub: summary, description and the comments with a body, each as plain text, and the author of each comment as a Nextcloud user. Reads `issue`, `commentPage` (the comment endpoint's answer) and `settings`. The content-scrub step then redacts `crmText.summary`, `crmText.description` and every `crmText.comments.<n>.body`.",
+    "mapping": {
+        "#": "{% set f = issue.fields ?? {} %}{% set _tv = f.summary ?? null %}{% if _tv is null %}{% set _summary = '' %}{% elseif _tv is not iterable %}{% set _summary = _tv ~ '' %}{% else %}{% set _summary = convertFormat(_tv, 'adf', 'text') %}{% endif %}{% set _tv = f.description ?? null %}{% if _tv is null %}{% set _description = '' %}{% elseif _tv is not iterable %}{% set _description = _tv ~ '' %}{% else %}{% set _description = convertFormat(_tv, 'adf', 'text') %}{% endif %}{% set _comments = [] %}{% set _authors = [] %}{% for _c in (commentPage.comments ?? []) %}{% if _c is iterable %}{% set _tv = _c.body ?? null %}{% if _tv is null %}{% set _body = '' %}{% elseif _tv is not iterable %}{% set _body = _tv ~ '' %}{% else %}{% set _body = convertFormat(_tv, 'adf', 'text') %}{% endif %}{% if _body != '' %}{% set _comments = _comments|merge([{'created': (_c.created ?? '') ~ '', 'body': _body}]) %}{% set _actor = _c.author ?? null %}{% if (_actor is null or _actor is same as(false) or _actor is same as('') or _actor is same as(0) or _actor is same as(0.0) or _actor is same as([])) %}{% set _actor = _c.updateAuthor ?? null %}{% endif %}{% set _a = _actor %}{% set _who = null %}{% if _a is iterable and _a|length > 0 %}{% set _id = (_a.accountId ?? '') ~ '' %}{% if _id != '' and (settings.userMap[_id] ?? null) is not null %}{% set _who = settings.userMap[_id] %}{% else %}{% set _s = '' %}{% for _c in ((_a.displayName ?? '') ~ '')|lower|split('') %}{% if _c matches '/^[a-z0-9]$/' %}{% set _s = _s ~ _c %}{% elseif _s != '' and _s|last != '-' %}{% set _s = _s ~ '-' %}{% endif %}{% endfor %}{% set _s = _s|trim('-') %}{% if _s != '' %}{% set _who = _s %}{% elseif _id != '' %}{% set _who = 'ex-' ~ (_id|replace({':': ''})|slice(0, 8)) %}{% endif %}{% endif %}{% endif %}{% set _authors = _authors|merge([_who]) %}{% endif %}{% endif %}{% endfor %}{{ {'summary': _summary, 'description': _description, 'comments': _comments, 'authors': _authors}|json_encode(320) }}"
+    },
+    "name": "CRM issue text",
+    "passThrough": false,
+    "reference": "https://integriq.app/configurations/atlassian-jira-tempo/mappings/crm-issue-text",
+    "slug": "crm-issue-text",
+    "unset": [],
+    "version": "1.0.0"
+}

@@ -1,0 +1,322 @@
+<?php
+
+/**
+ * Completes a provider app registration when the provider sends the browser back.
+ *
+ * @category Service
+ * @package  OCA\Integriq\Service\AppRegistration
+ *
+ * @author    Conduction Development Team <info@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ *
+ * @version GIT: <git_id>
+ *
+ * @link https://www.Integriq.nl
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ */
+
+declare(strict_types=1);
+
+namespace OCA\Integriq\Service\AppRegistration;
+
+use GuzzleHttp\Client;
+use GuzzleHttp\ClientInterface;
+use OCA\Integriq\Service\ConnectionStoreInterface;
+use OCA\Integriq\Service\SourceWebhook\WebhookTemplates;
+use OCA\OpenRegister\Db\ObjectEntity;
+use RuntimeException;
+
+/**
+ * The provider calls back twice, both times on the same integriq route:
+ *
+ * 1. After the app was created, with `code` and `state`. The nonce is checked first, then the code is
+ *    exchanged at `conversion` (`method`, `url` and `headers` templates over `code`, `expect` status,
+ *    `codePattern`). The answer's fields named in `credential.fieldMap` (field => answer path, plus
+ *    `credential.defaults`, `credential.required`) become one broker credential (`credential.provider`,
+ *    `credential.name`), referenced from the source at `credential.writeTo` (default
+ *    `authentication.credential`). The public `facts` (field => answer path) and the credential id
+ *    go into `registration.state`. The browser goes on to `install.urlTemplate` (over `facts`).
+ * 2. After the app was installed, with `install.callbackParam`. Its value (checked against
+ *    `install.pattern`) is written into `install.credentialField` of that credential.
+ *
+ * No secret is returned, logged or written to the source; an error names the step, never a value.
+ *
+ * @spec openspec/changes/provider-app-registration/specs/provider-app-registration/spec.md#requirement-a-provider-app-is-registered-from-configuration-req-par-001
+ */
+final class AppRegistrationCallback {
+	/**
+	 * The HTTP client for the code exchange.
+	 *
+	 * @var ClientInterface
+	 */
+	private readonly ClientInterface $http;
+
+	/**
+	 * Constructor.
+	 *
+	 * @param AppRegistrationNonce       $nonces      Checks the nonce.
+	 * @param AppRegistrationCredentials $credentials Mints and completes the credential.
+	 * @param WebhookTemplates           $templates   Renders the requests and URLs.
+	 * @param ConnectionStoreInterface   $store       Writes the state onto the source.
+	 * @param ClientInterface|null       $http        The HTTP client; a plain one when null.
+	 */
+	public function __construct(
+		private readonly AppRegistrationNonce $nonces,
+		private readonly AppRegistrationCredentials $credentials,
+		private readonly WebhookTemplates $templates,
+		private readonly ConnectionStoreInterface $store,
+		?ClientInterface $http=null,
+	) {
+		$this->http = ($http ?? new Client(['timeout' => 30]));
+	}//end __construct()
+
+	/**
+	 * Handle a callback.
+	 *
+	 * @param ObjectEntity         $source The source, read raw.
+	 * @param string               $userId The administrator.
+	 * @param array<string, mixed> $query  The query the provider sent.
+	 *
+	 * @return array{outcome: string, redirect: string} `created` (redirect to install, or '') or `installed`.
+	 *
+	 * @throws RuntimeException With the reason when a step fails.
+	 *
+	 * @spec openspec/changes/provider-app-registration/specs/provider-app-registration/spec.md#requirement-a-provider-app-is-registered-from-configuration-req-par-001
+	 */
+	public function handle(ObjectEntity $source, string $userId, array $query): array {
+		try {
+			$registration = new RegistrationConfig(source: $source);
+		} catch (\InvalidArgumentException $exception) {
+			throw new RuntimeException(message: $exception->getMessage());
+		}
+
+		$install = $registration->section(name: 'install');
+		$param   = (string) ($install['callbackParam'] ?? '');
+		if ($param !== '' && ($query[$param] ?? null) !== null && ($query['code'] ?? null) === null) {
+			return $this->install(source: $source, registration: $registration, userId: $userId, value: $query[$param]);
+		}
+
+		return $this->convert(source: $source, registration: $registration, userId: $userId, query: $query);
+	}//end handle()
+
+	/**
+	 * Exchange the code, store the credential and the facts, and answer where to install.
+	 *
+	 * @param ObjectEntity         $source       The source.
+	 * @param RegistrationConfig   $registration The registration.
+	 * @param string               $userId       The administrator.
+	 * @param array<string, mixed> $query        The callback query.
+	 *
+	 * @return array{outcome: string, redirect: string}
+	 *
+	 * @throws RuntimeException When a step fails.
+	 */
+	private function convert(ObjectEntity $source, RegistrationConfig $registration, string $userId, array $query): array {
+		$this->nonces->consume(userId: $userId, sourceId: (string) $source->getUuid(), state: ($query['state'] ?? null), now: time());
+		$conversion = $registration->section(name: 'conversion');
+		$code       = ($query['code'] ?? null);
+		$pattern    = (string) ($conversion['codePattern'] ?? '/^[A-Za-z0-9_-]{1,200}$/');
+		if (is_string($code) === false || preg_match($pattern, $code) !== 1) {
+			throw new RuntimeException(message: 'The provider sent no usable code back. Start the registration again.');
+		}
+
+		$answer     = $this->exchange(conversion: $conversion, code: $code);
+		$credential = $registration->section(name: 'credential');
+		$fields     = $this->fields(registration: $registration, credential: $credential, answer: $answer);
+		$facts      = $this->facts(registration: $registration, answer: $answer);
+		$rendered   = $this->templates->render(request: ['name' => (string) ($credential['name'] ?? 'App registration')], context: ['facts' => $facts]);
+		$provider   = (string) ($credential['provider'] ?? 'generic-private-key');
+		$credentialId = $this->credentials->mint(userId: $userId, name: (string) $rendered['name'], provider: $provider, fields: $fields);
+
+		$state = ['credentialId' => $credentialId, 'facts' => $facts, 'installed' => false];
+		$this->saveState(source: $source, state: $state, writeTo: (string) ($credential['writeTo'] ?? 'authentication.credential'));
+
+		$install  = $registration->section(name: 'install');
+		$redirect = '';
+		if (is_string($install['urlTemplate'] ?? null) === true) {
+			$redirect = (string) ($this->templates->render(request: ['url' => $install['urlTemplate']], context: ['facts' => $facts])['url'] ?? '');
+		}
+
+		return ['outcome' => 'created', 'redirect' => $redirect];
+	}//end convert()
+
+	/**
+	 * Send the code to the conversion endpoint and decode the answer.
+	 *
+	 * @param array<string, mixed> $conversion The conversion configuration.
+	 * @param string               $code       The code.
+	 *
+	 * @return array<mixed>
+	 *
+	 * @throws RuntimeException When the endpoint is not https or refuses.
+	 */
+	private function exchange(array $conversion, string $code): array {
+		$request = $this->templates->render(
+			request: ['url' => (string) ($conversion['url'] ?? ''), 'headers' => (array) ($conversion['headers'] ?? [])],
+			context: ['code' => rawurlencode($code)]
+		);
+		if (str_starts_with((string) $request['url'], 'https://') === false) {
+			throw new RuntimeException(message: 'The registration of this source names no https conversion address.');
+		}
+
+		$response = $this->http->request(
+			strtoupper((string) ($conversion['method'] ?? 'POST')),
+			(string) $request['url'],
+			['headers' => $request['headers'], 'http_errors' => false]
+		);
+		$status   = $response->getStatusCode();
+		if ($status !== (int) ($conversion['expect'] ?? 201)) {
+			throw new RuntimeException(
+				message: 'The provider refused the conversion (HTTP '.$status.'). A code works once and for a short time: start again.'
+			);
+		}
+
+		$answer = json_decode((string) $response->getBody(), true);
+		if (is_array($answer) === false) {
+			throw new RuntimeException(message: 'The provider answered the conversion without an object.');
+		}
+
+		return $answer;
+	}//end exchange()
+
+	/**
+	 * The credential fields from the answer: mapped values as text, defaults, the required ones present.
+	 *
+	 * @param RegistrationConfig   $registration The registration.
+	 * @param array<string, mixed> $credential   The credential configuration.
+	 * @param array<mixed>         $answer       The conversion answer.
+	 *
+	 * @return array<string, string>
+	 *
+	 * @throws RuntimeException When a required field is missing.
+	 */
+	private function fields(RegistrationConfig $registration, array $credential, array $answer): array {
+		$fields = array_map('strval', (array) ($credential['defaults'] ?? []));
+		foreach ((array) ($credential['fieldMap'] ?? []) as $field => $path) {
+			$value = $registration->valueAt(data: $answer, path: (string) $path);
+			if (is_scalar($value) === true && (string) $value !== '') {
+				$fields[(string) $field] = (string) $value;
+			}
+		}
+
+		foreach ((array) ($credential['required'] ?? []) as $field) {
+			if (($fields[(string) $field] ?? '') === '') {
+				throw new RuntimeException(message: 'The provider answered the conversion without '.$field.'.');
+			}
+		}
+
+		return $fields;
+	}//end fields()
+
+	/**
+	 * The public facts of the created app.
+	 *
+	 * @param RegistrationConfig $registration The registration.
+	 * @param array<mixed>       $answer       The conversion answer.
+	 *
+	 * @return array<string, string>
+	 *
+	 * @throws RuntimeException When a fact in `requiredFacts` is missing.
+	 */
+	private function facts(RegistrationConfig $registration, array $answer): array {
+		$facts = [];
+		foreach ($registration->section(name: 'facts') as $field => $path) {
+			$value = $registration->valueAt(data: $answer, path: (string) $path);
+			if (is_scalar($value) === true) {
+				$facts[(string) $field] = (string) $value;
+			}
+		}
+
+		foreach ($registration->list(name: 'requiredFacts') as $field) {
+			if (($facts[$field] ?? '') === '') {
+				throw new RuntimeException(message: 'The provider answered the conversion without '.$field.'.');
+			}
+		}
+
+		return $facts;
+	}//end facts()
+
+	/**
+	 * Record the installation on the credential and the source.
+	 *
+	 * @param ObjectEntity       $source       The source.
+	 * @param RegistrationConfig $registration The registration.
+	 * @param string             $userId       The administrator.
+	 * @param mixed              $value        The installation value the provider sent.
+	 *
+	 * @return array{outcome: string, redirect: string}
+	 *
+	 * @throws RuntimeException When nothing was created yet or the value is unusable.
+	 */
+	private function install(ObjectEntity $source, RegistrationConfig $registration, string $userId, mixed $value): array {
+		$install = $registration->section(name: 'install');
+		$state   = $registration->section(name: 'state');
+		if (($state['credentialId'] ?? '') === '') {
+			throw new RuntimeException(message: 'No app was created from this source yet. Start the registration first.');
+		}
+
+		if (is_string($value) === false || preg_match((string) ($install['pattern'] ?? '/^[A-Za-z0-9_-]{1,100}$/'), $value) !== 1) {
+			throw new RuntimeException(message: 'The provider sent no usable installation back. Install the app again.');
+		}
+
+		$field = (string) ($install['credentialField'] ?? 'installationId');
+		$this->credentials->addField(userId: $userId, credentialId: (string) $state['credentialId'], field: $field, value: $value);
+		$state['facts']           = (array) ($state['facts'] ?? []);
+		$state['facts'][$field]   = $value;
+		$state['installed']       = true;
+		$this->saveState(source: $source, state: $state, writeTo: '');
+
+		return ['outcome' => 'installed', 'redirect' => ''];
+	}//end install()
+
+	/**
+	 * Write the registration state, and the credential reference at a configuration path, onto the source.
+	 *
+	 * @param ObjectEntity         $source  The source.
+	 * @param array<string, mixed> $state   The state.
+	 * @param string               $writeTo The configuration path of the credential reference, '' for none.
+	 *
+	 * @return void
+	 */
+	private function saveState(ObjectEntity $source, array $state, string $writeTo): void {
+		$configuration = (array) (((array) $source->getObject())['configuration'] ?? []);
+		$configuration['registration']['state'] = $state;
+		if ($writeTo !== '') {
+			$configuration = self::withValue(data: $configuration, path: $writeTo, value: ['credentialRef' => ['credentialId' => $state['credentialId']]]);
+		}
+
+		$changes = ['registration' => $configuration['registration']];
+		$top     = explode('.', $writeTo)[0];
+		if ($top !== '' && $top !== 'registration') {
+			$changes[$top] = $configuration[$top];
+		}
+
+		$this->store->updateSource(uuid: (string) $source->getUuid(), changes: ['configuration' => $changes]);
+		$source->setObject(array_replace((array) $source->getObject(), ['configuration' => $configuration]));
+	}//end saveState()
+
+	/**
+	 * A copy of the data with a value at a dot path.
+	 *
+	 * @param array<string, mixed> $data  The data.
+	 * @param string               $path  The dot path.
+	 * @param mixed                $value The value.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function withValue(array $data, string $path, mixed $value): array {
+		$segments = explode('.', $path);
+		$head     = array_shift($segments);
+		if ($segments === []) {
+			$data[$head] = $value;
+			return $data;
+		}
+
+		$data[$head] = self::withValue(data: (array) ($data[$head] ?? []), path: implode('.', $segments), value: $value);
+
+		return $data;
+	}//end withValue()
+}//end class

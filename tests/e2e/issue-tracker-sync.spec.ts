@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -16,6 +16,7 @@
  * tests/vitest/issueTrackerSyncPage.spec.js renders them from a recorded
  * journal, and PHPUnit's IssueSyncJournalTest fills that journal end to end.
  */
+
 import { expect, test } from '@playwright/test'
 import { APP_BASE } from './spec-coverage/_helpers.ts'
 

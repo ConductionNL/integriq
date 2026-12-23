@@ -125,6 +125,13 @@ final class EndpointWorkspaceControllerTest extends TestCase {
 		$this->assertFalse($data['entries'][0]['userFound']);
 	}
 
+	/**
+	 * A source without a brokered credential explains that and calls no vendor.
+	 *
+	 * @spec openspec/specs/endpoint-workspace-connectors/spec.md#scenario-a-source-without-a-credential-lists-nothing
+	 *
+	 * @return void
+	 */
 	public function testASourceWithoutACredentialExplainsAndCallsNothing(): void {
 		$response = $this->controller()->index('src-jamf');
 

@@ -143,7 +143,7 @@ export default {
 		NcTextField,
 	},
 
-	emits: ['connected'],
+	emits: ['connected', 'facts'],
 
 	data() {
 		return {
@@ -192,6 +192,7 @@ export default {
 			this.connection = data.connection || {}
 			this.name = data.defaultName || ''
 			this.warnAboutWebhook(data.webhookPublic)
+			this.$emit('facts', this.connection)
 			if (this.connection.credentialId) {
 				this.$emit('connected', this.connection.credentialId)
 			}

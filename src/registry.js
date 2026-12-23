@@ -49,6 +49,7 @@ import {
 	openRegistryLookupHandler,
 	previewDirectorySyncHandler,
 	refreshPaymentHandler,
+	registerSourceWebhookHandler,
 	releaseHeldMessageHandler,
 	rerunFailedRunHandler,
 	runDirectorySyncHandler,
@@ -227,10 +228,6 @@ const TraceDetailPage = lazyComponent(
 	() => import('./views/ExecutionTrace/TraceDetailPage.vue'),
 	'TraceDetailPage',
 )
-const FlowDetailSidebar = lazyComponent(
-	() => import('./views/Flow/FlowDetailSidebar.vue'),
-	'FlowDetailSidebar',
-)
 const NotificatiesAbonnementenPage = lazyComponent(
 	() => import('./views/NotificatiesAbonnement/NotificatiesAbonnementenPage.vue'),
 	'NotificatiesAbonnementenPage',
@@ -286,6 +283,9 @@ export default {
 	// Refresh a payment's status from its provider (messaging-payments-review
 	// D2): one POST, no dialog, the webhook's own re-derive on the server.
 	refreshPaymentHandler,
+	// Register the webhook a source declares (source-webhook-registration
+	// REQ-SWH-001): one POST, no dialog, the ensure step's own lifecycle.
+	registerSourceWebhookHandler,
 	// Release or withdraw a message a send check held for review: one POST each,
 	// gated on the send right server-side (REQ-OSI-010).
 	releaseHeldMessageHandler,
@@ -618,7 +618,6 @@ export const registry = {
 	SyncDeadLetterPage: { kind: 'page', component: SyncDeadLetterPage },
 	DeadLettersPage: { kind: 'page', component: DeadLettersPage },
 	EgressDestinationsPage: { kind: 'page', component: EgressDestinationsPage },
-	FlowDetailSidebar: { kind: 'page', component: FlowDetailSidebar },
 	ApprovalDetail: { kind: 'page', component: ApprovalDetail },
 	TraceDetailPage: { kind: 'page', component: TraceDetailPage },
 }
