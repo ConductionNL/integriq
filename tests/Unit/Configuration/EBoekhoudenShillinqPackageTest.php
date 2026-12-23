@@ -187,6 +187,38 @@ final class EBoekhoudenShillinqPackageTest extends TestCase {
 	}//end testAnInvoiceBalancesAndIsMarkedForReview()
 
 	/**
+	 * A mutation also answers its booking: type, main ledger and rows by identity, amounts in cents, the target VAT code.
+	 *
+	 * @return void
+	 */
+	public function testAMutationAnswersItsBooking(): void {
+		$invoice  = $this->map('eboekhouden-mutation', ['mutation' => self::json(self::FIXTURES . '/mutation-302.json'), 'ledgerCodes' => self::ledgerCodes()])['transaction']['booking'];
+		$memorial = $this->map('eboekhouden-mutation', ['mutation' => self::json(self::FIXTURES . '/mutation-301.json'), 'ledgerCodes' => self::ledgerCodes()])['transaction']['booking'];
+
+		$this->assertSame(expected: [2, 'e-boekhouden:adm:ledger:102', 'ex'], actual: [$invoice['type'], $invoice['mainLedgerId'], $invoice['inExVat']]);
+		$this->assertSame(expected: 'e-boekhouden:adm:ledger:106', actual: $invoice['lines'][0]['ledgerId']);
+		$this->assertEquals(expected: 10000, actual: $invoice['lines'][0]['amount']);
+		$this->assertSame(expected: 'high-sales', actual: $invoice['lines'][0]['vatCode']);
+		$this->assertSame(expected: [7, null, 'in'], actual: [$memorial['type'], $memorial['mainLedgerId'], $memorial['inExVat']]);
+		$this->assertEquals(expected: [5000, -5000], actual: array_column($memorial['lines'], 'amount'));
+		$this->assertSame(expected: 'exempt', actual: $memorial['lines'][0]['vatCode']);
+	}//end testAMutationAnswersItsBooking()
+
+	/**
+	 * A row with VAT whose source code maps to no target code is kept as unmapped, so the target refuses it.
+	 *
+	 * @return void
+	 */
+	public function testAnUnmappedVatCodeWithVatIsNamedNotDropped(): void {
+		$mutation = self::json(self::FIXTURES . '/mutation-302.json');
+		$mutation['rows'][0]['vatCode'] = 'AFW_VERK';
+
+		$booking = $this->map('eboekhouden-mutation', ['mutation' => $mutation, 'ledgerCodes' => self::ledgerCodes()])['transaction']['booking'];
+
+		$this->assertSame(expected: 'unmapped:AFW_VERK', actual: $booking['lines'][0]['vatCode']);
+	}//end testAnUnmappedVatCodeWithVatIsNamedNotDropped()
+
+	/**
 	 * Lines that do not add up give an error finding; the transaction is still answered.
 	 *
 	 * @return void
