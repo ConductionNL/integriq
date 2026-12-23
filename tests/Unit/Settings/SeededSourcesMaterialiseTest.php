@@ -163,6 +163,19 @@ class SeededSourcesMaterialiseTest extends TestCase {
 	}//end testTheXwikiSourceMaterialisesOnceAndDormant()
 
 	/**
+	 * The public endoflife.date source is imported once by slug, live and keyless.
+	 *
+	 * @return void
+	 */
+	public function testTheEndoflifeDateSourceMaterialisesOnceAndLive(): void {
+		$source = $this->seeded(slug: 'endoflife-date');
+		$this->assertSame(expected: 'integriq', actual: $source['@self']['register']);
+		$this->assertSame(expected: 'https://endoflife.date/api', actual: $source['location']);
+		$this->assertSame(expected: 'none', actual: $source['auth']);
+		$this->assertTrue(condition: $source['isEnabled'], message: 'endoflife-date needs no credential, so it ships enabled.');
+	}//end testTheEndoflifeDateSourceMaterialisesOnceAndLive()
+
+	/**
 	 * No seeded source slug is carried by two objects, so no re-import duplicates one.
 	 *
 	 * @return void
