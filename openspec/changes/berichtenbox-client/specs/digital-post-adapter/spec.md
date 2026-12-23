@@ -20,6 +20,7 @@ The Berichtenbox binding MUST NOT sign letters or SOAP requests, because the Log
 - WHEN a letter is sent
 - THEN the send is refused with a reason naming the expired certificate
 - AND nothing is posted to the ebMS adapter or to Logius
+- @e2e exclude covered by `tests/Unit/Adapters/Berichtenbox/BerichtenboxValidatieClientTest.php::testAnUnusableCertificateIsNotConfigured` (phpunit); an expired certificate refuses the subscription check with CODE_NOT_CONFIGURED naming the expired certificate, and only the egress and certificate steps ran, so nothing was posted; BerichtenboxTransportClientsTest::testAnUnusableCertificateFailsClosed asserts the mTLS transport is never called
 
 #### Scenario: Nothing is signed
 - GIVEN a live Berichtenbox source
