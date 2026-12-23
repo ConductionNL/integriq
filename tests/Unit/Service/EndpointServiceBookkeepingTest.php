@@ -233,6 +233,8 @@ class EndpointServiceBookkeepingTest extends TestCase {
 			status: 'error',
 			output: ['endpoint' => 'zaken-intake', 'rule' => 'broken', 'ruleType' => 'bogus-type', 'message' => 'Unsupported rule type: bogus-type']
 		);
+		// A step recorded after the failure is skipped on the way back to the rule's error step.
+		$trace->addStep(type: 'call', name: 'audit-log', timing: null, status: 'success');
 		$this->call($service, 'finalizeTrace', [$trace, new JSONResponse(['error' => 'Rule processing failed'], 500)]);
 
 		$plain = new ExecutionTraceContext(entryPoint: 'endpoint', entryPointId: 'ep-1', triggeredBy: 'http');
