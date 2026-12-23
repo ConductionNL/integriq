@@ -6505,7 +6505,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		// says so" can drift apart, so nothing else happens in between. A
 		// contract that cannot be saved fails this item with that reason.
 		$contract = $this->finalizeContract(contract: $contract);
-		$this->runAfterRules(run: $run, contract: $contract);
+		$afterFailure = $this->runAfterRules(run: $run, contract: $contract);
 
 		$contractLog = $this->closeContractLog(
 			contractLog: $run->contractLog,
@@ -6518,7 +6518,13 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		}
 
 		// The resultAction here represents an update/create.
-		return ['log' => $resultLog, 'contract' => $contract, 'resultAction' => 'update'];
+		// A failed after-rule keeps the written target and its contract, and counts the item as invalid (REQ-021).
+		$resultAction = 'update';
+		if ($afterFailure !== null) {
+			$resultAction = 'invalid';
+		}
+
+		return ['log' => $resultLog, 'contract' => $contract, 'resultAction' => $resultAction];
 	}//end writeChangedContract()
 
 	/**
@@ -6770,11 +6776,11 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @param ContractRun $run      The contract run; its object and its object before mapping go to the rules.
 	 * @param array       $contract The synchronization contract.
 	 *
-	 * @return void
+	 * @return JSONResponse|null The failure of an after rule, or null when they all passed.
 	 *
 	 * @spec openspec/changes/archive/retrofit-2026-05-25-synchronization-engine/tasks.md#task-5
 	 */
-	private function runAfterRules(ContractRun $run, array $contract): void {
+	private function runAfterRules(ContractRun $run, array $contract): ?JSONResponse {
 		$synchronization = $run->synchronization;
 		if (($synchronization['targetType'] ?? null) === 'register/schema') {
 			$registerSchema = ($synchronization['targetId'] ?? '');
@@ -6783,11 +6789,11 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			$registerSchema = ($synchronization['sourceId'] ?? '');
 			$objectId = ($contract['sourceId'] ?? null);
 		} else {
-			return;
+			return null;
 		}
 
 		[$registerId, $schemaId] = explode(separator: '/', string: (string)$registerSchema);
-		$this->processRules(
+		$outcome = $this->processRules(
 			synchronization: $synchronization,
 			data: array_merge($run->object, ['_objectBeforeMapping' => $run->objectBeforeMapping]),
 			timing: 'after',
@@ -6796,6 +6802,11 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			schemaId: (int)$schemaId,
 			flowToken: $run->flowToken
 		);
+		if ($outcome instanceof JSONResponse) {
+			return $outcome;
+		}
+
+		return null;
 	}//end runAfterRules()
 
 	/**
@@ -16290,6 +16301,10 @@ class SynchronizationService implements SynchronizationServiceInterface {
 				return;
 			case 'skip':
 				$item->result['objects']['skipped']++;
+				return;
+			case 'invalid':
+				$item->result['objects']['invalid']++;
+				$this->logger->warning('Synchronization item counted as invalid: an after rule failed');
 				return;
 		}
 
