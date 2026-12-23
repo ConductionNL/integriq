@@ -321,6 +321,15 @@ The overview SHALL offer "Add integration", which opens `LinkSourceDialog`. The 
 - THEN the row's `source` holds that source's uuid
 - AND the response carries the probe result
 
+#### Scenario: linking a disabled source reads disabled
+
+@e2e exclude An API answer with no page of its own. ConnectionProbeServiceTest proves the status and that no call is made.
+
+- GIVEN a declared connection without a source, and a source with `isEnabled` false
+- WHEN an admin links that source
+- THEN no call is made to it
+- AND the probe and the row read `disabled` with "The linked source is disabled. Enable it to check the connection.", not `error`
+
 #### Scenario: a connection that already has a source is refused
 
 @e2e exclude An API refusal with no page of its own. ConnectionProbeServiceTest and ConnectionsControllerTest assert the 409 and the unchanged row.

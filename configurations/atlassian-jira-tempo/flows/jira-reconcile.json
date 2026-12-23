@@ -1,0 +1,218 @@
+{
+    "app": "integriq",
+    "cron": "0 3 * * 0",
+    "description": "Weekly: every case of the configured projects whose issue Jira no longer holds gets the tracker status `removed-in-jira`. Nothing is deleted. The cases are read one page of 100 at a time and each page is checked with one Jira bulk fetch, so a run holds one page, whatever the number of cases. A Jira read that fails stops the run.",
+    "edges": [
+        {
+            "from": "trigger",
+            "id": "trigger-settings",
+            "to": "settings"
+        },
+        {
+            "from": "settings",
+            "id": "settings-probe",
+            "to": "probe"
+        },
+        {
+            "from": "probe",
+            "id": "probe-pages",
+            "to": "pages"
+        }
+    ],
+    "enabled": false,
+    "name": "jira-reconcile",
+    "nodes": [
+        {
+            "config": {
+                "cron": "0 3 * * 0",
+                "runAs": ""
+            },
+            "id": "trigger",
+            "type": "openregister.trigger-schedule"
+        },
+        {
+            "config": {
+                "mapping": "jira-tempo-settings",
+                "output": "settings"
+            },
+            "id": "settings",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "endpoint": "/rest/api/3/myself",
+                "output": "probe",
+                "source": "jira-cloud"
+            },
+            "id": "probe",
+            "type": "openconnector.source-probe"
+        },
+        {
+            "id": "pages",
+            "type": "openregister.iterate",
+            "exit": true,
+            "config": {
+                "source": {
+                    "id": "page-read",
+                    "type": "openregister.object-read",
+                    "config": {
+                        "register": "dossiq",
+                        "schema": "case",
+                        "limit": 100,
+                        "paged": true,
+                        "fanOut": false,
+                        "output": "cases",
+                        "filters": {}
+                    }
+                },
+                "body": [
+                    {
+                        "id": "page-settings",
+                        "type": "openconnector.apply-mapping",
+                        "config": {
+                            "mapping": "jira-tempo-settings",
+                            "output": "settings"
+                        }
+                    },
+                    {
+                        "id": "page-ask",
+                        "type": "openconnector.apply-mapping",
+                        "config": {
+                            "mapping": "jira-reconcile-page-ask",
+                            "output": "page"
+                        }
+                    },
+                    {
+                        "id": "page-has-keys",
+                        "type": "openregister.filter",
+                        "config": {
+                            "condition": {
+                                ">": [
+                                    {
+                                        "var": "json.page.keyCount"
+                                    },
+                                    0
+                                ]
+                            }
+                        }
+                    },
+                    {
+                        "id": "page-held",
+                        "type": "openconnector.source-call",
+                        "config": {
+                            "source": "jira-cloud",
+                            "endpoint": "/rest/api/3/issue/bulkfetch",
+                            "method": "POST",
+                            "bodyFrom": "page.ask",
+                            "output": "held",
+                            "onError": "stop"
+                        }
+                    },
+                    {
+                        "id": "each-case",
+                        "type": "openregister.explode",
+                        "config": {
+                            "path": "cases",
+                            "as": "case",
+                            "keepRecord": true,
+                            "keep": [
+                                "settings",
+                                "held"
+                            ]
+                        }
+                    },
+                    {
+                        "id": "stored",
+                        "type": "openconnector.apply-mapping",
+                        "config": {
+                            "mapping": "jira-case-stored",
+                            "output": "row"
+                        }
+                    },
+                    {
+                        "id": "in-scope",
+                        "type": "openregister.filter",
+                        "config": {
+                            "condition": {
+                                "==": [
+                                    {
+                                        "var": "json.row.inScope"
+                                    },
+                                    true
+                                ]
+                            }
+                        }
+                    },
+                    {
+                        "id": "held",
+                        "type": "openconnector.apply-mapping",
+                        "config": {
+                            "mapping": "jira-case-held",
+                            "output": "check"
+                        }
+                    },
+                    {
+                        "id": "gone",
+                        "type": "openregister.filter",
+                        "config": {
+                            "condition": {
+                                "==": [
+                                    {
+                                        "var": "json.check.gone"
+                                    },
+                                    true
+                                ]
+                            }
+                        }
+                    },
+                    {
+                        "id": "mark-map",
+                        "type": "openconnector.apply-mapping",
+                        "config": {
+                            "mapping": "jira-case-removed",
+                            "output": "removal"
+                        }
+                    },
+                    {
+                        "id": "not-marked",
+                        "type": "openregister.filter",
+                        "config": {
+                            "condition": {
+                                "==": [
+                                    {
+                                        "var": "json.removal.alreadyMarked"
+                                    },
+                                    false
+                                ]
+                            }
+                        }
+                    },
+                    {
+                        "id": "mark",
+                        "type": "openregister.object-write",
+                        "config": {
+                            "compare": "semantic",
+                            "match": [
+                                {
+                                    "property": "@self.uuid",
+                                    "value": "{{row.caseUuid}}"
+                                }
+                            ],
+                            "operation": "update",
+                            "output": "marked",
+                            "payloadFrom": "removal",
+                            "register": "dossiq",
+                            "replace": false,
+                            "schema": "case"
+                        }
+                    }
+                ],
+                "maxIterations": 2000,
+                "onLimit": "fail",
+                "paging": "index"
+            }
+        }
+    ],
+    "slug": "jira-reconcile",
+    "trigger": "schedule"
+}

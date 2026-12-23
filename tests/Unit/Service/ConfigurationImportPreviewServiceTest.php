@@ -68,6 +68,21 @@ class ConfigurationImportPreviewServiceTest extends TestCase {
 	}//end seedTargetEnvironment()
 
 	/**
+	 * The preview refuses a read-only source the stored source schema cannot hold, naming what it lacks.
+	 *
+	 * @return void
+	 */
+	public function testAReadOnlySourceIsRefusedOnALaggingSchema(): void {
+		$schema = $this->createMock(\OCA\Integriq\Service\Call\SourceGuardSchema::class);
+		$schema->method('missingProperties')->willReturn(['readOnly', 'readOnlyAllow']);
+		$service = new ConfigurationImportPreviewService($this->orObjectService, null, $schema);
+
+		$this->expectException(\InvalidArgumentException::class);
+		$this->expectExceptionMessage('does not declare readOnly and readOnlyAllow');
+		$service->preview(['components' => ['sources' => [['slug' => 'ledger-api', 'readOnly' => true]]]]);
+	}//end testAReadOnlySourceIsRefusedOnALaggingSchema()
+
+	/**
 	 * Missing top-level `components` throws, mirroring importConfiguration().
 	 *
 	 * @return void
@@ -110,6 +125,33 @@ class ConfigurationImportPreviewServiceTest extends TestCase {
 
 		$this->assertSame([], $result['collisions']);
 	}//end testClassifiesCreatesAndUpdatesWithoutWriting()
+
+	/**
+	 * A seeded source that carries only `@self.slug` (no data slug) is an update, not a second create.
+	 *
+	 * @return void
+	 */
+	public function testASourceKnownOnlyByItsSelfSlugIsAnUpdate(): void {
+		$this->orObjectService->method('findAll')->willReturnCallback(
+			function (array $config = []): array {
+				if (($config['filters']['schema'] ?? '') !== 'source') {
+					return ['results' => [], 'total' => 0];
+				}
+
+				$seeded = ObjectServiceMockBuilder::objectEntity($this, ['name' => 'Seeded'], 'uuid-seeded');
+				$seeded->setSlug('seeded-source');
+
+				return ['results' => [$seeded], 'total' => 1];
+			}
+		);
+
+		$result = (new ConfigurationImportPreviewService($this->orObjectService))->preview(
+			['components' => ['sources' => ['seeded-source' => ['slug' => 'seeded-source', 'name' => 'Seeded']]]]
+		);
+
+		$this->assertSame([], $result['creates']);
+		$this->assertSame('uuid-seeded', $result['updates'][0]['id']);
+	}//end testASourceKnownOnlyByItsSelfSlugIsAnUpdate()
 
 	/**
 	 * A slug that matches an object of a DIFFERENT schema is a collision.
@@ -293,4 +335,32 @@ class ConfigurationImportPreviewServiceTest extends TestCase {
 		$this->assertContains('username', $entry['fields']);
 		$this->assertContains('password', $entry['fields']);
 	}//end testCredentialsNeedingReentryFlagsStrippedSources()
+
+	/**
+	 * The document's flows are previewed through the flow handler with the target's slug maps and the document's configuration.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/portable-flows/specs/configuration-export-import/spec.md#requirement-the-import-preview-shows-what-happens-to-each-flow
+	 */
+	public function testFlowsArePreviewedThroughTheFlowHandler(): void {
+		$this->seedTargetEnvironment(['synchronization' => ['jira-issues' => 'sync-uuid-9']]);
+		$flows = $this->createMock(\OCA\Integriq\Service\ConfigurationHandlers\FlowHandler::class);
+		$flows->expects($this->once())->method('preview')
+			->with(
+				['issues-poll' => ['name' => 'Issues poll']],
+				$this->callback(static fn (array $maps): bool => ($maps['synchronization']['jira-issues'] ?? null) === 'sync-uuid-9'),
+				'jira'
+			)
+			->willReturn(['issues-poll' => ['action' => 'update', 'draft' => 'new', 'draftVersion' => 2]]);
+
+		$result = (new ConfigurationImportPreviewService($this->orObjectService, $flows))->preview([
+			'components' => [
+				'synchronizations' => ['jira-issues' => ['slug' => 'jira-issues', 'configurations' => ['jira']]],
+				'flows' => ['issues-poll' => ['name' => 'Issues poll']],
+			],
+		]);
+
+		$this->assertSame('new', $result['flows']['issues-poll']['draft']);
+	}//end testFlowsArePreviewedThroughTheFlowHandler()
 }//end class

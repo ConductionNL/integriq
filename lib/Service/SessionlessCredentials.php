@@ -35,9 +35,10 @@ use Throwable;
  * (the secret stays inside OpenRegister, only a boolean comes back) and
  * resolving an inject-only secret for a background job of integriq.
  *
- * An OpenRegister without these classes gets no fallback that reads the secret:
- * a delivery is then refused (logged once per delivery, never open) and a
- * resolve throws, so the caller keeps its own older path.
+ * An OpenRegister without these classes or methods (removed in 2.2.0-beta.6) gets
+ * no fallback that reads the secret: a delivery is then refused (logged once per
+ * delivery, never open) and a resolve answers null (logged), so the caller keeps
+ * its own older path. Neither ever calls a method that is not there.
  *
  * The GitHub App connection uses the same two calls: its background jobs (poll,
  * write-back, case publish) resolve the App credential as its owner, and the
@@ -63,6 +64,11 @@ class SessionlessCredentials {
 	public const NO_API = 'OpenRegister has no sessionless credential API (openregister#16509)';
 
 	/**
+	 * The two methods the sessionless path calls on {@see CREDENTIALS_CLASS}.
+	 */
+	public const METHODS = ['verifyWebhookSignature', 'resolveForSystemOperation'];
+
+	/**
 	 * Why the sessionless path does not apply while a user is signed in.
 	 */
 	public const SESSION = 'a user session is present';
@@ -70,14 +76,39 @@ class SessionlessCredentials {
 	/**
 	 * Constructor.
 	 *
-	 * @param ContainerInterface $container Resolves OpenRegister's services.
-	 * @param LoggerInterface    $logger    Logs refusals, never a secret.
+	 * @param ContainerInterface $container        Resolves OpenRegister's services.
+	 * @param LoggerInterface    $logger           Logs refusals, never a secret.
+	 * @param string             $credentialsClass The class that serves the sessionless uses.
 	 */
 	public function __construct(
 		private readonly ContainerInterface $container,
 		private readonly LoggerInterface $logger,
+		private readonly string $credentialsClass = self::CREDENTIALS_CLASS,
 	) {
 	}//end __construct()
+
+	/**
+	 * Whether a class serves both sessionless uses and OpenRegister's system-operation scope exists.
+	 *
+	 * @param string $credentialsClass The class that would serve them.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-credentials-are-used-without-a-session-only-inside-openregisters-system-operation-req-jts-020
+	 */
+	public static function offeredBy(string $credentialsClass = self::CREDENTIALS_CLASS): bool {
+		if (class_exists($credentialsClass) === false || interface_exists(self::CONTEXT_CLASS) === false) {
+			return false;
+		}
+
+		foreach (self::METHODS as $method) {
+			if (method_exists($credentialsClass, $method) === false) {
+				return false;
+			}
+		}
+
+		return true;
+	}//end offeredBy()
 
 	/**
 	 * Whether the installed OpenRegister offers sessionless credential use.
@@ -87,7 +118,7 @@ class SessionlessCredentials {
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-credentials-are-used-without-a-session-only-inside-openregisters-system-operation-req-jts-020
 	 */
 	public function available(): bool {
-		return class_exists(self::CREDENTIALS_CLASS) === true && interface_exists(self::CONTEXT_CLASS) === true;
+		return self::offeredBy(credentialsClass: $this->credentialsClass);
 	}//end available()
 
 	/**
@@ -150,7 +181,7 @@ class SessionlessCredentials {
 		}
 
 		try {
-			return $this->asSystem(operation: fn (): mixed => $this->container->get(self::CREDENTIALS_CLASS)->verifyWebhookSignature(
+			return $this->asSystem(operation: fn (): mixed => $this->container->get($this->credentialsClass)->verifyWebhookSignature(
 				$credentialId, BrokeredCallServiceInterface::APP_ID, $delivery['scheme'], $delivery['body'], $delivery['headers']
 			)) === true;
 		} catch (Throwable $exception) {
@@ -165,20 +196,21 @@ class SessionlessCredentials {
 	 * @param string $credentialId The credential.
 	 * @param string $purpose      A short audit label.
 	 *
-	 * @return string|null The secret, null for a proxy credential.
+	 * @return string|null The secret; null for a proxy credential, and null (logged) when OpenRegister has no sessionless resolve.
 	 *
-	 * @throws RuntimeException When OpenRegister cannot serve the resolve.
+	 * @throws RuntimeException When OpenRegister answers with something other than a secret.
 	 * @throws Throwable        OpenRegister's refusal.
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-credentials-are-used-without-a-session-only-inside-openregisters-system-operation-req-jts-020
 	 */
 	public function resolve(string $credentialId, string $purpose): string|null {
 		if ($this->available() === false) {
-			throw new RuntimeException('OpenRegister has no sessionless credential resolve.');
+			$this->logger->warning('integriq.credentials: background resolve not served, '.self::NO_API, ['purpose' => $purpose]);
+			return null;
 		}
 
 		$secret = $this->asSystem(
-			operation: fn (): mixed => $this->container->get(self::CREDENTIALS_CLASS)
+			operation: fn (): mixed => $this->container->get($this->credentialsClass)
 				->resolveForSystemOperation($credentialId, BrokeredCallServiceInterface::APP_ID, $purpose)
 		);
 		if ($secret !== null && is_string($secret) === false) {

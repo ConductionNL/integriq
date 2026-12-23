@@ -314,10 +314,11 @@ class ConsolidatedMigrationTest extends TestCase {
 			 * @param string              $appId   Owning app id.
 			 * @param array<string,mixed> $data    Decoded descriptor.
 			 * @param string              $version App version.
+			 * @param bool                $force   Re-import even when the version is unchanged.
 			 *
 			 * @return void
 			 */
-			public function importFromApp(string $appId, array $data, string $version): void {
+			public function importFromApp(string $appId, array $data, string $version, bool $force = false): void {
 			}
 		};
 

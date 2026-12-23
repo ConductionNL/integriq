@@ -599,7 +599,13 @@
         "_{count} account is in this group._::_{count} accounts are in this group._": [
             "{count} fiók van ebben a csoportban.",
             "{count} fiók van ebben a csoportban."
-        ]
+        ],
+        "New": "Új",
+        "Unchanged": "Változatlan",
+        "Created as a disabled draft. Publish it to use it.": "Kikapcsolt piszkozatként létrehozva. Tegye közzé a használatához.",
+        "New draft version {version}. The published version keeps running until you publish the draft.": "Új piszkozatverzió: {version}. A közzétett verzió addig fut, amíg közzé nem teszi a piszkozatot.",
+        "Updates draft version {version}.": "Frissíti a(z) {version}. piszkozatverziót.",
+        "Details updated. The version stays the same.": "Adatok frissítve. A verzió nem változik."
     },
     "plurals": {}
 }

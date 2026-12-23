@@ -38,7 +38,10 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Service;
 
+use OCA\Integriq\Service\Call\ReadOnlyImportGuard;
+use OCA\Integriq\Service\Call\SourceGuardSchema;
 use InvalidArgumentException;
+use OCA\Integriq\Service\ConfigurationHandlers\FlowHandler;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
 
@@ -101,12 +104,17 @@ class ConfigurationImportPreviewService implements ConfigurationImportPreviewSer
 	/**
 	 * Constructor.
 	 *
-	 * @param OrObjectService $orObjectService The OR object service, used to
-	 *                                         build the target environment's
-	 *                                         slug maps (read-only).
+	 * @param OrObjectService  $orObjectService The OR object service, used to
+	 *                                          build the target environment's
+	 *                                          slug maps (read-only).
+	 * @param FlowHandler|null $flowHandler     Previews the document's flows; without it they are not previewed.
+	 * @param SourceGuardSchema|null $sourceGuardSchema Whether the stored source schema holds the read-only switch;
+	 *                                                  without it a read-only source is refused.
 	 */
 	public function __construct(
 		private readonly OrObjectService $orObjectService,
+		private readonly ?FlowHandler $flowHandler=null,
+		private readonly ?SourceGuardSchema $sourceGuardSchema=null,
 	) {
 	}//end __construct()
 
@@ -115,17 +123,27 @@ class ConfigurationImportPreviewService implements ConfigurationImportPreviewSer
 	 *
 	 * @param array<string,mixed> $oas The OAS document (must contain `components`).
 	 *
-	 * @return array<string, array<int,array<string,mixed>>> Keys: creates, updates, collisions,
+	 * @return array<string, array<int|string,array<string,mixed>>> Keys: creates, updates, collisions,
 	 *                                                       unresolvedReferences, credentialsNeedingReentry,
-	 *                                                       and deprecations when an entity declares one.
+	 *                                                       deprecations when an entity declares one, and
+	 *                                                       flows (OpenRegister's report per flow slug) when
+	 *                                                       the document carries flows.
 	 *
-	 * @throws InvalidArgumentException When the document has no top-level `components` key (mirrors importConfiguration()).
+	 * @throws InvalidArgumentException When the document has no top-level `components` key (mirrors importConfiguration()),
+	 *                                  or sets a read-only source the stored source schema cannot hold.
 	 *
 	 * @spec openspec/specs/configuration-export-import/spec.md#scenario-preview-classifies-creates-updates-and-collisions
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ConfigurationService::documentConfiguration() is a pure function of the document.
 	 */
 	public function preview(array $oas): array {
 		if (isset($oas['components']) === false) {
 			throw new InvalidArgumentException('OAS must contain a components property');
+		}
+
+		$refusals = ReadOnlyImportGuard::refusals(document: $oas, missing: $this->sourceGuardSchema?->missingProperties());
+		if ($refusals !== []) {
+			throw new InvalidArgumentException(implode(' ', $refusals));
 		}
 
 		$components = $oas['components'];
@@ -135,6 +153,15 @@ class ConfigurationImportPreviewService implements ConfigurationImportPreviewSer
 			foreach ($this->bucketEntities(entities: ($components[$bucket] ?? []), schema: $schema) as $entity) {
 				$this->previewEntity(run: $run, entity: $entity);
 			}
+		}
+
+		$flows = (array)($components['flows'] ?? []);
+		if ($flows !== [] && $this->flowHandler !== null) {
+			$run->result['flows'] = $this->flowHandler->preview(
+				definitions: $flows,
+				slugToId: $run->slugMaps,
+				configuration: ConfigurationService::documentConfiguration(components: (array)$components)
+			);
 		}
 
 		return $run->result;
@@ -606,9 +633,7 @@ class ConfigurationImportPreviewService implements ConfigurationImportPreviewSer
 					continue;
 				}
 
-				$data = $item->getObject();
-				$slug = (string)($data['slug'] ?? $item->getUuid());
-				if ($slug !== '') {
+				foreach ($this->slugsOf(item: $item) as $slug) {
 					$maps[$schema][$slug] = $item->getUuid();
 				}
 			}
@@ -616,4 +641,26 @@ class ConfigurationImportPreviewService implements ConfigurationImportPreviewSer
 
 		return $maps;
 	}//end buildTargetSlugMaps()
+
+	/**
+	 * The slugs an existing object answers to: its data `slug`, then its `@self.slug`, else its uuid.
+	 *
+	 * A seeded object may carry only `@self.slug`; matching on both keeps the preview from
+	 * reporting it as new, as the import itself does (ConfigurationService::buildSchemaSlugMaps).
+	 *
+	 * @param ObjectEntity $item The existing object.
+	 *
+	 * @return non-empty-list<string> The slugs, data slug first.
+	 *
+	 * @spec openspec/specs/configuration-export-import/spec.md
+	 */
+	private function slugsOf(ObjectEntity $item): array {
+		$candidates = [(string)($item->getObject()['slug'] ?? ''), (string)$item->getSlug()];
+		$slugs      = array_values(array_unique(array_filter($candidates, static fn (string $slug): bool => $slug !== '')));
+		if ($slugs === []) {
+			return [(string)$item->getUuid()];
+		}
+
+		return $slugs;
+	}//end slugsOf()
 }//end class

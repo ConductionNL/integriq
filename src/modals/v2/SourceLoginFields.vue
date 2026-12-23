@@ -175,6 +175,12 @@
 		</template>
 
 		<template v-else-if="method === 'other'">
+			<NcTextField
+				v-if="hasUsername"
+				:label="t('integriq', 'Username')"
+				:modelValue="text('username')"
+				autocomplete="off"
+				@update:modelValue="onOtherUsername" />
 			<label for="cn-source-login-other" class="cn-source-login__label">
 				{{ t('integriq', 'Token flow settings (JSON)') }}
 			</label>
@@ -300,6 +306,17 @@ export default {
 			return asConfiguration(
 				asConfiguration(this.configuration).authentication,
 			)
+		},
+
+		/**
+		 * Whether the token flow names a username, such as a Basic login whose
+		 * password is a brokered credential.
+		 *
+		 * @return {boolean} True when `authentication.username` is there.
+		 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-logs-in-with-the-login-it-declares-req-sdl-001
+		 */
+		hasUsername() {
+			return Object.hasOwn(this.authentication, 'username')
 		},
 
 		/**
@@ -431,6 +448,24 @@ export default {
 			if (value === undefined) {
 				delete next.authentication[key]
 			}
+			this.$emit('update:configuration', next)
+		},
+
+		/**
+		 * Store the username of a token flow and show it in the JSON as well.
+		 *
+		 * @param {string} value The username.
+		 * @return {void}
+		 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-logs-in-with-the-login-it-declares-req-sdl-001
+		 */
+		onOtherUsername(value) {
+			const next = writeAuthenticationValue(
+				this.configuration,
+				'username',
+				value,
+			)
+			this.otherDraft = JSON.stringify(next.authentication, null, 2)
+			this.otherError = ''
 			this.$emit('update:configuration', next)
 		},
 

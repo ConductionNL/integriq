@@ -30,6 +30,7 @@ use OCA\Integriq\Service\SynchronizationContractServiceInterface;
 use OCA\Integriq\Twig\MappingFunctionRegistrationListener;
 use OCA\Integriq\Twig\MappingListRuntime;
 use OCA\Integriq\Twig\MappingRuntime;
+use OCA\Integriq\Twig\MappingTransformRuntime;
 use OCA\OpenRegister\Service\FileService;
 use OCA\OpenRegister\Service\RegisterMappingFunctionsEvent;
 use OCP\EventDispatcher\Event;
@@ -89,7 +90,7 @@ class MappingFunctionRegistrationListenerTest extends TestCase {
 		$this->listener()->handle(event: $event);
 
 		$this->assertSame(
-			expected: [...MappingFunctionRegistrationListener::RUNTIME_FUNCTIONS, 'lookupAll'],
+			expected: [...MappingTransformRuntime::FUNCTIONS, ...MappingFunctionRegistrationListener::RUNTIME_FUNCTIONS, 'lookupAll'],
 			actual: $event->getAllowedNames()
 		);
 		foreach ($event->getFunctions() as $function) {
@@ -100,6 +101,8 @@ class MappingFunctionRegistrationListenerTest extends TestCase {
 
 		$targets = array_map(static fn (TwigFunction $function): string => get_class($function->getCallable()[0]), $event->getFunctions());
 		$this->assertSame(expected: MappingListRuntime::class, actual: array_pop($targets));
+		$pure = array_splice($targets, 0, count(MappingTransformRuntime::FUNCTIONS));
+		$this->assertSame(expected: [MappingTransformRuntime::class], actual: array_values(array_unique($pure)));
 		$this->assertSame(expected: [MappingRuntime::class], actual: array_values(array_unique($targets)));
 	}//end testTheFunctionsAreBoundToRuntimeInstances()
 
@@ -125,17 +128,18 @@ class MappingFunctionRegistrationListenerTest extends TestCase {
 	}//end testAContributedFunctionRendersWithoutIntegriqsRuntimeLoader()
 
 	/**
-	 * When the runtime cannot be built nothing is contributed, so the mapping names the unknown function.
+	 * When the runtime cannot be built only the pure functions are contributed, so a mapping calling a
+	 * service-backed one names the unknown function.
 	 *
 	 * @return void
 	 */
-	public function testNothingIsContributedWhenTheRuntimeCannotBeBuilt(): void {
+	public function testOnlyThePureFunctionsAreContributedWhenTheRuntimeCannotBeBuilt(): void {
 		$event = new RegisterMappingFunctionsEvent();
 
 		$this->listener(broken: true)->handle(event: $event);
 
-		$this->assertSame(expected: [], actual: $event->getAllowedNames());
-	}//end testNothingIsContributedWhenTheRuntimeCannotBeBuilt()
+		$this->assertSame(expected: MappingTransformRuntime::FUNCTIONS, actual: $event->getAllowedNames());
+	}//end testOnlyThePureFunctionsAreContributedWhenTheRuntimeCannotBeBuilt()
 
 	/**
 	 * The uuid MappingRuntime itself gives for a name.

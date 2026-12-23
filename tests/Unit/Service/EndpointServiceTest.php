@@ -1222,6 +1222,50 @@ class EndpointServiceTest extends TestCase {
 	}//end testProcessRulesWithoutTraceRunsUnaffected()
 
 	/**
+	 * A rule that leaves an object (not an array) as the body, as save_object does,
+	 * must not make the pipeline throw while it drops the extended input.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/rule-pipeline/spec.md
+	 */
+	public function testProcessRulesKeepsObjectBodyWhenLastRuleReplacesIt(): void {
+		$savedBody = new \stdClass();
+		$ruleService = $this->createMock(RuleService::class);
+		$ruleService->method('processCustomRule')->willReturn(['body' => $savedBody]);
+		$container = $this->createMock(ContainerInterface::class);
+
+		$service = $this->buildServiceForTraceTests($ruleService, $container);
+
+		$endpoint = ObjectServiceMockBuilder::objectEntity($this, ['name' => 'ep', 'rules' => ['rule-custom']], 'endpoint-trace-2b');
+		$customRule = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['order' => 10, 'name' => 'Custom rule', 'type' => 'custom', 'timing' => 'before'],
+			'rule-custom'
+		);
+		$this->orObjectService->method('find')->willReturn($customRule);
+
+		$method = new \ReflectionMethod(EndpointService::class, 'processRules');
+		$method->setAccessible(true);
+
+		$result = $method->invoke(
+			$service,
+			$endpoint,
+			$this->createMock(\OCP\IRequest::class),
+			['parameters' => [], 'headers' => [], 'path' => '/x', 'method' => 'GET', 'body' => []],
+			'before',
+			null,
+			new \OCA\Integriq\Service\Helper\FlowToken(),
+			null,
+			null,
+			false
+		);
+
+		$this->assertIsArray($result);
+		$this->assertSame($savedBody, $result['body']);
+	}//end testProcessRulesKeepsObjectBodyWhenLastRuleReplacesIt()
+
+	/**
 	 * Under a dry-run replay, a `save_object` rule does NOT perform its
 	 * write — the OpenRegister ObjectService is never resolved from the
 	 * container — and the recorded step carries `status: 'skipped_dry_run'`

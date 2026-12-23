@@ -1,0 +1,8 @@
+{"items": [
+  {"id": 101, "code": "1100", "description": "Bank", "category": "FIN", "group": ""},
+  {"id": 102, "code": "1300", "description": "Debiteuren", "category": "DEB", "group": ""},
+  {"id": 103, "code": "1600", "description": "Crediteuren", "category": "CRED", "group": ""},
+  {"id": 104, "code": "1800", "description": "Te betalen omzetbelasting", "category": "AF19", "group": ""},
+  {"id": 105, "code": "4000", "description": "Kantoorkosten", "category": "VW", "group": ""},
+  {"id": 106, "code": "8000", "description": "Omzet", "category": "VW", "group": ""}
+], "count": 6}

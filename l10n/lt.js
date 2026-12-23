@@ -516,7 +516,13 @@ OC.L10N.register(
         "_Replay %n call_::_Replay %n calls_": ["Siųsti %n iškvietimą pakartotinai","Siųsti %n iškvietimus pakartotinai","Siųsti %n iškvietimų pakartotinai"],
         "_{count} activity arrived without an imow-id or activity id and cannot be mapped._::_{count} activities arrived without an imow-id or activity id and cannot be mapped._": ["{count} veikla gauta be imow-id ar veiklos id ir negali būti susieta.","{count} veiklos gautos be imow-id ar veiklos id ir negali būti susietos.","{count} veiklų gauta be imow-id ar veiklos id ir negali būti susietos."],
         "_%n Berichtenbox letter has waited more than 24 hours for a result from Logius. Its status stays sent; check the ebMS adapter and the Leveranciersportaal._::_%n Berichtenbox letters have waited more than 24 hours for a result from Logius. Their status stays sent; check the ebMS adapter and the Leveranciersportaal._": ["%n Berichtenbox laiškas daugiau nei 24 valandas laukia Logius rezultato. Jo būsena lieka išsiųsta; patikrinkite ebMS adapterį ir Leveranciersportaal.","%n Berichtenbox laiškai daugiau nei 24 valandas laukia Logius rezultato. Jų būsena lieka išsiųsta; patikrinkite ebMS adapterį ir Leveranciersportaal.","%n Berichtenbox laiškų daugiau nei 24 valandas laukia Logius rezultato. Jų būsena lieka išsiųsta; patikrinkite ebMS adapterį ir Leveranciersportaal."],
-        "_{count} account is in this group._::_{count} accounts are in this group._": ["Šioje grupėje yra {count} paskyra.","Šioje grupėje yra {count} paskyros.","Šioje grupėje yra {count} paskyrų."]
+        "_{count} account is in this group._::_{count} accounts are in this group._": ["Šioje grupėje yra {count} paskyra.","Šioje grupėje yra {count} paskyros.","Šioje grupėje yra {count} paskyrų."],
+        "New": "Naujas",
+        "Unchanged": "Nepakeista",
+        "Created as a disabled draft. Publish it to use it.": "Sukurta kaip išjungtas juodraštis. Paskelbkite, kad galėtumėte naudoti.",
+        "New draft version {version}. The published version keeps running until you publish the draft.": "Nauja juodraščio versija {version}. Paskelbta versija veikia, kol paskelbsite juodraštį.",
+        "Updates draft version {version}.": "Atnaujina juodraščio versiją {version}.",
+        "Details updated. The version stays the same.": "Duomenys atnaujinti. Versija lieka ta pati."
     },
     "nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && (n%100<10 || n%100>=20) ? 1 : 2);"
 )

@@ -1,0 +1,143 @@
+{
+    "configuration": "atlassian-jira-tempo",
+    "description": "Moves the settings of the hand-written Jira and Tempo sync (app config `jira_tempo_sync`) into this package's objects once, and removes the old keys after `jira-issues-poll` has run successfully. Secrets are not moved: register them as broker credentials.",
+    "requires": "jira_tempo_sync",
+    "appConfig": [
+        "jira_tempo_sync",
+        "jira_tempo_sync_cursors"
+    ],
+    "warnWhenSet": [
+        "jira_tempo_sync:webhookSecret",
+        "jira_tempo_sync:tempoWebhookSecret"
+    ],
+    "writes": [
+        {
+            "from": "jira_tempo_sync",
+            "path": "site",
+            "type": "mapping",
+            "slug": "jira-tempo-settings",
+            "to": "mapping.site",
+            "encode": "json"
+        },
+        {
+            "from": "jira_tempo_sync",
+            "path": "site",
+            "type": "source",
+            "slug": "jira-cloud",
+            "to": "location"
+        },
+        {
+            "from": "jira_tempo_sync",
+            "path": "timeZone",
+            "type": "mapping",
+            "slug": "jira-tempo-settings",
+            "to": "mapping.timeZone",
+            "encode": "json"
+        },
+        {
+            "from": "jira_tempo_sync",
+            "path": "projects",
+            "type": "mapping",
+            "slug": "jira-tempo-settings",
+            "to": "mapping.projects",
+            "encode": "json"
+        },
+        {
+            "from": "jira_tempo_sync",
+            "path": "projects",
+            "type": "source",
+            "slug": "jira-cloud",
+            "to": "configuration.webhook.variables.projects"
+        },
+        {
+            "from": "jira_tempo_sync",
+            "path": "projects",
+            "type": "synchronization",
+            "slug": "jira-issues",
+            "to": "sourceConfig.query.jql",
+            "template": "project in ({{ value }}) AND ({% if cursorDate %}(updated >= \"{{ cursorDate|date('Y/m/d H:i', 'Europe/Amsterdam') }}\"){% else %}(created is not EMPTY){% endif %}{% if retryOriginIds|length > 0 %} OR id in ({{ retryOriginIds|join(', ') }}){% endif %}) ORDER BY updated ASC"
+        },
+        {
+            "from": "jira_tempo_sync",
+            "path": "projects",
+            "type": "synchronization",
+            "slug": "jira-issue-keys",
+            "to": "sourceConfig.query.jql",
+            "template": "project in ({{ value }}) ORDER BY created ASC"
+        },
+        {
+            "from": "jira_tempo_sync",
+            "path": "userMap",
+            "type": "mapping",
+            "slug": "jira-tempo-settings",
+            "to": "mapping.userMap",
+            "encode": "json"
+        },
+        {
+            "from": "jira_tempo_sync",
+            "path": "caseType",
+            "type": "mapping",
+            "slug": "jira-tempo-settings",
+            "to": "mapping.caseType",
+            "encode": "json"
+        },
+        {
+            "from": "jira_tempo_sync",
+            "path": "caseTypes",
+            "type": "mapping",
+            "slug": "jira-tempo-settings",
+            "to": "mapping.caseTypes",
+            "encode": "json"
+        },
+        {
+            "from": "jira_tempo_sync",
+            "path": "watchers",
+            "type": "mapping",
+            "slug": "jira-tempo-settings",
+            "to": "mapping.watchers",
+            "encode": "json"
+        },
+        {
+            "from": "jira_tempo_sync",
+            "path": "crm.enabled",
+            "type": "mapping",
+            "slug": "jira-tempo-settings",
+            "to": "mapping.crm",
+            "encode": "json",
+            "jsonPath": "enabled"
+        },
+        {
+            "from": "jira_tempo_sync",
+            "path": "strippenkaart.enabled",
+            "type": "mapping",
+            "slug": "jira-tempo-settings",
+            "to": "mapping.strippenkaart",
+            "encode": "json",
+            "jsonPath": "enabled"
+        },
+        {
+            "from": "jira_tempo_sync_cursors",
+            "path": "jira-issues",
+            "type": "synchronization",
+            "slug": "jira-issues",
+            "to": "cursorWatermark"
+        },
+        {
+            "from": "jira_tempo_sync_cursors",
+            "path": "tempo-worklogs",
+            "type": "synchronization",
+            "slug": "tempo-worklogs",
+            "to": "cursorWatermark"
+        }
+    ],
+    "completedBy": "jira-issues-poll",
+    "remove": [
+        "jira_tempo_sync",
+        "jira_tempo_sync_cursors",
+        "jira_tempo_sync_polled_at",
+        "jira_tempo_sync_tempo_polled_at",
+        "jira_tempo_sync_retry_issues",
+        "jira_tempo_sync_webhook",
+        "jira_tempo_sync_tempo_webhooks"
+    ]
+}

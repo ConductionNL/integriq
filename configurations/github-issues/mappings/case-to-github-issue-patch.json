@@ -1,0 +1,17 @@
+{
+    "cast": {
+        "patch": "jsonToArray",
+        "target": "jsonToArray"
+    },
+    "description": "The fields a case change writes to its issue: title, body, labels and, through `statusMap`, the state and state reason. A status without a mapping leaves the issue state alone. Reads `changed` (from `github-case-changes`), `case` and `settings`; `target` is the issue, or null when the case links none in scope.",
+    "mapping": {
+        "patch": "{% set _p = {} %}{% set _keys = changed|keys %}{% if 'title' in _keys %}{% set _p = _p|merge({'title': (changed.title ?? '') ~ ''}) %}{% endif %}{% if 'description' in _keys %}{% set _p = _p|merge({'body': (changed.description ?? '') ~ ''}) %}{% endif %}{% if 'labels' in _keys %}{% set _ls = [] %}{% set _decoded = ((changed.labels ?? '') ~ '')|json_decode %}{% for _l in (_decoded is iterable ? _decoded : []) %}{% if _l is not null and _l is not iterable %}{% set _ls = _ls|merge([_l ~ '']) %}{% endif %}{% endfor %}{% set _p = _p|merge({'labels': _ls}) %}{% endif %}{% if 'status' in _keys %}{% set _st = settings.statusMap[(changed.status ?? '') ~ ''] ?? null %}{% if _st is not null and (_st.state ?? null) in ['open', 'closed'] %}{% set _p = _p|merge({'state': _st.state}) %}{% if (_st.state_reason ?? null) in ['completed', 'not_planned', 'reopened'] %}{% set _p = _p|merge({'state_reason': _st.state_reason}) %}{% endif %}{% endif %}{% endif %}{{ _p is empty ? '{}' : _p|json_encode(320) }}",
+        "target": "{% set _ref = (case.externalReference ?? '') ~ '' %}{% set _target = null %}{% if _ref matches '~^[a-z]+:[^#[:space:]]+/[^#[:space:]]+#[1-9][0-9]*$~' %}{% set _adapter = _ref|split(':')|first %}{% set _rest = _ref|slice(_adapter|length + 1) %}{% set _bits = _rest|split('#') %}{% set _num = _bits|last %}{% set _repoRef = _bits|slice(0, (_bits|length) - 1)|join('#') %}{% if _adapter == settings.adapter and _repoRef|lower in settings.repositories %}{% set _target = {'repository': _repoRef, 'number': _num + 0} %}{% endif %}{% endif %}{{ _target is null ? 'null' : _target|json_encode }}"
+    },
+    "name": "Case change to GitHub issue patch",
+    "passThrough": false,
+    "reference": "https://integriq.app/configurations/github-issues/mappings/case-to-github-issue-patch",
+    "slug": "case-to-github-issue-patch",
+    "unset": [],
+    "version": "1.0.0"
+}

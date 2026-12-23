@@ -516,7 +516,13 @@ OC.L10N.register(
         "_Replay %n call_::_Replay %n calls_": ["Saada %n päring uuesti","Saada %n päringut uuesti"],
         "_{count} activity arrived without an imow-id or activity id and cannot be mapped._::_{count} activities arrived without an imow-id or activity id and cannot be mapped._": ["{count} tegevus saabus ilma imow-id ja tegevuse id-ta ning seda ei saa vastendada.","{count} tegevust saabus ilma imow-id ja tegevuse id-ta ning neid ei saa vastendada."],
         "_%n Berichtenbox letter has waited more than 24 hours for a result from Logius. Its status stays sent; check the ebMS adapter and the Leveranciersportaal._::_%n Berichtenbox letters have waited more than 24 hours for a result from Logius. Their status stays sent; check the ebMS adapter and the Leveranciersportaal._": ["%n Berichtenboxi kiri on oodanud Logiuse tulemust üle 24 tunni. Selle olek jääb saadetuks; kontrolli ebMS-adapterit ja Leveranciersportaali.","%n Berichtenboxi kirja on oodanud Logiuse tulemust üle 24 tunni. Nende olek jääb saadetuks; kontrolli ebMS-adapterit ja Leveranciersportaali."],
-        "_{count} account is in this group._::_{count} accounts are in this group._": ["Selles grupis on {count} konto.","Selles grupis on {count} kontot."]
+        "_{count} account is in this group._::_{count} accounts are in this group._": ["Selles grupis on {count} konto.","Selles grupis on {count} kontot."],
+        "New": "Uus",
+        "Unchanged": "Muutmata",
+        "Created as a disabled draft. Publish it to use it.": "Loodud keelatud mustandina. Kasutamiseks avaldage see.",
+        "New draft version {version}. The published version keeps running until you publish the draft.": "Uus mustandversioon {version}. Avaldatud versioon töötab edasi, kuni avaldate mustandi.",
+        "Updates draft version {version}.": "Uuendab mustandversiooni {version}.",
+        "Details updated. The version stays the same.": "Andmed uuendatud. Versioon jääb samaks."
     },
     "nplurals=2; plural=(n != 1);"
 )

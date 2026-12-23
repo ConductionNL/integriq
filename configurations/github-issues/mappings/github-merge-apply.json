@@ -1,0 +1,19 @@
+{
+    "cast": {
+        "properties": "jsonToArray"
+    },
+    "description": "The case fields after the merge: a field the issue changed takes the issue's value, any other keeps the stored case's value, as the hand-written sync settles a conflict. Reads `case` (from `github-issue-to-case`), `stored`, `_merge` (from contract-merge) and `sides.target`.",
+    "mapping": {
+        "caseType": "{{ case.caseType }}",
+        "description": "{% set _keep = (stored ?? null) is not null and 'body' not in ((_merge.toTarget ?? {})|keys) %}{{ _keep ? sides.target.body : case.description }}",
+        "externalReference": "{{ case.externalReference }}",
+        "properties": "{% set _keep = (stored ?? null) is not null and 'labels' not in ((_merge.toTarget ?? {})|keys) %}{% set _props = [] %}{% for _e in case.properties %}{% if _keep and _e.name == 'labels' %}{% set _e = _e|merge({'value': sides.target.labels|json_encode}) %}{% endif %}{% set _props = _props|merge([_e]) %}{% endfor %}{{ _props|json_encode(320) }}",
+        "title": "{% set _keep = (stored ?? null) is not null and 'title' not in ((_merge.toTarget ?? {})|keys) %}{{ _keep ? sides.target.title : case.title }}"
+    },
+    "name": "Merge result to case fields",
+    "passThrough": false,
+    "reference": "https://integriq.app/configurations/github-issues/mappings/github-merge-apply",
+    "slug": "github-merge-apply",
+    "unset": [],
+    "version": "1.0.0"
+}
