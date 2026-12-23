@@ -20,27 +20,32 @@ never its body, its credential or the session token it answers with. The logout 
 call of the source and is logged like one.
 
 #### Scenario: The first call logs in and carries the session token
+- @e2e exclude covered by `tests/Unit/Service/Call/SessionLoginSourceCallTest.php::testTheFirstCallLogsInAndCarriesTheToken` (phpunit)
 - GIVEN a `session-login` source whose login answers `{"token": "t1"}` at `tokenPath` `token`
 - WHEN a flow calls `GET /v1/ledger`
 - THEN the engine first sends the login call with the resolved credential in its body
 - AND the ledger call carries the header `Authorization: t1`
 
 #### Scenario: An expired session is renewed once
+- @e2e exclude covered by `tests/Unit/Service/Call/SessionLoginSourceCallTest.php::testAnExpiredSessionIsRenewedOnce` (phpunit)
 - GIVEN a logged-in `session-login` source
 - WHEN a call answers 401
 - THEN the engine logs in again and repeats the call once with the new token
 
 #### Scenario: A read-only source that does not declare its login sends nothing
+- @e2e exclude covered by `tests/Unit/Service/Call/SessionLoginSourceCallTest.php::testAnUndeclaredLoginOnAReadOnlySourceSendsNothing` and `tests/Unit/Service/CallServiceReadOnlySourceTest.php::testAnUndeclaredSessionLoginSendsNothing` (phpunit)
 - GIVEN a `session-login` source with `readOnly: true` and an empty `readOnlyAllow`
 - WHEN a flow calls `GET /v1/ledger`
 - THEN the login is refused, no request leaves the process, and the answer is 502 naming the refusal
 
 #### Scenario: The logout call ends the session
+- @e2e exclude covered by `tests/Unit/Service/Call/SessionLoginSourceCallTest.php::testTheLogoutEndsTheSession` (phpunit)
 - GIVEN a logged-in `session-login` source with `logout` `DELETE /v1/session`
 - WHEN a flow calls `DELETE /v1/session`
 - THEN that call carries the token and the next call logs in again
 
 #### Scenario: The session login is in the call log without its secrets
+- @e2e exclude covered by `tests/Unit/Service/Call/SessionLoginSourceCallTest.php::testEachLoginIsRecordedWithoutItsSecrets` and `tests/Unit/Service/Call/SessionLoginSourceCallTest.php::testAFailedTransferIsRecordedAndARecorderFailureIsHarmless` (phpunit)
 - GIVEN a `session-login` source whose login body holds a credential and answers a token
 - WHEN a flow calls `GET /v1/ledger`
 - THEN one outbound call log row records the login's method, path, status and duration
@@ -48,6 +53,7 @@ call of the source and is logged like one.
 - AND a login that fails to transfer is recorded too, with status 0 and the failure's class name
 
 #### Scenario: A dry run ends the session it opened
+- @e2e exclude covered by `tests/Unit/Flow/SourceCallNodeTest.php::testADryRunSendsTheDeclaredLogoutOnly` (phpunit)
 - GIVEN a session-login source that declares its logout, and a flow whose step calls exactly that method and endpoint
 - WHEN the flow runs as a dry run
 - THEN the logout step is sent like a read (it ends the session the dry run's own login opened), and every other non-GET step is still reported as skipped and not sent
