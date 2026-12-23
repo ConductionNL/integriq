@@ -601,7 +601,13 @@
             "{count} cuentas están en este grupo."
         ],
         "New rule": "Nueva regla",
-        "Failed to create the rule": "No se pudo crear la regla"
+        "Failed to create the rule": "No se pudo crear la regla",
+        "New": "Nuevo",
+        "Unchanged": "Sin cambios",
+        "Created as a disabled draft. Publish it to use it.": "Creado como borrador desactivado. Publíquelo para usarlo.",
+        "New draft version {version}. The published version keeps running until you publish the draft.": "Nueva versión de borrador {version}. La versión publicada sigue funcionando hasta que publique el borrador.",
+        "Updates draft version {version}.": "Actualiza la versión de borrador {version}.",
+        "Details updated. The version stays the same.": "Datos actualizados. La versión sigue siendo la misma."
     },
     "plurals": {}
 }

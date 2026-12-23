@@ -1,0 +1,15 @@
+{
+    "cast": {
+        "changed": "jsonToArray"
+    },
+    "description": "The changed case fields an issue write carries, keyed as the issue sync reads them. Reads `case` (the case after the change) and `changedFields` (from the object trigger).",
+    "mapping": {
+        "changed": "{% set _c = {} %}{% set _f = changedFields ?? [] %}{% if 'title' in _f %}{% set _c = _c|merge({'title': (case.title ?? '') ~ ''}) %}{% endif %}{% if 'description' in _f %}{% set _c = _c|merge({'description': (case.description ?? '') ~ ''}) %}{% endif %}{% if 'status' in _f %}{% set _c = _c|merge({'status': (case.status ?? '') ~ ''}) %}{% endif %}{% if 'properties' in _f or 'labels' in _f %}{% for _e in (case.properties ?? []) %}{% if (_e.name ?? null) == 'labels' %}{% set _c = _c|merge({'labels': (_e.value ?? '') ~ ''}) %}{% endif %}{% endfor %}{% endif %}{{ _c is empty ? '{}' : _c|json_encode(320) }}"
+    },
+    "name": "Case changes for GitHub",
+    "passThrough": false,
+    "reference": "https://integriq.app/configurations/github-issues/mappings/github-case-changes",
+    "slug": "github-case-changes",
+    "unset": [],
+    "version": "1.0.0"
+}

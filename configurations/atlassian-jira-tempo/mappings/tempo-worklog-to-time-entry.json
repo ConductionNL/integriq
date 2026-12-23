@@ -1,0 +1,35 @@
+{
+    "cast": {
+        "allocationKey": "setNullIfValue==",
+        "billable": "bool",
+        "date": "setNullIfValue==",
+        "domainObjectRef": "setNullIfValue==",
+        "domainObjectType": "setNullIfValue==",
+        "employeeId": "setNullIfValue==",
+        "hours": "float",
+        "projectId": "setNullIfValue==",
+        "sourceRef": "setNullIfValue=="
+    },
+    "description": "One part of a Tempo worklog as a humaniq time entry, written as a plain object. Reads `worklog`, `wfacts` (from `tempo-worklog-facts`), `part` ({index, hours}), `caseUuid` and `caseExists`. The first part keeps the worklog's uuid; later parts get `jira:worklog-part:<uuid>#<n>`. `sourceRef` is the Tempo worklog id (every part carries it), so `tempo-reconcile` can ask Tempo per page of entries. `sourceStatus` is written as `active` on every write, so a new entry never depends on a schema default; the flow freezes a stored value.",
+    "mapping": {
+        "allocationKey": "{% set _acc = '' %}{% for _v in (worklog.attributes['values'] ?? []) %}{% if _v is iterable and (_v.key ?? null) == settings.tempo.accountAttribute %}{% set _acc = _v.value ?? '' %}{% endif %}{% endfor %}{{ _acc }}",
+        "billable": "{{ (worklog.billableSeconds ?? false) ? 'true' : 'false' }}",
+        "date": "{{ worklog.startDate ?? '' }}",
+        "description": "{% set _d = (worklog.description ?? '') ~ '' %}{% if _d == '' %}{% set _d = wfacts.issueKey %}{% endif %}{% if _d|length > 2000 %}{% set _d = _d|slice(0, 1994) ~ ' [...]' %}{% endif %}{{ _d }}",
+        "domainObjectRef": "{% if caseExists %}{{ caseUuid }}{% endif %}",
+        "domainObjectType": "{% if caseExists %}{{ settings.tempo.caseObjectType }}{% endif %}",
+        "employeeId": "{% set _a = worklog.author.accountId ?? '' %}{% if _a != '' %}{{ uuidFor('jira:employee:' ~ _a, 'url') }}{% endif %}",
+        "hours": "{{ part.hours }}",
+        "origin": "migration",
+        "projectId": "{% set _k = wfacts.issueKey %}{% if _k != '' and '-' in _k %}{% set _parts = _k|split('-') %}{{ uuidFor('jira:project:' ~ (_parts|slice(0, (_parts|length) - 1)|join('-')), 'url') }}{% endif %}",
+        "sourceRef": "{{ worklog.tempoWorklogId ?? '' }}",
+        "sourceStatus": "active",
+        "uuid": "{% if part.index == 0 %}{{ wfacts.entryUuid }}{% else %}{{ uuidFor('jira:worklog-part:' ~ wfacts.entryUuid ~ '#' ~ part.index, 'url') }}{% endif %}"
+    },
+    "name": "Tempo worklog to humaniq time entry",
+    "passThrough": false,
+    "reference": "https://integriq.app/configurations/atlassian-jira-tempo/mappings/tempo-worklog-to-time-entry",
+    "slug": "tempo-worklog-to-time-entry",
+    "unset": [],
+    "version": "1.1.0"
+}

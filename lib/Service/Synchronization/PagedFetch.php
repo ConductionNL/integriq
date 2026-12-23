@@ -108,6 +108,38 @@ class PagedFetch {
 	public ?int $failureStatus = null;
 
 	/**
+	 * One entry per source page read: its number, endpoint, object count and,
+	 * for a failed page, its status. This is what makes each page of a read
+	 * visible in a run's trace.
+	 *
+	 * @var list<array{page: int, endpoint: string, objects: int, failed?: bool, status?: int|null}>
+	 */
+	public array $pageLog = [];
+
+	/**
+	 * Record one page read.
+	 *
+	 * @param array $pageData The page as fetchSinglePageData() answered it.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/source-sync-generics/specs/source-management/spec.md#requirement-synchronizations-page-by-body-token-and-by-link-header-req-src-page
+	 */
+	public function recordPage(array $pageData): void {
+		$entry = [
+			'page' => $this->currentPage,
+			'endpoint' => $this->endpoint,
+			'objects' => count((array)($pageData['objects'] ?? [])),
+		];
+		if (($pageData['failed'] ?? false) === true) {
+			$entry['failed'] = true;
+			$entry['status'] = ($pageData['statusCode'] ?? null);
+		}
+
+		$this->pageLog[] = $entry;
+	}//end recordPage()
+
+	/**
 	 * Constructor.
 	 *
 	 * @param array $source          The data source configuration.
@@ -140,7 +172,7 @@ class PagedFetch {
 	/**
 	 * The fetch's answer: the objects and the fetch-completeness metadata.
 	 *
-	 * @return array{objects: array, complete: bool, failureReason: ?string, failureStatus: ?int, pagesFetched: int}
+	 * @return array{objects: array, complete: bool, failureReason: ?string, failureStatus: ?int, pagesFetched: int, pageLog: list<array<string, mixed>>}
 	 *
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-fetch-completeness-tracking-during-source-pagination-req-009
 	 */
@@ -151,6 +183,7 @@ class PagedFetch {
 			'failureReason' => $this->failureReason,
 			'failureStatus' => $this->failureStatus,
 			'pagesFetched'  => $this->pageCount,
+			'pageLog'       => $this->pageLog,
 		];
 	}//end result()
 }//end class

@@ -20,10 +20,13 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Tests\Unit\Controller;
 
+use OCA\Integriq\Command\Integration\ConfigurationDirectoryCodec;
 use OCA\Integriq\Controller\ConfigurationController;
 use OCA\Integriq\Service\ActionAuthService;
+use OCA\Integriq\Service\Configuration\ConfigurationUpload;
 use OCA\Integriq\Service\ConfigurationImportPreviewService;
 use OCA\Integriq\Service\ConfigurationService;
+use OCA\Integriq\Service\Security\SecretRedactorInterface;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
 use OCP\AppFramework\Http;
@@ -107,7 +110,8 @@ class ConfigurationControllerTest extends TestCase {
 			new ConfigurationImportPreviewService($this->orObjectService),
 			$l10n,
 			$userSession,
-			$actionAuth
+			$actionAuth,
+			new ConfigurationUpload(new ConfigurationDirectoryCodec($this->createMock(SecretRedactorInterface::class)))
 		);
 	}//end makeController()
 

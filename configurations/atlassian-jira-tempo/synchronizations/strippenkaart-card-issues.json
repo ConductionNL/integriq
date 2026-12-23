@@ -1,0 +1,30 @@
+{
+    "conditions": [],
+    "description": "Every issue booked on a Tempo account, read in full; the build keeps the issues whose account is a card. An organisation overlay sets the account field (`cf[<n>] is not EMPTY`) and adds it to the fields.",
+    "name": "Strippenkaart card issues",
+    "slug": "strippenkaart-card-issues",
+    "sourceConfig": {
+        "endpoint": "/rest/api/3/search/jql",
+        "headers": [],
+        "idPosition": "id",
+        "lastPagePath": "isLast",
+        "maxPages": 2000,
+        "method": "GET",
+        "pageTokenParam": "nextPageToken",
+        "pageTokenPath": "nextPageToken",
+        "paginationMode": "bodyToken",
+        "query": {
+            "fields": "issuetype,created",
+            "jql": "created is not EMPTY ORDER BY key ASC",
+            "maxResults": 100
+        },
+        "resultsPosition": "issues"
+    },
+    "sourceId": "jira-cloud",
+    "sourceTargetMapping": "",
+    "sourceType": "api",
+    "syncMode": "full",
+    "targetId": "shillinq/retainerDrawdown",
+    "targetType": "register/schema",
+    "version": "1.0.0"
+}

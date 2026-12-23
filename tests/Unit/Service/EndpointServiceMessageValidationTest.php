@@ -384,6 +384,8 @@ class EndpointServiceMessageValidationTest extends TestCase {
 	/**
 	 * A proxied answer reaches the inbound caller without the upstream's cookies, address or server headers.
 	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-api-target-is-proxied-to-the-source
+	 *
 	 * @return void
 	 */
 	public function testAProxiedAnswerCarriesNoUpstreamSecrets(): void {

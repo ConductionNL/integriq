@@ -334,7 +334,7 @@ class SourcesController extends Controller {
 		// Set method, default to GET if not provided.
 		$method = ($requestData['method'] ?? 'GET');
 
-		// Set endpoint.
+		// An empty endpoint probes the source: its probeEndpoint and probeExpect.
 		$endpoint = ($requestData['endpoint'] ?? '');
 
 		// The call itself lives in SourceTestService, shared with the
@@ -351,10 +351,12 @@ class SourcesController extends Controller {
 		}
 
 		if ($test['outcome'] === SourceTestServiceInterface::OUTCOME_NO_RESPONSE) {
-			// The engine returned without a usable response (e.g. an early-exit CallLog).
-			// Give the UI an explicit error rather than an empty/opaque body.
+			return $this->noResponse(test: $test);
+		}
+
+		if ($test['outcome'] === SourceTestServiceInterface::OUTCOME_REFUSED) {
 			return new JSONResponse(
-				data: ['error' => $this->l->t('The source test returned no response data.')],
+				data: ['error' => $this->l->t('The source test was refused: %s', [$test['error']])],
 				statusCode: \OCP\AppFramework\Http::STATUS_BAD_GATEWAY
 			);
 		}
@@ -363,6 +365,27 @@ class SourcesController extends Controller {
 
 		return new JSONResponse($result);
 	}//end test()
+
+	/**
+	 * The answer to a test that ended without a response: the early-exit CallLog's reason when it has one.
+	 *
+	 * An early exit (a disabled source, an exhausted rate limit, a refused credential) records its code
+	 * and message at the top level of the CallLog; the modal shows them instead of a generic line (F8).
+	 *
+	 * @param array $test The test outcome, with the CallLog under `result` when there is one.
+	 *
+	 * @return JSONResponse Always 502.
+	 */
+	private function noResponse(array $test): JSONResponse {
+		$early   = (array) ($test['result'] ?? []);
+		$message = trim((string) ($early['statusMessage'] ?? ''));
+		$error   = $this->l->t('The source test returned no response data.');
+		if ($message !== '') {
+			$error = $this->l->t('The source test stopped before the call (%1$s): %2$s', [(string) ($early['statusCode'] ?? ''), $message]);
+		}
+
+		return new JSONResponse(data: ['error' => $error], statusCode: \OCP\AppFramework\Http::STATUS_BAD_GATEWAY);
+	}//end noResponse()
 
 	/**
 	 * Manually trips the circuit breaker for a Source (REQ-009).

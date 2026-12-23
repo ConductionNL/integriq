@@ -590,6 +590,28 @@ describe('TestSourceModal', () => {
 		loop.self = loop
 		expect(wrapper.vm.prettify(loop)).toBe('[object Object]')
 	})
+
+	it('the method, type, endpoint and body fields feed the request, and closing the dialog closes the modal', async () => {
+		http.post.mockResolvedValueOnce({ data: { response: { statusCode: 201 } } })
+		const wrapper = await opened(TestSourceModal, { source: { id: 'k1' } })
+
+		const [method, type] = wrapper.findAllComponents({ name: 'NcSelect' })
+		method.vm.$emit('update:modelValue', 'PUT')
+		type.vm.$emit('update:modelValue', 'YAML')
+		wrapper
+			.findComponent({ name: 'NcTextField' })
+			.vm.$emit('update:modelValue', '/items')
+		await wrapper.find('textarea#cn-test-source-body').setValue('a: 1')
+
+		await wrapper.vm.runTest()
+		expect(http.post).toHaveBeenCalledWith(
+			'/index.php/apps/integriq/api/sources/test/k1',
+			{ method: 'PUT', endpoint: '/items', type: 'yaml', body: 'a: 1' },
+		)
+
+		wrapper.findComponent({ name: 'CnDialog' }).vm.$emit('closing')
+		expect(wrapper.emitted('close')).toHaveLength(1)
+	})
 })
 
 describe('AddEndpointRuleModal', () => {

@@ -100,7 +100,7 @@ final class SyncCursor {
 		$clause = sprintf('updated >= "%s"', $start->format('Y/m/d H:i'));
 		$keys   = array_values(array_filter($scope['projects'], static fn ($key): bool => preg_match('/^[A-Z][A-Z0-9_]*$/', (string)$key) === 1));
 		if ($keys !== []) {
-			$clause = sprintf('project in (%s) AND %s', implode(', ', $keys), $clause);
+			$clause = sprintf('project in ("%s") AND %s', implode('", "', $keys), $clause);
 		}
 
 		return self::withRetry(clause: $clause, ids: (array)($scope['retry'] ?? [])) . ' ORDER BY updated ASC';

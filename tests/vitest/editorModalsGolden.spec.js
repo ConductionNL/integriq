@@ -497,3 +497,35 @@ describe('ConsumerEditorModal credential', () => {
 		expect(steps).toMatchSnapshot()
 	})
 })
+
+describe('MappingEditorModal create in one pass', () => {
+	// @spec openspec/specs/mapping-editor-ui/spec.md#scenario-creating-a-mapping-with-rules-in-one-pass
+	it('creates a new mapping together with its rules through one confirm', async () => {
+		const confirm = vi.fn().mockResolvedValue(undefined)
+		const wrapper = mountModal({ component: MappingEditorModal }, { confirm })
+		await flushPromises()
+		expect(wrapper.vm.isCreate).toBe(true)
+
+		wrapper.vm.draft.name = 'Person to zaak'
+		wrapper.vm.draft.mapping = {
+			naam: '{{ name }}',
+			woonplaats: '{{ address.city }}',
+		}
+		await flushPromises()
+		const primary = wrapper
+			.findAllComponents({ name: 'NcButton' })
+			.filter((b) => b.props('variant') === 'primary')
+			.at(-1)
+		primary.vm.$attrs.onClick()
+		await flushPromises()
+
+		expect(confirm).toHaveBeenCalledTimes(1)
+		const saved = confirm.mock.calls[0][0]
+		expect(saved.name).toBe('Person to zaak')
+		expect(saved.mapping).toEqual({
+			naam: '{{ name }}',
+			woonplaats: '{{ address.city }}',
+		})
+		expect(saved.id).toBeUndefined()
+	})
+})

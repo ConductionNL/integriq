@@ -1,0 +1,13 @@
+{
+    "cast": {},
+    "description": "Whether one coalesced leave period belongs to the year a tempo-leave run reads. Reads `range` ({start, end, count, sum}) and `run` (the author-year the run reads, with its `year`). The run reads a wider window than the year, so a period that crosses a year boundary keeps its first day, and with it its identity, in every run; a period wholly outside the year is left to the run of its own year.",
+    "mapping": {
+        "keep": "{% set _y = (run.year ?? '') ~ '' %}{{ _y == '' or (((range.end ?? '') ~ '') >= _y ~ '-01-01' and ((range.start ?? '') ~ '') <= _y ~ '-12-31') ? 'yes' : 'no' }}"
+    },
+    "name": "Tempo leave period in the run's year",
+    "passThrough": false,
+    "reference": "https://integriq.app/configurations/atlassian-jira-tempo/mappings/tempo-leave-period-window",
+    "slug": "tempo-leave-period-window",
+    "unset": [],
+    "version": "1.0.0"
+}

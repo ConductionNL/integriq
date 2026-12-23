@@ -300,6 +300,7 @@ expired.
 - **AND** the decoded bitstring SHALL have the revoked credential's
   assigned index set to `1`
 - **AND** the token's `exp` SHALL be in the future
+- @e2e exclude covered by `tests/Unit/Service/EudiStatusListServiceTest.php::testSignAndCacheProducesAValidStatusListToken` (phpunit); the published token verifies (jose JWSVerifier) against the issuer's active key and not another, its bitstring has the revoked index at 1 and exp is in the future
 
 ### Requirement: Status list refresh keeps the published token ahead of its own expiry (REQ-EUDI-008b)
 
@@ -418,4 +419,5 @@ plain words and leaves the shown key unchanged. Source: integriq#2174.
 - **WHEN** they press Rotate key and then Rotate now
 - **THEN** the key is rotated and the section shows the new fingerprint
 - **AND** pressing Rotate key alone sends nothing
+- @e2e exclude covered by `tests/vitest/eudiIssuerKeySettings.spec.js::shows the active key and rotates it only after the confirmation` (vitest); the section shows kid-old, Rotate key alone posts nothing and opens the confirmation, Rotate now posts to /api/admin/eudi/keys/rotate and the section then shows the new key id kid-new with 'The issuer key was rotated.'
 

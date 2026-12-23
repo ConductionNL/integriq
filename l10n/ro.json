@@ -627,7 +627,13 @@
             "{count} cont este în acest grup.",
             "{count} conturi sunt în acest grup.",
             "{count} de conturi sunt în acest grup."
-        ]
+        ],
+        "New": "Nou",
+        "Unchanged": "Nemodificat",
+        "Created as a disabled draft. Publish it to use it.": "Creat ca ciornă dezactivată. Publicați-o pentru a o folosi.",
+        "New draft version {version}. The published version keeps running until you publish the draft.": "Versiune ciornă nouă {version}. Versiunea publicată rulează în continuare până când publicați ciorna.",
+        "Updates draft version {version}.": "Actualizează versiunea ciornă {version}.",
+        "Details updated. The version stays the same.": "Detalii actualizate. Versiunea rămâne aceeași."
     },
     "plurals": {},
     "pluralForm": "nplurals=3; plural=(n==1?0:(((n%100>19)||((n%100==0)&&(n!=0)))?2:1));"

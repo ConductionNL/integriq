@@ -1,0 +1,19 @@
+{
+    "cast": {
+        "externalReference": "unsetIfValue==",
+        "properties": "jsonToArray",
+        "tags": "jsonToArray"
+    },
+    "description": "What a publish attempt writes back on the case. `needs-review`: publicatieStatus `review-nodig`, the redacted proposal and publicatieGoedgekeurd false. `published`: publicatieStatus `gepubliceerd`, the repository, number and URL of the issue, tracker status open and the externalReference. The `publicatie:` tag mirrors the status. Reads `case`, `outcome` and `settings`.",
+    "mapping": {
+        "externalReference": "{% if (outcome.outcome ?? '') == 'published' %}{{ outcome.reference }}{% endif %}",
+        "properties": "{% set _kind = outcome.outcome ?? '' %}{% set _entries = {} %}{% if _kind == 'needs-review' %}{% set _entries = {'publicatieStatus': settings.publication.needsReview, 'publicatieVoorstel': outcome.proposal, 'publicatieGoedgekeurd': false} %}{% elseif _kind == 'published' %}{% set _entries = {'publicatieStatus': settings.publication.published, 'repository': (outcome.repository ~ ''), 'issueNummer': (outcome.number ~ ''), 'issueUrl': (outcome.url ~ ''), 'trackerStatus': 'open'} %}{% endif %}{% set _props = [] %}{% for _e in (case.properties ?? []) %}{% if _e is iterable and ((_e.name ?? '') ~ '') not in _entries|keys %}{% set _props = _props|merge([_e]) %}{% endif %}{% endfor %}{% for _name, _value in _entries %}{% set _entry = {'name': _name, 'value': _value} %}{% if (settings.propertyDefinitions[_name] ?? null) is not null %}{% set _entry = {'propertyDefinition': settings.propertyDefinitions[_name]}|merge(_entry) %}{% endif %}{% set _props = _props|merge([_entry]) %}{% endfor %}{{ _props|json_encode(320) }}",
+        "tags": "{% set _kind = outcome.outcome ?? '' %}{% set _status = _kind == 'needs-review' ? settings.publication.needsReview : settings.publication.published %}{% set _tags = [] %}{% for _t in (case.tags ?? []) %}{% if _t is not null and _t is not iterable and _t is not same as(true) and _t is not same as(false) and not (_t starts with settings.publication.tagPrefix) %}{% set _tags = _tags|merge([_t]) %}{% endif %}{% endfor %}{{ _tags|merge([settings.publication.tagPrefix ~ _status])|json_encode(320) }}"
+    },
+    "name": "Publish outcome to case fields",
+    "passThrough": false,
+    "reference": "https://integriq.app/configurations/github-issues/mappings/github-publish-outcome",
+    "slug": "github-publish-outcome",
+    "unset": [],
+    "version": "1.0.0"
+}

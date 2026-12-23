@@ -518,7 +518,13 @@ OC.L10N.register(
         "_%n Berichtenbox letter has waited more than 24 hours for a result from Logius. Its status stays sent; check the ebMS adapter and the Leveranciersportaal._::_%n Berichtenbox letters have waited more than 24 hours for a result from Logius. Their status stays sent; check the ebMS adapter and the Leveranciersportaal._": ["%n dopis Berichtenbox čeká déle než 24 hodin na výsledek od Logius. Jeho stav zůstává odeslán; zkontrolujte adaptér ebMS a Leveranciersportaal.","%n dopisy Berichtenbox čekají déle než 24 hodin na výsledek od Logius. Jejich stav zůstává odeslán; zkontrolujte adaptér ebMS a Leveranciersportaal.","%n dopisů Berichtenbox čeká déle než 24 hodin na výsledek od Logius. Jejich stav zůstává odeslán; zkontrolujte adaptér ebMS a Leveranciersportaal.","%n dopisů Berichtenbox čeká déle než 24 hodin na výsledek od Logius. Jejich stav zůstává odeslán; zkontrolujte adaptér ebMS a Leveranciersportaal."],
         "_{count} account is in this group._::_{count} accounts are in this group._": ["V této skupině je {count} účet.","V této skupině jsou {count} účty.","V této skupině je {count} účtů.","V této skupině je {count} účtů."],
         "New rule": "Nové pravidlo",
-        "Failed to create the rule": "Pravidlo se nepodařilo vytvořit"
+        "Failed to create the rule": "Pravidlo se nepodařilo vytvořit",
+        "New": "Nový",
+        "Unchanged": "Beze změny",
+        "Created as a disabled draft. Publish it to use it.": "Vytvořeno jako vypnutý koncept. Pro použití jej publikujte.",
+        "New draft version {version}. The published version keeps running until you publish the draft.": "Nová verze konceptu {version}. Publikovaná verze běží dál, dokud koncept nepublikujete.",
+        "Updates draft version {version}.": "Aktualizuje verzi konceptu {version}.",
+        "Details updated. The version stays the same.": "Údaje aktualizovány. Verze zůstává stejná."
     },
     "nplurals=4; plural=(n == 1 && n % 1 == 0) ? 0 : (n >= 2 && n <= 4 && n % 1 == 0) ? 1: (n % 1 != 0 ) ? 2 : 3;"
 )

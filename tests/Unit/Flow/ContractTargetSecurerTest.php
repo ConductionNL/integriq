@@ -231,4 +231,20 @@ class ContractTargetSecurerTest extends TestCase {
 		$this->assertSame('doel-1', $decision['targetId'], 'the existing target is reused, never a second object');
 		$this->assertArrayNotHasKey('heldByOtherRun', $decision);
 	}//end testAStaleClaimIsUpdated()
+	/**
+	 * A dry run claims and saves no contract; it keeps the decision, and leaves out only an invalid one.
+	 *
+	 * @return void
+	 */
+	public function testADryRunClaimsAndSavesNothing(): void {
+		$this->contracts->expects($this->never())->method('claim');
+		$this->contracts->expects($this->never())->method('persist');
+		$this->securer->followRun(['mode' => 'dry-run']);
+		$this->securer->startPage('sync-1', 'step-1');
+
+		$this->assertSame($this->createDecision(), $this->securer->secureOrRecord($this->createDecision(), null, 0));
+		$this->assertNull($this->securer->secureOrRecord(['outcome' => 'invalid', 'originId' => null], null, 1));
+		$this->assertSame(0, $this->securer->leftOut());
+	}//end testADryRunClaimsAndSavesNothing()
+
 }//end class

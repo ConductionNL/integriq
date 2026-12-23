@@ -1,0 +1,4 @@
+{"id": 302, "type": "2", "date": "2026-11-05", "description": "Factuur", "ledgerId": 102, "relationId": 201, "inExVat": "EX", "invoiceNumber": "F2026-001", "entryNumber": "302",
+ "rows": [
+  {"ledgerId": 106, "vatCode": "HOOG_VERK_21", "vatAmount": 21.0, "amount": 100.0, "description": "Diensten"}
+ ], "vat": [{"vatCode": "HOOG_VERK_21", "amount": 21.0}]}

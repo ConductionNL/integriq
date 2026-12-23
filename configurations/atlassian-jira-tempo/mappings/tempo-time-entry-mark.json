@@ -1,0 +1,13 @@
+{
+    "cast": {},
+    "description": "The patch for one time entry the reconcile changes: only `sourceStatus`, `removed-in-tempo` when Tempo no longer holds its worklog and `active` when it does again. Nothing else, so humaniq lets it through an approved timesheet (REQ-TEC-012). Reads `check` (from `tempo-time-entry-held`).",
+    "mapping": {
+        "sourceStatus": "{{ check.gone ? 'removed-in-tempo' : 'active' }}"
+    },
+    "name": "Time entry source mark",
+    "passThrough": false,
+    "reference": "https://integriq.app/configurations/atlassian-jira-tempo/mappings/tempo-time-entry-mark",
+    "slug": "tempo-time-entry-mark",
+    "unset": [],
+    "version": "1.0.0"
+}

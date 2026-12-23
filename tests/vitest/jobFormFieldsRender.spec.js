@@ -191,6 +191,28 @@ describe('one control per widget', () => {
 		])
 	})
 
+	it('shows a stored job class the list does not offer instead of reading as unset', async () => {
+		const seeded = 'OCA\\Integriq\\BackgroundJob\\ExampleCleanupJob'
+		const { wrapper, updateField } = mountFields(
+			[
+				{
+					key: 'jobClass',
+					label: 'Action',
+					widget: 'select',
+					required: true,
+					enum: ['OCA\\Integriq\\Service\\Job\\FlowAction'],
+				},
+			],
+			{ jobClass: seeded },
+		)
+		await flushPromises()
+
+		const select = wrapper.findComponent({ name: 'NcSelect' })
+		expect(select.props('modelValue')).toEqual({ id: seeded, label: seeded })
+		// Rendering the form writes nothing back, so a save keeps the stored class.
+		expect(updateField).not.toHaveBeenCalled()
+	})
+
 	it('writes a textarea and a switch as typed', async () => {
 		const { wrapper, updateField } = mountFields(
 			[

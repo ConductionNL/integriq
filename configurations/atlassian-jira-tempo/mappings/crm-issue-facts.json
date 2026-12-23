@@ -1,0 +1,15 @@
+{
+    "cast": {
+        "#": "jsonToArray"
+    },
+    "description": "What a CRM issue becomes: a lead (the lead issue type in the lead project), a ticket (any issue of a ticket project whose type is an object) or nothing, its pipelinq uuid, its project, the customer organisation of its Tempo account and, in the SLA project, the SLA policy uuid. Reads `issue`, `crmContext` and `settings`.",
+    "mapping": {
+        "#": "{% set c = settings.crm %}{% set f = issue.fields ?? {} %}{% set _ckey = (issue.key ?? '') ~ '' %}{% set _proj = ('-' in _ckey) ? (_ckey|split('-')|first) : _ckey %}{% set _type = ((f.issuetype.name ?? '') ~ '')|trim %}{% set _kind = '' %}{% if _proj == c.leadProject and _type == c.leadIssueType %}{% set _kind = 'lead' %}{% elseif _proj in c.ticketProjects and _type not in c.notAnObject %}{% set _kind = 'ticket' %}{% endif %}{% set _r = f.issuerestriction.issuerestrictions ?? null %}{% set _held = false %}{% if _r is iterable %}{% for _x in _r %}{% if _x is not null and _x != '' and _x != [] %}{% set _held = true %}{% endif %}{% endfor %}{% endif %}{% set _org = null %}{% set _acc = c.fields.account != '' ? (f[c.fields.account] ?? null) : null %}{% if _acc is iterable and (_acc.id ?? null) is not null %}{% set _org = crmContext.customers[(_acc.id ~ '')].name ?? null %}{% endif %}{\"key\": {{ _ckey|json_encode }}, \"project\": {{ _proj|json_encode }}, \"issueType\": {{ _type|json_encode(320) }},\"kind\": {{ _kind|json_encode }}, \"restricted\": {{ _held ? 'true' : 'false' }},\"uuid\": {{ (_kind != '' ? uuidFor('jira:pipelinq-' ~ _kind ~ ':' ~ _ckey, 'url') : '')|json_encode }},\"organisation\": {{ _org|json_encode(320) }},\"slaPolicy\": {{ (c.sla.project != '' and _proj == c.sla.project and _kind == 'ticket') ? uuidFor('jira:pipelinq-slaPolicy:' ~ c.sla.project, 'url')|json_encode : 'null' }}}"
+    },
+    "name": "CRM issue facts",
+    "passThrough": false,
+    "reference": "https://integriq.app/configurations/atlassian-jira-tempo/mappings/crm-issue-facts",
+    "slug": "crm-issue-facts",
+    "unset": [],
+    "version": "1.0.0"
+}

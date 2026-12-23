@@ -167,6 +167,15 @@ class IdpRegistrationControllerTest extends TestCase {
 		$this->assertSame(404, $this->controller()->test(id: 'reg-9')->getStatus());
 	}
 
+	/**
+	 * The registrations list and the test action answer only an administrator
+	 * (or a delegate of integriq's admin settings), so a signed-in user outside
+	 * the admin group is shown no registration.
+	 *
+	 * @spec openspec/specs/idp-broker-configuration/spec.md#scenario-a-non-administrator-cannot-reach-the-section
+	 *
+	 * @return void
+	 */
 	public function testBothActionsAreForAdministratorsOnly(): void {
 		foreach (['index', 'test'] as $action) {
 			$attributes = (new ReflectionMethod(IdpRegistrationController::class, $action))->getAttributes(AuthorizedAdminSetting::class);

@@ -240,6 +240,33 @@ describe('SourceLoginFields', () => {
 		expect(wrapper.emitted('update:configuration')).toHaveLength(count)
 	})
 
+	it('edits the username of a token flow whose password is brokered', async () => {
+		const password = {
+			credentialRef: { credentialName: 'jira-cloud-api-token' },
+		}
+		const wrapper = fields({
+			authentication: { username: '', password },
+			auth: ['{{ a }}', '{{ b }}'],
+		})
+
+		field(wrapper, 'Username').vm.$emit('update:modelValue', 'ops@example.nl')
+
+		expect(lastConfiguration(wrapper)).toEqual({
+			authentication: { username: 'ops@example.nl', password },
+			auth: ['{{ a }}', '{{ b }}'],
+		})
+		await wrapper.vm.$nextTick()
+		expect(
+			JSON.parse(wrapper.find('#cn-source-login-other').element.value),
+		).toEqual({ username: 'ops@example.nl', password })
+	})
+
+	it('shows no username for a token flow without one', () => {
+		const wrapper = fields({ authentication: { flow: 'custom' } })
+
+		expect(field(wrapper, 'Username')).toBeUndefined()
+	})
+
 	it('shows the broker slot for a broker credential', () => {
 		const wrapper = fields(
 			{ authentication: { credentialRef: 'c-1' } },

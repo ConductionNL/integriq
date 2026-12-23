@@ -125,6 +125,7 @@ vocabulary; every tool that calls a remote system MUST declare `external`. No ot
 - **AND** `integriq.replayDeadLetters` is scope `update`, reach `external`, approval-gated, over a batch of ids
 - **AND** `integriq.discardDeadLetters` is scope `delete`, reach `instance`, `destructiveHint: true`, approval-gated, over a batch of ids
 - **AND** `integriq.listDeadLetters` is scope `read`, reach `instance`
+- @e2e exclude covered by `tests/Unit/Mcp/IntegriqAgentToolsTest.php::testOpenRegisterFindsExactlySixToolsWithTheirScopeAndHints` and `tests/Unit/Mcp/McpToolSurfaceDeclarationTest.php::testTheReadSurfaceIsSixteenDeclaredReadsAndNothingCoded` (phpunit); OpenRegister's scanner finds exactly six 2-segment integriq tools beside the 16 derived reads, each with the listed scope, reach and approval class; the tool surface is read by an agent over MCP, not by a browser
 
 #### Scenario: `forceDeletion` is unreachable through MCP
 - **GIVEN** an agent calls `integriq.runSynchronization` with a `forceDeletion` argument

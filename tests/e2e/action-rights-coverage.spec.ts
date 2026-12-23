@@ -139,6 +139,7 @@ test.describe('action rights coverage', () => {
 		await admin.dispose()
 	})
 
+	// @e2e action-authorization::an-adapter-action-can-be-delegated
 	test('an adapter action is listed under its area with a label', async ({
 		page,
 	}) => {
@@ -156,6 +157,24 @@ test.describe('action rights coverage', () => {
 		await expect(
 			row.getByText(answer.labels['sms.send'], { exact: true }),
 		).toBeVisible()
+
+		// ... and can be granted to a group.
+		const box = row.getByRole('checkbox', {
+			name: `Allow group ${GROUP} to perform sms.send`,
+		})
+		await expect(box).toBeVisible()
+		if (!(await box.isChecked())) {
+			await box.check({ force: true })
+		}
+		const saved = page.waitForResponse(
+			(resp) =>
+				resp.url().includes('/api/admin/action-matrix')
+				&& resp.request().method() === 'PUT',
+		)
+		await page.getByTestId('admin-action-matrix-save').click()
+		expect((await saved).status()).toBe(200)
+		const stored = await (await admin.get(MATRIX_URL)).json()
+		expect(stored.matrix['sms.send']).toContain(GROUP)
 	})
 
 	// @e2e action-authorization::an-administrator-delegates-adapter-pushes
@@ -203,6 +222,7 @@ test.describe('action rights coverage', () => {
 		await outsider.dispose()
 	})
 
+	// @e2e action-authorization::a-team-edits-mappings-but-not-sources
 	test('a team edits mappings but not sources', async ({ page, baseURL }) => {
 		const mapping = await createObject(admin, 'mapping', {
 			name: `arc-mapping-${RUN}`,
@@ -245,6 +265,11 @@ test.describe('action rights coverage', () => {
 		})
 		expect([403, 404], 'the member may not edit the source').toContain(
 			sourceEdit.status(),
+		)
+
+		const outsiderRead = await outsider.get(`${OR_BASE}/mapping/${mapping}`)
+		expect(outsiderRead.status(), 'a non-member still reads the mapping').toBe(
+			200,
 		)
 
 		const outsiderEdit = await outsider.patch(`${OR_BASE}/mapping/${mapping}`, {

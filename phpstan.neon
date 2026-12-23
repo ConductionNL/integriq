@@ -26,6 +26,9 @@ parameters:
         # type contract and its registration event (openregister main 3d8046ac).
         - tests/stubs/OCA/OpenRegister/Service/Config/IShareableConfigType.php
         - tests/stubs/OCA/OpenRegister/Service/Config/RegisterShareableConfigTypesEvent.php
+        # source-entity-reader: OpenRegister's entity-read contract (openregister#16592).
+        - tests/stubs/OCA/OpenRegister/Service/Flow/FlowEntityReadRequest.php
+        - tests/stubs/OCA/OpenRegister/Service/Flow/RegisterFlowEntityReadersEvent.php
     # App-specific only. The base already sets level, paths, bootstrapFiles,
     # excludePaths, scanDirectories and every fleet-wide ignore.
     excludePaths:
@@ -102,6 +105,8 @@ parameters:
         - lib/Flow/SelfUrlHalNode.php
         # The source probe node implements the same peer-app node interfaces.
         - lib/Flow/SourceProbeNode.php
+        # The source webhook ensure node implements the same peer-app node interfaces.
+        - lib/Flow/SourceWebhookEnsureNode.php
         # The DSO advice-request, iBabs agenda-item and resolve-references
         # nodes implement the same runtime-only ICallFlowNode /
         # IFlowNodeConfigKeys / IFlowNodeConfigForm interfaces and share the
@@ -109,6 +114,10 @@ parameters:
         - lib/Flow/DsoAdviesverzoekNode.php
         - lib/Flow/IBabsAgendaItemNode.php
         - lib/Flow/ResolveReferencesNode.php
+        # The content-scrub and contract-merge nodes implement the same
+        # runtime-only node interfaces and build their output through FlowItems.
+        - lib/Flow/ContentScrubNode.php
+        - lib/Flow/ContractMergeNode.php
         # SynchronizationLogActions is the run-log helper the flow nodes above
         # share. Every one of its users is excluded, so PHPStan sees a trait
         # that is "used zero times and is not analysed" — which it refuses to

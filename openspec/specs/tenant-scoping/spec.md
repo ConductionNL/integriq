@@ -25,6 +25,7 @@ Integriq MUST leave OpenRegister's organisation filter on for every read, list, 
 - GIVEN call logs, synchronisation logs and events of organisations A and B
 - WHEN a user of organisation A lists or opens them
 - THEN only organisation A's entries are listed, and opening one of B's answers 404
+- @e2e exclude covered by `tests/Unit/Controller/CallLogTenantScopingTest.php::testShowingAnotherOrganisationsCallIs404` (call log: 404), `tests/Unit/Controller/SynchronizationTenantScopingTest.php::testDeadLetterOfAnotherOrganisationIsRefused` and `::testSynchronizationOfAnotherOrganisationIsRefused` (dead letter and synchronisation log: 404) and `tests/Unit/Service/EventServiceOrganisationFanOutTest.php::testAnObjectEventReachesOnlyItsOwnOrganisation` and `::testUpdatesAndDeletesStayInTheirOrganisation` (events reach only their own organisation) (phpunit); a plain list is OpenRegister's objects API under its organisation filter
 
 ### Requirement: Admins see across organisations only as OpenRegister defines (REQ-TEN-002)
 

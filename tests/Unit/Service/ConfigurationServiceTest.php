@@ -22,6 +22,7 @@ use OCA\Integriq\Service\ConfigurationHandlers\EndpointHandler;
 use OCA\Integriq\Service\ConfigurationHandlers\JobHandler;
 use OCA\Integriq\Service\ConfigurationHandlers\MappingHandler;
 use OCA\Integriq\Service\ConfigurationHandlers\RuleHandler;
+use OCA\Integriq\Service\ConfigurationHandlers\FlowHandler;
 use OCA\Integriq\Service\ConfigurationHandlers\SourceHandler;
 use OCA\Integriq\Service\ConfigurationHandlers\SynchronizationHandler;
 use OCA\Integriq\Service\ConfigurationService;
@@ -93,7 +94,7 @@ class ConfigurationServiceTest extends TestCase {
 	 *
 	 * @return ConfigurationService
 	 */
-	private function buildService(): ConfigurationService {
+	private function buildService(?FlowHandler $flowHandler = null): ConfigurationService {
 		$registry = new SensitiveFieldRegistry();
 		$endpointHandler = new EndpointHandler($this->orObjectService, $registry);
 		$synchronizationHandler = new SynchronizationHandler($this->orObjectService, $registry);
@@ -112,6 +113,7 @@ class ConfigurationServiceTest extends TestCase {
 			$jobHandler,
 			$sourceHandler,
 			$ruleHandler,
+			$flowHandler,
 		);
 	}//end buildService()
 
@@ -120,6 +122,55 @@ class ConfigurationServiceTest extends TestCase {
 	 *
 	 * @return void
 	 */
+	/**
+	 * The export asks the flow handler for the configuration's flows and adds them as a component only when there are any;
+	 * an import hands them to the handler after the other components, and refuses them without a handler.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/source-sync-generics/specs/configuration-export-import/spec.md#requirement-a-configuration-export-carries-its-flows-req-cei-flows
+	 */
+	public function testFlowsTravelWithTheConfiguration(): void {
+		$flows = $this->createMock(FlowHandler::class);
+		$flows->expects($this->exactly(2))->method('export')->willReturnOnConsecutiveCalls([], ['issues-poll' => ['name' => 'Issues poll']]);
+		$flows->expects($this->once())->method('import')
+			->with(
+				['issues-poll' => ['name' => 'Issues poll']],
+				$this->callback(static fn (array $maps): bool => isset($maps['synchronization'], $maps['mapping'], $maps['source'])),
+				null
+			)
+			->willReturn(['issues-poll' => ['action' => 'create', 'uuid' => 'f-1']]);
+		$service = $this->buildService(flowHandler: $flows);
+
+		$this->assertArrayNotHasKey('flows', $service->exportConfiguration('jira')['components']);
+		$this->assertSame(['issues-poll' => ['name' => 'Issues poll']], $service->exportConfiguration('jira')['components']['flows']);
+		$this->assertSame(
+			['issues-poll' => ['action' => 'create', 'uuid' => 'f-1']],
+			$service->importConfiguration(['components' => ['flows' => ['issues-poll' => ['name' => 'Issues poll']]]])['flows']
+		);
+
+		$this->expectException(\InvalidArgumentException::class);
+		$this->buildService()->importConfiguration(['components' => ['flows' => ['issues-poll' => ['name' => 'Issues poll']]]]);
+	}//end testFlowsTravelWithTheConfiguration()
+
+	/**
+	 * The document's configuration is the one every entity names, or none when they name several or none.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/portable-flows/specs/configuration-export-import/spec.md#requirement-a-configuration-export-carries-its-member-flows
+	 */
+	public function testDocumentConfiguration(): void {
+		$this->assertSame('jira', ConfigurationService::documentConfiguration(components: [
+			'sources' => ['jira-api' => ['configurations' => ['jira']]],
+			'synchronizations' => ['jira-issues' => ['configurations' => ['jira']]],
+		]));
+		$this->assertNull(ConfigurationService::documentConfiguration(components: [
+			'sources' => ['a' => ['configurations' => ['jira']], 'b' => ['configurations' => ['github']]],
+		]));
+		$this->assertNull(ConfigurationService::documentConfiguration(components: ['flows' => ['x' => ['configurations' => ['jira']]]]));
+	}//end testDocumentConfiguration()
+
 	public function testConstructorWiresDependencies(): void {
 		$this->assertInstanceOf(ConfigurationService::class, $this->service);
 	}//end testConstructorWiresDependencies()
@@ -277,6 +328,56 @@ class ConfigurationServiceTest extends TestCase {
 	public function testExportConfigurationLeaksNoSecretShapedValueForAnyEntityType(): void {
 		$configId = 'secret-hygiene-config-1';
 
+		[$plaintextSecrets, $entitiesBySchema] = $this->secretBearingEntities($configId);
+
+		// Rebuild the OR mock with a schema-keyed findAll (see the
+		// matcher-queueing note on testGetEntitiesByConfigurationIndexesBySlug).
+		$this->orObjectService = ObjectServiceMockBuilder::make($this);
+		$this->orObjectService->method('findAll')
+			->willReturnCallback(static function (array $config) use ($entitiesBySchema): array {
+				$schema = ($config['filters']['schema'] ?? '');
+				if (isset($entitiesBySchema[$schema]) === true) {
+					return ['results' => [$entitiesBySchema[$schema]], 'total' => 1];
+				}
+
+				return ['results' => [], 'total' => 0];
+			});
+
+		$this->service = $this->buildService();
+
+		// Act.
+		$export = $this->service->exportConfiguration($configId);
+		$exportJson = json_encode($export);
+
+		// Assert: every entity type made it INTO the export (the redaction
+		// must not work by simply dropping the entities).
+		foreach (['sources', 'endpoints', 'mappings', 'rules', 'jobs', 'synchronizations'] as $bucket) {
+			$this->assertNotEmpty($export['components'][$bucket], "expected bucket '$bucket' to contain the seeded entity");
+		}
+
+		// Assert: none of the six seeded plaintext secrets survive anywhere
+		// in the JSON-serialised export.
+		foreach ($plaintextSecrets as $entityType => $plaintext) {
+			$this->assertStringNotContainsString(
+				$plaintext,
+				$exportJson,
+				"plaintext secret for entity type '$entityType' leaked into the export"
+			);
+		}
+
+		// Assert: the redaction placeholder is present (masking, not omission).
+		$this->assertStringContainsString('***REDACTED***', $exportJson);
+	}//end testExportConfigurationLeaksNoSecretShapedValueForAnyEntityType()
+
+	/**
+	 * One entity of each of the six exportable types, each carrying a
+	 * plaintext secret in its configuration, all linked to $configId.
+	 *
+	 * @param string $configId The configuration the entities belong to.
+	 *
+	 * @return array{0: array<string,string>, 1: array<string,mixed>} The plaintext secrets by type and the entities by schema.
+	 */
+	private function secretBearingEntities(string $configId): array {
 		$plaintextSecrets = [
 			'source' => 'live-source-password-111',
 			'endpoint' => 'live-endpoint-token-222',
@@ -343,8 +444,22 @@ class ConfigurationServiceTest extends TestCase {
 			),
 		];
 
-		// Rebuild the OR mock with a schema-keyed findAll (see the
-		// matcher-queueing note on testGetEntitiesByConfigurationIndexesBySlug).
+		return [$plaintextSecrets, $entitiesBySchema];
+	}//end secretBearingEntities()
+
+	/**
+	 * Importing an exported configuration writes every one of the six entity
+	 * types without its credentials: no plaintext secret and no redaction mask
+	 * reaches the target environment, so an operator has to re-enter them there.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/configuration-export-import/spec.md#scenario-imported-entity-has-no-credentials-and-needs-re-entry
+	 */
+	public function testAnImportedExportCarriesNoCredentialsForAnyEntityType(): void {
+		$configId = 'round-trip-config-1';
+		[$plaintextSecrets, $entitiesBySchema] = $this->secretBearingEntities($configId);
+
 		$this->orObjectService = ObjectServiceMockBuilder::make($this);
 		$this->orObjectService->method('findAll')
 			->willReturnCallback(static function (array $config) use ($entitiesBySchema): array {
@@ -355,32 +470,44 @@ class ConfigurationServiceTest extends TestCase {
 
 				return ['results' => [], 'total' => 0];
 			});
+		$export = $this->buildService()->exportConfiguration($configId);
 
-		$this->service = $this->buildService();
+		// The target environment holds nothing yet: every entity is created.
+		$saved = [];
+		$this->orObjectService = ObjectServiceMockBuilder::make($this);
+		$this->orObjectService->method('findAll')->willReturn(['results' => [], 'total' => 0]);
+		$this->orObjectService->method('saveObject')->willReturnCallback(
+			function ($object, ObjectSaveOptions $options = new ObjectSaveOptions()) use (&$saved) {
+				$saved[$options->target->schema][] = (array)$object;
+				return ObjectServiceMockBuilder::objectEntity($this, (array)$object, 'imported-' . count($saved));
+			}
+		);
 
-		// Act.
-		$export = $this->service->exportConfiguration($configId);
-		$exportJson = json_encode($export);
-
-		// Assert: every entity type made it INTO the export (the redaction
-		// must not work by simply dropping the entities).
-		foreach (['sources', 'endpoints', 'mappings', 'rules', 'jobs', 'synchronizations'] as $bucket) {
-			$this->assertNotEmpty($export['components'][$bucket], "expected bucket '$bucket' to contain the seeded entity");
+		// exportConfiguration() lists each bucket's entities per variant; the
+		// importer reads a bucket as entities keyed by slug, so key them so.
+		$document = ['components' => []];
+		foreach ($export['components'] as $bucket => $variants) {
+			foreach (array_merge(...array_values($variants)) as $entity) {
+				$document['components'][$bucket][$entity['slug']] = $entity;
+			}
 		}
 
-		// Assert: none of the six seeded plaintext secrets survive anywhere
-		// in the JSON-serialised export.
+		$this->buildService()->importConfiguration($document);
+
+		$this->assertEqualsCanonicalizing(array_keys($entitiesBySchema), array_keys($saved));
+		$savedJson = (string)json_encode($saved);
 		foreach ($plaintextSecrets as $entityType => $plaintext) {
-			$this->assertStringNotContainsString(
-				$plaintext,
-				$exportJson,
-				"plaintext secret for entity type '$entityType' leaked into the export"
-			);
+			$this->assertStringNotContainsString($plaintext, $savedJson, "imported $entityType carries its plaintext secret");
 		}
 
-		// Assert: the redaction placeholder is present (masking, not omission).
-		$this->assertStringContainsString('***REDACTED***', $exportJson);
-	}//end testExportConfigurationLeaksNoSecretShapedValueForAnyEntityType()
+		// Nor is the export's mask written as if it were the credential: the
+		// value is absent, so the target environment has to have it re-entered.
+		$this->assertStringNotContainsString('***REDACTED***', $savedJson);
+		$this->assertArrayNotHasKey('password', ($saved['source'][0]['configuration'] ?? []));
+		$this->assertArrayNotHasKey('apikey', ($saved['rule'][0]['configuration']['action'] ?? []));
+		$this->assertArrayNotHasKey('Authorization', ($saved['job'][0]['configuration']['headers'] ?? []));
+		$this->assertSame('sec-source', $saved['source'][0]['slug']);
+	}//end testAnImportedExportCarriesNoCredentialsForAnyEntityType()
 
 	/**
 	 * environments-and-promotion REQ-010 regression — importing an OAS
