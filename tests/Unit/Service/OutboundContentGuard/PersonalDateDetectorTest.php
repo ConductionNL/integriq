@@ -35,7 +35,7 @@ final class PersonalDateDetectorTest extends TestCase {
 	 * The hits as [type, matched text] pairs.
 	 *
 	 * @param list<ContentHit> $hits The hits.
-	 * @param string           $text The text they were found in.
+	 * @param string $text The text they were found in.
 	 *
 	 * @return list<array{0:string,1:string}>
 	 */
@@ -83,7 +83,7 @@ final class PersonalDateDetectorTest extends TestCase {
 	 * @return void
 	 */
 	public function testAPersonWordFurtherThanSixtyCharactersAwayDoesNotCount(): void {
-		$text = 'geboren'.str_repeat(' ', 61).'2026-12-01';
+		$text = 'geboren' . str_repeat(' ', 61) . '2026-12-01';
 
 		self::assertSame([], (new PersonalDateDetector())->find($text));
 	}//end testAPersonWordFurtherThanSixtyCharactersAwayDoesNotCount()
@@ -95,7 +95,7 @@ final class PersonalDateDetectorTest extends TestCase {
 	 */
 	public function testAProfileWordListReplacesTheDefault(): void {
 		$detector = new PersonalDateDetector(personContext: ['startdatum']);
-		$text     = 'Startdatum 2026-01-05, geboren 1980-02-02';
+		$text = 'Startdatum 2026-01-05, geboren 1980-02-02';
 
 		self::assertSame([['birthdate', '2026-01-05']], self::described($detector->find('Startdatum 2026-01-05'), 'Startdatum 2026-01-05'));
 		self::assertCount(2, $detector->find($text), 'the second date is within 60 characters of startdatum too');

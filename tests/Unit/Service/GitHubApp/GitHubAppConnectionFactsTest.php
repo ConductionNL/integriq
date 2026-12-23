@@ -46,11 +46,11 @@ final class GitHubAppConnectionFactsTest extends TestCase {
 	private function facts(): GitHubAppConnectionFacts {
 		$config = $this->createMock(IConfig::class);
 		$config->method('getAppValue')->willReturnCallback(
-			fn (string $app, string $key, string $default=''): string => ($this->stored[$app.'/'.$key] ?? $default)
+			fn (string $app, string $key, string $default = ''): string => ($this->stored[$app . '/' . $key] ?? $default)
 		);
 		$config->method('setAppValue')->willReturnCallback(
 			function (string $app, string $key, string $value): void {
-				$this->stored[$app.'/'.$key] = $value;
+				$this->stored[$app . '/' . $key] = $value;
 			}
 		);
 
@@ -75,7 +75,7 @@ final class GitHubAppConnectionFactsTest extends TestCase {
 		$facts = ['appId' => '123', 'slug' => 'conduction-sync', 'installationId' => '456'];
 		$this->facts()->remember($facts);
 
-		self::assertArrayHasKey('integriq/'.GitHubAppConnectionFacts::KEY, $this->stored);
+		self::assertArrayHasKey('integriq/' . GitHubAppConnectionFacts::KEY, $this->stored);
 		self::assertSame($facts, $this->facts()->read());
 	}//end testRememberedFactsReadBack()
 
@@ -86,7 +86,7 @@ final class GitHubAppConnectionFactsTest extends TestCase {
 	 * @return void
 	 */
 	public function testValuesReadBackAsStringsOnly(): void {
-		$this->stored['integriq/'.GitHubAppConnectionFacts::KEY] = '{"appId":123,"active":true,"owner":{"login":"x"},"note":null}';
+		$this->stored['integriq/' . GitHubAppConnectionFacts::KEY] = '{"appId":123,"active":true,"owner":{"login":"x"},"note":null}';
 
 		self::assertSame(['appId' => '123', 'active' => '1', 'owner' => '', 'note' => ''], $this->facts()->read());
 	}//end testValuesReadBackAsStringsOnly()
@@ -98,7 +98,7 @@ final class GitHubAppConnectionFactsTest extends TestCase {
 	 */
 	public function testAMalformedValueReadsEmpty(): void {
 		foreach (['not json', '"a string"', '42'] as $value) {
-			$this->stored['integriq/'.GitHubAppConnectionFacts::KEY] = $value;
+			$this->stored['integriq/' . GitHubAppConnectionFacts::KEY] = $value;
 			self::assertSame([], $this->facts()->read(), $value);
 		}
 	}//end testAMalformedValueReadsEmpty()

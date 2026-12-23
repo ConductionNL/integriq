@@ -72,7 +72,7 @@ final class JiraWebhookControllerTest extends TestCase {
 	 */
 	public function testAnUnsignedDeliveryIsRefused(): void {
 		$headers = ['X-Atlassian-Webhook-Identifier' => 'delivery-1'];
-		foreach (['', 'sha256='.hash_hmac('sha256', '', 'another-secret')] as $signature) {
+		foreach (['', 'sha256=' . hash_hmac('sha256', '', 'another-secret')] as $signature) {
 			$answer = $this->controller(enabled: true, headers: $headers + ['X-Hub-Signature' => $signature])->receive();
 
 			self::assertSame(401, $answer->getStatus());
@@ -101,7 +101,7 @@ final class JiraWebhookControllerTest extends TestCase {
 	 */
 	public function testASignedIdentifiedDeliveryReachesTheEventCheck(): void {
 		$headers = ['X-Hub-Signature' => $this->signature(), 'X-Atlassian-Webhook-Identifier' => 'delivery-1'];
-		$answer  = $this->controller(enabled: true, headers: $headers)->receive();
+		$answer = $this->controller(enabled: true, headers: $headers)->receive();
 
 		self::assertSame(202, $answer->getStatus());
 		self::assertSame(['outcome' => 'ignored'], $answer->getData());
@@ -113,13 +113,13 @@ final class JiraWebhookControllerTest extends TestCase {
 	 * @return string
 	 */
 	private function signature(): string {
-		return 'sha256='.hash_hmac('sha256', '', self::SECRET);
+		return 'sha256=' . hash_hmac('sha256', '', self::SECRET);
 	}//end signature()
 
 	/**
 	 * The controller over an in-memory setting and a request with the given headers.
 	 *
-	 * @param bool                  $enabled Whether the sync is enabled.
+	 * @param bool $enabled Whether the sync is enabled.
 	 * @param array<string, string> $headers The request headers.
 	 *
 	 * @return JiraWebhookController The controller.
@@ -127,8 +127,8 @@ final class JiraWebhookControllerTest extends TestCase {
 	private function controller(bool $enabled, array $headers): JiraWebhookController {
 		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
 		$appConfig->method('getValueString')->willReturnCallback(
-			static fn (string $app, string $key, string $default=''): string => ($key === SyncSettings::SETTINGS_KEY)
-				? (string) json_encode(['enabled' => $enabled, 'dryRun' => true, 'site' => 'https://example.atlassian.net', 'projects' => ['ABC'], 'webhookSecret' => 'credential-1'])
+			static fn (string $app, string $key, string $default = ''): string => ($key === SyncSettings::SETTINGS_KEY)
+				? (string)json_encode(['enabled' => $enabled, 'dryRun' => true, 'site' => 'https://example.atlassian.net', 'projects' => ['ABC'], 'webhookSecret' => 'credential-1'])
 				: $default
 		);
 
