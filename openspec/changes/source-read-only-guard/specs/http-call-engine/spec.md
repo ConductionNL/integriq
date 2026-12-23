@@ -29,21 +29,25 @@ source is read-only.
 - WHEN a flow node calls it with POST, PUT, PATCH or DELETE on `/v1/mutation`
 - THEN no request leaves the process
 - AND a 403 call log says the source is read-only
+- @e2e exclude covered by `tests/Unit/Service/CallServiceReadOnlySourceTest.php::testAWriteIsRefusedBeforeAnythingIsSent` (phpunit)
 
 #### Scenario: A flow edited after import cannot write
 - GIVEN the same source
 - WHEN the call configuration sets `destroyMethod: DELETE`, `readOnly: false`, or a method-override header
 - THEN the call is refused as above
+- @e2e exclude covered by `tests/Unit/Service/CallServiceReadOnlySourceTest.php::testAnEditedFlowCannotWrite` (phpunit)
 
 #### Scenario: Reads and the declared session calls go out
 - GIVEN the same source
 - WHEN it is called with GET on `/v1/mutation?limit=2000`, or POST or DELETE on `/v1/session`
 - THEN the request is sent with that method
+- @e2e exclude covered by `tests/Unit/Service/CallServiceReadOnlySourceTest.php::testAReadAndTheDeclaredSessionCallsGoOut` (phpunit)
 
 #### Scenario: A source that is not read-only is unchanged
 - GIVEN a source without `readOnly`, or with `readOnly` null or `false`
 - WHEN it is called with POST
 - THEN the request is sent as before
+- @e2e exclude covered by `tests/Unit/Service/CallServiceReadOnlySourceTest.php::testAnUnguardedSourceStillWrites` (phpunit)
 
 ### Requirement: The guard survives a source schema that lags (REQ-ROG-002)
 
