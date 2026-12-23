@@ -1053,17 +1053,29 @@ class SourceCallNodeTest extends TestCase {
 	}//end testAStepKeepsItsSourceUntilThePreferredOneIsConnected()
 
 	/**
+	 * A preferred source that does not exist leaves the step on its own source.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/github-app-wiring/specs/flow-nodes/spec.md#scenario-without-a-connected-app-nothing-changes
+	 */
+	public function testAStepKeepsItsSourceWhenThePreferredOneIsMissing(): void {
+		$this->assertSame(['token-uuid'], $this->sentThroughPreferring(installed: true, preferred: 'missing-app'));
+	}//end testAStepKeepsItsSourceWhenThePreferredOneIsMissing()
+
+	/**
 	 * Run one item on `token-api`, which prefers `example-app`, and return the source uuids called.
 	 *
-	 * @param bool $installed Whether the preferred source records an installation.
+	 * @param bool   $installed Whether the preferred source records an installation.
+	 * @param string $preferred The source `token-api` prefers.
 	 *
 	 * @return list<string>
 	 */
-	private function sentThroughPreferring(bool $installed): array {
+	private function sentThroughPreferring(bool $installed, string $preferred='example-app'): array {
 		$this->givenOwner();
 		$token = new ObjectEntity();
 		$token->setUuid('token-uuid');
-		$token->setObject(['location' => 'https://token.example.org', 'isEnabled' => true, 'configuration' => ['preferSource' => ['source' => 'example-app', 'whenSet' => 'registration.state.installed']]]);
+		$token->setObject(['location' => 'https://token.example.org', 'isEnabled' => true, 'configuration' => ['preferSource' => ['source' => $preferred, 'whenSet' => 'registration.state.installed']]]);
 		$app = new ObjectEntity();
 		$app->setUuid('app-uuid');
 		$app->setObject(['location' => 'https://app.example.org', 'isEnabled' => true, 'configuration' => ['registration' => ['state' => ['installed' => $installed]]]]);

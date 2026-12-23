@@ -222,6 +222,24 @@ class SourceWebhookEnsureNodeTest extends TestCase {
 	}//end testAHandedOverSourceRegistersNoHook()
 
 	/**
+	 * A preferred source that does not exist leaves the source's own hook in place.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/github-app-wiring/specs/flow-nodes/spec.md#requirement-a-source-hands-its-calls-to-a-connected-preferred-source
+	 */
+	public function testAMissingPreferredSourceKeepsTheHook(): void {
+		$source = self::source();
+		$data   = (array) $source->getObject();
+		$data['configuration']['preferSource'] = ['source' => 'missing-app'];
+		$source->setObject($data);
+
+		$out = $this->node(store: $this->store(source: $source))->execute(new FlowNodeCall(items: [['json' => []]], config: ['source' => 'provider']));
+
+		self::assertSame('registered', $out[0]['json']['webhook']['outcome']);
+	}//end testAMissingPreferredSourceKeepsTheHook()
+
+	/**
 	 * An unusable configuration is refused at save time.
 	 *
 	 * @return void
