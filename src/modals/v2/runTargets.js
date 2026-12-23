@@ -222,6 +222,25 @@ function deletionGuardNote(guard) {
 	return { text: deletionGuardText(guard.reason), rows }
 }
 
+/** The explanation of each deletion-guard reason, translated when asked for. */
+const GUARD_TEXTS = {
+	incremental_mode: () =>
+		t(
+			'integriq',
+			'No objects were deleted: deletion detection is switched off entirely while this synchronization is in incremental mode. Force deletion cannot override that. Set the sync mode to full first.',
+		),
+	fetch_incomplete: () =>
+		t(
+			'integriq',
+			'No objects were deleted: the fetch from the source did not complete, so the engine could not tell a genuinely removed record from one it simply never saw.',
+		),
+	ratio_threshold_exceeded: () =>
+		t(
+			'integriq',
+			'No objects were deleted: the run would have removed an unusually large share of the existing objects, so the deletion-ratio guard stopped it. Check the numbers below. If the deletions are correct, run again with force deletion.',
+		),
+}
+
 /**
  * The explanation for one deletion-guard reason.
  *
@@ -229,22 +248,8 @@ function deletionGuardNote(guard) {
  * @return {string} Localised explanation.
  */
 function deletionGuardText(reason) {
-	const texts = {
-		incremental_mode: t(
-			'integriq',
-			'No objects were deleted: deletion detection is switched off entirely while this synchronization is in incremental mode. Force deletion cannot override that. Set the sync mode to full first.',
-		),
-		fetch_incomplete: t(
-			'integriq',
-			'No objects were deleted: the fetch from the source did not complete, so the engine could not tell a genuinely removed record from one it simply never saw.',
-		),
-		ratio_threshold_exceeded: t(
-			'integriq',
-			'No objects were deleted: the run would have removed an unusually large share of the existing objects, so the deletion-ratio guard stopped it. Check the numbers below. If the deletions are correct, run again with force deletion.',
-		),
-	}
-	if (Object.hasOwn(texts, reason)) {
-		return texts[reason]
+	if (Object.hasOwn(GUARD_TEXTS, reason)) {
+		return GUARD_TEXTS[reason]()
 	}
 
 	return t(

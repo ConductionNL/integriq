@@ -177,18 +177,35 @@ final class FlowNodeSupport {
 		];
 
 		foreach ($candidates as $candidate) {
-			if (is_string($candidate) === false) {
-				continue;
-			}
-
-			$policy = strtolower(trim($candidate));
-			if (in_array($policy, self::ON_ERROR_POLICIES, true) === true) {
+			$policy = self::knownPolicy(candidate: $candidate);
+			if ($policy !== null) {
 				return $policy;
 			}
 		}
 
 		return 'stop';
 	}//end onErrorPolicy()
+
+	/**
+	 * The on-error policy a configured value spells, or null when it is not one.
+	 *
+	 * @param mixed $candidate The configured value.
+	 *
+	 * @return string|null The lowercase policy, or null.
+	 */
+	private static function knownPolicy(mixed $candidate): ?string {
+		if (is_string($candidate) === false) {
+			return null;
+		}
+
+		$policy = strtolower(trim($candidate));
+		if (in_array($policy, self::ON_ERROR_POLICIES, true) === true) {
+			return $policy;
+		}
+
+		return null;
+
+	}//end knownPolicy()
 
 	/**
 	 * Reject an `onError` value outside the known policies, at flow-save time.

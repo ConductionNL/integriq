@@ -95,29 +95,54 @@ class FlowOwner {
 	public function resolve(array $context, string $nodeId): IUser {
 		$ownerId = trim((string)($context[self::CONTEXT_KEY] ?? ''));
 		if ($ownerId === '') {
-			throw new FlowNodeException(
-				message: $this->l10n->t(
-					'The "%1$s" step refuses to run: this flow run is unattributed — its context carries no '
-					. '"%2$s" owner. No fallback identity is used.',
-					[$nodeId, self::CONTEXT_KEY]
-				),
-				details: ['kind' => 'unattributed', 'node' => $nodeId]
-			);
+			throw $this->noOwner(nodeId: $nodeId);
 		}
 
 		$user = $this->userManager->get($ownerId);
 		if ($user === null) {
-			throw new FlowNodeException(
-				message: $this->l10n->t(
-					'The "%1$s" step refuses to run: the flow run owner "%2$s" cannot be resolved to an existing user.',
-					[$nodeId, $ownerId]
-				),
-				details: ['kind' => 'unattributed', 'node' => $nodeId, 'owner' => $ownerId]
-			);
+			throw $this->unknownOwner(nodeId: $nodeId, ownerId: $ownerId);
 		}
 
 		return $user;
 	}//end resolve()
+
+	/**
+	 * The refusal of a step whose run context carries no owner.
+	 *
+	 * @param string $nodeId The refusing step.
+	 *
+	 * @return FlowNodeException The exception to throw.
+	 */
+	private function noOwner(string $nodeId): FlowNodeException {
+		return new FlowNodeException(
+			message: $this->l10n->t(
+				'The "%1$s" step refuses to run: this flow run is unattributed — its context carries no '
+				. '"%2$s" owner. No fallback identity is used.',
+				[$nodeId, self::CONTEXT_KEY]
+			),
+			details: ['kind' => 'unattributed', 'node' => $nodeId]
+		);
+
+	}//end noOwner()
+
+	/**
+	 * The refusal of a step whose run owner is not an existing user.
+	 *
+	 * @param string $nodeId  The refusing step.
+	 * @param string $ownerId The owner named in the run context.
+	 *
+	 * @return FlowNodeException The exception to throw.
+	 */
+	private function unknownOwner(string $nodeId, string $ownerId): FlowNodeException {
+		return new FlowNodeException(
+			message: $this->l10n->t(
+				'The "%1$s" step refuses to run: the flow run owner "%2$s" cannot be resolved to an existing user.',
+				[$nodeId, $ownerId]
+			),
+			details: ['kind' => 'unattributed', 'node' => $nodeId, 'owner' => $ownerId]
+		);
+
+	}//end unknownOwner()
 
 	/**
 	 * Run a callback in the resolved owner's identity context.

@@ -194,6 +194,28 @@ class EventEmitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConf
 	public function validateConfig(array $config): void {
 		FlowConfigGuard::assertNoForbiddenFields(config: $config, l10n: $this->l10n);
 
+		$this->assertEventNamed(config: $config);
+
+		if (array_key_exists('output', $config) === true) {
+			FlowConfigGuard::assertOutputKeyAllowed(outputKey: (string)$config['output'], l10n: $this->l10n);
+		}
+
+		FlowNodeSupport::assertOnError(config: $config, l10n: $this->l10n);
+
+	}//end validateConfig()
+
+	/**
+	 * Refuse a configuration that names no event type or no event source.
+	 *
+	 * @param array $config The step's authored configuration.
+	 *
+	 * @return void
+	 *
+	 * @throws UnexpectedValueException When the type or the source is empty.
+	 *
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#1-the-missing-node
+	 */
+	private function assertEventNamed(array $config): void {
 		if (trim((string)($config['type'] ?? '')) === '') {
 			throw new UnexpectedValueException(
 				$this->l10n->t('Name the event "type": an event without a type matches no subscription.')
@@ -206,13 +228,7 @@ class EventEmitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConf
 			);
 		}
 
-		if (array_key_exists('output', $config) === true) {
-			FlowConfigGuard::assertOutputKeyAllowed(outputKey: (string)$config['output'], l10n: $this->l10n);
-		}
-
-		FlowNodeSupport::assertOnError(config: $config, l10n: $this->l10n);
-
-	}//end validateConfig()
+	}//end assertEventNamed()
 
 	/**
 	 * Emit one CloudEvent per item through the existing pipeline.
