@@ -90,7 +90,11 @@ allowed methods, headers, max-age, and `Access-Control-Allow-Credentials: false`
 
 - **GIVEN** a request whose path+method match more than one endpoint
 - **WHEN** the cache service raises the ambiguity exception
-- **THEN** `handlePath` returns HTTP 409 with the conflicting endpoint names.
+- **THEN** `handlePath` returns HTTP 409 as a problem document with a fixed
+  sentence; the conflicting endpoint names are logged, never returned to the
+  caller (ADR-050).
+
+- @e2e exclude covered by `tests/Unit/Controller/EndpointsControllerHandlePathTest.php::testNoMatchAndAnAmbiguousMatchAreRefused` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: XML Accept header converts the response
 
