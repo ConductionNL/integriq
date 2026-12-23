@@ -282,6 +282,62 @@ class EventServiceNextcloudEventTest extends TestCase {
 	}//end testActionKindSynchronizationRunsSynchronization()
 
 	/**
+	 * cloud-event-management REQ-CE-001: only an event whose `type` is one of
+	 * the subscription's `types` runs the subscribed synchronization; an event
+	 * of another type runs nothing and writes no message.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/cloud-event-management/spec.md#scenario-matching-type-invokes-the-synchronization
+	 */
+	public function testOnlyAMatchingEventTypeRunsTheSubscribedSynchronization(): void {
+		$synchronization = ObjectServiceMockBuilder::objectEntity($this, ['name' => 'orders'], 'sync-uuid');
+		$subscription = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			[
+				'status' => 'active',
+				'style' => 'push',
+				'types' => ['nl.example.order.created'],
+				'action' => ['kind' => 'synchronization', 'synchronizationId' => 'sync-uuid'],
+			],
+			'sub-uuid'
+		);
+
+		$this->objectService->method('findAll')->willReturn(['results' => [$subscription], 'total' => 1]);
+		$this->objectService->method('find')->willReturnCallback(
+			function (string $id, ?ObjectFindOptions $options = null) use ($synchronization) {
+				if ($options?->schema === 'synchronization' && $id === 'sync-uuid') {
+					return $synchronization;
+				}
+
+				return null;
+			}
+		);
+
+		$saved = [];
+		$this->objectService->method('saveObject')->willReturnCallback(
+			function (array $object, ...$rest) use (&$saved) {
+				$saved[] = $object;
+				return ObjectServiceMockBuilder::objectEntity($this, $object, 'msg-uuid');
+			}
+		);
+
+		$this->synchronizationService->expects($this->once())
+			->method('synchronize')
+			->with($this->identicalTo($synchronization));
+		$this->clientService->expects($this->never())->method('newClient');
+
+		$other = ObjectServiceMockBuilder::objectEntity($this, ['type' => 'nl.example.order.cancelled'], 'event-other');
+		$this->assertSame([], $this->service->processEvent($other));
+		$this->assertSame([], $saved, 'a non-matching event writes no message');
+
+		$matching = ObjectServiceMockBuilder::objectEntity($this, ['type' => 'nl.example.order.created'], 'event-match');
+		$this->assertCount(1, $this->service->processEvent($matching));
+		$this->assertSame('event-match', $saved[0]['event']);
+		$this->assertSame('delivered', $saved[array_key_last($saved)]['status']);
+	}//end testOnlyAMatchingEventTypeRunsTheSubscribedSynchronization()
+
+	/**
 	 * Regression: createEventMessage() must write the event/subscription
 	 * references to their `event`/`subscription` uuid FK properties, NOT the
 	 * legacy INTEGER `eventId`/`subscriptionId` columns. Writing a UUID into an
