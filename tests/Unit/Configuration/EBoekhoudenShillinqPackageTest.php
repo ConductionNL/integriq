@@ -346,6 +346,43 @@ final class EBoekhoudenShillinqPackageTest extends TestCase {
 	}//end testARunWithoutAPullEndsAsAnError()
 
 	/**
+	 * The administration comes from the linked source's pull settings, else the overlay; without one the flow
+	 * ends as an error before any read, so nothing is staged under a placeholder administration.
+	 *
+	 * @return void
+	 */
+	public function testTheAdministrationComesFromTheSourceOrTheRunRefuses(): void {
+		$mapping = self::json(self::PACKAGE . '/mappings/eboekhouden-settings.json');
+		$this->assertSame(expected: '4711', actual: $this->engine->executeMapping($mapping, ['pull' => ['sourceSettings' => ['administration' => '4711']]])['administration']);
+		$this->assertSame(expected: 'adm', actual: $this->engine->executeMapping($mapping, ['administration' => 'adm', 'pull' => []])['administration']);
+		$this->assertSame(expected: '', actual: $this->engine->executeMapping($mapping, ['pull' => []])['administration']);
+
+		$flow  = self::json(self::PACKAGE . '/flows/eboekhouden-pull.json');
+		$nodes = array_column($flow['nodes'], null, 'id');
+		$this->assertSame(expected: ['condition' => ['!' => [['var' => 'json.settings.administration']]], 'output' => 'no-administration'], actual: $nodes['administration-route']['config']['rules'][0]);
+		$this->assertSame(expected: 'ledgers-read', actual: $nodes['administration-route']['config']['default']);
+		$this->assertTrue($nodes['no-administration']['config']['error']);
+		$into = array_column(array_filter($flow['edges'], static fn (array $edge): bool => $edge['to'] === 'ledgers-read'), 'from');
+		$this->assertSame(expected: ['administration-route'], actual: array_values($into), message: 'no read before the administration is known');
+	}//end testTheAdministrationComesFromTheSourceOrTheRunRefuses()
+
+	/**
+	 * The transaction id is the entry number, or the mutation id when e-Boekhouden leaves the entry number empty.
+	 *
+	 * @return void
+	 */
+	public function testTheTransactionIdFallsBackToTheMutationId(): void {
+		$mutation = self::json(self::FIXTURES . '/mutation-301.json');
+
+		$mutation['entryNumber'] = '';
+		$this->assertSame(expected: '301', actual: $this->map('eboekhouden-mutation', ['mutation' => $mutation, 'ledgerCodes' => self::ledgerCodes()])['transaction']['transactionId']);
+		$mutation['entryNumber'] = 'M-17';
+		$this->assertSame(expected: 'M-17', actual: $this->map('eboekhouden-mutation', ['mutation' => $mutation, 'ledgerCodes' => self::ledgerCodes()])['transaction']['transactionId']);
+		unset($mutation['entryNumber']);
+		$this->assertSame(expected: '301', actual: $this->map('eboekhouden-mutation', ['mutation' => $mutation, 'ledgerCodes' => self::ledgerCodes()])['transaction']['transactionId']);
+	}//end testTheTransactionIdFallsBackToTheMutationId()
+
+	/**
 	 * A later page of a batch (`pull.masterData` false) skips the ledger mapping and every relation read,
 	 * and still reads the ledger list for the codes its mutations need.
 	 *
