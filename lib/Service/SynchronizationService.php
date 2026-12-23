@@ -3039,13 +3039,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			return $this->finishExternRun(run: $run, overallStartTime: $overallStartTime);
 		}
 
-		if ($isFilePickup === true) {
-			if ($this->runFilePickupIntoMapping(run: $run) === false) {
-				return $run->log;
-			}
-		} elseif ($run->data !== null && $run->mutationType === 'delete') {
-			$this->processExternDelete(run: $run);
-		} elseif ($this->runExternBatch(run: $run) === false) {
+		if ($this->runExternWritePhase(run: $run, isFilePickup: $isFilePickup) === false) {
 			return $run->log;
 		}
 
@@ -3060,6 +3054,27 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		return $this->finishExternRun(run: $run, overallStartTime: $overallStartTime);
 	}//end synchronizeExternToIntern()
+
+	/**
+	 * Run the write phase of a full or single-object extern-to-intern run.
+	 *
+	 * @param ExternSyncRun $run          The run.
+	 * @param bool          $isFilePickup Whether the source is an SFTP or FTPS file pickup.
+	 *
+	 * @return bool False when the run stops here (the gate refused, or the fetch failed).
+	 */
+	private function runExternWritePhase(ExternSyncRun $run, bool $isFilePickup): bool {
+		if ($isFilePickup === true) {
+			return $this->runFilePickupIntoMapping(run: $run) !== false;
+		}
+
+		if ($run->data !== null && $run->mutationType === 'delete') {
+			$this->processExternDelete(run: $run);
+			return true;
+		}
+
+		return $this->runExternBatch(run: $run) !== false;
+	}//end runExternWritePhase()
 
 	/**
 	 * Move the objects this run's written objects point at, once, after every write (REQ-HRX-004).
