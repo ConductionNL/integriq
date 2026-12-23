@@ -216,7 +216,7 @@ class SynchronizationContractFirstTest extends TestCase {
 		);
 
 		$this->orObjectService->method('find')->willReturnCallback(
-			fn ($id, ?ObjectFindOptions $options = null, ...$rest) => $this->findStored($id, $options, $rest)
+			fn ($id, ?ObjectFindOptions $options = null, ...$rest) => $this->findStored(id: $id, options: $options, rest: $rest)
 		);
 
 		$this->orObjectService->method('findAll')->willReturnCallback(

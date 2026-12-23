@@ -578,6 +578,8 @@ class LtiAgsServiceTest extends TestCase {
 	 * dropped — it propagates as an exception (never a swallowed write).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/lti-platform/spec.md#scenario-a-token-endpoint-failure-surfaces-as-an-error-not-a-silent-drop
 	 */
 	public function testTokenEndpointFailureDuringPublishNotSilentlyDropped(): void {
 		$platform = new ObjectEntity();
