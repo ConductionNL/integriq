@@ -173,16 +173,27 @@ export function dateValueFromStored(raw) {
 		/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/,
 	)
 	if (parts !== null) {
-		return new Date(
-			Number(parts[1]),
-			Number(parts[2]) - 1,
-			Number(parts[3]),
-			Number(parts[4] || 0),
-			Number(parts[5] || 0),
-		)
+		return localDateOf(parts)
 	}
 	const fallback = new Date(raw)
 	return Number.isNaN(fallback.getTime()) ? null : fallback
+}
+
+/**
+ * The local Date a `YYYY-MM-DD[THH:mm]` match stands for.
+ *
+ * @param {string[]} parts The regex match: year, month, day, optional hour and minute.
+ *
+ * @return {Date} The Date in the browser's timezone.
+ */
+function localDateOf(parts) {
+	return new Date(
+		Number(parts[1]),
+		Number(parts[2]) - 1,
+		Number(parts[3]),
+		Number(parts[4] || 0),
+		Number(parts[5] || 0),
+	)
 }
 
 /**
@@ -213,13 +224,23 @@ export function formatDateValue(widget, date) {
 	const hh = String(date.getHours()).padStart(2, '0')
 	const mm = String(date.getMinutes()).padStart(2, '0')
 	const ss = String(date.getSeconds()).padStart(2, '0')
+	return `${yyyy}-${MM}-${dd}T${hh}:${mm}:${ss}${utcOffsetOf(date)}`
+}
+
+/**
+ * The `±hh:mm` offset of a Date's local timezone from UTC.
+ *
+ * @param {Date} date A valid Date instance.
+ *
+ * @return {string} The offset, such as `+01:00`.
+ */
+function utcOffsetOf(date) {
 	// getTimezoneOffset() reports minutes BEHIND UTC, so the sign inverts.
 	const offMin = -date.getTimezoneOffset()
-	const sign = offMin >= 0 ? '+' : '-'
 	const offAbs = Math.abs(offMin)
 	const offH = String(Math.floor(offAbs / 60)).padStart(2, '0')
 	const offM = String(offAbs % 60).padStart(2, '0')
-	return `${yyyy}-${MM}-${dd}T${hh}:${mm}:${ss}${sign}${offH}:${offM}`
+	return `${offMin >= 0 ? '+' : '-'}${offH}:${offM}`
 }
 
 /**

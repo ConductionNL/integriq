@@ -106,6 +106,17 @@ describe('the login method', () => {
 		])
 	})
 
+	it('each login method stores its own empty fields, and an unknown one stores none', () => {
+		expect(switchLoginMethod({}, 'basic')).toEqual({ auth: ['', ''] })
+		expect(switchLoginMethod({}, 'jwt').authentication).toEqual({
+			algorithm: 'HS256',
+			secret: '',
+			payload: '{}',
+		})
+		expect(switchLoginMethod({}, 'other')).toEqual({ authentication: {} })
+		expect(switchLoginMethod({}, 'unknown')).toEqual({})
+	})
+
 	it('writes the Basic login and token flow values', () => {
 		expect(writeBasicLogin({}, 'koppeling', 'geheim')).toEqual({
 			auth: ['koppeling', 'geheim'],
