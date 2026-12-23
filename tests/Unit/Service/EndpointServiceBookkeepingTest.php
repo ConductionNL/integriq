@@ -205,6 +205,51 @@ class EndpointServiceBookkeepingTest extends TestCase {
 	}//end testASuccessfulAnswerPersistsOneSuccessTraceWithItsSteps()
 
 	/**
+	 * A rule that throws ends the request with a 500 its pipeline answered itself;
+	 * the trace is still persisted as failed, with the error object of the rule's
+	 * `error` step. A 500 without such a step, and a 4xx, carry no error.
+	 *
+	 * @spec openspec/specs/execution-trace/spec.md#scenario-an-uncaught-rule-exception-still-produces-a-completed-trace
+	 *
+	 * @return void
+	 */
+	public function testAThrowingRuleLeavesAFailedTraceWithItsError(): void {
+		$persisted = [];
+		$traces = $this->createMock(ExecutionTraceService::class);
+		$traces->method('persist')->willReturnCallback(
+			function (ExecutionTraceContext $trace, string $status, ?array $error = null) use (&$persisted): ObjectEntity {
+				$persisted[] = [$status, $error];
+				return new ObjectEntity();
+			}
+		);
+		$service = $this->service(['executionTraceService' => $traces]);
+
+		$trace = new ExecutionTraceContext(entryPoint: 'endpoint', entryPointId: 'ep-1', triggeredBy: 'http');
+		$trace->addStep(type: 'rule', name: 'map-in', timing: 'before', status: 'success');
+		$trace->addStep(
+			type: 'rule',
+			name: 'broken',
+			timing: 'before',
+			status: 'error',
+			output: ['endpoint' => 'zaken-intake', 'rule' => 'broken', 'ruleType' => 'bogus-type', 'message' => 'Unsupported rule type: bogus-type']
+		);
+		$this->call($service, 'finalizeTrace', [$trace, new JSONResponse(['error' => 'Rule processing failed'], 500)]);
+
+		$plain = new ExecutionTraceContext(entryPoint: 'endpoint', entryPointId: 'ep-1', triggeredBy: 'http');
+		$this->call($service, 'finalizeTrace', [$plain, new JSONResponse(['error' => 'Rule processing failed'], 500)]);
+		$this->call($service, 'finalizeTrace', [$trace, new JSONResponse(['error' => 'forbidden'], 403)]);
+
+		$this->assertSame(
+			[
+				['failed', ['message' => 'Unsupported rule type: bogus-type', 'ruleType' => 'bogus-type', 'ruleName' => 'broken', 'endpoint' => 'zaken-intake']],
+				['failed', null],
+				['failed', null],
+			],
+			$persisted
+		);
+	}//end testAThrowingRuleLeavesAFailedTraceWithItsError()
+
+	/**
 	 * A trace that cannot be written is logged with its id and never breaks the request.
 	 *
 	 * @return void

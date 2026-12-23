@@ -1145,6 +1145,7 @@ class EndpointService implements EndpointServiceInterface {
 			return;
 		}
 
+		$error ??= $this->failedRuleError(trace: $trace, response: $response);
 		if ($error !== null) {
 			$status = 'failed';
 		} elseif ($response !== null) {
@@ -1172,6 +1173,43 @@ class EndpointService implements EndpointServiceInterface {
 		}
 
 	}//end finalizeTrace()
+
+	/**
+	 * The error of the rule that ended a request with a 5xx, read from its `error` step.
+	 *
+	 * A throwing rule is caught in the pipeline, which answers the 500 itself, so
+	 * no exception reaches finalizeTrace(). The rule's `error` step holds the same
+	 * endpoint, rule, rule type and message the log line names (execution-trace
+	 * REQ-004, rule-pipeline REQ-RULE-001).
+	 *
+	 * @param ExecutionTraceContext $trace    The trace of the request.
+	 * @param Response|null         $response The final response.
+	 *
+	 * @return array{message: string, ruleType: string|null, ruleName: string|null, endpoint: string|null}|null
+	 *
+	 * @spec openspec/specs/execution-trace/spec.md#scenario-an-uncaught-rule-exception-still-produces-a-completed-trace
+	 */
+	private function failedRuleError(ExecutionTraceContext $trace, ?Response $response): ?array {
+		if ($response === null || $response->getStatus() < 500) {
+			return null;
+		}
+
+		foreach (array_reverse($trace->getSteps()) as $step) {
+			$output = ($step['output'] ?? []);
+			if (($step['type'] ?? '') !== 'rule' || ($step['status'] ?? '') !== 'error' || isset($output['message']) === false) {
+				continue;
+			}
+
+			return [
+				'message' => (string) $output['message'],
+				'ruleType' => ($output['ruleType'] ?? null),
+				'ruleName' => ($output['rule'] ?? null),
+				'endpoint' => ($output['endpoint'] ?? null),
+			];
+		}
+
+		return null;
+	}//end failedRuleError()
 
 	/**
 	 * Continue an endpoint request after the `before`-phase rule pipeline
