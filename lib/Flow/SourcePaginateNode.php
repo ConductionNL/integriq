@@ -244,6 +244,18 @@ class SourcePaginateNode implements
 				'required' => true,
 				'optionsFrom' => '/apps/openregister/api/objects/integriq/synchronization',
 			],
+			...$this->sizeFields(),
+			...$this->outputFields(),
+		];
+	}//end configForm()
+
+	/**
+	 * The page size and page ceiling fields.
+	 *
+	 * @return array<int, array<string, mixed>> The field descriptions.
+	 */
+	private function sizeFields(): array {
+		return [
 			[
 				'key' => 'pageSize',
 				'label' => $this->l10n->t('Page size'),
@@ -264,6 +276,16 @@ class SourcePaginateNode implements
 					[(string)self::DEFAULT_MAX_PAGES]
 				),
 			],
+		];
+	}//end sizeFields()
+
+	/**
+	 * The output key, error policy and cursor key fields.
+	 *
+	 * @return array<int, array<string, mixed>> The field descriptions.
+	 */
+	private function outputFields(): array {
+		return [
 			[
 				'key' => 'output',
 				'label' => $this->l10n->t('Output key'),
@@ -290,7 +312,7 @@ class SourcePaginateNode implements
 				),
 			],
 		];
-	}//end configForm()
+	}//end outputFields()
 
 	/**
 	 * Reject a configuration the author cannot have meant, at flow-save time.

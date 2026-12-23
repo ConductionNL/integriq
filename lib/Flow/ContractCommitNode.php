@@ -239,8 +239,8 @@ class ContractCommitNode implements
 				'optionsFrom' => '/apps/openregister/api/objects/integriq/synchronization',
 			],
 			...$this->pathFields(),
-			$this->noteField(),
 			$this->targetHashField(),
+			$this->noteField(),
 			$this->fieldHashesField(),
 			FlowNodeSupport::onErrorField(l10n: $this->l10n),
 		];
