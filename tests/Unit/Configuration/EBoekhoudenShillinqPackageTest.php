@@ -328,6 +328,26 @@ final class EBoekhoudenShillinqPackageTest extends TestCase {
 	}//end testThePullsPageLimitSizesTheMutationPage()
 
 	/**
+	 * Every VAT code the source's OpenAPI enum lists maps onto a target VAT code; an unspecified percentage maps to null.
+	 *
+	 * @return void
+	 */
+	public function testEverySourceVatCodeIsMapped(): void {
+		$mapping    = self::json(path: self::PACKAGE . '/mappings/eboekhouden-settings.json');
+		$settings   = $this->engine->executeMapping($mapping, ['administration' => 'adm']);
+		$sourceEnum = [
+			'HOOG_VERK_21', 'LAAG_VERK_9', 'VERL_VERK', 'VERL_VERK_L9', 'AFW', 'BU_EU_VERK', 'BI_EU_VERK', 'BI_EU_VERK_D',
+			'AFST_VERK', 'LAAG_INK_9', 'HOOG_INK_21', 'VERL_INK', 'AFW_VERK', 'BU_EU_INK', 'BI_EU_INK', 'GEEN',
+		];
+
+		$this->assertEqualsCanonicalizing(expected: $sourceEnum, actual: array_keys($settings['vatCodes']));
+		$this->assertSame(expected: 'high-sales', actual: $settings['vatCodes']['HOOG_VERK_21']);
+		$this->assertSame(expected: 'exempt', actual: $settings['vatCodes']['GEEN']);
+		$this->assertNull(actual: $settings['vatCodes']['AFW'], message: 'an unspecified percentage is a finding, never a guessed code');
+		$this->assertNull(actual: $settings['vatCodes']['AFW_VERK']);
+	}//end testEverySourceVatCodeIsMapped()
+
+	/**
 	 * A direct run without context.pull ends as a failed run with a message, before the settings or any call.
 	 *
 	 * @return void
