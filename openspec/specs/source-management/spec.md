@@ -140,6 +140,7 @@ company lookup, person lookup, and SMS/WhatsApp dispatch out of the box.
   removes `configuration.mock`
 - **THEN** the leaf performs the real upstream call against the production
   `location` with no other change required
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationMockSourceFetchTest.php::testRemovingTheMockFlagRestoresTheRealCall` and `tests/Unit/Service/SynchronizationMockSourceFetchTest.php::testALiveSourceStillCallsOut` (phpunit); with `configuration.mock` removed or off, the fetch calls the source through CallService and reads the upstream answer, even when the old `mockResponse` is still there
 
 ### Requirement: Pre-built BRP HaalCentraal source seed
 
