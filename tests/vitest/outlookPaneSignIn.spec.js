@@ -176,9 +176,9 @@ describe('outlook pane sign-in', () => {
 
 		await pane.signIn()
 
-		// signIn() says Failed, then render() clears the line for a signed-out
-		// user, so the failure is not visible (reported to the coordinator).
-		expect(pane.status.textContent).toBe('')
+		// The failure stays on screen beside the sign-in button (render() no
+		// longer clears the line for a signed-out user).
+		expect(pane.status.textContent).toBe('Failed')
 		expect(office.store.has(CREDENTIAL_KEY)).toBe(false)
 		expect(offered(pane)).toEqual(['Sign in to Nextcloud'])
 	})
