@@ -170,7 +170,13 @@ final class FlowNodeSupport {
 	 * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/specs/flow-nodes/spec.md
 	 */
 	public static function onErrorPolicy(array $config, array $context): string {
-		foreach ([($context['step']['onError'] ?? null), ($context['stepOnError'] ?? null), ($config['onError'] ?? null)] as $candidate) {
+		$candidates = [
+			($context['step']['onError'] ?? null),
+			($context['stepOnError'] ?? null),
+			($config['onError'] ?? null),
+		];
+
+		foreach ($candidates as $candidate) {
 			$policy = self::knownPolicy(candidate: $candidate);
 			if ($policy !== null) {
 				return $policy;
@@ -181,11 +187,11 @@ final class FlowNodeSupport {
 	}//end onErrorPolicy()
 
 	/**
-	 * The candidate as a known `onError` policy, or null when it is none.
+	 * The on-error policy a configured value spells, or null when it is not one.
 	 *
-	 * @param mixed $candidate A configured value, of any type.
+	 * @param mixed $candidate The configured value.
 	 *
-	 * @return string|null The normalised policy, or null.
+	 * @return string|null The lowercase policy, or null.
 	 */
 	private static function knownPolicy(mixed $candidate): ?string {
 		if (is_string($candidate) === false) {
@@ -198,6 +204,7 @@ final class FlowNodeSupport {
 		}
 
 		return null;
+
 	}//end knownPolicy()
 
 	/**
@@ -268,44 +275,25 @@ final class FlowNodeSupport {
 	public static function assertReference(array $config, string $key, IL10N $l10n): void {
 		$reference = ($config[$key] ?? null);
 		if (is_array($reference) === true) {
-			throw new UnexpectedValueException(self::inlineReferenceMessage(key: $key, l10n: $l10n));
+			throw new UnexpectedValueException(
+				$l10n->t(
+					'The "%1$s" field must reference an existing %1$s; an inline definition '
+					. 'is not accepted and this step never creates one.',
+					[$key]
+				)
+			);
 		}
 
 		if (trim((string)($reference ?? '')) === '') {
-			throw new UnexpectedValueException(self::missingReferenceMessage(key: $key, l10n: $l10n));
+			throw new UnexpectedValueException(
+				$l10n->t(
+					'The "%1$s" field must name a configured %1$s (its uuid, slug or reference).',
+					[$key]
+				)
+			);
 		}
+
 	}//end assertReference()
-
-	/**
-	 * The message refusing an inline definition where a reference is required.
-	 *
-	 * @param string $key  The configuration key.
-	 * @param IL10N  $l10n Translations.
-	 *
-	 * @return string The message.
-	 */
-	private static function inlineReferenceMessage(string $key, IL10N $l10n): string {
-		return $l10n->t(
-			'The "%1$s" field must reference an existing %1$s; an inline definition '
-			. 'is not accepted and this step never creates one.',
-			[$key]
-		);
-	}//end inlineReferenceMessage()
-
-	/**
-	 * The message refusing an empty reference.
-	 *
-	 * @param string $key  The configuration key.
-	 * @param IL10N  $l10n Translations.
-	 *
-	 * @return string The message.
-	 */
-	private static function missingReferenceMessage(string $key, IL10N $l10n): string {
-		return $l10n->t(
-			'The "%1$s" field must name a configured %1$s (its uuid, slug or reference).',
-			[$key]
-		);
-	}//end missingReferenceMessage()
 
 	/**
 	 * Write a node's own summary for this hop onto the run log.

@@ -36,23 +36,27 @@ export async function replayCalls(ids, options = {}) {
 	if (options.mappingVersion) {
 		body.mappingVersion = options.mappingVersion
 	}
+	const { data } = await axios.post(...replayRequest(ids, body))
+	return data
+}
+
+/**
+ * The URL and payload that replay one call by its own endpoint, or several at once.
+ *
+ * @param {string[]} ids the call record uuids
+ * @param {object} body the replay options as the API takes them
+ * @return {[string, object]} the URL and the payload
+ */
+function replayRequest(ids, body) {
 	if (ids.length === 1) {
-		const { data } = await axios.post(
+		return [
 			generateUrl(
 				`/apps/integriq/api/calls/${encodeURIComponent(ids[0])}/replay`,
 			),
 			body,
-		)
-		return data
+		]
 	}
-	const { data } = await axios.post(
-		generateUrl('/apps/integriq/api/calls/replay'),
-		{
-			...body,
-			calls: ids,
-		},
-	)
-	return data
+	return [generateUrl('/apps/integriq/api/calls/replay'), { ...body, calls: ids }]
 }
 
 /**

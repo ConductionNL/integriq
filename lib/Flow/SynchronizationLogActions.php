@@ -146,13 +146,25 @@ trait SynchronizationLogActions {
 			return '';
 		}
 
-		foreach (self::REFERENCE_KEYS as $key) {
-			$candidate = ($value[$key] ?? null);
-			if (is_scalar($candidate) === true && trim((string)$candidate) !== '') {
-				return trim((string)$candidate);
-			}
+		$direct = $this->directReference(value: $value);
+		if ($direct !== '') {
+			return $direct;
 		}
 
+		return $this->nestedReference(value: $value, depth: $depth);
+	}//end referenceIn()
+
+	/**
+	 * The first reference found in the values nested under this array.
+	 *
+	 * @param array $value The array whose values to search.
+	 * @param int $depth How deep this call already is.
+	 *
+	 * @return string The reference, or an empty string.
+	 *
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
+	 */
+	private function nestedReference(array $value, int $depth): string {
 		foreach ($value as $nested) {
 			$found = $this->referenceIn(value: $nested, depth: ($depth + 1));
 			if ($found !== '') {
@@ -161,5 +173,25 @@ trait SynchronizationLogActions {
 		}
 
 		return '';
-	}//end referenceIn()
+	}//end nestedReference()
+
+	/**
+	 * The first reference key of this array that holds a non-empty scalar.
+	 *
+	 * @param array $value The array to read.
+	 *
+	 * @return string The reference, or an empty string.
+	 *
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
+	 */
+	private function directReference(array $value): string {
+		foreach (self::REFERENCE_KEYS as $key) {
+			$candidate = ($value[$key] ?? null);
+			if (is_scalar($candidate) === true && trim((string)$candidate) !== '') {
+				return trim((string)$candidate);
+			}
+		}
+
+		return '';
+	}//end directReference()
 }//end trait

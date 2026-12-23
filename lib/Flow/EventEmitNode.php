@@ -151,65 +151,34 @@ class EventEmitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConf
 	 */
 	public function configForm(): array {
 		return [
-			$this->requiredField(
-				key: 'type',
-				label: $this->l10n->t('Event type'),
-				help: $this->l10n->t('The CloudEvent "type", e.g. "nl.example.object.updated". Subscriptions match on it.')
-			),
-			$this->requiredField(
-				key: 'source',
-				label: $this->l10n->t('Event source'),
-				help: $this->l10n->t('The CloudEvent "source" URI identifying the emitter.')
-			),
-			...$this->optionalFields(),
+			[
+				'key' => 'type',
+				'label' => $this->l10n->t('Event type'),
+				'type' => 'text',
+				'help' => $this->l10n->t('The CloudEvent "type", e.g. "nl.example.object.updated". Subscriptions match on it.'),
+				'required' => true,
+			],
+			[
+				'key' => 'source',
+				'label' => $this->l10n->t('Event source'),
+				'type' => 'text',
+				'help' => $this->l10n->t('The CloudEvent "source" URI identifying the emitter.'),
+				'required' => true,
+			],
+			[
+				'key' => 'subject',
+				'label' => $this->l10n->t('Subject'),
+				'type' => 'text',
+				'help' => $this->l10n->t('Optional CloudEvent "subject". Supports {{dotted.path}} placeholders resolved from each item.'),
+			],
+			[
+				'key' => 'output',
+				'label' => $this->l10n->t('Output key'),
+				'type' => 'text',
+				'help' => $this->l10n->t('Item key the emit summary is written under. Defaults to "eventResult".'),
+			],
 		];
 	}//end configForm()
-
-	/**
-	 * The optional fields of the configuration form: subject and output key.
-	 *
-	 * @return array<int, array<string, mixed>> The field descriptions.
-	 */
-	private function optionalFields(): array {
-		return [
-			$this->optionalField(
-				key: 'subject',
-				label: $this->l10n->t('Subject'),
-				help: $this->l10n->t('Optional CloudEvent "subject". Supports {{dotted.path}} placeholders resolved from each item.')
-			),
-			$this->optionalField(
-				key: 'output',
-				label: $this->l10n->t('Output key'),
-				help: $this->l10n->t('Item key the emit summary is written under. Defaults to "eventResult".')
-			),
-		];
-	}//end optionalFields()
-
-	/**
-	 * An optional text field of the configuration form.
-	 *
-	 * @param string $key   The configuration key.
-	 * @param string $label The translated label.
-	 * @param string $help  The translated help text.
-	 *
-	 * @return array<string, mixed> The field description.
-	 */
-	private function optionalField(string $key, string $label, string $help): array {
-		return ['key' => $key, 'label' => $label, 'type' => 'text', 'help' => $help];
-	}//end optionalField()
-
-	/**
-	 * A required text field of the configuration form.
-	 *
-	 * @param string $key   The configuration key.
-	 * @param string $label The translated label.
-	 * @param string $help  The translated help text.
-	 *
-	 * @return array<string, mixed> The field description.
-	 */
-	private function requiredField(string $key, string $label, string $help): array {
-		return ['key' => $key, 'label' => $label, 'type' => 'text', 'help' => $help, 'required' => true];
-	}//end requiredField()
 
 	/**
 	 * Reject a configuration the author cannot have meant, at flow-save time.
@@ -225,8 +194,7 @@ class EventEmitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConf
 	public function validateConfig(array $config): void {
 		FlowConfigGuard::assertNoForbiddenFields(config: $config, l10n: $this->l10n);
 
-		$this->assertNamed(config: $config, key: 'type');
-		$this->assertNamed(config: $config, key: 'source');
+		$this->assertEventNamed(config: $config);
 
 		if (array_key_exists('output', $config) === true) {
 			FlowConfigGuard::assertOutputKeyAllowed(outputKey: (string)$config['output'], l10n: $this->l10n);
@@ -237,27 +205,30 @@ class EventEmitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConf
 	}//end validateConfig()
 
 	/**
-	 * Refuse a configuration that leaves the event `type` or `source` empty.
+	 * Refuse a configuration that names no event type or no event source.
 	 *
-	 * @param array  $config The step's authored configuration.
-	 * @param string $key    `type` or `source`.
+	 * @param array $config The step's authored configuration.
 	 *
 	 * @return void
 	 *
-	 * @throws UnexpectedValueException When the field is empty.
+	 * @throws UnexpectedValueException When the type or the source is empty.
+	 *
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#1-the-missing-node
 	 */
-	private function assertNamed(array $config, string $key): void {
-		if (trim((string)($config[$key] ?? '')) !== '') {
-			return;
+	private function assertEventNamed(array $config): void {
+		if (trim((string)($config['type'] ?? '')) === '') {
+			throw new UnexpectedValueException(
+				$this->l10n->t('Name the event "type": an event without a type matches no subscription.')
+			);
 		}
 
-		$message = $this->l10n->t('Name the event "source": a CloudEvent must say where it came from.');
-		if ($key === 'type') {
-			$message = $this->l10n->t('Name the event "type": an event without a type matches no subscription.');
+		if (trim((string)($config['source'] ?? '')) === '') {
+			throw new UnexpectedValueException(
+				$this->l10n->t('Name the event "source": a CloudEvent must say where it came from.')
+			);
 		}
 
-		throw new UnexpectedValueException($message);
-	}//end assertNamed()
+	}//end assertEventNamed()
 
 	/**
 	 * Emit one CloudEvent per item through the existing pipeline.

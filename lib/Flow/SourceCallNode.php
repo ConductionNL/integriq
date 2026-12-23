@@ -232,51 +232,25 @@ class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 		// link.
 		$root = $this->urlGenerator->linkToRoute('integriq.ui.dashboard', ['path' => '']);
 
-		$root = rtrim($root, '/');
+		$actions = [];
+		$sourceId = trim((string)($json['sourceId'] ?? ''));
+		if ($sourceId !== '') {
+			$actions[] = [
+				'label' => $this->l10n->t('Open the source'),
+				'href' => rtrim($root, '/') . '#/sources/' . rawurlencode($sourceId),
+			];
+		}
 
-		return array_values(array_filter([
-			$this->sourceAction(root: $root, sourceId: trim((string)($json['sourceId'] ?? ''))),
-			$this->callLogAction(root: $root, callLog: trim((string)($json['callLog'] ?? ''))),
-		]));
+		$callLog = trim((string)($json['callLog'] ?? ''));
+		if ($callLog !== '') {
+			$actions[] = [
+				'label' => $this->l10n->t('Open the call log'),
+				'href' => rtrim($root, '/') . '#/sources/logs?call=' . rawurlencode($callLog),
+			];
+		}
+
+		return $actions;
 	}//end logActions()
-
-	/**
-	 * The log action opening the source, or null when the entry names none.
-	 *
-	 * @param string $root     The app root URL, without a trailing slash.
-	 * @param string $sourceId The source id.
-	 *
-	 * @return array{label: string, href: string}|null The action.
-	 */
-	private function sourceAction(string $root, string $sourceId): ?array {
-		if ($sourceId === '') {
-			return null;
-		}
-
-		return [
-			'label' => $this->l10n->t('Open the source'),
-			'href' => $root . '#/sources/' . rawurlencode($sourceId),
-		];
-	}//end sourceAction()
-
-	/**
-	 * The log action opening the call log, or null when the entry names none.
-	 *
-	 * @param string $root    The app root URL, without a trailing slash.
-	 * @param string $callLog The call log uuid.
-	 *
-	 * @return array{label: string, href: string}|null The action.
-	 */
-	private function callLogAction(string $root, string $callLog): ?array {
-		if ($callLog === '') {
-			return null;
-		}
-
-		return [
-			'label' => $this->l10n->t('Open the call log'),
-			'href' => $root . '#/sources/logs?call=' . rawurlencode($callLog),
-		];
-	}//end callLogAction()
 
 	/**
 	 * The config keys this node reads.
@@ -378,78 +352,42 @@ class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 	 */
 	private function responseFields(): array {
 		return [
-			$this->outputField(),
-			$this->decodeField(),
-			$this->onErrorField(),
-			$this->concurrencyField(),
+			$this->formField(spec: [
+				'key' => 'output',
+				'label' => $this->l10n->t('Field to store the response in'),
+				'help' => $this->l10n->t(
+					'With a field name, the incoming item is preserved and the response is '
+					. 'added under it. Empty means the response replaces the item.'
+				)
+			]),
+			$this->formField(spec: [
+				'key' => 'decode',
+				'label' => $this->l10n->t('Read the response as'),
+				'help' => $this->l10n->t(
+					'How the response body is read: auto, json, yaml, base64+yaml, base64+json or text. '
+					. 'Auto reads JSON, and YAML when the server says it is YAML. Use yaml for a raw YAML file, '
+					. 'and base64+yaml for a file API that returns the file base64-encoded in "content".'
+				)
+			]),
+			$this->formField(spec: [
+				'key' => 'onError',
+				'label' => $this->l10n->t('On error'),
+				'help' => $this->l10n->t(
+					'What a failed call does to the run: stop, continue or dead_letter. With continue, '
+					. 'the failed item carries the error and the other items go on.'
+				)
+			]),
+			$this->formField(spec: [
+				'key' => 'concurrency',
+				'label' => $this->l10n->t('Concurrent calls'),
+				'help' => $this->l10n->t(
+					'How many items are called at once, between 1 and 20. The default of 5 '
+					. 'suits most sources; raising it multiplies load on the other side.'
+				),
+				'type' => 'number',
+			]),
 		];
 	}//end responseFields()
-
-	/**
-	 * The field naming where the response is stored.
-	 *
-	 * @return array<string, mixed> The field description.
-	 */
-	private function outputField(): array {
-		return $this->formField(spec: [
-			'key' => 'output',
-			'label' => $this->l10n->t('Field to store the response in'),
-			'help' => $this->l10n->t(
-				'With a field name, the incoming item is preserved and the response is '
-				. 'added under it. Empty means the response replaces the item.'
-			)
-		]);
-	}//end outputField()
-
-	/**
-	 * The field choosing how the response body is read.
-	 *
-	 * @return array<string, mixed> The field description.
-	 */
-	private function decodeField(): array {
-		return $this->formField(spec: [
-			'key' => 'decode',
-			'label' => $this->l10n->t('Read the response as'),
-			'help' => $this->l10n->t(
-				'How the response body is read: auto, json, yaml, base64+yaml, base64+json or text. '
-				. 'Auto reads JSON, and YAML when the server says it is YAML. Use yaml for a raw YAML file, '
-				. 'and base64+yaml for a file API that returns the file base64-encoded in "content".'
-			)
-		]);
-	}//end decodeField()
-
-	/**
-	 * The field choosing what a failed call does to the run.
-	 *
-	 * @return array<string, mixed> The field description.
-	 */
-	private function onErrorField(): array {
-		return $this->formField(spec: [
-			'key' => 'onError',
-			'label' => $this->l10n->t('On error'),
-			'help' => $this->l10n->t(
-				'What a failed call does to the run: stop, continue or dead_letter. With continue, '
-				. 'the failed item carries the error and the other items go on.'
-			)
-		]);
-	}//end onErrorField()
-
-	/**
-	 * The field setting how many items are called at once.
-	 *
-	 * @return array<string, mixed> The field description.
-	 */
-	private function concurrencyField(): array {
-		return $this->formField(spec: [
-			'key' => 'concurrency',
-			'label' => $this->l10n->t('Concurrent calls'),
-			'help' => $this->l10n->t(
-				'How many items are called at once, between 1 and 20. The default of 5 '
-				. 'suits most sources; raising it multiplies load on the other side.'
-			),
-			'type' => 'number',
-		]);
-	}//end concurrencyField()
 
 	/**
 	 * The `source` field: a picker fed by the app's own sources listing, or a
@@ -493,28 +431,6 @@ class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 			);
 		}
 
-		FlowConfigGuard::assertEndpointContained(endpoint: $this->requiredEndpoint(config: $config), l10n: $this->l10n);
-
-		$this->assertCallParts(config: $config);
-
-		// Output keys stay here rather than moving to SourceCallConfigGuard
-		// with their four siblings: this one is not the node's own vocabulary
-		// but a delegation to the SHARED FlowConfigGuard, so it belongs beside
-		// the two FlowConfigGuard calls above rather than in the class that
-		// holds what only a source-call step may say.
-		$this->assertOutput(config: $config);
-	}//end validateConfig()
-
-	/**
-	 * The step's endpoint, refused when it is empty.
-	 *
-	 * @param array $config The step configuration.
-	 *
-	 * @return string The endpoint.
-	 *
-	 * @throws UnexpectedValueException When the endpoint is empty.
-	 */
-	private function requiredEndpoint(array $config): string {
 		$endpoint = (string)($config['endpoint'] ?? '');
 		if (trim($endpoint) === '') {
 			throw new UnexpectedValueException(
@@ -522,19 +438,8 @@ class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 			);
 		}
 
-		return $endpoint;
-	}//end requiredEndpoint()
+		FlowConfigGuard::assertEndpointContained(endpoint: $endpoint, l10n: $this->l10n);
 
-	/**
-	 * Check the step's method, statuses, request parts, body, error, decode and paging.
-	 *
-	 * @param array $config The step configuration.
-	 *
-	 * @return void
-	 *
-	 * @throws UnexpectedValueException When a part is invalid.
-	 */
-	private function assertCallParts(array $config): void {
 		SourceCallConfigGuard::assertMethod(config: $config, l10n: $this->l10n);
 		SourceCallConfigGuard::assertAcceptStatuses(config: $config, l10n: $this->l10n);
 		SourceCallConfigGuard::assertRequestParts(config: $config, l10n: $this->l10n);
@@ -544,7 +449,15 @@ class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 		if (array_key_exists('paginate', $config) === true) {
 			SourceCallPager::assertConfig(paginate: $config['paginate'], l10n: $this->l10n);
 		}
-	}//end assertCallParts()
+
+		// Output keys stay here rather than moving to SourceCallConfigGuard
+		// with their four siblings: this one is not the node's own vocabulary
+		// but a delegation to the SHARED FlowConfigGuard, so it belongs beside
+		// the two FlowConfigGuard calls above rather than in the class that
+		// holds what only a source-call step may say.
+		$this->assertOutput(config: $config);
+
+	}//end validateConfig()
 
 	/**
 	 * In a dry run a read (GET or HEAD) is performed; any other method is reported as skipped and not sent.
@@ -621,7 +534,11 @@ class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 		// A plain reference resolves once, before any call, exactly as it
 		// always did. A templated one names a source per item and resolves in
 		// the call pass, one lookup per distinct name.
-		$source = $this->plainSource(config: $call->config);
+		$reference = trim((string)$call->config['source']);
+		$source = null;
+		if (FlowTemplate::hasPlaceholder(value: $reference) === false) {
+			$source = $this->resolvePreferred(reference: $reference);
+		}
 
 		return $this->flowOwner->runAs(
 			user: $owner,
@@ -631,22 +548,6 @@ class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 		);
 
 	}//end execute()
-
-	/**
-	 * The step's source when its reference is plain, null when it is templated per item.
-	 *
-	 * @param array $config The step configuration.
-	 *
-	 * @return ObjectEntity|null The resolved source, or null for a templated reference.
-	 */
-	private function plainSource(array $config): ?ObjectEntity {
-		$reference = trim((string)$config['source']);
-		if (FlowTemplate::hasPlaceholder(value: $reference) === true) {
-			return null;
-		}
-
-		return $this->resolvePreferred(reference: $reference);
-	}//end plainSource()
 
 	/**
 	 * Resolve, once per step and in the owner context, what every item's call needs.
@@ -725,23 +626,25 @@ class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 	private function dispatchCalls(SourceCallRun $run): array {
 		return $this->concurrency->map(
 			$run->items,
-			fn (array $item, int $index): PromiseInterface => $this->dispatchOne(run: $run, index: $index),
+			fn (array $item, int $index): PromiseInterface => $this->callItem(run: $run, index: $index),
 			$this->concurrencyLimit(config: $run->config)
 		);
 	}//end dispatchCalls()
 
 	/**
-	 * Start the call of one item.
+	 * Start one item's call, or settle it as null when its source did not resolve.
 	 *
 	 * An item whose source did not resolve makes no request; its failure is
 	 * applied in the policy pass, in input order.
 	 *
 	 * @param SourceCallRun $run   The step run.
-	 * @param int           $index The item's position.
+	 * @param int           $index The item's index.
 	 *
-	 * @return PromiseInterface The pending call.
+	 * @return PromiseInterface The item's call.
+	 *
+	 * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/specs/flow-nodes/spec.md
 	 */
-	private function dispatchOne(SourceCallRun $run, int $index): PromiseInterface {
+	private function callItem(SourceCallRun $run, int $index): PromiseInterface {
 		if (isset($run->unresolved[$index]) === true) {
 			return Create::promiseFor(null);
 		}
@@ -752,7 +655,7 @@ class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 			method: $run->method,
 			config: SourceCallRequest::build(config: $run->config, json: $run->records[$index])
 		);
-	}//end dispatchOne()
+	}//end callItem()
 
 	/**
 	 * Call again every item whose answer was a transient provider error, as the retry policy allows.
@@ -822,7 +725,10 @@ class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 		}
 
 		try {
-			$result = $this->settledResult(run: $run);
+			$result = $this->outcomeOf(settled: $run->settled[$run->index], target: $this->targetOf(run: $run));
+			if (is_array($run->config['paginate'] ?? null) === true) {
+				$result = $this->followPages(run: $run, first: $result);
+			}
 		} catch (FlowNodeException $exception) {
 			return $this->absorbFailure(run: $run, exception: $exception);
 		}
@@ -832,24 +738,6 @@ class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 
 		return $this->outputItem(run: $run, json: $json);
 	}//end outputFor()
-
-	/**
-	 * The result of the item's call, with every page when the step pages.
-	 *
-	 * @param SourceCallRun $run The step run, `index` naming the item.
-	 *
-	 * @return array<string, mixed> The response result.
-	 *
-	 * @throws FlowNodeException On a failed call or page.
-	 */
-	private function settledResult(SourceCallRun $run): array {
-		$result = $this->outcomeOf(settled: $run->settled[$run->index], target: $this->targetOf(run: $run));
-		if (is_array($run->config['paginate'] ?? null) === true) {
-			$result = $this->followPages(run: $run, first: $result);
-		}
-
-		return $result;
-	}//end settledResult()
 
 	/**
 	 * Read the pages after the first, through the same source, one after another.
@@ -865,7 +753,20 @@ class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 	 */
 	private function followPages(SourceCallRun $run, array $first): array {
 		$source = $run->sources[$run->index];
-		$fetch = $this->pageFetcher(run: $run);
+		$fetch = function (string $endpoint, array $config) use ($run, $source): array {
+			$target = new SourceCallTarget(
+				reference: $run->references[$run->index],
+				source: $source,
+				endpoint: $endpoint,
+				method: $run->method,
+				accepted: $run->accepted,
+				decode: $run->decode
+			);
+
+			$again = fn (): array => $this->settle(target: $target, config: $config);
+
+			return $this->outcomeOf(settled: $this->retryOf(run: $run)->settle(settled: $again(), again: $again), target: $target);
+		};
 
 		return (new SourceCallPager(l10n: $this->l10n))->follow(
 			paginate: (array)$run->config['paginate'],
@@ -878,30 +779,6 @@ class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 			fetch: $fetch
 		);
 	}//end followPages()
-
-	/**
-	 * The callable the pager uses to fetch one more page.
-	 *
-	 * @param SourceCallRun $run The run being paged.
-	 *
-	 * @return callable The fetcher, taking an endpoint and a request config.
-	 */
-	private function pageFetcher(SourceCallRun $run): callable {
-		return function (string $endpoint, array $config) use ($run): array {
-			$target = new SourceCallTarget(
-				reference: $run->references[$run->index],
-				source: $run->sources[$run->index],
-				endpoint: $endpoint,
-				method: $run->method,
-				accepted: $run->accepted,
-				decode: $run->decode
-			);
-
-			$again = fn (): array => $this->settle(target: $target, config: $config);
-
-			return $this->outcomeOf(settled: $this->retryOf(run: $run)->settle(settled: $again(), again: $again), target: $target);
-		};
-	}//end pageFetcher()
 
 	/**
 	 * Make one call and wait for it, settled the way the concurrent pass settles a call.
@@ -1044,34 +921,23 @@ class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 			$json = (array)($item['json'] ?? []);
 
 			$records[$index] = $json;
-			$endpoints[$index] = $this->renderEndpoint(config: $config, json: $json, index: $index);
+			SourceCallRequest::assertBodyFromResolves(config: $config, json: $json, index: $index, l10n: $this->l10n);
+			$endpoints[$index] = FlowTemplate::renderString(
+				template: (string)$config['endpoint'],
+				json: $json
+			);
+
+			// The rendered endpoint is checked again here: a placeholder makes
+			// the literal check inconclusive by construction.
+			FlowConfigGuard::assertEndpointContained(
+				endpoint: $endpoints[$index],
+				l10n: $this->l10n,
+				rendered: true
+			);
 		}
 
 		return [$endpoints, $records];
 	}//end renderAndGuardEndpoints()
-
-	/**
-	 * Render one item's endpoint and check it stays inside the source.
-	 *
-	 * The rendered endpoint is checked again: a placeholder makes the literal
-	 * check inconclusive by construction.
-	 *
-	 * @param array $config The step configuration.
-	 * @param array $json   The item's record.
-	 * @param int   $index  The item's position.
-	 *
-	 * @return string The rendered endpoint.
-	 *
-	 * @throws FlowNodeException When the body source or the endpoint is refused.
-	 */
-	private function renderEndpoint(array $config, array $json, int $index): string {
-		SourceCallRequest::assertBodyFromResolves(config: $config, json: $json, index: $index, l10n: $this->l10n);
-		$endpoint = FlowTemplate::renderString(template: (string)$config['endpoint'], json: $json);
-
-		FlowConfigGuard::assertEndpointContained(endpoint: $endpoint, l10n: $this->l10n, rendered: true);
-
-		return $endpoint;
-	}//end renderEndpoint()
 
 	/**
 	 * How many calls this step may have in flight at once.
@@ -1113,107 +979,48 @@ class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 	private function outcomeOf(array $settled, SourceCallTarget $target): array {
 		$callLog = $this->callLogOf(settled: $settled, target: $target);
 
-		$response = (array)(((array)$callLog->getObject())['response'] ?? []);
-		$status = self::statusOf(body: (array)$callLog->getObject(), response: $response);
-
-		if ($this->isSuccess(statusCode: $status['code'], accepted: $target->accepted) === false) {
-			throw $this->statusRefusal(target: $target, status: $status, callLogUuid: $callLog->getUuid());
+		$body = (array)$callLog->getObject();
+		$response = (array)($body['response'] ?? []);
+		$statusCode = null;
+		if (isset($body['statusCode']) === true) {
+			$statusCode = (int)$body['statusCode'];
+		} elseif (isset($response['statusCode']) === true) {
+			$statusCode = (int)$response['statusCode'];
 		}
 
-		return $this->callResult(
-			target: $target,
-			response: $response,
-			status: $status,
-			callLogUuid: $callLog->getUuid()
-		);
-	}//end outcomeOf()
+		$statusMessage = (string)($body['statusMessage'] ?? ($response['statusMessage'] ?? ''));
 
-	/**
-	 * The result written onto the item for an accepted call.
-	 *
-	 * @param SourceCallTarget $target      The call target.
-	 * @param array            $response    The response part of the call log.
-	 * @param array            $status      The status as `code` and `message`.
-	 * @param string|null      $callLogUuid The call log's uuid.
-	 *
-	 * @return array The response result.
-	 *
-	 * @throws FlowNodeException When the body does not decode.
-	 */
-	private function callResult(SourceCallTarget $target, array $response, array $status, ?string $callLogUuid): array {
+		if ($this->isSuccess(statusCode: $statusCode, accepted: $target->accepted) === false) {
+			throw new FlowNodeException(
+				message: $this->l10n->t(
+					'The call to source "%1$s" endpoint "%2$s" returned status %3$s (%4$s), '
+					. 'which the step does not accept.',
+					[$target->reference, $target->endpoint, (string)($statusCode ?? 'unknown'), $statusMessage]
+				),
+				details: ['kind' => 'status', 'status' => $statusCode, 'statusMessage' => $statusMessage]
+					+ $target->where()
+					+ ['callLog' => $callLog->getUuid()]
+			);
+		}
+
 		return [
-			'status' => $status['code'],
-			'statusMessage' => $status['message'],
+			'status' => $statusCode,
+			'statusMessage' => $statusMessage,
 			'headers' => (array)($response['headers'] ?? []),
 			'body' => $this->decodeBody(
 				response: $response,
 				decode: $target->decode,
-				context: [$target->reference, $target->endpoint, $target->method, $status['code']]
+				context: [$target->reference, $target->endpoint, $target->method, $statusCode]
 			),
-		] + $this->callIdentity(target: $target, callLogUuid: $callLogUuid, response: $response);
-	}//end callResult()
-
-	/**
-	 * The refusal raised when a call returned a status the step does not accept.
-	 *
-	 * @param SourceCallTarget $target      The call target.
-	 * @param array            $status      The status as `code` and `message`.
-	 * @param string|null      $callLogUuid The call log's uuid.
-	 *
-	 * @return FlowNodeException The exception to throw.
-	 */
-	private function statusRefusal(SourceCallTarget $target, array $status, ?string $callLogUuid): FlowNodeException {
-		return new FlowNodeException(
-			message: $this->l10n->t(
-				'The call to source "%1$s" endpoint "%2$s" returned status %3$s (%4$s), '
-				. 'which the step does not accept.',
-				[$target->reference, $target->endpoint, (string)($status['code'] ?? 'unknown'), $status['message']]
-			),
-			details: ['kind' => 'status', 'status' => $status['code'], 'statusMessage' => $status['message']]
-				+ $target->where()
-				+ ['callLog' => $callLogUuid]
-		);
-	}//end statusRefusal()
-
-	/**
-	 * The fields of a call result that identify the call.
-	 *
-	 * @param SourceCallTarget $target      The call target.
-	 * @param string|null      $callLogUuid The call log's uuid.
-	 * @param array            $response    The response part of the call log.
-	 *
-	 * @return array<string, mixed> The identifying fields.
-	 */
-	private function callIdentity(SourceCallTarget $target, ?string $callLogUuid, array $response): array {
-		return [
 			'source' => $target->reference,
 			'sourceId' => $target->source->getUuid(),
 			'endpoint' => $target->endpoint,
 			'method' => $target->method,
-			'callLog' => $callLogUuid,
+			'callLog' => $callLog->getUuid(),
 			'latencyMs' => self::latencyOf(response: $response),
 		];
-	}//end callIdentity()
 
-	/**
-	 * The HTTP status of a call log: its own, else the response's, else null.
-	 *
-	 * @param array $body     The call log object.
-	 * @param array $response The response part of the call log.
-	 *
-	 * @return array{code: int|null, message: string} The status code and message.
-	 */
-	private static function statusOf(array $body, array $response): array {
-		$code = $body['statusCode'] ?? ($response['statusCode'] ?? null);
-		if ($code !== null) {
-			$code = (int)$code;
-		}
-
-		return [
-			'code' => $code,
-			'message' => (string)($body['statusMessage'] ?? ($response['statusMessage'] ?? '')),
-		];
-	}//end statusOf()
+	}//end outcomeOf()
 
 	/**
 	 * How long the call took, in whole milliseconds, as the call log measured it.
@@ -1252,7 +1059,16 @@ class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 	 */
 	private function callLogOf(array $settled, SourceCallTarget $target): ObjectEntity {
 		if ($settled['ok'] === false) {
-			throw $this->transportFailure(target: $target, reason: $settled['error']);
+			$reason = $settled['error'];
+
+			throw new FlowNodeException(
+				message: $this->l10n->t(
+					'The call to source "%1$s" endpoint "%2$s" failed at transport level: %3$s',
+					[$target->reference, $target->endpoint, $reason->getMessage()]
+				),
+				details: ['kind' => 'transport', 'status' => null] + $target->where(),
+				previous: $reason
+			);
 		}
 
 		$callLog = $settled['value'];
@@ -1260,47 +1076,18 @@ class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 			// Defensive, and load-bearing: the two dispatch modes are kept in
 			// step by `finalizeCall()`, so anything else here means that
 			// contract moved. Say so rather than read `getObject()` off it.
-			throw $this->noCallLog(target: $target);
+			throw new FlowNodeException(
+				message: $this->l10n->t(
+					'The call to source "%1$s" endpoint "%2$s" did not produce a call log.',
+					[$target->reference, $target->endpoint]
+				),
+				details: ['kind' => 'transport', 'status' => null] + $target->where()
+			);
 		}
 
 		return $callLog;
+
 	}//end callLogOf()
-
-	/**
-	 * The refusal raised when a call failed at transport level.
-	 *
-	 * @param SourceCallTarget $target The call target.
-	 * @param Throwable        $reason The transport failure.
-	 *
-	 * @return FlowNodeException The exception to throw.
-	 */
-	private function transportFailure(SourceCallTarget $target, Throwable $reason): FlowNodeException {
-		return new FlowNodeException(
-			message: $this->l10n->t(
-				'The call to source "%1$s" endpoint "%2$s" failed at transport level: %3$s',
-				[$target->reference, $target->endpoint, $reason->getMessage()]
-			),
-			details: ['kind' => 'transport', 'status' => null] + $target->where(),
-			previous: $reason
-		);
-	}//end transportFailure()
-
-	/**
-	 * The refusal raised when a settled call produced no call log.
-	 *
-	 * @param SourceCallTarget $target The call target.
-	 *
-	 * @return FlowNodeException The exception to throw.
-	 */
-	private function noCallLog(SourceCallTarget $target): FlowNodeException {
-		return new FlowNodeException(
-			message: $this->l10n->t(
-				'The call to source "%1$s" endpoint "%2$s" did not produce a call log.',
-				[$target->reference, $target->endpoint]
-			),
-			details: ['kind' => 'transport', 'status' => null] + $target->where()
-		);
-	}//end noCallLog()
 
 	/**
 	 * Give every item the source it is sent through.
@@ -1359,30 +1146,32 @@ class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 
 		$name = FlowTemplate::renderReference(template: $run->reference, json: $run->records[$index]);
 		$run->references[$index] = $name;
+		$found = $this->cachedItemSource(name: $name, resolved: $resolved);
+		if ($found instanceof ObjectEntity) {
+			$run->sources[$index] = $found;
+			return;
+		}
+
+		$run->unresolved[$index] = $found;
+	}//end assignItemSource()
+
+	/**
+	 * One item's source by rendered name, looked up once per name in this run.
+	 *
+	 * @param string                                        $name     The rendered source name.
+	 * @param array<string, ObjectEntity|FlowNodeException> $resolved Lookups made so far in this run, by name.
+	 *
+	 * @return ObjectEntity|FlowNodeException The Source, or the item's failure.
+	 *
+	 * @spec openspec/specs/job-board-connectors/spec.md#requirement-a-flow-step-can-pick-its-source-and-mapping-per-item-req-jbc-001
+	 */
+	private function cachedItemSource(string $name, array &$resolved): ObjectEntity|FlowNodeException {
 		if (array_key_exists($name, $resolved) === false) {
 			$resolved[$name] = $this->resolveItemSource(name: $name);
 		}
 
-		$this->placeSource(run: $run, index: $index, outcome: $resolved[$name]);
-	}//end assignItemSource()
-
-	/**
-	 * Record a resolved source, or the failure that applies, for one item.
-	 *
-	 * @param SourceCallRun                $run     The step run.
-	 * @param int                          $index   The item's position.
-	 * @param ObjectEntity|FlowNodeException $outcome The resolved source or its failure.
-	 *
-	 * @return void
-	 */
-	private function placeSource(SourceCallRun $run, int $index, ObjectEntity|FlowNodeException $outcome): void {
-		if ($outcome instanceof ObjectEntity) {
-			$run->sources[$index] = $outcome;
-			return;
-		}
-
-		$run->unresolved[$index] = $outcome;
-	}//end placeSource()
+		return $resolved[$name];
+	}//end cachedItemSource()
 
 	/**
 	 * Resolve one item's rendered source name, or say why there is none.
@@ -1394,26 +1183,29 @@ class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 	 * @spec openspec/specs/job-board-connectors/spec.md#requirement-a-flow-step-can-pick-its-source-and-mapping-per-item-req-jbc-001
 	 */
 	private function resolveItemSource(string $name): ObjectEntity|FlowNodeException {
-		if ($name === '') {
-			return $this->noSourceConfigured(name: $name, previous: null);
+		$previous = null;
+		if ($name !== '') {
+			try {
+				return $this->resolvePreferred(reference: $name);
+			} catch (FlowNodeException $exception) {
+				$previous = $exception;
+			}
 		}
 
-		try {
-			return $this->resolvePreferred(reference: $name);
-		} catch (FlowNodeException $exception) {
-			return $this->noSourceConfigured(name: $name, previous: $exception);
-		}
+		return $this->noSourceFailure(name: $name, previous: $previous);
 	}//end resolveItemSource()
 
 	/**
-	 * The failure recorded for an item whose source name resolves to nothing.
+	 * The failure of an item whose rendered source name resolves to no source.
 	 *
-	 * @param string                 $name     The source name.
-	 * @param FlowNodeException|null $previous The lookup failure, when there was one.
+	 * @param string                  $name     The rendered source name.
+	 * @param FlowNodeException|null  $previous Why the lookup failed, when it did.
 	 *
-	 * @return FlowNodeException The failure.
+	 * @return FlowNodeException The item's failure.
+	 *
+	 * @spec openspec/specs/job-board-connectors/spec.md#requirement-a-flow-step-can-pick-its-source-and-mapping-per-item-req-jbc-001
 	 */
-	private function noSourceConfigured(string $name, ?FlowNodeException $previous): FlowNodeException {
+	private function noSourceFailure(string $name, ?FlowNodeException $previous): FlowNodeException {
 		return new FlowNodeException(
 			message: $this->l10n->t(
 				'No source configured: "%1$s". This item makes no request.',
@@ -1422,7 +1214,7 @@ class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 			details: ['kind' => 'source', 'source' => $name],
 			previous: $previous
 		);
-	}//end noSourceConfigured()
+	}//end noSourceFailure()
 
 	/**
 	 * Resolve the Source named by the step, or the connected source it prefers.
@@ -1503,74 +1295,41 @@ class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 	 * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/specs/flow-nodes/spec.md
 	 */
 	private function resolveSource(string $reference): ObjectEntity {
+		$source = null;
+
 		try {
-			$source = $this->findSource(reference: $reference);
+			// Unscoped: a flow node resolves the source its definition names, during a run that may have no user.
+			$source = $this->objectService->find(
+				id: $reference,
+				options: new ObjectFindOptions(register: self::SOURCE_REGISTER, schema: self::SOURCE_SCHEMA),
+				_rbac: false,
+				_multitenancy: false
+			);
 		} catch (Throwable $exception) {
-			throw $this->sourceUnresolved(reference: $reference, exception: $exception);
+			throw new FlowNodeException(
+				message: $this->l10n->t(
+					'The source "%1$s" named by this step could not be resolved: %2$s. '
+					. 'No source is created and no request is made.',
+					[$reference, $exception->getMessage()]
+				),
+				details: ['kind' => 'source', 'source' => $reference],
+				previous: $exception
+			);
 		}
 
 		if ($source === null) {
-			throw $this->sourceMissing(reference: $reference);
+			throw new FlowNodeException(
+				message: $this->l10n->t(
+					'The source "%1$s" named by this step does not exist. '
+					. 'No source is created and no request is made.',
+					[$reference]
+				),
+				details: ['kind' => 'source', 'source' => $reference]
+			);
 		}
 
 		return $source;
 	}//end resolveSource()
-
-	/**
-	 * Look the source up, unscoped.
-	 *
-	 * A flow node resolves the source its definition names, during a run that may have no user.
-	 *
-	 * @param string $reference The source reference.
-	 *
-	 * @return ObjectEntity|null The source, or null when none exists.
-	 */
-	private function findSource(string $reference): ?ObjectEntity {
-		return $this->objectService->find(
-			id: $reference,
-			options: new ObjectFindOptions(register: self::SOURCE_REGISTER, schema: self::SOURCE_SCHEMA),
-			_rbac: false,
-			_multitenancy: false
-		);
-	}//end findSource()
-
-	/**
-	 * The refusal raised when looking up the source failed.
-	 *
-	 * @param string    $reference The source reference.
-	 * @param Throwable $exception The lookup failure.
-	 *
-	 * @return FlowNodeException The exception to throw.
-	 */
-	private function sourceUnresolved(string $reference, Throwable $exception): FlowNodeException {
-		return new FlowNodeException(
-			message: $this->l10n->t(
-				'The source "%1$s" named by this step could not be resolved: %2$s. '
-				. 'No source is created and no request is made.',
-				[$reference, $exception->getMessage()]
-			),
-			details: ['kind' => 'source', 'source' => $reference],
-			previous: $exception
-		);
-	}//end sourceUnresolved()
-
-	/**
-	 * The refusal raised when the source does not exist.
-	 *
-	 * @param string $reference The source reference.
-	 *
-	 * @return FlowNodeException The exception to throw.
-	 */
-	private function sourceMissing(string $reference): FlowNodeException {
-		return new FlowNodeException(
-			message: $this->l10n->t(
-				'The source "%1$s" named by this step does not exist. '
-				. 'No source is created and no request is made.',
-				[$reference]
-			),
-			details: ['kind' => 'source', 'source' => $reference]
-		);
-	}//end sourceMissing()
 
 	/**
 	 * Decode the response body in the step's `decode` mode.
@@ -1595,82 +1354,41 @@ class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 		$body = ($response['body'] ?? null);
 		$transportBase64 = ((string)($response['encoding'] ?? 'UTF-8') !== 'UTF-8');
 
-		if ($this->staysRaw(body: $body, decode: $decode, transportBase64: $transportBase64) === true) {
-			return $body;
+		if ($decode === ResponseDecoderInterface::MODE_AUTO || $decode === ResponseDecoderInterface::MODE_TEXT) {
+			// `CallService` base64-encodes a body that is not valid UTF-8;
+			// handing that to a parser would only produce noise.
+			if (is_string($body) === false || $transportBase64 === true) {
+				return $body;
+			}
 		}
 
 		$body = $this->bodyBytes(body: $body, transportBase64: $transportBase64);
 
 		$contentType = $this->decoder->contentType(headers: (array)($response['headers'] ?? []));
 
+		[$reference, $endpoint, $method, $statusCode] = array_pad($context, 4, null);
+
 		try {
 			return $this->decoder->decode(body: $body, mode: $decode, contentType: $contentType);
 		} catch (ResponseDecodeException $exception) {
-			throw $this->decodeRefusal(exception: $exception, context: $context);
+			throw new FlowNodeException(
+				message: $this->l10n->t(
+					'The response of source "%1$s" endpoint "%2$s" could not be read as %3$s: %4$s',
+					[(string)$reference, (string)$endpoint, $exception->getMode(), $exception->getReason()]
+				),
+				details: [
+					'kind' => 'decode',
+					'decode' => $exception->getMode(),
+					'status' => $statusCode,
+					'source' => $reference,
+					'endpoint' => $endpoint,
+					'method' => $method,
+				],
+				previous: $exception
+			);
 		}
+
 	}//end decodeBody()
-
-	/**
-	 * Whether the body is handed on as it came, without a parser.
-	 *
-	 * `CallService` base64-encodes a body that is not valid UTF-8; handing that
-	 * to a parser would only produce noise.
-	 *
-	 * @param mixed  $body            The raw response body.
-	 * @param string $decode          The step's decode mode.
-	 * @param bool   $transportBase64 Whether the body travelled base64-encoded.
-	 *
-	 * @return bool True when the body is returned undecoded.
-	 */
-	private function staysRaw(mixed $body, string $decode, bool $transportBase64): bool {
-		if ($decode !== ResponseDecoderInterface::MODE_AUTO && $decode !== ResponseDecoderInterface::MODE_TEXT) {
-			return false;
-		}
-
-		return is_string($body) === false || $transportBase64 === true;
-	}//end staysRaw()
-
-	/**
-	 * The refusal raised when the body does not read in the chosen mode.
-	 *
-	 * @param ResponseDecodeException $exception The decode failure.
-	 * @param array                   $context   The source, endpoint, method and status of the call.
-	 *
-	 * @return FlowNodeException The exception to throw.
-	 */
-	private function decodeRefusal(ResponseDecodeException $exception, array $context): FlowNodeException {
-		[$reference, $endpoint] = array_pad($context, 2, null);
-
-		return new FlowNodeException(
-			message: $this->l10n->t(
-				'The response of source "%1$s" endpoint "%2$s" could not be read as %3$s: %4$s',
-				[(string)$reference, (string)$endpoint, $exception->getMode(), $exception->getReason()]
-			),
-			details: self::decodeDetails(mode: $exception->getMode(), context: $context),
-			previous: $exception
-		);
-	}//end decodeRefusal()
-
-	/**
-	 * The structured details of a decode refusal.
-	 *
-	 * @param string $mode    The decode mode that failed.
-	 * @param array  $context The source, endpoint, method and status of the call.
-	 *
-	 * @return array<string, mixed> The details.
-	 */
-	private static function decodeDetails(string $mode, array $context): array {
-		[$reference, $endpoint, $method, $statusCode] = array_pad($context, 4, null);
-
-		return [
-			'kind' => 'decode',
-			'decode' => $mode,
-			'status' => $statusCode,
-			'source' => $reference,
-			'endpoint' => $endpoint,
-			'method' => $method,
-		];
-	}//end decodeRefusal()
 
 	/**
 	 * The response body as a string, with CallService's base64 transport undone.
@@ -1707,7 +1425,16 @@ class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 	 * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/specs/flow-nodes/spec.md
 	 */
 	private function applyResponseMapping(array $config, array $json, mixed $payload): array {
-		foreach (self::stringPairs(mapping: ($config['responseMapping'] ?? null)) as $target => $selector) {
+		$mapping = ($config['responseMapping'] ?? null);
+		if (is_array($mapping) === false || $mapping === []) {
+			return $json;
+		}
+
+		foreach ($mapping as $target => $selector) {
+			if (is_string($target) === false || is_string($selector) === false) {
+				continue;
+			}
+
 			$json = FlowTemplate::write(
 				json: $json,
 				path: $target,
@@ -1717,25 +1444,6 @@ class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 
 		return $json;
 	}//end applyResponseMapping()
-
-	/**
-	 * The entries of a mapping whose key and value are both strings.
-	 *
-	 * @param mixed $mapping The configured mapping, of any shape.
-	 *
-	 * @return array<string, string> The usable target => selector pairs.
-	 */
-	private static function stringPairs(mixed $mapping): array {
-		if (is_array($mapping) === false) {
-			return [];
-		}
-
-		return array_filter(
-			$mapping,
-			fn (mixed $selector, mixed $target): bool => is_string($target) === true && is_string($selector) === true,
-			ARRAY_FILTER_USE_BOTH
-		);
-	}//end stringPairs()
 
 	/**
 	 * Build the output item for a failed call under `onError: continue`.
