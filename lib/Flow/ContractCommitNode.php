@@ -305,11 +305,8 @@ class ContractCommitNode implements
 		FlowConfigGuard::assertNoForbiddenFields(config: $config, l10n: $this->l10n);
 		FlowNodeSupport::assertReference(config: $config, key: 'synchronization', l10n: $this->l10n);
 
-		$this->assertOptionalPath(config: $config, key: 'contractPosition');
-		$this->assertOptionalPath(config: $config, key: 'targetIdPosition');
-		$this->assertOptionalPath(config: $config, key: 'targetHashPosition');
-		$this->assertOptionalPath(config: $config, key: 'notePosition');
-		$this->assertOptionalPath(config: $config, key: 'fieldHashesPosition');
+		$optionalPaths = array_intersect_key($config, array_flip(['contractPosition', 'targetIdPosition', 'targetHashPosition', 'notePosition', 'fieldHashesPosition']));
+		FlowNodeSupport::assertOptionalPaths(paths: $optionalPaths, l10n: $this->l10n);
 
 		FlowNodeSupport::assertOnError(config: $config, l10n: $this->l10n);
 
@@ -391,8 +388,8 @@ class ContractCommitNode implements
 		$config = $call->config;
 		$context = $call->context;
 		$reference = trim((string)$config['synchronization']);
-		$contractPosition = $this->pathOrDefault(config: $config, key: 'contractPosition', default: self::DEFAULT_CONTRACT_POSITION);
-		$targetIdPosition = $this->pathOrDefault(config: $config, key: 'targetIdPosition', default: self::DEFAULT_TARGET_ID_POSITION);
+		$contractPosition = FlowNodeSupport::pathOrDefault(value: ($config['contractPosition'] ?? null), default: self::DEFAULT_CONTRACT_POSITION);
+		$targetIdPosition = FlowNodeSupport::pathOrDefault(value: ($config['targetIdPosition'] ?? null), default: self::DEFAULT_TARGET_ID_POSITION);
 		$targetHashPosition = trim((string)($config['targetHashPosition'] ?? ''));
 		$onError = FlowNodeSupport::onErrorPolicy(config: $config, context: $context);
 		$stepId = FlowNodeSupport::stepId(config: $config, context: $context, nodeId: self::NODE_ID);
@@ -847,48 +844,4 @@ class ContractCommitNode implements
 		return $value;
 	}//end nullIfEmpty()
 
-	/**
-	 * Read an optional dot-path config value, falling back to its default.
-	 *
-	 * @param array $config The step's authored configuration.
-	 * @param string $key The config key.
-	 * @param string $default The default path.
-	 *
-	 * @return string The path to use.
-	 *
-	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
-	 */
-	private function pathOrDefault(array $config, string $key, string $default): string {
-		$value = trim((string)($config[$key] ?? ''));
-		if ($value === '') {
-			return $default;
-		}
-
-		return $value;
-	}//end pathOrDefault()
-
-	/**
-	 * Reject an optional config key that is set but not a usable dot-path.
-	 *
-	 * @param array $config The step's authored configuration.
-	 * @param string $key The config key.
-	 *
-	 * @return void
-	 *
-	 * @throws UnexpectedValueException When the value is set but unusable.
-	 *
-	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
-	 */
-	private function assertOptionalPath(array $config, string $key): void {
-		if (array_key_exists($key, $config) === false) {
-			return;
-		}
-
-		if (is_string($config[$key]) === false || trim($config[$key]) === '') {
-			throw new UnexpectedValueException(
-				$this->l10n->t('The "%1$s" field must be a non-empty dot-path when set.', [$key])
-			);
-		}
-
-	}//end assertOptionalPath()
 }//end class
