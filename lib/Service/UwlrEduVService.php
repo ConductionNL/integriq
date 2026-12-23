@@ -286,16 +286,7 @@ class UwlrEduVService implements UwlrEduVServiceInterface {
 	 * @spec openspec/specs/uwlr-eduv-adapter/spec.md#scenario-a-failed-send-persists-and-is-retried-in-isolation
 	 */
 	public function retryFailed(): int {
-		$matches = $this->objectService->findAll(
-			config: [
-				'filters' => [
-					'register' => self::REGISTER,
-					'schema' => self::SCHEMA_MESSAGE,
-				],
-			],
-			_rbac: false
-		);
-		$results = ($matches['results'] ?? $matches);
+		$results = $this->messageRows()->all(filters: []);
 
 		$retried = 0;
 		foreach ($results as $message) {
@@ -446,4 +437,13 @@ class UwlrEduVService implements UwlrEduVServiceInterface {
 
 		return ['ref' => $ref, 'target' => $target, 'status' => $status];
 	}//end dispatchAndPersist()
+
+	/**
+	 * The adapter's message rows, read without RBAC.
+	 *
+	 * @return MessageRows The reader.
+	 */
+	private function messageRows(): MessageRows {
+		return new MessageRows(objectService: $this->objectService, register: self::REGISTER, schema: self::SCHEMA_MESSAGE);
+	}//end messageRows()
 }//end class
