@@ -228,10 +228,6 @@ const TraceDetailPage = lazyComponent(
 	() => import('./views/ExecutionTrace/TraceDetailPage.vue'),
 	'TraceDetailPage',
 )
-const FlowDetailSidebar = lazyComponent(
-	() => import('./views/Flow/FlowDetailSidebar.vue'),
-	'FlowDetailSidebar',
-)
 const NotificatiesAbonnementenPage = lazyComponent(
 	() => import('./views/NotificatiesAbonnement/NotificatiesAbonnementenPage.vue'),
 	'NotificatiesAbonnementenPage',
@@ -622,7 +618,6 @@ export const registry = {
 	SyncDeadLetterPage: { kind: 'page', component: SyncDeadLetterPage },
 	DeadLettersPage: { kind: 'page', component: DeadLettersPage },
 	EgressDestinationsPage: { kind: 'page', component: EgressDestinationsPage },
-	FlowDetailSidebar: { kind: 'page', component: FlowDetailSidebar },
 	ApprovalDetail: { kind: 'page', component: ApprovalDetail },
 	TraceDetailPage: { kind: 'page', component: TraceDetailPage },
 }
