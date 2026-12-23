@@ -8,11 +8,13 @@ A source's `webhook.registration.refusals` MAY map an HTTP status to an explanat
 - **GIVEN** a source whose registration explains status 403
 - **WHEN** the provider answers the create with 403
 - **THEN** the registration SHALL answer `register-failed` with the package's explanation
+- @e2e exclude covered by `tests/Unit/Service/SourceWebhook/WebhookRegistrationTest.php::testARefusalTheConfigurationExplainsAnswersWithIt` (phpunit); a configured explanation answers register-failed
 
 #### Scenario: a status the package does not explain
 - **GIVEN** a source whose registration explains only status 403
 - **WHEN** the provider answers the create with 500
 - **THEN** the error SHALL be the source's own error
+- @e2e exclude covered by `tests/Unit/Service/SourceWebhook/WebhookRegistrationTest.php::testARefusalWithoutAnExplanationKeepsTheSourcesError` (phpunit); an unexplained status keeps the source's error
 
 ### Requirement: A registration with an empty required variable is refused
 
@@ -23,11 +25,13 @@ A source's `webhook.registration.requires` MAY list variable names. When one of 
 - **WHEN** its webhook is ensured
 - **THEN** no request SHALL reach the provider
 - **AND** the answer SHALL be `missing-variable` naming `variables.projects`
+- @e2e exclude covered by `tests/Unit/Service/SourceWebhook/WebhookRegistrationTest.php::testAnEmptyRequiredVariableIsRefusedBeforeAnyCall` (phpunit); missing-variable, nothing sent
 
 #### Scenario: the caller supplies the projects
 - **GIVEN** the same source
 - **WHEN** its webhook is ensured with the variable `projects` set to `["ALPHA"]`
 - **THEN** the create SHALL be sent with the filter `project in (ALPHA)`
+- @e2e exclude covered by `tests/Unit/Service/SourceWebhook/WebhookRegistrationTest.php::testARequiredVariableFromTheCallerRegisters` (phpunit); the caller's variable renders into the create
 
 ### Requirement: A project filter quotes its keys and is left out without projects
 
@@ -37,12 +41,14 @@ A package that filters a provider's hook on project keys SHALL quote every key, 
 - **GIVEN** the `jira-cloud` source with the projects `["GO", "ABC"]`
 - **WHEN** its webhook create is rendered
 - **THEN** the filter SHALL be `project in ("GO", "ABC")`
+- @e2e exclude covered by `tests/Unit/Service/SourceWebhook/PackageProjectFilterTest.php::testEveryKeyIsQuoted` (phpunit); every key is quoted
 
 #### Scenario: every project
 - **GIVEN** the `jira-cloud` source with an empty project list
 - **WHEN** its webhook create is rendered
 - **THEN** the filter SHALL be empty, so the hook covers every project
 - **AND** the registration SHALL NOT answer `missing-variable`
+- @e2e exclude covered by `tests/Unit/Service/SourceWebhook/PackageProjectFilterTest.php::testAnEmptyProjectListLeavesTheFilterOut`; tests/Unit/Service/SourceWebhook/PackageProjectFilterTest.php::testAnEmptyProjectListIsNotRefused` (phpunit); an empty list leaves the filter out and is not refused
 
 ### Requirement: A provider secret is stored by credential name or the registration is undone
 
@@ -52,13 +58,14 @@ A package that filters a provider's hook on project keys SHALL quote every key, 
 - **GIVEN** a source whose `secretFrom.credentialRef` is `{credentialName: "hook-secret"}`
 - **WHEN** the provider answers a secret
 - **THEN** the secret SHALL be written over the credential that name resolves to
+- @e2e exclude covered by `tests/Unit/Service/SourceWebhook/BrokerWebhookSecretsTest.php::testANameIsResolvedToItsId` (phpunit); a credential name resolves to its id
 
 #### Scenario: the secret cannot be stored
 - **GIVEN** a source with three per-event subscriptions and a broker that refuses the write
 - **WHEN** its webhook is ensured
 - **THEN** the three new subscriptions SHALL be deleted at the provider
 - **AND** no id SHALL be left in the state
-
+- @e2e exclude covered by `tests/Unit/Service/SourceWebhook/WebhookRegistrationTest.php::testARefusedSecretWriteRollsTheRegistrationsBack`; tests/Unit/Service/SourceWebhook/WebhookRegistrationTest.php::testARefusedRollbackKeepsTheIdForRemoval` (phpunit); new subscriptions are deleted at the provider, a refused delete keeps its id
 
 ### Requirement: A configuration write keeps the webhook registration state
 
@@ -69,16 +76,19 @@ A source's `configuration.webhook.state` (the provider's hook ids and the finger
 - **WHEN** its configuration is patched without a `webhook` key
 - **THEN** the saved source SHALL still hold the three ids and the fingerprint
 - **AND** the rest of the patch SHALL be saved as sent
+- @e2e exclude covered by `tests/Unit/Service/SourceWebhook/WebhookStateKeeperTest.php::testAPatchWithoutTheWebhookKeepsTheState` (phpunit); the stored state survives a patch without the webhook
 
 #### Scenario: a stale copy
 - **GIVEN** the same source
 - **WHEN** a copy read before the registration is saved, with an empty state
 - **THEN** the saved state SHALL be the stored one
+- @e2e exclude covered by `tests/Unit/Service/SourceWebhook/WebhookStateKeeperTest.php::testAStaleStateIsReplacedByTheStoredOne` (phpunit); the stored state replaces a stale one
 
 #### Scenario: the registration writes the state
 - **GIVEN** the same source
 - **WHEN** the registration removes the hooks and writes an empty state
 - **THEN** the empty state SHALL be saved
+- @e2e exclude covered by `tests/Unit/Service/SourceWebhook/WebhookStateKeeperTest.php::testAWriteIsMarkedOnlyWhileItRuns`; tests/Unit/Service/SourceWebhook/WebhookRegistrationTest.php::testTheStateWriteIsMarkedAsTheRegistrations` (phpunit); the registration's own write is kept
 
 ### Requirement: A registration without a session finds its flow in the source's organisation
 
@@ -88,8 +98,10 @@ The registration runs from occ, cron and scheduled flows, without a session. Whe
 - **GIVEN** a source of organisation `org-a` whose hook delivers to an enabled flow of `org-a`, and no session
 - **WHEN** its webhook is ensured
 - **THEN** the flow SHALL be found and the registration kept
+- @e2e exclude covered by `tests/Unit/Service/SourceWebhook/OpenRegisterWebhookFlowsTest.php::testASourceWithAnOrganisationFindsItsFlowWithoutASession` (phpunit); the flow is found in the source's organisation without a session
 
 #### Scenario: an OpenRegister without the lookup
 - **GIVEN** an OpenRegister that does not offer the lookup
 - **WHEN** the webhook is ensured
 - **THEN** the flow SHALL be read through the catalogue, as before
+- @e2e exclude covered by `tests/Unit/Service/SourceWebhook/OpenRegisterWebhookFlowsTest.php::testTheCatalogueAnswersWithoutOrganisationOrLookup` (phpunit); the catalogue answers when the lookup is absent
