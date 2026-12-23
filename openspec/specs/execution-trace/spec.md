@@ -113,6 +113,7 @@ below is the cross-layer contract test
 - **THEN** the trace's `call` step `output` equals the `call_log.request`/
   `call_log.response` redacted shape exactly — no divergence, no duplicate
   redaction pass
+- @e2e exclude covered by `tests/Unit/Service/CallServiceTest.php::testTheTracedCallStepMatchesTheRedactedCallLog` (phpunit); a traced CallService call writes one call_log, and the trace's call step input and output JSON-encode identically to its redacted request and response, the source credential shown as `***REDACTED***` in both
 
 ### Requirement: Trace persistence as one execution_trace object per execution (REQ-004)
 
