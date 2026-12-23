@@ -32,8 +32,10 @@ existing behaviour for untraced call paths.
   `synchronization` rule
 - **WHEN** a request reaches `EndpointService::handleRequest()`
 - **THEN** a single `traceId` is minted before `processRules()` runs
-- **AND** the rule step, the mapping step, and the outbound-call step
-  recorded for this request all carry that same `traceId`
+- **AND** the rule steps (a mapping rule records as a `rule` step) and the
+  outbound-call step the synchronization records are all on that one trace,
+  so they carry that same `traceId`
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTraceSharingTest.php::testTheRulesAndTheSynchronizationShareTheRequestTrace` (phpunit; the call step on the handed-on trace by `tests/Unit/Service/CallServiceTest.php::testTheTracedCallStepMatchesTheRedactedCallLog`); a mapping rule and a synchronization rule add their rule steps to the request trace, its id unchanged, and the synchronization is handed that same trace
 
 #### Scenario: an ad-hoc source test call outside any entry point produces no trace
 
