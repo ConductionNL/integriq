@@ -59,3 +59,34 @@ then records a finding and posts nothing.
 - WHEN it dispatches the next page with `reads` `mutations`
 - THEN the run context holds `pull.masterData` false
 - AND the e-Boekhouden pull flow reads the ledger list only for the ledger codes, maps no ledger, reads no relation and no relation detail
+
+#### Scenario: The pull carries the linked source's pull settings
+- GIVEN the linked source's `configuration.pullSettings` holds `administration` `4711`
+- WHEN a sibling app pulls
+- THEN the run context holds `pull.sourceSettings.administration` `4711`
+- AND a source without pull settings adds no `sourceSettings`
+
+#### Scenario: The e-Boekhouden pull refuses to read without an administration
+- GIVEN neither the linked source's pull settings nor the overlay name an administration
+- WHEN the e-Boekhouden pull flow runs
+- THEN it ends at `no-administration` (`openregister.end`, error) before any call to the source
+- AND no source reference is stamped with a placeholder administration
+
+#### Scenario: A mutation without an entry number keeps its id as transaction id
+- GIVEN an e-Boekhouden mutation whose `entryNumber` is an empty string
+- WHEN it is mapped
+- THEN its `transactionId` is the mutation `id`
+- AND a mutation with an entry number keeps the entry number
+
+#### Scenario: The pull carries the records the caller already holds
+- GIVEN shillinq dispatches the pull with `known` `{"e-boekhouden:4711:relation:201": "<hash>"}`
+- WHEN integriq runs the pull flow
+- THEN the run context holds `pull.known` with that entry
+- AND an entry whose reference or hash is not a non-empty string is left out, and an empty map adds no `known`
+
+#### Scenario: The e-Boekhouden pull reads a relation's detail only when it is new or changed
+- GIVEN the relation list holds relations 201 and 202, and the pull's `known` holds 201 with the hash of its list item
+- WHEN the e-Boekhouden pull flow runs
+- THEN it reads the detail of 202 only, and the answered relation carries `listHash`, the hash of its list item
+- AND a relation whose list item changed since, or that the caller does not hold, has its detail read
+- AND when every relation is known the flow takes the empty-relations route and still answers

@@ -100,7 +100,7 @@ class AccountingSourcePullService {
 			return $refusal;
 		}
 
-		$context = ['pull' => self::pullOf(app: $app, page: $page)];
+		$context = ['pull' => self::withSourceSettings(pull: self::pullOf(app: $app, page: $page), data: $data)];
 		$run     = $this->flows->run(flowId: $this->flowOf(source: $linked['source']), triggerSource: self::TRIGGER, context: $context);
 
 		return self::answerOf(run: $run);
@@ -125,8 +125,33 @@ class AccountingSourcePullService {
 			'periodTo'   => (string)($page['periodTo'] ?? ''),
 		];
 
-		return self::withBounds(pull: $pull, bounds: $page);
+		return self::withKnown(pull: self::withBounds(pull: $pull, bounds: $page), page: $page);
 	}//end pullOf()
+
+	/**
+	 * The pull with `known` (source reference => list-item hash) when the caller holds records already.
+	 *
+	 * Only string references with a non-empty string hash pass, so a flow can compare them as they are.
+	 *
+	 * @param array<string,mixed> $pull The pull so far.
+	 * @param array<string,mixed> $page The caller's page.
+	 *
+	 * @return array<string,mixed> The pull, with `known` when there is any.
+	 *
+	 * @spec openspec/changes/eboekhouden-shillinq-package/specs/accounting-source-pull/spec.md#requirement-a-sibling-apps-accounting-source-pull-runs-the-linked-sources-pull-flow-req-asp-001
+	 */
+	private static function withKnown(array $pull, array $page): array {
+		$known = array_filter(
+			(array)($page['known'] ?? []),
+			static fn (mixed $hash, mixed $ref): bool => is_string($ref) === true && is_string($hash) === true && $hash !== '',
+			ARRAY_FILTER_USE_BOTH
+		);
+		if ($known !== []) {
+			$pull['known'] = $known;
+		}
+
+		return $pull;
+	}//end withKnown()
 
 	/**
 	 * The pull with the caller's bounds that differ from the flow's own: a page limit above 0,
@@ -150,6 +175,26 @@ class AccountingSourcePullService {
 
 		return $pull;
 	}//end withBounds()
+
+	/**
+	 * The pull with the linked source's own pull settings (`configuration.pullSettings`) as `sourceSettings`,
+	 * so a package flow reads facts of the linked account, such as its administration id, from the source.
+	 *
+	 * @param array<string,mixed> $pull The pull.
+	 * @param array<string,mixed> $data The linked source's data.
+	 *
+	 * @return array<string,mixed>
+	 *
+	 * @spec openspec/changes/eboekhouden-shillinq-package/specs/accounting-source-pull/spec.md#scenario-the-pull-carries-the-linked-sources-pull-settings
+	 */
+	private static function withSourceSettings(array $pull, array $data): array {
+		$settings = ($data['configuration']['pullSettings'] ?? null);
+		if (is_array($settings) === true && $settings !== []) {
+			$pull['sourceSettings'] = $settings;
+		}
+
+		return $pull;
+	}//end withSourceSettings()
 
 	/**
 	 * The uuid of the source's pull flow: `configuration.pullFlow` names it by uuid or, as a package

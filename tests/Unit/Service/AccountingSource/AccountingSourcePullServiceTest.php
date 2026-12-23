@@ -130,6 +130,39 @@ class AccountingSourcePullServiceTest extends TestCase {
 	}//end testALaterPageSaysItHoldsTheMasterData()
 
 	/**
+	 * The records the caller holds reach the flow as `pull.known`; malformed entries and an empty map add nothing.
+	 *
+	 * @return void
+	 */
+	public function testThePullCarriesTheRecordsTheCallerHolds(): void {
+		$service = $this->service(sourceData: self::source());
+		$known   = ['e-boekhouden:adm:relation:201' => 'abc'];
+		$pull    = ['app' => 'shillinq', 'connection' => 'books', 'cursor' => 0, 'periodFrom' => '', 'periodTo' => '', 'known' => $known];
+		$this->flows->expects($this->exactly(2))->method('run')
+			->willReturnCallback(static fn (string $flow, string $trigger, array $context): array => ['status' => 200, 'data' => ['items' => [['json' => ['answer' => $context]]]]]);
+
+		$held = $service->pull(app: 'shillinq', page: ['connection' => 'books', 'known' => $known + ['e-boekhouden:adm:relation:202' => '', 3 => 'x']]);
+		$none = $service->pull(app: 'shillinq', page: ['connection' => 'books', 'known' => []]);
+		$this->assertSame(expected: ['pull' => $pull], actual: $held);
+		$this->assertArrayNotHasKey(key: 'known', array: $none['pull']);
+	}//end testThePullCarriesTheRecordsTheCallerHolds()
+
+	/**
+	 * The linked source's pull settings reach the flow as `pull.sourceSettings`.
+	 *
+	 * @return void
+	 */
+	public function testThePullCarriesTheLinkedSourcesPullSettings(): void {
+		$data    = ['isEnabled' => true, 'configuration' => ['pullFlow' => 'flow-uuid-1', 'pullSettings' => ['administration' => '4711']]];
+		$service = $this->service(sourceData: $data);
+		$pull    = ['app' => 'shillinq', 'connection' => 'books', 'cursor' => 0, 'periodFrom' => '', 'periodTo' => '', 'sourceSettings' => ['administration' => '4711']];
+		$this->flows->expects($this->once())->method('run')->with('flow-uuid-1', AccountingSourcePullService::TRIGGER, ['pull' => $pull])
+			->willReturn(['status' => 200, 'data' => ['items' => [['json' => ['answer' => ['complete' => true]]]]]]);
+
+		$this->assertSame(expected: ['complete' => true], actual: $service->pull(app: 'shillinq', page: ['connection' => 'books']));
+	}//end testThePullCarriesTheLinkedSourcesPullSettings()
+
+	/**
 	 * A flow that cannot write its token answers through `answer` on its last item.
 	 *
 	 * @return void

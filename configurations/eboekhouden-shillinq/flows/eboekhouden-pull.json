@@ -1,6 +1,6 @@
 {
     "app": "integriq",
-    "description": "Answers shillinq's accounting-source pull (integriq REQ-ASP-001) from e-Boekhouden, READ-ONLY: reads the ledgers, the relations with their details (both skipped, but for the ledger codes, when the pull says `masterData` false: a later page of a batch that holds them), one page of mutations after the pull's cursor in id order with each detail, and the period balances, maps them to shillinq's auditfile shape with their findings, answers with one item carrying `answer`, and ends the session with the declared logout. Every call goes to the read-only source eboekhouden-api, so the call engine refuses anything but GET and the declared session calls. An empty list takes the route that sets it empty, so the run always answers. The source names this flow in configuration.pullFlow; shillinq's import batch starts it, page by page.",
+    "description": "Answers shillinq's accounting-source pull (integriq REQ-ASP-001) from e-Boekhouden, READ-ONLY: reads the ledgers and the relations, with a detail call only for a relation that is new or changed against the pull's `known` (source reference => list-item hash, what the caller already holds) (ledgers and relations both skipped, but for the ledger codes, when the pull says `masterData` false: a later page of a batch that holds them), one page of mutations after the pull's cursor in id order with each detail, and the period balances, maps them to shillinq's auditfile shape with their findings, answers with one item carrying `answer`, and ends the session with the declared logout. Every call goes to the read-only source eboekhouden-api, so the call engine refuses anything but GET and the declared session calls. An empty list takes the route that sets it empty, so the run always answers. The source names this flow in configuration.pullFlow; shillinq's import batch starts it, page by page.",
     "edges": [
         {
             "from": "trigger",
@@ -24,7 +24,17 @@
         },
         {
             "from": "settings",
-            "id": "settings-ledgers-read",
+            "id": "settings-administration-route",
+            "to": "administration-route"
+        },
+        {
+            "from": "administration-route",
+            "id": "administration-route-no-administration",
+            "to": "no-administration"
+        },
+        {
+            "from": "administration-route",
+            "id": "administration-route-ledgers-read",
             "to": "ledgers-read"
         },
         {
@@ -79,7 +89,12 @@
         },
         {
             "from": "relations-read",
-            "id": "relations-read-relations-route",
+            "id": "relations-read-relation-changes",
+            "to": "relation-changes"
+        },
+        {
+            "from": "relation-changes",
+            "id": "relation-changes-relations-route",
             "to": "relations-route"
         },
         {
@@ -254,6 +269,33 @@
         },
         {
             "config": {
+                "default": "ledgers-read",
+                "rules": [
+                    {
+                        "condition": {
+                            "!": [
+                                {
+                                    "var": "json.settings.administration"
+                                }
+                            ]
+                        },
+                        "output": "no-administration"
+                    }
+                ]
+            },
+            "id": "administration-route",
+            "type": "openregister.route"
+        },
+        {
+            "config": {
+                "error": true,
+                "message": "eboekhouden-pull needs the e-Boekhouden administration id to stamp its source references. Set configuration.pullSettings.administration on the linked source; nothing is read or staged without it."
+            },
+            "id": "no-administration",
+            "type": "openregister.end"
+        },
+        {
+            "config": {
                 "endpoint": "/v1/ledger",
                 "method": "GET",
                 "onError": "stop",
@@ -404,13 +446,21 @@
         },
         {
             "config": {
+                "mapping": "eboekhouden-relation-changes",
+                "output": "changes"
+            },
+            "id": "relation-changes",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
                 "default": "relations",
                 "rules": [
                     {
                         "condition": {
                             "!": [
                                 {
-                                    "var": "json.relationsPage.items.0"
+                                    "var": "json.changes.relationChanges.items.0"
                                 }
                             ]
                         },
@@ -427,7 +477,8 @@
                     "relations": []
                 },
                 "remove": [
-                    "relationsPage"
+                    "relationsPage",
+                    "changes"
                 ]
             },
             "id": "relations-none",
@@ -437,7 +488,7 @@
             "config": {
                 "as": "item",
                 "keepRecord": true,
-                "path": "relationsPage.items"
+                "path": "changes.relationChanges.items"
             },
             "id": "relations",
             "type": "openregister.explode"

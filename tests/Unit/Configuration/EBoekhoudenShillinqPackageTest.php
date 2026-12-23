@@ -346,6 +346,43 @@ final class EBoekhoudenShillinqPackageTest extends TestCase {
 	}//end testARunWithoutAPullEndsAsAnError()
 
 	/**
+	 * The administration comes from the linked source's pull settings, else the overlay; without one the flow
+	 * ends as an error before any read, so nothing is staged under a placeholder administration.
+	 *
+	 * @return void
+	 */
+	public function testTheAdministrationComesFromTheSourceOrTheRunRefuses(): void {
+		$mapping = self::json(self::PACKAGE . '/mappings/eboekhouden-settings.json');
+		$this->assertSame(expected: '4711', actual: $this->engine->executeMapping($mapping, ['pull' => ['sourceSettings' => ['administration' => '4711']]])['administration']);
+		$this->assertSame(expected: 'adm', actual: $this->engine->executeMapping($mapping, ['administration' => 'adm', 'pull' => []])['administration']);
+		$this->assertSame(expected: '', actual: $this->engine->executeMapping($mapping, ['pull' => []])['administration']);
+
+		$flow  = self::json(self::PACKAGE . '/flows/eboekhouden-pull.json');
+		$nodes = array_column($flow['nodes'], null, 'id');
+		$this->assertSame(expected: ['condition' => ['!' => [['var' => 'json.settings.administration']]], 'output' => 'no-administration'], actual: $nodes['administration-route']['config']['rules'][0]);
+		$this->assertSame(expected: 'ledgers-read', actual: $nodes['administration-route']['config']['default']);
+		$this->assertTrue($nodes['no-administration']['config']['error']);
+		$into = array_column(array_filter($flow['edges'], static fn (array $edge): bool => $edge['to'] === 'ledgers-read'), 'from');
+		$this->assertSame(expected: ['administration-route'], actual: array_values($into), message: 'no read before the administration is known');
+	}//end testTheAdministrationComesFromTheSourceOrTheRunRefuses()
+
+	/**
+	 * The transaction id is the entry number, or the mutation id when e-Boekhouden leaves the entry number empty.
+	 *
+	 * @return void
+	 */
+	public function testTheTransactionIdFallsBackToTheMutationId(): void {
+		$mutation = self::json(self::FIXTURES . '/mutation-301.json');
+
+		$mutation['entryNumber'] = '';
+		$this->assertSame(expected: '301', actual: $this->map('eboekhouden-mutation', ['mutation' => $mutation, 'ledgerCodes' => self::ledgerCodes()])['transaction']['transactionId']);
+		$mutation['entryNumber'] = 'M-17';
+		$this->assertSame(expected: 'M-17', actual: $this->map('eboekhouden-mutation', ['mutation' => $mutation, 'ledgerCodes' => self::ledgerCodes()])['transaction']['transactionId']);
+		unset($mutation['entryNumber']);
+		$this->assertSame(expected: '301', actual: $this->map('eboekhouden-mutation', ['mutation' => $mutation, 'ledgerCodes' => self::ledgerCodes()])['transaction']['transactionId']);
+	}//end testTheTransactionIdFallsBackToTheMutationId()
+
+	/**
 	 * A later page of a batch (`pull.masterData` false) skips the ledger mapping and every relation read,
 	 * and still reads the ledger list for the codes its mutations need.
 	 *
@@ -409,4 +446,55 @@ final class EBoekhoudenShillinqPackageTest extends TestCase {
 	private static function linesOf(array $transaction): array {
 		return array_map(static fn (array $line): array => ['accountCode' => $line['accountCode'], 'amount' => (int)round((float)$line['amount']), 'amountType' => $line['amountType']], $transaction['lines']);
 	}//end linesOf()
+
+	/**
+	 * Only a relation that is new, or whose list item changed, against the pull's `known` has its detail read.
+	 *
+	 * @return void
+	 */
+	public function testOnlyNewOrChangedRelationsAreRead(): void {
+		$page  = self::json(self::FIXTURES . '/relation.json');
+		$all   = $this->map('eboekhouden-relation-changes', ['relationsPage' => $page, 'pull' => []])['relationChanges'];
+		$known = array_column($all['items'], 'listHash', 'id');
+		$this->assertSame(expected: [201, 202], actual: array_column($all['items'], 'id'), message: 'without known every relation is read');
+		$this->assertSame(expected: 0, actual: $all['known']);
+
+		$pull    = ['known' => ['e-boekhouden:adm:relation:201' => $known[201], 'e-boekhouden:adm:relation:202' => str_repeat('0', 64)]];
+		$changed = $this->map('eboekhouden-relation-changes', ['relationsPage' => $page, 'pull' => $pull])['relationChanges'];
+		$this->assertSame(expected: [202], actual: array_column($changed['items'], 'id'), message: 'an unchanged one is left out, a changed one read');
+		$this->assertSame(expected: 1, actual: $changed['known']);
+
+		$page['items'][0]['code'] = 'R009';
+		$moved = $this->map('eboekhouden-relation-changes', ['relationsPage' => $page, 'pull' => $pull])['relationChanges'];
+		$this->assertSame(expected: [201, 202], actual: array_column($moved['items'], 'id'), message: 'a changed list item is read again');
+	}//end testOnlyNewOrChangedRelationsAreRead()
+
+	/**
+	 * The mapped relation carries the list-item hash the caller hands back as `known`.
+	 *
+	 * @return void
+	 */
+	public function testARelationCarriesItsListHash(): void {
+		$page     = self::json(self::FIXTURES . '/relation.json');
+		$item     = $this->map('eboekhouden-relation-changes', ['relationsPage' => $page, 'pull' => []])['relationChanges']['items'][0];
+		$relation = $this->map('eboekhouden-relation', ['item' => $item, 'detail' => self::json(self::FIXTURES . '/relation-201.json')])['relation'];
+
+		$this->assertSame(expected: $item['listHash'], actual: $relation['listHash']);
+		$this->assertMatchesRegularExpression(pattern: '/^[0-9a-f]{64}$/', string: $relation['listHash']);
+	}//end testARelationCarriesItsListHash()
+
+	/**
+	 * The flow explodes only the relations to read, and an all-known page takes the empty route, so the run still answers.
+	 *
+	 * @return void
+	 */
+	public function testThePullFlowReadsOnlyTheRelationsToRead(): void {
+		$flow  = self::json(self::PACKAGE . '/flows/eboekhouden-pull.json');
+		$nodes = array_column($flow['nodes'], null, 'id');
+
+		$this->assertContains(needle: ['from' => 'relations-read', 'id' => 'relations-read-relation-changes', 'to' => 'relation-changes'], haystack: $flow['edges']);
+		$this->assertSame(expected: 'eboekhouden-relation-changes', actual: $nodes['relation-changes']['config']['mapping']);
+		$this->assertSame(expected: ['!' => [['var' => 'json.changes.relationChanges.items.0']]], actual: $nodes['relations-route']['config']['rules'][0]['condition']);
+		$this->assertSame(expected: 'changes.relationChanges.items', actual: $nodes['relations']['config']['path']);
+	}//end testThePullFlowReadsOnlyTheRelationsToRead()
 }//end class

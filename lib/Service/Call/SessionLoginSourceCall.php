@@ -178,10 +178,7 @@ final class SessionLoginSourceCall {
 	 */
 	private function login(array $request, SessionLoginSettings $settings): ResponseInterface {
 		$sourceData = $request['source']->getObject();
-		$refusal    = (new ReadOnlySource(sourceData: $sourceData))->refusal(line: $settings->loginLine(), config: []);
-		if ($refusal !== null) {
-			throw new SessionLoginException(message: 'The session login was not sent. ' . $refusal);
-		}
+		$this->guardReadOnly(sourceData: $sourceData, settings: $settings);
 
 		$response = $this->transfer(
 			line: $settings->loginLine(),
@@ -191,12 +188,42 @@ final class SessionLoginSourceCall {
 				'options' => $settings->loginOptions(resolved: $this->resolved(sourceData: $sourceData)),
 			]
 		);
-		if ($response->getStatusCode() < 200 || $response->getStatusCode() >= 300) {
-			throw new SessionLoginException(message: 'The session login was refused with HTTP ' . $response->getStatusCode() . '.');
-		}
+		$this->guardAccepted(response: $response);
 
 		return $response;
 	}//end login()
+
+	/**
+	 * Refuse a login answer that is not a 2xx.
+	 *
+	 * @param ResponseInterface $response The login's answer.
+	 *
+	 * @return void
+	 *
+	 * @throws SessionLoginException When the login was refused.
+	 */
+	private function guardAccepted(ResponseInterface $response): void {
+		if ($response->getStatusCode() < 200 || $response->getStatusCode() >= 300) {
+			throw new SessionLoginException(message: 'The session login was refused with HTTP ' . $response->getStatusCode() . '.');
+		}
+	}//end guardAccepted()
+
+	/**
+	 * Refuse the login when the source is read-only for it.
+	 *
+	 * @param array                $sourceData The source's data.
+	 * @param SessionLoginSettings $settings   The source's session description.
+	 *
+	 * @return void
+	 *
+	 * @throws SessionLoginException When the read-only guard refuses the login.
+	 */
+	private function guardReadOnly(array $sourceData, SessionLoginSettings $settings): void {
+		$refusal = (new ReadOnlySource(sourceData: $sourceData))->refusal(line: $settings->loginLine(), config: []);
+		if ($refusal !== null) {
+			throw new SessionLoginException(message: 'The session login was not sent. ' . $refusal);
+		}
+	}//end guardReadOnly()
 
 	/**
 	 * Send the login request and record it; a transfer failure becomes a session failure that names no secret.
