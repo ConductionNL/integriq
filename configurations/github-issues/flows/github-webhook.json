@@ -75,6 +75,12 @@
                 "runAs": "",
                 "verification": {
                     "algorithm": "sha256",
+                    "alternatives": [
+                        {
+                            "credentialRef": "github-app",
+                            "secretSelector": "jsonMember:webhookSecret"
+                        }
+                    ],
                     "credentialRef": "github-issues-webhook-secret",
                     "encoding": "hex",
                     "header": "X-Hub-Signature-256",

@@ -69,7 +69,7 @@
             },
             "credential": {
                 "provider": "generic-private-key",
-                "name": "GitHub App {{ facts.slug }}",
+                "name": "github-app",
                 "fieldMap": {
                     "appId": "id",
                     "privateKeyPem": "pem",

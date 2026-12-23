@@ -18,10 +18,13 @@ configuration package should not need, and a missed step keeps calling with the 
   `github-app` and names `github-webhook` as its `webhookFlow`, so the manifest's webhook address
   is that flow's trigger and no separate webhook is registered.
 
+- The `github-webhook` trigger lists the App credential (now named `github-app`) as a
+  `verification.alternatives` entry with `secretSelector: jsonMember:webhookSecret`, next to the
+  plain `github-issues-webhook-secret`. This needs OpenRegister's webhook verification
+  alternatives (openregister change `webhook-verification-alternatives`); an older OpenRegister
+  ignores the key and keeps verifying with the plain secret.
+
 ## Not in this change
-- The webhook trigger's verification still names `github-issues-webhook-secret`. Verifying with
-  the App credential's `webhookSecret` member without a hand edit needs the trigger to pick its
-  credential at run time, which is an OpenRegister engine change (finding F-APP-1).
 - The admin screen listing the App's installed repositories.
 
 ## Impact

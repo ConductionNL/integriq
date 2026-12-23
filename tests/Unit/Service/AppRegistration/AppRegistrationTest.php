@@ -325,7 +325,7 @@ class AppRegistrationTest extends TestCase {
 		$request = $this->sent[0]['request'];
 		self::assertSame(['POST', 'https://api.github.com/app-manifests/abc_123/conversions'], [$request->getMethod(), (string) $request->getUri()]);
 		self::assertSame('2022-11-28', $request->getHeaderLine('X-GitHub-Api-Version'));
-		self::assertSame(['GitHub App zuiddrecht-integriq', 'generic-private-key'], [$this->minted[0][0], $this->minted[0][1]]);
+		self::assertSame(['github-app', 'generic-private-key'], [$this->minted[0][0], $this->minted[0][1]]);
 		self::assertEquals(GitHubAppConversion::appSecret(app: self::conversionAnswer()), $this->minted[0][2]);
 
 		$configuration = $this->stored['configuration'];
