@@ -314,6 +314,7 @@ webpack bundle.
 - WHEN a repo-wide search for `apexcharts` under `src/` is run
 - THEN it MUST return at least one match, OR the dependency MUST be removed from
   `package.json`
+- @e2e exclude covered by `tests/vitest/dependencyHygiene.spec.js::declares a chart library only when src/ uses it` (vitest); a build-time property of package.json and src/, no browser surface
 
 #### Scenario: No dead icon-library dependency
 
@@ -321,6 +322,7 @@ webpack bundle.
 - WHEN a repo-wide search for `fortawesome` under `src/` is run
 - THEN it MUST return at least one match, OR the dependency MUST be removed from
   `package.json`
+- @e2e exclude covered by `tests/vitest/dependencyHygiene.spec.js::declares an @fortawesome package only when src/ uses it` (vitest); a build-time property of package.json and src/, no browser surface
 
 #### Scenario: Utility imports are scoped, not wholesale
 
@@ -329,3 +331,5 @@ webpack bundle.
 - THEN it MUST import the specific submodule (`lodash/toString.js`,
   `lodash/debounce.js`, etc.) or use a native inline equivalent, NOT
   `import _ from 'lodash'` for the whole package
+
+- @e2e exclude covered by `tests/vitest/dependencyHygiene.spec.js::imports lodash per function, never the whole package` (vitest); no file under src/ imports or requires the whole of lodash
