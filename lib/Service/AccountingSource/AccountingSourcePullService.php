@@ -100,7 +100,7 @@ class AccountingSourcePullService {
 			return $refusal;
 		}
 
-		$context = ['pull' => self::pullOf(app: $app, page: $page)];
+		$context = ['pull' => self::withSourceSettings(pull: self::pullOf(app: $app, page: $page), data: $data)];
 		$run     = $this->flows->run(flowId: $this->flowOf(source: $linked['source']), triggerSource: self::TRIGGER, context: $context);
 
 		return self::answerOf(run: $run);
@@ -150,6 +150,26 @@ class AccountingSourcePullService {
 
 		return $pull;
 	}//end withBounds()
+
+	/**
+	 * The pull with the linked source's own pull settings (`configuration.pullSettings`) as `sourceSettings`,
+	 * so a package flow reads facts of the linked account, such as its administration id, from the source.
+	 *
+	 * @param array<string,mixed> $pull The pull.
+	 * @param array<string,mixed> $data The linked source's data.
+	 *
+	 * @return array<string,mixed>
+	 *
+	 * @spec openspec/changes/eboekhouden-shillinq-package/specs/accounting-source-pull/spec.md#scenario-the-pull-carries-the-linked-sources-pull-settings
+	 */
+	private static function withSourceSettings(array $pull, array $data): array {
+		$settings = ($data['configuration']['pullSettings'] ?? null);
+		if (is_array($settings) === true && $settings !== []) {
+			$pull['sourceSettings'] = $settings;
+		}
+
+		return $pull;
+	}//end withSourceSettings()
 
 	/**
 	 * The uuid of the source's pull flow: `configuration.pullFlow` names it by uuid or, as a package

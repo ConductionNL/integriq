@@ -39,6 +39,8 @@ Two things to know before a first pull:
   size of 2000.
 - **The flow needs `context.pull`.** Started directly, without the pull command, it ends as a
   failed run that says so, before it reads its settings or calls the source.
+- **A mutation without an entry number keeps its id.** e-Boekhouden answers `entryNumber` as an
+  empty string for most mutations; the transaction id is then the mutation `id`.
 - **Only a batch's first page reads the relations.** A later page carries `masterData` false: it
   reads the ledger list for the codes its mutations need, but maps no ledger and reads no relation
   or relation detail. Still open: reading a relation's detail only when it is new or changed.
@@ -51,6 +53,9 @@ The first read of a live administration is one small page, checked by hand:
    accounting-source connection to the `eboekhouden-api` source. Enable the source first. A
    disabled source links as `disabled` and is not called; enabling it and choosing Check gives
    the real probe.
+   Set the administration id on the source: `configuration.pullSettings.administration` (the id
+   of the e-Boekhouden administration the token opens). Every source reference carries it, and
+   the pull flow ends at `no-administration`, before any call, when it is missing.
 2. **Create a bounded batch** in shillinq: an ImportBatch with `sourceKind` `accounting-source`,
    `sourceConnection` the connection's key, the period, `pageLimit` 25, and `sourceCursor` the
    mutation id to start after (0 starts at the oldest mutation ever booked). The batch reads one

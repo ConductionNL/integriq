@@ -59,3 +59,21 @@ then records a finding and posts nothing.
 - WHEN it dispatches the next page with `reads` `mutations`
 - THEN the run context holds `pull.masterData` false
 - AND the e-Boekhouden pull flow reads the ledger list only for the ledger codes, maps no ledger, reads no relation and no relation detail
+
+#### Scenario: The pull carries the linked source's pull settings
+- GIVEN the linked source's `configuration.pullSettings` holds `administration` `4711`
+- WHEN a sibling app pulls
+- THEN the run context holds `pull.sourceSettings.administration` `4711`
+- AND a source without pull settings adds no `sourceSettings`
+
+#### Scenario: The e-Boekhouden pull refuses to read without an administration
+- GIVEN neither the linked source's pull settings nor the overlay name an administration
+- WHEN the e-Boekhouden pull flow runs
+- THEN it ends at `no-administration` (`openregister.end`, error) before any call to the source
+- AND no source reference is stamped with a placeholder administration
+
+#### Scenario: A mutation without an entry number keeps its id as transaction id
+- GIVEN an e-Boekhouden mutation whose `entryNumber` is an empty string
+- WHEN it is mapped
+- THEN its `transactionId` is the mutation `id`
+- AND a mutation with an entry number keeps the entry number

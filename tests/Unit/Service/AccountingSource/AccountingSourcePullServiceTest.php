@@ -130,6 +130,21 @@ class AccountingSourcePullServiceTest extends TestCase {
 	}//end testALaterPageSaysItHoldsTheMasterData()
 
 	/**
+	 * The linked source's pull settings reach the flow as `pull.sourceSettings`.
+	 *
+	 * @return void
+	 */
+	public function testThePullCarriesTheLinkedSourcesPullSettings(): void {
+		$data    = ['isEnabled' => true, 'configuration' => ['pullFlow' => 'flow-uuid-1', 'pullSettings' => ['administration' => '4711']]];
+		$service = $this->service(sourceData: $data);
+		$pull    = ['app' => 'shillinq', 'connection' => 'books', 'cursor' => 0, 'periodFrom' => '', 'periodTo' => '', 'sourceSettings' => ['administration' => '4711']];
+		$this->flows->expects($this->once())->method('run')->with('flow-uuid-1', AccountingSourcePullService::TRIGGER, ['pull' => $pull])
+			->willReturn(['status' => 200, 'data' => ['items' => [['json' => ['answer' => ['complete' => true]]]]]]);
+
+		$this->assertSame(expected: ['complete' => true], actual: $service->pull(app: 'shillinq', page: ['connection' => 'books']));
+	}//end testThePullCarriesTheLinkedSourcesPullSettings()
+
+	/**
 	 * A flow that cannot write its token answers through `answer` on its last item.
 	 *
 	 * @return void

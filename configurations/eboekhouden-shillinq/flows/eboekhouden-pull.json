@@ -24,7 +24,17 @@
         },
         {
             "from": "settings",
-            "id": "settings-ledgers-read",
+            "id": "settings-administration-route",
+            "to": "administration-route"
+        },
+        {
+            "from": "administration-route",
+            "id": "administration-route-no-administration",
+            "to": "no-administration"
+        },
+        {
+            "from": "administration-route",
+            "id": "administration-route-ledgers-read",
             "to": "ledgers-read"
         },
         {
@@ -251,6 +261,33 @@
             },
             "id": "settings",
             "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "default": "ledgers-read",
+                "rules": [
+                    {
+                        "condition": {
+                            "!": [
+                                {
+                                    "var": "json.settings.administration"
+                                }
+                            ]
+                        },
+                        "output": "no-administration"
+                    }
+                ]
+            },
+            "id": "administration-route",
+            "type": "openregister.route"
+        },
+        {
+            "config": {
+                "error": true,
+                "message": "eboekhouden-pull needs the e-Boekhouden administration id to stamp its source references. Set configuration.pullSettings.administration on the linked source; nothing is read or staged without it."
+            },
+            "id": "no-administration",
+            "type": "openregister.end"
         },
         {
             "config": {
