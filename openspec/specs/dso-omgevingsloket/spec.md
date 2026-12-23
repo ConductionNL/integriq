@@ -159,6 +159,7 @@ The adapter MUST download every bijlage a DSO-verzoek references from DSO-LV in 
 #### Scenario: Nothing is written outside Nextcloud Files
 - **WHEN** any verzoek with bijlagen is processed
 - **THEN** no file is created on the server's filesystem outside Nextcloud's data, and no path such as `/DSO-verzoeken` exists afterwards
+- @e2e exclude covered by `tests/Unit/Service/Dso/DsoAttachmentFetcherTest.php::testStoresEachBijlageAsATaggedFileOnTheRequest` (phpunit); every bijlage is handed as a stream to OpenRegister's file service (addFile on the verzoek, tagged dso-bijlage, not shared), the only place the fetcher stores bytes
 
 #### Scenario: A rerun finishes what a crash left
 - **GIVEN** the job stopped after storing 2 of 5 bijlagen
@@ -241,10 +242,12 @@ The adapter MUST support samenloop: when one DSO-verzoek contains multiple activ
 #### Scenario: Deelzaken strategy creates hoofdzaak plus deelzaken
 - **WHEN** a verzoek contains two mapped activities whose rows say "deelzaken" and no rule covers the pair, and the adapter processes the verzoek
 - **THEN** the verzoek's `samenloopStrategy` is "deelzaken", and the handoff creates one hoofdzaak plus two deelzaken sharing aanvrager and locatie data
+- @e2e exclude covered by `tests/Unit/Service/DsoIngestServiceTest.php::testRowsThatAgreeDecideTheStrategyAndKeepEachDepartment` (phpunit); two mapped activities whose rows both say deelzaken, no rule, give the verzoek samenloopStrategy deelzaken with each activity's own case type in mappedActivities; the hoofdzaak and deelzaken are created by the case system's handoff from these fields, outside integriq
 
 #### Scenario: Gecombineerd strategy creates one combined zaak
 - **WHEN** a verzoek contains two mapped activities whose rows both say "gecombineerd", and the adapter processes the verzoek
 - **THEN** the verzoek's `samenloopStrategy` is "gecombineerd", and the handoff creates one combined zaak with both activiteiten as zaak-eigenschappen
+- @e2e exclude covered by `tests/Unit/Service/DsoIngestServiceTest.php::testRowsThatAgreeDecideTheStrategyAndKeepEachDepartment` (phpunit); two rows that both say gecombineerd give samenloopStrategy gecombineerd with both activities mapped on the one verzoek; the combined zaak is created by the case system's handoff from it, outside integriq
 
 #### Scenario: A samenloop rule combines a pair
 - **WHEN** a verzoek contains two mapped activities whose rows say "deelzaken", and one row has a samenloop rule "gecombineerd" for the other
@@ -258,6 +261,7 @@ The adapter MUST support samenloop: when one DSO-verzoek contains multiple activ
 #### Scenario: Deelzaken routed to configured afdelingen
 - **WHEN** samenloop results in deelzaken whose zaaktypen carry different afdelingen in the mapping table
 - **THEN** each `mappedActivities` entry records the afdeling per zaaktype, so the handoff can route each deelzaak
+- @e2e exclude covered by `tests/Unit/Service/DsoIngestServiceTest.php::testRowsThatAgreeDecideTheStrategyAndKeepEachDepartment` (phpunit); each mappedActivities entry carries its case type with that case type's department from the mapping table
 
 ### Requirement: Unmapped Activiteit Fallback (REQ-DSO-013)
 
@@ -326,6 +330,7 @@ The adapter MUST push zaak status updates back to DSO-LV so that the aanvrager c
 #### Scenario: In-behandeling status pushed
 - **WHEN** a zaak originated from a DSO-verzoek and the zaak status changes to "In behandeling" in Procest and the status transition event fires
 - **THEN** the adapter pushes status "in behandeling" to DSO-LV via the STAM API using the stored verzoekId
+- @e2e exclude covered by `tests/Unit/Service/DsoOutboundPostGoldenTest.php::testStatusPushedOnFirstAttempt` (phpunit); pushStatusToDSO posts {verzoekId, status 'in behandeling', timestamp} to the source's /statussen with the stored verzoekId and logs the success
 
 #### Scenario: Verleend besluit pushed with beschikking PDF
 - **WHEN** the vergunning is verleend and the zaak status changes to "Besluit genomen"

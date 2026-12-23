@@ -269,6 +269,7 @@ the field rule of REQ-OCD-009 holds only when the generic API cannot read the ro
 - GIVEN a principal with the call-log read permission
 - WHEN they open a call in integriq
 - THEN CallLogController returns it, read through the recorder past the admin-only rule
+- @e2e exclude covered by `tests/Unit/Controller/CallLogTenantScopingTest.php::testAReaderOpensACallOfTheirOwnOrganisation` (phpunit); show() answers 200 with the call, read by CallRecorder with _rbac off (past the admin-only call_log schema) and the organisation filter on
 
 ### Requirement: Personal data is masked before a body is logged (REQ-PDM-001)
 
