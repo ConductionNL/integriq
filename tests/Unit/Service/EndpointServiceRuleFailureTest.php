@@ -37,17 +37,17 @@ class EndpointServiceRuleFailureTest extends TestCase {
 	 * @return ObjectEntity
 	 */
 	private function rule(string $name, string $type, int $order): ObjectEntity {
-		$entity = $this->createMock(ObjectEntity::class);
+		$entity = $this->createMock(originalClassName: ObjectEntity::class);
 		$entity->method('getObject')->willReturn(['name' => $name, 'type' => $type, 'order' => $order, 'configuration' => []]);
 		return $entity;
 	}
 
 	public function testAThrowingRuleAnswers500AndStopsThePipeline(): void {
-		$rules = ['r1' => $this->rule('broken', 'bogus-type', 1), 'r2' => $this->rule('later', 'error', 2)];
-		$objects = $this->createMock(ORObjectService::class);
+		$rules = ['r1' => $this->rule(name: 'broken', type: 'bogus-type', order: 1), 'r2' => $this->rule(name: 'later', type: 'error', order: 2)];
+		$objects = $this->createMock(originalClassName: ORObjectService::class);
 		$objects->method('find')->willReturnCallback(fn (...$args) => $rules[$args['id'] ?? $args[0]]);
 		$messages = [];
-		$logger = $this->createMock(LoggerInterface::class);
+		$logger = $this->createMock(originalClassName: LoggerInterface::class);
 		$logger->method('error')->willReturnCallback(function (string $message) use (&$messages): void {
 			$messages[] = $message;
 		});
@@ -57,17 +57,19 @@ class EndpointServiceRuleFailureTest extends TestCase {
 		$reflection->getProperty('orObjectService')->setValue($service, $objects);
 		$reflection->getProperty('logger')->setValue($service, $logger);
 
-		$endpoint = $this->createMock(ObjectEntity::class);
+		$endpoint = $this->createMock(originalClassName: ObjectEntity::class);
 		$endpoint->method('getObject')->willReturn(['name' => 'zaken-intake', 'rules' => ['r1', 'r2']]);
 
-		$out = $reflection->getMethod('processRules')->invoke($service, $endpoint, $this->createMock(IRequest::class), ['body' => []], 'before', null, new FlowToken());
+		$request = $this->createMock(originalClassName: IRequest::class);
+		$method = $reflection->getMethod('processRules');
+		$out = $method->invoke($service, $endpoint, $request, ['body' => []], 'before', null, new FlowToken());
 
-		$this->assertInstanceOf(JSONResponse::class, $out);
-		$this->assertSame(500, $out->getStatus());
-		$this->assertCount(1, $messages);
-		$this->assertStringContainsString('zaken-intake', $messages[0]);
-		$this->assertStringContainsString('broken', $messages[0]);
-		$this->assertStringContainsString('bogus-type', $messages[0]);
-		$this->assertStringContainsString('Unsupported rule type', $messages[0]);
+		$this->assertInstanceOf(expected: JSONResponse::class, actual: $out);
+		$this->assertSame(expected: 500, actual: $out->getStatus());
+		$this->assertCount(expectedCount: 1, haystack: $messages);
+		$this->assertStringContainsString(needle: 'zaken-intake', haystack: $messages[0]);
+		$this->assertStringContainsString(needle: 'broken', haystack: $messages[0]);
+		$this->assertStringContainsString(needle: 'bogus-type', haystack: $messages[0]);
+		$this->assertStringContainsString(needle: 'Unsupported rule type', haystack: $messages[0]);
 	}
 }
