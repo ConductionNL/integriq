@@ -889,6 +889,27 @@ class SourceCallNodeTest extends TestCase {
 	}//end testUnknownUserRefusesToCall()
 
 	/**
+	 * The refusal for a deleted owner names the kind, the step and the owner in its details.
+	 *
+	 * @return void
+	 */
+	public function testUnknownUserRefusalCarriesItsDetails(): void {
+		$this->userManager->method('get')->willReturn(null);
+
+		try {
+			$this->node->execute(new FlowNodeCall([['json' => []]], $this->config(), ['triggeredBy' => 'ghost']));
+			$this->fail('The run must be refused.');
+		} catch (FlowNodeException $refusal) {
+			$details = $refusal->getDetails();
+		}
+
+		$this->assertSame('unattributed', $details['kind']);
+		$this->assertSame('ghost', $details['owner']);
+		$this->assertArrayHasKey('node', $details);
+
+	}//end testUnknownUserRefusalCarriesItsDetails()
+
+	/**
 	 * The call runs inside the run owner's session, and the session is restored.
 	 *
 	 * @return void
