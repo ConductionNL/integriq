@@ -250,6 +250,7 @@ the original trace's id.
 - **THEN** the replayed outbound call carries the Source's current live
   credential (resolved fresh by `CallService`), never the literal string
   `***REDACTED***`
+- @e2e exclude covered by `tests/Unit/Service/ExecutionTraceForcedReplayCredentialTest.php::testAForcedReplayNeverCarriesTheRedactedSnapshot` and `tests/Unit/Service/CallServiceTest.php::testGuzzlePathCallLogRedactsAuthorizationHeaderWithoutAffectingRealRequest` (phpunit); a forced replay re-enters the endpoint with only the rule request (no `***REDACTED***` from the call snapshot reaches it), and CallService builds the outbound request from the source with the live credential while only the log copy is redacted
 
 ### Requirement: Traces UI — typed list and detail timeline (REQ-007)
 
