@@ -86,7 +86,6 @@ class FilePartRules {
 		string $superSchemaId,
 		callable $present
 	): array|JSONResponse {
-		$mapping      = $this->partMapping(config: $config);
 		$openRegister = $this->scopedOpenRegister(register: $registerId, schema: $superSchemaId);
 		$location     = $this->objectFolder(object: $openRegister->find(id: $objectId));
 		if ($location === null) {
@@ -96,7 +95,7 @@ class FilePartRules {
 		$dataDot   = new Dot($data);
 		$fileParts = $this->saveFileParts(
 			fileParts: $this->startUpload(config: $config, record: $dataDot, target: [$location, $objectId]),
-			context: $this->partContext(config: $config, mapping: $mapping, register: $registerId, present: fn ($saved) => $present($openRegister, $saved))
+			context: $this->partContext(config: $config, register: $registerId, present: fn ($saved) => $present($openRegister, $saved))
 		);
 
 		$error = $this->firstErrorResponse(parts: $fileParts);
@@ -148,32 +147,20 @@ class FilePartRules {
 	}//end scopedOpenRegister()
 
 	/**
-	 * The mapping the rule names for its parts, or null.
-	 *
-	 * @param array $config The rule's `fileparts_create` configuration.
-	 *
-	 * @return mixed The mapping, or null.
-	 */
-	private function partMapping(array $config): mixed {
-		if (isset($config['mappingId']) === true) {
-			return $this->mappingService->getMapping($config['mappingId']);
-		}
-
-		return null;
-
-	}//end partMapping()
-
-	/**
-	 * The save context of the parts: the mapping, the register and the part schema.
+	 * The save context of the parts: the mapping the rule names (or null), the register and the part schema.
 	 *
 	 * @param array    $config   The rule's `fileparts_create` configuration.
-	 * @param mixed    $mapping  The mapping the rule names, or null.
 	 * @param string   $register The register the parts are saved in.
 	 * @param callable $present  How a stored part is returned.
 	 *
 	 * @return array
 	 */
-	private function partContext(array $config, mixed $mapping, string $register, callable $present): array {
+	private function partContext(array $config, string $register, callable $present): array {
+		$mapping = null;
+		if (isset($config['mappingId']) === true) {
+			$mapping = $this->mappingService->getMapping($config['mappingId']);
+		}
+
 		return [
 			'mapping'  => $mapping,
 			'register' => $register,
