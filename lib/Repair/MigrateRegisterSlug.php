@@ -191,34 +191,48 @@ class MigrateRegisterSlug implements IRepairStep {
 		$rekeyed = 0;
 
 		foreach (self::APPCONFIG_KEYS as $key) {
-			try {
-				$current = $this->appConfig->getValueString(AppIdentity::APP_ID, $key, '');
-			} catch (\Throwable $e) {
-				$this->logger->warning(
-					'MigrateRegisterSlug: could not read app config; leaving it alone.',
-					['key' => $key, 'exception' => $e->getMessage()]
-				);
-				continue;
-			}
-
-			$new = self::SLUG_MAP[$current] ?? null;
-			if ($new === null) {
-				continue;
-			}
-
-			try {
-				$this->appConfig->setValueString(AppIdentity::APP_ID, $key, $new);
+			if ($this->rekeyOne(key: $key) === true) {
 				$rekeyed++;
-			} catch (\Throwable $e) {
-				$this->logger->warning(
-					'MigrateRegisterSlug: could not re-point app config.',
-					['key' => $key, 'old' => $current, 'new' => $new, 'exception' => $e->getMessage()]
-				);
 			}
 		}
 
 		return $rekeyed;
 	}//end migrateStoredSlugValues()
+
+	/**
+	 * Re-point one stored app-config slug; true only when it was rewritten.
+	 *
+	 * @param string $key The app-config key
+	 *
+	 * @return bool
+	 */
+	private function rekeyOne(string $key): bool {
+		try {
+			$current = $this->appConfig->getValueString(AppIdentity::APP_ID, $key, '');
+		} catch (\Throwable $e) {
+			$this->logger->warning(
+				'MigrateRegisterSlug: could not read app config; leaving it alone.',
+				['key' => $key, 'exception' => $e->getMessage()]
+			);
+			return false;
+		}
+
+		$new = self::SLUG_MAP[$current] ?? null;
+		if ($new === null) {
+			return false;
+		}
+
+		try {
+			$this->appConfig->setValueString(AppIdentity::APP_ID, $key, $new);
+			return true;
+		} catch (\Throwable $e) {
+			$this->logger->warning(
+				'MigrateRegisterSlug: could not re-point app config.',
+				['key' => $key, 'old' => $current, 'new' => $new, 'exception' => $e->getMessage()]
+			);
+			return false;
+		}
+	}//end rekeyOne()
 
 	/**
 	 * Read the slugs currently held by the registers on both sides of the map.
