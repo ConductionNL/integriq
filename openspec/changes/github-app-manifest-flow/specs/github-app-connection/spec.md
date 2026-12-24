@@ -118,3 +118,33 @@ the API, integriq SHALL keep today's path and log why.
 - GIVEN an OpenRegister without the sessionless credential API
 - WHEN a background job reads the connection or the conversion wires the webhook
 - THEN the session path is used, the reason is logged, and the consumer keeps the secret as before
+
+### Requirement: An organisation owner is checked before the browser leaves (REQ-GHA-009)
+When the administrator names an organisation as the App's owner, integriq SHALL ask the provider's
+public owner lookup whether that name is an organisation before it sends the browser to the
+provider. The lookup is configuration (`ownerCheck` in the source's registration: a URL template over
+`organization`, the field, the value an organisation carries, and the provider's label); a
+registration without it behaves as before. The check SHALL fail closed: a timeout, a rate limit or a
+server error refuses the start. The refusal SHALL be shown under the Organisation field with the
+typed name kept.
+
+#### Scenario: A personal account named as the organisation is refused
+- GIVEN the administrator chooses "A GitHub organisation" and types a name that is a personal account
+- WHEN they press Create GitHub App
+- THEN integriq refuses before the browser goes to GitHub, saying the name is a personal account and not an organisation
+- AND the Organisation field keeps the typed name and shows the refusal under it
+
+#### Scenario: An organisation that does not exist is refused
+- GIVEN the typed organisation does not exist at the provider
+- WHEN the start runs
+- THEN integriq refuses with "No organisation called <name> exists."
+
+#### Scenario: The lookup cannot be made
+- GIVEN the provider's lookup times out, is rate-limited or answers a server error
+- WHEN the start runs
+- THEN integriq refuses and asks to try again; the browser does not go to the provider
+
+#### Scenario: A personal owner and a registration without a check are not looked up
+- GIVEN the administrator chooses their personal account, or the registration has no `ownerCheck`
+- WHEN the start runs
+- THEN no lookup is made and the browser goes to the provider as before

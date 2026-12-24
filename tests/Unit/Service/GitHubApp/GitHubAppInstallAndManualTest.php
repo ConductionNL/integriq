@@ -23,6 +23,7 @@ namespace OCA\Integriq\Tests\Unit\Service\GitHubApp;
 use GuzzleHttp\ClientInterface;
 use InvalidArgumentException;
 use OCA\Integriq\Controller\GitHubAppManifestController;
+use OCA\Integriq\Service\AppRegistration\OwnerCheck;
 use OCA\Integriq\Service\GitHubApp\GitHubAppConnection;
 use OCA\Integriq\Service\GitHubApp\GitHubAppConnectionCheck;
 use OCA\Integriq\Service\GitHubApp\GitHubAppConversion;
@@ -353,6 +354,7 @@ final class GitHubAppInstallAndManualTest extends TestCase {
 			container: $this->container(),
 			nonces: new GitHubAppManifestNonce(config: $config),
 			connection: new GitHubAppConnection(check: new GitHubAppConnectionCheck(credentials: new GitHubAppCredentialReader(container: $noBroker))),
+			owners: $this->createMock(OwnerCheck::class),
 			http: $this->createMock(ClientInterface::class)
 		));
 	}//end flow()
