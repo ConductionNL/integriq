@@ -17012,43 +17012,13 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	private function resolveMultiFileWorkItems(FileFetchRequest $request): array {
 		$items = [];
 		$skipped = [];
-		$objectId = $request->objectId;
-		$lastObjectId = $objectId;
-
+		$lastObjectId = $request->objectId;
 		foreach ($request->endpoint as $endpoint) {
-			$filename = null;
-			$tags = [];
-			$contextObjectId = null;
-			$registerId = null;
-			$published = null;
-
-			// Handle different endpoint types.
-			if (is_array($endpoint) === true) {
-				// This is an object with file metadata (multidimensional array case).
-				$fileContext    = [
-					'filename'   => $filename,
-					'tags'       => $tags,
-					'objectId'   => $contextObjectId,
-					'published'  => $published,
-					'registerId' => $registerId,
-				];
-				$actualEndpoint = $this->getFileContext(
-					config: $request->config,
-					endpoint: $endpoint,
-					context: $fileContext
-				);
-				$contextObjectId = $fileContext['objectId'];
-				$filename        = $fileContext['filename'];
-				$tags            = $fileContext['tags'];
-				$published       = $fileContext['published'];
-				$registerId      = $fileContext['registerId'];
-			} else {
-				// This is a simple endpoint string (indexed array case).
-				$actualEndpoint = $endpoint;
-			}
+			$resolved = $this->resolveEndpointContext(config: $request->config, endpoint: $endpoint);
+			$actualEndpoint = $resolved['endpoint'];
 
 			// Use context object ID if specified, otherwise fall back to the original object ID.
-			$lastObjectId = ($contextObjectId ?? $objectId);
+			$lastObjectId = ($resolved['objectId'] ?? $request->objectId);
 
 			if ($actualEndpoint === null) {
 				continue;
@@ -17061,18 +17031,11 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			if (is_string($actualEndpoint) === true
 				&& $this->skipEmptyPathSegment(endpoint: $actualEndpoint, objectId: $lastObjectId) === true
 			) {
-				$skipped[] = ['endpoint' => $actualEndpoint, 'filename' => $filename];
+				$skipped[] = ['endpoint' => $actualEndpoint, 'filename' => $resolved['filename']];
 				continue;
 			}
 
-			$items[] = [
-				'endpoint' => $actualEndpoint,
-				'objectId' => $lastObjectId,
-				'filename' => $filename,
-				'tags' => $tags,
-				'published' => $published,
-				'registerId' => $registerId,
-			];
+			$items[] = ['endpoint' => $actualEndpoint, 'objectId' => $lastObjectId] + $resolved;
 		}//end foreach
 
 		return [
@@ -17081,6 +17044,34 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			'lastObjectId' => $lastObjectId,
 		];
 	}//end resolveMultiFileWorkItems()
+
+	/**
+	 * Resolve one endpoint of a multi-file list into its endpoint and file context.
+	 *
+	 * An array endpoint is an object with file metadata; a string is a plain endpoint.
+	 *
+	 * @param array        $config   The synchronization's file configuration.
+	 * @param string|array $endpoint One entry of the endpoint list.
+	 *
+	 * @return array{endpoint: mixed, filename: mixed, tags: array, objectId: mixed, published: mixed, registerId: mixed}
+	 */
+	private function resolveEndpointContext(array $config, mixed $endpoint): array {
+		$fileContext = [
+			'filename'   => null,
+			'tags'       => [],
+			'objectId'   => null,
+			'published'  => null,
+			'registerId' => null,
+		];
+
+		if (is_array($endpoint) === false) {
+			return ['endpoint' => $endpoint] + $fileContext;
+		}
+
+		$actualEndpoint = $this->getFileContext(config: $config, endpoint: $endpoint, context: $fileContext);
+
+		return ['endpoint' => $actualEndpoint] + $fileContext;
+	}//end resolveEndpointContext()
 
 	/**
 	 * Resolve the per-source concurrency cap and in-flight byte budget.
