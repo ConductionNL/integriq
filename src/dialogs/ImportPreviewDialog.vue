@@ -406,16 +406,29 @@ export default {
 			if (files.length === 0) {
 				return
 			}
-			let document
-			try {
-				document = await joinFolder(files)
-			} catch (err) {
-				this.errorMessage = withDetail(t('integriq', 'Preview failed'), err)
+			const document = await this.joinedFolder(files)
+			if (document === null) {
 				return
 			}
 			this.document = document
 			this.upload = null
 			await this.requestPreview(document)
+		},
+
+		/**
+		 * The chosen folder joined into one import document, or null with the error shown.
+		 *
+		 * @param {File[]} files The folder's files.
+		 * @return {Promise<object|null>}
+		 * @spec openspec/changes/integrations-as-flow-configuration/specs/configuration-export-import/spec.md#requirement-a-package-folder-of-any-size-imports-from-the-browser
+		 */
+		async joinedFolder(files) {
+			try {
+				return await joinFolder(files)
+			} catch (err) {
+				this.errorMessage = withDetail(t('integriq', 'Preview failed'), err)
+				return null
+			}
 		},
 
 		/**

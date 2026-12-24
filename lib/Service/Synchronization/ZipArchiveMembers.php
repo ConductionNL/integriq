@@ -135,7 +135,7 @@ class ZipArchiveMembers {
 					throw new RuntimeException('the archive holds more than '.$this->maxMembers.' members');
 				}
 
-				$body = $this->readMember(zip: $zip, stat: $stat, left: ($this->maxTotalBytes - $total));
+				$body = $this->readMember(zip: $zip, stat: ($stat + ['left' => ($this->maxTotalBytes - $total)]));
 				$total += strlen($body);
 				if ($total > $this->maxTotalBytes) {
 					throw new RuntimeException('the archive unpacks to more than '.$this->maxTotalBytes.' bytes');
@@ -160,8 +160,7 @@ class ZipArchiveMembers {
 	 * still counts the bytes actually unpacked against the budget.
 	 *
 	 * @param ZipArchive           $zip  The open archive.
-	 * @param array<string, mixed> $stat The member's statIndex() entry.
-	 * @param int                  $left The bytes left in the budget.
+	 * @param array<string, mixed> $stat The member's statIndex() entry, with `left`: the bytes left in the budget.
 	 *
 	 * @return string The member's bytes.
 	 *
@@ -169,7 +168,8 @@ class ZipArchiveMembers {
 	 *
 	 * @spec openspec/changes/archive/2026-12-05-native-data-gathering-provider/tasks.md
 	 */
-	private function readMember(ZipArchive $zip, array $stat, int $left): string {
+	private function readMember(ZipArchive $zip, array $stat): string {
+		$left     = (int)$stat['left'];
 		$declared = max(0, (int)$stat['size']);
 		$body = $zip->getFromIndex((int)$stat['index'], (min($declared, max(0, $left)) + 1));
 		if ($body === false) {

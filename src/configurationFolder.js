@@ -87,20 +87,31 @@ export function listedPath(component, path) {
 }
 
 /**
- * The decoded JSON object of a package file.
+ * A package file, refused when the index lists a path the folder lacks.
  *
  * @param {Map<string, File>} own The package's files.
  * @param {string} path The file's path in the package.
- * @return {Promise<object>}
+ * @return {File}
  */
-async function decoded(own, path) {
+function packageFile(own, path) {
 	const file = own.get(path)
 	if (file === undefined) {
 		throw new Error(`The index lists ${path}, which is not in the directory.`)
 	}
+	return file
+}
+
+/**
+ * A file's text parsed as a JSON object.
+ *
+ * @param {string} path The file's path in the package, for the refusal.
+ * @param {string} text The file's text.
+ * @return {object}
+ */
+function jsonObject(path, text) {
 	let value
 	try {
-		value = JSON.parse(await file.text())
+		value = JSON.parse(text)
 	} catch (err) {
 		throw new Error(`${path} is not valid JSON.`, { cause: err })
 	}
@@ -111,14 +122,24 @@ async function decoded(own, path) {
 }
 
 /**
+ * The decoded JSON object of a package file.
+ *
+ * @param {Map<string, File>} own The package's files.
+ * @param {string} path The file's path in the package.
+ * @return {Promise<object>}
+ */
+async function decoded(own, path) {
+	return jsonObject(path, await packageFile(own, path).text())
+}
+
+/**
  * One component's entities, keyed by slug, as the index lists them.
  *
  * @param {Map<string, File>} own The package's files.
- * @param {string} component The component.
- * @param {Array} listed The paths the index lists for it.
+ * @param {{component: string, listed: Array}} entry The component and the paths the index lists for it.
  * @return {Promise<object>}
  */
-async function componentEntities(own, component, listed) {
+async function componentEntities(own, { component, listed }) {
 	const entities = {}
 	for (const path of listed) {
 		const checked = listedPath(component, path)
@@ -168,11 +189,10 @@ export async function joinFolder(files) {
 	const index = await decoded(own, INDEX_FILE)
 	const components = {}
 	for (const component of indexedComponents(index)) {
-		components[component] = await componentEntities(
-			own,
+		components[component] = await componentEntities(own, {
 			component,
-			asList(index.files?.[component]),
-		)
+			listed: asList(index.files?.[component]),
+		})
 	}
 	return { components }
 }
