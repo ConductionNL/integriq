@@ -135,14 +135,7 @@ class ZipArchiveMembers {
 					throw new RuntimeException('the archive holds more than '.$this->maxMembers.' members');
 				}
 
-				// The declared size is the archive's own claim, so the read is
-				// capped at what is left of the budget and the bytes actually
-				// unpacked are what is counted.
-				$body = $zip->getFromIndex($index, ($this->maxTotalBytes - $total + 1));
-				if ($body === false) {
-					throw new RuntimeException('member '.$stat['name'].' could not be read');
-				}
-
+				$body = $this->readMember(zip: $zip, stat: $stat, left: ($this->maxTotalBytes - $total));
 				$total += strlen($body);
 				if ($total > $this->maxTotalBytes) {
 					throw new RuntimeException('the archive unpacks to more than '.$this->maxTotalBytes.' bytes');
@@ -156,6 +149,39 @@ class ZipArchiveMembers {
 			$zip->close();
 		}
 	}//end readFile()
+
+	/**
+	 * One member's bytes, read no further than its declared size and the budget left.
+	 *
+	 * ZipArchive allocates the requested length up front, so asking for the
+	 * whole budget made every member of a small archive allocate 256 MiB. The
+	 * declared size is the archive's own claim: one byte past it is read, so a
+	 * member that unpacks to more than it declares is caught, and the caller
+	 * still counts the bytes actually unpacked against the budget.
+	 *
+	 * @param ZipArchive           $zip  The open archive.
+	 * @param array<string, mixed> $stat The member's statIndex() entry.
+	 * @param int                  $left The bytes left in the budget.
+	 *
+	 * @return string The member's bytes.
+	 *
+	 * @throws RuntimeException When the member cannot be read or unpacks past its declared size.
+	 *
+	 * @spec openspec/changes/archive/2026-12-05-native-data-gathering-provider/tasks.md
+	 */
+	private function readMember(ZipArchive $zip, array $stat, int $left): string {
+		$declared = max(0, (int)$stat['size']);
+		$body = $zip->getFromIndex((int)$stat['index'], (min($declared, max(0, $left)) + 1));
+		if ($body === false) {
+			throw new RuntimeException('member '.(string)$stat['name'].' could not be read');
+		}
+
+		if (strlen($body) > $declared && $declared <= $left) {
+			throw new RuntimeException('member '.(string)$stat['name'].' unpacks to more than its declared '.$declared.' bytes');
+		}
+
+		return $body;
+	}//end readMember()
 
 	/**
 	 * Whether a member is a file worth parsing.
