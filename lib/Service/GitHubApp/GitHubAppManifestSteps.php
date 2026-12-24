@@ -86,15 +86,7 @@ final class GitHubAppManifestSteps {
 	) {
 		$this->store = new GitHubAppCredentialStore(container: $container);
 		$this->facts  = new GitHubAppConnectionFacts(config: $config);
-		$this->wiring = new GitHubAppSyncWiring(config: $config, container: $container);
 	}//end __construct()
-
-	/**
-	 * Points the issue sync and the webhook receiver at the connected App.
-	 *
-	 * @var GitHubAppSyncWiring
-	 */
-	private readonly GitHubAppSyncWiring $wiring;
 
 	/**
 	 * The connection's public facts (never a secret).
@@ -253,8 +245,8 @@ final class GitHubAppManifestSteps {
 	}//end convert()
 
 	/**
-	 * Put the converted App into the broker, wire the sync and the webhook receiver to it and remember
-	 * its facts. A broker refusal names the App GitHub already created and the way back.
+	 * Put the converted App into the broker and remember its facts. The github-issues flows find the
+	 * App through their own `github-app` source and credential (REQ-ITS-021). A broker refusal names the App GitHub already created and the way back.
 	 *
 	 * @param string               $userId The administrator.
 	 * @param array<string, mixed> $app    GitHub's conversion answer.
@@ -273,11 +265,7 @@ final class GitHubAppManifestSteps {
 			throw new RuntimeException(message: GitHubAppConversion::recovery(slug: $app['slug'], reason: $exception->getMessage()));
 		}
 
-		$facts = GitHubAppConversion::appFacts(app: $app, credentialId: $credentialId);
-		$wired = $this->wiring->wireWebhook(app: new GitHubAppCredentialWrite(userId: $userId, target: $credentialId, secret: $secret));
-		$facts['webhookWired'] = (string) (int) $wired;
-		$this->wiring->wireSync(credentialId: $credentialId);
-		$this->facts->remember(facts: $facts);
+		$this->facts->remember(facts: GitHubAppConversion::appFacts(app: $app, credentialId: $credentialId));
 	}//end storeConverted()
 
 	/**
@@ -304,7 +292,6 @@ final class GitHubAppManifestSteps {
 		$this->store->rewrite(broker: $broker, write: new GitHubAppCredentialWrite(userId: $userId, target: $facts['credentialId'], secret: $stored));
 		$facts['installationId'] = $installationId;
 		$this->facts->remember(facts: $facts);
-		$this->wiring->wireSync(credentialId: $facts['credentialId']);
 
 		return $this->connection->test(credentialId: $facts['credentialId']);
 	}//end install()
@@ -348,7 +335,6 @@ final class GitHubAppManifestSteps {
 		GitHubAppTokenProvider::assertAppCredential(credential: $app->secret());
 		$credentialId = $this->store->mint(write: new GitHubAppCredentialWrite(userId: $userId, target: 'GitHub App '.$app->appId, secret: $app->secret()));
 		$this->facts->remember(facts: $app->facts(credentialId: $credentialId));
-		$this->wiring->wireSync(credentialId: $credentialId);
 
 		return ['credentialId' => $credentialId, 'test' => $this->connection->test(credentialId: $credentialId)];
 	}//end manual()

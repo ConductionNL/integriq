@@ -1,0 +1,61 @@
+{
+  "change": "connectors-inavigator-case-types",
+  "project": "integriq",
+  "repo": "ConductionNL/integriq",
+  "base_branch": "main",
+  "tracking_issue": 5167,
+  "feature_branch": "feature/5167/connectors-inavigator-case-types",
+  "created": "2026-12-24",
+  "tasks": [
+    {
+      "id": 1,
+      "title": "Implement (29 Sep 2026: no checkable interface; D1 says so and Task 2 is blocked)",
+      "status": "done"
+    },
+    {
+      "id": 2,
+      "title": "Test (review of the recorded outcome)",
+      "status": "done"
+    },
+    {
+      "id": 3,
+      "title": "Implement (blocked on Task 1: no i-Navigator interface to build against)",
+      "status": "pending"
+    },
+    {
+      "id": 4,
+      "title": "Test (PHPUnit on the mapping against the fixture; `tests/e2e/inavigator-case-types.spec.ts`)",
+      "status": "pending"
+    },
+    {
+      "id": 5,
+      "title": "Implement",
+      "status": "done"
+    },
+    {
+      "id": 6,
+      "title": "Test (PHPUnit on `ChangeSetBuilder` and on the gate)",
+      "status": "done"
+    },
+    {
+      "id": 7,
+      "title": "Implement",
+      "status": "done"
+    },
+    {
+      "id": 8,
+      "title": "Test (PHPUnit on resume with a changed fixture)",
+      "status": "done"
+    },
+    {
+      "id": 9,
+      "title": "Implement",
+      "status": "done"
+    },
+    {
+      "id": 10,
+      "title": "Test (`tests/e2e/inavigator-case-types.spec.ts`; the screen is covered by `tests/vitest/approvalChangeSet.spec.js`, the e2e waits on the Task 2 import)",
+      "status": "done"
+    }
+  ]
+}
