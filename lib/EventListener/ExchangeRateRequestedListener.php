@@ -70,6 +70,18 @@ class ExchangeRateRequestedListener implements IEventListener {
 			return;
 		}
 
+		$this->answer(event: $event);
+
+	}//end handle()
+
+	/**
+	 * Quote the rate and put the result or the refusal on the event.
+	 *
+	 * @param ExchangeRateRequestedEvent $event The question.
+	 *
+	 * @return void
+	 */
+	private function answer(ExchangeRateRequestedEvent $event): void {
 		$context = [
 			'sourceApp'     => $event->getSourceApp(),
 			'baseCurrency'  => $event->getBaseCurrency(),
@@ -105,5 +117,5 @@ class ExchangeRateRequestedListener implements IEventListener {
 			reason: (string)$refusal['reason'],
 			newestDate: $refusal['newestDate']
 		);
-	}//end handle()
+	}//end answer()
 }//end class
