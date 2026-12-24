@@ -16290,11 +16290,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		// instead of throwing it. Indexing that as an array failed with "Cannot use object
 		// of type Exception as array", which is what the dead letter then said.
 		// Throw it, so the item is recorded with the real reason.
-		if ($contractResult instanceof \Throwable) {
-			throw $contractResult;
-		}
-
-		return $contractResult;
+		return ($contractResult instanceof \Throwable) ? throw $contractResult : $contractResult;
 	}//end synchronizeItemContract()
 
 	/**
