@@ -97,8 +97,8 @@ vi.mock('@/views/admin/GitHubAppConnectionSettings.vue', () =>
 vi.mock('@/views/admin/IdpRegistrationSettings.vue', () =>
 	sectionStub('IdpRegistrationSettings'),
 )
-vi.mock('@/views/admin/IssueTrackerSyncSettings.vue', () =>
-	sectionStub('IssueTrackerSyncSettings'),
+vi.mock('@/views/admin/IssueSyncPointer.vue', () =>
+	sectionStub('IssueSyncPointer'),
 )
 vi.mock('@/views/admin/MappingLookupSettings.vue', () =>
 	sectionStub('MappingLookupSettings'),
