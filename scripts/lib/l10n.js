@@ -56,6 +56,31 @@ function loadJsTranslations(file) {
 }
 
 /**
+ * The app's own entries of a browser catalogue: build-l10n-js.js merges the
+ * library's strings into en.js (marked by LIBRARY_MARKER), and those are not
+ * this app's keys, so they must not show as unused or missing in the audits.
+ * An entry the app's source also holds stays.
+ *
+ * @param {object} translations - the entries read from en.js
+ * @param {object} source - the translations of the app's own en.json
+ * @return {object} the entries without the library's own
+ */
+function withoutLibraryEntries(translations, source) {
+	const { LIBRARY_MARKER, libraryEntries } = require('@conduction/nextcloud-vue/scripts/library-l10n-entries.js')
+	if (!Object.hasOwn(translations, LIBRARY_MARKER)) {
+		return { ...translations }
+	}
+	const own = { ...translations }
+	delete own[LIBRARY_MARKER]
+	for (const key of Object.keys(libraryEntries('en'))) {
+		if (!Object.hasOwn(source, key)) {
+			delete own[key]
+		}
+	}
+	return own
+}
+
+/**
  * Load the English SOURCE catalogue: l10n/en.js completed from l10n/en.json.
  *
  * scripts/build-l10n-js.js generates en.js from en.json and drops every entry
@@ -75,11 +100,13 @@ function loadJsTranslations(file) {
 function loadSourceCatalogue(file) {
 	const loaded = loadJsTranslations(file)
 	const jsonFile = file.replace(/\.js$/, '.json')
+	const source = jsonFile !== file && fs.existsSync(jsonFile)
+		? JSON.parse(fs.readFileSync(jsonFile, 'utf8')).translations || {}
+		: {}
+	const translations = withoutLibraryEntries(loaded.translations, source)
 	if (jsonFile === file || !fs.existsSync(jsonFile)) {
-		return loaded
+		return { ...loaded, translations }
 	}
-	const source = JSON.parse(fs.readFileSync(jsonFile, 'utf8')).translations || {}
-	const translations = { ...loaded.translations }
 	for (const key of Object.keys(source)) {
 		if (!Object.hasOwn(translations, key)) {
 			translations[key] = source[key]
