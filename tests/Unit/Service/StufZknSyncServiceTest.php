@@ -355,6 +355,11 @@ XML;
 		$this->assertSame('outbound', $saved['direction']);
 		$this->assertSame('sent', $saved['status']);
 		$this->assertSame('T', $saved['verwerkingssoort']);
+		$this->assertSame('zakLk01', $saved['berichttype']);
+		$this->assertSame('ZAK', $saved['entiteittype']);
+		$this->assertSame($result['referentienummer'], $saved['referentienummer']);
+		$this->assertNull($saved['error']);
+		$this->assertNotSame('', $saved['syncedAt']);
 
 	}//end testSendKennisgevingPersistsSentRecordOnSuccess()
 

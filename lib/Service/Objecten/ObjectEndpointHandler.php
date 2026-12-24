@@ -279,6 +279,10 @@ class ObjectEndpointHandler implements ObjectEndpointHandlerInterface {
 	/**
 	 * `GET /api/v2/objects/{uuid}`.
 	 *
+	 * 🔑 THE SAME 404 FOR "NOT THERE" AND "NOT OF THIS TYPE". The token was checked against the
+	 * type, so answering differently for an object that exists under another type would let a
+	 * token holder probe for uuids outside their permission.
+	 *
 	 * @param string $type      The objecttype the token was checked against.
 	 * @param string $uuid      The object.
 	 * @param string $baseUrl   The API base.
@@ -301,10 +305,6 @@ class ObjectEndpointHandler implements ObjectEndpointHandlerInterface {
 			}
 		}
 
-		// 🔑 THE SAME 404 FOR "NOT THERE" AND "NOT OF THIS TYPE". The token was
-		// checked against the type, so answering differently for an object that
-		// exists under another type would let a token holder probe for uuids
-		// outside their permission.
 		return $this->problem(status: 404, detail: sprintf('No object "%s" of this objecttype.', $uuid));
 	}//end show()
 

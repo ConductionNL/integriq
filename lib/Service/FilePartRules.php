@@ -86,41 +86,16 @@ class FilePartRules {
 		string $superSchemaId,
 		callable $present
 	): array|JSONResponse {
-		$sizeLocation = $config['sizeLocation'];
-		$schemaId = $config['schemaId'];
-		$filenameLocation = $config['filenameLocation'] ?? 'filename';
-		$filePartLocation = $config['filePartLocation'] ?? 'fileParts';
-
-		$mapping = null;
-		if (isset($config['mappingId']) === true) {
-			$mapping = $this->mappingService->getMapping($config['mappingId']);
-		}
-
-		$openRegister = $this->objectService->getOpenRegisters();
-		$openRegister->setRegister($registerId);
-		$openRegister->setSchema($superSchemaId);
-
-		$object = $openRegister->find(id: $objectId);
-		// $location = $object->getFolder();
-		$location = $this->objectFolder(object: $object);
+		$openRegister = $this->scopedOpenRegister(register: $registerId, schema: $superSchemaId);
+		$location     = $this->objectFolder(object: $openRegister->find(id: $objectId));
 		if ($location === null) {
 			return new JSONResponse(['message' => 'OpenRegister is not available.'], 503);
 		}
 
-		$dataDot = new Dot($data);
-		$size = $dataDot[$sizeLocation];
-		$filename = $dataDot[$filenameLocation];
-
-		$fileParts = $this->storageService->createUpload($location, $filename, $size, $objectId);
-
+		$dataDot   = new Dot($data);
 		$fileParts = $this->saveFileParts(
-			fileParts: $fileParts,
-			context: [
-				'mapping'  => $mapping,
-				'register' => $registerId,
-				'schema'   => $schemaId,
-				'present'  => fn ($saved) => $present($openRegister, $saved),
-			]
+			fileParts: $this->startUpload(config: $config, record: $dataDot, target: [$location, $objectId]),
+			context: $this->partContext(config: $config, register: $registerId, present: fn ($saved) => $present($openRegister, $saved))
 		);
 
 		$error = $this->firstErrorResponse(parts: $fileParts);
@@ -128,27 +103,101 @@ class FilePartRules {
 			return $error;
 		}
 
-		$dataDot[$filePartLocation] = $fileParts;
+		$this->saveSuperRecord(openRegister: $openRegister, config: $config, record: $dataDot, saved: [$registerId, $superSchemaId, $objectId, $fileParts]);
 
-		$filepartIds = array_map(
-			function ($filePart) {
-				return $filePart['id'];
-			},
-			$fileParts
+		return $dataDot->jsonSerialize();
+	}//end createParts()
+
+	/**
+	 * Create the upload for the file the record describes.
+	 *
+	 * @param array $config The rule's `fileparts_create` configuration.
+	 * @param Dot   $record The record carrying the size and file name.
+	 * @param array $target The folder path and the object id the upload belongs to.
+	 *
+	 * @return array The created upload parts.
+	 */
+	private function startUpload(array $config, Dot $record, array $target): array {
+		[$location, $objectId] = $target;
+
+		return $this->storageService->createUpload(
+			$location,
+			$record[$config['filenameLocation'] ?? 'filename'],
+			$record[$config['sizeLocation']],
+			$objectId
 		);
 
-		$saveObject = clone $dataDot;
-		$saveObject[$filePartLocation] = $filepartIds;
+	}//end startUpload()
+
+	/**
+	 * The OpenRegister object service scoped to one register and schema.
+	 *
+	 * @param string $register The register id.
+	 * @param string $schema   The schema id.
+	 *
+	 * @return object
+	 */
+	private function scopedOpenRegister(string $register, string $schema): object {
+		$openRegister = $this->objectService->getOpenRegisters();
+		$openRegister->setRegister($register);
+		$openRegister->setSchema($schema);
+
+		return $openRegister;
+
+	}//end scopedOpenRegister()
+
+	/**
+	 * The save context of the parts: the mapping the rule names (or null), the register and the part schema.
+	 *
+	 * @param array    $config   The rule's `fileparts_create` configuration.
+	 * @param string   $register The register the parts are saved in.
+	 * @param callable $present  How a stored part is returned.
+	 *
+	 * @return array
+	 */
+	private function partContext(array $config, string $register, callable $present): array {
+		$mapping = null;
+		if (isset($config['mappingId']) === true) {
+			$mapping = $this->mappingService->getMapping($config['mappingId']);
+		}
+
+		return [
+			'mapping'  => $mapping,
+			'register' => $register,
+			'schema'   => $config['schemaId'],
+			'present'  => $present,
+		];
+
+	}//end partContext()
+
+	/**
+	 * Update the record in place with the ids of its parts instead of the parts themselves.
+	 *
+	 * @param object $openRegister The OpenRegister object service.
+	 * @param array  $config       The rule's `fileparts_create` configuration.
+	 * @param Dot    $record       The record; the parts are set on it, so the caller returns them too.
+	 * @param array  $saved        The register, schema and uuid the record is saved under, then its parts.
+	 *
+	 * @return void
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) RegisterSave::options() is the shared, pure save-options builder every write uses.
+	 */
+	private function saveSuperRecord(object $openRegister, array $config, Dot $record, array $saved): void {
+		[$register, $schema, $uuid, $fileParts] = $saved;
+		$partsLocation = $config['filePartLocation'] ?? 'fileParts';
+		$record[$partsLocation] = $fileParts;
+
+		$saveObject = clone $record;
+		$saveObject[$partsLocation] = array_map(static fn ($filePart) => $filePart['id'], $record[$partsLocation]);
 
 		// The record itself lives in the super schema: update it in place
 		// (its own schema and uuid), not as a new object of the part schema.
 		$openRegister->saveObject(
 			object: $saveObject->jsonSerialize(),
-			options: RegisterSave::options(register: $registerId, schema: $superSchemaId, uuid: $objectId)
+			options: RegisterSave::options(register: $register, schema: $schema, uuid: $uuid)
 		);
 
-		return $dataDot->jsonSerialize();
-	}//end createParts()
+	}//end saveSuperRecord()
 
 	/**
 	 * The folder path of an object's files, or null when OpenRegister's file service is not available.
@@ -238,12 +287,7 @@ class FilePartRules {
 	 * @spec openspec/specs/rule-pipeline/spec.md
 	 */
 	public function uploadPart(array $config, array $data, ?string $objectId): array {
-		$mappedData = $data;
-
-		if (isset($config['mappingId']) === true) {
-			$mapping = $this->mappingService->getMapping($config['mappingId']);
-			$mappedData = $this->mappingService->executeMapping(mapping: $mapping, input: $mappedData);
-		}
+		$mappedData = $this->mapPart(mappingId: $config['mappingId'] ?? null, part: $data);
 
 		$mappedData['successful'] = $this->storageService->writePart(
 			partId: $mappedData['order'],
@@ -253,18 +297,7 @@ class FilePartRules {
 
 		unset($data['data']);
 
-		if (isset($config['mappingOutId']) === false) {
-			// The chunk is written to storage; the part object and the answer
-			// carry its outcome, not the raw (base64) bytes.
-			unset($mappedData['data']);
-		}
-
-		if (isset($config['mappingOutId']) === true) {
-			$mappedData = $this->mappingService->executeMapping(
-				mapping: $this->mappingService->getMapping(mappingId: $config['mappingOutId']),
-				input: $mappedData
-			);
-		}
+		$mappedData = $this->mapPart(mappingId: $config['mappingOutId'] ?? null, part: $mappedData, dropData: true);
 
 		$object = $this->objectService->getOpenRegisters()->getMapper('objectEntity')->find($objectId);
 		$object->setObject($mappedData);
@@ -274,4 +307,28 @@ class FilePartRules {
 
 		return $data;
 	}//end uploadPart()
+
+	/**
+	 * Run a part through a mapping; without one, optionally drop the raw bytes instead.
+	 *
+	 * @param mixed $mappingId The mapping to run, or null.
+	 * @param array $part      The part record.
+	 * @param bool  $dropData  Whether, without a mapping, the raw (base64) bytes under `data` are removed.
+	 *
+	 * @return array The mapped part, or the part as it was (minus its data when asked).
+	 */
+	private function mapPart(mixed $mappingId, array $part, bool $dropData = false): array {
+		if (isset($mappingId) === true) {
+			return $this->mappingService->executeMapping(mapping: $this->mappingService->getMapping(mappingId: $mappingId), input: $part);
+		}
+
+		if ($dropData === true) {
+			// The chunk is written to storage; the part object and the answer
+			// carry its outcome, not the raw (base64) bytes.
+			unset($part['data']);
+		}
+
+		return $part;
+
+	}//end mapPart()
 }//end class

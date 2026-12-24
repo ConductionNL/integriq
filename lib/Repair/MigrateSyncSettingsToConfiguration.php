@@ -155,6 +155,32 @@ class MigrateSyncSettingsToConfiguration implements IRepairStep {
 			$output->warning('Integriq: ' . $found . ' holds a secret in app config; register it as a broker credential, the flows never read it there.');
 		}
 
+		[$entities, $missing] = $this->loadWrittenEntities(objects: $objects, planner: $planner, plan: $plan, stored: $stored);
+		if ($missing > 0) {
+			$output->info('Integriq: import the ' . $configuration . ' configuration first; its sync settings move on the next repair run.');
+			return [];
+		}
+
+		if ($this->saveChanged(objects: $objects, entities: $entities) === false) {
+			$output->info('Integriq: the ' . $configuration . ' sync settings did not all move; the next repair run tries again.');
+			return [];
+		}
+
+		$output->info('Integriq: moved the ' . $configuration . ' sync settings into its configuration.');
+		return ['migratedAt' => time()];
+	}//end migrate()
+
+	/**
+	 * Load every configuration object the plan writes to and apply the writes to its data.
+	 *
+	 * @param OrObjectService      $objects The object service.
+	 * @param AppConfigMigrationPlan $planner The planner.
+	 * @param array<string, mixed> $plan    The plan.
+	 * @param array<string, mixed> $stored  The stored app-config values.
+	 *
+	 * @return array{0: array<string, mixed>, 1: int} The entities by type/slug and the count of targets that do not exist yet.
+	 */
+	private function loadWrittenEntities(OrObjectService $objects, AppConfigMigrationPlan $planner, array $plan, array $stored): array {
 		$missing = 0;
 		$entities = [];
 		foreach ($planner->writes(plan: $plan, stored: $stored) as $write) {
@@ -168,11 +194,18 @@ class MigrateSyncSettingsToConfiguration implements IRepairStep {
 			$entities[$key]['data'] = $planner->apply(entity: $entities[$key]['data'], write: $write);
 		}
 
-		if ($missing > 0) {
-			$output->info('Integriq: import the ' . $configuration . ' configuration first; its sync settings move on the next repair run.');
-			return [];
-		}
+		return [$entities, $missing];
+	}//end loadWrittenEntities()
 
+	/**
+	 * Save every entity whose data changed.
+	 *
+	 * @param OrObjectService      $objects  The object service.
+	 * @param array<string, mixed> $entities The entities by type/slug.
+	 *
+	 * @return bool False when a save failed, after logging it.
+	 */
+	private function saveChanged(OrObjectService $objects, array $entities): bool {
 		foreach ($entities as $key => $entity) {
 			if ($entity === null || $entity['data'] === $entity['original']) {
 				continue;
@@ -182,14 +215,12 @@ class MigrateSyncSettingsToConfiguration implements IRepairStep {
 				$this->save(objects: $objects, type: explode('/', $key)[0], entity: $entity);
 			} catch (Throwable $exception) {
 				$this->logger->warning('Integriq: could not save a configuration object', ['object' => $key, 'exceptionClass' => get_class($exception)]);
-				$output->info('Integriq: the ' . $configuration . ' sync settings did not all move; the next repair run tries again.');
-				return [];
+				return false;
 			}
 		}
 
-		$output->info('Integriq: moved the ' . $configuration . ' sync settings into its configuration.');
-		return ['migratedAt' => time()];
-	}//end migrate()
+		return true;
+	}//end saveChanged()
 
 	/**
 	 * Delete a plan's old app-config keys.

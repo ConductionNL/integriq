@@ -194,8 +194,8 @@ class OptOutPurposeTest extends TestCase {
 		$registry = $this->fx->registry();
 		$registry->record(['address' => '+31612345678', 'state' => 'opted-in', 'scope' => 'channel', 'channel' => 'whatsapp', 'purpose' => 'marketing', 'lawfulBasis' => 'consent', 'sourceApp' => 'pipelinq']);
 
-		$service = $registry->decideMany('whatsapp', 'service', true, [['address' => '+31612345678']], 'pipelinq', '')['+31612345678'];
-		$marketing = $registry->decideMany('whatsapp', 'marketing', true, [['address' => '+31612345678']], 'pipelinq', '')['+31612345678'];
+		$service = $registry->decideMany('whatsapp', 'service', [['address' => '+31612345678']], ['requiresConsent' => true, 'sourceApp' => 'pipelinq'])['+31612345678'];
+		$marketing = $registry->decideMany('whatsapp', 'marketing', [['address' => '+31612345678']], ['requiresConsent' => true, 'sourceApp' => 'pipelinq'])['+31612345678'];
 
 		$this->assertSame('no-consent', $service['code']);
 		$this->assertSame('allowed', $marketing['code']);
@@ -270,7 +270,7 @@ class OptOutPurposeTest extends TestCase {
 	 * @return array<string,mixed> The decision.
 	 */
 	private function decision(OptOutRegistry $registry, string $category, bool $consent = false): array {
-		return $registry->decideMany('email', $category, $consent, [['address' => 'piet@example.org']], 'pipelinq', '')['piet@example.org'];
+		return $registry->decideMany('email', $category, [['address' => 'piet@example.org']], ['requiresConsent' => $consent, 'sourceApp' => 'pipelinq'])['piet@example.org'];
 
 	}//end decision()
 

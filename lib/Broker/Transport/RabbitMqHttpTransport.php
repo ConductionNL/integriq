@@ -128,10 +128,7 @@ class RabbitMqHttpTransport implements BrokerTransportInterface, RabbitMqHttpTra
 	 */
 	private function configurationGap(BrokerPublication $publication, array $configuration): ?BrokerResult {
 		if (trim((string)($configuration['baseUrl'] ?? '')) === '') {
-			return BrokerResult::unconfigured(
-				self::BROKER_ID,
-				'The subscription names no RabbitMQ management baseUrl.'
-			);
+			return BrokerResult::unconfigured(self::BROKER_ID, 'The subscription names no RabbitMQ management baseUrl.');
 		}
 
 		if ($publication->getTopic() === '') {

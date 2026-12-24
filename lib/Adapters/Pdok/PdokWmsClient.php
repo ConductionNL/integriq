@@ -56,10 +56,10 @@ abstract class PdokWmsClient {
 	 * @param string $dataset PDOK WMS dataset key.
 	 * @param string $layer Layer name (per the dataset capabilities).
 	 * @param array{0:float,1:float,2:float,3:float} $bbox Bounding box (minx,miny,maxx,maxy).
-	 * @param string $crs CRS identifier (e.g. `EPSG:28992`).
-	 * @param int $width Pixel width.
-	 * @param int $height Pixel height.
-	 * @param string $format Image MIME type (default `image/png`).
+	 * @param array{crs?:string,width?:int,height?:int,format?:string} $view How to render it: CRS identifier
+	 *                                                                       (default `EPSG:28992`), pixel width and
+	 *                                                                       height (default 512) and image MIME type
+	 *                                                                       (default `image/png`).
 	 *
 	 * @return string Raw image bytes.
 	 */
@@ -67,10 +67,7 @@ abstract class PdokWmsClient {
 		string $dataset,
 		string $layer,
 		array $bbox,
-		string $crs = 'EPSG:28992',
-		int $width = 512,
-		int $height = 512,
-		string $format = 'image/png',
+		array $view = [],
 	): string;
 
 	/**

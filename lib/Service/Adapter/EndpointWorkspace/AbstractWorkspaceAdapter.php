@@ -168,13 +168,8 @@ abstract class AbstractWorkspaceAdapter extends AbstractCategoryAdapterProvider 
 			return [];
 		}
 
-		$response = $this->brokeredRequest(method: 'GET', path: $request['path'], headers: $request['headers']);
-		if ($response === null || $response['status'] < 200 || $response['status'] >= 300) {
-			return [];
-		}
-
-		$decoded = json_decode((string)$response['body'], true);
-		if (is_array($decoded) === false) {
+		$decoded = $this->decodedList(request: $request);
+		if ($decoded === null) {
 			return [];
 		}
 
@@ -187,6 +182,29 @@ abstract class AbstractWorkspaceAdapter extends AbstractCategoryAdapterProvider 
 
 		return $entries;
 	}//end listEntries()
+
+	/**
+	 * The decoded body of the list call, or null when the answer is no usable list.
+	 *
+	 * @param array<string, mixed> $request The list request, with its path and headers.
+	 *
+	 * @return array<mixed>|null
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-connectors-endpoint-workspace-adapters/specs/endpoint-workspace-connectors/spec.md#requirement-an-administrator-sees-the-sessions-or-devices-of-a-connected-workspace-manager-req-ewc-008
+	 */
+	private function decodedList(array $request): ?array {
+		$response = $this->brokeredRequest(method: 'GET', path: $request['path'], headers: $request['headers']);
+		if ($response === null || $response['status'] < 200 || $response['status'] >= 300) {
+			return null;
+		}
+
+		$decoded = json_decode((string)$response['body'], true);
+		if (is_array($decoded) === false) {
+			return null;
+		}
+
+		return $decoded;
+	}//end decodedList()
 
 	/**
 	 * The integration-registry listing: the entries, or none without a credential.

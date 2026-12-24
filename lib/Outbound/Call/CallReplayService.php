@@ -94,10 +94,7 @@ class CallReplayService implements CallReplayServiceInterface {
 
 		return [
 			'request' => $request,
-			'versions' => $this->mappingVersions->choices(
-				(string)($record['mapping'] ?? ''),
-				(string)($record['mappingVersion'] ?? '')
-			),
+			'versions' => $this->mappingVersions->choices((string)($record['mapping'] ?? ''), (string)($record['mappingVersion'] ?? '')),
 		];
 
 	}//end preview()
@@ -124,6 +121,9 @@ class CallReplayService implements CallReplayServiceInterface {
 	/**
 	 * Replay a recorded call as asked: refuse one whose request is gone, show a dry run, or send it.
 	 *
+	 * The bodies aged out or were never kept (REQ-OCD-009): sending what is left would be a bare
+	 * request the partner takes for a new call, and it would be recorded as a replay.
+	 *
 	 * @param CallReplayRequest $request The replay.
 	 *
 	 * @return array<string,mixed> What happened.
@@ -134,8 +134,6 @@ class CallReplayService implements CallReplayServiceInterface {
 		$payload = $this->requestOf(record: $record);
 
 		if ($this->requestIsKept(record: $record, request: $payload) === false) {
-			// The bodies aged out or were never kept (REQ-OCD-009): sending what is left would be a bare
-			// request the partner takes for a new call, and it would be recorded as a replay.
 			return $this->notSent(call: $call, detail: 'The request is no longer kept, so this call cannot be replayed.');
 		}
 
@@ -667,6 +665,20 @@ class CallReplayService implements CallReplayServiceInterface {
 			return true;
 		}
 
+		return $this->bodySurvived(record: $record, request: $request);
+	}//end requestIsKept()
+
+	/**
+	 * Whether the body a write needs was captured and has not aged out.
+	 *
+	 * @param array<string,mixed> $record  The stored call record.
+	 * @param array<string,mixed> $request The request `requestOf()` chose.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/outbound-call-log/spec.md#requirement-captured-bodies-age-out-and-the-record-stays-req-ocd-009
+	 */
+	private function bodySurvived(array $record, array $request): bool {
 		$captured = ($record['bodyCaptured'] ?? null);
 		$hasBody = (isset($request['body']) === true || isset($request['json']) === true);
 
@@ -675,7 +687,7 @@ class CallReplayService implements CallReplayServiceInterface {
 			&& $captured !== false
 			&& ($captured === true || $hasBody === true)
 		);
-	}//end requestIsKept()
+	}//end bodySurvived()
 
 	/**
 	 * Whether a stored request carries a masked personal data value.

@@ -144,10 +144,7 @@ class OpenFormulierenController extends Controller {
 	private function submitCase(DsoIdentity $identity, array $body, string $payloadHash): JSONResponse {
 		$submissionMeta = (array)($body['submission'] ?? []);
 		try {
-			$answer = $this->connection->runAs(
-				$identity->account,
-				fn (): array => $this->submitter->submit(body: $body, payloadHash: $payloadHash)
-			);
+			$answer = $this->connection->runAs($identity->account, fn (): array => $this->submitter->submit(body: $body, payloadHash: $payloadHash));
 		} catch (FormSubmitRefusedException $refusal) {
 			return $this->refused(refusal: $refusal, submissionMeta: $submissionMeta);
 		} catch (DoesNotExistException $exception) {

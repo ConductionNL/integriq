@@ -81,12 +81,7 @@ class OrganisationBridgeService {
 			return $this->container->get('OCA\OpenRegister\Service\OrganisationService');
 		} catch (ContainerExceptionInterface|NotFoundExceptionInterface $e) {
 			// Log the error but don't fail the application.
-			$this->logger->warning(
-				'OpenRegister OrganisationService not available',
-				[
-					'exception' => $e->getMessage(),
-				]
-			);
+			$this->logger->warning('OpenRegister OrganisationService not available', [ 'exception' => $e->getMessage(), ]);
 			return null;
 		}
 	}//end getOrganisationService()
@@ -287,12 +282,7 @@ class OrganisationBridgeService {
 			$organisations = $organisationService->getUserOrganisations();
 			return array_map(fn ($org) => $org->jsonSerialize(), $organisations);
 		} catch (\Exception $e) {
-			$this->logger->error(
-				'Failed to get user organizations',
-				[
-					'exception' => $e->getMessage(),
-				]
-			);
+			$this->logger->error('Failed to get user organizations', [ 'exception' => $e->getMessage(), ]);
 			return [];
 		}
 	}//end getUserOrganisations()

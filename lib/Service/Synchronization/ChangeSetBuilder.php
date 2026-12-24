@@ -111,14 +111,7 @@ class ChangeSetBuilder {
 			return null;
 		}
 
-		return [
-			'kind' => 'changed',
-			'item' => [
-				'originId' => (string)$entry['originId'],
-				'targetId' => $entry['targetId'],
-				'fields' => $fields,
-			],
-		];
+		return ['kind' => 'changed', 'item' => [ 'originId' => (string)$entry['originId'], 'targetId' => $entry['targetId'], 'fields' => $fields, ]];
 	}//end entryChange()
 
 	/**
@@ -160,12 +153,7 @@ class ChangeSetBuilder {
 	 * @return array The change set.
 	 */
 	private function changeSet(array $sets): array {
-		$counts = [
-			'created' => count($sets['created']),
-			'changed' => count($sets['changed']),
-			'removed' => count($sets['removed']),
-			'unchanged' => $sets['unchanged'],
-		];
+		$counts = $this->countsOf(sets: $sets);
 
 		return [
 			'created' => array_slice($sets['created'], 0, self::LIMIT),
@@ -178,6 +166,23 @@ class ChangeSetBuilder {
 			'fingerprint' => hash('sha256', (string)json_encode($this->canonical(value: $sets))),
 		];
 	}//end changeSet()
+
+	/**
+	 * How many entries each change set holds, before truncation.
+	 *
+	 * @param array<string,mixed> $sets The change sets.
+	 *
+	 * @return array<string,mixed> The counts.
+	 */
+	private function countsOf(array $sets): array {
+		return [
+			'created' => count($sets['created']),
+			'changed' => count($sets['changed']),
+			'removed' => count($sets['removed']),
+			'unchanged' => $sets['unchanged'],
+		];
+
+	}//end countsOf()
 
 	/**
 	 * The fields a mapped object would change on its stored target.

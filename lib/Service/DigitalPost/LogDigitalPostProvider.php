@@ -95,17 +95,10 @@ class LogDigitalPostProvider implements DigitalPostProviderInterface {
 		// letter's contents have no business in a log line.
 		$this->logger->info(
 			'digital-post.log.send',
-			[
-				'subject' => (string)($message['subject'] ?? ''),
-				'attachmentCount' => count((array)($message['attachments'] ?? [])),
-			]
+			['subject' => (string)($message['subject'] ?? ''), 'attachmentCount' => count((array)($message['attachments'] ?? []))]
 		);
 
-		return DigitalPostResult::accepted(
-			DigitalPostResult::STATUS_DELIVERED,
-			'log-' . bin2hex(random_bytes(8)),
-			true
-		);
+		return DigitalPostResult::accepted(DigitalPostResult::STATUS_DELIVERED, 'log-' . bin2hex(random_bytes(8)), true);
 	}//end send()
 
 	/**

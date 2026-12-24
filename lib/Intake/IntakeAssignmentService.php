@@ -156,7 +156,7 @@ class IntakeAssignmentService implements IntakeAssignmentServiceInterface {
 				),
 			);
 		} catch (DoesNotExistException) {
-			throw new IntakeChannelException(message: 'No inbound message "' . $messageUuid . '".');
+			$stored = null;
 		}
 
 		if (($stored instanceof ObjectEntity) === false) {

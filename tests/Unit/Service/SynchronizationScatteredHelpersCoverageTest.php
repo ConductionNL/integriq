@@ -26,6 +26,7 @@ use OCA\Integriq\Service\MappingService;
 use OCA\Integriq\Service\ObjectService;
 use OCA\Integriq\Service\Synchronization\ExternSyncRun;
 use OCA\Integriq\Service\Synchronization\FileFetchRun;
+use OCA\Integriq\Service\Synchronization\PagedFetch;
 use OCA\Integriq\Service\SynchronizationApprovalGate;
 use OCA\Integriq\Service\SynchronizationLogService;
 use OCA\Integriq\Service\SynchronizationService;
@@ -112,7 +113,7 @@ class SynchronizationScatteredHelpersCoverageTest extends TestCase {
 		$this->assertNull(
 			$this->call(
 				'getNextPageInfo',
-				['source' => [], 'currentEndpoint' => '/x', 'config' => [], 'synchronization' => [], 'currentPage' => 1, 'result' => []]
+				['run' => new PagedFetch(source: [], synchronization: []), 'result' => []]
 			)
 		);
 	}//end testEmptyResultHasNoNextPage()

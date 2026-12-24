@@ -153,14 +153,28 @@ class Version2Date20261206120000 extends SimpleMigrationStep {
 			return;
 		}
 
-		if ((int)$row->getUpdatedAt() > (int)$taken->getUpdatedAt()) {
-			$taken->setState((string)$row->getState());
-			$taken->setWithdrawnAt($row->getWithdrawnAt());
-			$taken->setUpdatedAt((int)$row->getUpdatedAt());
-			$this->mapper->update($taken);
-		}
-
+		$this->keepNewer(taken: $taken, row: $row);
 		$this->mapper->delete($row);
 
 	}//end rekey()
+
+	/**
+	 * Copy a row's state onto the row that already holds its key when the row is newer.
+	 *
+	 * @param OptOut $taken The row that holds the dedupe key.
+	 * @param OptOut $row   The row being rekeyed.
+	 *
+	 * @return void
+	 */
+	private function keepNewer(OptOut $taken, OptOut $row): void {
+		if ((int)$row->getUpdatedAt() <= (int)$taken->getUpdatedAt()) {
+			return;
+		}
+
+		$taken->setState((string)$row->getState());
+		$taken->setWithdrawnAt($row->getWithdrawnAt());
+		$taken->setUpdatedAt((int)$row->getUpdatedAt());
+		$this->mapper->update($taken);
+
+	}//end keepNewer()
 }//end class

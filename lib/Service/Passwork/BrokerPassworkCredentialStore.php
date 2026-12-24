@@ -68,15 +68,11 @@ final class BrokerPassworkCredentialStore implements PassworkCredentialStore {
 		} catch (PassworkSessionException $exception) {
 			throw $exception;
 		} catch (Throwable $exception) {
-			throw new PassworkSessionException(
-				message: 'The Passwork credential could not be read (' . $exception::class . ').'
-			);
+			throw new PassworkSessionException(message: 'The Passwork credential could not be read (' . $exception::class . ').');
 		}
 
 		if (is_string($secret) === false) {
-			throw new PassworkSessionException(
-				message: 'The Passwork credential is a host-locked proxy credential; use an inject-only credential.'
-			);
+			throw new PassworkSessionException(message: 'The Passwork credential is a host-locked proxy credential; use an inject-only credential.');
 		}
 
 		return self::decode(secret: $secret);

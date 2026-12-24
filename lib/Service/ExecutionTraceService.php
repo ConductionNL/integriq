@@ -510,7 +510,7 @@ class ExecutionTraceService implements ExecutionTraceServiceInterface {
 				_multitenancy: false
 			);
 			$preview = $eventService->previewWebhookDelivery(message: $message);
-			$trace->addStep(type: 'call', name: 'webhook preview', timing: null, status: 'skipped_dry_run', output: $preview);
+			$trace->addStep(type: 'call', name: 'webhook preview', status: 'skipped_dry_run', detail: ['timing' => null, 'output' => $preview]);
 
 			return 'success';
 		} catch (\Throwable $exception) {

@@ -59,6 +59,13 @@ class PagedFetch {
 	public ?bool $usesNextEndpoint = null;
 
 	/**
+	 * Whether this is a test run: it reads only the first object.
+	 *
+	 * @var bool
+	 */
+	public bool $isTest = false;
+
+	/**
 	 * The synchronization's source config, as stored.
 	 *
 	 * @var array

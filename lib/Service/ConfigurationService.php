@@ -1104,6 +1104,8 @@ class ConfigurationService implements ConfigurationServiceInterface {
 	/**
 	 * Collect the source, or the register and schema, one side of an endpoint or synchronization points at.
 	 *
+	 * An `a2a` endpoint targets a source too (gateway-a2a-agent-card).
+	 *
 	 * @param array $ids  The ids collected so far, by kind.
 	 * @param array $side The side's `type` ('api', 'a2a' or 'register/schema') and `id` (a source id, or `{register}/{schema}`).
 	 *
@@ -1114,7 +1116,6 @@ class ConfigurationService implements ConfigurationServiceInterface {
 	private function collectSideExportIds(array $ids, array $side): array {
 		$type = $side['type'];
 		$id = $side['id'];
-		// An `a2a` endpoint targets a source too (gateway-a2a-agent-card).
 		if ($type === 'api' || $type === 'a2a') {
 			$ids['source'][] = $id;
 		}

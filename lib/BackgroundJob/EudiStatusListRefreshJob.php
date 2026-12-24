@@ -58,6 +58,11 @@ class EudiStatusListRefreshJob extends TimedJob {
 	/**
 	 * EudiStatusListRefreshJob constructor.
 	 *
+	 * Status-list refresh is not strictly time-sensitive (tokens are refreshed well ahead of
+	 * their own exp).
+	 *
+	 * Only one sweep at a time to avoid double-signing the same row.
+	 *
 	 * @param ITimeFactory $time Time factory for job scheduling.
 	 * @param EudiStatusListServiceInterface $statusListService The status-list refresh sweep.
 	 * @param LoggerInterface $logger Logger for sweep outcomes and containment.
@@ -73,11 +78,8 @@ class EudiStatusListRefreshJob extends TimedJob {
 
 		$this->setInterval(seconds: self::DEFAULT_INTERVAL);
 
-		// Status-list refresh is not strictly time-sensitive (tokens are
-		// refreshed well ahead of their own exp).
 		$this->setTimeSensitivity(sensitivity: IJob::TIME_INSENSITIVE);
 
-		// Only one sweep at a time to avoid double-signing the same row.
 		$this->setAllowParallelRuns(allow: false);
 
 	}//end __construct()

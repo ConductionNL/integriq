@@ -169,7 +169,23 @@ class TalkThreadReader {
 			return [];
 		}
 
-		$found = $this->comments->getCommentsWithVerbForObjectSinceComment(
+		$found = $this->chatSince(roomId: $roomId, messageId: $messageId, direction: $direction, context: $context);
+
+		return array_values(array_filter($found, fn (IComment $comment): bool => $this->isKept(comment: $comment)));
+	}//end around()
+
+	/**
+	 * The comments manager's chat-verb comments on one side of a message, expired ones included.
+	 *
+	 * @param string $roomId    The conversation's id.
+	 * @param int    $messageId The message's id.
+	 * @param string $direction `desc` for older, `asc` for newer.
+	 * @param int    $context   How many, at least 1.
+	 *
+	 * @return array<int,IComment> The comments.
+	 */
+	private function chatSince(string $roomId, int $messageId, string $direction, int $context): array {
+		return $this->comments->getCommentsWithVerbForObjectSinceComment(
 			'chat',
 			$roomId,
 			TalkMessageSource::MESSAGE_VERBS,
@@ -178,9 +194,7 @@ class TalkThreadReader {
 			$context,
 			false
 		);
-
-		return array_values(array_filter($found, fn (IComment $comment): bool => $this->isKept(comment: $comment)));
-	}//end around()
+	}//end chatSince()
 
 	/**
 	 * Whether a comment is a live chat message: a message verb and not expired.
