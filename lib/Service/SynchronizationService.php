@@ -16272,10 +16272,12 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @throws \Throwable When synchronizeContract() returns a failure instead of throwing it.
 	 */
 	private function synchronizeItemContract(SourceItemRequest $request, mixed $contract, array &$object): array {
+		// The request's token is readonly; synchronizeContract() takes it by reference, so pass a local copy.
+		$flowToken      = $request->flowToken;
 		$contractResult = $this->synchronizeContract(
 			synchronizationContract: $contract,
 			synchronization: $request->synchronization,
-			flowToken: $request->flowToken,
+			flowToken: $flowToken,
 			object: $object,
 			isTest: $request->isTest,
 			force: $request->force,
