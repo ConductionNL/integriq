@@ -13476,6 +13476,35 @@
                         "$ref": "#/components/responses/Problem403"
                     }
                 }
+            },
+            "delete": {
+                "operationId": "gitHubAppConnection-disconnect",
+                "summary": "Disconnect the GitHub App",
+                "description": "Deletes the connection's public facts, drops `issue_tracker_sync.credentialId` when it names the connection's credential, and removes that credential through the OpenRegister broker. integriq's own values are cleared also when the broker refuses. Answers `{disconnected, credentialRemoved, brokerMessage, appSettingsUrl}`; the App itself stays on GitHub. Admin only.",
+                "tags": [
+                    "github-app-connection"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The App is disconnected.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": true
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem403"
+                    }
+                }
             }
         },
         "/github-app/manifest": {

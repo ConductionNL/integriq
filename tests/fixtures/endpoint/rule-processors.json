@@ -1216,12 +1216,6 @@
         },
         "log": [
             [
-                "mapping.getMapping",
-                [
-                    "m-1"
-                ]
-            ],
-            [
                 "or.setRegister",
                 [
                     "3"
@@ -1269,6 +1263,12 @@
                     "big.bin",
                     10,
                     "o-1"
+                ]
+            ],
+            [
+                "mapping.getMapping",
+                [
+                    "m-1"
                 ]
             ],
             [

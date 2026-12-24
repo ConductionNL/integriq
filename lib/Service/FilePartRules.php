@@ -297,7 +297,7 @@ class FilePartRules {
 
 		unset($data['data']);
 
-		$mappedData = $this->mapPart(mappingId: $config['mappingOutId'] ?? null, part: $mappedData, dropData: true);
+		$mappedData = $this->mapPartWithoutData(mappingId: $config['mappingOutId'] ?? null, part: $mappedData);
 
 		$object = $this->objectService->getOpenRegisters()->getMapper('objectEntity')->find($objectId);
 		$object->setObject($mappedData);
@@ -309,26 +309,41 @@ class FilePartRules {
 	}//end uploadPart()
 
 	/**
-	 * Run a part through a mapping; without one, optionally drop the raw bytes instead.
+	 * Run a part through a mapping, or return it unchanged without one.
 	 *
 	 * @param mixed $mappingId The mapping to run, or null.
 	 * @param array $part      The part record.
-	 * @param bool  $dropData  Whether, without a mapping, the raw (base64) bytes under `data` are removed.
 	 *
-	 * @return array The mapped part, or the part as it was (minus its data when asked).
+	 * @return array The mapped part, or the part as it was.
 	 */
-	private function mapPart(mixed $mappingId, array $part, bool $dropData = false): array {
+	private function mapPart(mixed $mappingId, array $part): array {
 		if (isset($mappingId) === true) {
 			return $this->mappingService->executeMapping(mapping: $this->mappingService->getMapping(mappingId: $mappingId), input: $part);
-		}
-
-		if ($dropData === true) {
-			// The chunk is written to storage; the part object and the answer
-			// carry its outcome, not the raw (base64) bytes.
-			unset($part['data']);
 		}
 
 		return $part;
 
 	}//end mapPart()
+
+	/**
+	 * Run a part through a mapping; without one, drop its raw bytes.
+	 *
+	 * The chunk is written to storage; the part object and the answer carry
+	 * its outcome, not the raw (base64) bytes.
+	 *
+	 * @param mixed $mappingId The mapping to run, or null.
+	 * @param array $part      The part record.
+	 *
+	 * @return array The mapped part, or the part without `data`.
+	 */
+	private function mapPartWithoutData(mixed $mappingId, array $part): array {
+		if (isset($mappingId) === true) {
+			return $this->mapPart(mappingId: $mappingId, part: $part);
+		}
+
+		unset($part['data']);
+
+		return $part;
+
+	}//end mapPartWithoutData()
 }//end class

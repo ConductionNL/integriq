@@ -49,7 +49,12 @@ vi.mock('@nextcloud/vue', async () => {
 	return {
 		NcButton: stub('NcButton', ['variant', 'disabled']),
 		NcNoteCard: stub('NcNoteCard', ['type']),
-		NcTextField: stub('NcTextField', ['modelValue', 'label', 'helperText']),
+		NcTextField: stub('NcTextField', [
+			'modelValue',
+			'label',
+			'helperText',
+			'error',
+		]),
 		NcPasswordField: stub('NcPasswordField', ['modelValue', 'label']),
 		NcCheckboxRadioSwitch: stub('NcCheckboxRadioSwitch', [
 			'modelValue',
@@ -195,6 +200,31 @@ describe('creating the App', () => {
 				.get('[data-testid="github-app-create-button"]')
 				.attributes('data-disabled'),
 		).toBe('yes')
+	})
+})
+
+describe('a refused organisation', () => {
+	it('keeps the typed name and shows why under the field, until it is changed', async () => {
+		window.history.replaceState(
+			{},
+			'',
+			'/?githubAppError=Conduction%20is%20a%20personal%20GitHub%20account&githubAppOrganization=Conduction',
+		)
+		const wrapper = await mountSection()
+		const field = byId(wrapper, 'github-app-organization')
+		expect(field.props('modelValue')).toBe('Conduction')
+		expect(field.props('error')).toBe(true)
+		expect(field.props('helperText')).toBe(
+			'Conduction is a personal GitHub account',
+		)
+		expect(wrapper.find('[data-testid="github-app-result"]').exists()).toBe(
+			false,
+		)
+
+		field.vm.$emit('update:modelValue', 'ConductionNL')
+		await flushPromises()
+		expect(field.props('error')).toBe(false)
+		expect(field.props('helperText')).toBe('')
 	})
 })
 

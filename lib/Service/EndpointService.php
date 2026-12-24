@@ -3817,12 +3817,12 @@ class EndpointService implements EndpointServiceInterface {
 	 * The caller's response, with the answer stored in the response cache when the endpoint caches this request.
 	 *
 	 * @param EndpointProxiedCall $call   The proxied call.
-	 * @param mixed               $answer The answer for the caller.
+	 * @param array               $answer The answer for the caller.
 	 * @param mixed               $status The upstream status code.
 	 *
 	 * @return JSONResponse
 	 */
-	private function storedAnswer(EndpointProxiedCall $call, mixed $answer, mixed $status): JSONResponse {
+	private function storedAnswer(EndpointProxiedCall $call, array $answer, mixed $status): JSONResponse {
 		$response = new JSONResponse($answer, $status);
 		if ($call->cache !== null) {
 			$this->responseCache?->store(
