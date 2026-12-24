@@ -1,0 +1,56 @@
+{
+  "change": "fix-webhook-registration-paths-and-refusals",
+  "project": "integriq",
+  "repo": "ConductionNL/integriq",
+  "base_branch": "main",
+  "tracking_issue": 5172,
+  "feature_branch": "feature/5172/fix-webhook-registration-paths-and-refusals",
+  "created": "2026-12-24",
+  "tasks": [
+    {
+      "id": 1,
+      "title": "1.1 Tempo registration paths relative to the `/4` location (package, `TempoWebhookRegistration`, tests, Postman copy)",
+      "status": "done"
+    },
+    {
+      "id": 2,
+      "title": "2.1 `registration.refusals` per HTTP status; the github-issues package explains its 403; README states the permission",
+      "status": "done"
+    },
+    {
+      "id": 3,
+      "title": "3.1 `registration.requires`; an empty required variable refuses before any call; (jira-cloud dropped it again in 3.3)",
+      "status": "done"
+    },
+    {
+      "id": 4,
+      "title": "3.2 Fill `variables.projects` from the jira-issues sync settings (the overlay sets it until then)",
+      "status": "pending"
+    },
+    {
+      "id": 5,
+      "title": "3.3 Quote every key in the jira-cloud filter and the jira-issues JQL; an empty project list registers without a project filter (package, README, Postman copy, docs)",
+      "status": "done"
+    },
+    {
+      "id": 6,
+      "title": "4.1 `secretFrom.credentialRef` by name: `BrokeredCallServiceInterface::credentialIdOf()`, used by `BrokerWebhookSecrets::write()`",
+      "status": "done"
+    },
+    {
+      "id": 7,
+      "title": "4.2 A secret that cannot be stored rolls the new registrations back (refused deletes stay in the state)",
+      "status": "done"
+    },
+    {
+      "id": 8,
+      "title": "5.1 Only the registration writes `configuration.webhook.state`: `WebhookStateGuardListener` puts the stored state back on every other source update (`WebhookStateKeeper`, `WebhookStateWrites`)",
+      "status": "done"
+    },
+    {
+      "id": 9,
+      "title": "6.1 Without a session the flow is read in the source's organisation through OpenRegister's `FlowOrganisationLookupInterface` (openregister `flow-lookup-without-session`); the catalogue stays the fallback",
+      "status": "done"
+    }
+  ]
+}

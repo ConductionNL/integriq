@@ -162,6 +162,7 @@
 - [ ] 7.2 Parity on the laptop against the real sources, dry run, read-only. The reference counts are in design D9.
 - [ ] 7.3 Real run twice on a scratch stack: the second run is all unchanged. Test the identifier case both ways.
 - [ ] 7.4 Cut-over: enable the flows, re-register the webhooks to the flow hook URLs, disable the old jobs.
+  - [x] GitHub: the old jobs are disabled (REQ-ITS-021). `IssueTrackerPollJob` is no longer registered, the write-back listeners no longer queue `IssueWriteBackJob`, the repair step `RemoveSupersededSyncJobs` removes scheduled instances, the App connection no longer writes `issue_tracker_sync` or the `github-issues-webhook` consumer, and the admin screen is a pointer to the flows (hydra#869). Verify: PHPUnit `RemoveSupersededSyncJobsTest`, `GitHubAppManifestFlowTest`; Vitest `adminSettingsTabs.spec.js`.
 - [ ] 7.5 Delete:
   - `JiraTempoSyncJob`, `JiraReconcileJob`, `IssueTrackerPollJob`, `IssueWriteBackJob`
   - `Service/JiraTempoSync/**`, `Service/IssueTrackerSync/**`, `Service/GitHubApp/**`
