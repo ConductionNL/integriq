@@ -165,7 +165,7 @@ class SourceCallRetryTest extends TestCase {
 
 		$flow = json_decode((string)file_get_contents("$root/flows/jira-issue-children.json"), true);
 		$watchers = array_values(array_filter($flow['nodes'], static fn (array $node): bool => $node['id'] === 'watchers-call'))[0];
-		$this->assertSame('continue', $watchers['config']['onError']);
+		$this->assertSame('continue', $watchers['onError']);
 	}//end testTheJiraTempoPackageRetriesAndKeepsGoingOnAnOptionalRead()
 
 	/**
