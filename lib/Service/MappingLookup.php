@@ -148,14 +148,29 @@ class MappingLookup implements MappingLookupInterface {
 
 		$matches = $this->answers[$question];
 		if (count($matches) > $limit) {
-			$asked = (string)json_encode($filters);
-			throw new RuntimeException(
-				message: sprintf('lookupAll() on "%s" found more than %d objects for %s; it does not answer from a partial list.', $schema, $limit, $asked)
-			);
+			throw $this->partialList(schema: $schema, limit: $limit, filters: $filters);
 		}
 
 		return array_map(static fn (array $match): mixed => (new Dot($match))->get($field), $matches);
 	}//end lookupAll()
+
+	/**
+	 * The refusal for a lookup that matched more objects than it may answer from.
+	 *
+	 * @param string              $schema  The schema looked up.
+	 * @param int                 $limit   The most matches it may answer from.
+	 * @param array<string,mixed> $filters The filters asked.
+	 *
+	 * @return RuntimeException The refusal.
+	 */
+	private function partialList(string $schema, int $limit, array $filters): RuntimeException {
+		$asked = (string)json_encode($filters);
+
+		return new RuntimeException(
+			message: sprintf('lookupAll() on "%s" found more than %d objects for %s; it does not answer from a partial list.', $schema, $limit, $asked)
+		);
+
+	}//end partialList()
 
 	/**
 	 * Refuse a schema off the allowlist or a filter that is not one value; the filters sorted.

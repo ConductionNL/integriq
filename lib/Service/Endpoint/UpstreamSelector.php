@@ -99,7 +99,7 @@ class UpstreamSelector {
 
 		$normalised = [];
 		foreach (array_values($targets) as $index => $target) {
-			if (is_array($target) === false || is_string($target['source'] ?? null) === false || $target['source'] === '') {
+			if ($this->isUsableTarget(target: $target) === false) {
 				continue;
 			}
 
@@ -108,13 +108,7 @@ class UpstreamSelector {
 				$when = null;
 			}
 
-			$group = self::DEFAULT_GROUP;
-			if ($when !== null) {
-				$group = (string)($target['group'] ?? '');
-				if ($group === '') {
-					$group = 'rule:' . $index;
-				}
-			}
+			$group = $this->groupOf(target: $target, when: $when, index: $index);
 
 			$normalised[] = [
 				'index' => $index,
@@ -127,6 +121,43 @@ class UpstreamSelector {
 
 		return $normalised;
 	}//end targetsOf()
+
+	/**
+	 * Whether a target names a source.
+	 *
+	 * @param mixed $target One entry of the endpoint's targets.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-gateway-upstream-routing/specs/endpoint-runtime/spec.md#requirement-an-endpoint-routes-to-one-of-several-targets-req-uprt-001
+	 */
+	private function isUsableTarget(mixed $target): bool {
+		return is_array($target) === true && is_string($target['source'] ?? null) === true && $target['source'] !== '';
+	}//end isUsableTarget()
+
+	/**
+	 * The group of a target: the default without a rule, else its named group, else its own.
+	 *
+	 * @param array<string, mixed> $target The target.
+	 * @param mixed                $when   The target's rule, or null.
+	 * @param int                  $index  The target's position.
+	 *
+	 * @return string
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-gateway-upstream-routing/specs/endpoint-runtime/spec.md#requirement-an-endpoint-routes-to-one-of-several-targets-req-uprt-001
+	 */
+	private function groupOf(array $target, mixed $when, int $index): string {
+		if ($when === null) {
+			return self::DEFAULT_GROUP;
+		}
+
+		$group = (string)($target['group'] ?? '');
+		if ($group === '') {
+			return 'rule:' . $index;
+		}
+
+		return $group;
+	}//end groupOf()
 
 	/**
 	 * Whether any target's rule reads the request body, so the body is decoded only then.
@@ -170,11 +201,7 @@ class UpstreamSelector {
 			];
 		}
 
-		return [
-			'group' => self::DEFAULT_GROUP,
-			'reason' => 'weight',
-			'targets' => $this->inGroup(targets: $targets, group: self::DEFAULT_GROUP),
-		];
+		return ['group' => self::DEFAULT_GROUP, 'reason' => 'weight', 'targets' => $this->inGroup(targets: $targets, group: self::DEFAULT_GROUP)];
 	}//end candidates()
 
 	/**

@@ -109,4 +109,22 @@ final class SynchronizationStepRun {
 	 * @var array<int, array<string, mixed>>
 	 */
 	public array $emitted = [];
+
+	/**
+	 * The details of a ceiling refusal.
+	 *
+	 * @param int $objectCount The objects the next page would add
+	 *
+	 * @return array<string,mixed> The details
+	 */
+	public function ceilingDetails(int $objectCount): array {
+		return [
+			'kind' => 'ceiling',
+			'step' => $this->stepId,
+			'synchronization' => $this->reference,
+			'objectCount' => $objectCount,
+			'maxItems' => $this->maxItems,
+			'synchronised' => true,
+		];
+	}//end ceilingDetails()
 }//end class

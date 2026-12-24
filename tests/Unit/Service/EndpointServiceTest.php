@@ -570,18 +570,9 @@ class EndpointServiceTest extends TestCase {
 		$endpoint = ObjectServiceMockBuilder::objectEntity($this, ['name' => 'ep', 'rules' => ['rule-gated', 'rule-next']], 'endpoint-flow-gate');
 		$method = new \ReflectionMethod(EndpointService::class, 'processRules');
 		$method->setAccessible(true);
-		$method->invoke(
-			$this->service,
-			$endpoint,
-			$this->createMock(\OCP\IRequest::class),
-			['parameters' => [], 'headers' => [], 'path' => '/x', 'method' => 'POST', 'body' => []],
-			'before',
-			null,
-			new \OCA\Integriq\Service\Helper\FlowToken(),
-			null,
-			null,
-			false
-		);
+		$rulesRun = \OCA\Integriq\Service\EndpointRuleDispatch::forRun(endpoint: $endpoint, request: $this->createMock(\OCP\IRequest::class), timing: 'before');
+		$rulesRun->flowToken = new \OCA\Integriq\Service\Helper\FlowToken();
+		$method->invoke($this->service, $rulesRun, ['parameters' => [], 'headers' => [], 'path' => '/x', 'method' => 'POST', 'body' => []]);
 
 		$this->assertSame(['flow-next'], $ran, 'The gated flow never runs; the next rule still does.');
 
@@ -684,14 +675,14 @@ class EndpointServiceTest extends TestCase {
 
 		$ran->setValue($this->service, false);
 		try {
-			$method->invoke($this->service, $endpoint, $request, '', new \OCA\Integriq\Service\Helper\FlowToken(), $ruleResult, false);
+			$method->invoke($this->service, $endpoint, $request, '', new \OCA\Integriq\Service\Helper\FlowToken(), new \OCA\Integriq\Service\Endpoint\RuleOutcome(ruleResult: $ruleResult, enforceRateLimit: false));
 			$this->fail(message: 'An endpoint without a target and without a flow run must still be refused');
 		} catch (\Exception $exception) {
 			$this->assertSame(expected: 'Endpoint must specify either a schema or source connection', actual: $exception->getMessage());
 		}
 
 		$ran->setValue($this->service, true);
-		$response = $method->invoke($this->service, $endpoint, $request, '', new \OCA\Integriq\Service\Helper\FlowToken(), $ruleResult, false);
+		$response = $method->invoke($this->service, $endpoint, $request, '', new \OCA\Integriq\Service\Helper\FlowToken(), new \OCA\Integriq\Service\Endpoint\RuleOutcome(ruleResult: $ruleResult, enforceRateLimit: false));
 
 		$this->assertSame(expected: 200, actual: $response->getStatus());
 		$this->assertSame(expected: ['status' => 'completed'], actual: $response->getData());
@@ -1152,18 +1143,10 @@ class EndpointServiceTest extends TestCase {
 		$method = new \ReflectionMethod(EndpointService::class, 'processRules');
 		$method->setAccessible(true);
 
-		$method->invoke(
-			$service,
-			$endpoint,
-			$this->createMock(\OCP\IRequest::class),
-			['parameters' => [], 'headers' => [], 'path' => '/x', 'method' => 'GET', 'body' => []],
-			'before',
-			null,
-			$flowToken,
-			null,
-			$trace,
-			false
-		);
+		$rulesRun = \OCA\Integriq\Service\EndpointRuleDispatch::forRun(endpoint: $endpoint, request: $this->createMock(\OCP\IRequest::class), timing: 'before');
+		$rulesRun->flowToken = $flowToken;
+		$rulesRun->trace = $trace;
+		$method->invoke($service, $rulesRun, ['parameters' => [], 'headers' => [], 'path' => '/x', 'method' => 'GET', 'body' => []]);
 
 		$steps = $trace->getSteps();
 		$this->assertCount(2, $steps);
@@ -1204,18 +1187,9 @@ class EndpointServiceTest extends TestCase {
 		$method = new \ReflectionMethod(EndpointService::class, 'processRules');
 		$method->setAccessible(true);
 
-		$result = $method->invoke(
-			$service,
-			$endpoint,
-			$this->createMock(\OCP\IRequest::class),
-			['parameters' => [], 'headers' => [], 'path' => '/x', 'method' => 'GET', 'body' => []],
-			'before',
-			null,
-			$flowToken,
-			null,
-			null,
-			false
-		);
+		$rulesRun = \OCA\Integriq\Service\EndpointRuleDispatch::forRun(endpoint: $endpoint, request: $this->createMock(\OCP\IRequest::class), timing: 'before');
+		$rulesRun->flowToken = $flowToken;
+		$result = $method->invoke($service, $rulesRun, ['parameters' => [], 'headers' => [], 'path' => '/x', 'method' => 'GET', 'body' => []]);
 
 		$this->assertIsArray($result);
 		$this->assertSame(['ok' => true], $result['body']);
@@ -1296,18 +1270,11 @@ class EndpointServiceTest extends TestCase {
 		$method = new \ReflectionMethod(EndpointService::class, 'processRules');
 		$method->setAccessible(true);
 
-		$method->invoke(
-			$service,
-			$endpoint,
-			$this->createMock(\OCP\IRequest::class),
-			['parameters' => [], 'headers' => [], 'path' => '/x', 'method' => 'GET', 'body' => []],
-			'before',
-			null,
-			$flowToken,
-			null,
-			$trace,
-			true
-		);
+		$rulesRun = \OCA\Integriq\Service\EndpointRuleDispatch::forRun(endpoint: $endpoint, request: $this->createMock(\OCP\IRequest::class), timing: 'before');
+		$rulesRun->flowToken = $flowToken;
+		$rulesRun->trace = $trace;
+		$rulesRun->dryRun = true;
+		$method->invoke($service, $rulesRun, ['parameters' => [], 'headers' => [], 'path' => '/x', 'method' => 'GET', 'body' => []]);
 
 		$steps = $trace->getSteps();
 		$this->assertCount(1, $steps);
@@ -1351,18 +1318,11 @@ class EndpointServiceTest extends TestCase {
 		$method = new \ReflectionMethod(EndpointService::class, 'processRules');
 		$method->setAccessible(true);
 
-		$method->invoke(
-			$service,
-			$endpoint,
-			$this->createMock(\OCP\IRequest::class),
-			['parameters' => [], 'headers' => [], 'path' => '/x', 'method' => 'GET', 'body' => []],
-			'before',
-			null,
-			$flowToken,
-			null,
-			$trace,
-			true
-		);
+		$rulesRun = \OCA\Integriq\Service\EndpointRuleDispatch::forRun(endpoint: $endpoint, request: $this->createMock(\OCP\IRequest::class), timing: 'before');
+		$rulesRun->flowToken = $flowToken;
+		$rulesRun->trace = $trace;
+		$rulesRun->dryRun = true;
+		$method->invoke($service, $rulesRun, ['parameters' => [], 'headers' => [], 'path' => '/x', 'method' => 'GET', 'body' => []]);
 
 		$steps = $trace->getSteps();
 		$this->assertCount(1, $steps);
@@ -1432,18 +1392,11 @@ class EndpointServiceTest extends TestCase {
 		$method = new \ReflectionMethod(EndpointService::class, 'processRules');
 		$method->setAccessible(true);
 
-		$method->invoke(
-			$service,
-			$endpoint,
-			$this->createMock(\OCP\IRequest::class),
-			['parameters' => [], 'headers' => [], 'path' => '/x', 'method' => 'GET', 'body' => []],
-			'before',
-			null,
-			$flowToken,
-			null,
-			$trace,
-			true
-		);
+		$rulesRun = \OCA\Integriq\Service\EndpointRuleDispatch::forRun(endpoint: $endpoint, request: $this->createMock(\OCP\IRequest::class), timing: 'before');
+		$rulesRun->flowToken = $flowToken;
+		$rulesRun->trace = $trace;
+		$rulesRun->dryRun = true;
+		$method->invoke($service, $rulesRun, ['parameters' => [], 'headers' => [], 'path' => '/x', 'method' => 'GET', 'body' => []]);
 
 		// Not blanket-skipped — the rule ran (for real, in test mode).
 		$steps = $trace->getSteps();
@@ -1615,18 +1568,11 @@ class EndpointServiceTest extends TestCase {
 		$method = new \ReflectionMethod(EndpointService::class, 'processRules');
 		$method->setAccessible(true);
 
-		return $method->invoke(
-			$service,
-			$endpoint,
-			$this->createMock(\OCP\IRequest::class),
-			['parameters' => [], 'headers' => ($options['headers'] ?? []), 'path' => '/x', 'method' => 'GET', 'body' => ($options['body'] ?? [])],
-			($options['timing'] ?? 'before'),
-			null,
-			new \OCA\Integriq\Service\Helper\FlowToken(),
-			($options['resumeAfterOrder'] ?? null),
-			($options['trace'] ?? null),
-			false
-		);
+		$rulesRun = \OCA\Integriq\Service\EndpointRuleDispatch::forRun(endpoint: $endpoint, request: $this->createMock(\OCP\IRequest::class), timing: ($options['timing'] ?? 'before'));
+		$rulesRun->flowToken = new \OCA\Integriq\Service\Helper\FlowToken();
+		$rulesRun->resumeAfterOrder = ($options['resumeAfterOrder'] ?? null);
+		$rulesRun->trace = ($options['trace'] ?? null);
+		return $method->invoke($service, $rulesRun, ['parameters' => [], 'headers' => ($options['headers'] ?? []), 'path' => '/x', 'method' => 'GET', 'body' => ($options['body'] ?? [])]);
 	}//end runRulePipeline()
 
 	/**

@@ -249,11 +249,7 @@ class BerichtenboxValidatieClient {
 	 */
 	private function answerDocument(string $xml, int $status): DOMXPath {
 		$document = new DOMDocument();
-		$previous = libxml_use_internal_errors(true);
-		$loaded = ($xml !== '' && $document->loadXML($xml, LIBXML_NONET) === true);
-		libxml_clear_errors();
-		libxml_use_internal_errors($previous);
-		if ($loaded === false) {
+		if ($this->loadQuietly(document: $document, xml: $xml) === false) {
 			throw new BerichtenboxException(
 				message: sprintf('The subscription check answered HTTP %d without a SOAP body.', $status),
 				reason: BerichtenboxException::CODE_SUBSCRIPTION_FAULT
@@ -265,6 +261,24 @@ class BerichtenboxValidatieClient {
 
 		return $xpath;
 	}//end answerDocument()
+
+	/**
+	 * Load XML into a document without libxml's errors reaching the log.
+	 *
+	 * @param DOMDocument $document The document to fill.
+	 * @param string      $xml      The XML text.
+	 *
+	 * @return bool Whether the XML loaded.
+	 */
+	private function loadQuietly(DOMDocument $document, string $xml): bool {
+		$previous = libxml_use_internal_errors(true);
+		$loaded = ($xml !== '' && $document->loadXML($xml, LIBXML_NONET) === true);
+		libxml_clear_errors();
+		libxml_use_internal_errors($previous);
+
+		return $loaded;
+
+	}//end loadQuietly()
 
 	/**
 	 * Register the prefixes the answer is queried with.

@@ -282,9 +282,7 @@ class KlantinteractiesClient implements KlantinteractiesProviderInterface, Calle
 		}
 
 		if (is_array($results) === false) {
-			throw new KissProviderException(
-				message: 'KISS returned a non-JSON-array response for the klantcontacten list.'
-			);
+			throw new KissProviderException(message: 'KISS returned a non-JSON-array response for the klantcontacten list.');
 		}
 
 		return array_values($results);
@@ -470,14 +468,8 @@ class KlantinteractiesClient implements KlantinteractiesProviderInterface, Calle
 		try {
 			$response = $this->httpClient->request($request->method, $url, $requestOptions);
 		} catch (GuzzleException $exception) {
-			$this->logger->warning(
-				'[KlantinteractiesClient] unexpected transport failure',
-				['exception' => $exception->getMessage()]
-			);
-			throw new KissProviderException(
-				message: 'The KISS request failed unexpectedly: ' . $exception->getMessage(),
-				previous: $exception
-			);
+			$this->logger->warning('[KlantinteractiesClient] unexpected transport failure', ['exception' => $exception->getMessage()]);
+			throw new KissProviderException(message: 'The KISS request failed unexpectedly: ' . $exception->getMessage(), previous: $exception);
 		}
 
 		return $this->successfulBody(response: $response);

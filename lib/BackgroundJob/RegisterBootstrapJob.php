@@ -75,6 +75,11 @@ class RegisterBootstrapJob extends TimedJob {
 	/**
 	 * Constructor.
 	 *
+	 * Installing a register is not latency-critical; let the scheduler pick the window.
+	 *
+	 * The repair step is idempotent, but two concurrent installs of the same register is a
+	 * pointless race — one instance only.
+	 *
 	 * @param ITimeFactory $time Clock for the job base class.
 	 * @param IAppConfig $appConfig Reads and persists the bootstrap marker.
 	 * @param InitializeRegisterInterface $repair The repair step this job stands in for.
@@ -89,12 +94,8 @@ class RegisterBootstrapJob extends TimedJob {
 		parent::__construct(time: $time);
 		$this->setInterval(seconds: self::INTERVAL_SECONDS);
 
-		// Installing a register is not latency-critical; let the scheduler pick
-		// the window.
 		$this->setTimeSensitivity(sensitivity: IJob::TIME_INSENSITIVE);
 
-		// The repair step is idempotent, but two concurrent installs of the same
-		// register is a pointless race — one instance only.
 		$this->setAllowParallelRuns(allow: false);
 
 	}//end __construct()

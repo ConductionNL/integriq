@@ -308,8 +308,8 @@ class SpanMapperTest extends TestCase {
 	public function testStepsWithinOneSecondOrderByMicroseconds(): void {
 		$trace = new ExecutionTraceContext(entryPoint: 'job');
 		$base = 1791540000.25;
-		$trace->addStep(type: 'rule', name: 'first', timing: null, status: 'success', startedAtMicrotime: $base, finishedAtMicrotime: $base + 0.001);
-		$trace->addStep(type: 'rule', name: 'second', timing: null, status: 'success', startedAtMicrotime: $base + 0.002, finishedAtMicrotime: $base + 0.003);
+		$trace->addStep(type: 'rule', name: 'first', status: 'success', detail: ['timing' => null, 'startedAtMicrotime' => $base, 'finishedAtMicrotime' => $base + 0.001]);
+		$trace->addStep(type: 'rule', name: 'second', status: 'success', detail: ['timing' => null, 'startedAtMicrotime' => $base + 0.002, 'finishedAtMicrotime' => $base + 0.003]);
 
 		$steps = $trace->getSteps();
 

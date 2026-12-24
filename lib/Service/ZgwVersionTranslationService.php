@@ -142,9 +142,7 @@ class ZgwVersionTranslationService implements ZgwVersionTranslationServiceInterf
 	 * @spec openspec/specs/zgw-version-translation/spec.md#requirement-persistence-and-observability-zgw-version-translation-log-req-004
 	 */
 	public function translate(string $resource, string $fromVersion, string $toVersion, array $payload): array {
-		$request = new ZgwTranslationRequest(resource: $resource, payload: $payload);
-		$request->fromVersion = $fromVersion;
-		$request->toVersion = $toVersion;
+		$request = $this->requestOf(resource: $resource, fromVersion: $fromVersion, toVersion: $toVersion, payload: $payload);
 
 		$this->assertTranslatable(request: $request);
 		if ($fromVersion === $toVersion) {
@@ -158,6 +156,24 @@ class ZgwVersionTranslationService implements ZgwVersionTranslationServiceInterf
 
 		return $this->translateLogged(request: $request);
 	}//end translate()
+
+	/**
+	 * The translation request value object.
+	 *
+	 * @param string $resource The ZGW resource.
+	 * @param string $fromVersion The version translated from.
+	 * @param string $toVersion The version translated to.
+	 * @param array $payload The payload to translate.
+	 *
+	 * @return ZgwTranslationRequest The request.
+	 */
+	private function requestOf(string $resource, string $fromVersion, string $toVersion, array $payload): ZgwTranslationRequest {
+		$request = new ZgwTranslationRequest(resource: $resource, payload: $payload);
+		$request->fromVersion = $fromVersion;
+		$request->toVersion = $toVersion;
+
+		return $request;
+	}//end requestOf()
 
 	/**
 	 * Refuse an unknown version, then an unknown resource.
@@ -269,6 +285,9 @@ class ZgwVersionTranslationService implements ZgwVersionTranslationServiceInterf
 	/**
 	 * Persist one `zgw_version_translation_log` record.
 	 *
+	 * Engine-written record; the schema is admin-only to write through the object API
+	 * (99-audit-records-lockdown, integriq#2145).
+	 *
 	 * @param string $resource The ZGW resource slug.
 	 * @param string $fromVersion The source version.
 	 * @param string $toVersion The target version.
@@ -290,8 +309,6 @@ class ZgwVersionTranslationService implements ZgwVersionTranslationServiceInterf
 				'translatedAt' => (new DateTime())->format('c'),
 			],
 			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_LOG),
-			// Engine-written record; the schema is admin-only to write through the
-			// object API (99-audit-records-lockdown, integriq#2145).
 			_rbac: false
 		);
 

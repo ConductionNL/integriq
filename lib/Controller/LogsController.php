@@ -134,30 +134,42 @@ class LogsController extends Controller {
 		?string $dateFrom,
 		?string $dateTo,
 	): array {
-		$filters = [];
+		$candidates = [
+			'level' => $level,
+			'message' => $message,
+			'synchronization_id' => $synchronizationId,
+			'date_from' => $dateFrom,
+			'date_to' => $dateTo,
+		];
 
-		if ($level !== null) {
-			$filters['level'] = $level;
-		}
-
-		if ($message !== null) {
-			$filters['message'] = $message;
-		}
-
-		if ($synchronizationId !== null) {
-			$filters['synchronization_id'] = $synchronizationId;
-		}
-
-		if ($dateFrom !== null) {
-			$filters['date_from'] = $dateFrom;
-		}
-
-		if ($dateTo !== null) {
-			$filters['date_to'] = $dateTo;
-		}
-
-		return $filters;
+		return array_filter(
+			$candidates,
+			static fn (?string $value): bool => $value !== null
+		);
 	}//end buildFilters()
+
+	/**
+	 * The pagination block of a log listing.
+	 *
+	 * @param int      $count  Number of logs on this page.
+	 * @param int|float $total Number of logs in all.
+	 * @param int|null $limit  Page size; zero or less means one page.
+	 * @param int|null $offset Offset of this page.
+	 *
+	 * @return array{page: float|int, pages: float|int, results: int, total: int}
+	 */
+	private function paginationFor(int $count, int|float $total, ?int $limit, ?int $offset): array {
+		if ($limit === null || $limit <= 0) {
+			return ['page' => 1, 'pages' => 1, 'results' => $count, 'total' => $total];
+		}
+
+		return [
+			'page' => (floor((int) $offset / $limit) + 1),
+			'pages' => ceil($total / $limit),
+			'results' => $count,
+			'total' => $total,
+		];
+	}//end paginationFor()
 
 	/**
 	 * The 401 for nobody logged in, the 403 for a refused action, or null when the caller may proceed.
@@ -233,24 +245,10 @@ class LogsController extends Controller {
 		$logs = ($matches['results'] ?? $matches);
 		$total = ($matches['total'] ?? count($logs));
 
-		// Calculate pagination info.
-		if ($limit > 0) {
-			$pages = ceil($total / $limit);
-			$currentPage = (floor($offset / $limit) + 1);
-		} else {
-			$pages = 1;
-			$currentPage = 1;
-		}
-
 		return new JSONResponse(
 			[
 				'results' => $logs,
-				'pagination' => [
-					'page' => $currentPage,
-					'pages' => $pages,
-					'results' => count($logs),
-					'total' => $total,
-				],
+				'pagination' => $this->paginationFor(count: count($logs), total: $total, limit: $limit, offset: $offset),
 			]
 		);
 

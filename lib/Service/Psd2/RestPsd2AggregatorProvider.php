@@ -238,17 +238,29 @@ class RestPsd2AggregatorProvider implements Psd2AggregatorProviderInterface, Bro
 
 			$decoded = $this->dispatchConsentJson(sourceConfiguration: $sourceConfiguration, url: $url);
 
-			$detail = (array)($decoded['account'] ?? []);
-			$accounts[] = [
-				'iban' => (string)($detail['iban'] ?? ''),
-				'bic' => (string)($detail['bic'] ?? ''),
-				'currency' => (string)($detail['currency'] ?? ''),
-				'aggregatorAccountId' => (string)$accountId,
-			];
+			$accounts[] = $this->accountRow(detail: (array)($decoded['account'] ?? []), accountId: (string)$accountId);
 		}
 
 		return $accounts;
 	}//end resolveAccountDetails()
+
+	/**
+	 * One resolved account as the provider answers it.
+	 *
+	 * @param array<string,mixed> $detail    The aggregator's account detail.
+	 * @param string              $accountId The aggregator's account id.
+	 *
+	 * @return array<string,string> The account row.
+	 */
+	private function accountRow(array $detail, string $accountId): array {
+		return [
+			'iban' => (string)($detail['iban'] ?? ''),
+			'bic' => (string)($detail['bic'] ?? ''),
+			'currency' => (string)($detail['currency'] ?? ''),
+			'aggregatorAccountId' => $accountId,
+		];
+
+	}//end accountRow()
 
 	/**
 	 * Compose the trimmed base URL from the source configuration.

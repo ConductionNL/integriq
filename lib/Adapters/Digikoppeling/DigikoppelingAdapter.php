@@ -186,21 +186,41 @@ final class DigikoppelingAdapter extends CatalogueAdapter {
 	 */
 	private function retrySettings(): array {
 		return [
-			'retryBudget' => [
-				'type' => 'integer',
-				'minimum' => 0,
-				'title' => 'Retry budget',
-				'description' => 'Maximum retransmissions before the message is dead-lettered.',
-			],
-			'retryIntervalSeconds' => [
-				'type' => 'integer',
-				'minimum' => 1,
-				'title' => 'Retry interval (seconds)',
-				'description' => 'Seconds between retransmission attempts.',
-			],
+			'retryBudget' => $this->retryBudgetSetting(),
+			'retryIntervalSeconds' => $this->retryIntervalSetting(),
 		];
 
 	}//end retrySettings()
+
+	/**
+	 * The ebMS2 retry budget property.
+	 *
+	 * @return array<string, mixed> JSON-schema property.
+	 */
+	private function retryBudgetSetting(): array {
+		return [
+			'type' => 'integer',
+			'minimum' => 0,
+			'title' => 'Retry budget',
+			'description' => 'Maximum retransmissions before the message is dead-lettered.',
+		];
+
+	}//end retryBudgetSetting()
+
+	/**
+	 * The ebMS2 retry interval property.
+	 *
+	 * @return array<string, mixed> JSON-schema property.
+	 */
+	private function retryIntervalSetting(): array {
+		return [
+			'type' => 'integer',
+			'minimum' => 1,
+			'title' => 'Retry interval (seconds)',
+			'description' => 'Seconds between retransmission attempts.',
+		];
+
+	}//end retryIntervalSetting()
 
 	/**
 	 * A plain text setting.

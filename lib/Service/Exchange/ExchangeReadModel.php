@@ -378,6 +378,12 @@ class ExchangeReadModel implements ExchangeReadModelInterface {
 	 * OpenRegister's findAll returns a flat list of entities; the `results`
 	 * key is read too so a wrapped answer works the same.
 	 *
+	 * Unscoped: jobs are written without a session; the filters hold it to the owning app,
+	 * ExchangeController authorises.
+	 *
+	 * `total` is the number of rows in this page: OpenRegister's findAll returns a plain list
+	 * with no overall count.
+	 *
 	 * @param array<string, mixed> $filters The filters.
 	 * @param ReadPage             $page    The page size, offset and largest page allowed.
 	 *
@@ -390,14 +396,11 @@ class ExchangeReadModel implements ExchangeReadModelInterface {
 		$matches = $this->objectService->findAll(
 			config: ['filters' => $filters, 'limit' => $limit, 'offset' => $offset],
 			_rbac: false,
-			// Unscoped: jobs are written without a session; the filters hold it to the owning app, ExchangeController authorises.
 			_multitenancy: false
 		);
 
 		$results = $this->entitiesOf(matches: $matches);
 
-		// `total` is the number of rows in this page: OpenRegister's findAll
-		// returns a plain list with no overall count.
 		return ['results' => $results, 'total' => count($results)];
 
 	}//end find()

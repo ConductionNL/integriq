@@ -135,10 +135,7 @@ final class SourceCallRequest {
 
 		if (is_array(FlowTemplate::lookup(path: $path, json: $json)) === false) {
 			throw new FlowNodeException(
-				message: $l10n->t(
-					'The "bodyFrom" path "%1$s" did not resolve to an object on item %2$s; nothing was sent.',
-					[$path, (string)$index]
-				),
+				message: $l10n->t('The "bodyFrom" path "%1$s" did not resolve to an object on item %2$s; nothing was sent.', [$path, (string)$index]),
 				details: ['kind' => 'body', 'bodyFrom' => $path, 'item' => $index]
 			);
 		}

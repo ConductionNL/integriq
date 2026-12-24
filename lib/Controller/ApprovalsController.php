@@ -86,6 +86,9 @@ class ApprovalsController extends Controller {
 	/**
 	 * List approval_request rows visible to the caller (design.md `GET /api/approvals`).
 	 *
+	 * `?status[]=pending` arrives as an array; listFor() takes ?string, so it reached the
+	 * service as a TypeError: an HTML 500 instead of a refusal.
+	 *
 	 * @return JSONResponse
 	 *
 	 * @spec openspec/specs/approval-workflow/spec.md
@@ -98,8 +101,6 @@ class ApprovalsController extends Controller {
 		}
 
 		$status = $this->request->getParam('status');
-		// `?status[]=pending` arrives as an array; listFor() takes ?string, so it
-		// reached the service as a TypeError: an HTML 500 instead of a refusal.
 		if ($status !== null && is_string($status) === false) {
 			return new JSONResponse(['error' => $this->l->t('`status` must be a single value')], Http::STATUS_BAD_REQUEST);
 		}
@@ -245,6 +246,10 @@ class ApprovalsController extends Controller {
 	/**
 	 * The per-object layer and the state check of a decision.
 	 *
+	 * Per-object layer (design.md Decision 5): passing the app-wide matrix check earlier in this method is not
+	 * sufficient — the caller must also be in THIS request's configured approverGroup (or be an
+	 * admin).
+	 *
 	 * @param ApprovalDecision $decision The caller and the request, past the app-wide matrix.
 	 *
 	 * @return ApprovalDecision|JSONResponse The decision, or the refusal.
@@ -252,9 +257,6 @@ class ApprovalsController extends Controller {
 	 * @spec openspec/specs/approval-workflow/spec.md
 	 */
 	private function actionableFor(ApprovalDecision $decision): ApprovalDecision|JSONResponse {
-		// Per-object layer (design.md Decision 5): passing the app-wide
-		// matrix check above is not sufficient — the caller must also be in
-		// THIS request's configured approverGroup (or be an admin).
 		if ($this->approvalService->isAuthorizedApprover(approvalRequest: $decision->approvalRequest, user: $decision->user) === false) {
 			return new JSONResponse(['error' => $this->l->t('You are not a member of this request\'s approver group')], Http::STATUS_FORBIDDEN);
 		}

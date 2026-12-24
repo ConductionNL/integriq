@@ -50,11 +50,7 @@ final class PipelineEdges {
 		for ($index = 0; $index < ($total - 1); $index++) {
 			$from = $ids[$index];
 			$to = $ids[($index + 1)];
-			$edges[] = [
-				'id' => $from . '-' . $to,
-				'from' => $from,
-				'to' => $to,
-			];
+			$edges[] = ['id' => $from . '-' . $to, 'from' => $from, 'to' => $to];
 		}
 
 		return $edges;

@@ -169,12 +169,7 @@ class NextcloudFileEventListener implements IEventListener {
 		return [
 			'source' => self::SOURCE,
 			'subject' => (string)$node->getId(),
-			'data' => [
-				'path' => $node->getPath(),
-				'fileid' => $node->getId(),
-				'mimetype' => $node->getMimetype(),
-				'owner' => $ownerUid,
-			],
+			'data' => ['path' => $node->getPath(), 'fileid' => $node->getId(), 'mimetype' => $node->getMimetype(), 'owner' => $ownerUid],
 			'userId' => $ownerUid,
 		];
 
