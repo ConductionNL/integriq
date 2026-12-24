@@ -278,7 +278,22 @@ export default {
 		},
 
 		/**
-		 * Disconnect the App, then show the section as for a new connection.
+		 * Show the section as for a new connection after a disconnect.
+		 *
+		 * @param {object} answer The disconnect answer.
+		 * @return {void}
+		 * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-an-administrator-disconnects-the-github-app-req-gha-010
+		 */
+		forgetConnection(answer) {
+			this.disconnected = answer
+			this.connection = {}
+			this.credentialId = ''
+			this.result = null
+			this.createKey += 1
+		},
+
+		/**
+		 * Disconnect the App and confirm it on screen.
 		 *
 		 * @return {Promise<void>}
 		 * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-an-administrator-disconnects-the-github-app-req-gha-010
@@ -287,11 +302,7 @@ export default {
 			this.disconnecting = true
 			this.error = ''
 			try {
-				this.disconnected = await disconnectConnection()
-				this.connection = {}
-				this.credentialId = ''
-				this.result = null
-				this.createKey += 1
+				this.forgetConnection(await disconnectConnection())
 			} catch (exception) {
 				this.error =
 					exception?.response?.data?.message

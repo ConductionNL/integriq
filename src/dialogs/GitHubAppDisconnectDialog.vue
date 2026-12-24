@@ -9,9 +9,10 @@
   @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-an-administrator-disconnects-the-github-app-req-gha-010
 -->
 <template>
-	<CnDialog
+	<NcDialog
 		:open="open"
 		:name="t('integriq', 'Disconnect the GitHub App')"
+		:buttons="buttons"
 		size="small"
 		data-testid="github-app-disconnect-dialog"
 		@update:open="onOpenChanged">
@@ -24,30 +25,13 @@
 				)
 			}}
 		</p>
-
-		<template #actions>
-			<NcButton :disabled="busy" @click="$emit('close')">
-				{{ t('integriq', 'Cancel') }}
-			</NcButton>
-			<NcButton
-				variant="error"
-				:disabled="busy"
-				data-testid="github-app-disconnect-confirm"
-				@click="$emit('confirm')">
-				{{
-					busy
-						? t('integriq', 'Disconnecting…')
-						: t('integriq', 'Disconnect')
-				}}
-			</NcButton>
-		</template>
-	</CnDialog>
+	</NcDialog>
 </template>
 
 <script>
-import { CnDialog } from '@conduction/nextcloud-vue'
 import { translate as t } from '@nextcloud/l10n'
-import { NcButton } from '@nextcloud/vue'
+import { NcDialog } from '@nextcloud/vue'
+import closableDialog from '../mixins/closableDialog.js'
 
 /**
  * The confirmation before the GitHub App is disconnected.
@@ -58,9 +42,10 @@ export default {
 	name: 'GitHubAppDisconnectDialog',
 
 	components: {
-		CnDialog,
-		NcButton,
+		NcDialog,
 	},
+
+	mixins: [closableDialog],
 
 	props: {
 		open: {
@@ -81,20 +66,33 @@ export default {
 
 	emits: ['close', 'confirm'],
 
+	computed: {
+		/** @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-an-administrator-disconnects-the-github-app-req-gha-010 */
+		buttons() {
+			const confirmLabel = this.busy
+				? t('integriq', 'Disconnecting…')
+				: t('integriq', 'Disconnect')
+			return [
+				{
+					label: t('integriq', 'Cancel'),
+					disabled: this.busy,
+					callback: () => this.close(),
+				},
+				{
+					label: confirmLabel,
+					variant: 'error',
+					disabled: this.busy,
+					callback: () => {
+						this.$emit('confirm')
+						return false
+					},
+				},
+			]
+		},
+	},
+
 	methods: {
 		t,
-		/**
-		 * Close when the dialog asks to close.
-		 *
-		 * @param {boolean} open Whether the dialog stays open.
-		 * @return {void}
-		 * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-an-administrator-disconnects-the-github-app-req-gha-010
-		 */
-		onOpenChanged(open) {
-			if (!open) {
-				this.$emit('close')
-			}
-		},
 	},
 }
 </script>

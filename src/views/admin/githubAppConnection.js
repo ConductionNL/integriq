@@ -202,6 +202,25 @@ export async function disconnectConnection() {
 }
 
 /**
+ * The warning when the vault kept the App credential, or null.
+ *
+ * @param {object} answer The disconnect answer.
+ * @return {{type: string, text: string}|null} The note.
+ * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-an-administrator-disconnects-the-github-app-req-gha-010
+ */
+function vaultNote(answer) {
+	if (!answer || answer.credentialRemoved !== false) {
+		return null
+	}
+	const text = t(
+		'integriq',
+		'integriq could not remove the App credential from the vault: {message} Remove it in the OpenRegister credentials.',
+		{ message: answer.brokerMessage || '' },
+	)
+	return { type: 'warning', text }
+}
+
+/**
  * The notes the section shows after a disconnect.
  *
  * @param {object} answer The disconnect answer.
@@ -209,28 +228,18 @@ export async function disconnectConnection() {
  * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-an-administrator-disconnects-the-github-app-req-gha-010
  */
 export function disconnectNotes(answer) {
-	const notes = [
+	return [
 		{
 			type: 'success',
 			text: t('integriq', 'The App is disconnected from integriq.'),
 		},
-	]
-	if (answer && answer.credentialRemoved === false) {
-		notes.push({
-			type: 'warning',
+		vaultNote(answer),
+		{
+			type: 'info',
 			text: t(
 				'integriq',
-				'integriq could not remove the App credential from the vault: {message} Remove it in the OpenRegister credentials.',
-				{ message: answer.brokerMessage || '' },
+				'The App still exists on GitHub. Delete it or uninstall it there too.',
 			),
-		})
-	}
-	notes.push({
-		type: 'info',
-		text: t(
-			'integriq',
-			'The App still exists on GitHub. Delete it or uninstall it there too.',
-		),
-	})
-	return notes
+		},
+	].filter(Boolean)
 }

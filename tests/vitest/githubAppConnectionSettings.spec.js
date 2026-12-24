@@ -30,23 +30,7 @@ const { post, get, del } = vi.hoisted(() => ({
 	get: vi.fn(() => Promise.resolve({ data: { connection: {}, defaultName: '' } })),
 }))
 vi.mock('@nextcloud/axios', () => ({ default: { post, get, delete: del } }))
-vi.mock('@conduction/nextcloud-vue', async () => {
-	const { defineComponent, h } = await import('vue')
-	return {
-		CnDialog: defineComponent({
-			name: 'CnDialog',
-			props: ['open', 'name', 'size'],
-			render() {
-				return this.open
-					? h('div', { class: 'CnDialog' }, [
-							this.$slots.default?.(),
-							this.$slots.actions?.(),
-						])
-					: null
-			},
-		}),
-	}
-})
+
 vi.mock('@nextcloud/router', () => ({ generateUrl: (url) => url }))
 
 vi.mock('@nextcloud/vue', async () => {
@@ -66,6 +50,28 @@ vi.mock('@nextcloud/vue', async () => {
 		})
 	return {
 		NcButton: stub('NcButton', ['variant', 'disabled']),
+		NcDialog: defineComponent({
+			name: 'NcDialog',
+			props: ['open', 'name', 'size', 'buttons'],
+			render() {
+				if (!this.open) {
+					return null
+				}
+				return h('div', { class: 'NcDialog' }, [
+					this.$slots.default?.(),
+					...(this.buttons || []).map((button) =>
+						h(
+							'button',
+							{
+								class: `dialog-${button.variant || 'default'}`,
+								onClick: button.callback,
+							},
+							button.label,
+						),
+					),
+				])
+			},
+		}),
 		NcNoteCard: stub('NcNoteCard', ['type']),
 		NcTextField: stub('NcTextField', ['modelValue', 'label', 'helperText']),
 		NcPasswordField: stub('NcPasswordField', ['modelValue', 'label']),
@@ -306,9 +312,7 @@ describe('disconnecting the App', () => {
 		expect(
 			wrapper.find('[data-testid="github-app-disconnect-text"]').text(),
 		).toContain('Example integriq')
-		await wrapper
-			.find('[data-testid="github-app-disconnect-confirm"]')
-			.trigger('click')
+		await wrapper.find('.dialog-error').trigger('click')
 		await flushPromises()
 
 		expect(del).toHaveBeenCalledWith('/apps/integriq/api/github-app/connection')

@@ -20,7 +20,6 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Service\GitHubApp;
 
-use OCA\Integriq\Service\IssueTrackerSync\IssueSyncConfig;
 use OCP\IConfig;
 use RuntimeException;
 
@@ -32,6 +31,11 @@ use RuntimeException;
  * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-an-administrator-disconnects-the-github-app-req-gha-010
  */
 final class GitHubAppDisconnect {
+	/**
+	 * The app config key of the issue sync settings (self::SYNC_KEY).
+	 */
+	private const SYNC_KEY = 'issue_tracker_sync';
+
 	/**
 	 * Constructor.
 	 *
@@ -80,13 +84,13 @@ final class GitHubAppDisconnect {
 	 * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-an-administrator-disconnects-the-github-app-req-gha-010
 	 */
 	private function releaseSync(string $credentialId): void {
-		$sync = json_decode((string) $this->config->getAppValue('integriq', IssueSyncConfig::APP_CONFIG_KEY, ''), true);
+		$sync = json_decode((string) $this->config->getAppValue('integriq', self::SYNC_KEY, ''), true);
 		if ($credentialId === '' || is_array($sync) === false || trim((string) ($sync['credentialId'] ?? '')) !== $credentialId) {
 			return;
 		}
 
 		unset($sync['credentialId']);
-		$this->config->setAppValue('integriq', IssueSyncConfig::APP_CONFIG_KEY, json_encode($sync, (JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)));
+		$this->config->setAppValue('integriq', self::SYNC_KEY, json_encode($sync, (JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)));
 	}//end releaseSync()
 
 	/**
