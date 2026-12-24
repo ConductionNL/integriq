@@ -3709,18 +3709,9 @@ class EndpointService implements EndpointServiceInterface {
 	 * @spec openspec/specs/rule-pipeline/spec.md
 	 */
 	private function answerProxiedCall(EndpointProxiedCall $call): JSONResponse {
-		$endpoint = $call->endpoint;
-		$source = $call->source;
-		$request = $call->request;
-		$path = $call->path;
-		$callLog = $call->callLog;
-		$graphql = $call->graphql;
-		$cache = $call->cache;
-		$validationFindings = $call->validationFindings;
-
-		$endpointData = $endpoint->getObject();
-		$callLogData = $callLog->getObject();
-		$this->recordGraphqlOperation(callLog: $callLog, operation: $graphql);
+		$endpointData = $call->endpoint->getObject();
+		$callLogData  = $call->callLog->getObject();
+		$this->recordGraphqlOperation(callLog: $call->callLog, operation: $call->graphql);
 
 		// REQ-RLPC-002: the source's paced turn was further away than a live
 		// call may wait, so nothing was sent. Tell the consumer when to come back.
@@ -3728,13 +3719,40 @@ class EndpointService implements EndpointServiceInterface {
 			return $this->pacedRefusal(retryAfter: (int)$callLogData['retryAfter']);
 		}
 
-		// REQ-MSV-002: the proxied answer is checked against the endpoint's
-		// answer schema. Mode refuse answers 502, the fault being upstream.
-		$answerCheck = $this->validateMessage(
-			endpointData: $endpointData,
+		$refusal = $this->checkProxiedAnswer(call: $call, callLogData: $callLogData);
+		if ($refusal !== null) {
+			return $refusal;
+		}
+
+		$this->proxiedAnswer = true;
+
+		$answer = (new EndpointProxiedAnswer())->forCaller(response: (array)($callLogData['response'] ?? []));
+		if (($endpointData['targetType'] ?? '') === A2aAgentCardRewriter::TARGET_TYPE) {
+			$answer = $this->pointAgentCardAtGateway(answer: $answer, source: $call->source, path: $call->path);
+		}
+
+		return $this->storedAnswer(call: $call, answer: $answer, status: ($callLogData['statusCode'] ?? 200));
+	}//end answerProxiedCall()
+
+	/**
+	 * Check the proxied answer against the endpoint's answer schema and record the findings (REQ-MSV-002).
+	 *
+	 * Mode refuse answers 502, the fault being upstream.
+	 *
+	 * @param EndpointProxiedCall $call        The proxied call.
+	 * @param array               $callLogData The call log's object.
+	 *
+	 * @return JSONResponse|null The refusal, or null to answer the caller.
+	 *
+	 * @spec openspec/specs/rule-pipeline/spec.md
+	 */
+	private function checkProxiedAnswer(EndpointProxiedCall $call, array $callLogData): ?JSONResponse {
+		$validationFindings = $call->validationFindings;
+		$answerCheck        = $this->validateMessage(
+			endpointData: $call->endpoint->getObject(),
 			direction: EndpointMessageGate::RESPONSE,
 			body: ($callLogData['response']['body'] ?? ($callLogData['response'] ?? null)),
-			context: ['method' => $request->getMethod(), 'path' => $path, 'status' => (int)($callLogData['statusCode'] ?? 200)]
+			context: ['method' => $call->request->getMethod(), 'path' => $call->path, 'status' => (int)($callLogData['statusCode'] ?? 200)]
 		);
 		if ($answerCheck instanceof JSONResponse === true) {
 			return $answerCheck;
@@ -3745,30 +3763,38 @@ class EndpointService implements EndpointServiceInterface {
 		}
 
 		if ($validationFindings !== []) {
-			$this->messageGate?->record(callLog: $callLog, findings: $validationFindings, endpoint: (string)$endpoint->getUuid());
+			$this->messageGate?->record(callLog: $call->callLog, findings: $validationFindings, endpoint: (string)$call->endpoint->getUuid());
 		}
 
-		$this->proxiedAnswer = true;
+		return null;
 
-		$answer = (new EndpointProxiedAnswer())->forCaller(response: (array)($callLogData['response'] ?? []));
-		if (($endpointData['targetType'] ?? '') === A2aAgentCardRewriter::TARGET_TYPE) {
-			$answer = $this->pointAgentCardAtGateway(answer: $answer, source: $source, path: $path);
-		}
+	}//end checkProxiedAnswer()
 
-		$response = new JSONResponse($answer, $callLogData['statusCode'] ?? 200);
-		if ($cache !== null) {
+	/**
+	 * The caller's response, with the answer stored in the response cache when the endpoint caches this request.
+	 *
+	 * @param EndpointProxiedCall $call   The proxied call.
+	 * @param mixed               $answer The answer for the caller.
+	 * @param mixed               $status The upstream status code.
+	 *
+	 * @return JSONResponse
+	 */
+	private function storedAnswer(EndpointProxiedCall $call, mixed $answer, mixed $status): JSONResponse {
+		$response = new JSONResponse($answer, $status);
+		if ($call->cache !== null) {
 			$this->responseCache?->store(
-				endpointId: (string)$endpoint->getUuid(),
-				settings: $cache['settings'],
-				request: $cache['request'],
-				status: (int)($callLogData['statusCode'] ?? 200),
+				endpointId: (string)$call->endpoint->getUuid(),
+				settings: $call->cache['settings'],
+				request: $call->cache['request'],
+				status: (int)$status,
 				answer: $answer
 			);
 			$response->addHeader(EndpointResponseCache::HEADER, 'MISS');
 		}
 
 		return $response;
-	}//end answerProxiedCall()
+
+	}//end storedAnswer()
 
 	/**
 	 * The endpoint's cache settings and the request as the cache keys it, or
