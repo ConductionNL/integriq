@@ -234,7 +234,7 @@
                         "variables": {
                             "projects": "{{ settings.projects }}",
                             "timeZone": "{{ settings.timeZone }}",
-                            "fields": "parent,issuelinks"
+                            "fields": "parent,issuelinks,updated"
                         }
                     },
                     "id": "links-read",
