@@ -338,18 +338,21 @@ class CallService implements CallServiceInterface {
 
 		// Sandbox the call Twig environment — authentication templates should
 		// only need to call the declared auth-helper functions; no PHP method
-		// calls on arbitrary objects are permitted. The `date` filter formats a
-		// time and reaches nothing; the source configuration is rendered here,
-		// so a JWT payload's `{{ 'now'|date('U') }}` (every shipped ZGW set
-		// source) needs it.
-		$callSandboxPolicy = new SecurityPolicy(
+		// calls on arbitrary objects are permitted. The auth-helper functions
+		// are allowed by the names AuthenticationExtension registers, so a
+		// token function added there is callable here too. The `date` filter
+		// formats a time and reaches nothing; the source configuration is
+		// rendered here, so a JWT payload's `{{ 'now'|date('U') }}` (every
+		// shipped ZGW set source) needs it.
+		$authenticationExtension = new AuthenticationExtension();
+		$callSandboxPolicy       = new SecurityPolicy(
 			allowedTags: ['if', 'for', 'set', 'block'],
 			allowedFilters: ['upper', 'lower', 'trim', 'default', 'escape', 'raw', 'replace', 'date'],
-			allowedFunctions: ['oauthToken', 'decosToken', 'jwtToken', 'date', 'max', 'min', 'random'],
+			allowedFunctions: [...$authenticationExtension->getFunctionNames(), 'date', 'max', 'min', 'random'],
 		);
 		$this->twig->addExtension(new SandboxExtension(policy: $callSandboxPolicy, sandboxed: true));
 
-		$this->twig->addExtension(new AuthenticationExtension());
+		$this->twig->addExtension($authenticationExtension);
 		$this->twig->addRuntimeLoader(new AuthenticationRuntimeLoader(authenticationService: $authenticationService));
 
 		// The upstream PATH renderer (ocon#1069). Same engine, same sandbox
