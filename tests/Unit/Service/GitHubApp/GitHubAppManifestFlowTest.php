@@ -196,7 +196,7 @@ final class GitHubAppManifestFlowTest extends TestCase {
 		$this->assertSame(expected: 'client-secret-fixture', actual: $secret['clientSecret']);
 
 		$facts = $flow->facts();
-		$this->assertSame(expected: ['credentialId', 'appId', 'slug', 'name', 'owner', 'installationId', 'webhookWired'], actual: array_keys($facts));
+		$this->assertSame(expected: ['credentialId', 'appId', 'slug', 'name', 'owner', 'ownerType', 'installationId', 'webhookWired'], actual: array_keys($facts));
 		$this->assertSame(expected: 'cred-1', actual: json_decode($this->values['a:integriq:issue_tracker_sync'] ?? '{}', true)['credentialId'] ?? null);
 		$this->assertSame(expected: 'cred-1', actual: $facts['credentialId']);
 		$this->assertSame(expected: 'example-org', actual: $facts['owner']);
