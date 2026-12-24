@@ -288,46 +288,99 @@ class IdpLoginService implements IdpLoginServiceInterface {
 		try {
 			$code = $this->finish(login: $login);
 		} catch (IdpAssuranceBelowFloorException $exception) {
-			// Not `level`: Nextcloud's logger reads a context `level` as the log
-			// level and throws on `midden`, which turned this refusal into a 500.
-			$this->logger->warning(
-				'Integriq idp-broker: a login was refused at the callback: ' . $exception->getMessage(),
-				['provider' => $provider, 'consumer' => $state['consumer'], 'assuranceLevel' => $exception->getLevelUsed()]
-			);
-
-			throw $exception->withReturnUrl(
-				returnUrl: $this->withQuery(
-					url: $state['returnUrl'],
-					query: ['error' => self::ERROR_ASSURANCE_BELOW_FLOOR, 'relayState' => $state['relayState']]
-				)
-			);
+			throw $this->refusedBelowFloor(exception: $exception, provider: $provider, state: $state);
 		} catch (IdpDisclosureIncompleteException $exception) {
-			$this->logger->warning(
-				'Integriq idp-broker: a login was refused at the callback: ' . $exception->getMessage(),
-				['provider' => $provider, 'consumer' => $state['consumer']]
-			);
-
-			throw $exception->withReturnUrl(
-				returnUrl: $this->withQuery(
-					url: $state['returnUrl'],
-					query: ['error' => self::ERROR_ATTRIBUTES_NOT_DISCLOSED, 'relayState' => $state['relayState']]
-				)
-			);
+			throw $this->refusedUndisclosed(exception: $exception, provider: $provider, state: $state);
 		} catch (IdpAssertionException $exception) {
-			$this->logger->warning(
-				'Integriq idp-broker: a login was refused at the callback: ' . $exception->getMessage(),
-				['provider' => $provider, 'consumer' => $state['consumer']]
-			);
-
-			return $this->withQuery(
-				url: $state['returnUrl'],
-				query: ['error' => self::ERROR_LOGIN_FAILED, 'relayState' => $state['relayState']]
-			);
+			return $this->refusedLogin(exception: $exception, provider: $provider, state: $state);
 		}
 
 		return $this->withQuery(url: $state['returnUrl'], query: ['code' => $code, 'relayState' => $state['relayState']]);
 
 	}//end callback()
+
+	/**
+	 * Log a below-floor refusal and point the exception at the consumer's return address.
+	 *
+	 * @param IdpAssuranceBelowFloorException $exception The refusal.
+	 * @param string $provider The provider the login ran on.
+	 * @param array<string,mixed> $state The consumed login state.
+	 *
+	 * @return IdpAssuranceBelowFloorException The exception, carrying the return address.
+	 */
+	private function refusedBelowFloor(IdpAssuranceBelowFloorException $exception, string $provider, array $state): IdpAssuranceBelowFloorException {
+		// Not `level`: Nextcloud's logger reads a context `level` as the log
+		// level and throws on `midden`, which turned this refusal into a 500.
+		$this->logger->warning(
+			'Integriq idp-broker: a login was refused at the callback: ' . $exception->getMessage(),
+			['provider' => $provider, 'consumer' => $state['consumer'], 'assuranceLevel' => $exception->getLevelUsed()]
+		);
+
+		return $exception->withReturnUrl(
+			returnUrl: $this->withQuery(
+				url: $state['returnUrl'],
+				query: ['error' => self::ERROR_ASSURANCE_BELOW_FLOOR, 'relayState' => $state['relayState']]
+			)
+		);
+
+	}//end refusedBelowFloor()
+
+	/**
+	 * Log an incomplete-disclosure refusal and point the exception at the consumer's return address.
+	 *
+	 * @param IdpDisclosureIncompleteException $exception The refusal.
+	 * @param string $provider The provider the login ran on.
+	 * @param array<string,mixed> $state The consumed login state.
+	 *
+	 * @return IdpDisclosureIncompleteException The exception, carrying the return address.
+	 */
+	private function refusedUndisclosed(IdpDisclosureIncompleteException $exception, string $provider, array $state): IdpDisclosureIncompleteException {
+		$this->logRefusal(exception: $exception, provider: $provider, state: $state);
+
+		return $exception->withReturnUrl(
+			returnUrl: $this->withQuery(
+				url: $state['returnUrl'],
+				query: ['error' => self::ERROR_ATTRIBUTES_NOT_DISCLOSED, 'relayState' => $state['relayState']]
+			)
+		);
+
+	}//end refusedUndisclosed()
+
+	/**
+	 * Log any other refused assertion and give the consumer's return address with a failed-login error.
+	 *
+	 * @param IdpAssertionException $exception The refusal.
+	 * @param string $provider The provider the login ran on.
+	 * @param array<string,mixed> $state The consumed login state.
+	 *
+	 * @return string The return address with `error` and `relayState`.
+	 */
+	private function refusedLogin(IdpAssertionException $exception, string $provider, array $state): string {
+		$this->logRefusal(exception: $exception, provider: $provider, state: $state);
+
+		return $this->withQuery(
+			url: $state['returnUrl'],
+			query: ['error' => self::ERROR_LOGIN_FAILED, 'relayState' => $state['relayState']]
+		);
+
+	}//end refusedLogin()
+
+	/**
+	 * Write the warning every refused login leaves.
+	 *
+	 * @param IdpAssertionException $exception The refusal.
+	 * @param string $provider The provider the login ran on.
+	 * @param array<string,mixed> $state The consumed login state.
+	 *
+	 * @return void
+	 */
+	private function logRefusal(IdpAssertionException $exception, string $provider, array $state): void {
+		$this->logger->warning(
+			'Integriq idp-broker: a login was refused at the callback: ' . $exception->getMessage(),
+			['provider' => $provider, 'consumer' => $state['consumer']]
+		);
+
+	}//end logRefusal()
 
 	/**
 	 * Run the guards, mint the envelope and issue the code.
@@ -341,16 +394,7 @@ class IdpLoginService implements IdpLoginServiceInterface {
 	 * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-a-yivi-envelope-carries-only-the-disclosed-attributes-req-yivi-003
 	 */
 	private function finish(IdpLoginCallback $login): string {
-		if ($login->state['provider'] !== $login->provider) {
-			throw new IdpAssertionException(message: 'The response came back on another provider than it started on.');
-		}
-
-		// The relay picked the adapter that read this response; it must be the
-		// relay of the very state the response answers, or one organisation's
-		// adapter could have read a login started for another.
-		if ($login->relay !== '' && hash_equals($login->state['nonce'], $login->relay) === false) {
-			throw new IdpAssertionException(message: 'The response carries the relay state of another login.');
-		}
+		$this->assertAnswersState(login: $login);
 
 		$consumer     = $this->returningConsumer(login: $login);
 		$registration = $this->registrationFor(login: $login);
@@ -381,6 +425,29 @@ class IdpLoginService implements IdpLoginServiceInterface {
 		return $this->exchange->issueCode(envelope: $this->envelopeFor(login: $login, consumer: $consumer, registration: $registration));
 
 	}//end finish()
+
+	/**
+	 * Refuse a response that answers another provider or another login than the stored state.
+	 *
+	 * @param IdpLoginCallback $login The login being finished.
+	 *
+	 * @return void
+	 *
+	 * @throws IdpAssertionException When provider or relay state do not match the stored state.
+	 */
+	private function assertAnswersState(IdpLoginCallback $login): void {
+		if ($login->state['provider'] !== $login->provider) {
+			throw new IdpAssertionException(message: 'The response came back on another provider than it started on.');
+		}
+
+		// The relay picked the adapter that read this response; it must be the
+		// relay of the very state the response answers, or one organisation's
+		// adapter could have read a login started for another.
+		if ($login->relay !== '' && hash_equals($login->state['nonce'], $login->relay) === false) {
+			throw new IdpAssertionException(message: 'The response carries the relay state of another login.');
+		}
+
+	}//end assertAnswersState()
 
 	/**
 	 * The relay state the identity provider hands back: SAML's `RelayState`
