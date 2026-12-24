@@ -181,6 +181,21 @@ class ConfigImport extends Command {
 			return IntegrationCommand::EXIT_OK;
 		}
 
+		$this->printWritten(output: $output, written: $written);
+
+		return IntegrationCommand::EXIT_OK;
+
+	}//end previewAndImport()
+
+	/**
+	 * Print which slugs each component imported.
+	 *
+	 * @param OutputInterface                $output  The console output.
+	 * @param array<string, array<int, string>> $written The slugs written per component.
+	 *
+	 * @return void
+	 */
+	private function printWritten(OutputInterface $output, array $written): void {
 		foreach ($written as $component => $slugs) {
 			$list = '-';
 			if ($slugs !== []) {
@@ -190,9 +205,7 @@ class ConfigImport extends Command {
 			$output->writeln(sprintf('Imported %s: %s', $component, $list));
 		}
 
-		return IntegrationCommand::EXIT_OK;
-
-	}//end previewAndImport()
+	}//end printWritten()
 
 	/**
 	 * The document without its flows, saying so when it carried any.

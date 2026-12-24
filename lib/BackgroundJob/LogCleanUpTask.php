@@ -166,42 +166,58 @@ class LogCleanUpTask extends TimedJob {
 
 		$stripped = 0;
 		foreach (($matches['results'] ?? $matches) as $object) {
-			$record = $object->getObject();
-			$bags = $this->bodyCapturePolicy->strip(
-				request: $this->bag(value: ($record['request'] ?? [])),
-				response: $this->bag(value: ($record['response'] ?? []))
-			);
-			$record['request'] = $bags['request'];
-			$record['response'] = $bags['response'];
-			unset($record['replayRequest'], $record['bodyExpiresAt']);
-			$record['bodyCaptured'] = false;
-			$record['bodyExpiredAt'] = $now->format('c');
-
-			try {
-				// System path: the cron clean-up expires the logs of every organisation.
-				$this->orObjectService->saveObject(
-					object: $record,
-					options: new ObjectSaveOptions(
-						target: new ObjectFindTarget(register: 'integriq', schema: 'call_log'),
-						uuid: $object->getUuid(),
-						policy: new SavePolicy(silent: true)
-					),
-					_rbac: false,
-					_multitenancy: false
-				);
+			if ($this->stripOne(object: $object, now: $now) === true) {
 				$stripped++;
-			} catch (\Exception $e) {
-				// Continue with the remaining records even if one write fails.
-				$this->logger->warning(
-					'LogCleanUpTask: could not strip the bodies of call record {uuid}: {error}',
-					['uuid' => $object->getUuid(), 'error' => $e->getMessage()]
-				);
 			}
-		}//end foreach
+		}
 
 		return $stripped;
 
 	}//end stripExpiredBodies()
+
+	/**
+	 * Strip the bodies of one call record and write it back.
+	 *
+	 * @param object   $object The call record entity.
+	 * @param DateTime $now    The clean-up moment.
+	 *
+	 * @return bool Whether the record was written.
+	 */
+	private function stripOne(object $object, DateTime $now): bool {
+		$record = $object->getObject();
+		$bags = $this->bodyCapturePolicy->strip(
+			request: $this->bag(value: ($record['request'] ?? [])),
+			response: $this->bag(value: ($record['response'] ?? []))
+		);
+		$record['request'] = $bags['request'];
+		$record['response'] = $bags['response'];
+		unset($record['replayRequest'], $record['bodyExpiresAt']);
+		$record['bodyCaptured'] = false;
+		$record['bodyExpiredAt'] = $now->format('c');
+
+		try {
+			// System path: the cron clean-up expires the logs of every organisation.
+			$this->orObjectService->saveObject(
+				object: $record,
+				options: new ObjectSaveOptions(
+					target: new ObjectFindTarget(register: 'integriq', schema: 'call_log'),
+					uuid: $object->getUuid(),
+					policy: new SavePolicy(silent: true)
+				),
+				_rbac: false,
+				_multitenancy: false
+			);
+			return true;
+		} catch (\Exception $e) {
+			// Continue with the remaining records even if one write fails.
+			$this->logger->warning(
+				'LogCleanUpTask: could not strip the bodies of call record {uuid}: {error}',
+				['uuid' => $object->getUuid(), 'error' => $e->getMessage()]
+			);
+			return false;
+		}
+
+	}//end stripOne()
 
 	/**
 	 * A stored request or response narrowed to an array.
