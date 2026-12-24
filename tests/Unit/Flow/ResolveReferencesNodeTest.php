@@ -43,6 +43,13 @@ class ResolveReferencesNodeTest extends TestCase {
 	private $service;
 
 	/**
+	 * The logger double.
+	 *
+	 * @var LoggerInterface&MockObject
+	 */
+	private $logger;
+
+	/**
 	 * The node under test.
 	 *
 	 * @var ResolveReferencesNode
@@ -58,6 +65,7 @@ class ResolveReferencesNodeTest extends TestCase {
 		parent::setUp();
 
 		$this->service = $this->createMock(SynchronizationServiceInterface::class);
+		$this->logger = $this->createMock(LoggerInterface::class);
 
 		$l10n = $this->createMock(IL10N::class);
 		$l10n->method('t')->willReturnCallback(
@@ -76,7 +84,7 @@ class ResolveReferencesNodeTest extends TestCase {
 			flowOwner: new FlowOwner(userManager: $userManager, userSession: $this->createMock(IUserSession::class), l10n: $l10n),
 			l10n: $l10n,
 			urlGenerator: $this->createMock(IURLGenerator::class),
-			logger: $this->createMock(LoggerInterface::class)
+			logger: $this->logger
 		);
 	}//end setUp()
 
@@ -124,9 +132,15 @@ class ResolveReferencesNodeTest extends TestCase {
 	public function testAFailedLookupStopsByDefaultAndIsCarriedUnderContinue(): void {
 		$this->service->method('replaceRelatedOriginIds')->willThrowException(new RuntimeException('contract store down'));
 		$items = [['json' => ['target' => ['parent' => 'p-1']]]];
+		$this->logger->expects($this->atLeastOnce())->method('error')->with(
+			$this->stringContains('contract store down'),
+			$this->callback(static fn (array $context): bool => $context['step'] === 'references' && $context['item'] === 0)
+		);
 
 		$out = $this->resolve($items, ['position' => 'target', 'references' => ['parent' => 'true'], 'onError' => 'continue']);
 		$this->assertSame('references', $out[0]['json'][FlowNodeSupport::ERROR_KEY]['kind']);
+		$this->assertSame('The references could not be resolved: contract store down', $out[0]['json'][FlowNodeSupport::ERROR_KEY]['message']);
+		$this->assertSame('references', $out[0]['json'][FlowNodeSupport::ERROR_KEY]['step']);
 		$this->assertSame(['parent' => 'p-1'], $out[0]['json']['target']);
 
 		$this->expectException(FlowNodeException::class);

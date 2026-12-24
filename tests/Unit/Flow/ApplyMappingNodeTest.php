@@ -62,6 +62,13 @@ class ApplyMappingNodeTest extends TestCase {
 	private $userManager;
 
 	/**
+	 * The logger double.
+	 *
+	 * @var LoggerInterface&MockObject
+	 */
+	private $logger;
+
+	/**
 	 * The node under test.
 	 *
 	 * @var ApplyMappingNode
@@ -78,6 +85,7 @@ class ApplyMappingNodeTest extends TestCase {
 
 		$this->mappingService = $this->createMock(MappingService::class);
 		$this->userManager = $this->createMock(IUserManager::class);
+		$this->logger = $this->createMock(LoggerInterface::class);
 
 		$l10n = $this->createMock(IL10N::class);
 		$l10n->method('t')->willReturnCallback(
@@ -102,7 +110,7 @@ class ApplyMappingNodeTest extends TestCase {
 			),
 			l10n: $l10n,
 			urlGenerator: $urlGenerator,
-			logger: $this->createMock(LoggerInterface::class)
+			logger: $this->logger
 		);
 
 	}//end setUp()
@@ -386,6 +394,40 @@ class ApplyMappingNodeTest extends TestCase {
 		$this->assertSame(['mapped' => 'good'], $out[1]['json']);
 
 	}//end testContinuePolicyWritesErrorState()
+
+	/**
+	 * A failed item is logged with its step, mapping and position in the page.
+	 *
+	 * @return void
+	 */
+	public function testAFailedItemIsLoggedWithItsPosition(): void {
+		$this->givenOwner();
+
+		$this->mappingService->method('executeMapping')->willReturnCallback(
+			static function ($mapping, array $input): array {
+				if (($input['name'] ?? null) === 'bad') {
+					throw new RuntimeException('unmappable');
+				}
+
+				return ['mapped' => $input['name']];
+			}
+		);
+
+		$this->logger->expects($this->once())->method('error')->with(
+			$this->stringContains('unmappable'),
+			$this->callback(static fn (array $context): bool => $context['item'] === 1 && $context['mapping'] === 'demo-mapping')
+		);
+
+		$this->node->execute(new FlowNodeCall(
+			[
+				['json' => ['name' => 'good']],
+				['json' => ['name' => 'bad']],
+			],
+			['mapping' => 'demo-mapping', 'onError' => 'continue'],
+			$this->context()
+		));
+
+	}//end testAFailedItemIsLoggedWithItsPosition()
 
 	/**
 	 * Under the default `stop` policy a failed item raises.

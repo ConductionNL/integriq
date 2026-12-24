@@ -282,47 +282,22 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function matchPage(FlowNodeCall $call): array {
-		$items = $call->items;
 		$config = $call->config;
 		$context = $call->context;
-		$reference = trim((string)$config['synchronization']);
-		$idPosition = FlowConfigPaths::pathOrDefault(value: ($config['idPosition'] ?? null), default: self::DEFAULT_ID_POSITION);
-		$hashPosition = trim((string)($config['hashPosition'] ?? ''));
-		$outputKey = FlowConfigPaths::pathOrDefault(value: ($config['output'] ?? null), default: self::DEFAULT_OUTPUT_KEY);
 		$stepId = FlowNodeSupport::stepId(config: $config, context: $context, nodeId: self::NODE_ID);
-		$hashMapping = $this->mappings->resolve(config: $config, key: 'hashMapping', stepId: $stepId);
-		$targetMapping = $this->mappings->resolve(config: $config, key: 'mapping', stepId: $stepId);
-		$indexed = array_values($items);
-
-		// PASS 1 — read every item's origin id. An item without one is decided
-		// `invalid` and is never sent to the lookup: an empty id in an IN
-		// filter matches nothing and would only widen the query.
-		$originIds = [];
-		foreach ($indexed as $index => $item) {
-			$originIds[$index] = $this->originIdOf(item: $item, idPosition: $idPosition);
-		}
+		$settings = $this->pageSettings(config: $config, stepId: $stepId);
+		$indexed = array_values($call->items);
+		$originIds = $this->originIdsOf(indexed: $indexed, idPosition: $settings['idPosition']);
 
 		$contracts = $this->lookupContracts(
-			reference: $reference,
+			reference: $settings['reference'],
 			originIds: array_values(array_unique(array_filter($originIds))),
 			stepId: $stepId,
 			acrossSynchronizations: (($config['matchByOriginIdOnly'] ?? false) === true)
 		);
 
 		$this->targets->followRun(context: $context);
-		$decided = $this->decideItems(
-			indexed: $indexed,
-			originIds: $originIds,
-			contracts: $contracts,
-			settings: [
-				'reference' => $reference,
-				'stepId' => $stepId,
-				'hashPosition' => $hashPosition,
-				'hashMapping' => $hashMapping,
-				'targetMapping' => $targetMapping,
-				'outputKey' => $outputKey,
-			]
-		);
+		$decided = $this->decideItems(indexed: $indexed, originIds: $originIds, contracts: $contracts, settings: $settings);
 
 		FlowNodeSupport::report(
 			context: $context,
@@ -334,6 +309,46 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 
 		return $decided['outputList'];
 	}//end matchPage()
+
+	/**
+	 * Read the page settings from the step's configuration.
+	 *
+	 * @param array  $config The step configuration.
+	 * @param string $stepId The step id.
+	 *
+	 * @return array The settings: reference, stepId, idPosition, hashPosition, hashMapping, targetMapping, outputKey.
+	 */
+	private function pageSettings(array $config, string $stepId): array {
+		return [
+			'reference' => trim((string)$config['synchronization']),
+			'stepId' => $stepId,
+			'idPosition' => FlowConfigPaths::pathOrDefault(value: ($config['idPosition'] ?? null), default: self::DEFAULT_ID_POSITION),
+			'hashPosition' => trim((string)($config['hashPosition'] ?? '')),
+			'hashMapping' => $this->mappings->resolve(config: $config, key: 'hashMapping', stepId: $stepId),
+			'targetMapping' => $this->mappings->resolve(config: $config, key: 'mapping', stepId: $stepId),
+			'outputKey' => FlowConfigPaths::pathOrDefault(value: ($config['output'] ?? null), default: self::DEFAULT_OUTPUT_KEY),
+		];
+	}//end pageSettings()
+
+	/**
+	 * PASS 1: read every item's origin id.
+	 *
+	 * An item without one is decided `invalid` and never sent to the lookup:
+	 * an empty id in an IN filter matches nothing and would only widen the query.
+	 *
+	 * @param array  $indexed    The page's items, re-indexed.
+	 * @param string $idPosition The path of the origin id inside an item.
+	 *
+	 * @return array The origin id per item index.
+	 */
+	private function originIdsOf(array $indexed, string $idPosition): array {
+		$originIds = [];
+		foreach ($indexed as $index => $item) {
+			$originIds[$index] = $this->originIdOf(item: $item, idPosition: $idPosition);
+		}
+
+		return $originIds;
+	}//end originIdsOf()
 
 	/**
 	 * PASS 2 of a page match: decide per item, in input order, and secure every target.
@@ -352,15 +367,13 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 		$outcomeCounts = ['create' => 0, 'update' => 0, 'skip' => 0, 'invalid' => 0];
 		$this->targets->startPage(reference: $settings['reference'], stepId: $settings['stepId']);
 		foreach ($indexed as $index => $item) {
-			$json = (array)($item['json'] ?? []);
 			$originId = $originIds[$index];
-
 			$contract = null;
 			if ($originId !== '') {
 				$contract = ($contracts[$originId] ?? null);
 			}
 
-			$decision = $this->decideItem(json: $json, originId: $originId, contract: $contract, settings: $settings);
+			$decision = $this->decideItem(json: (array)($item['json'] ?? []), originId: $originId, contract: $contract, settings: $settings);
 
 			// An item whose target could not be recorded in a contract never
 			// reaches the write: written without one, it would become a new
@@ -375,19 +388,31 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 				$outcomeCounts[$outcome]++;
 			}
 
-			if ($secured === null) {
-				continue;
+			if ($secured !== null) {
+				$outputList[] = $this->outputItem(item: $item, index: $index, secured: $secured, outputKey: $settings['outputKey']);
 			}
-
-			$outputList[] = FlowItems::item(
-				json: FlowTemplate::write(json: $json, path: $settings['outputKey'], value: $secured),
-				binary: (array)($item['binary'] ?? []),
-				fromItemIndex: $index
-			);
 		}
 
 		return ['outputList' => $outputList, 'outcomeCounts' => $outcomeCounts];
 	}//end decideItems()
+
+	/**
+	 * Build the output item carrying the secured decision.
+	 *
+	 * @param array  $item      The input item.
+	 * @param int    $index     The item's index in the page.
+	 * @param array  $secured   The secured decision block.
+	 * @param string $outputKey The path the decision is written to.
+	 *
+	 * @return array The output item.
+	 */
+	private function outputItem(array $item, int $index, array $secured, string $outputKey): array {
+		return FlowItems::item(
+			json: FlowTemplate::write(json: (array)($item['json'] ?? []), path: $outputKey, value: $secured),
+			binary: (array)($item['binary'] ?? []),
+			fromItemIndex: $index
+		);
+	}//end outputItem()
 
 	/**
 	 * Decide one item: `invalid` without an origin id, else by its contract and hash.
@@ -473,8 +498,36 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 			unset($filters['synchronizationId']);
 		}
 
+		$matches = $this->findContracts(filters: $filters, reference: $reference, stepId: $stepId);
+
+		$index = [];
+		foreach ($matches as $match) {
+			$payload = $match->jsonSerialize();
+			$key = (string)($payload['originId'] ?? '');
+			if ($key === '' || array_key_exists($key, $index) === true) {
+				continue;
+			}
+
+			$index[$key] = $payload;
+		}
+
+		return $index;
+	}//end lookupContracts()
+
+	/**
+	 * Run the bulk contract query, turning any failure into a node exception.
+	 *
+	 * @param array  $filters   The contract filters.
+	 * @param string $reference The authored synchronization reference.
+	 * @param string $stepId    The step id, for the failure log.
+	 *
+	 * @return array The matching contract objects.
+	 *
+	 * @throws FlowNodeException When the lookup fails.
+	 */
+	private function findContracts(array $filters, string $reference, string $stepId): array {
 		try {
-			$matches = $this->synchronizationContractService->findAllObjects($filters);
+			return $this->synchronizationContractService->findAllObjects($filters);
 		} catch (Throwable $exception) {
 			$this->logger->error(
 				'[openconnector.contract] The bulk contract lookup failed.',
@@ -495,20 +548,7 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 				previous: $exception
 			);
 		}//end try
-
-		$index = [];
-		foreach ($matches as $match) {
-			$payload = $match->jsonSerialize();
-			$key = (string)($payload['originId'] ?? '');
-			if ($key === '' || array_key_exists($key, $index) === true) {
-				continue;
-			}
-
-			$index[$key] = $payload;
-		}
-
-		return $index;
-	}//end lookupContracts()
+	}//end findContracts()
 
 	/**
 	 * Decide one item against its contract, and build the decision block.
@@ -533,13 +573,7 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 		?ObjectEntity $hashMapping=null,
 		?ObjectEntity $targetMapping=null
 	): array {
-		$hashInput = $json;
-		if ($hashPosition !== '') {
-			$hashInput = FlowTemplate::lookup(path: $hashPosition, json: $json);
-		}
-
-		$hashInput = $this->mappings->hashInput(value: $hashInput, hashMapping: $hashMapping);
-		$originHash = md5(serialize($this->sortNested(value: $hashInput)));
+		$originHash = $this->originHashOf(json: $json, hashPosition: $hashPosition, hashMapping: $hashMapping);
 
 		$decision = [
 			'outcome' => 'create',
@@ -560,6 +594,26 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 
 		return $decision + $this->contractFields(contract: $contract);
 	}//end decisionFor()
+
+	/**
+	 * Hash the part of an item that feeds the change check.
+	 *
+	 * @param array             $json         The item's record.
+	 * @param string            $hashPosition Dot-path feeding the hash, or empty for the whole record.
+	 * @param ObjectEntity|null $hashMapping  The mapping run before the hash, or null.
+	 *
+	 * @return string The origin hash.
+	 */
+	private function originHashOf(array $json, string $hashPosition, ?ObjectEntity $hashMapping): string {
+		$hashInput = $json;
+		if ($hashPosition !== '') {
+			$hashInput = FlowTemplate::lookup(path: $hashPosition, json: $json);
+		}
+
+		$hashInput = $this->mappings->hashInput(value: $hashInput, hashMapping: $hashMapping);
+
+		return md5(serialize($this->sortNested(value: $hashInput)));
+	}//end originHashOf()
 
 	/**
 	 * The parts of a contract the steps after the match step need.
