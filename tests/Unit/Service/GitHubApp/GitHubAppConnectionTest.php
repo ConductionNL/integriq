@@ -25,9 +25,13 @@ use GuzzleHttp\Psr7\Response;
 use OCA\Integriq\Controller\GitHubAppConnectionController;
 use OCA\Integriq\Service\GitHubApp\GitHubAppConnection;
 use OCA\Integriq\Service\GitHubApp\GitHubAppConnectionCheck;
+use OCA\Integriq\Service\GitHubApp\GitHubAppConnectionFacts;
 use OCA\Integriq\Service\GitHubApp\GitHubAppCredentialReader;
+use OCA\Integriq\Service\GitHubApp\GitHubAppCredentialStore;
+use OCA\Integriq\Service\GitHubApp\GitHubAppDisconnect;
 use OCA\Integriq\Service\GitHubApp\GitHubAppPermissions;
 use OCA\Integriq\Tests\Support\FunctionShadow;
+use OCP\IConfig;
 use OCP\IRequest;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -175,7 +179,13 @@ final class GitHubAppConnectionTest extends TestCase {
 		$reader     = new GitHubAppCredentialReader(container: $this->container(secret: new RuntimeException('detail')));
 		$connection = new GitHubAppConnection(check: new GitHubAppConnectionCheck(credentials: $reader));
 		$request    = $this->createMock(originalClassName: IRequest::class);
-		$controller = new GitHubAppConnectionController(appName: 'integriq', request: $request, connection: $connection);
+		$config     = $this->createMock(originalClassName: IConfig::class);
+		$disconnect = new GitHubAppDisconnect(
+			facts: new GitHubAppConnectionFacts(config: $config),
+			store: new GitHubAppCredentialStore(container: $this->createMock(originalClassName: ContainerInterface::class)),
+			config: $config
+		);
+		$controller = new GitHubAppConnectionController(appName: 'integriq', request: $request, connection: $connection, disconnect: $disconnect);
 
 		$this->assertSame(expected: 400, actual: $controller->test(credentialId: ' ')->getStatus());
 		$answer = $controller->test(credentialId: 'conn-1')->getData();
