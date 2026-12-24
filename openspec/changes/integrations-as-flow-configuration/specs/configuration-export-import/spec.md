@@ -21,3 +21,13 @@ The import screen MUST join a chosen package folder into one import document in 
 - **GIVEN** an index that lists `../secrets.json` under `sources`
 - **WHEN** the screen joins the folder
 - **THEN** it refuses the folder and names the path, as the server's join does
+
+### Requirement: The github-app source installs as a package
+
+`configurations/github-app/` MUST be a configuration package with its own `integriq-configuration.json`, so the import screen and `occ integriq:config:import` accept it, and the `github-issues` package's `preferSource: github-app` resolves once it is installed.
+
+#### Scenario: The github-app package imports
+@e2e exclude covered by PHPUnit for GitHubAppPackageTest
+- **GIVEN** the shipped `configurations/github-app/` folder
+- **WHEN** it is joined as the import joins a package
+- **THEN** it yields the `github-app` source, and its index lists every file in the folder
