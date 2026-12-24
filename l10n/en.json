@@ -5541,7 +5541,6 @@
         "Disconnect the GitHub App": "Disconnect the GitHub App",
         "integriq stops using {app}. Features that use this connection stop until you connect an App again. The App itself stays on GitHub.": "integriq stops using {app}. Features that use this connection stop until you connect an App again. The App itself stays on GitHub.",
         "the App": "the App",
-        "Disconnecting…": "Disconnecting…",
         "The App could not be disconnected.": "The App could not be disconnected."
     },
     "plurals": {}

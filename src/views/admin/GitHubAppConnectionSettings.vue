@@ -57,9 +57,8 @@
 			</NcButton>
 		</div>
 		<GitHubAppDisconnectDialog
-			:open="disconnectOpen"
+			v-if="disconnectOpen"
 			:app="connection.name || connection.slug || ''"
-			:busy="disconnecting"
 			@close="disconnectOpen = false"
 			@confirm="disconnect" />
 		<div class="githubApp__row">
@@ -197,7 +196,6 @@ export default {
 			error: '',
 			createKey: 0,
 			disconnectOpen: false,
-			disconnecting: false,
 			disconnected: null,
 		}
 	},
@@ -299,7 +297,6 @@ export default {
 		 * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-an-administrator-disconnects-the-github-app-req-gha-010
 		 */
 		async disconnect() {
-			this.disconnecting = true
 			this.error = ''
 			try {
 				this.forgetConnection(await disconnectConnection())
@@ -308,7 +305,6 @@ export default {
 					exception?.response?.data?.message
 					|| t('integriq', 'The App could not be disconnected.')
 			} finally {
-				this.disconnecting = false
 				this.disconnectOpen = false
 			}
 		},

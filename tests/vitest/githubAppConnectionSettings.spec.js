@@ -33,6 +33,30 @@ vi.mock('@nextcloud/axios', () => ({ default: { post, get, delete: del } }))
 
 vi.mock('@nextcloud/router', () => ({ generateUrl: (url) => url }))
 
+vi.mock('@conduction/nextcloud-vue', async () => {
+	const { defineComponent, h } = await import('vue')
+	return {
+		CnConfirmDialog: defineComponent({
+			name: 'CnConfirmDialog',
+			props: ['dialogTitle', 'message', 'variant', 'confirmLabel'],
+			emits: ['close', 'confirm'],
+			render() {
+				return h('div', { class: 'CnConfirmDialog' }, [
+					h(
+						'p',
+						{ 'data-testid': 'github-app-disconnect-text' },
+						this.message,
+					),
+					h(
+						'button',
+						{ class: 'confirm', onClick: () => this.$emit('confirm') },
+						this.confirmLabel,
+					),
+				])
+			},
+		}),
+	}
+})
 vi.mock('@nextcloud/vue', async () => {
 	const { defineComponent, h } = await import('vue')
 	const stub = (name, props = []) =>
@@ -50,28 +74,6 @@ vi.mock('@nextcloud/vue', async () => {
 		})
 	return {
 		NcButton: stub('NcButton', ['variant', 'disabled']),
-		NcDialog: defineComponent({
-			name: 'NcDialog',
-			props: ['open', 'name', 'size', 'buttons'],
-			render() {
-				if (!this.open) {
-					return null
-				}
-				return h('div', { class: 'NcDialog' }, [
-					this.$slots.default?.(),
-					...(this.buttons || []).map((button) =>
-						h(
-							'button',
-							{
-								class: `dialog-${button.variant || 'default'}`,
-								onClick: button.callback,
-							},
-							button.label,
-						),
-					),
-				])
-			},
-		}),
 		NcNoteCard: stub('NcNoteCard', ['type']),
 		NcTextField: stub('NcTextField', ['modelValue', 'label', 'helperText']),
 		NcPasswordField: stub('NcPasswordField', ['modelValue', 'label']),
@@ -312,7 +314,7 @@ describe('disconnecting the App', () => {
 		expect(
 			wrapper.find('[data-testid="github-app-disconnect-text"]').text(),
 		).toContain('Example integriq')
-		await wrapper.find('.dialog-error').trigger('click')
+		await wrapper.find('.CnConfirmDialog .confirm').trigger('click')
 		await flushPromises()
 
 		expect(del).toHaveBeenCalledWith('/apps/integriq/api/github-app/connection')

@@ -177,21 +177,24 @@ final class GitHubAppConnectionTest extends TestCase {
 	 */
 	public function testTheEndpointNeedsACredentialId(): void {
 		$reader     = new GitHubAppCredentialReader(container: $this->container(secret: new RuntimeException('detail')));
-		$connection = new GitHubAppConnection(check: new GitHubAppConnectionCheck(credentials: $reader));
-		$request    = $this->createMock(originalClassName: IRequest::class);
 		$config     = $this->createMock(originalClassName: IConfig::class);
 		$disconnect = new GitHubAppDisconnect(
 			facts: new GitHubAppConnectionFacts(config: $config),
 			store: new GitHubAppCredentialStore(container: $this->createMock(originalClassName: ContainerInterface::class)),
 			config: $config
 		);
-		$controller = new GitHubAppConnectionController(appName: 'integriq', request: $request, connection: $connection, disconnect: $disconnect);
+		$connection = new GitHubAppConnection(check: new GitHubAppConnectionCheck(credentials: $reader), disconnect: $disconnect);
+		$request    = $this->createMock(originalClassName: IRequest::class);
+		$controller = new GitHubAppConnectionController(appName: 'integriq', request: $request, connection: $connection);
 
 		$this->assertSame(expected: 400, actual: $controller->test(credentialId: ' ')->getStatus());
 		$answer = $controller->test(credentialId: 'conn-1')->getData();
 		$this->assertSame(expected: false, actual: $answer['ok']);
 		$this->assertSame(expected: 'credential', actual: $answer['step']);
 		$this->assertStringNotContainsString(needle: 'detail', haystack: $answer['message']);
+		$this->assertSame(expected: true, actual: $controller->disconnect()->getData()['disconnected']);
+		$this->expectException(exception: RuntimeException::class);
+		(new GitHubAppConnection(check: new GitHubAppConnectionCheck(credentials: $reader)))->disconnect();
 	}//end testTheEndpointNeedsACredentialId()
 
 	/**

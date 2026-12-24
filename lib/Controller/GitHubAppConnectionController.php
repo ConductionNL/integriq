@@ -21,7 +21,6 @@ declare(strict_types=1);
 namespace OCA\Integriq\Controller;
 
 use OCA\Integriq\Service\GitHubApp\GitHubAppConnection;
-use OCA\Integriq\Service\GitHubApp\GitHubAppDisconnect;
 use OCA\Integriq\Settings\IntegriqAdmin;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http\Attribute\AuthorizedAdminSetting;
@@ -42,7 +41,6 @@ final class GitHubAppConnectionController extends Controller {
 	 * @param string                   $appName The app name.
 	 * @param IRequest                 $request The request.
 	 * @param GitHubAppConnection      $connection The GitHub App connection.
-	 * @param GitHubAppDisconnect      $disconnect Removes the connection.
 	 *
 	 * @spec openspec/changes/archive/2026-12-20-github-app-connection/specs/github-app-connection/spec.md#requirement-the-connection-test-proves-the-app-and-its-installation-req-gha-002
 	 */
@@ -50,7 +48,6 @@ final class GitHubAppConnectionController extends Controller {
 		string $appName,
 		IRequest $request,
 		private readonly GitHubAppConnection $connection,
-		private readonly GitHubAppDisconnect $disconnect,
 	) {
 		parent::__construct(appName: $appName, request: $request);
 	}//end __construct()
@@ -82,6 +79,6 @@ final class GitHubAppConnectionController extends Controller {
 	 */
 	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
 	public function disconnect(): JSONResponse {
-		return new JSONResponse($this->disconnect->disconnect());
+		return new JSONResponse($this->connection->disconnect());
 	}//end disconnect()
 }//end class

@@ -228,18 +228,14 @@ function vaultNote(answer) {
  * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-an-administrator-disconnects-the-github-app-req-gha-010
  */
 export function disconnectNotes(answer) {
+	const done = t('integriq', 'The App is disconnected from integriq.')
+	const onGitHub = t(
+		'integriq',
+		'The App still exists on GitHub. Delete it or uninstall it there too.',
+	)
 	return [
-		{
-			type: 'success',
-			text: t('integriq', 'The App is disconnected from integriq.'),
-		},
+		{ type: 'success', text: done },
 		vaultNote(answer),
-		{
-			type: 'info',
-			text: t(
-				'integriq',
-				'The App still exists on GitHub. Delete it or uninstall it there too.',
-			),
-		},
+		{ type: 'info', text: onGitHub },
 	].filter(Boolean)
 }

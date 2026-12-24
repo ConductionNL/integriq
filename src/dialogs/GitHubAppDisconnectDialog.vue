@@ -4,34 +4,25 @@
 <!--
   GitHubAppDisconnectDialog: confirms disconnecting the GitHub App from the
   GitHub App connection section on the Connections tab. It names the App and
-  says what stops working, so nobody disconnects it by accident.
+  says what stops working, so nobody disconnects it by accident. Mounted
+  while open; the library's confirm dialog draws the shell and the buttons.
 
   @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-an-administrator-disconnects-the-github-app-req-gha-010
 -->
 <template>
-	<NcDialog
-		:open="open"
-		:name="t('integriq', 'Disconnect the GitHub App')"
-		:buttons="buttons"
-		size="small"
+	<CnConfirmDialog
+		:dialogTitle="t('integriq', 'Disconnect the GitHub App')"
+		:message="message"
+		variant="error"
+		:confirmLabel="t('integriq', 'Disconnect')"
 		data-testid="github-app-disconnect-dialog"
-		@update:open="onOpenChanged">
-		<p data-testid="github-app-disconnect-text">
-			{{
-				t(
-					'integriq',
-					'integriq stops using {app}. Features that use this connection stop until you connect an App again. The App itself stays on GitHub.',
-					{ app: app || t('integriq', 'the App') },
-				)
-			}}
-		</p>
-	</NcDialog>
+		@close="$emit('close')"
+		@confirm="$emit('confirm')" />
 </template>
 
 <script>
+import { CnConfirmDialog } from '@conduction/nextcloud-vue'
 import { translate as t } from '@nextcloud/l10n'
-import { NcDialog } from '@nextcloud/vue'
-import closableDialog from '../mixins/closableDialog.js'
 
 /**
  * The confirmation before the GitHub App is disconnected.
@@ -42,25 +33,13 @@ export default {
 	name: 'GitHubAppDisconnectDialog',
 
 	components: {
-		NcDialog,
+		CnConfirmDialog,
 	},
 
-	mixins: [closableDialog],
-
 	props: {
-		open: {
-			type: Boolean,
-			default: false,
-		},
-
 		app: {
 			type: String,
 			default: '',
-		},
-
-		busy: {
-			type: Boolean,
-			default: false,
 		},
 	},
 
@@ -68,26 +47,12 @@ export default {
 
 	computed: {
 		/** @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-an-administrator-disconnects-the-github-app-req-gha-010 */
-		buttons() {
-			const confirmLabel = this.busy
-				? t('integriq', 'Disconnecting…')
-				: t('integriq', 'Disconnect')
-			return [
-				{
-					label: t('integriq', 'Cancel'),
-					disabled: this.busy,
-					callback: () => this.close(),
-				},
-				{
-					label: confirmLabel,
-					variant: 'error',
-					disabled: this.busy,
-					callback: () => {
-						this.$emit('confirm')
-						return false
-					},
-				},
-			]
+		message() {
+			return t(
+				'integriq',
+				'integriq stops using {app}. Features that use this connection stop until you connect an App again. The App itself stays on GitHub.',
+				{ app: this.app || t('integriq', 'the App') },
+			)
 		},
 	},
 
