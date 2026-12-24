@@ -108,6 +108,8 @@ use Throwable;
  * @SuppressWarnings(PHPMD.ExcessiveClassComplexity)
  *
  * @spec openspec/specs/source-credential-custody/spec.md#requirement-inline-secret-migration-executor
+ *
+ * @SuppressWarnings(PHPMD.StaticAccess) InlineSecretMigrationOutcome holds the pure outcome bookkeeping.
  */
 class InlineSecretMigrationExecutor implements InlineSecretMigrationExecutorInterface {
 
@@ -354,27 +356,11 @@ class InlineSecretMigrationExecutor implements InlineSecretMigrationExecutorInte
 			$result = $this->migrateSource(run: $run);
 
 			$objects[] = $result['record'];
-			$totals = $this->addCounts(totals: $totals, result: $result);
+			$totals = InlineSecretMigrationOutcome::addCounts(totals: $totals, result: $result);
 		}
 
 		return ['objects' => $objects, 'totals' => $totals];
 	}//end migrateObjects()
-
-	/**
-	 * Add one source's counts to the running totals.
-	 *
-	 * @param array{migrated: int, failed: int, blocked: int, skipped: int} $totals The totals so far.
-	 * @param array{migrated: int, failed: int, blocked: int, skipped: int} $result The source's outcome.
-	 *
-	 * @return array{migrated: int, failed: int, blocked: int, skipped: int}
-	 */
-	private function addCounts(array $totals, array $result): array {
-		foreach (array_keys($totals) as $bucket) {
-			$totals[$bucket] += $result[$bucket];
-		}
-
-		return $totals;
-	}//end addCounts()
 
 	/**
 	 * The post-run gate a fresh plan gives.
@@ -482,37 +468,20 @@ class InlineSecretMigrationExecutor implements InlineSecretMigrationExecutorInte
 	 */
 	private function migrateField(InlineSecretSourceRun $run, array $classified): array {
 		$field = (string)$classified['field'];
-		$reason = $this->classificationRefusal(classified: $classified) ?? $this->sourceRefusal(run: $run, field: $field);
+		$reason = InlineSecretMigrationOutcome::classificationRefusal(classified: $classified) ?? $this->sourceRefusal(run: $run, field: $field);
 		if ($reason !== null) {
 			$bucket = self::REFUSAL_BUCKETS[$reason];
-			return $this->fieldRecord(field: $field, provider: ($classified['provider'] ?? null), outcome: $bucket, reason: $reason, bucket: $bucket);
+			return InlineSecretMigrationOutcome::fieldRecord(
+				field: $field,
+				provider: ($classified['provider'] ?? null),
+				outcome: $bucket,
+				reason: $reason,
+				bucket: $bucket
+			);
 		}
 
 		return $this->mintField(run: $run, classified: $classified);
 	}//end migrateField()
-
-	/**
-	 * Why the planner's classification leaves a field alone, or null when it would migrate.
-	 *
-	 * @param array<string, mixed> $classified The planner's `state` and `provider` for this field.
-	 *
-	 * @return string|null `already-migrated`, `needs-manual-review` or `nothing-to-do`; null to continue.
-	 */
-	private function classificationRefusal(array $classified): ?string {
-		// `authenticationConfig` (and any other unmappable field) is a multi-value
-		// bag no single inject-only provider can hold — a human must split it.
-		$state = (string)$classified['state'];
-		if (in_array($state, ['already-migrated', 'needs-manual-review'], true) === true) {
-			return $state;
-		}
-
-		if ($state !== 'would-migrate' || ($classified['provider'] ?? null) === null) {
-			// Defensive: the planner already drops `empty`; anything else is a no-op.
-			return 'nothing-to-do';
-		}
-
-		return null;
-	}//end classificationRefusal()
 
 	/**
 	 * Why the source itself stops a would-migrate field, or null when it can be minted.
@@ -592,7 +561,7 @@ class InlineSecretMigrationExecutor implements InlineSecretMigrationExecutorInte
 		// Commit the working copy only now that the save has persisted.
 		$run->working = $candidate;
 
-		return $this->fieldRecord(
+		return InlineSecretMigrationOutcome::fieldRecord(
 			field: $field,
 			provider: $provider,
 			outcome: 'migrated',
@@ -707,7 +676,7 @@ class InlineSecretMigrationExecutor implements InlineSecretMigrationExecutorInte
 	private function failedField(string $step, string $reason, InlineSecretSourceRun $run, string $field, string $provider, ?Throwable $e): array {
 		$this->logFailure(step: $step, uuid: $run->uuid, field: $field, provider: $provider, e: $e);
 
-		return $this->fieldRecord(field: $field, provider: $provider, outcome: 'failed', reason: $reason, bucket: 'failed');
+		return InlineSecretMigrationOutcome::fieldRecord(field: $field, provider: $provider, outcome: 'failed', reason: $reason, bucket: 'failed');
 	}//end failedField()
 
 	/**
@@ -945,34 +914,6 @@ class InlineSecretMigrationExecutor implements InlineSecretMigrationExecutorInte
 
 		$this->logger->warning('[integriq] inline-secret executor: field left intact after failure', $context);
 	}//end logFailure()
-
-	/**
-	 * Build one per-field outcome record + its counter bucket.
-	 *
-	 * @param string $field The field name.
-	 * @param string|null $provider The provider id (or null).
-	 * @param string $outcome The public outcome (migrated / failed / blocked / skipped).
-	 * @param string $reason The machine reason code.
-	 * @param string $bucket The counter bucket (migrated / failed / blocked / skipped).
-	 * @param string|null $credentialId The minted credential id on success (never a secret).
-	 *
-	 * @return array{record: array<string, mixed>, bucket: string}
-	 *
-	 * @spec openspec/specs/source-credential-custody/spec.md#requirement-inline-secret-migration-executor
-	 */
-	private function fieldRecord(
-		string $field,
-		?string $provider,
-		string $outcome,
-		string $reason,
-		string $bucket,
-		?string $credentialId = null,
-	): array {
-		return [
-			'record' => ['field' => $field, 'provider' => $provider, 'outcome' => $outcome, 'reason' => $reason, 'credentialId' => $credentialId],
-			'bucket' => $bucket,
-		];
-	}//end fieldRecord()
 
 	/**
 	 * Where a migrated source is saved: its register, schema and uuid.

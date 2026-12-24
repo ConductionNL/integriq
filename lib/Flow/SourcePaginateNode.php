@@ -116,6 +116,8 @@ use UnexpectedValueException;
  * Fetches a synchronization's source and emits one flow item per page.
  *
  * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/tasks.md#1-engine-steps-each-a-thin-adapter-over-a-kept-service
+ *
+ * @SuppressWarnings(PHPMD.StaticAccess) SourcePaginatePages holds the pure page shaping.
  */
 class SourcePaginateNode implements
 	ICallFlowNode,
@@ -453,7 +455,7 @@ class SourcePaginateNode implements
 		FlowNodeSupport::report(
 			context: $context,
 			key: 'fetch',
-			report: $this->reportBuckets(
+			report: SourcePaginatePages::reportBuckets(
 				objects: $totals['objects'],
 				pages: $totals['pages'],
 				sourcePages: $totals['sourcePages'],
@@ -552,7 +554,7 @@ class SourcePaginateNode implements
 	 */
 	private function pagesFor(array $item, int $index, SourcePaginateRead $read): array {
 		$sourced = $this->sourcedPages(read: $read);
-		$chunks = $this->chunks(pages: $sourced['pages'], pageSize: $read->pageSize);
+		$chunks = SourcePaginatePages::chunks(pages: $sourced['pages'], pageSize: $read->pageSize);
 
 		$this->assertWithinCeiling(
 			pageCount: count($chunks),
@@ -562,7 +564,7 @@ class SourcePaginateNode implements
 		);
 
 		return [
-			'items' => $this->itemsFor(
+			'items' => SourcePaginatePages::itemsFor(
 				chunks: $chunks,
 				fetchInfo: $sourced['fetchInfo'],
 				item: $item,
@@ -597,9 +599,6 @@ class SourcePaginateNode implements
 		return $sourced;
 
 	}//end sourcedPages()
-
-
-
 
 	/**
 	 * Resolve the synchronization the step names.
@@ -659,36 +658,6 @@ class SourcePaginateNode implements
 		);
 	}//end pageReader()
 
-
-
-
-	/**
-	 * The emitted pages: each source page cut into chunks of the page size.
-	 *
-	 * A read that returned nothing still yields one empty chunk.
-	 *
-	 * @param list<array{objects: array, page: int}> $pages    The source pages, in reading order.
-	 * @param int                                    $pageSize Objects per chunk.
-	 *
-	 * @return list<array{results: array, sourcePage: int}> The chunks.
-	 */
-	private function chunks(array $pages, int $pageSize): array {
-		$chunks = [];
-		$lastPage = 1;
-		foreach ($pages as $page) {
-			$lastPage = $page['page'];
-			foreach (array_chunk($page['objects'], max(1, $pageSize)) as $results) {
-				$chunks[] = ['results' => $results, 'sourcePage' => $page['page']];
-			}
-		}
-
-		if ($chunks === []) {
-			return [['results' => [], 'sourcePage' => $lastPage]];
-		}
-
-		return $chunks;
-	}//end chunks()
-
 	/**
 	 * Log a failed fetch, before the onError policy decides its fate.
 	 *
@@ -709,98 +678,6 @@ class SourcePaginateNode implements
 			]
 		);
 	}//end logFetchFailure()
-
-	/**
-	 * Shape this hop's totals into the run log's report buckets.
-	 *
-	 * @param int $objects Objects fetched.
-	 * @param int $pages This node's own re-chunking of the fetched objects for
-	 *                   downstream item emission -- NOT how many pages the
-	 *                   source was actually asked for (see `$sourcePages`).
-	 * @param int $sourcePages Pages actually requested from the source.
-	 * @param int $errors Items whose fetch failed.
-	 *
-	 * @return array The report, written through {@see FlowNodeSupport::report()}.
-	 */
-	private function reportBuckets(int $objects, int $pages, int $sourcePages, int $errors): array {
-		return [
-			'objects' => ['count' => $objects],
-			'pages' => ['count' => $pages],
-			'sourcePages' => ['count' => $sourcePages],
-			'errors' => ['count' => $errors],
-		];
-	}//end reportBuckets()
-
-
-
-	/**
-	 * Build one output item per emitted page.
-	 *
-	 * A read that returned nothing still produces exactly one item, so
-	 * "fetched, and the source is empty" stays distinguishable from "never
-	 * fetched" — the distinction the stale sweep downstream turns into a
-	 * decision about deleting objects.
-	 *
-	 * @param list<array{results: array, sourcePage: int}> $chunks    The emitted pages.
-	 * @param array                                        $fetchInfo The read's completeness verdict.
-	 * @param array                                        $item      The input item that triggered the read.
-	 * @param int                                          $index     The input item's index.
-	 * @param SourcePaginateRead                           $read      The step's read settings.
-	 *
-	 * @return array<int, array<string, mixed>> The output items.
-	 *
-	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
-	 */
-	private function itemsFor(array $chunks, array $fetchInfo, array $item, int $index, SourcePaginateRead $read): array {
-		$binary = (array)($item['binary'] ?? []);
-		$json = (array)($item['json'] ?? []);
-		$total = count($chunks);
-
-		$items = [];
-		foreach ($chunks as $position => $chunk) {
-			$payload = [
-				'page' => ($position + 1),
-				'pages' => $total,
-				'sourcePage' => $chunk['sourcePage'],
-				'results' => $chunk['results'],
-				'count' => count($chunk['results']),
-				'pageSize' => $read->pageSize,
-				'synchronization' => $read->reference,
-				'fetchInfo' => $fetchInfo,
-			];
-
-			$items[] = FlowItems::item(
-				json: $this->place(json: $json, payload: $payload, outputKey: $read->outputKey),
-				binary: $binary,
-				fromItemIndex: $index
-			);
-		}
-
-		return $items;
-	}//end itemsFor()
-
-	/**
-	 * Place a page onto its item's record.
-	 *
-	 * No output key means the page REPLACES the record — the shape the
-	 * downstream page steps read directly; a key routes it beside whatever the
-	 * trigger put on the item.
-	 *
-	 * @param array $json The item's record.
-	 * @param array $payload The page payload.
-	 * @param string $outputKey The author-named output key, or empty.
-	 *
-	 * @return array The resulting record.
-	 *
-	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
-	 */
-	private function place(array $json, array $payload, string $outputKey): array {
-		if ($outputKey === '') {
-			return $payload;
-		}
-
-		return FlowTemplate::write(json: $json, path: $outputKey, value: $payload);
-	}//end place()
 
 	/**
 	 * Refuse a page fan-out above the ceiling — loudly, and without truncating.
