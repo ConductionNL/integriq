@@ -119,6 +119,20 @@ class VerzuimloketEnvelopeTranslator {
 		$this->assertRequiredFieldsPresent(payload: $payload, meldingType: $meldingType);
 		$melding = new VerzuimloketMessage(meldingType: $meldingType, kenmerk: $kenmerk, payload: $payload);
 
+		$xml = $this->envelopeXml(melding: $melding);
+		$this->assertNoUnresolvedPlaceholder(xml: $xml);
+
+		return $xml;
+	}//end translate()
+
+	/**
+	 * The VerzuimloketMelding document of one melding: stuurgegevens, then the body.
+	 *
+	 * @param VerzuimloketMessage $melding The melding being translated.
+	 *
+	 * @return string The rendered envelope XML.
+	 */
+	private function envelopeXml(VerzuimloketMessage $melding): string {
 		$document = new DOMDocument(version: '1.0', encoding: 'UTF-8');
 		$root = $document->createElement('VerzuimloketMelding');
 		$document->appendChild($root);
@@ -128,11 +142,8 @@ class VerzuimloketEnvelopeTranslator {
 		$root->appendChild($body);
 		$this->appendBody(body: $body, melding: $melding);
 
-		$xml = (string)$document->saveXML();
-		$this->assertNoUnresolvedPlaceholder(xml: $xml);
-
-		return $xml;
-	}//end translate()
+		return (string)$document->saveXML();
+	}//end envelopeXml()
 
 	/**
 	 * Refuse an unsupported meldingType or a blank kenmerk.

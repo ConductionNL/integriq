@@ -173,6 +173,22 @@ class EventEmitNodeTest extends TestCase {
 	}//end testValidateConfigRequiresSource()
 
 	/**
+	 * A step with no source key at all is rejected at save, like a blank one.
+	 *
+	 * @return void
+	 */
+	public function testValidateConfigRequiresTheSourceKey(): void {
+		$config = $this->config();
+		unset($config['source']);
+
+		$this->expectException(UnexpectedValueException::class);
+		$this->expectExceptionMessageMatches('/source/');
+
+		$this->node->validateConfig(config: $config);
+
+	}//end testValidateConfigRequiresTheSourceKey()
+
+	/**
 	 * One event is emitted per item, with the item's record as data and a
 	 * per-item templated subject.
 	 *

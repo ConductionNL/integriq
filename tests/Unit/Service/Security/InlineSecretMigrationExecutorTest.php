@@ -509,6 +509,25 @@ class InlineSecretMigrationExecutorTest extends TestCase {
 	}//end testHappyPathWritesNestedRefAndNullsInlineField()
 
 	/**
+	 * A source with two inline secrets: the second field's save starts from the data
+	 * the first field's persisted save left, so both end up migrated.
+	 *
+	 * @return void
+	 */
+	public function testTwoSecretsOnOneSourceAreBothMigrated(): void {
+		$this->objectService->seed('src-1', ['name' => 'Two secrets', 'apikey' => self::SECRET, 'password' => self::SECRET], self::OWNER, self::ORG);
+
+		$result = $this->executor->migrateAll();
+
+		$this->assertSame(2, $result['migrated']);
+		$this->assertSame(0, $result['failed']);
+		$this->assertNull($this->rawField('src-1', 'apikey'), 'The first secret stays nulled after the second save.');
+		$this->assertNull($this->rawField('src-1', 'password'));
+		$this->assertIsArray($this->rawRef('src-1', 'apikey'), 'The first reference survives the second save.');
+		$this->assertIsArray($this->rawRef('src-1', 'password'));
+	}//end testTwoSecretsOnOneSourceAreBothMigrated()
+
+	/**
 	 * CONTRACT: resolveInjectable is called with actingOrganisationId = the
 	 * source's org — the entire point of or#450. And mint is called at
 	 * organisation scope, with the org, and allowedApps pinned to integriq.

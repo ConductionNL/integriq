@@ -311,10 +311,9 @@ class JobService implements JobServiceInterface {
 	 */
 	public function getJobListId(IJob|string $job): ?int {
 		// Extract the class name from either string or object.
+		$class = $job;
 		if ($job instanceof IJob) {
 			$class = get_class($job);
-		} else {
-			$class = $job;
 		}
 
 		// Build query to find the most recent job of this class.
@@ -634,12 +633,7 @@ class JobService implements JobServiceInterface {
 	 * @spec openspec/specs/job-scheduling/spec.md
 	 */
 	private function runJobAction(JobRun $run): array {
-		$run->priorSessionUser = $this->userSession->getUser();
-		if ($run->user !== null) {
-			// Volatile: setUser() would also write the session, and a fatal skips
-			// the restore below. See ADR-099.
-			$this->userSession->setVolatileActiveUser($run->user);
-		}
+		$this->actAsJobUser(run: $run);
 
 		$timeStart = microtime(true);
 		$action    = $this->containerInterface->get($run->jobData['jobClass']);
@@ -650,6 +644,25 @@ class JobService implements JobServiceInterface {
 
 		return $outcome;
 	}//end runJobAction()
+
+	/**
+	 * Remember the session user and act as the job's run-as user, if it has one.
+	 *
+	 * @param JobRun $run The run.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/job-scheduling/spec.md
+	 */
+	private function actAsJobUser(JobRun $run): void {
+		$run->priorSessionUser = $this->userSession->getUser();
+		if ($run->user !== null) {
+			// Volatile: setUser() would also write the session, and a fatal skips
+			// the restore in invokeJobAction(). See ADR-099.
+			$this->userSession->setVolatileActiveUser($run->user);
+		}
+
+	}//end actAsJobUser()
 
 	/**
 	 * Calls the job's action, capturing what it throws, and restores the prior
@@ -672,13 +685,27 @@ class JobService implements JobServiceInterface {
 		} catch (\Throwable $e) {
 			$exception = $e;
 		} finally {
-			if ($run->user !== null) {
-				$this->userSession->setVolatileActiveUser($run->priorSessionUser);
-			}
+			$this->restoreSessionUser(run: $run);
 		}
 
 		return ['result' => $result, 'exception' => $exception];
 	}//end invokeJobAction()
+
+	/**
+	 * Put the prior session user back after a run that acted as its run-as user.
+	 *
+	 * @param JobRun $run The run.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/job-scheduling/spec.md
+	 */
+	private function restoreSessionUser(JobRun $run): void {
+		if ($run->user !== null) {
+			$this->userSession->setVolatileActiveUser($run->priorSessionUser);
+		}
+
+	}//end restoreSessionUser()
 
 	/**
 	 * Builds the arguments passed to a job's action.
@@ -1166,6 +1193,41 @@ class JobService implements JobServiceInterface {
 	}//end runAsUserId()
 
 	/**
+	 * Whether a scheduled job runs on this tick; a calendar job without a slot gets one saved instead.
+	 *
+	 * @param ObjectEntity $job The job to judge.
+	 *
+	 * @return bool True when the job must be executed now.
+	 */
+	private function isDueToRun(ObjectEntity $job): bool {
+		$jobData = $job->getObject();
+		$nextRun = ($jobData['nextRun'] ?? null);
+		$isCalendar = $this->calendar->isCalendar(jobData: $jobData) === true;
+
+		// A calendar job without a next run, or whose calendar was edited,
+		// gets its next slot computed and saved; it does not run on this tick.
+		if ($isCalendar === true && $this->calendarNeedsNextRun(jobData: $jobData) === true) {
+			try {
+				$this->scheduleCalendarJob(job: $job, jobData: $jobData);
+			} catch (\Throwable $e) {
+				// A malformed calendar or a failed save must not stop the
+				// remaining jobs of this pass.
+				unset($e);
+			}
+
+			return false;
+		}
+
+		// A calendar job whose calendar has no slot never runs on its own.
+		if ($isCalendar === true && empty($nextRun) === true) {
+			return false;
+		}
+
+		// Skip jobs that are not yet due.
+		return ($nextRun === null || (new DateTime($nextRun)) <= new DateTime());
+	}//end isDueToRun()
+
+	/**
 	 * Run all jobs that are scheduled to run (nextRun <= now).
 	 *
 	 * @return ObjectEntity[] Array of job log results.
@@ -1192,32 +1254,7 @@ class JobService implements JobServiceInterface {
 		$results = [];
 
 		foreach ($jobs as $job) {
-			$jobData = $job->getObject();
-			$nextRun = ($jobData['nextRun'] ?? null);
-
-			// A calendar job without a next run, or whose calendar was edited,
-			// gets its next slot computed and saved; it does not run on this tick.
-			if ($this->calendar->isCalendar(jobData: $jobData) === true
-				&& $this->calendarNeedsNextRun(jobData: $jobData) === true
-			) {
-				try {
-					$this->scheduleCalendarJob(job: $job, jobData: $jobData);
-				} catch (\Throwable $e) {
-					// A malformed calendar or a failed save must not stop the
-					// remaining jobs of this pass.
-					unset($e);
-				}
-
-				continue;
-			}
-
-			// A calendar job whose calendar has no slot never runs on its own.
-			if ($this->calendar->isCalendar(jobData: $jobData) === true && empty($nextRun) === true) {
-				continue;
-			}
-
-			// Skip jobs that are not yet due.
-			if ($nextRun !== null && (new DateTime($nextRun)) > new DateTime()) {
+			if ($this->isDueToRun(job: $job) === false) {
 				continue;
 			}
 

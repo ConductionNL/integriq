@@ -323,12 +323,7 @@ class SynchronizationRunNode implements
 
 		$owner = $this->flowOwner->resolve(context: $call->context, nodeId: self::NODE_ID);
 
-		return $this->flowOwner->runAs(
-			user: $owner,
-			callback: function () use ($call) {
-				return $this->runForEachItem(call: $call);
-			}
-		);
+		return $this->flowOwner->runAs(user: $owner, callback: function () use ($call) { return $this->runForEachItem(call: $call); });
 
 	}//end execute()
 
@@ -421,12 +416,7 @@ class SynchronizationRunNode implements
 	private function recordFailure(SynchronizationStepRun $run, FlowNodeException $exception): void {
 		$this->logger->error(
 			'[openconnector.synchronization-run] ' . $exception->getMessage(),
-			[
-				'file' => __FILE__,
-				'line' => __LINE__,
-				'step' => $run->stepId,
-				'synchronization' => $run->reference,
-			]
+			['file' => __FILE__, 'line' => __LINE__, 'step' => $run->stepId, 'synchronization' => $run->reference]
 		);
 
 		if ($run->onError !== 'continue') {
@@ -516,19 +506,36 @@ class SynchronizationRunNode implements
 
 		$this->logger->info(
 			'[openconnector.synchronization-run] Rate limited; suspending until the limit lifts.',
-			[
-				'file' => __FILE__,
-				'line' => __LINE__,
-				'synchronization' => $reference,
-				'resumeAt' => $suspension->getResumeAt()?->format('c'),
-			]
+			$this->suspensionContext(suspension: $suspension, reference: $reference)
 		);
 
 		return $suspension;
 	}//end suspendUntilTheLimitLifts()
 
 	/**
+	 * The log context of a rate-limit suspension.
+	 *
+	 * @param FlowSuspension $suspension The suspension
+	 * @param string         $reference  The authored synchronization reference
+	 *
+	 * @return array<string,mixed> The context
+	 */
+	private function suspensionContext(FlowSuspension $suspension, string $reference): array {
+		return [
+			'file' => __FILE__,
+			'line' => __LINE__,
+			'synchronization' => $reference,
+			'resumeAt' => $suspension->getResumeAt()?->format('c'),
+		];
+	}//end suspensionContext()
+
+	/**
 	 * Run the synchronisation once and return its log.
+	 *
+	 * Not a failure, and not something to retry immediately. Caught ahead of the generic handler
+	 * so it never becomes a node failure: an `onError: continue` policy would otherwise skip
+	 * past a rate limit, which reads as "this shard found nothing" rather than "this shard was
+	 * not allowed to look".
 	 *
 	 * @param SynchronizationStepRun $run The step run.
 	 *
@@ -547,11 +554,6 @@ class SynchronizationRunNode implements
 				force: $run->force
 			);
 		} catch (TooManyRequestsHttpException $rateLimited) {
-			// Not a failure, and not something to retry immediately. Caught
-			// ahead of the generic handler so it never becomes a node failure:
-			// an `onError: continue` policy would otherwise skip past a rate
-			// limit, which reads as "this shard found nothing" rather than
-			// "this shard was not allowed to look".
 			throw $this->suspendUntilTheLimitLifts(exception: $rateLimited, reference: $run->reference);
 		} catch (Throwable $exception) {
 			throw $this->synchronizationFailure(reference: $run->reference, exception: $exception);
@@ -595,11 +597,7 @@ class SynchronizationRunNode implements
 	 */
 	private function itemsFor(SynchronizationStepRun $run, array $objects): array {
 		if ($objects === []) {
-			$payload = [
-				'summaryOnly' => true,
-				'synchronization' => $run->reference,
-				'summary' => $run->summary,
-			];
+			$payload = ['summaryOnly' => true, 'synchronization' => $run->reference, 'summary' => $run->summary];
 
 			return [$this->outputItem(run: $run, payload: $payload)];
 		}
@@ -669,17 +667,11 @@ class SynchronizationRunNode implements
 
 		throw new FlowNodeException(
 			message: $this->ceilingMessage(run: $run, objectCount: $objectCount),
-			details: [
-				'kind' => 'ceiling',
-				'step' => $run->stepId,
-				'synchronization' => $run->reference,
-				'objectCount' => $objectCount,
-				'maxItems' => $run->maxItems,
-				'synchronised' => true,
-			]
+			details: $run->ceilingDetails(objectCount: $objectCount)
 		);
 
 	}//end assertWithinCeiling()
+
 
 	/**
 	 * The ceiling refusal, saying the objects were synchronised.
@@ -760,12 +752,7 @@ class SynchronizationRunNode implements
 		$json = (array)($run->item['json'] ?? []);
 		$json[FlowNodeSupport::ERROR_KEY] = array_merge(
 			$exception->getDetails(),
-			[
-				'step' => $run->stepId,
-				'node' => self::NODE_ID,
-				'message' => $exception->getMessage(),
-				'synchronization' => $run->reference,
-			]
+			['step' => $run->stepId, 'node' => self::NODE_ID, 'message' => $exception->getMessage(), 'synchronization' => $run->reference]
 		);
 
 		return [

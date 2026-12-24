@@ -230,11 +230,7 @@ class EudiIssuerKeyService implements EudiIssuerKeyServiceInterface {
 			['organisationId' => ($organisationId ?? self::DEFAULT_ORGANISATION_SCOPE), 'kid' => $keypair['kid']]
 		);
 
-		return [
-			'kid' => $keypair['kid'],
-			'publicKeyPem' => $keypair['publicKeyPem'],
-			'algorithm' => self::ALGORITHM,
-		];
+		return ['kid' => $keypair['kid'], 'publicKeyPem' => $keypair['publicKeyPem'], 'algorithm' => self::ALGORITHM];
 
 	}//end generateKey()
 

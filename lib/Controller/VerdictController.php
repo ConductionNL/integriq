@@ -126,10 +126,7 @@ class VerdictController extends Controller {
 	 */
 	private function recordVerdict(DsoIdentity $identity, array $body): JSONResponse {
 		try {
-			$verdict = $this->gate->deliver(
-				identity: $identity,
-				operation: fn (): ObjectEntity => $this->record(body: $body)
-			);
+			$verdict = $this->gate->deliver(identity: $identity, operation: fn (): ObjectEntity => $this->record(body: $body));
 		} catch (Throwable $exception) {
 			return $this->notRecorded(exception: $exception);
 		}
@@ -208,10 +205,7 @@ class VerdictController extends Controller {
 
 		$objectRef = (string)$this->request->getParam('objectRef', '');
 		if (trim($objectRef) === '') {
-			return new JSONResponse(
-				['error' => $this->l->t('Name the object whose verdicts you want.')],
-				Http::STATUS_BAD_REQUEST
-			);
+			return new JSONResponse(['error' => $this->l->t('Name the object whose verdicts you want.')], Http::STATUS_BAD_REQUEST);
 		}
 
 		return new JSONResponse(['verdicts' => $this->verdicts->forObject($objectRef)]);

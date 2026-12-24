@@ -118,18 +118,30 @@ class RuleService {
 
 		$plugin = $this->pluginRegistry->pluginFor(pluginId: $pluginId);
 		if ($plugin === null) {
-			$installed = implode(', ', $this->pluginRegistry->ids());
-			if ($installed === '') {
-				$installed = 'none';
-			}
-
-			throw new Exception(
-				sprintf("No rule plug-in '%s' is installed. Installed plug-ins: %s.", $pluginId, $installed)
-			);
+			throw $this->missingPlugin(pluginId: $pluginId);
 		}
 
 		return $plugin->process(rule: $ruleData, data: $data);
 	}//end processCustomRule()
+
+	/**
+	 * The error for a rule whose plug-in is not installed.
+	 *
+	 * @param string $pluginId The plug-in the rule names.
+	 *
+	 * @return Exception The error naming the installed plug-ins.
+	 */
+	private function missingPlugin(string $pluginId): Exception {
+		$installed = implode(', ', $this->pluginRegistry->ids());
+		if ($installed === '') {
+			$installed = 'none';
+		}
+
+		return new Exception(
+			sprintf("No rule plug-in '%s' is installed. Installed plug-ins: %s.", $pluginId, $installed)
+		);
+
+	}//end missingPlugin()
 
 	/**
 	 * Fetches an external object and if requested, validate it.
@@ -330,15 +342,24 @@ class RuleService {
 			data: [
 				'message' => 'Invalid Input',
 				'error' => $error,
-				'errors' => [
-					[
-						'name' => $field,
-						'code' => 'invalid-resource',
-						'reason' => 'The resource is not valid',
-					],
-				],
+				'errors' => [$this->invalidResource(field: $field)],
 			],
 			statusCode: 400
 		);
 	}//end invalidInput()
+
+	/**
+	 * One invalid-resource entry of an invalid-input answer.
+	 *
+	 * @param string $field The refused field
+	 *
+	 * @return array<string,string> The entry
+	 */
+	private function invalidResource(string $field): array {
+		return [
+			'name' => $field,
+			'code' => 'invalid-resource',
+			'reason' => 'The resource is not valid',
+		];
+	}//end invalidResource()
 }//end class

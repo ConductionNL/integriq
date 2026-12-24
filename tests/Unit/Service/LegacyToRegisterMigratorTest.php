@@ -69,6 +69,13 @@ class LegacyToRegisterMigratorTest extends TestCase {
 	private array $insertedBodies = [];
 
 	/**
+	 * The raw column values of every captured INSERT.
+	 *
+	 * @var array<int,array<string,mixed>>
+	 */
+	private array $insertedRows = [];
+
+	/**
 	 * Set up shared mocks.
 	 *
 	 * @return void
@@ -81,6 +88,7 @@ class LegacyToRegisterMigratorTest extends TestCase {
 		$this->secureRandom->method('generate')->willReturn('00000000-0000-4000-8000-000000000000');
 
 		$this->insertedBodies = [];
+		$this->insertedRows = [];
 
 		// `'sqlite'` puts the migrator on its fallback, which is the MySQL JSON
 		// syntax path — irrelevant to sourceId branching, which happens in
@@ -351,6 +359,7 @@ class LegacyToRegisterMigratorTest extends TestCase {
 		$qb->method('executeStatement')->willReturnCallback(
 			function () use ($state) {
 				if ($state->insert === true && $state->from === 'openregister_objects') {
+					$this->insertedRows[] = $state->values;
 					$object = $state->values['object'] ?? null;
 					if (is_string($object) === true) {
 						$decoded = json_decode($object, true);
@@ -487,6 +496,34 @@ class LegacyToRegisterMigratorTest extends TestCase {
 		);
 
 	}//end testIntegerPkSourceIdResolvesToSourceUuid()
+
+	/**
+	 * GIVEN a legacy row WHEN migrated THEN the object row carries the row's uuid, the
+	 * register and schema primary keys and the legacy timestamps, each in its own column.
+	 *
+	 * @return void
+	 */
+	public function testInsertedRowCarriesUuidKeysAndTimestamps(): void {
+		$this->wireSingleSyncRow(
+			[
+				'id' => 7,
+				'uuid' => 'aaaaaaaa-0000-0000-0000-000000000007',
+				'source_id' => 'zaken/zaak',
+				'created' => '2024-01-02 03:04:05',
+				'updated' => '2024-02-03 04:05:06',
+			]
+		);
+
+		$this->makeMigrator()->migrateAll(dryRun: false, entitySlug: 'synchronization', batchSize: 1000);
+
+		$this->assertCount(1, $this->insertedRows);
+		$this->assertSame('aaaaaaaa-0000-0000-0000-000000000007', $this->insertedRows[0]['uuid']);
+		$this->assertSame(1, $this->insertedRows[0]['register']);
+		$this->assertSame(20, $this->insertedRows[0]['schema']);
+		$this->assertSame('2024-01-02 03:04:05', $this->insertedRows[0]['created']);
+		$this->assertSame('2024-02-03 04:05:06', $this->insertedRows[0]['updated']);
+
+	}//end testInsertedRowCarriesUuidKeysAndTimestamps()
 
 	/**
 	 * GIVEN source_id='zaken/zaak' WHEN migrated THEN sourceId is preserved

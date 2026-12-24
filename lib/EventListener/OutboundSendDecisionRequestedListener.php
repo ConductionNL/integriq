@@ -100,13 +100,15 @@ class OutboundSendDecisionRequestedListener implements IEventListener {
 			return $this->registry->decideMany(
 				channel: $event->getChannel(),
 				category: $event->getCategory(),
-				requiresConsent: $event->requiresConsent(),
 				recipients: array_values($event->getRecipients()),
-				sourceApp: $event->getSourceApp(),
-				correlationId: $event->getCorrelationId(),
-				baseUrl: $event->getBaseUrl(),
-				inReplyTo: $event->getInReplyTo(),
-				probe: $event->isProbe()
+				ask: [
+					'requiresConsent' => $event->requiresConsent(),
+					'sourceApp' => $event->getSourceApp(),
+					'correlationId' => $event->getCorrelationId(),
+					'baseUrl' => $event->getBaseUrl(),
+					'inReplyTo' => $event->getInReplyTo(),
+					'probe' => $event->isProbe(),
+				]
 			);
 		} catch (Throwable $exception) {
 			$event->setHandled(false);

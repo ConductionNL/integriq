@@ -59,11 +59,7 @@ class RodRetryJob extends TimedJob {
 	 * @param RodServiceInterface $rodService The ROD service.
 	 * @param LoggerInterface $logger Logger for sweep outcomes and containment.
 	 */
-	public function __construct(
-		ITimeFactory $time,
-		private readonly RodServiceInterface $rodService,
-		private readonly LoggerInterface $logger,
-	) {
+	public function __construct(ITimeFactory $time, private readonly RodServiceInterface $rodService, private readonly LoggerInterface $logger) {
 		parent::__construct(time: $time);
 
 		$this->setInterval(seconds: self::DEFAULT_INTERVAL);

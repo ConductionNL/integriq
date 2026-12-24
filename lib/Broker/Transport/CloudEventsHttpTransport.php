@@ -153,10 +153,7 @@ class CloudEventsHttpTransport implements BrokerTransportInterface {
 	 * @return array<string,mixed>
 	 */
 	private function requestOptions(BrokerPublication $publication, array $configuration): array {
-		$rendered = $this->binding->render(
-			cloudEvent: $publication->getCloudEvent(),
-			contentMode: $publication->getContentMode()
-		);
+		$rendered = $this->binding->render(cloudEvent: $publication->getCloudEvent(), contentMode: $publication->getContentMode());
 
 		$headers = $rendered['headers'];
 		$token = trim((string)($configuration['token'] ?? ''));
@@ -164,11 +161,7 @@ class CloudEventsHttpTransport implements BrokerTransportInterface {
 			$headers['Authorization'] = 'Bearer ' . $token;
 		}
 
-		return [
-			'headers' => array_merge($headers, $publication->getHeaders()),
-			'body' => $rendered['body'],
-			'timeout' => 30,
-		];
+		return ['headers' => array_merge($headers, $publication->getHeaders()), 'body' => $rendered['body'], 'timeout' => 30];
 
 	}//end requestOptions()
 

@@ -58,6 +58,10 @@ class BankfeedSyncJob extends TimedJob {
 	/**
 	 * BankfeedSyncJob constructor.
 	 *
+	 * Bank transaction pulls are not strictly time-sensitive.
+	 *
+	 * Only one sweep at a time to avoid double-pulling a window.
+	 *
 	 * @param ITimeFactory $time Time factory for job scheduling.
 	 * @param BankfeedSyncServiceInterface $syncService The bankfeed sync service.
 	 * @param LoggerInterface $logger Logger for sweep outcomes and containment.
@@ -73,10 +77,8 @@ class BankfeedSyncJob extends TimedJob {
 
 		$this->setInterval(seconds: self::DEFAULT_INTERVAL);
 
-		// Bank transaction pulls are not strictly time-sensitive.
 		$this->setTimeSensitivity(sensitivity: IJob::TIME_INSENSITIVE);
 
-		// Only one sweep at a time to avoid double-pulling a window.
 		$this->setAllowParallelRuns(allow: false);
 
 	}//end __construct()

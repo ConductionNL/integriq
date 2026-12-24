@@ -245,27 +245,24 @@ class SynchronizationContractProvider extends AbstractIntegrationProvider {
 	/**
 	 * Query the contract schema.
 	 *
+	 * Pre-set the register/schema context, then filter by targetId only. Passing
+	 * 'register'/'schema' *inside* `filters` sets the context but ALSO leaks them as
+	 * object-property filters — slug strings compared against the numeric register/schema
+	 * columns — which silently matches nothing. Setting context via setRegister()/setSchema()
+	 * and keeping `filters` to `targetId` alone is what actually returns the contracts.
+	 * Resilience (AD-23): this leaf loads on EVERY Nextcloud page and its list endpoint is
+	 * called from EVERY app's OR sidebar. When the `synchronization_contract` schema is declared
+	 * in the register JSON but not yet MAPPED into the `openconnector` register on this instance
+	 * (a lagging/forced-import state — see openregister#2075), setSchema()/ findAll() throws,
+	 * which would surface as a 500 fleet-wide. Degrade to an empty result instead so the sidebar
+	 * renders the quiet "not created by a synchronization" state rather than a broken tab. The
+	 * register import (occ) restores the real contracts without a code change.
+	 *
 	 * @param array{filters:array{targetId:string},limit:int,offset:int} $config The findAll() config.
 	 *
 	 * @return mixed The query answer; an empty list when the query fails.
 	 */
 	private function findContracts(array $config): mixed {
-		// Pre-set the register/schema context, then filter by targetId only.
-		// Passing 'register'/'schema' *inside* `filters` sets the context but
-		// ALSO leaks them as object-property filters — slug strings compared
-		// against the numeric register/schema columns — which silently matches
-		// nothing. Setting context via setRegister()/setSchema() and keeping
-		// `filters` to `targetId` alone is what actually returns the contracts.
-		//
-		// Resilience (AD-23): this leaf loads on EVERY Nextcloud page and its
-		// list endpoint is called from EVERY app's OR sidebar. When the
-		// `synchronization_contract` schema is declared in the register JSON but
-		// not yet MAPPED into the `openconnector` register on this instance
-		// (a lagging/forced-import state — see openregister#2075), setSchema()/
-		// findAll() throws, which would surface as a 500 fleet-wide. Degrade to
-		// an empty result instead so the sidebar renders the quiet "not created
-		// by a synchronization" state rather than a broken tab. The register
-		// import (occ) restores the real contracts without a code change.
 		try {
 			return $this->objectService
 				->setRegister(self::REGISTER_SLUG)
@@ -465,11 +462,7 @@ class SynchronizationContractProvider extends AbstractIntegrationProvider {
 			];
 		}
 
-		return [
-			'status' => 'ok',
-			'authStatus' => 'configured',
-			'message' => null,
-		];
+		return ['status' => 'ok', 'authStatus' => 'configured', 'message' => null];
 
 	}//end health()
 

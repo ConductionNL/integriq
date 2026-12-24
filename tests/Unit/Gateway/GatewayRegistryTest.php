@@ -167,6 +167,10 @@ class GatewayRegistryTest extends TestCase {
 		$export = $registry->exportOverview();
 
 		$this->assertCount(2, $registry->overview());
+		$this->assertSame(
+			['id' => 'corv', 'label' => 'CORV', 'standard' => 'CORV koppelvlak', 'claimLevel' => GatewayDescriptor::CLAIM_PLANNED, 'jurisdiction' => 'NL', 'jurisdictionDeclared' => true],
+			array_diff_key($registry->overview()[0], ['transport' => true])
+		);
 		$this->assertStringContainsString('id,label,standard,claimLevel,jurisdiction,transport', $export);
 		$this->assertStringContainsString('"corv"', $export);
 		$this->assertStringContainsString('"EU"', $export);

@@ -164,10 +164,7 @@ class ListenerSchemaResolver implements ListenerSchemaResolverInterface {
 			return true;
 		}
 
-		return strcasecmp(
-			$this->resolveSlug(service: self::REGISTER_MAPPER, id: $rawRegister),
-			self::REGISTER_SLUG
-		) === 0;
+		return strcasecmp($this->resolveSlug(service: self::REGISTER_MAPPER, id: $rawRegister), self::REGISTER_SLUG) === 0;
 
 	}//end isOwnRegister()
 

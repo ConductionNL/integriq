@@ -92,7 +92,7 @@ class PdokWmsClientHttpTest extends TestCase {
 		$client = $this->buildClient([new Response(200, ['Content-Type' => 'image/png'], $png)]);
 
 		$bbox = [120000.0, 480000.0, 130000.0, 490000.0];
-		$result = $client->getMap('bag', 'pand', $bbox, 'EPSG:28992', 1024, 768, 'image/png');
+		$result = $client->getMap('bag', 'pand', $bbox, ['crs' => 'EPSG:28992', 'width' => 1024, 'height' => 768, 'format' => 'image/png']);
 
 		$this->assertSame($png, $result);
 
@@ -108,6 +108,23 @@ class PdokWmsClientHttpTest extends TestCase {
 		$this->assertSame('image/png', $query['format']);
 		$this->assertSame('true', $query['transparent']);
 	}//end testGetMapIssuesGetMapRequestWithBbox()
+
+	/**
+	 * Without rendering options a map is asked as a 512x512 PNG in RD New.
+	 *
+	 * @return void
+	 */
+	public function testGetMapWithoutViewAsksTheDefaults(): void {
+		$client = $this->buildClient([new Response(200, [], 'png')]);
+		$client->getMap('bag', 'pand', [0.0, 0.0, 1.0, 1.0]);
+
+		parse_str($this->history[0]['request']->getUri()->getQuery(), $query);
+
+		$this->assertSame('EPSG:28992', $query['crs']);
+		$this->assertSame('512', $query['width']);
+		$this->assertSame('512', $query['height']);
+		$this->assertSame('image/png', $query['format']);
+	}//end testGetMapWithoutViewAsksTheDefaults()
 
 	/**
 	 * @return void

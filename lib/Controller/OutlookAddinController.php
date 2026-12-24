@@ -134,11 +134,7 @@ class OutlookAddinController extends Controller {
 		$response = new TemplateResponse(
 			appName: AppIdentity::APP_ID,
 			templateName: 'outlook-pane',
-			params: [
-				'sourceId' => $this->sourceId(),
-				'officeJs' => OutlookAddinManifest::OFFICE_JS_URL,
-				'strings' => $this->paneStrings(),
-			],
+			params: ['sourceId' => $this->sourceId(), 'officeJs' => OutlookAddinManifest::OFFICE_JS_URL, 'strings' => $this->paneStrings()],
 			renderAs: TemplateResponse::RENDER_AS_BASE
 		);
 		$response->setContentSecurityPolicy(csp: $this->manifest->panePolicy());

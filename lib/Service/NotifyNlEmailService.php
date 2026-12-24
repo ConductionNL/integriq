@@ -144,11 +144,8 @@ class NotifyNlEmailService implements NotifyNlEmailServiceInterface {
 		$row = $this->gate->open(
 			channel: self::LOG_CHANNEL,
 			subjectRef: $objectUri,
-			subject: $templateId,
-			body: '',
-			address: $address,
-			options: $gateOptions,
-			decision: $decision
+			send: ['subject' => $templateId, 'body' => '', 'address' => $address, 'decision' => $decision],
+			options: $gateOptions
 		);
 
 		try {
@@ -211,12 +208,7 @@ class NotifyNlEmailService implements NotifyNlEmailServiceInterface {
 	 * @spec openspec/changes/archive/2026-11-24-messaging-sms-providers-and-notifynl-mail/specs/notifynl-sms-channel/spec.md#requirement-notifynl-sends-e-mail-and-the-send-is-logged-per-recipient-req-smsp-005
 	 */
 	private function askOptOutList(string $address, string $category, array $gateOptions): array {
-		$decision = $this->gate->check(
-			channel: self::OPT_OUT_CHANNEL,
-			category: $category,
-			address: $address,
-			options: $gateOptions
-		);
+		$decision = $this->gate->check(channel: self::OPT_OUT_CHANNEL, category: $category, address: $address, options: $gateOptions);
 		if ($decision['send'] !== true) {
 			$this->gate->recordRefusal(
 				channel: self::LOG_CHANNEL,

@@ -51,7 +51,7 @@ import ExpressionSourceSettings from './ExpressionSourceSettings.vue'
 import GitHubAppConnectionSettings from './GitHubAppConnectionSettings.vue'
 import IdpRegistrationSettings from './IdpRegistrationSettings.vue'
 import InformationCategoryStarterSetSettings from './InformationCategoryStarterSetSettings.vue'
-import IssueTrackerSyncSettings from './IssueTrackerSyncSettings.vue'
+import IssueSyncPointer from './IssueSyncPointer.vue'
 import MappingLookupSettings from './MappingLookupSettings.vue'
 import OpenFormulierenConnectionSettings from './OpenFormulierenConnectionSettings.vue'
 import OtelSettings from './OtelSettings.vue'
@@ -88,7 +88,7 @@ import { adminSettingsTabs } from './adminSettingsTabs.js'
  * @spec openspec/changes/archive/2026-11-20-call-log-personal-data-masking/specs/outbound-call-log/spec.md#requirement-personal-data-is-masked-before-a-body-is-logged-req-pdm-001
  * @spec openspec/changes/archive/2026-11-24-observability-opentelemetry-export-errors-and-app-spans/specs/execution-trace/spec.md#requirement-the-error-sink-is-configured-on-the-admin-page-req-otel-008
  * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
- * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-has-an-admin-screen-drawn-first-req-its-009
+ * @spec openspec/changes/integrations-as-flow-configuration/specs/issue-tracker-sync/spec.md#requirement-the-old-github-issue-sync-runs-no-more-req-its-021
  */
 export default {
 	name: 'AdminSettings',
@@ -108,7 +108,7 @@ export default {
 		ExpressionSourceSettings,
 		GitHubAppConnectionSettings,
 		IdpRegistrationSettings,
-		IssueTrackerSyncSettings,
+		IssueSyncPointer,
 		MappingLookupSettings,
 		OpenFormulierenConnectionSettings,
 		OtelSettings,

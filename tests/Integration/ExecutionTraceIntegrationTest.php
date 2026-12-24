@@ -321,18 +321,10 @@ class ExecutionTraceIntegrationTest extends TestCase {
 
 		$processRules = new \ReflectionMethod(EndpointService::class, 'processRules');
 		$processRules->setAccessible(true);
-		$processRules->invoke(
-			$endpointService,
-			$endpoint,
-			$this->createMock(\OCP\IRequest::class),
-			['parameters' => [], 'headers' => [], 'path' => '/x', 'method' => 'POST', 'body' => []],
-			'before',
-			null,
-			new FlowToken(),
-			null,
-			$trace,
-			false
-		);
+		$rulesRun = \OCA\Integriq\Service\EndpointRuleDispatch::forRun(endpoint: $endpoint, request: $this->createMock(\OCP\IRequest::class), timing: 'before');
+		$rulesRun->flowToken = new FlowToken();
+		$rulesRun->trace = $trace;
+		$processRules->invoke($endpointService, $rulesRun, ['parameters' => [], 'headers' => [], 'path' => '/x', 'method' => 'POST', 'body' => []]);
 
 		$callService->call(source: $this->makeSourceWithClientSecret(), endpoint: '/v1/items', trace: $trace);
 

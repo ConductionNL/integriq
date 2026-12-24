@@ -111,16 +111,30 @@ class ApiDesignFindingStore {
 			$fresh[self::matchKey(finding: $finding)] = $finding;
 		}
 
-		$result = $this->keptWaivers(of: ['productId' => $productId, 'version' => $version], fresh: $fresh);
+		$result  = $this->keptWaivers(of: ['productId' => $productId, 'version' => $version], fresh: $fresh);
+		$context = ['product' => $productId, 'productVersion' => $version, 'checkedAt' => $checkedAt];
 		foreach ($fresh as $finding) {
-			$object = self::openFinding(finding: $finding, context: ['product' => $productId, 'productVersion' => $version, 'checkedAt' => $checkedAt]);
-			$saved  = $this->objectService->saveObject(object: $object, options: new ObjectSaveOptions(target: self::findingTarget()));
-			$result[] = $object + ['id' => (string)$saved->getUuid()];
+			$result[] = $this->saveOpen(finding: $finding, context: $context);
 		}
 
 		return $result;
 
 	}//end replace()
+
+	/**
+	 * Save one fresh finding as open, and answer it with its id.
+	 *
+	 * @param array<string, mixed> $finding The finding.
+	 * @param array<string, mixed> $context The product, version and check time.
+	 *
+	 * @return array<string, mixed> The saved finding.
+	 */
+	private function saveOpen(array $finding, array $context): array {
+		$object = self::openFinding(finding: $finding, context: $context);
+		$saved  = $this->objectService->saveObject(object: $object, options: new ObjectSaveOptions(target: self::findingTarget()));
+
+		return $object + ['id' => (string)$saved->getUuid()];
+	}//end saveOpen()
 
 	/**
 	 * Keep the stored waivers the new check still finds and delete every other

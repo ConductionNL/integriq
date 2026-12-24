@@ -98,10 +98,7 @@ class GatewaysController extends Controller {
 		return new JSONResponse(
 			[
 				'standards' => $this->registry->standards(),
-				'results' => array_map(
-					static fn (GatewayDescriptorInterface $g): array => $g->toArray(),
-					$this->registry->all($standardFilter)
-				),
+				'results' => array_map(static fn (GatewayDescriptorInterface $g): array => $g->toArray(), $this->registry->all($standardFilter)),
 			]
 		);
 	}//end index()

@@ -45,6 +45,9 @@ class VendorOperationCopy {
 	/**
 	 * The vendor operation an imported endpoint proxies to, its components copied into the document.
 	 *
+	 * An imported endpoint keeps the vendor path in `upstreamPath`; its `endpoint` carries the
+	 * gateway prefix the vendor document lacks.
+	 *
 	 * @param array<string,mixed> $document The document being built; gains the vendor components.
 	 * @param array<string,mixed> $data     The endpoint's object data.
 	 * @param array<string,mixed> $vendor   The source's vendor document, OpenAPI 3.x shape.
@@ -56,8 +59,6 @@ class VendorOperationCopy {
 	 */
 	public function copy(array &$document, array $data, array $vendor, string $sourceId): ?array {
 		$method = strtolower((string) ($data['method'] ?? ''));
-		// An imported endpoint keeps the vendor path in `upstreamPath`; its
-		// `endpoint` carries the gateway prefix the vendor document lacks.
 		$wanted    = self::shape(path: (new UpstreamPathTemplate())->forEndpoint(endpointData: $data));
 		$operation = self::vendorOperation(vendor: $vendor, method: $method, wanted: $wanted);
 		if ($operation === null) {

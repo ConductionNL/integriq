@@ -98,25 +98,9 @@ class MigrateToOpenRegister extends Command {
 	protected function configure(): void {
 		$this->setName(name: 'integriq:migrate-storage')
 			->setDescription('Migrate Integriq legacy tables into OpenRegister storage')
-			->addOption(
-				'dry-run',
-				null,
-				InputOption::VALUE_NONE,
-				'Count legacy rows without writing; storage_migrated flag stays untouched'
-			)
-			->addOption(
-				'entity',
-				null,
-				InputOption::VALUE_REQUIRED,
-				'Run a single entity (one of: ' . implode(', ', self::VALID_SLUGS) . ')'
-			)
-			->addOption(
-				'batch-size',
-				null,
-				InputOption::VALUE_REQUIRED,
-				'Batch size for legacy reads (valid range 100..100000)',
-				'10000'
-			)
+			->addOption('dry-run', null, InputOption::VALUE_NONE, 'Count legacy rows without writing; storage_migrated flag stays untouched')
+			->addOption('entity', null, InputOption::VALUE_REQUIRED, 'Run a single entity (one of: ' . implode(', ', self::VALID_SLUGS) . ')')
+			->addOption('batch-size', null, InputOption::VALUE_REQUIRED, 'Batch size for legacy reads (valid range 100..100000)', '10000')
 			->addOption(
 				'verify-only',
 				null,

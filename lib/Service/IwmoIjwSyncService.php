@@ -295,17 +295,7 @@ class IwmoIjwSyncService implements IwmoIjwSyncServiceInterface {
 	 * @spec openspec/specs/iwmo-ijw-adapter/spec.md#scenario-one-failing-retry-does-not-abort-the-sweep
 	 */
 	public function retryFailed(): int {
-		$matches = $this->objectService->findAll(
-			config: [
-				'filters' => [
-					'register' => self::REGISTER,
-					'schema' => self::SCHEMA_MESSAGE,
-					'direction' => 'outbound',
-				],
-			],
-			_rbac: false
-		);
-		$results = ($matches['results'] ?? $matches);
+		$results = $this->messageRows()->all(filters: ['direction' => 'outbound']);
 
 		$retried = 0;
 		foreach ($results as $message) {
@@ -486,24 +476,7 @@ class IwmoIjwSyncService implements IwmoIjwSyncServiceInterface {
 			return null;
 		}
 
-		$matches = $this->objectService->findAll(
-			config: [
-				'filters' => [
-					'register' => self::REGISTER,
-					'schema' => self::SCHEMA_MESSAGE,
-					'ref' => $ref,
-				],
-				'limit' => 1,
-			],
-			_rbac: false
-		);
-		$results = ($matches['results'] ?? $matches);
-
-		if (empty($results) === true) {
-			return null;
-		}
-
-		return $results[0];
+		return $this->messageRows()->first(filters: ['ref' => $ref]);
 	}//end findByRef()
 
 	/**
@@ -540,4 +513,13 @@ class IwmoIjwSyncService implements IwmoIjwSyncServiceInterface {
 
 		return $string;
 	}//end stringOrNull()
+
+	/**
+	 * The adapter's message rows, read without RBAC.
+	 *
+	 * @return MessageRows The reader.
+	 */
+	private function messageRows(): MessageRows {
+		return new MessageRows(objectService: $this->objectService, register: self::REGISTER, schema: self::SCHEMA_MESSAGE);
+	}//end messageRows()
 }//end class

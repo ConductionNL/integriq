@@ -68,7 +68,7 @@ Use the App unless you cannot install one. It gives:
 
 Set it up:
 
-1. Import `configurations/github-app/sources/github-app.json`. Its `webhookFlow` is already `github-webhook`, so GitHub sends the App's deliveries to that flow's address and no separate webhook is needed. When that flow does not exist, the App is created without a webhook.
+1. Import the `github-app` package (`configurations/github-app/`). Its `webhookFlow` is already `github-webhook`, so GitHub sends the App's deliveries to that flow's address and no separate webhook is needed. When that flow does not exist, the App is created without a webhook.
 2. Start the registration from the source. GitHub creates the App and sends you back. integriq stores the App id, private key and webhook secret in one broker credential.
 3. Install the App on the repositories in `repositories`. Once integriq records the installation, every flow step that names `github-api` calls through the App source instead: `github-api` declares `preferSource` (`github-app`, connected when `registration.state.installed` is set). Until then the steps keep using the token, so the two routes stay alternatives. The `github-org-webhook-ensure` flow then removes the token route's repository hooks, because the App receives the deliveries itself.
 4. Nothing to edit in the `github-webhook` flow: its trigger verifies with `github-issues-webhook-secret` (plain) and, as `verification.alternatives`, with the App credential `github-app` (`secretSelector: jsonMember:webhookSecret`). Alternatives need OpenRegister with webhook verification alternatives; an older OpenRegister ignores them, and then you set `credentialRef` to `github-app` and `secretSelector` to `jsonMember:webhookSecret` by hand.
