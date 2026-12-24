@@ -6595,21 +6595,39 @@ class EndpointService implements EndpointServiceInterface {
 		$this->assertScriptLimits(name: $name, timeoutMs: $timeoutMs, memoryMb: $memoryMb);
 		$request = $this->scriptRequest(timing: $context->timing, data: $data);
 
+		$result = $this->runScript(
+			context: $context,
+			name: $name,
+			script: ['source' => $source, 'timeoutMs' => $timeoutMs, 'memoryMb' => $memoryMb],
+			request: $request
+		);
+
+		$data['parameters'] = $result['request']['query'];
+		$data['headers'] = $result['request']['headers'];
+		$data['body'] = $result['request']['body'];
+
+		return $data;
+	}//end processScriptRule()
+
+	/**
+	 * Run a script in the runner and record the run, whether it succeeded or failed.
+	 *
+	 * @param EndpointRuleDispatch $context The rule being dispatched.
+	 * @param string               $name    The rule's name.
+	 * @param array                $script  The script: `source`, `timeoutMs` and `memoryMb`.
+	 * @param array                $request The request handed to the runner.
+	 *
+	 * @return array The runner's result.
+	 *
+	 * @throws Exception When the run fails.
+	 */
+	private function runScript(EndpointRuleDispatch $context, string $name, array $script, array $request): array {
+		$source = $script['source'];
 		$started = microtime(true);
 		try {
-			$result = $this->scriptRule->run(source: $source, request: $request, timeoutMs: $timeoutMs, memoryMb: $memoryMb);
+			$result = $this->scriptRule->run(source: $source, request: $request, timeoutMs: $script['timeoutMs'], memoryMb: $script['memoryMb']);
 		} catch (ScriptRunFailedException $e) {
-			$this->recordScriptRun(
-				context: $context,
-				name: $name,
-				run: [
-					'statusCode' => Http::STATUS_INTERNAL_SERVER_ERROR,
-					'message'    => $e->getMessage(),
-					'durationMs' => (int)round((microtime(true) - $started) * 1000),
-					'sourceHash' => hash('sha256', $source),
-					'logs'       => [],
-				]
-			);
+			$this->recordFailedScriptRun(context: $context, name: $name, source: $source, failure: ['error' => $e, 'started' => $started]);
 			throw new Exception(sprintf("The script rule '%s' failed: %s", $name, $e->getMessage()), 0, $e);
 		}
 
@@ -6625,12 +6643,32 @@ class EndpointService implements EndpointServiceInterface {
 			]
 		);
 
-		$data['parameters'] = $result['request']['query'];
-		$data['headers'] = $result['request']['headers'];
-		$data['body'] = $result['request']['body'];
+		return $result;
+	}//end runScript()
 
-		return $data;
-	}//end processScriptRule()
+	/**
+	 * Record a script run that failed in the runner.
+	 *
+	 * @param EndpointRuleDispatch $context The rule being dispatched.
+	 * @param string               $name    The rule's name.
+	 * @param string               $source  The script source.
+	 * @param array                $failure The `error` thrown and the `started` microtime.
+	 *
+	 * @return void
+	 */
+	private function recordFailedScriptRun(EndpointRuleDispatch $context, string $name, string $source, array $failure): void {
+		$this->recordScriptRun(
+			context: $context,
+			name: $name,
+			run: [
+				'statusCode' => Http::STATUS_INTERNAL_SERVER_ERROR,
+				'message'    => $failure['error']->getMessage(),
+				'durationMs' => (int)round((microtime(true) - $failure['started']) * 1000),
+				'sourceHash' => hash('sha256', $source),
+				'logs'       => [],
+			]
+		);
+	}//end recordFailedScriptRun()
 
 	/**
 	 * Refuse a script rule whose limits exceed the runner's ceilings.
