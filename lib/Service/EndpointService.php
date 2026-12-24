@@ -3817,8 +3817,8 @@ class EndpointService implements EndpointServiceInterface {
 	 * The caller's response, with the answer stored in the response cache when the endpoint caches this request.
 	 *
 	 * @param EndpointProxiedCall $call   The proxied call.
-	 * @param mixed               $answer The answer for the caller.
-	 * @param mixed               $status The upstream status code.
+	 * @param array<array-key, mixed>|scalar|null $answer The answer for the caller.
+	 * @param mixed                               $status The upstream status code.
 	 *
 	 * @return JSONResponse
 	 */
