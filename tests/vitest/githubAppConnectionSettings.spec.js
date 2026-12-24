@@ -16,6 +16,7 @@ import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import GitHubAppConnectionSettings from '@/views/admin/GitHubAppConnectionSettings.vue'
 import {
+	disconnectNotes,
 	installUrl,
 	levelText,
 	permissionRows,
@@ -23,13 +24,39 @@ import {
 	warningLines,
 } from '@/views/admin/githubAppConnection.js'
 
-const { post, get } = vi.hoisted(() => ({
+const { post, get, del } = vi.hoisted(() => ({
 	post: vi.fn(),
+	del: vi.fn(),
 	get: vi.fn(() => Promise.resolve({ data: { connection: {}, defaultName: '' } })),
 }))
-vi.mock('@nextcloud/axios', () => ({ default: { post, get } }))
+vi.mock('@nextcloud/axios', () => ({ default: { post, get, delete: del } }))
+
 vi.mock('@nextcloud/router', () => ({ generateUrl: (url) => url }))
 
+vi.mock('@conduction/nextcloud-vue', async () => {
+	const { defineComponent, h } = await import('vue')
+	return {
+		CnConfirmDialog: defineComponent({
+			name: 'CnConfirmDialog',
+			props: ['dialogTitle', 'message', 'variant', 'confirmLabel'],
+			emits: ['close', 'confirm'],
+			render() {
+				return h('div', { class: 'CnConfirmDialog' }, [
+					h(
+						'p',
+						{ 'data-testid': 'github-app-disconnect-text' },
+						this.message,
+					),
+					h(
+						'button',
+						{ class: 'confirm', onClick: () => this.$emit('confirm') },
+						this.confirmLabel,
+					),
+				])
+			},
+		}),
+	}
+})
 vi.mock('@nextcloud/vue', async () => {
 	const { defineComponent, h } = await import('vue')
 	const stub = (name, props = []) =>
@@ -232,6 +259,93 @@ describe('GitHubAppConnectionSettings', () => {
 		expect(wrapper.find('[data-testid="github-app-install"]').exists()).toBe(
 			false,
 		)
+	})
+})
+
+describe('disconnecting the App', () => {
+	beforeEach(() => {
+		post.mockReset()
+		del.mockReset()
+		post.mockResolvedValue({ data: working })
+	})
+
+	const connected = () =>
+		get.mockResolvedValueOnce({
+			data: {
+				connection: {
+					slug: 'example-integriq',
+					name: 'Example integriq',
+					installationId: '42',
+					credentialId: 'conn-1',
+				},
+				defaultName: '',
+			},
+		})
+
+	it('offers Disconnect only for a connected App', async () => {
+		const empty = mount(GitHubAppConnectionSettings)
+		await flushPromises()
+		expect(empty.find('[data-testid="github-app-disconnect"]').exists()).toBe(
+			false,
+		)
+
+		connected()
+		const wrapper = mount(GitHubAppConnectionSettings)
+		await flushPromises()
+		expect(wrapper.find('[data-testid="github-app-disconnect"]').exists()).toBe(
+			true,
+		)
+	})
+
+	it('confirms, disconnects and links the App on GitHub', async () => {
+		connected()
+		del.mockResolvedValue({
+			data: {
+				disconnected: true,
+				credentialRemoved: true,
+				brokerMessage: '',
+				appSettingsUrl: 'https://github.com/settings/apps/example-integriq',
+			},
+		})
+		const wrapper = mount(GitHubAppConnectionSettings)
+		await flushPromises()
+
+		await wrapper.find('[data-testid="github-app-disconnect"]').trigger('click')
+		expect(
+			wrapper.find('[data-testid="github-app-disconnect-text"]').text(),
+		).toContain('Example integriq')
+		await wrapper.find('.CnConfirmDialog .confirm').trigger('click')
+		await flushPromises()
+
+		expect(del).toHaveBeenCalledWith('/apps/integriq/api/github-app/connection')
+		expect(
+			wrapper.find('[data-testid="github-app-disconnected-success"]').exists(),
+		).toBe(true)
+		expect(
+			wrapper.find('[data-testid="github-app-disconnected-warning"]').exists(),
+		).toBe(false)
+		expect(
+			wrapper
+				.find('[data-testid="github-app-disconnected-info"] a')
+				.attributes('href'),
+		).toBe('https://github.com/settings/apps/example-integriq')
+		expect(wrapper.find('[data-testid="github-app-disconnect"]').exists()).toBe(
+			false,
+		)
+		expect(wrapper.find('[data-testid="github-app-ok"]').exists()).toBe(false)
+	})
+
+	it('says so when the vault kept the credential', () => {
+		const notes = disconnectNotes({
+			credentialRemoved: false,
+			brokerMessage: 'Refused.',
+		})
+		expect(notes.map((note) => note.type)).toEqual([
+			'success',
+			'warning',
+			'info',
+		])
+		expect(notes[1].text).toContain('Refused.')
 	})
 })
 

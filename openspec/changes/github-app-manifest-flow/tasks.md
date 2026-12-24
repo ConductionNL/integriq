@@ -8,6 +8,7 @@
 - [x] 1.6 Background reads without a session resolve through OpenRegister's system-operation API (REQ-GHA-008)
 - [x] 1.7 The webhook consumer names the App credential; OpenRegister verifies the signature (REQ-GHA-008)
 - [x] 2.1 Connections tab: owner, App name, Create GitHub App button, manual fallback
+- [x] 2.2 Disconnect: confirm dialog, clears the facts and a stale sync credential, removes the broker credential, links the App on GitHub (REQ-GHA-010)
 - [x] 3.1 PHPUnit: manifest, nonce (missing, expired, other user), conversion with a recorded answer
 - [x] 3.2 Playwright: the button posts the manifest; a mocked callback with a wrong state is refused
 - [x] 3.3 PHPUnit: no-session resolve, broker-verified signature, fallback without the OpenRegister API

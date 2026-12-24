@@ -69,4 +69,16 @@ final class GitHubAppConnectionController extends Controller {
 
 		return new JSONResponse($this->connection->test(credentialId: trim($credentialId)));
 	}//end test()
+
+	/**
+	 * Disconnect the GitHub App: clear integriq's facts and the sync's pointer, remove the broker credential.
+	 *
+	 * @return JSONResponse
+	 *
+	 * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-an-administrator-disconnects-the-github-app-req-gha-010
+	 */
+	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
+	public function disconnect(): JSONResponse {
+		return new JSONResponse($this->connection->disconnect());
+	}//end disconnect()
 }//end class
