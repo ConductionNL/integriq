@@ -22,7 +22,6 @@ namespace OCA\Integriq\Service\GitHubApp;
 
 use GuzzleHttp\Client;
 use GuzzleHttp\ClientInterface;
-use RuntimeException;
 
 /**
  * Tests the connection a broker credential id names (REQ-GHA-002). The admin endpoint calls this
@@ -39,7 +38,7 @@ final class GitHubAppConnection {
 	 */
 	public function __construct(
 		private readonly GitHubAppConnectionCheck $check,
-		private readonly ?GitHubAppDisconnect $disconnect=null,
+		private readonly GitHubAppDisconnect $disconnect,
 	) {
 	}//end __construct()
 
@@ -62,15 +61,9 @@ final class GitHubAppConnection {
 	 *
 	 * @return array{disconnected: bool, credentialRemoved: bool, brokerMessage: string, appSettingsUrl: string}
 	 *
-	 * @throws RuntimeException When no disconnect service was given.
-	 *
 	 * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-an-administrator-disconnects-the-github-app-req-gha-010
 	 */
 	public function disconnect(): array {
-		if ($this->disconnect === null) {
-			throw new RuntimeException(message: 'The GitHub App cannot be disconnected here.');
-		}
-
 		return $this->disconnect->disconnect();
 	}//end disconnect()
 }//end class
