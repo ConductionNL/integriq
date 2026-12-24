@@ -16,6 +16,25 @@ webpackConfig.stats = {
 }
 
 const appId = 'integriq'
+
+// The flow step dialog is swapped for a patched copy that adds the "When this
+// step fails" choice (src/dialogs/nextcloud-vue/CnFlowNodeEditModal.vue). The
+// copy is the source of exactly this library version, so the build refuses any
+// other: a bump must drop or re-port the patch, never run it on top of a
+// dialog it was not copied from.
+const PATCHED_NEXTCLOUD_VUE_VERSION = '2.275.0-beta.1'
+const installedNextcloudVue =
+	require('@conduction/nextcloud-vue/package.json').version
+if (installedNextcloudVue !== PATCHED_NEXTCLOUD_VUE_VERSION) {
+	throw new Error(
+		'src/dialogs/nextcloud-vue/CnFlowNodeEditModal.vue is a patched copy of '
+			+ `@conduction/nextcloud-vue ${PATCHED_NEXTCLOUD_VUE_VERSION}, but `
+			+ `${installedNextcloudVue} is installed. Drop the patch if this version `
+			+ 'ships the "When this step fails" choice itself, or re-port it, and '
+			+ 'update PATCHED_NEXTCLOUD_VUE_VERSION.',
+	)
+}
+
 webpackConfig.entry = {
 	main: {
 		import: path.join(__dirname, 'src', 'main.js'),
@@ -170,6 +189,24 @@ webpackConfig.module = {
 
 webpackConfig.plugins = [
 	new VueLoaderPlugin(),
+	// Every import of the library's step dialog (CnFlowDetail's relative one
+	// and the package index's) gets the patched copy; see the version guard
+	// above.
+	new webpack.NormalModuleReplacementPlugin(
+		/[\\/]dialogs[\\/]CnFlowNodeEditModal\.vue\.js$/,
+		(resource) => {
+			if (
+				/[\\/]@conduction[\\/]nextcloud-vue[\\/]dist[\\/]esm/.test(
+					resource.context,
+				)
+			) {
+				resource.request = path.resolve(
+					__dirname,
+					'src/dialogs/nextcloud-vue/CnFlowNodeEditModal.vue',
+				)
+			}
+		},
+	),
 	new webpack.DefinePlugin({ appName: JSON.stringify(appId) }),
 	new webpack.DefinePlugin({
 		appVersion: JSON.stringify(process.env.npm_package_version),
