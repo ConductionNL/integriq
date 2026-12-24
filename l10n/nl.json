@@ -5814,7 +5814,9 @@
         "Open Flow runs under Operations": "Open Flow-uitvoeringen onder Beheer",
         "Records that could not be processed land in Dead letters under Operations rather than disappearing. An empty run plus a full dead-letter queue is a mapping problem, not a connection problem.": "Records die niet verwerkt konden worden belanden in Dead letters onder Beheer in plaats van te verdwijnen. Een lege run met een volle dead-letterwachtrij wijst op een mappingprobleem, niet op een koppelingsprobleem.",
         "Create a flow": "Maak een flow aan",
-        "Open Sources": "Bronnen openen"
+        "Open Sources": "Bronnen openen",
+        "GitHub issues sync through the github-issues configuration package.": "GitHub-issues worden gesynchroniseerd via het configuratiepakket github-issues.",
+        "Open its flows": "Bekijk de flows"
     },
     "plurals": {}
 }

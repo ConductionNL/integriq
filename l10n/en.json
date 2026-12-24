@@ -5533,7 +5533,9 @@
         "Flow runs are the record of what each run actually did. This is the first place to look when a run reports success but the data is not where you expected.": "Flow runs are the record of what each run actually did. This is the first place to look when a run reports success but the data is not where you expected.",
         "Open Flow runs under Operations": "Open Flow runs under Operations",
         "Records that could not be processed land in Dead letters under Operations rather than disappearing. An empty run plus a full dead-letter queue is a mapping problem, not a connection problem.": "Records that could not be processed land in Dead letters under Operations rather than disappearing. An empty run plus a full dead-letter queue is a mapping problem, not a connection problem.",
-        "Open Sources": "Open Sources"
+        "Open Sources": "Open Sources",
+        "GitHub issues sync through the github-issues configuration package.": "GitHub issues sync through the github-issues configuration package.",
+        "Open its flows": "Open its flows"
     },
     "plurals": {}
 }
