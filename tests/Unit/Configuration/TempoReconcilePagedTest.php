@@ -110,7 +110,7 @@ final class TempoReconcilePagedTest extends TestCase {
 		$this->assertSame('tempo-cloud', $body['page-held']['config']['source']);
 		$this->assertSame('/worklogs/tempo-to-jira', $body['page-held']['config']['endpoint']);
 		$this->assertSame('POST', $body['page-held']['config']['method']);
-		$this->assertSame('stop', $body['page-held']['config']['onError']);
+		$this->assertSame('stop', $body['page-held']['onError']);
 		$this->assertLessThan(array_search('page-held', $order, true), array_search('page-has-refs', $order, true));
 		$this->assertLessThan(array_search('each-entry', $order, true), array_search('page-held', $order, true));
 	}//end testEachPageAsksTempoOnce()

@@ -147,12 +147,12 @@
         },
         {
             "config": {
-                "onError": "stop",
                 "output": "page",
                 "synchronization": "crm-lookups"
             },
             "id": "lookups-read",
-            "type": "openconnector.source-paginate"
+            "type": "openconnector.source-paginate",
+            "onError": "stop"
         },
         {
             "config": {

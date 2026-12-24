@@ -99,13 +99,13 @@
                     {
                         "id": "page-held",
                         "type": "openconnector.source-call",
+                        "onError": "stop",
                         "config": {
                             "source": "jira-cloud",
                             "endpoint": "/rest/api/3/issue/bulkfetch",
                             "method": "POST",
                             "bodyFrom": "page.ask",
-                            "output": "held",
-                            "onError": "stop"
+                            "output": "held"
                         }
                     },
                     {
