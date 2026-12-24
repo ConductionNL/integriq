@@ -1251,43 +1251,88 @@ class EndpointService implements EndpointServiceInterface {
 		FlowToken $flowToken,
 		RuleOutcome $outcome,
 	): Response {
-		$endpointData = $endpoint->getObject();
-		$ruleResult = $outcome->ruleResult;
-		$enforceRateLimit = $outcome->enforceRateLimit;
-		$trace = $outcome->trace;
-		$dryRun = $outcome->dryRun;
-		$validationFindings = $outcome->validationFindings;
+		$targetType = ($endpoint->getObject()['targetType'] ?? '');
 
-		$early = $this->answerBeforeTarget(endpoint: $endpoint, request: $request, ruleResult: $ruleResult, enforceRateLimit: $enforceRateLimit);
+		$early = $this->answerBeforeTarget(
+			endpoint: $endpoint,
+			request: $request,
+			ruleResult: $outcome->ruleResult,
+			enforceRateLimit: $outcome->enforceRateLimit
+		);
 		if ($early !== null) {
 			return $early;
 		}
 
 		// Update request data with rule processing results.
-		$flowToken = $this->updateRequestWithRuleData(flowToken: $flowToken, ruleData: $ruleResult);
-		$targetType = ($endpointData['targetType'] ?? '');
-
-		// A register schema target makes no call log: record mode's findings
-		// go to the server log (REQ-MSV-002).
-		if ($validationFindings !== [] && $this->isSourceTarget(targetType: $targetType) === false) {
-			$this->messageGate?->record(callLog: null, findings: $validationFindings, endpoint: (string)$endpoint->getUuid());
-		}
+		$flowToken = $this->updateRequestWithRuleData(flowToken: $flowToken, ruleData: $outcome->ruleResult);
+		$this->recordFindingsWithoutCallLog(endpoint: $endpoint, targetType: $targetType, findings: $outcome->validationFindings);
 
 		if ($targetType === 'register/schema') {
-			// Handle CRUD operations via ObjectService.
-			$result = $this->handleSchemaRequest(endpoint: $endpoint, flowToken: $flowToken, path: $path);
-
-			$run = new EndpointRuleDispatch();
-			$run->endpoint = $endpoint;
-			$run->endpointData = $endpointData;
-			$run->request = $request;
-			$run->timing = 'after';
-			$run->flowToken = $flowToken;
-			$run->trace = $trace;
-			$run->dryRun = $dryRun;
-
-			return $this->answerSchemaRequest(run: $run, result: $result);
+			return $this->dispatchSchemaTarget(incoming: [$endpoint, $request, $path], flowToken: $flowToken, outcome: $outcome);
 		}
+
+		return $this->dispatchOtherTarget(incoming: [$endpoint, $request, $path], targetType: $targetType, outcome: $outcome);
+	}//end dispatchAfterBeforeRules()
+
+	/**
+	 * A register schema target makes no call log: record mode's findings go to the server log (REQ-MSV-002).
+	 *
+	 * @param ObjectEntity $endpoint   The endpoint.
+	 * @param string       $targetType The endpoint's target type.
+	 * @param array        $findings   The request's validation findings.
+	 *
+	 * @return void
+	 */
+	private function recordFindingsWithoutCallLog(ObjectEntity $endpoint, string $targetType, array $findings): void {
+		if ($findings !== [] && $this->isSourceTarget(targetType: $targetType) === false) {
+			$this->messageGate?->record(callLog: null, findings: $findings, endpoint: (string)$endpoint->getUuid());
+		}
+
+	}//end recordFindingsWithoutCallLog()
+
+	/**
+	 * Handle CRUD operations on a register schema target via ObjectService.
+	 *
+	 * @param array       $incoming  The endpoint, the current request and the endpoint sub-path.
+	 * @param FlowToken   $flowToken The flow token with the rule data applied.
+	 * @param RuleOutcome $outcome   The before-phase rule result, trace and dry-run flag.
+	 *
+	 * @return Response
+	 *
+	 * @spec openspec/specs/rule-pipeline/spec.md#requirement-trace-step-emission-during-rule-pipeline-execution-req-rule-010
+	 */
+	private function dispatchSchemaTarget(array $incoming, FlowToken $flowToken, RuleOutcome $outcome): Response {
+		[$endpoint, $request, $path] = $incoming;
+		$result = $this->handleSchemaRequest(endpoint: $endpoint, flowToken: $flowToken, path: $path);
+
+		$run = new EndpointRuleDispatch();
+		$run->endpoint = $endpoint;
+		$run->endpointData = $endpoint->getObject();
+		$run->request = $request;
+		$run->timing = 'after';
+		$run->flowToken = $flowToken;
+		$run->trace = $outcome->trace;
+		$run->dryRun = $outcome->dryRun;
+
+		return $this->answerSchemaRequest(run: $run, result: $result);
+
+	}//end dispatchSchemaTarget()
+
+	/**
+	 * Relay the request to an MCP tool server or a source, answer a flow-only webhook, or refuse an unconfigured endpoint.
+	 *
+	 * @param array       $incoming   The endpoint, the current request and the endpoint sub-path.
+	 * @param string      $targetType The endpoint's target type.
+	 * @param RuleOutcome $outcome    The before-phase rule result, trace and record-mode findings.
+	 *
+	 * @return Response
+	 *
+	 * @throws Exception When endpoint configuration is invalid.
+	 *
+	 * @spec openspec/specs/rule-pipeline/spec.md#requirement-trace-step-emission-during-rule-pipeline-execution-req-rule-010
+	 */
+	private function dispatchOtherTarget(array $incoming, string $targetType, RuleOutcome $outcome): Response {
+		[$endpoint, $request, $path] = $incoming;
 
 		if ($targetType === McpProxyHandler::TARGET_TYPE) {
 			// An outside MCP tool server, relayed as streamable HTTP (gateway-mcp-proxy REQ-MCPX-001).
@@ -1302,8 +1347,8 @@ class EndpointService implements EndpointServiceInterface {
 				endpoint: $endpoint,
 				request: $request,
 				path: $path,
-				trace: $trace,
-				validationFindings: $validationFindings
+				trace: $outcome->trace,
+				validationFindings: $outcome->validationFindings
 			);
 		}
 
@@ -1314,7 +1359,8 @@ class EndpointService implements EndpointServiceInterface {
 
 		// Invalid endpoint configuration.
 		throw new Exception('Endpoint must specify either a schema or source connection');
-	}//end dispatchAfterBeforeRules()
+
+	}//end dispatchOtherTarget()
 
 	/**
 	 * The answer a request gets before its target is called: a rule's error, a
