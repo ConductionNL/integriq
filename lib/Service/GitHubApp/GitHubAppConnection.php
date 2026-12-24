@@ -34,7 +34,7 @@ final class GitHubAppConnection {
 	 * Constructor.
 	 *
 	 * @param GitHubAppConnectionCheck $check      The connection test.
-	 * @param GitHubAppDisconnect|null $disconnect Removes the connection; the container always gives one.
+	 * @param GitHubAppDisconnect      $disconnect Removes the connection.
 	 */
 	public function __construct(
 		private readonly GitHubAppConnectionCheck $check,
