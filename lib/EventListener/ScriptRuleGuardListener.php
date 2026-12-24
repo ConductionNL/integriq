@@ -130,6 +130,17 @@ class ScriptRuleGuardListener implements IEventListener {
 			];
 		}
 
+		return $this->limitRefusal(configuration: $configuration);
+	}//end refusal()
+
+	/**
+	 * Refuse limits above the instance ceilings or below the minimum.
+	 *
+	 * @param array<string, mixed> $configuration The rule configuration.
+	 *
+	 * @return array{code: string, message: string}|null The refusal.
+	 */
+	private function limitRefusal(array $configuration): ?array {
 		$ceilings = $this->scriptRule->ceilings();
 		$timeoutMs = (int)($configuration['timeoutMs'] ?? ScriptRule::DEFAULT_TIMEOUT_MS);
 		$memoryMb = (int)($configuration['memoryMb'] ?? ScriptRule::DEFAULT_MEMORY_MB);
@@ -156,7 +167,7 @@ class ScriptRuleGuardListener implements IEventListener {
 		}
 
 		return null;
-	}//end refusal()
+	}//end limitRefusal()
 
 	/**
 	 * The object being saved.
