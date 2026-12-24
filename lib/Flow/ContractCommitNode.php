@@ -94,6 +94,8 @@ use UnexpectedValueException;
  * Bulk-upserts the page's synchronization contracts after the write step.
  *
  * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/tasks.md#1-engine-steps-each-a-thin-adapter-over-a-kept-service
+ *
+ * @SuppressWarnings(PHPMD.StaticAccess) ContractCommitValues holds the pure reads of an item.
  */
 class ContractCommitNode implements
 	ICallFlowNode,
@@ -663,21 +665,21 @@ class ContractCommitNode implements
 	private function contractPayload(array $decision, array $json, string $outcome, array $settings): array {
 		$now = $settings['now'];
 		[$uuid, $action] = $this->contractIdentity(decision: $decision, outcome: $outcome);
-		$targetId = $this->writtenTargetId(decision: $decision, json: $json, targetIdPosition: $settings['targetIdPosition']);
+		$targetId = ContractCommitValues::writtenTargetId(decision: $decision, json: $json, targetIdPosition: $settings['targetIdPosition']);
 
 		$payload = [
 			'uuid' => $uuid,
 			'synchronizationId' => $settings['reference'],
 			'originId' => ($decision['originId'] ?? null),
 			'originHash' => ($decision['originHash'] ?? null),
-			'targetId' => $this->nullIfEmpty(value: $targetId),
+			'targetId' => ContractCommitValues::nullIfEmpty(value: $targetId),
 			'targetLastAction' => $action,
 			'sourceLastChecked' => $now,
 			'sourceLastSynced' => $now,
 			'targetLastSynced' => $now,
 		];
 
-		$targetHash = $this->targetHash(json: $json, targetHashPosition: $settings['targetHashPosition']);
+		$targetHash = ContractCommitValues::targetHash(json: $json, targetHashPosition: $settings['targetHashPosition']);
 		if ($targetHash !== null) {
 			$payload['targetHash'] = $targetHash;
 		}
@@ -726,62 +728,6 @@ class ContractCommitNode implements
 
 		return [$uuid, 'updated'];
 	}//end contractIdentity()
-
-	/**
-	 * The target id the object was actually WRITTEN under, else the decision's planned one.
-	 *
-	 * The written uuid wins: on an OpenRegister that still picks a random uuid,
-	 * recording the planned one would point the contract at an object that does
-	 * not exist, and every next run would create one.
-	 *
-	 * @param array  $decision         The decision block.
-	 * @param array  $json             The item's record.
-	 * @param string $targetIdPosition Dot-path to the written object's uuid.
-	 *
-	 * @return string The target id, empty when neither source names one.
-	 */
-	private function writtenTargetId(array $decision, array $json, string $targetIdPosition): string {
-		$raw = FlowTemplate::lookup(path: $targetIdPosition, json: $json);
-		if (is_scalar($raw) === true && trim((string)$raw) !== '') {
-			return trim((string)$raw);
-		}
-
-		return trim((string)($decision['targetId'] ?? ''));
-	}//end writtenTargetId()
-
-	/**
-	 * Hash the mapped object the authored path names, the legacy engine's way.
-	 *
-	 * Returns null — leaving the key off the payload entirely rather than
-	 * storing an empty one — when no path is authored, or when the path does
-	 * not resolve to an array. A hash of `null` would be a constant that every
-	 * item shares, which is worse than no hash at all: it would make the match
-	 * step skip objects it has never seen agree.
-	 *
-	 * The value is hashed AS IT STANDS. `originHash` recursively key-sorts
-	 * first; this deliberately does not, because
-	 * `SynchronizationService::updateTarget()` does not either, and a contract
-	 * must compare equal whichever engine wrote it.
-	 *
-	 * @param array $json The item's record.
-	 * @param string $targetHashPosition Dot-path to the mapped object, or empty.
-	 *
-	 * @return string|null The target hash, or null when there is none to store.
-	 *
-	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
-	 */
-	private function targetHash(array $json, string $targetHashPosition): ?string {
-		if ($targetHashPosition === '') {
-			return null;
-		}
-
-		$mapped = FlowTemplate::lookup(path: $targetHashPosition, json: $json);
-		if (is_array($mapped) === false) {
-			return null;
-		}
-
-		return md5(serialize($mapped));
-	}//end targetHash()
 
 	/**
 	 * Persist the page's payloads in ONE bulk call; on failure, one by one.
@@ -896,22 +842,5 @@ class ContractCommitNode implements
 
 		return $json;
 	}//end stampJson()
-
-	/**
-	 * Null for an empty string, the value otherwise.
-	 *
-	 * @param string $value The value.
-	 *
-	 * @return string|null The value, or null when empty.
-	 *
-	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
-	 */
-	private function nullIfEmpty(string $value): ?string {
-		if ($value === '') {
-			return null;
-		}
-
-		return $value;
-	}//end nullIfEmpty()
 
 }//end class

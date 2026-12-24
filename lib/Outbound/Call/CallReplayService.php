@@ -36,7 +36,6 @@ namespace OCA\Integriq\Outbound\Call;
 use DateTimeImmutable;
 use OCA\Integriq\Outbound\MessageRecorder;
 use OCA\Integriq\Service\Helper\RegisterSave;
-use OCA\Integriq\Service\Security\PersonalDataFields;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use Throwable;
@@ -133,7 +132,7 @@ class CallReplayService implements CallReplayServiceInterface {
 		$call = $this->replayTarget(record: $record, request: $request);
 		$payload = $this->requestOf(record: $record);
 
-		if ($this->requestIsKept(record: $record, request: $payload) === false) {
+		if (ReplayableRequest::isKept(record: $record, request: $payload) === false) {
 			return $this->notSent(call: $call, detail: 'The request is no longer kept, so this call cannot be replayed.');
 		}
 
@@ -634,91 +633,6 @@ class CallReplayService implements CallReplayServiceInterface {
 
 		return $this->bagOf(value: ($record['request'] ?? null));
 	}//end requestOf()
-
-	/**
-	 * Whether the record still holds the request it would replay.
-	 *
-	 * A call that kept `replayRequest` can always be replayed. Without one, a
-	 * GET or HEAD has nothing to lose, but any other method needs the body it
-	 * sent: the record is refused when its bodies were stripped (`bodyExpiredAt`),
-	 * were withheld or never captured (`bodyCaptured: false`), or, for a record
-	 * that predates `bodyCaptured`, when the stored request holds no body.
-	 *
-	 * @param array<string,mixed> $record The stored call record.
-	 * @param array<string,mixed> $request The request `requestOf()` chose.
-	 *
-	 * @return bool True when the request can be replayed as it was sent.
-	 *
-	 * @spec openspec/specs/outbound-call-log/spec.md#requirement-captured-bodies-age-out-and-the-record-stays-req-ocd-009
-	 */
-	private function requestIsKept(array $record, array $request): bool {
-		if ($this->bagOf(value: ($record['replayRequest'] ?? null)) !== []) {
-			return true;
-		}
-
-		if ($request === [] || self::holdsMaskedValue(value: $request) === true) {
-			return false;
-		}
-
-		$method = strtoupper((string)($request['method'] ?? 'POST'));
-		if ($method === 'GET' || $method === 'HEAD') {
-			return true;
-		}
-
-		return $this->bodySurvived(record: $record, request: $request);
-	}//end requestIsKept()
-
-	/**
-	 * Whether the body a write needs was captured and has not aged out.
-	 *
-	 * @param array<string,mixed> $record  The stored call record.
-	 * @param array<string,mixed> $request The request `requestOf()` chose.
-	 *
-	 * @return bool
-	 *
-	 * @spec openspec/specs/outbound-call-log/spec.md#requirement-captured-bodies-age-out-and-the-record-stays-req-ocd-009
-	 */
-	private function bodySurvived(array $record, array $request): bool {
-		$captured = ($record['bodyCaptured'] ?? null);
-		$hasBody = (isset($request['body']) === true || isset($request['json']) === true);
-
-		return (
-			empty($record['bodyExpiredAt']) === true
-			&& $captured !== false
-			&& ($captured === true || $hasBody === true)
-		);
-	}//end bodySurvived()
-
-	/**
-	 * Whether a stored request carries a masked personal data value.
-	 *
-	 * Without `replayRequest` the stored request is what a replay sends, and a
-	 * masked value in it would reach the partner as the placeholder instead of
-	 * the value the call sent (REQ-PDM-001), so such a record is not replayed.
-	 *
-	 * @param mixed $value The stored request, or a part of it.
-	 *
-	 * @return bool True when a string in it holds the mask placeholder.
-	 *
-	 * @spec openspec/changes/archive/2026-11-20-call-log-personal-data-masking/specs/outbound-call-log/spec.md#requirement-personal-data-is-masked-before-a-body-is-logged-req-pdm-001
-	 */
-	private static function holdsMaskedValue(mixed $value): bool {
-		if (is_string($value) === true) {
-			return str_contains($value, PersonalDataFields::PLACEHOLDER);
-		}
-
-		if (is_array($value) === false) {
-			return false;
-		}
-
-		foreach ($value as $item) {
-			if (self::holdsMaskedValue(value: $item) === true) {
-				return true;
-			}
-		}
-
-		return false;
-	}//end holdsMaskedValue()
 
 	/**
 	 * A stored bag narrowed to an array.
