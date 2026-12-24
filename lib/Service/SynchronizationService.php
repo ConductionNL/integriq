@@ -16275,15 +16275,9 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		// The request's token is readonly; synchronizeContract() takes it by reference, so pass a local copy.
 		$flowToken      = $request->flowToken;
 		$contractResult = $this->synchronizeContract(
-			synchronizationContract: $contract,
-			synchronization: $request->synchronization,
-			flowToken: $flowToken,
-			object: $object,
-			isTest: $request->isTest,
-			force: $request->force,
-			log: $request->log,
-			mutationType: $request->mutationType,
-			trace: $request->trace
+			synchronizationContract: $contract, synchronization: $request->synchronization,
+			flowToken: $flowToken, object: $object, isTest: $request->isTest, force: $request->force,
+			log: $request->log, mutationType: $request->mutationType, trace: $request->trace
 		);
 
 		// The synchronizeContract() call RETURNS an Exception for a missing mapping

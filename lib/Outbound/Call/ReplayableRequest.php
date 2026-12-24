@@ -51,7 +51,7 @@ final class ReplayableRequest {
 	 * @spec openspec/specs/outbound-call-log/spec.md#requirement-captured-bodies-age-out-and-the-record-stays-req-ocd-009
 	 */
 	public static function isKept(array $record, array $request): bool {
-		if (is_array($record['replayRequest'] ?? null) === true && $record['replayRequest'] !== []) {
+		if (self::keptReplayRequest(record: $record) === true) {
 			return true;
 		}
 
@@ -59,13 +59,30 @@ final class ReplayableRequest {
 			return false;
 		}
 
-		$method = strtoupper((string)($request['method'] ?? 'POST'));
-		if ($method === 'GET' || $method === 'HEAD') {
-			return true;
-		}
-
-		return self::bodySurvived(record: $record, request: $request);
+		return self::isReadMethod(request: $request) === true || self::bodySurvived(record: $record, request: $request) === true;
 	}//end isKept()
+
+	/**
+	 * Whether the record kept a non-empty `replayRequest`.
+	 *
+	 * @param array<string,mixed> $record The stored call record.
+	 *
+	 * @return bool True when a replay request was kept.
+	 */
+	private static function keptReplayRequest(array $record): bool {
+		return is_array($record['replayRequest'] ?? null) === true && $record['replayRequest'] !== [];
+	}//end keptReplayRequest()
+
+	/**
+	 * Whether the request is a GET or HEAD, which has no body to lose.
+	 *
+	 * @param array<string,mixed> $request The request `requestOf()` chose.
+	 *
+	 * @return bool True for GET and HEAD.
+	 */
+	private static function isReadMethod(array $request): bool {
+		return in_array(strtoupper((string)($request['method'] ?? 'POST')), ['GET', 'HEAD'], true);
+	}//end isReadMethod()
 
 	/**
 	 * Whether the body a write needs was captured and has not aged out.
