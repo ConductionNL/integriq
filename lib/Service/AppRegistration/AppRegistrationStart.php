@@ -189,15 +189,8 @@ final class AppRegistrationStart {
 		$template  = 'createUrl';
 		$context   = ['state' => rawurlencode($state), 'organization' => ''];
 		if ($ownerType !== 'user') {
-			$organization = trim((string) ($form['organization'] ?? ''));
-			$pattern      = $registration->text(name: 'ownerPattern', default: '/^[A-Za-z0-9._-]{1,100}$/');
-			if ($ownerType !== 'organization' || preg_match($pattern, $organization) !== 1) {
-				throw new InvalidArgumentException(message: 'Name an organisation, or choose your personal account.');
-			}
-
-			$this->checkOwner(registration: $registration, organization: $organization);
 			$template                = 'orgCreateUrl';
-			$context['organization'] = rawurlencode($organization);
+			$context['organization'] = rawurlencode($this->organization(registration: $registration, form: $form));
 		}
 
 		$rendered = $this->templates->render(request: ['url' => $registration->text(name: $template, default: '')], context: $context);
@@ -208,6 +201,30 @@ final class AppRegistrationStart {
 
 		return $action;
 	}//end action()
+
+	/**
+	 * The organisation the form names, checked against `ownerPattern` and, when configured, `ownerCheck`.
+	 *
+	 * @param RegistrationConfig   $registration The registration.
+	 * @param array<string, mixed> $form         The start form.
+	 *
+	 * @return string
+	 *
+	 * @throws InvalidArgumentException When the owner is not usable or not an organisation.
+	 *
+	 * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-an-organisation-owner-is-checked-before-the-browser-leaves-req-gha-009
+	 */
+	private function organization(RegistrationConfig $registration, array $form): string {
+		$organization = trim((string) ($form['organization'] ?? ''));
+		$pattern      = $registration->text(name: 'ownerPattern', default: '/^[A-Za-z0-9._-]{1,100}$/');
+		if (($form['ownerType'] ?? 'organization') !== 'organization' || preg_match($pattern, $organization) !== 1) {
+			throw new InvalidArgumentException(message: 'Name an organisation, or choose your personal account.');
+		}
+
+		$this->checkOwner(registration: $registration, organization: $organization);
+
+		return $organization;
+	}//end organization()
 
 	/**
 	 * Ask the provider whether the organisation exists, when the registration configures `ownerCheck`.

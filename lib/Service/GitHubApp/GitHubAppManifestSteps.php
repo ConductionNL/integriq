@@ -133,9 +133,8 @@ final class GitHubAppManifestSteps {
 	 */
 	public function start(string $userId, array $form): array {
 		$this->store->assertCanMint();
-		$owner    = GitHubAppOwner::fromForm(form: $form);
+		$owner    = $this->checkedOwner(owner: GitHubAppOwner::fromForm(form: $form));
 		$name     = $this->appName(owner: $owner);
-		$this->checkOwner(owner: $owner);
 		$manifest = GitHubAppManifest::build(name: $name, urls: $this->manifestUrls());
 		$action   = GitHubAppManifest::action(
 			owner: new GitHubAppOwner(type: $owner->type, organization: trim($owner->organization), name: $name),
@@ -155,20 +154,20 @@ final class GitHubAppManifestSteps {
 	 *
 	 * @param GitHubAppOwner $owner The owner from the form.
 	 *
-	 * @return void
+	 * @return GitHubAppOwner The same owner, once checked.
 	 *
 	 * @throws \InvalidArgumentException When the owner is not an organisation or could not be checked.
 	 *
 	 * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-an-organisation-owner-is-checked-before-the-browser-leaves-req-gha-009
 	 */
-	private function checkOwner(GitHubAppOwner $owner): void {
+	private function checkedOwner(GitHubAppOwner $owner): GitHubAppOwner {
 		$login = trim($owner->organization);
-		if ($owner->type !== 'organization' || GitHubAppManifest::isLogin(login: $login) === false) {
-			return;
+		if ($owner->type === 'organization' && GitHubAppManifest::isLogin(login: $login) === true) {
+			$this->owners->assert(rule: self::OWNER_RULE + ['url' => self::OWNER_LOOKUP.rawurlencode($login)], owner: $login);
 		}
 
-		$this->owners->assert(rule: self::OWNER_RULE + ['url' => self::OWNER_LOOKUP.rawurlencode($login)], owner: $login);
-	}//end checkOwner()
+		return $owner;
+	}//end checkedOwner()
 
 	/**
 	 * The App name the administrator typed, or the default name when empty.
