@@ -37,6 +37,7 @@ use OCA\Integriq\Service\Intake\IntakeGroupsInterface;
 use OCA\Integriq\Service\Intake\WebhookConnectionInterface;
 use OCA\Integriq\Service\Intake\WebhookProfile;
 use OCA\Integriq\Service\Intake\WebhookProfilesInterface;
+use OCA\Integriq\Service\Intake\WebhookTrust;
 use OCA\Integriq\Service\WebhookSignatureServiceInterface;
 use OCA\Integriq\Settings\IntegriqAdmin;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -274,11 +275,6 @@ class WebhookConnectionsSettingsController extends Controller {
 		}
 
 		$data = ($consumer?->getObject() ?? []);
-		$trust = ($data['authorizationConfiguration'] ?? []);
-		if (is_array($trust) === false) {
-			$trust = [];
-		}
-
 		$userId = (string)($data['userId'] ?? '');
 
 		return [
@@ -287,10 +283,7 @@ class WebhookConnectionsSettingsController extends Controller {
 			'schema' => $profile->schema,
 			'configured' => ($consumer !== null),
 			'ambiguous' => $ambiguous,
-			'scheme' => (string)($trust['scheme'] ?? $profile->defaultScheme),
-			'secretConfigured' => ((string)($trust['secret'] ?? '') !== '' || (string)($trust['credentialRef'] ?? '') !== ''),
-			'header' => (string)($trust['header'] ?? $profile->defaultHeader),
-			'toleranceSeconds' => (int)($trust['toleranceSeconds'] ?? WebhookSignatureServiceInterface::DEFAULT_TOLERANCE_SECONDS),
+			...WebhookTrust::describe(profile: $profile, trust: ($data['authorizationConfiguration'] ?? [])),
 			'userId' => $userId,
 			'account' => $this->describeAccount(profile: $profile, userId: $userId),
 			'handlerGroup' => $this->describeHandlerGroup(profile: $profile),
@@ -390,35 +383,12 @@ class WebhookConnectionsSettingsController extends Controller {
 		}
 
 		$data['authorizationType'] = $profile->authorizationType;
-		$data['authorizationConfiguration'] = self::keptTrust(trust: $trust, stored: (array)($data['authorizationConfiguration'] ?? []));
+		$data['authorizationConfiguration'] = WebhookTrust::kept(trust: $trust, stored: (array)($data['authorizationConfiguration'] ?? []));
 		$data['userId'] = $userId;
 
 		return $data;
 
 	}//end consumerData()
-
-	/**
-	 * The submitted trust, keeping the stored secret when none was sent and a broker credential a GitHub App named.
-	 *
-	 * @param array<string, mixed> $trust  The submitted trust.
-	 * @param array<string, mixed> $stored The stored trust.
-	 *
-	 * @return array<string, mixed>
-	 *
-	 * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-background-jobs-and-the-webhook-use-the-app-credential-without-a-session-req-gha-008
-	 */
-	private static function keptTrust(array $trust, array $stored): array {
-		if ($trust['secret'] === '') {
-			$trust['secret'] = (string)($stored['secret'] ?? '');
-		}
-
-		if ((string)($stored['credentialRef'] ?? '') !== '') {
-			$trust['credentialRef'] = (string)$stored['credentialRef'];
-		}
-
-		return $trust;
-
-	}//end keptTrust()
 
 	/**
 	 * Why the account cannot be the webhook's account, or null when it can.
