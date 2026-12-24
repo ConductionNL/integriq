@@ -16282,15 +16282,18 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			isTest: $request->isTest,
 			force: $request->force,
 			log: $request->log,
-			mutationType: $request->mutationType,
-			trace: $request->trace
+			mutationType: $request->mutationType, trace: $request->trace
 		);
 
 		// The synchronizeContract() call RETURNS an Exception for a missing mapping
 		// instead of throwing it. Indexing that as an array failed with "Cannot use object
 		// of type Exception as array", which is what the dead letter then said.
 		// Throw it, so the item is recorded with the real reason.
-		return ($contractResult instanceof \Throwable) ? throw $contractResult : $contractResult;
+		if ($contractResult instanceof \Throwable) {
+			throw $contractResult;
+		}
+
+		return $contractResult;
 	}//end synchronizeItemContract()
 
 	/**
