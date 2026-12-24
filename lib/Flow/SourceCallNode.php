@@ -466,7 +466,7 @@ class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 	 *
 	 * @return array The output items of the read, or the input items marked skipped.
 	 *
-	 * @spec openspec/changes/flow-node-gaps/specs/flow-sync-steps/spec.md#requirement-a-dry-run-performs-the-reading-steps-and-simulates-the-writing-steps-req-fng-003
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-a-dry-run-performs-the-reading-steps-and-simulates-the-writing-steps-req-fng-003
 	 */
 	#[Override]
 	public function simulate(FlowNodeCall $call): array {
@@ -736,7 +736,7 @@ class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 	 *
 	 * @throws FlowNodeException When a next page fails.
 	 *
-	 * @spec openspec/changes/flow-call-paging-and-refusals/specs/flow-sync-steps/spec.md#requirement-a-source-call-reads-every-page-of-its-answer-req-fng-003
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-a-source-call-reads-every-page-of-its-answer-req-fng-003
 	 */
 	private function followPages(SourceCallRun $run, array $first): array {
 		$source = $run->sources[$run->index];

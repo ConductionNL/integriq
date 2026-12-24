@@ -317,7 +317,7 @@ class CallServiceTailBranchesTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/source-webhook-registration/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
+	 * @spec openspec/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
 	 */
 	public function testTheWebhookRegistrationIsNotMerged(): void {
 		$config = $this->invoke(

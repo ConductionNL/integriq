@@ -7,7 +7,7 @@
  * The "Register webhook" row action on the sources list: one POST to the
  * source's webhook endpoint, and a notice that says what happened.
  *
- * @spec openspec/changes/source-webhook-registration/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
+ * @spec openspec/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
  */
 
 import { readFileSync } from 'node:fs'

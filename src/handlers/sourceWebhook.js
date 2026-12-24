@@ -15,7 +15,7 @@ import { rowId } from './rowId.js'
  *
  * @param {object} source The source row.
  * @return {Promise<object|null>} The outcome, or null when nothing ran.
- * @spec openspec/changes/source-webhook-registration/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
+ * @spec openspec/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
  */
 export async function registerSourceWebhook(source) {
 	const id = rowId(source)

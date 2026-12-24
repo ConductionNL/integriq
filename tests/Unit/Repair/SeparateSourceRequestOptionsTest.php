@@ -32,7 +32,7 @@ use RuntimeException;
 /**
  * SeparateSourceRequestOptions: the rules and the run.
  *
- * @spec openspec/changes/source-request-lifecycle-split/specs/http-call-engine/spec.md#requirement-a-repair-step-keeps-every-existing-source-sending-what-it-sent-req-srl-002
+ * @spec openspec/specs/http-call-engine/spec.md#requirement-a-repair-step-keeps-every-existing-source-sending-what-it-sent-req-srl-002
  */
 final class SeparateSourceRequestOptionsTest extends TestCase {
 

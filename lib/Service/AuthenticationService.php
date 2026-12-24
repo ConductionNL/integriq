@@ -597,7 +597,7 @@ class AuthenticationService implements AuthenticationServiceInterface {
 	 *
 	 * @throws BadRequestException When the configuration is unusable, the endpoint unsafe, or the exchange refused.
 	 *
-	 * @spec openspec/changes/signed-jwt-exchange-authentication/specs/source-authentication/spec.md#requirement-a-source-authenticates-by-a-signed-jwt-token-exchange-req-sja-001
+	 * @spec openspec/specs/source-authentication/spec.md#requirement-a-source-authenticates-by-a-signed-jwt-token-exchange-req-sja-001
 	 */
 	public function fetchSignedJwtExchangeToken(#[SensitiveParameter] array $configuration): string {
 		return $this->signedJwtExchange->token(

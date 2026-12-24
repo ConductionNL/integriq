@@ -29,7 +29,7 @@
  *
  * @link https://www.integriq.nl
  *
- * @spec openspec/changes/source-request-lifecycle-split/specs/http-call-engine/spec.md#requirement-only-a-sources-request-options-reach-a-call-req-srl-001
+ * @spec openspec/specs/http-call-engine/spec.md#requirement-only-a-sources-request-options-reach-a-call-req-srl-001
  */
 
 declare(strict_types=1);
@@ -39,7 +39,7 @@ namespace OCA\Integriq\Service\Call;
 /**
  * Splits a source configuration into request options and lifecycle settings.
  *
- * @spec openspec/changes/source-request-lifecycle-split/specs/http-call-engine/spec.md#requirement-only-a-sources-request-options-reach-a-call-req-srl-001
+ * @spec openspec/specs/http-call-engine/spec.md#requirement-only-a-sources-request-options-reach-a-call-req-srl-001
  */
 final class SourceConfiguration {
 
@@ -260,7 +260,7 @@ final class SourceConfiguration {
 	 *
 	 * @return boolean True for a declared Guzzle option or call setting.
 	 *
-	 * @spec openspec/changes/source-request-lifecycle-split/specs/http-call-engine/spec.md#requirement-only-a-sources-request-options-reach-a-call-req-srl-001
+	 * @spec openspec/specs/http-call-engine/spec.md#requirement-only-a-sources-request-options-reach-a-call-req-srl-001
 	 */
 	public function isRequestOption(string $key): bool {
 		$root = explode('.', $key, 2)[0];
@@ -280,7 +280,7 @@ final class SourceConfiguration {
 	 *
 	 * @return array The request options.
 	 *
-	 * @spec openspec/changes/source-request-lifecycle-split/specs/http-call-engine/spec.md#requirement-only-a-sources-request-options-reach-a-call-req-srl-001
+	 * @spec openspec/specs/http-call-engine/spec.md#requirement-only-a-sources-request-options-reach-a-call-req-srl-001
 	 */
 	public function requestOptions(array $configuration): array {
 		$options = [];
@@ -309,7 +309,7 @@ final class SourceConfiguration {
 	 *
 	 * @return array The lifecycle settings.
 	 *
-	 * @spec openspec/changes/source-request-lifecycle-split/specs/http-call-engine/spec.md#requirement-only-a-sources-request-options-reach-a-call-req-srl-001
+	 * @spec openspec/specs/http-call-engine/spec.md#requirement-only-a-sources-request-options-reach-a-call-req-srl-001
 	 */
 	public function lifecycleSettings(array $configuration): array {
 		$settings = [];
@@ -338,7 +338,7 @@ final class SourceConfiguration {
 	 *
 	 * @return array{configuration: array, copied: string[]} The configuration, and the keys copied.
 	 *
-	 * @spec openspec/changes/source-request-lifecycle-split/specs/http-call-engine/spec.md#requirement-a-repair-step-keeps-every-existing-source-sending-what-it-sent-req-srl-002
+	 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-repair-step-keeps-every-existing-source-sending-what-it-sent-req-srl-002
 	 */
 	public function separate(array $configuration): array {
 		$explicit = ($configuration[self::REQUEST_KEY] ?? []);

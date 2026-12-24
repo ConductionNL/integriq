@@ -452,7 +452,7 @@ class SynchronizationFetchSourcePageTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/flow-node-gaps/specs/flow-sync-steps/spec.md#requirement-one-synchronization-reads-many-scopes-each-with-its-own-cursor-req-fng-002
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-one-synchronization-reads-many-scopes-each-with-its-own-cursor-req-fng-002
 	 */
 	public function testVariablesReachTheEndpointAndTheQuery(): void {
 		$this->pages = [['body' => ['items' => [['id' => 1]]]]];
@@ -475,7 +475,7 @@ class SynchronizationFetchSourcePageTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/flow-node-gaps/specs/flow-sync-steps/spec.md#requirement-one-synchronization-reads-many-scopes-each-with-its-own-cursor-req-fng-002
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-one-synchronization-reads-many-scopes-each-with-its-own-cursor-req-fng-002
 	 */
 	public function testACursorKeyReadsItsOwnWatermark(): void {
 		$this->pages = [

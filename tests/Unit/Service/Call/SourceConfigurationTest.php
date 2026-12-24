@@ -25,7 +25,7 @@ use ReflectionClass;
 /**
  * Pins which keys of a source configuration reach a call.
  *
- * @spec openspec/changes/source-request-lifecycle-split/specs/http-call-engine/spec.md#requirement-only-a-sources-request-options-reach-a-call-req-srl-001
+ * @spec openspec/specs/http-call-engine/spec.md#requirement-only-a-sources-request-options-reach-a-call-req-srl-001
  */
 final class SourceConfigurationTest extends TestCase {
 
@@ -138,7 +138,7 @@ final class SourceConfigurationTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/source-request-lifecycle-split/specs/http-call-engine/spec.md#requirement-a-repair-step-keeps-every-existing-source-sending-what-it-sent-req-srl-002
+	 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-repair-step-keeps-every-existing-source-sending-what-it-sent-req-srl-002
 	 */
 	public function testSeparateCopiesUnknownKeysOnly(): void {
 		$configuration = (self::FLAT + ['customHandlerOption' => 'on', 'x.y' => 1]);
@@ -159,7 +159,7 @@ final class SourceConfigurationTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/source-request-lifecycle-split/specs/http-call-engine/spec.md#requirement-a-repair-step-keeps-every-existing-source-sending-what-it-sent-req-srl-002
+	 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-repair-step-keeps-every-existing-source-sending-what-it-sent-req-srl-002
 	 */
 	public function testTheMigrationKeepsWhatACallCarried(): void {
 		$configuration = (self::FLAT + ['customHandlerOption' => 'on']);
@@ -175,7 +175,7 @@ final class SourceConfigurationTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/source-request-lifecycle-split/specs/http-call-engine/spec.md#requirement-a-repair-step-keeps-every-existing-source-sending-what-it-sent-req-srl-002
+	 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-repair-step-keeps-every-existing-source-sending-what-it-sent-req-srl-002
 	 */
 	public function testSeparateIsIdempotentAndKeepsRequest(): void {
 		$once = (new SourceConfiguration())->separate(configuration: ['custom' => 'new', 'other' => 1, 'request' => ['custom' => 'kept']]);

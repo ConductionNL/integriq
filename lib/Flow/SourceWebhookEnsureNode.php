@@ -17,7 +17,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/source-webhook-registration/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
+ * @spec openspec/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
  */
 
 declare(strict_types=1);
@@ -46,7 +46,7 @@ use UnexpectedValueException;
  *
  * @SuppressWarnings(PHPMD.StaticAccess) FlowTemplate and FlowNodeSupport are the shared, pure helpers every node uses.
  *
- * @spec openspec/changes/source-webhook-registration/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
+ * @spec openspec/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
  */
 class SourceWebhookEnsureNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConfigForm {
 	use FlowNodePaletteDefaults;
@@ -91,7 +91,7 @@ class SourceWebhookEnsureNode implements ICallFlowNode, IFlowNodeConfigKeys, IFl
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/source-webhook-registration/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
+	 * @spec openspec/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
 	 */
 	public function getDisplayName(): string {
 		return $this->l10n->t('Register a source webhook');
@@ -102,7 +102,7 @@ class SourceWebhookEnsureNode implements ICallFlowNode, IFlowNodeConfigKeys, IFl
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/source-webhook-registration/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
+	 * @spec openspec/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
 	 */
 	public function getDescription(): string {
 		return $this->l10n->t(
@@ -116,7 +116,7 @@ class SourceWebhookEnsureNode implements ICallFlowNode, IFlowNodeConfigKeys, IFl
 	 *
 	 * @return array<int, string>
 	 *
-	 * @spec openspec/changes/source-webhook-registration/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
+	 * @spec openspec/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
 	 */
 	public function configKeys(): array {
 		return ['source', 'active', 'variables', 'output'];
@@ -127,7 +127,7 @@ class SourceWebhookEnsureNode implements ICallFlowNode, IFlowNodeConfigKeys, IFl
 	 *
 	 * @return array<int, array<string, mixed>>
 	 *
-	 * @spec openspec/changes/source-webhook-registration/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
+	 * @spec openspec/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
 	 */
 	public function configForm(): array {
 		return [
@@ -163,7 +163,7 @@ class SourceWebhookEnsureNode implements ICallFlowNode, IFlowNodeConfigKeys, IFl
 	 *
 	 * @throws UnexpectedValueException When the configuration is unusable.
 	 *
-	 * @spec openspec/changes/source-webhook-registration/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
+	 * @spec openspec/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
 	 */
 	public function validateConfig(array $config): void {
 		FlowNodeSupport::assertReference(config: $config, key: 'source', l10n: $this->l10n);
@@ -183,7 +183,7 @@ class SourceWebhookEnsureNode implements ICallFlowNode, IFlowNodeConfigKeys, IFl
 	 *
 	 * @return array The items, each carrying its outcome.
 	 *
-	 * @spec openspec/changes/source-webhook-registration/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
+	 * @spec openspec/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
 	 */
 	public function execute(FlowNodeCall $call): array {
 		$this->validateConfig(config: $call->config);

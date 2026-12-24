@@ -29,7 +29,7 @@ use OCA\OpenRegister\Db\ObjectEntity;
  * the registration keys, where the answer holds the id and the secret, and the
  * kept state.
  *
- * @spec openspec/changes/source-webhook-registration/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
+ * @spec openspec/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
  */
 final class WebhookRun {
 	/**
@@ -51,7 +51,7 @@ final class WebhookRun {
 	 *
 	 * @return array<string, mixed> The template, [] when not configured.
 	 *
-	 * @spec openspec/changes/source-webhook-registration/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
+	 * @spec openspec/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
 	 */
 	public function request(string $name): array {
 		$request = ($this->webhook['registration'][$name] ?? []);
@@ -71,7 +71,7 @@ final class WebhookRun {
 	 *
 	 * @return list<string>
 	 *
-	 * @spec openspec/changes/source-webhook-registration/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
+	 * @spec openspec/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
 	 */
 	public function keys(array $context=[]): array {
 		$perValue = trim((string) ($this->webhook['registration']['perValue'] ?? ''));
@@ -96,7 +96,7 @@ final class WebhookRun {
 	 *
 	 * @return list<string>
 	 *
-	 * @spec openspec/changes/source-webhook-registration/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
+	 * @spec openspec/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
 	 */
 	public function fingerprintPaths(): array {
 		return array_values(array_map('strval', (array) ($this->webhook['registration']['fingerprint'] ?? [])));
@@ -107,7 +107,7 @@ final class WebhookRun {
 	 *
 	 * @return array<string, string>
 	 *
-	 * @spec openspec/changes/source-webhook-registration/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
+	 * @spec openspec/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
 	 */
 	public function ids(): array {
 		$ids = [];
@@ -125,7 +125,7 @@ final class WebhookRun {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/source-webhook-registration/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
+	 * @spec openspec/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
 	 */
 	public function fingerprint(): string {
 		return (string) ($this->webhook['state']['fingerprint'] ?? '');
@@ -138,7 +138,7 @@ final class WebhookRun {
 	 *
 	 * @return string The id, or ''.
 	 *
-	 * @spec openspec/changes/source-webhook-registration/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
+	 * @spec openspec/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
 	 */
 	public function idOf(array $body): string {
 		$value = $this->valueAt(data: $body, path: (string) ($this->webhook['registration']['idPath'] ?? 'id'));
@@ -166,7 +166,7 @@ final class WebhookRun {
 	 *
 	 * @return string|null
 	 *
-	 * @spec openspec/changes/source-webhook-registration/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
+	 * @spec openspec/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
 	 */
 	public function secretOf(array $body): ?string {
 		if ($this->secretTarget() === null) {
@@ -186,7 +186,7 @@ final class WebhookRun {
 	 *
 	 * @return array<string, mixed>|null
 	 *
-	 * @spec openspec/changes/source-webhook-registration/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
+	 * @spec openspec/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
 	 */
 	public function secretTarget(): ?array {
 		$ref = ($this->webhook['registration']['secretFrom']['credentialRef'] ?? null);
@@ -204,7 +204,7 @@ final class WebhookRun {
 	 *
 	 * @return array<string, mixed>
 	 *
-	 * @spec openspec/changes/source-webhook-registration/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
+	 * @spec openspec/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
 	 */
 	public function withState(array $state): array {
 		$webhook          = $this->webhook;
@@ -221,7 +221,7 @@ final class WebhookRun {
 	 *
 	 * @return mixed The value, or null.
 	 *
-	 * @spec openspec/changes/source-webhook-registration/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
+	 * @spec openspec/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
 	 */
 	public function valueAt(array $data, string $path): mixed {
 		if ($path === '') {

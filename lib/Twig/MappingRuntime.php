@@ -274,7 +274,7 @@ class MappingRuntime implements RuntimeExtensionInterface {
 	 *
 	 * @throws InvalidArgumentException When the name is empty, which would give every caller the same uuid, or the namespace is no uuid.
 	 *
-	 * @spec openspec/changes/flow-mapping-functions-and-sync-nodes/specs/flow-sync-steps/spec.md#requirement-mappings-derive-deterministic-ids-under-a-chosen-namespace-req-fss-001
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-mappings-derive-deterministic-ids-under-a-chosen-namespace-req-fss-001
 	 */
 	public function uuidFor(string $name, ?string $namespace = null): string {
 		if (trim($name) === '') {

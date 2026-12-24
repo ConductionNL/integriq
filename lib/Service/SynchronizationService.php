@@ -9167,7 +9167,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @return mixed The watermark, or null.
 	 *
-	 * @spec openspec/changes/flow-node-gaps/specs/flow-sync-steps/spec.md#requirement-one-synchronization-reads-many-scopes-each-with-its-own-cursor-req-fng-002
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-one-synchronization-reads-many-scopes-each-with-its-own-cursor-req-fng-002
 	 */
 	private function readWatermark(ApiFetch $fetch): mixed {
 		if ($fetch->readCursor !== null) {
@@ -9230,7 +9230,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/flow-node-gaps/specs/flow-sync-steps/spec.md#requirement-one-synchronization-reads-many-scopes-each-with-its-own-cursor-req-fng-002
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-one-synchronization-reads-many-scopes-each-with-its-own-cursor-req-fng-002
 	 */
 	private function renderApiFetchQuery(ApiFetch $fetch): void {
 		if (is_array($fetch->query) === false || empty($fetch->query) === true) {

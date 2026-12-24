@@ -29,7 +29,7 @@ use RuntimeException;
  * example because the catalogue service does not resolve. It is never "absent":
  * the registration reports it and leaves the stored registration alone.
  *
- * @spec openspec/changes/source-webhook-registration/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
+ * @spec openspec/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
  */
 final class WebhookFlowsUnreadable extends RuntimeException {
 }//end class
