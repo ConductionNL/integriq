@@ -5534,6 +5534,8 @@
         "Open Flow runs under Operations": "Open Flow runs under Operations",
         "Records that could not be processed land in Dead letters under Operations rather than disappearing. An empty run plus a full dead-letter queue is a mapping problem, not a connection problem.": "Records that could not be processed land in Dead letters under Operations rather than disappearing. An empty run plus a full dead-letter queue is a mapping problem, not a connection problem.",
         "Open Sources": "Open Sources",
+        "GitHub issues sync through the github-issues configuration package.": "GitHub issues sync through the github-issues configuration package.",
+        "Open its flows": "Open its flows",
         "The App is disconnected from integriq.": "The App is disconnected from integriq.",
         "integriq could not remove the App credential from the vault: {message} Remove it in the OpenRegister credentials.": "integriq could not remove the App credential from the vault: {message} Remove it in the OpenRegister credentials.",
         "The App still exists on GitHub. Delete it or uninstall it there too.": "The App still exists on GitHub. Delete it or uninstall it there too.",
