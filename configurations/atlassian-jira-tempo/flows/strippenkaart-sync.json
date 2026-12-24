@@ -96,7 +96,10 @@
                 "output": "settings"
             },
             "id": "settings",
-            "type": "openconnector.apply-mapping"
+            "type": "openconnector.apply-mapping",
+            "runConstants": [
+                "settings"
+            ]
         },
         {
             "config": {
