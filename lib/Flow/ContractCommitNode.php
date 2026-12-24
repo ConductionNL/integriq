@@ -238,6 +238,21 @@ class ContractCommitNode implements
 				'required' => true,
 				'optionsFrom' => '/apps/openregister/api/objects/integriq/synchronization',
 			],
+			...$this->pathFields(),
+			$this->targetHashField(),
+			$this->noteField(),
+			$this->fieldHashesField(),
+			FlowNodeSupport::onErrorField(l10n: $this->l10n),
+		];
+	}//end configForm()
+
+	/**
+	 * The dot-path fields that locate the decision block and the written object's id.
+	 *
+	 * @return array<int, array<string, mixed>> The field descriptions.
+	 */
+	private function pathFields(): array {
+		return [
 			[
 				'key' => 'contractPosition',
 				'label' => $this->l10n->t('Decision path'),
@@ -254,41 +269,64 @@ class ContractCommitNode implements
 					'Dot-path to the written object\'s uuid on each item. Defaults to "uuid".'
 				),
 			],
-			[
-				'key' => 'targetHashPosition',
-				'label' => $this->l10n->t('Target hash path'),
-				'type' => 'text',
-				'help' => $this->l10n->t(
-					'Dot-path to the MAPPED object on each item — the mapping\'s output, not the written '
-					. 'object. Its hash is stored on the contract as "targetHash", which is what lets a '
-					. 'later run decide "skip" for an unchanged object instead of rewriting it. Leave empty '
-					. 'to store no target hash, in which case every run rewrites every object. Never point '
-					. 'it at the written object: that carries a server-assigned "@self.updated", so its '
-					. 'hash changes on every pass and nothing is ever skipped.'
-				),
-			],
-			[
-				'key' => 'notePosition',
-				'label' => $this->l10n->t('Note path'),
-				'type' => 'text',
-				'help' => $this->l10n->t(
-					'Dot-path to a remark about the write on each item, stored on the contract as "note" '
-					. '(for example that the target kept its own identifier). Defaults to the decision\'s "note".'
-				),
-			],
-			[
-				'key' => 'fieldHashesPosition',
-				'label' => $this->l10n->t('Field hashes path'),
-				'type' => 'text',
-				'help' => $this->l10n->t(
-					'Dot-path to the per-field hashes on each item, stored on the contract as "fieldHashes", '
-					. 'the base of a three-way field merge. Defaults to "_merge.fieldHashes" (the contract-merge step\'s '
-					. 'result), then the decision\'s "fieldHashes".'
-				),
-			],
-			FlowNodeSupport::onErrorField(l10n: $this->l10n),
 		];
-	}//end configForm()
+	}//end pathFields()
+
+	/**
+	 * The dot-path field of the remark about the write.
+	 *
+	 * @return array<string, mixed> The field description.
+	 */
+	private function noteField(): array {
+		return [
+			'key' => 'notePosition',
+			'label' => $this->l10n->t('Note path'),
+			'type' => 'text',
+			'help' => $this->l10n->t(
+				'Dot-path to a remark about the write on each item, stored on the contract as "note" '
+				. '(for example that the target kept its own identifier). Defaults to the decision\'s "note".'
+			),
+		];
+	}//end noteField()
+
+	/**
+	 * The dot-path field of the mapped object whose hash is stored on the contract.
+	 *
+	 * @return array<string, mixed> The field description.
+	 */
+	private function targetHashField(): array {
+		return [
+			'key' => 'targetHashPosition',
+			'label' => $this->l10n->t('Target hash path'),
+			'type' => 'text',
+			'help' => $this->l10n->t(
+				'Dot-path to the MAPPED object on each item — the mapping\'s output, not the written '
+				. 'object. Its hash is stored on the contract as "targetHash", which is what lets a '
+				. 'later run decide "skip" for an unchanged object instead of rewriting it. Leave empty '
+				. 'to store no target hash, in which case every run rewrites every object. Never point '
+				. 'it at the written object: that carries a server-assigned "@self.updated", so its '
+				. 'hash changes on every pass and nothing is ever skipped.'
+			),
+		];
+	}//end targetHashField()
+
+	/**
+	 * The dot-path field of the per-field hashes stored on the contract.
+	 *
+	 * @return array<string, mixed> The field description.
+	 */
+	private function fieldHashesField(): array {
+		return [
+			'key' => 'fieldHashesPosition',
+			'label' => $this->l10n->t('Field hashes path'),
+			'type' => 'text',
+			'help' => $this->l10n->t(
+				'Dot-path to the per-field hashes on each item, stored on the contract as "fieldHashes", '
+				. 'the base of a three-way field merge. Defaults to "_merge.fieldHashes" (the contract-merge step\'s '
+				. 'result), then the decision\'s "fieldHashes".'
+			),
+		];
+	}//end fieldHashesField()
 
 	/**
 	 * Reject a configuration the author cannot have meant, at flow-save time.
