@@ -155,11 +155,7 @@ class EnvelopeExchangeService implements EnvelopeExchangeServiceInterface {
 	 * @spec openspec/specs/digid-eherkenning-auth-adapter/spec.md#requirement-a-consuming-app-is-registered-with-its-return-addresses-req-idp-003
 	 */
 	private function assertConsumer(string $consumer, string $presentedSecret): void {
-		$entry = $this->config->consumer(consumer: $consumer);
-		$expected = '';
-		if ($entry !== null) {
-			$expected = $this->secretResolver->expectedSecret(consumer: $entry);
-		}
+		$expected = $this->usableSecret(consumer: $consumer);
 
 		// An unknown consumer is compared against a random string of the same
 		// shape rather than short-circuiting, so the timing of "unknown
@@ -167,16 +163,6 @@ class EnvelopeExchangeService implements EnvelopeExchangeServiceInterface {
 		$comparison = $expected;
 		if ($comparison === '') {
 			$comparison = bin2hex(random_bytes(32));
-		}
-
-		// A configured secret shorter than the signing key and salt minimums is
-		// refused outright, fail closed (integriq#2142).
-		if ($expected !== '' && strlen($expected) < self::MINIMUM_SECRET_BYTES) {
-			$this->logger->warning(
-				'Integriq idp-broker: the consumer secret is shorter than ' . self::MINIMUM_SECRET_BYTES . ' bytes, so its exchanges are refused.',
-				['consumer' => $consumer]
-			);
-			$expected = '';
 		}
 
 		if ($expected === '' || hash_equals($comparison, $presentedSecret) === false) {
@@ -191,5 +177,33 @@ class EnvelopeExchangeService implements EnvelopeExchangeServiceInterface {
 		}
 
 	}//end assertConsumer()
+
+	/**
+	 * The secret a consumer must present, or an empty string when none is usable.
+	 *
+	 * @param string $consumer The consumer id.
+	 *
+	 * @return string The secret, or '' for an unknown consumer or one whose secret is too short.
+	 */
+	private function usableSecret(string $consumer): string {
+		$entry = $this->config->consumer(consumer: $consumer);
+		$expected = '';
+		if ($entry !== null) {
+			$expected = $this->secretResolver->expectedSecret(consumer: $entry);
+		}
+
+		// A configured secret shorter than the signing key and salt minimums is
+		// refused outright, fail closed (integriq#2142).
+		if ($expected !== '' && strlen($expected) < self::MINIMUM_SECRET_BYTES) {
+			$this->logger->warning(
+				'Integriq idp-broker: the consumer secret is shorter than ' . self::MINIMUM_SECRET_BYTES . ' bytes, so its exchanges are refused.',
+				['consumer' => $consumer]
+			);
+			$expected = '';
+		}
+
+		return $expected;
+
+	}//end usableSecret()
 
 }//end class
