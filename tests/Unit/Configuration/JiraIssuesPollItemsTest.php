@@ -1,7 +1,7 @@
 <?php
 
 /**
- * The Jira poll reads one page at a time and hands its relations one slim item per issue.
+ * The Jira poll reads one page at a time in slices and sets the relations in a second pass.
  *
  * @category  Test
  * @package   OCA\Integriq\Tests\Unit\Configuration
@@ -22,7 +22,7 @@ namespace OCA\Integriq\Tests\Unit\Configuration;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The Jira poll reads one page at a time, and its relations get one slim item per issue after every page.
+ * The Jira poll reads one page at a time in slices, and a second pass sets the relations.
  */
 class JiraIssuesPollItemsTest extends TestCase {
 
@@ -30,7 +30,8 @@ class JiraIssuesPollItemsTest extends TestCase {
 	 * The poll reads the issues one page at a time and hands each page's issues to the upsert.
 	 *
 	 * A run holds one page whatever the number of pages: the read is the source of a repeat
-	 * step that pages by cursor, and the explode and the upsert are its body.
+	 * step that pages by cursor, collects nothing and runs in slices, so a backfill of any
+	 * size goes on in new processes from the page it reached.
 	 *
 	 * @return void
 	 *
@@ -40,58 +41,145 @@ class JiraIssuesPollItemsTest extends TestCase {
 		$pages = self::nodes()['pages'];
 		$body = array_column($pages['config']['body'], null, 'id');
 
-		$this->assertSame(expected: 'openregister.iterate', actual: $pages['type']);
-		$this->assertSame(expected: 'cursor', actual: $pages['config']['paging']);
+		self::assertSlicedPaging(step: $pages);
 		$this->assertSame(expected: 'openconnector.source-paginate', actual: $pages['config']['source']['type']);
 		$this->assertSame(expected: 'jira-issues', actual: $pages['config']['source']['config']['synchronization']);
-		$this->assertSame(expected: ['issues', 'tidy', 'upsert', 'relation-fields', 'relation-tidy'], actual: array_keys($body));
+		$this->assertArrayNotHasKey('fields', $pages['config']['source']['config']['variables'], 'the upsert pass reads every field');
+		$this->assertSame(expected: ['issues', 'tidy', 'upsert'], actual: array_keys($body));
 		$this->assertTrue(condition: $body['upsert']['config']['fanOut']);
 		$this->assertTrue(condition: $body['upsert']['config']['keepItems']);
 	}//end testThePollReadsAndUpsertsOnePageAtATime()
 
 	/**
-	 * The relations run once, after every page, over one slim item per issue.
+	 * After every case is written, a second pass reads the same issues with only their parent and links and sets the relations.
 	 *
-	 * Each pass leaves only what the relations read (the issue id, key, parent and links),
-	 * so the items the repeat step gathers stay small, and a link to an issue on a later
-	 * page is still set: the relations step runs when every case is written.
+	 * Nothing per issue is kept across pages: a parent or a linked issue on a later page
+	 * exists by the time the second pass reads the page that names it.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/changes/integrations-as-flow-configuration/tasks.md
 	 */
-	public function testTheRelationsGetOneSlimItemPerIssueAfterEveryPage(): void {
-		$body = array_column(self::nodes()['pages']['config']['body'], null, 'id');
+	public function testASecondPassSetsTheRelationsOnePageAtATime(): void {
+		$links = self::nodes()['links'];
+		$body = array_column($links['config']['body'], null, 'id');
 		$edges = array_map(static fn (array $edge): string => $edge['from'] . '>' . $edge['to'], self::flow()['edges']);
 
-		$this->assertSame(
-			expected: ['relationIssue.id', 'relationIssue.key', 'relationIssue.fields.parent', 'relationIssue.fields.issuelinks'],
-			actual: array_keys($body['relation-fields']['config']['compute'])
-		);
-		$this->assertSame(expected: ['issue'], actual: $body['relation-tidy']['config']['remove']);
-		$this->assertSame(expected: ['relationIssue' => 'issue'], actual: $body['relation-tidy']['config']['rename']);
-		$this->assertContains(needle: 'pages>relations', haystack: $edges);
-		$this->assertSame(expected: 'openregister.sub-flow', actual: self::nodes()['relations']['type']);
-		$this->assertFalse(condition: self::nodes()['relations']['config']['fanOut']);
-	}//end testTheRelationsGetOneSlimItemPerIssueAfterEveryPage()
+		self::assertSlicedPaging(step: $links);
+		$this->assertSame(expected: 'jira-issues', actual: $links['config']['source']['config']['synchronization'], message: 'the same read, so the same issues and the same cursor');
+		$this->assertSame(expected: 'parent,issuelinks', actual: $links['config']['source']['config']['variables']['fields']);
+		$this->assertSame(expected: ['links-issues', 'links-tidy', 'relations'], actual: array_keys($body));
+		$this->assertSame(expected: 'jira-issue-relations', actual: $body['relations']['config']['flow']);
+		$this->assertFalse(condition: $body['relations']['config']['fanOut']);
+		$this->assertContains(needle: 'pages>links', haystack: $edges);
+		$this->assertContains(needle: 'links>now', haystack: $edges);
+	}//end testASecondPassSetsTheRelationsOnePageAtATime()
 
 	/**
-	 * The relations mappings read nothing of the issue beyond what the slim item keeps.
+	 * The synchronization reads every field unless a step names fewer.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/changes/integrations-as-flow-configuration/tasks.md
 	 */
-	public function testTheRelationMappingsReadOnlyTheSlimFields(): void {
-		foreach (['jira-case-relation-candidates', 'jira-case-relations'] as $slug) {
-			$mapping = (string)file_get_contents(__DIR__ . '/../../../configurations/atlassian-jira-tempo/mappings/' . $slug . '.json');
-			preg_match_all('/(?<![\\w.])issue\\.[A-Za-z_.]+/', $mapping, $paths);
-			$this->assertNotEmpty($paths[0], $slug . ' reads the issue');
-			foreach (array_unique($paths[0]) as $path) {
-				$this->assertMatchesRegularExpression('/^issue\\.(id|key|fields\\.parent|fields\\.issuelinks)\\b/', $path, $slug . ' reads ' . $path);
+	public function testTheReadNamesItsFieldsThroughAVariable(): void {
+		$sync = json_decode((string)file_get_contents(__DIR__ . '/../../../configurations/atlassian-jira-tempo/synchronizations/jira-issues.json'), true);
+
+		$this->assertSame(expected: "{{ variables.fields|default('*all') }}", actual: $sync['sourceConfig']['query']['fields']);
+	}//end testTheReadNamesItsFieldsThroughAVariable()
+
+	/**
+	 * The relations flow names its own case, so it writes the right case from the poll and from the webhook.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/integrations-as-flow-configuration/tasks.md
+	 */
+	public function testTheRelationsFlowNamesItsOwnCase(): void {
+		$flow = json_decode((string)file_get_contents(__DIR__ . '/../../../configurations/atlassian-jira-tempo/flows/jira-issue-relations.json'), true);
+		$nodes = array_column($flow['nodes'], null, 'id');
+		$candidates = json_decode((string)file_get_contents(__DIR__ . '/../../../configurations/atlassian-jira-tempo/mappings/jira-case-relation-candidates.json'), true);
+
+		$this->assertSame(expected: '{{rel.caseUuid}}', actual: $nodes['relations-write']['config']['match'][0]['value']);
+		$this->assertSame(expected: "{{ uuidFor('jira:case:' ~ issue.id, 'url') }}", actual: $candidates['mapping']['caseUuid']);
+		$this->assertSame(
+			expected: ['relationsUnresolved', 'relationsOfUnstoredCases'],
+			actual: array_keys($nodes['existing']['config']['count']),
+			message: 'what could not be set is counted, not hidden'
+		);
+		$this->assertSame(expected: '{{rel.lookup}}', actual: $nodes['existing-read']['config']['filters']['id']);
+		$this->assertSame(
+			expected: ['map' => [['var' => 'json.found'], ['var' => 'id']]],
+			actual: $nodes['existing']['config']['compute']['existing'],
+			message: 'inside map an expression reads the found object itself: its id, not json.uuid, which is always empty'
+		);
+		$this->assertSame(expected: 'caseMissing', actual: $nodes['relations-write']['config']['skipWhen'], message: 'a case that is not stored is not written to');
+	}//end testTheRelationsFlowNamesItsOwnCase()
+
+	/**
+	 * Only the poll reads through the issues cursor, so the webhook and the reconciles run beside a paused backfill without touching it.
+	 *
+	 * The schedule does not start the poll while its previous run is paused (OpenRegister skips
+	 * a due flow whose run is active, a suspended one included). Every other flow may run at the
+	 * same time, and none of them proposes a cursor for the `jira-issues` synchronization.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/integrations-as-flow-configuration/tasks.md
+	 */
+	public function testOnlyThePollReadsThroughTheIssuesCursor(): void {
+		$readers = [];
+		foreach (glob(__DIR__ . '/../../../configurations/atlassian-jira-tempo/flows/*.json') as $path) {
+			$flow = json_decode((string)file_get_contents($path), true);
+			if (in_array('jira-issues', self::reads(nodes: $flow['nodes']), true) === true) {
+				$readers[] = (string)$flow['slug'];
 			}
 		}
-	}//end testTheRelationMappingsReadOnlyTheSlimFields()
+
+		$this->assertSame(expected: ['jira-issues-poll'], actual: $readers);
+	}//end testOnlyThePollReadsThroughTheIssuesCursor()
+
+	/**
+	 * The synchronizations a flow's `source-paginate` steps read, repeat steps' sources and bodies included.
+	 *
+	 * @param array $nodes The steps.
+	 *
+	 * @return array<int, string> The synchronization slugs.
+	 */
+	private static function reads(array $nodes): array {
+		$reads = [];
+		foreach ($nodes as $node) {
+			$config = (array)($node['config'] ?? []);
+			if (($node['type'] ?? '') === 'openconnector.source-paginate') {
+				$reads[] = (string)($config['synchronization'] ?? '');
+			}
+
+			$nested = (array)($config['body'] ?? []);
+			if (is_array($config['source'] ?? null) === true) {
+				$nested[] = $config['source'];
+			}
+
+			$reads = [...$reads, ...self::reads(nodes: $nested)];
+		}
+
+		return $reads;
+	}//end reads()
+
+	/**
+	 * A repeat step that pages by cursor, collects nothing and runs in slices.
+	 *
+	 * @param array $step The step.
+	 *
+	 * @return void
+	 */
+	private static function assertSlicedPaging(array $step): void {
+		self::assertSame(expected: 'openregister.iterate', actual: $step['type']);
+		self::assertSame(expected: 'cursor', actual: $step['config']['paging']);
+		self::assertFalse(condition: $step['config']['collect']);
+		self::assertGreaterThan(expected: 0, actual: $step['config']['passesPerRun']);
+		self::assertLessThanOrEqual(expected: 900, actual: $step['config']['maxSecondsPerRun']);
+		self::assertGreaterThanOrEqual(expected: 10000, actual: $step['config']['maxIterations']);
+	}//end assertSlicedPaging()
 
 	/**
 	 * The poll's flow document.
