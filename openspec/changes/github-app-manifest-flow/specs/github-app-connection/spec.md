@@ -71,6 +71,31 @@ or logged.
 - WHEN the administrator saves them
 - THEN the broker holds one credential with them and the connection test runs against it
 
+### Requirement: An administrator disconnects the GitHub App (REQ-GHA-010)
+The GitHub App connection section SHALL offer "Disconnect" for a connected App, behind a confirm
+dialog. Disconnecting SHALL delete the `github_app_connection` app config value, SHALL remove
+`credentialId` from `issue_tracker_sync` when it names this connection's credential (a stale id
+would leave a new App unwired), and SHALL remove the App credential through the OpenRegister broker.
+When the broker refuses or cannot remove it, integriq SHALL still clear its own values and say so.
+The answer SHALL tell the administrator to delete or uninstall the App on GitHub too, with a link to
+the App's settings page when its slug is known. The route is admin only.
+
+#### Scenario: Disconnect clears every step
+- GIVEN a connected App whose credential the issue sync names
+- WHEN the administrator confirms Disconnect
+- THEN `github_app_connection` is gone, `issue_tracker_sync` no longer names the credential, the broker removed the credential
+- AND the section links the App's settings page on GitHub
+
+#### Scenario: A hand-picked sync credential is kept
+- GIVEN an issue sync that names another credential
+- WHEN the administrator disconnects the App
+- THEN `issue_tracker_sync.credentialId` is unchanged
+
+#### Scenario: The broker refuses
+- GIVEN a broker that refuses to remove the credential, or cannot
+- WHEN the administrator disconnects the App
+- THEN integriq's own values are cleared and the section says the credential stayed in the vault
+
 ### Requirement: Background jobs and the webhook use the App credential without a session (REQ-GHA-008)
 With no user session (the poll and write-back jobs, the public webhook route), integriq SHALL read
 the App credential and verify GitHub's signature through OpenRegister's system-operation credential

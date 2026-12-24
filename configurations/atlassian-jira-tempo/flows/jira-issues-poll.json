@@ -35,7 +35,12 @@
         },
         {
             "from": "categories",
-            "id": "categories-read",
+            "id": "categories-lookups-tidy",
+            "to": "lookups-tidy"
+        },
+        {
+            "from": "lookups-tidy",
+            "id": "lookups-tidy-read",
             "to": "read"
         },
         {
@@ -86,7 +91,10 @@
                 "output": "settings"
             },
             "id": "settings",
-            "type": "openconnector.apply-mapping"
+            "type": "openconnector.apply-mapping",
+            "runConstants": [
+                "settings"
+            ]
         },
         {
             "config": {
@@ -163,7 +171,20 @@
                 "output": "jiraStatuses"
             },
             "id": "categories",
-            "type": "openconnector.apply-mapping"
+            "type": "openconnector.apply-mapping",
+            "runConstants": [
+                "jiraStatuses"
+            ]
+        },
+        {
+            "config": {
+                "remove": [
+                    "statuses",
+                    "probe"
+                ]
+            },
+            "id": "lookups-tidy",
+            "type": "openregister.set-fields"
         },
         {
             "config": {
@@ -189,9 +210,7 @@
         {
             "config": {
                 "remove": [
-                    "page",
-                    "statuses",
-                    "probe"
+                    "page"
                 ]
             },
             "id": "tidy",

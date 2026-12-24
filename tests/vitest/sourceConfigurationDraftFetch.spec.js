@@ -1,10 +1,11 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction / Integriq Contributors
  * SPDX-License-Identifier: EUPL-1.2
  *
  * Tests for the source loading of the sourceConfigurationDraft mixin
  * (fetchSources): which sources the picker offers and how each is labelled.
  */
+
 import { describe, expect, it, vi } from 'vitest'
 
 const http = { calls: [], answer: null }
