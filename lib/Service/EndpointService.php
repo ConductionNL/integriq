@@ -5953,58 +5953,104 @@ class EndpointService implements EndpointServiceInterface {
 
 		$synchronization = $this->syncRuleSynchronization(rule: $rule, config: $config);
 
-		// Rule-pipeline REQ-RULE-011: a dry-run replay forwards isTest: true
-		// unconditionally, reusing synchronization-engine REQ-011's existing
-		// no-write guarantee rather than a second mechanism.
-		$test = true;
-		if ($dryRun === false) {
-			$test = $this->syncRuleFlag(sources: [($data['body'] ?? null), $config], key: 'isTest');
-		}
-
-		$force = $this->syncRuleFlag(sources: [($data['body'] ?? null), $config], key: 'force');
-
-		$object = ($data['body'] ?? null);
-		// Kept apart because $object might be updated by reference, and the sent object must survive.
-		$sendObject = $object;
-
 		$this->syncRuleDelay(config: $config, key: 'preDelay');
-		$fetchedObject = $this->syncRuleFetchedObject(config: $config, data: $data);
-
-		// The sourceConfig lives in the synchronization object's BODY: it is not
-		// an Entity column, so there is no getSourceConfig().
-		$mutationType = null;
-		$sourceConfig = ($synchronization->getObject()['sourceConfig'] ?? []);
-		if (isset($sourceConfig['synchronizationType']) === true && $sourceConfig['synchronizationType'] === 'delete') {
-			$mutationType = 'delete';
-		}
-
-		$this->logger->debug(
-			'[EndpointService] processSyncRule calling synchronize syncId=' . $synchronization->getUuid()
-			. ' isTest=' . var_export($test, true)
-			. ' force=' . var_export($force, true)
-			. ' mutationType=' . var_export($mutationType, true)
-		);
-		$log = $this->synchronizationService->synchronize(
-			synchronization: $synchronization,
-			isTest: $test,
-			force: $force,
-			object: $fetchedObject,
-			mutationType: $mutationType,
-			data: $object,
-			flowToken: $flowToken,
-			trace: $trace
-		);
-		$this->logger->debug(
-			'[EndpointService] processSyncRule synchronize complete syncId=' . $synchronization->getUuid()
-		);
+		$call = $this->syncRuleCall(config: $config, data: $data, dryRun: $dryRun);
+		$log  = $this->runSynchronization(synchronization: $synchronization, call: $call, flow: [$flowToken, $trace]);
 
 		$this->syncRuleDelay(config: $config, key: 'postDelay');
 
 		return $this->applySyncRuleResult(
 			config: $config,
-			result: ['data' => $data, 'sent' => $sendObject, 'returned' => $object, 'log' => $log]
+			result: ['data' => $data, 'sent' => ($data['body'] ?? null), 'returned' => ($data['body'] ?? null), 'log' => $log]
 		);
 	}//end processSyncRule()
+
+	/**
+	 * What one rule hands its synchronization: the test and force flags, the fetched object and the sent body.
+	 *
+	 * @param array $config The rule's configuration.
+	 * @param array $data   The request data, its body an object.
+	 * @param bool  $dryRun Whether this is a dry-run replay (rule-pipeline REQ-RULE-011).
+	 *
+	 * @return array The `isTest` and `force` flags, the fetched `object` and the sent `data`.
+	 *
+	 * @spec openspec/specs/rule-pipeline/spec.md#requirement-dry-run-mode-suppresses-write-shaped-rule-dispatch-req-rule-011
+	 */
+	private function syncRuleCall(array $config, array $data, bool $dryRun): array {
+		$sources = [($data['body'] ?? null), $config];
+		$isTest  = true;
+		if ($dryRun === false) {
+			$isTest = $this->syncRuleFlag(sources: $sources, key: 'isTest');
+		}
+
+		// Rule-pipeline REQ-RULE-011: a dry-run replay forwards isTest: true
+		// unconditionally, reusing synchronization-engine REQ-011's existing
+		// no-write guarantee rather than a second mechanism.
+		return [
+			'isTest' => $isTest,
+			'force'  => $this->syncRuleFlag(sources: $sources, key: 'force'),
+			'object' => $this->syncRuleFetchedObject(config: $config, data: $data),
+			'data'   => ($data['body'] ?? null),
+		];
+
+	}//end syncRuleCall()
+
+	/**
+	 * Synchronize one rule's synchronization, logging the call and its completion.
+	 *
+	 * @param ObjectEntity $synchronization The synchronization the rule names.
+	 * @param array  $call            The `isTest` and `force` flags, the fetched `object` and the sent `data`.
+	 * @param array  $flow            The flow token and the active execution trace context (or null).
+	 *
+	 * @return mixed The synchronization log.
+	 *
+	 * @spec openspec/specs/rule-pipeline/spec.md
+	 */
+	private function runSynchronization(ObjectEntity $synchronization, array $call, array $flow): mixed {
+		$mutationType = $this->syncRuleMutationType(synchronization: $synchronization);
+
+		$this->logger->debug(
+			'[EndpointService] processSyncRule calling synchronize syncId=' . $synchronization->getUuid()
+			. ' isTest=' . var_export($call['isTest'], true)
+			. ' force=' . var_export($call['force'], true)
+			. ' mutationType=' . var_export($mutationType, true)
+		);
+		$log = $this->synchronizationService->synchronize(
+			synchronization: $synchronization,
+			isTest: $call['isTest'],
+			force: $call['force'],
+			object: $call['object'],
+			mutationType: $mutationType,
+			data: $call['data'],
+			flowToken: $flow[0],
+			trace: $flow[1]
+		);
+		$this->logger->debug(
+			'[EndpointService] processSyncRule synchronize complete syncId=' . $synchronization->getUuid()
+		);
+
+		return $log;
+
+	}//end runSynchronization()
+
+	/**
+	 * The mutation type a synchronization is configured for: `delete`, or null for an ordinary run.
+	 *
+	 * @param ObjectEntity $synchronization The synchronization the rule names.
+	 *
+	 * @return string|null
+	 */
+	private function syncRuleMutationType(ObjectEntity $synchronization): ?string {
+		// The sourceConfig lives in the synchronization object's BODY: it is not
+		// an Entity column, so there is no getSourceConfig().
+		$sourceConfig = ($synchronization->getObject()['sourceConfig'] ?? []);
+		if (isset($sourceConfig['synchronizationType']) === true && $sourceConfig['synchronizationType'] === 'delete') {
+			return 'delete';
+		}
+
+		return null;
+
+	}//end syncRuleMutationType()
 
 	/**
 	 * The request data with its body as an object.
