@@ -2822,6 +2822,32 @@ class EndpointService implements EndpointServiceInterface {
 			return $this->getSubResource(mapper: $mapper, pathParams: $pathParams, status: $status, fixedFilters: $fixedFilters);
 		}//end if
 
+		return $this->getCollection(
+			mapper: $mapper,
+			parameters: $parameters,
+			pathParams: $pathParams,
+			fixedFilters: $fixedFilters
+		);
+	}//end getObjects()
+
+	/**
+	 * Fetch the paginated collection of an endpoint with its references resolved.
+	 *
+	 * @param ORObjectService|ObjectServiceMapperAdapter|QBMapper $mapper The mapper for the object type.
+	 * @param array $parameters The parameters from the request.
+	 * @param array $pathParams The parameters in the path.
+	 * @param array $fixedFilters The endpoint's fixed filters, applied over the caller's parameters.
+	 *
+	 * @return array The count, the pagination links and the results.
+	 *
+	 * @throws Exception
+	 */
+	private function getCollection(
+		ORObjectService|ObjectServiceMapperAdapter|QBMapper $mapper,
+		array $parameters,
+		array $pathParams,
+		array $fixedFilters,
+	): array {
 		// REQ-EP-012: the endpoint's fixed filters narrow the collection too,
 		// over whatever the caller sent for the same field, so a list and the
 		// single objects in it are gated by one declaration and cannot drift.
@@ -2836,9 +2862,35 @@ class EndpointService implements EndpointServiceInterface {
 		}
 
 		$result = $mapper->findAllPaginated(requestParams: $parameters);
+		$result['results'] = $this->resolveInternalReferences(mapper: $mapper, objects: $result['results']);
+
+		$returnArray = array_merge(
+			['count' => $result['total']],
+			$this->paginationLinks(result: $result, parameters: $parameters, pathParams: $pathParams)
+		);
+
+		$returnArray['results'] = $result['results'];
+
+		return $returnArray;
+	}//end getCollection()
+
+	/**
+	 * Replace the internal references of every object, resolving them as promises.
+	 *
+	 * @param ORObjectService|ObjectServiceMapperAdapter|QBMapper $mapper The mapper for the object type.
+	 * @param array $objects The objects of the page.
+	 *
+	 * @return array The objects with their internal references replaced.
+	 *
+	 * @throws Exception
+	 */
+	private function resolveInternalReferences(
+		ORObjectService|ObjectServiceMapperAdapter|QBMapper $mapper,
+		array $objects,
+	): array {
 		$promises = [];
 
-		foreach ($result['results'] as $index => $object) {
+		foreach ($objects as $index => $object) {
 			$promises[$index] = new Promise(
 				function ($resolve, $reject) use ($object, $mapper) {
 					try {
@@ -2851,17 +2903,8 @@ class EndpointService implements EndpointServiceInterface {
 			);
 		}
 
-		$result['results'] = await(all($promises));
-
-		$returnArray = array_merge(
-			['count' => $result['total']],
-			$this->paginationLinks(result: $result, parameters: $parameters, pathParams: $pathParams)
-		);
-
-		$returnArray['results'] = $result['results'];
-
-		return $returnArray;
-	}//end getObjects()
+		return await(all($promises));
+	}//end resolveInternalReferences()
 
 	/**
 	 * Read one object of an endpoint by id, or answer 404.
