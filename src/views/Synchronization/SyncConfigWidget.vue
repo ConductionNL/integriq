@@ -91,6 +91,40 @@
 					" />
 			</div>
 
+			<!-- Per-synchronization request settings, stored as
+			     `config.query` / `config.headers` and merged over the
+			     source's own on every page fetched. Source side only: the
+			     fetch is where the engine reads them. -->
+			<template v-if="kind === 'source'">
+				<KeyValueEditor
+					:rows="queryRows"
+					:legend="t('integriq', 'Query parameters')"
+					:help="
+						t(
+							'integriq',
+							'Added to every page this synchronization fetches. A parameter with the same name as one on the source replaces it.',
+						)
+					"
+					:keyLabel="t('integriq', 'Parameter')"
+					:valueLabel="t('integriq', 'Value')"
+					:addLabel="t('integriq', 'Add parameter')"
+					@update:rows="(rows) => onPairsUpdate('query', rows)" />
+
+				<KeyValueEditor
+					:rows="headerRows"
+					:legend="t('integriq', 'Headers')"
+					:help="
+						t(
+							'integriq',
+							'Sent with every page this synchronization fetches. A header with the same name as one on the source replaces it.',
+						)
+					"
+					:keyLabel="t('integriq', 'Header name')"
+					:valueLabel="t('integriq', 'Value')"
+					:addLabel="t('integriq', 'Add header')"
+					@update:rows="(rows) => onPairsUpdate('headers', rows)" />
+			</template>
+
 			<!-- REQ-MSV-003: the message schema each source object or target
 			     body must match, and whether a mismatch is refused or recorded. -->
 			<fieldset class="sync-config__validation">
@@ -384,8 +418,10 @@ import { FilePickerType, getFilePickerBuilder } from '@nextcloud/dialogs'
 import { generateUrl } from '@nextcloud/router'
 import { NcButton, NcLoadingIcon, NcSelect, NcTextField } from '@nextcloud/vue'
 import FolderOpenOutline from 'vue-material-design-icons/FolderOpenOutline.vue'
+import KeyValueEditor from '../../modals/v2/KeyValueEditor.vue'
 import FormsFieldMapping from './FormsFieldMapping.vue'
 import TablesColumnMapping from './TablesColumnMapping.vue'
+import { readPairs, writePairs } from '../../modals/v2/sourceConfiguration.js'
 import { mapFormOptions } from './formsBridge.js'
 import { extractResults, mapTableOptions } from './tablesBridge.js'
 
@@ -405,6 +441,7 @@ export default {
 		NcSelect,
 		NcTextField,
 		FolderOpenOutline,
+		KeyValueEditor,
 		TablesColumnMapping,
 		FormsFieldMapping,
 	},
@@ -529,6 +566,22 @@ export default {
 					label: uuid,
 				}
 			)
+		},
+
+		/**
+		 * @return {Array<{key: string, value: string}>} The query parameters as rows.
+		 * @spec openspec/specs/sync-editor-ui/spec.md#requirement-source-target-configuration-widget-req-syncui-002
+		 */
+		queryRows() {
+			return readPairs(this.config, 'query')
+		},
+
+		/**
+		 * @return {Array<{key: string, value: string}>} The headers as rows.
+		 * @spec openspec/specs/sync-editor-ui/spec.md#requirement-source-target-configuration-widget-req-syncui-002
+		 */
+		headerRows() {
+			return readPairs(this.config, 'headers')
 		},
 
 		/** @spec openspec/specs/sync-editor-ui/spec.md */
@@ -781,6 +834,21 @@ export default {
 				next[key] = value
 			}
 			this.$emit('update:config', next)
+		},
+
+		/**
+		 * Write the `query` or `headers` rows back into the config blob and
+		 * emit it. Rows without a name are left out, and an empty list drops
+		 * the key, so the engine sends only the source's own values.
+		 *
+		 * @param {string} group `query` or `headers`.
+		 * @param {Array<{key: string, value: string}>} rows The rows from the editor.
+		 * @return {void}
+		 *
+		 * @spec openspec/specs/sync-editor-ui/spec.md#requirement-source-target-configuration-widget-req-syncui-002
+		 */
+		onPairsUpdate(group, rows) {
+			this.$emit('update:config', writePairs(this.config, group, rows))
 		},
 
 		/**

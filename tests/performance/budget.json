@@ -1,0 +1,22 @@
+{
+	"app": "integriq",
+	"pages": [
+		{ "name": "Dashboard", "path": "/index.php/apps/integriq/" },
+		{ "name": "Endpoints", "path": "/index.php/apps/integriq/endpoints" },
+		{ "name": "Sources", "path": "/index.php/apps/integriq/sources" },
+		{ "name": "Flows", "path": "/index.php/apps/integriq/flows" }
+	],
+	"exceptions": [
+		{"request": "GET /index.php/apps/integriq/api/metrics", "budgetMs": 830, "expires": "2027-03-01", "reason": "Measured 1237 ms on the shared pull-request runner (stable0.5, 21 Dec 2026), over the 300 ms PR budget. Needs a speed pass."},
+		{"request": "GET /index.php/apps/integriq/api/endpoint/*", "budgetMs": 360, "expires": "2027-03-01", "reason": "Measured 539 ms on the shared pull-request runner (stable0.5, 21 Dec 2026), over the 300 ms PR budget. Needs a speed pass."},
+		{"request": "GET /index.php/apps/integriq/api/health", "budgetMs": 330, "expires": "2027-03-01", "reason": "Measured 496 ms on the shared pull-request runner (stable0.5, 21 Dec 2026), over the 300 ms PR budget. Needs a speed pass."},
+		{"request": "POST /index.php/apps/integriq/api/settings/rebase", "budgetMs": 330, "expires": "2027-03-01", "reason": "Measured 489 ms on the shared pull-request runner (stable0.5, 21 Dec 2026), over the 300 ms PR budget. Needs a speed pass."},
+		{"request": "POST /index.php/apps/integriq/api/synchronizations/*/test", "budgetMs": 320, "expires": "2027-03-01", "reason": "Measured up to 482 ms on the shared pull-request runner (stable0.5, 21 Dec 2026), over the 300 ms PR budget. Needs a speed pass."},
+		{"request": "POST /index.php/apps/integriq/api/synchronizations/*/run", "budgetMs": 290, "expires": "2027-03-01", "reason": "Measured up to 434 ms on the shared pull-request runner (stable0.5, 21 Dec 2026), over the 300 ms PR budget. Needs a speed pass."},
+		{"request": "POST /index.php/apps/integriq/api/sources/test/*", "budgetMs": 220, "expires": "2027-03-01", "reason": "Measured 330 ms on the shared pull-request runner (stable0.5, 21 Dec 2026), over the 300 ms PR budget. Needs a speed pass."},
+		{"request": "POST /index.php/apps/integriq/api/mappings/objects", "budgetMs": 170, "expires": "2027-03-01", "reason": "Measured up to 252 ms on the shared pull-request runner (stable0.5, 21 Dec 2026), near the 300 ms PR budget. Needs a speed pass."},
+		{"request": "DELETE /index.php/apps/integriq/api/events/subscriptions/*", "budgetMs": 180, "expires": "2027-03-01", "reason": "Measured up to 260 ms on the shared pull-request runner (stable0.5, 21 Dec 2026), near the 300 ms PR budget. Needs a speed pass."},
+		{"request": "DELETE /index.php/apps/openregister/api/objects/integriq/*", "budgetMs": 270, "expires": "2027-03-01", "reason": "Newman setup and cleanup only: OpenRegister's object delete, not an integriq route. Measured up to 408 ms on the shared pull-request runner (stable0.5, 21 Dec 2026)."},
+		{"request": "POST /index.php/apps/openregister/api/objects/integriq/*", "budgetMs": 270, "expires": "2027-03-01", "reason": "Newman setup only: OpenRegister's object create, not an integriq route. Measured up to 396 ms on the shared pull-request runner (stable0.5, 21 Dec 2026)."}
+	]
+}

@@ -1039,8 +1039,9 @@
             "body": { "mode": "raw", "raw": "{\"force\":false}" }
           },
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('responds (200/404)', () => pm.expect([200, 404]).to.include(pm.response.code));",
-            "if (pm.response.code === 200) { const b = pm.response.json(); pm.test('dry-run replay flags set', () => { pm.expect(b.isReplay).to.eql(true); pm.expect(b.dryRun).to.eql(true); }); }"
+            "pm.test('responds (200/404/422)', () => pm.expect([200, 404, 422]).to.include(pm.response.code));",
+            "if (pm.response.code === 200) { const b = pm.response.json(); pm.test('dry-run replay flags set', () => { pm.expect(b.isReplay).to.eql(true); pm.expect(b.dryRun).to.eql(true); }); }",
+            "if (pm.response.code === 422) { pm.test('a job trace refuses the dry run', () => pm.expect(pm.response.json()).to.have.property('error')); }"
           ] }}]
         }
       ]

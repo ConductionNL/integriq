@@ -115,7 +115,10 @@
             "dealerdirect/phpcodesniffer-composer-installer": true
         },
         "audit": {
-            "abandoned": "report"
+            "abandoned": "report",
+            "ignore": {
+                "PKSA-m8t6-hj2n-hhkz": "azjezz/psl <6.4.0, pulled in by php-soap/* and veewee/xml. Every release of those that accepts psl 6.4 requires PHP 8.4, and this release line supports PHP 8.3. Remove when the platform moves to 8.4."
+            }
         },
         "optimize-autoloader": true,
         "sort-packages": true,

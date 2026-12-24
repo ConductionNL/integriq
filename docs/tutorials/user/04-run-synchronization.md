@@ -24,7 +24,7 @@ By the end you will have created a Synchronization that ties together one source
 
    ![Synchronization list with Add Synchronization](/screenshots/tutorials/user/04-run-synchronization-01.png)
 
-2. Fill in the *Source* section: pick the **Source** you created, the **Source endpoint** path (the part appended to the source's base URL), the **Source ID field** (the unique identifier on each object), and the **Results position** if the source wraps its list in an envelope (e.g. `data.items`, or leave as `_root` for plain arrays).
+2. Fill in the *Source* section: pick the **Source** you created, the **Source endpoint** path (the part appended to the source's base URL), the **Source ID field** (the unique identifier on each object), and the **Results position** if the source wraps its list in an envelope (e.g. `data.items`, or leave as `_root` for plain arrays). To filter at the source, add **Query parameters** (for example `status` = `open`) instead of typing them into the endpoint path: parameters in the path are dropped as soon as the call carries query parameters of its own, such as the page number. Extra **Headers** go in the field below it.
 
    ![Synchronization source configuration](/screenshots/tutorials/user/04-run-synchronization-02.png)
 

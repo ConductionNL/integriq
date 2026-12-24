@@ -22,6 +22,7 @@ namespace OCA\Integriq\Service\Ownership;
 
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
+use OCP\AppFramework\Db\DoesNotExistException;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
@@ -174,10 +175,28 @@ class RecordOwnershipService implements RecordOwnershipServiceInterface {
 	 * @param string $synchronizationId The synchronisation id.
 	 *
 	 * @return array<string,mixed>|null The synchronisation data.
+	 *
+	 * @spec openspec/specs/source-owned-records/spec.md#requirement-the-consuming-app-reads-ownership-through-one-contract-req-sor-006
 	 */
 	private function findSynchronization(string $synchronizationId): ?array {
 		if ($synchronizationId === '') {
 			return null;
+		}
+
+		// A contract names its synchronisation by the object's OpenRegister id. OpenRegister
+		// does not keep a `uuid` written in an object's body, so that id is read directly;
+		// the `uuid` property is still matched for a synchronisation that carries one.
+		try {
+			$entity = $this->objectService->find(id: $synchronizationId, register: self::REGISTER, schema: 'synchronization');
+		} catch (DoesNotExistException) {
+			$entity = null;
+		} catch (Throwable $e) {
+			$this->logger->warning('ownership.read-failed', ['schema' => 'synchronization', 'error' => $e->getMessage()]);
+			$entity = null;
+		}
+
+		if ($entity instanceof ObjectEntity === true) {
+			return $entity->getObject();
 		}
 
 		return $this->findOne(schema: 'synchronization', filters: ['uuid' => $synchronizationId], matchKey: 'uuid', matchValue: $synchronizationId);

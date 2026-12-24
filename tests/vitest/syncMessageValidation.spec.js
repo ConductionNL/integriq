@@ -36,6 +36,7 @@ vi.mock('@nextcloud/vue', async () => {
 	return {
 		NcButton: stub('NcButton'),
 		NcLoadingIcon: stub('NcLoadingIcon'),
+		NcPasswordField: stub('NcPasswordField'),
 		NcSelect: stub('NcSelect'),
 		NcTextField: stub('NcTextField'),
 	}

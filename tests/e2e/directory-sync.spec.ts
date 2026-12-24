@@ -25,6 +25,10 @@ import { expect, test } from '@playwright/test'
 import { APP_BASE } from './spec-coverage/_helpers.ts'
 import { appDialog } from './support/dialogs.ts'
 
+// Nextcloud refuses a cookie-session API call without a request token (412,
+// "CSRF check failed"); the OCS header is how an API client says it is one.
+test.use({ extraHTTPHeaders: { 'OCS-APIRequest': 'true' } })
+
 const OR_BASE = '/index.php/apps/openregister/api/objects/integriq'
 const API_BASE = '/index.php/apps/integriq/api'
 
@@ -120,10 +124,10 @@ async function runConnection(
  */
 async function openRowActions(page: Page, name: string): Promise<void> {
 	await page.goto(`${APP_BASE}/sources`, { waitUntil: 'domcontentloaded' })
-	const row = page
-		.getByRole('row')
-		.filter({ has: page.getByRole('cell', { name, exact: true }) })
-		.first()
+	// Match the row by its text: the name cell renders the name twice (label
+	// and title), so its accessible name is "<name> <name>" and an exact cell
+	// name never matches. The name carries this run's marker, so it is unique.
+	const row = page.getByRole('row').filter({ hasText: name }).first()
 	// The Sources index is server-paginated at 20 rows and CI seeds more than
 	// that (CI run 35068606518: "Showing 20 of 31", the new row on page 2), and
 	// its search box does not query the server. The pager does, so walk it.
@@ -185,7 +189,7 @@ test.describe('REQ-DS-001: a directory connection synchronises users and groups'
 		expect(String(record.runId ?? '')).not.toHaveLength(0)
 
 		const members = await request.get(
-			`/index.php/ocs/v2.php/cloud/groups/${TARGET_GROUP}?format=json`,
+			`/ocs/v2.php/cloud/groups/${TARGET_GROUP}?format=json`,
 			{ failOnStatusCode: false, headers: { 'OCS-APIRequest': 'true' } },
 		)
 		if (members.ok()) {

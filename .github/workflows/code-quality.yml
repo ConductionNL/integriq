@@ -151,9 +151,13 @@ permissions:
 jobs:
   quality:
     # Skip the duplicate run a branch-creation push fires alongside the PR event.
+    #
+    # Every pull_request runs the suite. A clause here excluded all PR events,
+    # so a PR into a stable line merged with no quality verdict at all and the
+    # first run came from the push after the merge. The push trigger above only
+    # covers main and stable*, so a PR run is never a duplicate of one.
     if: >-
-      (github.event_name != 'push' || github.event.created != true)
-      && (github.event_name != 'pull_request')
+      github.event_name != 'push' || github.event.created != true
     uses: ConductionNL/.github/.github/workflows/quality.yml@main
     with:
       app-name: integriq

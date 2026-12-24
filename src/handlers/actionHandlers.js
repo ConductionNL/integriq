@@ -166,8 +166,9 @@ export function testJobHandler({ item }) {
  * is shared across apps and cannot import one app's handler directly, so it
  * names a registry entry instead. Same precedent as `runSynchronizationHandler`
  * / `runJobHandler`: the request and result rendering live in runTargets.js's
- * `flow/run` descriptor, which POSTs the existing `FlowsController::run()`
- * endpoint (flow-orchestration REQ-007d) and shows the returned flow_run.
+ * `flow/run` descriptor. The rows are OpenRegister flow-engine flows, so it
+ * POSTs OpenRegister's own run endpoint and shows the returned FlowRun, also
+ * when the run failed.
  *
  * @param {{ actionId: string, item: object }} ctx Row-action context from CnIndexPage.
  */

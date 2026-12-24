@@ -315,12 +315,16 @@ class CallReplayServiceTest extends TestCase {
 	}//end testSessionHeadersAndIssuedTokensAreRedactedBeforeTheWrite()
 
 	/**
-	 * A replay appends an attempt and leaves the first one readable.
+	 * A replay is a row of its own linked by replayOf, and the call it replays
+	 * is never written again: the call log is append-only.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/call-log-replay-is-a-new-row/specs/outbound-call-log/spec.md#requirement-a-failed-call-is-replayed-from-the-screen-singly-and-in-bulk-req-ocd-002
 	 */
-	public function testAReplayAppendsAndNeverOverwrites(): void {
+	public function testAReplayIsANewRowAndNeverTouchesTheCall(): void {
 		$uuid = $this->failedCall();
+		$before = $this->records[$uuid];
 		$dispatcher = new RecordingDispatcher(200);
 		$service = $this->service($dispatcher);
 
@@ -328,13 +332,17 @@ class CallReplayServiceTest extends TestCase {
 
 		$this->assertTrue($result['succeeded']);
 		$this->assertTrue($result['sent']);
-		$this->assertCount(2, $this->records[$uuid]['attempts']);
-		$this->assertSame('failed', $this->records[$uuid]['attempts'][0]['outcome']);
-		$this->assertSame('succeeded', $this->records[$uuid]['attempts'][1]['outcome']);
-		$this->assertSame('beheerder', $this->records[$uuid]['attempts'][1]['by']);
+		$this->assertSame($before, $this->records[$uuid], 'the call that was replayed is unchanged');
+		$replay = $this->records[$result['replay']];
+		$this->assertSame($uuid, $replay['replayOf']);
+		$this->assertCount(1, $replay['attempts']);
+		$this->assertSame('succeeded', $replay['attempts'][0]['outcome']);
+		$this->assertSame('replayed', $replay['attempts'][0]['kind']);
+		$this->assertSame('beheerder', $replay['attempts'][0]['by']);
+		$this->assertSame(200, $replay['statusCode']);
 		$this->assertCount(1, $dispatcher->sent);
 
-	}//end testAReplayAppendsAndNeverOverwrites()
+	}//end testAReplayIsANewRowAndNeverTouchesTheCall()
 
 	/**
 	 * A call outside an investigation window keeps no body, and a failure keeps its request for a replay.
@@ -382,16 +390,18 @@ class CallReplayServiceTest extends TestCase {
 	 *
 	 * @spec openspec/specs/outbound-call-log/spec.md#requirement-captured-bodies-age-out-and-the-record-stays-req-ocd-009
 	 */
-	public function testASuccessfulReplayRemovesTheReplayRequest(): void {
+	public function testASuccessfulReplayRowCarriesNoReplayRequest(): void {
 		$uuid = $this->failedCall();
 		$dispatcher = new RecordingDispatcher(200);
 
-		$this->service($dispatcher)->replay($uuid, 'beheerder');
+		$result = $this->service($dispatcher)->replay($uuid, 'beheerder');
 
 		$this->assertSame('<Lk01/>', $dispatcher->sent[0]['request']['body']);
-		$this->assertArrayNotHasKey('replayRequest', $this->records[$uuid]);
+		$this->assertArrayNotHasKey('replayRequest', $this->records[$result['replay']]);
+		// The call keeps its own until its retention ends: the call log is append-only.
+		$this->assertSame('<Lk01/>', $this->records[$uuid]['replayRequest']['body']);
 
-	}//end testASuccessfulReplayRemovesTheReplayRequest()
+	}//end testASuccessfulReplayRowCarriesNoReplayRequest()
 
 	/**
 	 * A replay that fails again keeps the request for the next try.
@@ -539,9 +549,11 @@ class CallReplayServiceTest extends TestCase {
 		$uuid = $this->failedCall(['maxAttempts' => 2]);
 		$service = $this->service(new RecordingDispatcher(503));
 
-		$service->replay($uuid, 'beheerder');
+		$result = $service->replay($uuid, 'beheerder');
 
-		$this->assertTrue($this->records[$uuid]['deadLettered']);
+		// The replay that used up the policy is born dead-lettered; the call is not rewritten.
+		$this->assertFalse($this->records[$uuid]['deadLettered']);
+		$this->assertTrue($this->records[$result['replay']]['deadLettered']);
 
 		$deadLetters = array_values(
 			array_filter(
@@ -552,6 +564,14 @@ class CallReplayServiceTest extends TestCase {
 		$this->assertCount(1, $deadLetters);
 		$this->assertSame($uuid, $deadLetters[0]['originId']);
 		$this->assertSame('failed', $deadLetters[0]['status']);
+		$this->assertNotSame('', $this->records[$result['replay']]['deadLetterRef']);
+
+		// A later failed replay does not dead-letter the call a second time.
+		$service->replay($uuid, 'beheerder');
+		$this->assertCount(
+			1,
+			array_filter($this->records, static fn (array $record): bool => (($record['phase'] ?? '') === 'outbound-call'))
+		);
 
 	}//end testAnExhaustedCallIsDeadLetteredNotLost()
 
@@ -584,8 +604,9 @@ class CallReplayServiceTest extends TestCase {
 
 		$this->assertFalse($result['succeeded']);
 		$this->assertFalse($result['sent']);
-		$this->assertCount(2, $this->records[$uuid]['attempts']);
-		$this->assertStringContainsString('no route to host', $this->records[$uuid]['attempts'][1]['detail']);
+		$this->assertCount(1, $this->records[$uuid]['attempts']);
+		$this->assertStringContainsString('no route to host', $this->records[$result['replay']]['attempts'][0]['detail']);
+		$this->assertSame(0, $this->records[$result['replay']]['statusCode']);
 
 	}//end testADispatchFailureIsStillAnAttempt()
 
@@ -617,7 +638,8 @@ class CallReplayServiceTest extends TestCase {
 
 		$chosen = $service->replay($uuid, 'beheerder', ['mappingVersion' => '4']);
 		$this->assertSame('4', $chosen['mappingVersion']);
-		$this->assertSame('4', end($this->records[$uuid]['attempts'])['mappingVersion']);
+		$this->assertSame('4', $this->records[$chosen['replay']]['mappingVersion']);
+		$this->assertSame('4', $this->records[$chosen['replay']]['attempts'][0]['mappingVersion']);
 
 	}//end testAReplayNamesTheMappingVersionItRanUnder()
 

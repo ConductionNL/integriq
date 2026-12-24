@@ -443,17 +443,18 @@ function jobLogsLink(item) {
 }
 
 /**
- * Status derivation for a flow_run.
+ * Status derivation for an OpenRegister flow-engine run (`FlowRun`).
  *
- * `completed` is the only outright success; `suspended` is a mid-flight wait
- * on an `approval` step's resolution, not a failure (flow-orchestration
- * REQ-005) and must not be reported as one. Everything else (`failed`,
- * `stopped`, `dead_letter`, or an unrecognised status) reports as a generic
- * error — `FlowRunnerService::appendLog()` only ever stamps an `error` on a
- * `flow_run_log` entry, never on the flow_run itself, so there is nothing to
- * read off `payload` here. "View full log" is how the user gets the detail.
+ * The Flows table lists OpenRegister's own flows, so a run is OpenRegister's
+ * `FlowRun`, with its own status vocabulary. `completed` is the only success.
+ * `queued` and `running` are in-flight states (the engine runs a flow
+ * asynchronously unless the flow says otherwise), not failures. `suspended`
+ * and `awaiting_consent` wait on a person and have not failed either.
+ * Everything else (`failed`, `stopped`, `dead_letter`, or an unknown status)
+ * reports as an error, with the engine's own `error` text when the run
+ * carries one.
  *
- * @param {object|null} payload The returned flow_run.
+ * @param {object|null} payload The returned FlowRun.
  * @return {{type: string, text: string}} Banner type and text.
  */
 function flowStatus(payload) {
@@ -464,44 +465,62 @@ function flowStatus(payload) {
 		}
 	}
 
-	const status = String(payload.status || '')
-
-	if (status === 'completed') {
-		return {
-			type: 'success',
-			text: t('integriq', 'The flow completed successfully.'),
-		}
+	const known = flowKnownStatus(String(payload.status || ''))
+	if (known !== null) {
+		return known
 	}
 
-	if (status === 'suspended') {
-		return {
-			type: 'warning',
-			text: t(
-				'integriq',
-				'The flow is waiting on an approval step and has not finished yet.',
-			),
-		}
-	}
+	const error = typeof payload.error === 'string' ? payload.error : ''
 
 	return {
 		type: 'error',
-		text: t('integriq', 'The flow did not complete.'),
+		text: error || t('integriq', 'The flow did not complete.'),
 	}
 }
 
 /**
- * Section list for a flow_run.
+ * The banner for a FlowRun status that is not a failure: `completed`, an
+ * in-flight status (`queued`, `running`) or one that waits on a person
+ * (`suspended`, `awaiting_consent`).
  *
- * Per-step detail (node-by-node status, item counts, FlowStepReport output)
- * lives on `flow_run_log`/`flow_run_steps`, not on this row — rendering it
- * here would mean re-deriving CnRunDetailSidebar's own query. "View full log"
- * takes the user to that detail instead of this modal re-describing it thinly.
+ * @param {string} status The FlowRun status.
+ * @return {{type: string, text: string}|null} Banner type and text, or null for a failure or an unknown status.
+ */
+function flowKnownStatus(status) {
+	const inFlight = () => ({
+		type: 'info',
+		text: t('integriq', 'The flow is running. Check back for its result.'),
+	})
+	const waiting = () => ({
+		type: 'warning',
+		text: t(
+			'integriq',
+			'The flow is waiting on an approval step and has not finished yet.',
+		),
+	})
+	const banners = {
+		completed: () => ({
+			type: 'success',
+			text: t('integriq', 'The flow completed successfully.'),
+		}),
+		queued: inFlight,
+		running: inFlight,
+		suspended: waiting,
+		awaiting_consent: waiting,
+	}
+
+	return Object.hasOwn(banners, status) ? banners[status]() : null
+}
+
+/**
+ * Section list for an OpenRegister flow-engine run.
  *
- * `triggerSource`/`startedAt`/`finishedAt` are the flow_run's real fields
- * (`FlowRunnerService::run()`/`finalizeFlowRun()`) — there is no `trigger` or
- * `triggeredBy` field on this row.
+ * Field names are those of OpenRegister's `FlowRun::jsonSerialize()`:
+ * `triggeredBy`, `created` and `updated` (not the retired integriq flow_run's
+ * `triggerSource`, `startedAt` and `finishedAt`). Per-step detail lives on the
+ * flow's canvas, which "View full log" opens on this run.
  *
- * @param {object|null} payload The returned flow_run.
+ * @param {object|null} payload The returned FlowRun.
  * @return {Array<object>} Render sections.
  */
 function flowSections(payload) {
@@ -515,18 +534,21 @@ function flowSections(payload) {
 			title: t('integriq', 'Run'),
 			kind: 'meta',
 			value: [
-				{ label: t('integriq', 'Status'), value: payload.status || '—' },
 				{
-					label: t('integriq', 'Trigger source'),
-					value: payload.triggerSource || '—',
+					label: t('integriq', 'Status'),
+					value: payload.status || t('integriq', 'Unknown'),
+				},
+				{
+					label: t('integriq', 'Triggered by'),
+					value: payload.triggeredBy || t('integriq', 'Unknown'),
 				},
 				{
 					label: t('integriq', 'Started'),
-					value: payload.startedAt || '—',
+					value: payload.created || t('integriq', 'Unknown'),
 				},
 				{
-					label: t('integriq', 'Finished'),
-					value: payload.finishedAt || '—',
+					label: t('integriq', 'Updated'),
+					value: payload.updated || t('integriq', 'Unknown'),
 				},
 			],
 		},
@@ -534,26 +556,44 @@ function flowSections(payload) {
 }
 
 /**
- * Where "View full log" goes for a flow.
+ * Where "View full log" goes for a flow: the flow's own page, opened on the
+ * run just started when the answer names it.
  *
- * @param {object} item The flow row.
+ * Not a logs page. OpenRegister keeps a flow's runs, and the flow page
+ * (`FlowDetail`, nextcloud-vue's flow editor) shows a run on its canvas from
+ * `?run=<uuid>`. The FlowRuns logs page lists integriq's retired flow_run
+ * history, which an engine run never writes to, so a flow filter there would
+ * always come up empty.
+ *
+ * @param {object}      item    The flow row.
+ * @param {object|null} payload The returned FlowRun, when there is one.
  * @return {object|null} A router location, or null without an id.
  */
-function flowLogsLink(item) {
-	return logsLocation('view-flow-runs', rowId(item))
+function flowLogsLink(item, payload = null) {
+	const id = rowId(item)
+	if (id === null) {
+		return null
+	}
+
+	const location = { name: 'FlowDetail', params: { id: String(id) } }
+	if (payload?.uuid) {
+		location.query = { run: String(payload.uuid) }
+	}
+
+	return location
 }
 
 /**
- * Recover a flow_run payload from a failed request.
+ * Recover a FlowRun from a failed request.
  *
- * `FlowsController::run()` maps a `failed`/`stopped`/`dead_letter` flow_run to
- * HTTP 500, but the response body is still the full flow_run — not an
- * `{ error, message }` shape. Without this, `RunActionModal` would fall
- * through to `extractError()` and show a bare string instead of the real
- * status()/sections() the modal already knows how to render.
+ * A flow run that ends `failed`, `stopped` or `dead_letter` can answer HTTP 500
+ * while the body is still the full run, not an `{ error, message }` shape.
+ * Without this the modal would collapse a real result into a bare error string
+ * instead of showing its status and sections. A body without a `status` (a
+ * refusal such as `{ error }`) is left to the modal's own error text.
  *
  * @param {object} err The Axios error.
- * @return {object|null} The flow_run payload, or null when the body isn't one.
+ * @return {object|null} The run, or null when the body is not one.
  */
 function flowPayloadFromError(err) {
 	const data = err?.response?.data
@@ -729,16 +769,17 @@ function buildDescriptors() {
 			logsLink: jobLogsLink,
 		},
 
-		// FlowsController::run() (flow-orchestration REQ-007d) runs the flow
-		// inline and returns the finished flow_run — no queue, no polling.
-		// No options: unlike a synchronization or job, a manual flow run has
-		// nothing to gate behind a switch.
+		// The Flows table's rows are OpenRegister flow-engine flows (the
+		// `flows` named source reads them through nextcloud-vue's
+		// useFlowStore), so the run goes to OpenRegister's own run endpoint,
+		// the one the flow page's Run button posts to. No options: a manual
+		// flow run has nothing to gate behind a switch.
 		'flow/run': {
 			title: t('integriq', 'Run flow'),
 			runLabel: t('integriq', 'Run'),
 			options: [],
 			request: (item) => ({
-				url: `/apps/integriq/api/flows/${rowId(item)}/run`,
+				url: `/apps/openregister/api/flows/${encodeURIComponent(rowId(item))}/run`,
 				body: {},
 			}),
 			status: flowStatus,

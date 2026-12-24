@@ -109,6 +109,8 @@ class CallReplayService implements CallReplayServiceInterface {
 	 * @param array<string,mixed> $options `dryRun` and `mappingVersion`.
 	 *
 	 * @return array<string,mixed> What happened, per item.
+	 *
+	 * @spec openspec/changes/call-log-replay-is-a-new-row/specs/outbound-call-log/spec.md#requirement-a-failed-call-is-replayed-from-the-screen-singly-and-in-bulk-req-ocd-002
 	 */
 	public function replay(string $uuid, string $actorUid, array $options = []): array {
 		$record = $this->recorder->read($uuid);
@@ -154,59 +156,83 @@ class CallReplayService implements CallReplayServiceInterface {
 			];
 		}
 
-		try {
-			$response = $this->dispatcher->dispatch((string)($record['target'] ?? ''), $request);
-		} catch (CallDispatchException $exception) {
-			$this->recorder->appendAttempt(
-				$uuid,
-				[
-					'by' => $actorUid,
-					'kind' => CallRecorder::KIND_REPLAYED,
-					'statusCode' => 0,
-					'detail' => $exception->getMessage(),
-					'mappingVersion' => $resolved['version'],
-				]
-			);
-			$this->deadLetterIfExhausted(uuid: $uuid);
-
-			return [
-				'call' => $uuid,
-				'kind' => CallRecorder::KIND_REPLAYED,
-				'succeeded' => false,
-				'sent' => false,
-				'mappingVersion' => $resolved['version'],
-				'detail' => $exception->getMessage(),
-			];
-		}
-
-		$this->recorder->appendAttempt(
-			$uuid,
-			[
-				'by' => $actorUid,
-				'kind' => CallRecorder::KIND_REPLAYED,
-				'statusCode' => (int)$response['statusCode'],
-				'detail' => (string)$response['detail'],
-				'mappingVersion' => $resolved['version'],
-				'response' => $response,
-			]
+		return $this->send(
+			uuid: $uuid,
+			actorUid: $actorUid,
+			target: (string)($record['target'] ?? ''),
+			request: $request,
+			mappingVersion: $resolved['version']
 		);
 
-		$succeeded = ((int)$response['statusCode'] >= 200 && (int)$response['statusCode'] < 300);
-		if ($succeeded === false) {
-			$this->deadLetterIfExhausted(uuid: $uuid);
+	}//end replay()
+
+	/**
+	 * Send a replay and record it as a row of its own, dead-lettering the call once
+	 * it fails and has no attempts left.
+	 *
+	 * The call log is append-only: a replay is a row linked by replayOf, and the
+	 * dead-letter entry is written first so that row is born carrying it. A dispatch
+	 * that never reached the partner is recorded the same way, with status 0.
+	 *
+	 * @param string              $uuid           The call being replayed.
+	 * @param string              $actorUid       Who replayed it.
+	 * @param string              $target         Where the call goes.
+	 * @param array<string,mixed> $request        The request to send.
+	 * @param string              $mappingVersion The mapping version the replay runs under.
+	 *
+	 * @return array<string,mixed> What happened.
+	 *
+	 * @spec openspec/changes/call-log-replay-is-a-new-row/specs/outbound-call-log/spec.md#requirement-a-failed-call-is-replayed-from-the-screen-singly-and-in-bulk-req-ocd-002
+	 */
+	private function send(string $uuid, string $actorUid, string $target, array $request, string $mappingVersion): array {
+		$sent = true;
+		$response = [];
+		try {
+			$response = $this->dispatcher->dispatch($target, $request);
+			$statusCode = (int)$response['statusCode'];
+			$detail = (string)$response['detail'];
+		} catch (CallDispatchException $exception) {
+			$sent = false;
+			$statusCode = 0;
+			$detail = $exception->getMessage();
 		}
 
-		return [
+		$succeeded = ($statusCode >= 200 && $statusCode < 300);
+		$deadLetterRef = '';
+		if ($succeeded === false) {
+			$deadLetterRef = $this->deadLetterIfExhausted(uuid: $uuid, error: $detail);
+		}
+
+		$attempt = [
+			'by' => $actorUid,
+			'request' => $request,
+			'statusCode' => $statusCode,
+			'detail' => $detail,
+			'mappingVersion' => $mappingVersion,
+			'deadLetterRef' => $deadLetterRef,
+		];
+		if ($sent === true) {
+			$attempt['response'] = $response;
+		}
+
+		$replay = $this->recorder->recordReplay($uuid, $attempt);
+
+		$outcome = [
 			'call' => $uuid,
+			'replay' => (string)$replay->getUuid(),
 			'kind' => CallRecorder::KIND_REPLAYED,
 			'succeeded' => $succeeded,
-			'sent' => true,
-			'statusCode' => (int)$response['statusCode'],
-			'mappingVersion' => $resolved['version'],
-			'detail' => (string)$response['detail'],
+			'sent' => $sent,
+			'mappingVersion' => $mappingVersion,
+			'detail' => $detail,
 		];
+		if ($sent === true) {
+			$outcome['statusCode'] = $statusCode;
+		}
 
-	}//end replay()
+		return $outcome;
+
+	}//end send()
 
 	/**
 	 * Replay several calls, reporting each.
@@ -315,19 +341,77 @@ class CallReplayService implements CallReplayServiceInterface {
 	}//end fire()
 
 	/**
+	 * What a dead-letter entry says went wrong.
+	 *
+	 * @param string $error What the last attempt failed with.
+	 *
+	 * @return string The error, or the policy's own wording when the attempt said nothing.
+	 *
+	 * @spec openspec/changes/call-log-replay-is-a-new-row/specs/outbound-call-log/spec.md#requirement-the-retry-schedule-is-configuration-per-connection-req-ocd-004
+	 */
+	private static function deadLetterError(string $error): string {
+		if ($error === '') {
+			return 'The call exhausted its retry policy.';
+		}
+
+		return $error;
+	}//end deadLetterError()
+
+	/**
+	 * The rows that replayed a call.
+	 *
+	 * @param string $uuid The uuid of the call.
+	 *
+	 * @return list<array<string,mixed>> The replays' rows.
+	 *
+	 * @spec openspec/changes/call-log-replay-is-a-new-row/specs/outbound-call-log/spec.md#requirement-the-retry-schedule-is-configuration-per-connection-req-ocd-004
+	 */
+	private function replaysOf(string $uuid): array {
+		$result = $this->objectService->findAll(
+			config: ['filters' => ['register' => MessageRecorder::REGISTER, 'schema' => CallRecorder::SCHEMA, 'replayOf' => $uuid]],
+			_rbac: false,
+			_multitenancy: false
+		);
+
+		$replays = [];
+		foreach (($result['results'] ?? $result) as $entity) {
+			$row = $entity;
+			if ($entity instanceof ObjectEntity) {
+				$row = $entity->getObject();
+			}
+
+			// The filter is checked, not trusted: an ignored filter would hand back every call.
+			if (is_array($row) === true && (string)($row['replayOf'] ?? '') === $uuid) {
+				$replays[] = $row;
+			}
+		}
+
+		return $replays;
+
+	}//end replaysOf()
+
+	/**
 	 * Dead-letter a call that has used up its configured attempts.
 	 *
 	 * The call stays replayable: a dead letter is where a failure waits for a
-	 * human, not where it goes to be forgotten.
+	 * human, not where it goes to be forgotten. Called before the failed replay's
+	 * row is written: the call log is append-only, so that row is born carrying
+	 * the dead-letter entry rather than being marked afterwards.
 	 *
-	 * @param string $uuid The call record uuid.
+	 * @param string $uuid  The call record uuid.
+	 * @param string $error What the attempt being recorded failed with.
 	 *
-	 * @return bool True when the call was dead-lettered by this attempt.
+	 * @return string The dead-letter entry's uuid, or '' when the call is not dead-lettered by this attempt.
+	 *
+	 * @spec openspec/changes/call-log-replay-is-a-new-row/specs/outbound-call-log/spec.md#requirement-the-retry-schedule-is-configuration-per-connection-req-ocd-004
 	 */
-	private function deadLetterIfExhausted(string $uuid): bool {
+	private function deadLetterIfExhausted(string $uuid, string $error): string {
 		$record = $this->recorder->read($uuid);
-		if (($record['deadLettered'] ?? false) === true) {
-			return false;
+		$replays = $this->replaysOf(uuid: $uuid);
+		foreach (array_merge([$record], $replays) as $row) {
+			if (($row['deadLettered'] ?? false) === true) {
+				return '';
+			}
 		}
 
 		$policy = ($record['retryPolicy'] ?? []);
@@ -340,25 +424,25 @@ class CallReplayService implements CallReplayServiceInterface {
 			$maxAttempts = 1;
 		}
 
-		if (count($record['attempts']) < $maxAttempts) {
-			return false;
+		// The call's own attempts, every replay's row, and the attempt being recorded now.
+		$attempts = count($record['attempts']) + count($replays) + 1;
+		if ($attempts < $maxAttempts) {
+			return '';
 		}
-
-		$deadLetterPayload = $this->requestOf(record: $record);
 
 		$entry = $this->objectService->saveObject(
 			object: [
 				'synchronization' => '',
 				'originId' => $uuid,
 				'phase' => 'outbound-call',
-				'payload' => $deadLetterPayload,
-				'error' => (string)($record['statusMessage'] ?? 'The call exhausted its retry policy.'),
+				'payload' => $this->requestOf(record: $record),
+				'error' => self::deadLetterError(error: $error),
 				'status' => 'failed',
-				'retryCount' => count($record['attempts']),
+				'retryCount' => $attempts,
 				'attempts' => [
 					[
 						'at' => (new DateTimeImmutable())->format('c'),
-						'error' => (string)($record['statusMessage'] ?? ''),
+						'error' => $error,
 					],
 				],
 			],
@@ -366,17 +450,11 @@ class CallReplayService implements CallReplayServiceInterface {
 			schema: self::SCHEMA_DEAD_LETTER,
 		);
 
-		$deadLetterUuid = '';
 		if ($entry instanceof ObjectEntity) {
-			$deadLetterUuid = (string)$entry->getUuid();
+			return (string)$entry->getUuid();
 		}
 
-		$this->recorder->markDeadLettered(
-			$uuid,
-			$deadLetterUuid
-		);
-
-		return true;
+		return '';
 
 	}//end deadLetterIfExhausted()
 

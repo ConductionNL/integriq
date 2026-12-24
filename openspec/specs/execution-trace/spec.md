@@ -161,9 +161,10 @@ disconnected trace for the same logical execution.
 or persisted side-effect for the replayed execution: for a `sync`-entryPoint
 trace it MUST invoke `SynchronizationService::replaySynchronizationItem()`
 with `isTest: true` (reusing `synchronization-engine` REQ-011's existing
-no-write guarantee); for a `job`-entryPoint trace it MUST invoke
-`JobService::executeJob()`'s existing test mode (`job-management`
-REQ-JOB-002); for an `event`-entryPoint trace of `action.kind: webhook` it
+no-write guarantee); for a `job`-entryPoint trace it MUST refuse the dry
+run with HTTP 422 before dispatching anything or persisting a trace, because
+`JobService::executeJob()` has no mode that runs a job without writing; for
+an `event`-entryPoint trace of `action.kind: webhook` it
 MUST resolve and return the request that would be dispatched WITHOUT
 invoking the network call; for an `endpoint`-entryPoint trace it MUST run
 `processRules()` with `dryRun: true` (`rule-pipeline` REQ-RULE-011),
@@ -184,6 +185,13 @@ trace.
   updated
 - **AND** a new `execution_trace` is persisted with `isReplay: true,
   dryRun: true, replayOf: '<original id>'`
+
+#### Scenario: a dry-run replay of a job-entryPoint trace is refused
+
+- **GIVEN** an `execution_trace` with `entryPoint: 'job'`
+- **WHEN** an admin calls replay with no `force` flag
+- **THEN** the response is HTTP 422 and the job is not executed
+- **AND** no new `execution_trace` is persisted
 
 #### Scenario: a dry-run replay of a webhook event-entryPoint trace never dispatches
 

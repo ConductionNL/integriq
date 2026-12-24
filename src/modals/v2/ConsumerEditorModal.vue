@@ -87,7 +87,7 @@
   @spec openspec/specs/consumer-management/spec.md
 -->
 <template>
-	<NcDialog
+	<CnDialog
 		v-if="show"
 		:name="dialogTitle"
 		size="normal"
@@ -376,16 +376,15 @@
 				{{ isCreate ? t('integriq', 'Create') : t('integriq', 'Save') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
-import { CnJsonViewer } from '@conduction/nextcloud-vue'
+import { CnDialog, CnJsonViewer } from '@conduction/nextcloud-vue'
 import { showSuccess } from '@nextcloud/dialogs'
 import { t } from '@nextcloud/l10n'
 import {
 	NcButton,
-	NcDialog,
 	NcInputField,
 	NcLoadingIcon,
 	NcNoteCard,
@@ -443,7 +442,7 @@ export default {
 	components: {
 		CnJsonViewer,
 		NcButton,
-		NcDialog,
+		CnDialog,
 		NcInputField,
 		NcLoadingIcon,
 		NcNoteCard,

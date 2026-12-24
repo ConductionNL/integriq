@@ -71,12 +71,15 @@ test.describe('app chrome (ADR-114)', () => {
 
 		// ORDER is the rule, not the numbers: ADR-114 fixes the sequence and
 		// openregister runs its footer at 1/2 while pipelinq runs 160/200/230.
+		// The Store route is labelled "Marketplace" across the fleet
+		// (buildiq#1919, opencatalogi#3132, portaliq#2832); either label is
+		// the Store entry ADR-114 places second.
 		const seen = texts.filter((t) =>
-			/Documentation|Store|Reports|roadmap/i.test(t),
+			/Documentation|Store|Marketplace|Reports|roadmap/i.test(t),
 		)
 		expect(seen.length).toBe(3)
 		expect(seen[0]).toMatch(/Documentation/i)
-		expect(seen[1]).toMatch(/Store/i)
+		expect(seen[1]).toMatch(/Store|Marketplace/i)
 		expect(seen[2]).toMatch(/roadmap/i)
 
 		// A glyph on every row. This app's Reports entry used ApiOff,
@@ -312,6 +315,10 @@ test.describe('app chrome (ADR-114)', () => {
 			const row = topLevel.nth(i)
 			const id = (await row.getAttribute('data-testid')) ?? ''
 			if (id === 'cn-nav-entry-Dashboard') continue
+			// nextcloud-vue's saved-views section adds its "My views" caption
+			// and empty hint to the main list (cn-nav-caption-*, cn-nav-hint-*).
+			// They are chrome, not menu entries, so only entries are checked.
+			if (!id.startsWith('cn-nav-entry-')) continue
 			// Anything else at this level must be a GROUP: it carries children.
 			await expect(
 				row.locator('[data-testid^="cn-nav-entry-"]'),

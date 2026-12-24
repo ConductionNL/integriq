@@ -231,4 +231,36 @@ class RecordOwnershipServiceTest extends TestCase {
 		$this->assertTrue($answer['absentAtSource']);
 		$this->assertSame('2026-09-18T08:00:00+00:00', $answer['endedAt']);
 	}//end testTheAbsenceStateIsPartOfTheSameAnswer()
+
+	/**
+	 * A synchronisation is found by its OpenRegister id, the id a contract names
+	 * it by. OpenRegister keeps no `uuid` written in an object's body, so a
+	 * synchronisation made through the API or the UI carries none.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/source-owned-records/spec.md#requirement-the-consuming-app-reads-ownership-through-one-contract-req-sor-006
+	 */
+	public function testASynchronisationWithoutAUuidPropertyIsFoundByItsId(): void {
+		$objectService = $this->createMock(OrObjectService::class);
+		$objectService->method('findAll')->willReturnCallback(
+			function (array $config): array {
+				if (($config['filters']['schema'] ?? '') === 'synchronization') {
+					return ['results' => []];
+				}
+
+				return ['results' => [$this->entity(['targetId' => 'obj-1', 'synchronizationId' => 'sync-1', 'originId' => 'pw-a'])]];
+			}
+		);
+		$objectService->expects($this->once())->method('find')
+			->with('sync-1')
+			->willReturn($this->entity(['name' => 'Medewerkers', 'sourceId' => 'directory', 'sourceConfig' => ['ownershipMode' => 'source']]));
+		$service = new RecordOwnershipService($objectService, $this->createMock(LoggerInterface::class));
+
+		$answer = $service->forObject('obj-1')->toArray();
+
+		$this->assertSame(OwnershipState::MODE_SOURCE, $answer['mode']);
+		$this->assertSame('directory', $answer['source']);
+		$this->assertSame('Medewerkers', $answer['synchronization']['name']);
+	}//end testASynchronisationWithoutAUuidPropertyIsFoundByItsId()
 }//end class

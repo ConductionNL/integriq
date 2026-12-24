@@ -413,7 +413,7 @@ interface SynchronizationServiceInterface {
 	 * @param list<string>       $originIds       Candidate origin ids of the destroyed record.
 	 * @param string|null        $reference       The notice's reference, written to the contract log.
 	 *
-	 * @return array{outcome: string, synchronizationId: string, originId: string|null, targetId: string|null, reason?: string}
+	 * @return array{outcome: string, synchronizationId: string, originId: string|null, targetId: string|null, reason?: string, otherTargets?: array}
 	 *
 	 * @spec openspec/changes/synchronisation-source-destruction-purge/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
 	 */

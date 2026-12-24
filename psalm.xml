@@ -230,6 +230,21 @@
              OCP\Files\Node::putContent, etc.) where the concrete class has the method at runtime -->
         <UndefinedMethod errorLevel="suppress"/>
         <UndefinedMagicMethod errorLevel="suppress"/>
+        <!-- Twig marks SandboxExtension @internal since 3.29, but it is still the
+             only way to sandbox an Environment, and every template Integriq
+             renders from source configuration must be sandboxed. Main accepts
+             the same findings through its psalm baseline. Scoped to this one
+             class so any other internal use still fails. -->
+        <InternalClass>
+            <errorLevel type="suppress">
+                <referencedClass name="Twig\Extension\SandboxExtension"/>
+            </errorLevel>
+        </InternalClass>
+        <InternalMethod>
+            <errorLevel type="suppress">
+                <referencedMethod name="Twig\Extension\SandboxExtension::__construct"/>
+            </errorLevel>
+        </InternalMethod>
         <UnusedClass errorLevel="suppress"/>
         <PossiblyUnusedMethod errorLevel="suppress"/>
         <UnusedMethod errorLevel="suppress"/>

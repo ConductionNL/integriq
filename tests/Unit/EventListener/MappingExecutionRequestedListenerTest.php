@@ -116,7 +116,7 @@ class MappingExecutionRequestedListenerTest extends TestCase {
 			true,
 			flags: JSON_THROW_ON_ERROR
 		);
-		foreach ($fragment['components']['schemas']['mapping']['x-openregister-seed'] as $seed) {
+		foreach ($fragment['components']['objects'] as $seed) {
 			if (($seed['@self']['slug'] ?? '') === 'woo-index-publication') {
 				unset($seed['@self']);
 				return $seed;
