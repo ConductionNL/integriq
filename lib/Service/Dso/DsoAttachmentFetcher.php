@@ -122,15 +122,8 @@ class DsoAttachmentFetcher implements RequestAttachmentFetcherInterface {
 	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-a-rerun-finishes-what-a-crash-left
 	 */
 	public function fetchPending(string $requestUuid): ?array {
-		$request = $this->objectService->find(
-			id: $requestUuid,
-			options: new ObjectFindOptions(
-				register: DsoIngestService::REGISTER,
-				schema: DsoIngestService::SCHEMA_VERZOEK
-			)
-		);
-		if ($request instanceof ObjectEntity === false) {
-			$this->logger->warning('[DsoAttachmentFetcher] no dso_verzoek ' . $requestUuid . '; nothing fetched');
+		$request = $this->findRequest(requestUuid: $requestUuid);
+		if ($request === null) {
 			return null;
 		}
 
@@ -145,22 +138,58 @@ class DsoAttachmentFetcher implements RequestAttachmentFetcherInterface {
 			return $attachments;
 		}
 
-		$sourceConfiguration = null;
-		$sourceError = '';
-		try {
-			$sourceConfiguration = (array)($this->ingestService->resolveActiveSourceAsEngine()->getObject()['configuration'] ?? []);
-		} catch (DsoProviderException $exception) {
-			$sourceError = $exception->getMessage();
+		[$sourceConfiguration, $sourceError] = $this->activeSourceConfiguration();
+
+		return $this->fetchTodo(
+			request: $request,
+			attachments: $attachments,
+			todo: $todo,
+			context: ['sourceConfiguration' => $sourceConfiguration, 'sourceError' => $sourceError, 'fileService' => $fileService]
+		);
+	}//end fetchPending()
+
+	/**
+	 * Load the dso_verzoek, logging when it does not exist.
+	 *
+	 * @param string $requestUuid The `dso_verzoek` uuid.
+	 *
+	 * @return ObjectEntity|null The request, or null when it does not exist.
+	 */
+	private function findRequest(string $requestUuid): ?ObjectEntity {
+		$request = $this->objectService->find(
+			id: $requestUuid,
+			options: new ObjectFindOptions(
+				register: DsoIngestService::REGISTER,
+				schema: DsoIngestService::SCHEMA_VERZOEK
+			)
+		);
+		if ($request instanceof ObjectEntity === false) {
+			$this->logger->warning('[DsoAttachmentFetcher] no dso_verzoek ' . $requestUuid . '; nothing fetched');
+			return null;
 		}
 
+		return $request;
+	}//end findRequest()
+
+	/**
+	 * Download the pending entries one by one, saving the request after each.
+	 *
+	 * @param ObjectEntity                       $request     The dso_verzoek.
+	 * @param array<int, array<string, mixed>>   $attachments The request's attachment entries.
+	 * @param array<int, int>                    $todo        The indexes that still need a download.
+	 * @param array<string, mixed>               $context     The sourceConfiguration (or null), sourceError and fileService.
+	 *
+	 * @return array<int, array<string, mixed>> The attachments afterwards.
+	 */
+	private function fetchTodo(ObjectEntity $request, array $attachments, array $todo, array $context): array {
 		foreach ($todo as $index) {
-			$entry = $this->failed(entry: (array)$attachments[$index], error: $sourceError, terminal: false);
-			if ($sourceConfiguration !== null) {
+			$entry = $this->failed(entry: (array)$attachments[$index], error: $context['sourceError'], terminal: false);
+			if ($context['sourceConfiguration'] !== null) {
 				$entry = $this->fetchOne(
 					request: $request,
 					entry: (array)$attachments[$index],
-					sourceConfiguration: $sourceConfiguration,
-					fileService: $fileService
+					sourceConfiguration: $context['sourceConfiguration'],
+					fileService: $context['fileService']
 				);
 			}
 
@@ -169,7 +198,20 @@ class DsoAttachmentFetcher implements RequestAttachmentFetcherInterface {
 		}
 
 		return $attachments;
-	}//end fetchPending()
+	}//end fetchTodo()
+
+	/**
+	 * The active DSO source's configuration, read as the engine.
+	 *
+	 * @return array{0: array<string, mixed>|null, 1: string} The configuration, or null and why not.
+	 */
+	private function activeSourceConfiguration(): array {
+		try {
+			return [(array)($this->ingestService->resolveActiveSourceAsEngine()->getObject()['configuration'] ?? []), ''];
+		} catch (DsoProviderException $exception) {
+			return [null, $exception->getMessage()];
+		}
+	}//end activeSourceConfiguration()
 
 	/**
 	 * Download one entry, with up to {@see self::MAX_ATTEMPTS} attempts in all,
@@ -203,6 +245,18 @@ class DsoAttachmentFetcher implements RequestAttachmentFetcherInterface {
 			'maxBytes' => $this->maxBytes(sourceConfiguration: $sourceConfiguration),
 		];
 
+		return $this->downloadWithRetries(job: $job, entry: $entry);
+	}//end fetchOne()
+
+	/**
+	 * Store one entry, retrying a flaky download with a growing pause.
+	 *
+	 * @param array<string, mixed> $job   The download job: request, sourceConfiguration, fileService, url, maxBytes.
+	 * @param array<string, mixed> $entry The attachment entry.
+	 *
+	 * @return array<string, mixed> The entry with its new status, attempts, fileId or error.
+	 */
+	private function downloadWithRetries(array $job, array $entry): array {
 		$attempts = (int)($entry['attempts'] ?? 0);
 		$lastError = '';
 		while ($attempts < self::MAX_ATTEMPTS) {
@@ -231,7 +285,7 @@ class DsoAttachmentFetcher implements RequestAttachmentFetcherInterface {
 		}//end while
 
 		return $this->failed(entry: $entry, error: $lastError, terminal: false);
-	}//end fetchOne()
+	}//end downloadWithRetries()
 
 	/**
 	 * The failed entry when the bijlage URL may not be fetched, or null when it may.
