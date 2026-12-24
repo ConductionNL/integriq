@@ -77,7 +77,7 @@ class OwnerCheck {
 		}
 
 		$found = $answer['body'][(string) ($rule['field'] ?? '')] ?? null;
-		if ($found !== ($rule['equals'] ?? '') || $found === null) {
+		if ($found === null || $found !== ($rule['equals'] ?? '')) {
 			throw new InvalidArgumentException(message: $this->notAnOrganisation(rule: $rule, owner: $owner));
 		}
 	}//end assert()
