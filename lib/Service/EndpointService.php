@@ -1550,22 +1550,7 @@ class EndpointService implements EndpointServiceInterface {
 		?ExecutionTraceContext $trace = null,
 	): Response {
 		try {
-			$data = [
-				'utility' => [
-					'currentDate' => (new DateTime())->format('c'),
-				],
-				'parameters' => $flowToken->getRequestAmended()['parameters'] ?? [],
-				'headers' => $flowToken->getRequestAmended()['headers'] ?? [],
-				'path' => $flowToken->getRequestAmended()['path'] ?? $path,
-				'method' => $flowToken->getRequestAmended()['method'] ?? $request->getMethod(),
-				'body' => $flowToken->getRequestAmended()['parameters'] ?? [],
-			];
-
-			$rulesRun = EndpointRuleDispatch::forRun(endpoint: $endpoint, request: $request, timing: 'before');
-			$rulesRun->flowToken = $flowToken;
-			$rulesRun->resumeAfterOrder = $resumeAfterOrder;
-			$rulesRun->trace = $trace;
-			$ruleResult = $this->processRules(context: $rulesRun, data: $data);
+			$ruleResult = $this->resumeRuleResult(incoming: [$endpoint, $request, $flowToken], resume: [$resumeAfterOrder, $path, $trace]);
 
 			$response = $this->dispatchAfterBeforeRules(
 				endpoint: $endpoint,
@@ -1579,26 +1564,70 @@ class EndpointService implements EndpointServiceInterface {
 
 			return $this->asProblem(response: $response, request: $request);
 		} catch (Exception $e) {
-			$this->logger->error(
-				'Error resuming endpoint request after approval: ' . $e->getMessage(),
-				['exception' => $e]
-			);
-
-			$this->finalizeTrace(
-				trace: $trace,
-				response: null,
-				error: [
-					'message' => $e->getMessage(),
-					'ruleType' => null,
-					'ruleName' => null,
-				],
-				resume: true
-			);
-
-			return $this->internalProblem(detail: 'Internal server error', request: $request);
-		}//end try
+			return $this->failResume(exception: $e, request: $request, trace: $trace);
+		}
 
 	}//end resumeFromApproval()
+
+	/**
+	 * Run the before-phase rules strictly after the approval rule, over the request the suspended run amended.
+	 *
+	 * @param array $incoming The suspended endpoint, the approver's own request and the rehydrated FlowToken.
+	 * @param array $resume   The approval rule's `order`, the sub-path recorded at suspension and the rehydrated trace (or null).
+	 *
+	 * @return array|Response What the rules made of the data.
+	 *
+	 * @spec openspec/specs/approval-workflow/spec.md#requirement-resume-on-approval-req-003
+	 */
+	private function resumeRuleResult(array $incoming, array $resume): array|Response {
+		[$endpoint, $request, $flowToken] = $incoming;
+		[$resumeAfterOrder, $path, $trace] = $resume;
+		$amended = $flowToken->getRequestAmended();
+
+		$rulesRun = EndpointRuleDispatch::forRun(endpoint: $endpoint, request: $request, timing: 'before');
+		$rulesRun->flowToken = $flowToken;
+		$rulesRun->resumeAfterOrder = $resumeAfterOrder;
+		$rulesRun->trace = $trace;
+
+		return $this->processRules(
+			context: $rulesRun,
+			data: [
+				'utility' => ['currentDate' => (new DateTime())->format('c')],
+				'parameters' => $amended['parameters'] ?? [],
+				'headers' => $amended['headers'] ?? [],
+				'path' => $amended['path'] ?? $path,
+				'method' => $amended['method'] ?? $request->getMethod(),
+				'body' => $amended['parameters'] ?? [],
+			]
+		);
+
+	}//end resumeRuleResult()
+
+	/**
+	 * Log a failed resume, close its trace as failed and answer an internal problem document.
+	 *
+	 * @param Exception                  $exception The failure.
+	 * @param IRequest                   $request   The approver's own request.
+	 * @param ExecutionTraceContext|null $trace     The rehydrated trace.
+	 *
+	 * @return Response
+	 */
+	private function failResume(Exception $exception, IRequest $request, ?ExecutionTraceContext $trace): Response {
+		$this->logger->error(
+			'Error resuming endpoint request after approval: ' . $exception->getMessage(),
+			['exception' => $exception]
+		);
+
+		$this->finalizeTrace(
+			trace: $trace,
+			response: null,
+			error: ['message' => $exception->getMessage(), 'ruleType' => null, 'ruleName' => null],
+			resume: true
+		);
+
+		return $this->internalProblem(detail: 'Internal server error', request: $request);
+
+	}//end failResume()
 
 	/**
 	 * Replay an `endpoint`-entryPoint execution_trace against the same
