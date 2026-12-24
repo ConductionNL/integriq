@@ -226,6 +226,37 @@ class RodService implements RodServiceInterface {
 			$error = 'No matching outbound message found for kenmerk';
 		}
 
+		$this->persistInboundRetour(update: $update, berichtsoort: $berichtsoort, error: $error);
+
+		if ($outbound === null) {
+			$this->logger->warning(
+				$this->l->t('ROD retour kenmerk did not resolve to a known outbound message'),
+				['kenmerk' => $update['kenmerk']]
+			);
+		}
+
+		$this->eventDispatcher->dispatchTyped(
+			new RodAcknowledgementReceivedEvent(
+				kenmerk: $update['kenmerk'],
+				signaalcode: $update['signaalcode'],
+				signaalOmschrijving: $update['signaalOmschrijving'],
+				accepted: $update['accepted'],
+				berichtsoort: $berichtsoort,
+			)
+		);
+
+	}//end receiveReturn()
+
+	/**
+	 * Persist one inbound retour as a `rod_message` record.
+	 *
+	 * @param array       $update       The translated acknowledgement.
+	 * @param string      $berichtsoort The message type of the matched outbound message, or ''.
+	 * @param string|null $error        Why no outbound message matched, or null.
+	 *
+	 * @return void
+	 */
+	private function persistInboundRetour(array $update, string $berichtsoort, ?string $error): void {
 		$status = 'rejected';
 		if ($update['accepted'] === true) {
 			$status = 'acknowledged';
@@ -246,25 +277,7 @@ class RodService implements RodServiceInterface {
 			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_MESSAGE),
 			_rbac: false
 		);
-
-		if ($outbound === null) {
-			$this->logger->warning(
-				$this->l->t('ROD retour kenmerk did not resolve to a known outbound message'),
-				['kenmerk' => $update['kenmerk']]
-			);
-		}
-
-		$this->eventDispatcher->dispatchTyped(
-			new RodAcknowledgementReceivedEvent(
-				kenmerk: $update['kenmerk'],
-				signaalcode: $update['signaalcode'],
-				signaalOmschrijving: $update['signaalOmschrijving'],
-				accepted: $update['accepted'],
-				berichtsoort: $berichtsoort,
-			)
-		);
-
-	}//end receiveReturn()
+	}//end persistInboundRetour()
 
 	/**
 	 * Re-attempt every `rod_message` row with `status: failed` or `pending`
