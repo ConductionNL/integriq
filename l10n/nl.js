@@ -5655,7 +5655,15 @@ OC.L10N.register(
         "Create a flow": "Maak een flow aan",
         "Open Sources": "Bronnen openen",
         "GitHub issues sync through the github-issues configuration package.": "GitHub-issues worden gesynchroniseerd via het configuratiepakket github-issues.",
-        "Open its flows": "Bekijk de flows"
+        "Open its flows": "Bekijk de flows",
+        "The App is disconnected from integriq.": "De App is losgekoppeld van integriq.",
+        "integriq could not remove the App credential from the vault: {message} Remove it in the OpenRegister credentials.": "integriq kon de inloggegevens van de App niet uit de kluis verwijderen: {message} Verwijder ze bij de inloggegevens in OpenRegister.",
+        "The App still exists on GitHub. Delete it or uninstall it there too.": "De App bestaat nog op GitHub. Verwijder of deïnstalleer hem daar ook.",
+        "Open the App on GitHub": "Open de App op GitHub",
+        "Disconnect the GitHub App": "GitHub App loskoppelen",
+        "integriq stops using {app}. Features that use this connection stop until you connect an App again. The App itself stays on GitHub.": "integriq gebruikt {app} niet meer. Functies die deze verbinding gebruiken, stoppen tot je opnieuw een App koppelt. De App zelf blijft op GitHub staan.",
+        "the App": "de App",
+        "The App could not be disconnected.": "De App kon niet worden losgekoppeld."
     },
     "nplurals=2; plural=(n != 1);"
 )
