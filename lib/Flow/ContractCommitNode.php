@@ -380,49 +380,24 @@ class ContractCommitNode implements
 	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function commitPage(FlowNodeCall $call): array {
-		$items = $call->items;
-		$config = $call->config;
-		$context = $call->context;
-		$reference = trim((string)$config['synchronization']);
-		$contractPosition = FlowConfigPaths::pathOrDefault(value: ($config['contractPosition'] ?? null), default: self::DEFAULT_CONTRACT_POSITION);
-		$targetIdPosition = FlowConfigPaths::pathOrDefault(value: ($config['targetIdPosition'] ?? null), default: self::DEFAULT_TARGET_ID_POSITION);
-		$targetHashPosition = trim((string)($config['targetHashPosition'] ?? ''));
-		$onError = FlowNodeSupport::onErrorPolicy(config: $config, context: $context);
-		$stepId = FlowNodeSupport::stepId(config: $config, context: $context, nodeId: self::NODE_ID);
-		$now = (new DateTime())->format(DateTime::ATOM);
-		$indexed = array_values($items);
-
-		$built = $this->buildPlans(
-			indexed: $indexed,
-			settings: [
-				'reference' => $reference,
-				'contractPosition' => $contractPosition,
-				'targetIdPosition' => $targetIdPosition,
-				'targetHashPosition' => $targetHashPosition,
-				'notePosition' => trim((string)($config['notePosition'] ?? '')),
-				'fieldHashesPosition' => trim((string)($config['fieldHashesPosition'] ?? '')),
-				'onError' => $onError,
-				'stepId' => $stepId,
-				'now' => $now,
-			]
-		);
-		$payloads = $built['payloads'];
-		$plans = $built['plans'];
+		$settings = $this->pageSettings(call: $call);
+		$indexed = array_values($call->items);
+		$built = $this->buildPlans(indexed: $indexed, settings: $settings);
 
 		$plans = $this->persistPage(
-			payloads: $payloads,
-			plans: $plans,
-			onError: $onError,
-			stepId: $stepId,
-			reference: $reference
+			payloads: $built['payloads'],
+			plans: $built['plans'],
+			onError: $settings['onError'],
+			stepId: $settings['stepId'],
+			reference: $settings['reference']
 		);
 
 		$out = $this->stampItems(
 			indexed: $indexed,
 			plans: $plans,
-			contractPosition: $contractPosition,
-			stepId: $stepId,
-			reference: $reference
+			contractPosition: $settings['contractPosition'],
+			stepId: $settings['stepId'],
+			reference: $settings['reference']
 		);
 
 		// Written after the output is fully constructed, not right after the
@@ -430,13 +405,37 @@ class ContractCommitNode implements
 		// (and ContractSweepNode's own report call): a report describes a
 		// COMPLETED node execution.
 		FlowNodeSupport::report(
-			context: $context,
+			context: $call->context,
 			key: 'commit',
 			report: ($this->commitCounts(plans: $plans) + ['errorsRecorded' => $built['errorsRecorded']] + $this->pageWriter->reportExtras())
 		);
 
 		return $out;
 	}//end commitPage()
+
+	/**
+	 * Resolve the settings of one page commit from the step configuration.
+	 *
+	 * @param FlowNodeCall $call The input items, the step's configuration and the run context.
+	 *
+	 * @return array The settings: reference, contractPosition, targetIdPosition, targetHashPosition,
+	 *               notePosition, fieldHashesPosition, onError, stepId, now.
+	 */
+	private function pageSettings(FlowNodeCall $call): array {
+		$config = $call->config;
+
+		return [
+			'reference' => trim((string)$config['synchronization']),
+			'contractPosition' => FlowConfigPaths::pathOrDefault(value: ($config['contractPosition'] ?? null), default: self::DEFAULT_CONTRACT_POSITION),
+			'targetIdPosition' => FlowConfigPaths::pathOrDefault(value: ($config['targetIdPosition'] ?? null), default: self::DEFAULT_TARGET_ID_POSITION),
+			'targetHashPosition' => trim((string)($config['targetHashPosition'] ?? '')),
+			'notePosition' => trim((string)($config['notePosition'] ?? '')),
+			'fieldHashesPosition' => trim((string)($config['fieldHashesPosition'] ?? '')),
+			'onError' => FlowNodeSupport::onErrorPolicy(config: $config, context: $call->context),
+			'stepId' => FlowNodeSupport::stepId(config: $config, context: $call->context, nodeId: self::NODE_ID),
+			'now' => (new DateTime())->format(DateTime::ATOM),
+		];
+	}//end pageSettings()
 
 	/**
 	 * PASS 1 of a page commit: build the payloads and the per-item plans.
@@ -451,61 +450,72 @@ class ContractCommitNode implements
 	 * @throws FlowNodeException When a payload cannot be built and the policy is `stop`.
 	 */
 	private function buildPlans(array $indexed, array $settings): array {
-		$reference = $settings['reference'];
-		$contractPosition = $settings['contractPosition'];
-		$onError = $settings['onError'];
-		$stepId = $settings['stepId'];
-
 		// Nothing is persisted until the whole page has been read, so the
 		// upsert stays ONE call.
 		$payloads = [];
 		$plans = [];
 		$errorsRecorded = 0;
 		foreach ($indexed as $index => $item) {
-			$json = (array)($item['json'] ?? []);
-			$decision = FlowTemplate::lookup(path: $contractPosition, json: $json);
-			// A scalar or missing decision casts to an array without `outcome`.
-			$outcome = (string)(((array)$decision)['outcome'] ?? '');
-
-			// An item an earlier step failed on (the write, under onError
-			// `continue`) was never written: committing would record a hash
-			// for an object that does not exist. Its contract stays claimed,
-			// so the next run retries it under the same target id, and it
-			// records why it failed (`lastError`), which is what lists it in
-			// the next run's `{{ retryOriginIds }}`.
-			if ($this->isCommittable(outcome: $outcome, json: $json) === false) {
-				// `skip`, `invalid`, no decision, or failed upstream: pass through.
-				$plans[$index] = null;
-				$errorPayload = $this->recordFields->errorPayload(decision: (array)$decision, json: $json, outcome: $outcome, settings: $settings);
-				if ($errorPayload !== null) {
-					$payloads[] = $errorPayload;
-					$errorsRecorded++;
-				}
-
-				continue;
-			}
-
-			try {
-				$payload = $this->contractPayload(decision: $decision, json: $json, outcome: $outcome, settings: $settings);
-			} catch (FlowNodeException $failure) {
-				$this->logBuildFailure(failure: $failure, stepId: $stepId, reference: $reference, index: $index);
-
-				// `dead_letter` is treated like `continue` here; the capture is
-				// engine-side wiring (see class docblock).
-				if ($onError === 'stop') {
-					throw $failure;
-				}
-
-				$plans[$index] = $failure;
-				continue;
-			}//end try
-
-			$plans[$index] = (string)$payload['uuid'];
-			$payloads[] = $payload + $this->recordFields->extras(decision: (array)$decision, json: $json, settings: $settings);
+			$step = $this->planItem(index: $index, item: $item, settings: $settings);
+			$plans[$index] = $step['plan'];
+			$payloads = array_merge($payloads, $step['payloads']);
+			$errorsRecorded += $step['errors'];
 		}//end foreach
 
 		return ['payloads' => $payloads, 'plans' => $plans, 'errorsRecorded' => $errorsRecorded];
 	}//end buildPlans()
+
+	/**
+	 * Plan one item of a page: its payloads, its plan entry and whether an upstream failure was recorded.
+	 *
+	 * @param int   $index    The item's index in the page.
+	 * @param array $item     The item.
+	 * @param array $settings The page settings (see buildPlans()).
+	 *
+	 * @return array{plan: string|FlowNodeException|null, payloads: array, errors: int} The plan entry,
+	 *                                                                                  the payloads and the error count.
+	 *
+	 * @throws FlowNodeException When a payload cannot be built and the policy is `stop`.
+	 */
+	private function planItem(int $index, array $item, array $settings): array {
+		$json = (array)($item['json'] ?? []);
+		$decision = FlowTemplate::lookup(path: $settings['contractPosition'], json: $json);
+		// A scalar or missing decision casts to an array without `outcome`.
+		$outcome = (string)(((array)$decision)['outcome'] ?? '');
+
+		// An item an earlier step failed on (the write, under onError `continue`)
+		// was never written: committing would record a hash for an object that
+		// does not exist. Its contract stays claimed, so the next run retries it
+		// under the same target id, and `lastError` lists it in `{{ retryOriginIds }}`.
+		if ($this->isCommittable(outcome: $outcome, json: $json) === false) {
+			// `skip`, `invalid`, no decision, or failed upstream: pass through.
+			$errorPayload = $this->recordFields->errorPayload(decision: (array)$decision, json: $json, outcome: $outcome, settings: $settings);
+
+			if ($errorPayload === null) {
+				return ['plan' => null, 'payloads' => [], 'errors' => 0];
+			}
+
+			return ['plan' => null, 'payloads' => [$errorPayload], 'errors' => 1];
+		}
+
+		try {
+			$payload = $this->contractPayload(decision: $decision, json: $json, outcome: $outcome, settings: $settings);
+		} catch (FlowNodeException $failure) {
+			$this->logBuildFailure(failure: $failure, stepId: $settings['stepId'], reference: $settings['reference'], index: $index);
+
+			// `dead_letter` is treated like `continue` here; the capture is
+			// engine-side wiring (see class docblock).
+			if ($settings['onError'] === 'stop') {
+				throw $failure;
+			}
+
+			return ['plan' => $failure, 'payloads' => [], 'errors' => 0];
+		}//end try
+
+		$extras = $this->recordFields->extras(decision: (array)$decision, json: $json, settings: $settings);
+
+		return ['plan' => (string)$payload['uuid'], 'payloads' => [$payload + $extras], 'errors' => 0];
+	}//end planItem()
 
 	/**
 	 * Whether an item's decision is one to commit and the item did not fail upstream.
@@ -614,50 +624,8 @@ class ContractCommitNode implements
 	 */
 	private function contractPayload(array $decision, array $json, string $outcome, array $settings): array {
 		$now = $settings['now'];
-		// A `create` carries the contract the match step claimed before the
-		// write; committing it updates that row. Only a decision from before
-		// claims existed carries none and gets a fresh uuid.
-		$uuid = trim((string)($decision['contractUuid'] ?? ''));
-		if ($uuid === '') {
-			$uuid = (string)Uuid::v4();
-		}
-
-		$action = 'created';
-
-		if ($outcome === 'update') {
-			$uuid = trim((string)($decision['contractUuid'] ?? ''));
-			if ($uuid === '') {
-				throw new FlowNodeException(
-					message: $this->l10n->t(
-						'An "update" decision carries no contract uuid; committing it would create a duplicate '
-						. 'contract for origin "%1$s" instead of updating the existing one.',
-						[(string)($decision['originId'] ?? '')]
-					),
-					details: [
-						'kind' => 'contract',
-						'outcome' => $outcome,
-						'originId' => ($decision['originId'] ?? null),
-					]
-				);
-			}
-
-			$action = 'updated';
-		}
-
-		// The uuid the object was actually WRITTEN under wins over the one the
-		// decision planned. They are the same once OpenRegister's upsert
-		// inserts under its matched uuid; on an OpenRegister that still picks a
-		// random uuid, recording the planned one would point the contract at
-		// an object that does not exist, and every next run would create one.
-		$targetId = '';
-		$raw = FlowTemplate::lookup(path: $settings['targetIdPosition'], json: $json);
-		if (is_scalar($raw) === true) {
-			$targetId = trim((string)$raw);
-		}
-
-		if ($targetId === '') {
-			$targetId = trim((string)($decision['targetId'] ?? ''));
-		}
+		[$uuid, $action] = $this->contractIdentity(decision: $decision, outcome: $outcome);
+		$targetId = $this->writtenTargetId(decision: $decision, json: $json, targetIdPosition: $settings['targetIdPosition']);
 
 		$payload = [
 			'uuid' => $uuid,
@@ -678,6 +646,70 @@ class ContractCommitNode implements
 
 		return $payload;
 	}//end contractPayload()
+
+	/**
+	 * Resolve the contract uuid and the last action a decision commits under.
+	 *
+	 * A `create` carries the contract the match step claimed before the write;
+	 * only a decision from before claims existed carries none and gets a fresh uuid.
+	 *
+	 * @param array  $decision The decision block the contract step wrote.
+	 * @param string $outcome  The decision outcome (`create` or `update`).
+	 *
+	 * @return array{0: string, 1: string} The contract uuid and the target's last action.
+	 *
+	 * @throws FlowNodeException When an `update` decision names no contract uuid.
+	 */
+	private function contractIdentity(array $decision, string $outcome): array {
+		$uuid = trim((string)($decision['contractUuid'] ?? ''));
+
+		if ($outcome !== 'update') {
+			if ($uuid === '') {
+				$uuid = (string)Uuid::v4();
+			}
+
+			return [$uuid, 'created'];
+		}
+
+		if ($uuid === '') {
+			throw new FlowNodeException(
+				message: $this->l10n->t(
+					'An "update" decision carries no contract uuid; committing it would create a duplicate '
+					. 'contract for origin "%1$s" instead of updating the existing one.',
+					[(string)($decision['originId'] ?? '')]
+				),
+				details: [
+					'kind' => 'contract',
+					'outcome' => $outcome,
+					'originId' => ($decision['originId'] ?? null),
+				]
+			);
+		}
+
+		return [$uuid, 'updated'];
+	}//end contractIdentity()
+
+	/**
+	 * The target id the object was actually WRITTEN under, else the decision's planned one.
+	 *
+	 * The written uuid wins: on an OpenRegister that still picks a random uuid,
+	 * recording the planned one would point the contract at an object that does
+	 * not exist, and every next run would create one.
+	 *
+	 * @param array  $decision         The decision block.
+	 * @param array  $json             The item's record.
+	 * @param string $targetIdPosition Dot-path to the written object's uuid.
+	 *
+	 * @return string The target id, empty when neither source names one.
+	 */
+	private function writtenTargetId(array $decision, array $json, string $targetIdPosition): string {
+		$raw = FlowTemplate::lookup(path: $targetIdPosition, json: $json);
+		if (is_scalar($raw) === true && trim((string)$raw) !== '') {
+			return trim((string)$raw);
+		}
+
+		return trim((string)($decision['targetId'] ?? ''));
+	}//end writtenTargetId()
 
 	/**
 	 * Hash the mapped object the authored path names, the legacy engine's way.
@@ -776,23 +808,13 @@ class ContractCommitNode implements
 	): array {
 		$outputList = [];
 		foreach ($indexed as $index => $item) {
-			$json = (array)($item['json'] ?? []);
-			$plan = ($plans[$index] ?? null);
-
-			if (is_string($plan) === true) {
-				$decision = (array)FlowTemplate::lookup(path: $contractPosition, json: $json);
-				$decision['committed'] = $this->pageWriter->commits();
-				$decision['contractUuid'] = $plan;
-				$json = FlowTemplate::write(json: $json, path: $contractPosition, value: $decision);
-			} elseif ($plan instanceof FlowNodeException) {
-				$json[FlowNodeSupport::ERROR_KEY] = [
-					'step' => $stepId,
-					'node' => self::NODE_ID,
-					'kind' => 'contract',
-					'message' => $plan->getMessage(),
-					'synchronization' => $reference,
-				];
-			}
+			$json = $this->stampJson(
+				json: (array)($item['json'] ?? []),
+				plan: ($plans[$index] ?? null),
+				contractPosition: $contractPosition,
+				stepId: $stepId,
+				reference: $reference
+			);
 
 			$outputList[] = FlowItems::item(
 				json: $json,
@@ -803,6 +825,39 @@ class ContractCommitNode implements
 
 		return $outputList;
 	}//end stampItems()
+
+	/**
+	 * Stamp one item's json: the committed decision block, or the item-borne error.
+	 *
+	 * @param array                          $json             The item's json.
+	 * @param string|FlowNodeException|null  $plan             The committed contract uuid, the failure, or null.
+	 * @param string                         $contractPosition Dot-path to the decision block.
+	 * @param string                         $stepId           The step id, for item-borne error state.
+	 * @param string                         $reference        The authored synchronization reference.
+	 *
+	 * @return array The stamped json.
+	 */
+	private function stampJson(array $json, string|FlowNodeException|null $plan, string $contractPosition, string $stepId, string $reference): array {
+		if (is_string($plan) === true) {
+			$decision = (array)FlowTemplate::lookup(path: $contractPosition, json: $json);
+			$decision['committed'] = $this->pageWriter->commits();
+			$decision['contractUuid'] = $plan;
+
+			return FlowTemplate::write(json: $json, path: $contractPosition, value: $decision);
+		}
+
+		if ($plan instanceof FlowNodeException) {
+			$json[FlowNodeSupport::ERROR_KEY] = [
+				'step' => $stepId,
+				'node' => self::NODE_ID,
+				'kind' => 'contract',
+				'message' => $plan->getMessage(),
+				'synchronization' => $reference,
+			];
+		}
+
+		return $json;
+	}//end stampJson()
 
 	/**
 	 * Null for an empty string, the value otherwise.
