@@ -40,13 +40,13 @@ final class RemoveSupersededSyncJobsTest extends TestCase {
 	 */
 	public function testAnUpgradeRemovesTheOldJobs(): void {
 		$removed = [];
-		$jobList = $this->createMock(IJobList::class);
+		$jobList = $this->createMock(originalClassName: IJobList::class);
 		$jobList->method('remove')->willReturnCallback(static function ($job, $argument = null) use (&$removed): void {
 			$removed[] = [$job, $argument];
 		});
 
-		(new RemoveSupersededSyncJobs(jobList: $jobList, logger: $this->createMock(LoggerInterface::class)))
-			->run($this->createMock(IOutput::class));
+		(new RemoveSupersededSyncJobs(jobList: $jobList, logger: $this->createMock(originalClassName: LoggerInterface::class)))
+			->run($this->createMock(originalClassName: IOutput::class));
 
 		$this->assertSame(
 			expected: [[IssueTrackerPollJob::class, null], [IssueWriteBackJob::class, null]],
@@ -61,7 +61,7 @@ final class RemoveSupersededSyncJobsTest extends TestCase {
 	 */
 	public function testAFailedRemovalDoesNotStopTheUpgrade(): void {
 		$removed = [];
-		$jobList = $this->createMock(IJobList::class);
+		$jobList = $this->createMock(originalClassName: IJobList::class);
 		$jobList->method('remove')->willReturnCallback(static function ($job) use (&$removed): void {
 			if ($job === IssueTrackerPollJob::class) {
 				throw new RuntimeException('database gone');
@@ -69,10 +69,10 @@ final class RemoveSupersededSyncJobsTest extends TestCase {
 
 			$removed[] = $job;
 		});
-		$output = $this->createMock(IOutput::class);
+		$output = $this->createMock(originalClassName: IOutput::class);
 		$output->expects($this->once())->method('warning');
 
-		(new RemoveSupersededSyncJobs(jobList: $jobList, logger: $this->createMock(LoggerInterface::class)))->run($output);
+		(new RemoveSupersededSyncJobs(jobList: $jobList, logger: $this->createMock(originalClassName: LoggerInterface::class)))->run($output);
 
 		$this->assertSame(expected: [IssueWriteBackJob::class], actual: $removed);
 	}//end testAFailedRemovalDoesNotStopTheUpgrade()
