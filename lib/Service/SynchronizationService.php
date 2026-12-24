@@ -16246,17 +16246,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 */
 	private function processSynchronizationObject(SourceItemRequest $request, array $object): array {
 		$synchronization = $request->synchronization;
-		$flowToken = $request->flowToken;
-
-		// Execution-trace REQ-002: one ordered `synchronization` step per item processed.
-		$item = new ItemRun();
-		$item->stepStart = microtime(true);
-		$item->synchronization = $synchronization;
-		$item->flowToken = $flowToken;
-		$item->trace = $request->trace;
-		$item->contractIndex = $request->contractIndex;
-		$item->result = $request->result;
-		$item->sourceConfig = $this->callService->applyConfigDot(($synchronization['sourceConfig'] ?? []));
+		$item            = $this->newItemRun(request: $request);
 
 		$rejection = $this->screenItem(item: $item, object: $object);
 		if ($rejection !== null) {
@@ -16267,32 +16257,107 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		}
 
 		$originId = $this->getOriginId(synchronization: $synchronization, object: $object);
+		$this->inspectSourceItem(item: $item, object: $object, originId: $originId);
 
-		// REQ-MSV-003: the source object is checked against its message schema before it is mapped.
-		$sourceFinding = $this->inspectMessage(
+		$resolved = $this->resolveItemContract(item: $item, request: $request, target: [$object, $originId]);
+		if ($resolved['skipped'] !== null) {
+			return $resolved['skipped'];
+		}
+
+		$contract = $this->runItemContract(request: $request, contract: $resolved['contract'], object: $object);
+		$this->recordItemResult(item: $item, contractResult: $contract);
+		$contract = $contract['contract'];
+		$status   = match ($item->resultAction) { null => 'skipped', default => 'success' };
+		$this->addItemStep(item: $item, step: ['status' => $status, 'input' => $object, 'output' => $contract]);
+
+		return ['result' => $item->result, 'targetId' => ($contract['targetId'] ?? null)];
+	}//end processSynchronizationObject()
+
+	/**
+	 * Start the run of one source item (execution-trace REQ-002: one ordered `synchronization` step per item).
+	 *
+	 * @param SourceItemRequest $request The run options.
+	 *
+	 * @return ItemRun The item's run, its source configuration applied.
+	 *
+	 * @spec openspec/specs/execution-trace/spec.md#requirement-ordered-per-execution-step-timeline-req-002
+	 */
+	private function newItemRun(SourceItemRequest $request): ItemRun {
+		$item = new ItemRun();
+		$item->stepStart       = microtime(true);
+		$item->synchronization = $request->synchronization;
+		$item->flowToken       = $request->flowToken;
+		$item->trace           = $request->trace;
+		$item->contractIndex   = $request->contractIndex;
+		$item->result          = $request->result;
+		$item->sourceConfig    = $this->callService->applyConfigDot(($request->synchronization['sourceConfig'] ?? []));
+
+		return $item;
+
+	}//end newItemRun()
+
+	/**
+	 * Check the source object against its message schema before it is mapped (REQ-MSV-003), keeping the finding.
+	 *
+	 * @param ItemRun $item     The item's run.
+	 * @param array   $object   The source object.
+	 * @param mixed   $originId The object's origin id.
+	 *
+	 * @return void
+	 */
+	private function inspectSourceItem(ItemRun $item, array $object, mixed $originId): void {
+		$finding = $this->inspectMessage(
 			config: $item->sourceConfig, side: SynchronizationMessageGate::SOURCE, message: $object, originId: (string)$originId
 		);
-		if ($sourceFinding !== null) {
-			$item->result['validation'][] = $sourceFinding;
+		if ($finding !== null) {
+			$item->result['validation'][] = $finding;
 		}
+
+	}//end inspectSourceItem()
+
+	/**
+	 * The contract of a source item: the one the index holds, or a new one claimed first (REQ-021).
+	 *
+	 * @param ItemRun           $item    The item's run.
+	 * @param SourceItemRequest $request The run options.
+	 * @param array             $target  The source object and its origin id.
+	 *
+	 * @return array The `contract`, and the `skipped` answer when another run owns the claim.
+	 */
+	private function resolveItemContract(ItemRun $item, SourceItemRequest $request, array $target): array {
+		[$object, $originId] = $target;
 
 		$contract = $this->findItemContract(item: $item, originId: $originId);
 		$item->isNewContract = is_array($contract) === false;
-		if ($item->isNewContract === true) {
-			$contract = ['synchronizationId' => ($synchronization['id'] ?? null), 'originId' => $originId];
-			if ($request->isTest === false) {
-				$claim = $this->claimContractFirst(item: $item, contract: $contract, object: $object, originId: (string)$originId);
-				if ($claim['skipped'] !== null) {
-					return $claim['skipped'];
-				}
-
-				$contract = $claim['contract'];
-			}
+		if ($item->isNewContract === false) {
+			return ['contract' => $contract, 'skipped' => null];
 		}
 
-		$contractResult = $this->synchronizeContract(
+		$contract = ['synchronizationId' => ($request->synchronization['id'] ?? null), 'originId' => $originId];
+		if ($request->isTest === true) {
+			return ['contract' => $contract, 'skipped' => null];
+		}
+
+		return $this->claimContractFirst(item: $item, contract: $contract, object: $object, originId: (string)$originId);
+
+	}//end resolveItemContract()
+
+	/**
+	 * Synchronize the item's contract, throwing the exception the call returns for a missing mapping.
+	 *
+	 * @param SourceItemRequest $request  The run options.
+	 * @param array             $contract The item's contract.
+	 * @param array             $object   The source object; the call may update it.
+	 *
+	 * @return array The contract result.
+	 *
+	 * @throws \Throwable The exception `synchronizeContract()` returns instead of throwing.
+	 */
+	private function runItemContract(SourceItemRequest $request, array $contract, array &$object): array {
+		$flowToken = $request->flowToken;
+		$result    = $this->synchronizeContract(
 			synchronizationContract: $contract,
-			synchronization: $synchronization,
+			synchronization: $request->synchronization,
 			flowToken: $flowToken,
 			object: $object,
 			isTest: $request->isTest,
@@ -16306,17 +16371,13 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		// instead of throwing it. Indexing that as an array failed with "Cannot use object
 		// of type Exception as array", which is what the dead letter then said.
 		// Throw it, so the item is recorded with the real reason.
-		if ($contractResult instanceof \Throwable) {
-			throw $contractResult;
+		if ($result instanceof \Throwable) {
+			throw $result;
 		}
 
-		$contract = $contractResult['contract'];
-		$this->recordItemResult(item: $item, contractResult: $contractResult);
-		$status = match ($item->resultAction) { null => 'skipped', default => 'success' };
-		$this->addItemStep(item: $item, step: ['status' => $status, 'input' => $object, 'output' => $contract]);
+		return $result;
 
-		return ['result' => $item->result, 'targetId' => ($contract['targetId'] ?? null)];
-	}//end processSynchronizationObject()
+	}//end runItemContract()
 
 	/**
 	 * Claim the contract of a source object that has none yet (REQ-021, contract first).
