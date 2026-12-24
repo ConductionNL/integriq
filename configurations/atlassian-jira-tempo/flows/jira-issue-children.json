@@ -14,18 +14,28 @@
         },
         {
             "from": "embedded",
-            "id": "embedded-note-map-embedded",
-            "to": "note-map-embedded"
+            "id": "embedded-notes-join",
+            "to": "notes-join"
         },
         {
-            "from": "note-map-embedded",
-            "id": "note-map-embedded-note-parts-embedded",
-            "to": "note-parts-embedded"
+            "from": "fetched",
+            "id": "fetched-notes-join",
+            "to": "notes-join"
         },
         {
-            "from": "note-parts-embedded",
-            "id": "note-parts-embedded-note-embedded",
-            "to": "note-embedded"
+            "from": "notes-join",
+            "id": "notes-join-note-map",
+            "to": "note-map"
+        },
+        {
+            "from": "note-map",
+            "id": "note-map-note-parts",
+            "to": "note-parts"
+        },
+        {
+            "from": "note-parts",
+            "id": "note-parts-note",
+            "to": "note"
         },
         {
             "from": "comments-route",
@@ -36,21 +46,6 @@
             "from": "comments-call",
             "id": "comments-call-fetched",
             "to": "fetched"
-        },
-        {
-            "from": "fetched",
-            "id": "fetched-note-map-fetched",
-            "to": "note-map-fetched"
-        },
-        {
-            "from": "note-map-fetched",
-            "id": "note-map-fetched-note-parts-fetched",
-            "to": "note-parts-fetched"
-        },
-        {
-            "from": "note-parts-fetched",
-            "id": "note-parts-fetched-note-fetched",
-            "to": "note-fetched"
         },
         {
             "from": "trigger",
@@ -145,11 +140,16 @@
             "type": "openregister.explode"
         },
         {
+            "config": {},
+            "id": "notes-join",
+            "type": "openregister.join"
+        },
+        {
             "config": {
                 "mapping": "jira-comment-to-note",
                 "output": "note"
             },
-            "id": "note-map-embedded",
+            "id": "note-map",
             "type": "openconnector.apply-mapping"
         },
         {
@@ -158,7 +158,7 @@
                 "keepRecord": true,
                 "path": "note.parts"
             },
-            "id": "note-parts-embedded",
+            "id": "note-parts",
             "type": "openregister.explode"
         },
         {
@@ -181,7 +181,7 @@
                 "uuid": "{{facts.caseUuid}}",
                 "visibility": "internal"
             },
-            "id": "note-embedded",
+            "id": "note",
             "type": "openregister.object-note",
             "exit": true
         },
@@ -217,47 +217,6 @@
             },
             "id": "fetched",
             "type": "openregister.explode"
-        },
-        {
-            "config": {
-                "mapping": "jira-comment-to-note",
-                "output": "note"
-            },
-            "id": "note-map-fetched",
-            "type": "openconnector.apply-mapping"
-        },
-        {
-            "config": {
-                "as": "part",
-                "keepRecord": true,
-                "path": "note.parts"
-            },
-            "id": "note-parts-fetched",
-            "type": "openregister.explode"
-        },
-        {
-            "config": {
-                "adopt": true,
-                "adoptText": "{{part.adoptText}}",
-                "author": "{{note.author}}",
-                "authorName": "{{note.authorName}}",
-                "createdAt": "{{note.createdAt}}",
-                "dedupe": "externalId",
-                "externalId": "{{part.externalId}}",
-                "message": "{{part.message}}",
-                "metadata": {
-                    "originalAuthor": "{{note.originalAuthor}}",
-                    "originalAuthorId": "{{note.originalAuthorId}}"
-                },
-                "sourceSystem": "jira",
-                "sourceVersion": "{{note.sourceVersion}}",
-                "unknownAuthor": "external",
-                "uuid": "{{facts.caseUuid}}",
-                "visibility": "internal"
-            },
-            "id": "note-fetched",
-            "type": "openregister.object-note",
-            "exit": true
         },
         {
             "config": {

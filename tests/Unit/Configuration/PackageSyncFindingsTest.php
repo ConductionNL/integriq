@@ -190,15 +190,16 @@ final class PackageSyncFindingsTest extends TestCase {
 	}//end testEachPartOfALongCommentHasItsOwnSourceId()
 
 	/**
-	 * Both note steps keep the comment as a synced note: dedupe on the Jira comment id,
+	 * The note step keeps the comment as a synced note: dedupe on the Jira comment id,
 	 * adopt the note an earlier load wrote with the same text (stamping it, text and author
 	 * untouched) or cut off (matched on `adoptText`, then rewritten to part 1), and file an
-	 * unknown author as an external author.
+	 * unknown author as an external author. Embedded and fetched comments meet at one join
+	 * step before it, so the steps exist once.
 	 *
 	 * @return void
 	 */
 	public function testTheNoteStepsDedupeOnTheCommentIdAndAdoptLoadedNotes(): void {
-		foreach (['note-embedded', 'note-fetched'] as $id) {
+		foreach (['note'] as $id) {
 			$config = self::node(flow: 'atlassian-jira-tempo/flows/jira-issue-children.json', id: $id)['config'];
 
 			self::assertSame('externalId', $config['dedupe'], $id);
@@ -212,7 +213,7 @@ final class PackageSyncFindingsTest extends TestCase {
 			self::assertSame('jira', $config['sourceSystem'], $id);
 		}
 
-		foreach (['note-parts-embedded', 'note-parts-fetched'] as $id) {
+		foreach (['note-parts'] as $id) {
 			$config = self::node(flow: 'atlassian-jira-tempo/flows/jira-issue-children.json', id: $id)['config'];
 			self::assertSame(['note.parts', 'part'], [$config['path'], $config['as']], $id);
 		}
