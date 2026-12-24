@@ -322,62 +322,106 @@ class ContractSweepNode implements
 	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function sweep(FlowNodeCall $call): array {
-		$items = $call->items;
 		$config = $call->config;
-		$context = $call->context;
 		$reference = trim((string)$config['synchronization']);
-		$onError = FlowNodeSupport::onErrorPolicy(config: $config, context: $context);
-		$stepId = FlowNodeSupport::stepId(config: $config, context: $context, nodeId: self::NODE_ID);
-		$targetIds = $this->collectTargetIds(items: $items, config: $config);
-		$fetchComplete = $this->fetchCompleteFrom(items: $items, config: $config);
-		$force = (bool)($config['force'] ?? false);
+		$targetIds = $this->collectTargetIds(items: $call->items, config: $config);
+		$fetchComplete = $this->fetchCompleteFrom(items: $call->items, config: $config);
 
 		try {
-			$synchronization = $this->synchronizationService->getSynchronization(id: $reference)->jsonSerialize();
-
-			$guardInfo = null;
-			$deleted = $this->synchronizationService->deleteInvalidObjects(
-				synchronization: $synchronization,
-				synchronizedTargetIds: $targetIds,
+			[$deleted, $guardInfo] = $this->deleteInvalid(
+				reference: $reference,
+				targetIds: $targetIds,
 				fetchComplete: $fetchComplete,
-				forceDeletion: $force,
-				guardInfo: $guardInfo
+				force: (bool)($config['force'] ?? false)
 			);
 		} catch (Throwable $exception) {
-			return $this->failureItems(
-				exception: $exception,
-				reference: $reference,
-				stepId: $stepId,
-				onError: $onError
-			);
-		}//end try
+			return $this->failureFor(exception: $exception, reference: $reference, call: $call);
+		}
 
-		$out = [
-			FlowItems::item(
-				json: [
-					self::OUTPUT_KEY => $this->summary(
-						reference: $reference,
-						deleted: $deleted,
-						guardInfo: (array)($guardInfo ?? []),
-						targetIdCount: count($targetIds),
-						fetchComplete: $fetchComplete
-					),
-				],
-				fromItemIndex: 0
-			),
-		];
-
-		// Written after the output is fully constructed, not right after the
-		// sweep itself, matching OpenRegister's ObjectWriteNode convention: a
-		// report describes a COMPLETED node execution.
-		FlowNodeSupport::report(
-			context: $context,
-			key: 'sweep',
-			report: ['swept' => ['count' => $deleted]]
+		$out = $this->summaryItems(
+			reference: $reference,
+			deleted: $deleted,
+			guardInfo: $guardInfo,
+			targetIdCount: count($targetIds),
+			fetchComplete: $fetchComplete
 		);
+
+		// Written after the output is fully constructed, matching OpenRegister's
+		// ObjectWriteNode convention: a report describes a COMPLETED execution.
+		FlowNodeSupport::report(context: $call->context, key: 'sweep', report: ['swept' => ['count' => $deleted]]);
 
 		return $out;
 	}//end sweep()
+
+	/**
+	 * Run the guarded deletion for one synchronization.
+	 *
+	 * @param string $reference     The synchronization reference.
+	 * @param array  $targetIds     The target ids that were synchronized.
+	 * @param bool   $fetchComplete Whether the fetch was complete.
+	 * @param bool   $force         Whether the guard is overridden.
+	 *
+	 * @return array{0: int, 1: array} The deleted count and the guard info.
+	 *
+	 * @throws Throwable When the lookup or the deletion fails.
+	 */
+	private function deleteInvalid(string $reference, array $targetIds, bool $fetchComplete, bool $force): array {
+		$synchronization = $this->synchronizationService->getSynchronization(id: $reference)->jsonSerialize();
+
+		$guardInfo = null;
+		$deleted = $this->synchronizationService->deleteInvalidObjects(
+			synchronization: $synchronization,
+			synchronizedTargetIds: $targetIds,
+			fetchComplete: $fetchComplete,
+			forceDeletion: $force,
+			guardInfo: $guardInfo
+		);
+
+		return [$deleted, (array)($guardInfo ?? [])];
+	}//end deleteInvalid()
+
+	/**
+	 * Resolve the step id and error policy of a call, then build its failure items.
+	 *
+	 * @param Throwable    $exception The failure.
+	 * @param string       $reference The synchronization reference.
+	 * @param FlowNodeCall $call      The call that failed.
+	 *
+	 * @return array One error item.
+	 *
+	 * @throws FlowNodeException When the policy is `stop`.
+	 */
+	private function failureFor(Throwable $exception, string $reference, FlowNodeCall $call): array {
+		return $this->failureItems(
+			exception: $exception,
+			reference: $reference,
+			stepId: FlowNodeSupport::stepId(config: $call->config, context: $call->context, nodeId: self::NODE_ID),
+			onError: FlowNodeSupport::onErrorPolicy(config: $call->config, context: $call->context)
+		);
+	}//end failureFor()
+
+	/**
+	 * Wrap the sweep summary in the single output item.
+	 *
+	 * @param string $reference     The synchronization reference.
+	 * @param int    $deleted       The number of objects deleted.
+	 * @param array  $guardInfo     The guard details, when the guard acted.
+	 * @param int    $targetIdCount The number of synchronized target ids.
+	 * @param bool   $fetchComplete Whether the fetch was complete.
+	 *
+	 * @return array Exactly one summary item.
+	 */
+	private function summaryItems(string $reference, int $deleted, array $guardInfo, int $targetIdCount, bool $fetchComplete): array {
+		$summary = $this->summary(
+			reference: $reference,
+			deleted: $deleted,
+			guardInfo: $guardInfo,
+			targetIdCount: $targetIdCount,
+			fetchComplete: $fetchComplete
+		);
+
+		return [FlowItems::item(json: [self::OUTPUT_KEY => $summary], fromItemIndex: 0)];
+	}//end summaryItems()
 
 	/**
 	 * Log a failed sweep and turn it into the error item, or rethrow under `stop`.

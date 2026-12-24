@@ -687,13 +687,9 @@ class EventService implements EventServiceInterface {
 
 			$this->buildPushRequest(delivery: $delivery);
 
-		// Egress guard (integriq#2212, hydra ADR-067 decision 3): the sink is
-		// judged here, at the one place a push leaves the instance, because a
-		// subscription can be written through the object API as well as the
-		// subscribe route. A refusal is abandoned at once: retrying it only
-		// repeats the refusal.
-			$refusal = $this->refuseUnsafeSink(message: $message, subscriptionData: $delivery->subscriptionData);
-			if ($refusal !== null) {
+			// Egress guard (integriq#2212, hydra ADR-067 decision 3): judged at the
+			// one place a push leaves the instance. A refusal is abandoned at once.
+			if ($this->refuseUnsafeSink(message: $message, subscriptionData: $delivery->subscriptionData) !== null) {
 				return false;
 			}
 
@@ -701,73 +697,83 @@ class EventService implements EventServiceInterface {
 				return false;
 			}
 
-			$response = $this->clientService->newClient()->post(
-				$delivery->subscriptionData['sink'],
-				[
-					'body' => $delivery->rawBody,
-					'headers' => $delivery->headers,
-					'timeout' => 30,
-				]
-			);
-			$this->tracePushCall(delivery: $delivery, response: $response);
-
-			if ($response->getStatusCode() >= 200 && $response->getStatusCode() < 300) {
-				$this->markPushDelivered(delivery: $delivery, response: $response);
-				return true;
-			}
-
-			$statusCode = $response->getStatusCode();
-			$this->recordFailure(
-				message: $message,
-				error: 'Delivery failed with status code: ' . $statusCode,
-				statusCode: $statusCode,
-				retryAfter: $this->parseRetryAfter(header: $response->getHeader('Retry-After')),
-				retryPolicy: $this->resolveRetryPolicy(subscriptionData: $delivery->subscriptionData),
-				signed: $delivery->signed
-			);
-
-			return false;
+			return $this->sendPush(delivery: $delivery);
 		} catch (Exception $e) {
-			// The exception is described, not attached.
-			//
-			// Passing the object made Nextcloud serialise the whole thing, and a
-			// Guzzle transfer exception carries the Request — headers, body and
-			// every middleware frame. Measured on this instance: 7.2 MB PER
-			// FAILURE, from one subscription pointing at 127.0.0.1:9 that can
-			// never answer. Three of those lines were 75% of a 2.1 GB log.
-			//
-			// Nothing was lost by dropping it. A delivery failure is fully
-			// described by its class, its message (which already names the host,
-			// port and curl error) and which subscription was being served; the
-			// stack is always the same few frames inside the HTTP client.
-			//
-			// NOT 'message': Nextcloud's logger treats a `message` key in the
-			// CONTEXT as the log message itself, so an array here makes
-			// OC\Log::getLogLevel() receive an array and throw — the error
-			// handler fatals, turning a handled delivery failure into an
-			// uncaught TypeError.
-			$this->logger->error(
-				'Failed to deliver message: ' . $e->getMessage(),
-				[
-					'exceptionClass' => get_class($e),
-					'eventMessage' => $message->jsonSerialize(),
-				]
-			);
-
-			// The subscription data is empty when the exception was thrown before it was read.
-			$this->recordFailure(
-				message: $message,
-				error: $e->getMessage(),
-				statusCode: null,
-				retryAfter: null,
-				retryPolicy: $this->resolveRetryPolicy(subscriptionData: $delivery->subscriptionData),
-				signed: $delivery->signed
-			);
+			$this->recordDeliveryException(delivery: $delivery, exception: $e);
 
 			return false;
 		}//end try
 
 	}//end deliverMessage()
+
+	/**
+	 * Post the built request to the sink and record the outcome.
+	 *
+	 * @param PushDelivery $delivery The delivery attempt, request built.
+	 *
+	 * @return boolean True when the sink answered 2xx.
+	 */
+	private function sendPush(PushDelivery $delivery): bool {
+		$response = $this->clientService->newClient()->post(
+			$delivery->subscriptionData['sink'],
+			[
+				'body' => $delivery->rawBody,
+				'headers' => $delivery->headers,
+				'timeout' => 30,
+			]
+		);
+		$this->tracePushCall(delivery: $delivery, response: $response);
+
+		$statusCode = $response->getStatusCode();
+		if ($statusCode >= 200 && $statusCode < 300) {
+			$this->markPushDelivered(delivery: $delivery, response: $response);
+			return true;
+		}
+
+		$this->recordFailure(
+			message: $delivery->message,
+			error: 'Delivery failed with status code: ' . $statusCode,
+			statusCode: $statusCode,
+			retryAfter: $this->parseRetryAfter(header: $response->getHeader('Retry-After')),
+			retryPolicy: $this->resolveRetryPolicy(subscriptionData: $delivery->subscriptionData),
+			signed: $delivery->signed
+		);
+
+		return false;
+	}//end sendPush()
+
+	/**
+	 * Log a failed delivery and record it against the message.
+	 *
+	 * The exception is described, not attached: a Guzzle transfer exception
+	 * carries the whole Request, which measured 7.2 MB per logged failure. And
+	 * the context key is NOT `message`, which Nextcloud's logger treats as the
+	 * log message itself, so an array there turns a handled failure into a fatal.
+	 *
+	 * @param PushDelivery $delivery  The delivery attempt (its subscription data is empty when the
+	 *                                exception was thrown before it was read).
+	 * @param Exception    $exception The failure.
+	 *
+	 * @return void
+	 */
+	private function recordDeliveryException(PushDelivery $delivery, Exception $exception): void {
+		$this->logger->error(
+			'Failed to deliver message: ' . $exception->getMessage(),
+			[
+				'exceptionClass' => get_class($exception),
+				'eventMessage' => $delivery->message->jsonSerialize(),
+			]
+		);
+
+		$this->recordFailure(
+			message: $delivery->message,
+			error: $exception->getMessage(),
+			statusCode: null,
+			retryAfter: null,
+			retryPolicy: $this->resolveRetryPolicy(subscriptionData: $delivery->subscriptionData),
+			signed: $delivery->signed
+		);
+	}//end recordDeliveryException()
 
 	/**
 	 * Reads the message's subscription onto the delivery.

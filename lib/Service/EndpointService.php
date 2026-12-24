@@ -3413,10 +3413,108 @@ class EndpointService implements EndpointServiceInterface {
 		?ExecutionTraceContext $trace = null,
 		array $validationFindings = [],
 	): JSONResponse {
-		$endpointData = $endpoint->getObject();
-		$headers = self::forwardableHeaders(headers: $this->getHeaders(server: $_SERVER));
 		$rawBody = $this->getRawContent();
+		$prepared = $this->prepareSourceRequest(endpoint: $endpoint, request: $request, path: $path, rawBody: $rawBody);
+		if ($prepared instanceof JSONResponse === true) {
+			return $prepared;
+		}
 
+		return $this->proxyAndAnswer(
+			prepared: $prepared,
+			endpoint: $endpoint,
+			request: $request,
+			path: $path,
+			context: ['rawBody' => $rawBody, 'trace' => $trace, 'validationFindings' => $validationFindings]
+		);
+	}//end handleSourceRequest()
+
+	/**
+	 * Proxy a prepared source request and turn the call into the endpoint's answer.
+	 *
+	 * @param array        $prepared The routing context from prepareSourceRequest().
+	 * @param ObjectEntity $endpoint The endpoint object.
+	 * @param IRequest     $request  The inbound request.
+	 * @param string       $path     The path after the endpoint.
+	 * @param array        $context  The `rawBody`, `trace` and `validationFindings` of the request.
+	 *
+	 * @return JSONResponse The answer.
+	 */
+	private function proxyAndAnswer(array $prepared, ObjectEntity $endpoint, IRequest $request, string $path, array $context): JSONResponse {
+		$source = $prepared['source'];
+		$callLog = $this->proxyOrPrompt(
+			prepared: $prepared,
+			endpoint: $endpoint,
+			request: $request,
+			rawBody: $context['rawBody'],
+			trace: $context['trace']
+		);
+
+		if ($callLog instanceof JSONResponse === true) {
+			return $callLog;
+		}
+
+		return $this->answerProxiedCall(
+			call: new EndpointProxiedCall(
+				endpoint: $endpoint,
+				source: $source,
+				request: $request,
+				path: $path,
+				callLog: $callLog,
+				graphql: $prepared['graphql'],
+				cache: $prepared['cache'],
+				validationFindings: $context['validationFindings']
+			)
+		);
+	}//end proxyAndAnswer()
+
+	/**
+	 * Proxy the request to the source, or to the target the router picks.
+	 *
+	 * Gateway-upstream-routing REQ-UPRT-001/002. A per-user source whose caller has
+	 * not connected their account answers the connect prompt (sources-per-user-oauth REQ-PUOA-002).
+	 *
+	 * @param array                $prepared The routing context from prepareSourceRequest().
+	 * @param ObjectEntity         $endpoint The endpoint object.
+	 * @param IRequest             $request  The inbound request.
+	 * @param string               $rawBody  The raw request body to forward.
+	 * @param ExecutionTraceContext|null $trace The active trace.
+	 *
+	 * @return mixed The call log, or the response that answers the request instead.
+	 */
+	private function proxyOrPrompt(array $prepared, ObjectEntity $endpoint, IRequest $request, string $rawBody, ?ExecutionTraceContext $trace): mixed {
+		try {
+			return $this->proxyCall(
+				routed: $prepared['routed'],
+				endpoint: $endpoint,
+				source: $prepared['source'],
+				request: $request,
+				forwarded: new ForwardedRequest(
+					upstreamPath: $prepared['upstreamPath'],
+					headers: self::forwardableHeaders(headers: $this->getHeaders(server: $_SERVER)),
+					rawBody: $rawBody
+				),
+				trace: $trace
+			);
+		} catch (PerUserAccountNotConnectedException $exception) {
+			return $this->connectPrompt->respond(
+				exception: $exception,
+				returnUrl: (string)$request->getHeader('Referer'),
+				instance: $this->requestId->getId()
+			);
+		}
+	}//end proxyOrPrompt()
+
+	/**
+	 * Run every check that answers a source request before it is proxied.
+	 *
+	 * @param ObjectEntity $endpoint The endpoint object.
+	 * @param IRequest     $request  The inbound request.
+	 * @param string       $path     The path after the endpoint.
+	 * @param string       $rawBody  The raw request body.
+	 *
+	 * @return array|JSONResponse The routing context, or the refusal or cached answer.
+	 */
+	private function prepareSourceRequest(ObjectEntity $endpoint, IRequest $request, string $path, string $rawBody): array|JSONResponse {
 		// A graphql endpoint reads the operation and refuses it here, before
 		// any source is loaded or called (gateway-graphql-and-streaming-protocols REQ-GQLP-001).
 		$graphql = $this->governGraphql(endpoint: $endpoint, request: $request, rawBody: $rawBody);
@@ -3434,7 +3532,7 @@ class EndpointService implements EndpointServiceInterface {
 		// own organisation bounds which source it may use (REQ-TEN-001).
 		// An endpoint with `targets` routes over several sources (gateway-upstream-routing
 		// REQ-UPRT-001); the router loads and checks each candidate itself.
-		$routed = $this->upstreamRouter()->routes(endpointData: $endpointData);
+		$routed = $this->upstreamRouter()->routes(endpointData: $endpoint->getObject());
 		$source = $this->proxiedSource(endpoint: $endpoint);
 		if ($source instanceof JSONResponse === true) {
 			return $source;
@@ -3455,50 +3553,14 @@ class EndpointService implements EndpointServiceInterface {
 		// (REQ-RCPE-001). The authentication and rate limit rules ran before
 		// this point, so a hit never reaches a caller that could not have
 		// made the call.
-		$cache = $this->responseCacheOf(endpointData: $endpointData, request: $request, path: $path);
+		$cache = $this->responseCacheOf(endpointData: $endpoint->getObject(), request: $request, path: $path);
 		$cached = $this->cachedAnswer(endpoint: $endpoint, source: $source, cache: $cache);
 		if ($cached !== null) {
 			return $cached;
 		}
 
-		// Proxy the request to the source via CallService, or to the target the
-		// router picks (gateway-upstream-routing REQ-UPRT-001/002). A per-user
-		// source whose caller has not connected their account answers the
-		// connect prompt (sources-per-user-oauth REQ-PUOA-002).
-		try {
-			$callLog = $this->proxyCall(
-				routed: $routed,
-				endpoint: $endpoint,
-				source: $source,
-				request: $request,
-				forwarded: new ForwardedRequest(upstreamPath: $upstreamPath, headers: $headers, rawBody: $rawBody),
-				trace: $trace
-			);
-		} catch (PerUserAccountNotConnectedException $exception) {
-			return $this->connectPrompt->respond(
-				exception: $exception,
-				returnUrl: (string)$request->getHeader('Referer'),
-				instance: $this->requestId->getId()
-			);
-		}
-
-		if ($callLog instanceof JSONResponse === true) {
-			return $callLog;
-		}
-
-		return $this->answerProxiedCall(
-			call: new EndpointProxiedCall(
-				endpoint: $endpoint,
-				source: $source,
-				request: $request,
-				path: $path,
-				callLog: $callLog,
-				graphql: $graphql,
-				cache: $cache,
-				validationFindings: $validationFindings
-			)
-		);
-	}//end handleSourceRequest()
+		return ['routed' => $routed, 'source' => $source, 'upstreamPath' => $upstreamPath, 'graphql' => $graphql, 'cache' => $cache];
+	}//end prepareSourceRequest()
 
 	/**
 	 * The answer a cached response gives, or null when the cache holds none.
