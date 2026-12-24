@@ -486,15 +486,7 @@ class SourcePaginateNode implements
 	 * @throws FlowNodeException When the read fails or the ceiling is exceeded.
 	 */
 	private function pagesFor(array $item, int $index, SourcePaginateRead $read): array {
-		$synchronization = $this->synchronizationFor(reference: $read->reference);
-		$reader = $this->pageReader();
-		$sourced = $reader->readOnePage(synchronization: $synchronization, read: $read);
-		if ($read->cursor === null) {
-			$sourced = $reader->readEveryPage(synchronization: $synchronization, read: $read);
-		}
-
-		$this->cursor()->proposeRead(read: $read, synchronization: $synchronization, sourced: $sourced);
-
+		$sourced = $this->sourcedPages(read: $read);
 		$chunks = $this->chunks(pages: $sourced['pages'], pageSize: $read->pageSize);
 
 		$this->assertWithinCeiling(
@@ -517,6 +509,29 @@ class SourcePaginateNode implements
 			'sourcePages' => (int)$sourced['fetchInfo']['pagesFetched'],
 		];
 	}//end pagesFor()
+
+	/**
+	 * Read the source's pages for one scope, one page under a loop cursor and every page without, and propose the cursor.
+	 *
+	 * @param SourcePaginateRead $read The read of the scope.
+	 *
+	 * @return array The `pages` and the `fetchInfo` read.
+	 *
+	 * @throws FlowNodeException When the read fails.
+	 */
+	private function sourcedPages(SourcePaginateRead $read): array {
+		$synchronization = $this->synchronizationFor(reference: $read->reference);
+		$reader          = $this->pageReader();
+		$sourced         = $reader->readOnePage(synchronization: $synchronization, read: $read);
+		if ($read->cursor === null) {
+			$sourced = $reader->readEveryPage(synchronization: $synchronization, read: $read);
+		}
+
+		$this->cursor()->proposeRead(read: $read, synchronization: $synchronization, sourced: $sourced);
+
+		return $sourced;
+
+	}//end sourcedPages()
 
 
 
