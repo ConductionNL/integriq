@@ -261,6 +261,8 @@ return \OCA\Integriq\Middleware\Support\ApiPathAliases::withVersionedAliases([
 		['name' => 'issueTrackerPublish#publish', 'url' => '/api/issue-tracker/publish', 'verb' => 'POST'],
 		// The connection test of a GitHub App connection (openspec/changes/archive/2026-12-20-github-app-connection, REQ-GHA-002). Admin only.
 		['name' => 'gitHubAppConnection#test', 'url' => '/api/github-app/connections/test', 'verb' => 'POST'],
+		// Disconnect the GitHub App (openspec/changes/github-app-manifest-flow, REQ-GHA-010). Admin only.
+		['name' => 'gitHubAppConnection#disconnect', 'url' => '/api/github-app/connection', 'verb' => 'DELETE'],
 		// One-click GitHub App creation (openspec/changes/github-app-manifest-flow, REQ-GHA-005..007). Admin only;
 		// the two callbacks are where GitHub sends the browser, so they are integriq routes, never the instance root.
 		['name' => 'gitHubAppManifest#show', 'url' => '/api/github-app/connection', 'verb' => 'GET'],
