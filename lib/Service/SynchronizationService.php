@@ -15547,11 +15547,6 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 */
 	private function executeAsyncFileFetching(FileFetchRequest $request): void {
 		try {
-			$filename = null;
-			$tags = [];
-			$published = null;
-			$registerId = null;
-
 			switch ($this->getArrayType(array: $request->endpoint)) {
 				// Single file endpoint.
 				case 'Not array':
@@ -15563,39 +15558,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 					// Array of object that has file(s).
 				case 'Associative array':
-					$fileContext = [
-						'filename'   => $filename,
-						'tags'       => $tags,
-						'objectId'   => null,
-						'published'  => $published,
-						'registerId' => $registerId,
-					];
-					// Separate variable to avoid overwriting the original.
-					$actualEndpoint = $this->getFileContext(
-						config: $request->config,
-						endpoint: $request->endpoint,
-						context: $fileContext
-					);
-					$contextObjectId = $fileContext['objectId'];
-					$filename        = $fileContext['filename'];
-					$tags            = $fileContext['tags'];
-					$published       = $fileContext['published'];
-					$registerId      = $fileContext['registerId'];
-					// Use context object ID if specified, otherwise fall back to the original object ID.
-					$targetObjectId = $contextObjectId ?? $request->objectId;
-					if ($actualEndpoint !== null) {
-						$this->fetchFileSafely(
-							request: $request,
-							item: new FileFetchItem(
-								endpoint: $actualEndpoint,
-								objectId: $targetObjectId,
-								filename: $filename,
-								tags: $tags,
-								published: $published,
-								registerId: $registerId
-							)
-						);
-					}
+					$this->fetchAssociativeFile(request: $request);
 					break;
 
 					// Array is empty.
@@ -15612,6 +15575,44 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			$this->logger->error("Async file fetching failed for rule {$request->ruleId}: " . $e->getMessage(), ['exception' => $e]);
 		}//end try
 	}//end executeAsyncFileFetching()
+
+	/**
+	 * Fetch the file an associative endpoint describes, on the object its file context names.
+	 *
+	 * @param FileFetchRequest $request The fetch_file request.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-files/spec.md#requirement-one-file-s-failure-shall-not-abort-the-others-or-the-object
+	 */
+	private function fetchAssociativeFile(FileFetchRequest $request): void {
+		$fileContext = [
+			'filename'   => null,
+			'tags'       => [],
+			'objectId'   => null,
+			'published'  => null,
+			'registerId' => null,
+		];
+		// Separate variable to avoid overwriting the original.
+		$actualEndpoint = $this->getFileContext(config: $request->config, endpoint: $request->endpoint, context: $fileContext);
+		if ($actualEndpoint === null) {
+			return;
+		}
+
+		$this->fetchFileSafely(
+			request: $request,
+			item: new FileFetchItem(
+				endpoint: $actualEndpoint,
+				// Use context object ID if specified, otherwise fall back to the original object ID.
+				objectId: ($fileContext['objectId'] ?? $request->objectId),
+				filename: $fileContext['filename'],
+				tags: $fileContext['tags'],
+				published: $fileContext['published'],
+				registerId: $fileContext['registerId']
+			)
+		);
+
+	}//end fetchAssociativeFile()
 
 	/**
 	 * Fetches a single file with comprehensive error handling.
