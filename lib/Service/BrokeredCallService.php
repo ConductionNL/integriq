@@ -1470,6 +1470,38 @@ class BrokeredCallService implements BrokeredCallServiceInterface {
 			return $this->nameResolutionCache[$cacheKey];
 		}
 
+		$rows = $this->findCredentialsByName(name: $name, actingUid: $actingUid);
+
+		$count = count($rows);
+		if ($count !== 1) {
+			throw new BrokeredCallConfigurationException(
+				message: 'credentialRef.credentialName "' . $name . '" resolves to ' . $count . ' credentials for the '
+					. 'acting user — expected exactly 1. Reference the credential by credentialId instead.'
+			);
+		}
+
+		$credentialId = (string)$rows[0]->getUuid();
+		$this->nameResolutionCache[$cacheKey] = $credentialId;
+
+		return $credentialId;
+	}//end resolveCredentialId()
+
+	/**
+	 * Finds the credential metadata objects carrying a name.
+	 *
+	 * With a session the match is scoped to the acting user's credentials;
+	 * a sessionless caller sees every match (the owner is not yet known).
+	 *
+	 * @param string $name      The credential name to match.
+	 * @param string $actingUid The acting user's UID, or '' without a session.
+	 *
+	 * @return array<int, mixed> The matching rows.
+	 *
+	 * @throws BrokeredCallConfigurationException When the lookup itself fails.
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#requirement-credentialref-source-authentication-contract-req-sbc-001
+	 */
+	private function findCredentialsByName(string $name, string $actingUid): array {
 		try {
 			$matches = $this->objectService->findAll(
 				config: [
@@ -1503,19 +1535,8 @@ class BrokeredCallService implements BrokeredCallServiceInterface {
 			);
 		}
 
-		$count = count($rows);
-		if ($count !== 1) {
-			throw new BrokeredCallConfigurationException(
-				message: 'credentialRef.credentialName "' . $name . '" resolves to ' . $count . ' credentials for the '
-					. 'acting user — expected exactly 1. Reference the credential by credentialId instead.'
-			);
-		}
-
-		$credentialId = (string)$rows[0]->getUuid();
-		$this->nameResolutionCache[$cacheKey] = $credentialId;
-
-		return $credentialId;
-	}//end resolveCredentialId()
+		return $rows;
+	}//end findCredentialsByName()
 
 	/**
 	 * Loads the credential metadata object; a missing credential is a hard config error.
