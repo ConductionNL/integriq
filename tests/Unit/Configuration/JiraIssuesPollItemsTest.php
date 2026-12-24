@@ -67,7 +67,7 @@ class JiraIssuesPollItemsTest extends TestCase {
 
 		self::assertSlicedPaging(step: $links);
 		$this->assertSame(expected: 'jira-issues', actual: $links['config']['source']['config']['synchronization'], message: 'the same read, so the same issues and the same cursor');
-		$this->assertSame(expected: 'parent,issuelinks', actual: $links['config']['source']['config']['variables']['fields']);
+		$this->assertSame(expected: 'parent,issuelinks,updated', actual: $links['config']['source']['config']['variables']['fields'], message: 'the synchronization reads its cursor field, fields.updated, from every record');
 		$this->assertSame(expected: ['links-issues', 'links-tidy', 'relations'], actual: array_keys($body));
 		$this->assertSame(expected: 'jira-issue-relations', actual: $body['relations']['config']['flow']);
 		$this->assertFalse(condition: $body['relations']['config']['fanOut']);
