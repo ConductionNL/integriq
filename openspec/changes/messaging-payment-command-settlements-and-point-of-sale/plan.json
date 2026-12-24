@@ -1,0 +1,76 @@
+{
+  "change": "messaging-payment-command-settlements-and-point-of-sale",
+  "project": "integriq",
+  "repo": "ConductionNL/integriq",
+  "base_branch": "main",
+  "tracking_issue": 5182,
+  "feature_branch": "feature/5182/messaging-payment-command-settlements-and-point-of-sale",
+  "created": "2026-12-24",
+  "tasks": [
+    {
+      "id": 1,
+      "title": "Implement",
+      "status": "done"
+    },
+    {
+      "id": 2,
+      "title": "Test (PHPUnit with the real event class and `LogPaymentProvider`; one dispatch against a Mollie test key on a dev instance)",
+      "status": "pending"
+    },
+    {
+      "id": 3,
+      "title": "Implement",
+      "status": "done"
+    },
+    {
+      "id": 4,
+      "title": "Test (PHPUnit against recorded Mollie responses)",
+      "status": "done"
+    },
+    {
+      "id": 5,
+      "title": "Implement",
+      "status": "done"
+    },
+    {
+      "id": 6,
+      "title": "Test (PHPUnit; `occ background-job:list` shows the job after upgrade on a dev instance): PaymentSettlementServiceTest 5/5; live pass 2026-11-17, after `occ upgrade` on a fresh NC 34.0.6 instance `background-job:list` sho",
+      "status": "done"
+    },
+    {
+      "id": 7,
+      "title": "Implement",
+      "status": "done"
+    },
+    {
+      "id": 8,
+      "title": "Test (PHPUnit; Newman for the terminal list route, including a 403 for a user without `payments.create`)",
+      "status": "done"
+    },
+    {
+      "id": 9,
+      "title": "Implement",
+      "status": "done"
+    },
+    {
+      "id": 10,
+      "title": "Test (PHPUnit on the seed; the docs page lists the three event types and their fields)",
+      "status": "done"
+    },
+    {
+      "id": 11,
+      "title": "`openspec validate messaging-payment-command-settlements-and-point-of-sale --strict` passes",
+      "status": "done"
+    },
+    {
+      "id": 12,
+      "title": "`composer check:strict` once before push; PHPUnit and Newman exit codes read",
+      "status": "done"
+    },
+    {
+      "id": 13,
+      "title": "A shillinq developer confirms the event and field names against `receivables-payment-links` and `receivables-provider-payouts`",
+      "status": "done"
+    }
+  ]
+}
