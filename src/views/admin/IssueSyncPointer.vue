@@ -39,6 +39,7 @@ export default {
 		/**
 		 * The flows page of integriq.
 		 *
+		 * @spec openspec/changes/integrations-as-flow-configuration/specs/issue-tracker-sync/spec.md#requirement-the-sync-has-an-admin-screen-drawn-first-req-its-009
 		 * @return {string} The URL.
 		 */
 		flowsUrl() {

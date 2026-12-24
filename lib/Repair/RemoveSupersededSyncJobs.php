@@ -20,8 +20,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Repair;
 
-use OCA\Integriq\BackgroundJob\IssueTrackerPollJob;
-use OCA\Integriq\BackgroundJob\IssueWriteBackJob;
+use OCA\Integriq\BackgroundJob\SupersededSyncJobs;
 use OCP\BackgroundJob\IJobList;
 use OCP\Migration\IOutput;
 use OCP\Migration\IRepairStep;
@@ -41,16 +40,6 @@ use Throwable;
  * @psalm-suppress UnusedClass Nextcloud instantiates repair steps from appinfo/info.xml.
  */
 class RemoveSupersededSyncJobs implements IRepairStep {
-
-	/**
-	 * The jobs whose work a configuration package's flows took over.
-	 *
-	 * @var list<class-string<\OCP\BackgroundJob\IJob>>
-	 */
-	private const SUPERSEDED_JOB_CLASSES = [
-		IssueTrackerPollJob::class,
-		IssueWriteBackJob::class,
-	];
 
 	/**
 	 * @param IJobList        $jobList The background job list.
@@ -83,7 +72,7 @@ class RemoveSupersededSyncJobs implements IRepairStep {
 	 * @spec openspec/changes/integrations-as-flow-configuration/specs/issue-tracker-sync/spec.md#requirement-the-old-github-issue-sync-runs-no-more-req-its-021
 	 */
 	public function run(IOutput $output): void {
-		foreach (self::SUPERSEDED_JOB_CLASSES as $class) {
+		foreach (SupersededSyncJobs::CLASSES as $class) {
 			try {
 				$this->jobList->remove($class);
 				$output->info('Removed scheduled background job: '.$class);
