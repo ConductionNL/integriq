@@ -99,6 +99,20 @@ class MappingExecutionRequestedListener implements IEventListener {
 			return;
 		}
 
+		$this->execute(event: $event, mapping: $mapping, slug: $slug);
+
+	}//end handle()
+
+	/**
+	 * Run an allowed mapping, or refuse a caller it does not list.
+	 *
+	 * @param MappingExecutionRequestedEvent $event   The requesting event.
+	 * @param object                         $mapping The mapping object.
+	 * @param string                         $slug    The mapping slug.
+	 *
+	 * @return void
+	 */
+	private function execute(MappingExecutionRequestedEvent $event, object $mapping, string $slug): void {
 		$callableBy = (array)(((array)$mapping->getObject())['callableBy'] ?? []);
 		if (in_array($event->getSourceApp(), $callableBy, true) === false) {
 			$event->refuse(
@@ -117,6 +131,5 @@ class MappingExecutionRequestedListener implements IEventListener {
 			);
 			$event->refuse(reason: sprintf('The mapping "%s" failed: %s', $slug, $failure->getMessage()), code: 'failed');
 		}
-
-	}//end handle()
+	}//end execute()
 }//end class
