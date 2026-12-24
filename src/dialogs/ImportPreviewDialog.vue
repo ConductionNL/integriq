@@ -217,6 +217,7 @@ import { generateUrl } from '@nextcloud/router'
 import { NcButton, NcCheckboxRadioSwitch, NcNoteCard } from '@nextcloud/vue'
 import FlowImportPreview from '../components/FlowImportPreview.vue'
 import PreviewBucket from '../components/PreviewBucket.vue'
+import { joinFolder } from '../configurationFolder.js'
 import { withDetail } from '../errorDetail.js'
 import { getRouter } from '../handlers/routerRef.js'
 import closableDialog from '../mixins/closableDialog.js'
@@ -235,20 +236,14 @@ function isZip(file) {
 }
 
 /**
- * The multipart form for a zip or a folder's files, each under its path in the folder.
+ * The multipart form for a chosen package zip.
  *
- * @param {File[]} files The zip, or the folder's files.
+ * @param {File[]} files The zip, as the only element.
  * @return {FormData}
  */
 function uploadForm(files) {
 	const form = new FormData()
-	if (files.length === 1 && isZip(files[0])) {
-		form.append('file', files[0], files[0].name)
-		return form
-	}
-	files.forEach((file) =>
-		form.append('file[]', file, file.webkitRelativePath || file.name),
-	)
+	form.append('file', files[0], files[0].name)
 	return form
 }
 
@@ -396,11 +391,14 @@ export default {
 		},
 
 		/**
-		 * Upload a chosen package folder for the preview; the server joins its files.
+		 * Join a chosen package folder into one document and fetch its preview.
+		 * The folder is never posted one part per file: PHP drops a request with
+		 * more parts than max_file_uploads before Nextcloud loads.
 		 *
 		 * @param {Event} event Native folder-input change event.
 		 * @return {Promise<void>}
 		 * @spec openspec/changes/archive/2026-11-30-platform-integrations-as-code/specs/integrations-as-code/spec.md#requirement-a-directory-imports-with-a-preview-and-only-when-confirmed-req-iac-003
+		 * @spec openspec/changes/integrations-as-flow-configuration/specs/configuration-export-import/spec.md#requirement-a-package-folder-of-any-size-imports-from-the-browser
 		 */
 		async onFolderChosen(event) {
 			this.errorMessage = ''
@@ -408,13 +406,22 @@ export default {
 			if (files.length === 0) {
 				return
 			}
-			await this.previewUpload(files)
+			let document
+			try {
+				document = await joinFolder(files)
+			} catch (err) {
+				this.errorMessage = withDetail(t('integriq', 'Preview failed'), err)
+				return
+			}
+			this.document = document
+			this.upload = null
+			await this.requestPreview(document)
 		},
 
 		/**
-		 * Preview a zip or a folder's files; they are kept to send again on confirm.
+		 * Preview a package zip; it is kept to send again on confirm.
 		 *
-		 * @param {File[]} files The zip, or the folder's files.
+		 * @param {File[]} files The zip, as the only element.
 		 * @return {Promise<void>}
 		 * @spec openspec/changes/archive/2026-11-30-platform-integrations-as-code/specs/integrations-as-code/spec.md#requirement-a-directory-imports-with-a-preview-and-only-when-confirmed-req-iac-003
 		 */
