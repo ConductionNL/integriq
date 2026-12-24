@@ -1,0 +1,66 @@
+{
+  "change": "connectors-digipoort-sbr-filing",
+  "project": "integriq",
+  "repo": "ConductionNL/integriq",
+  "base_branch": "main",
+  "tracking_issue": 5165,
+  "feature_branch": "feature/5165/connectors-digipoort-sbr-filing",
+  "created": "2026-12-24",
+  "tasks": [
+    {
+      "id": 1,
+      "title": "Implement",
+      "status": "done"
+    },
+    {
+      "id": 2,
+      "title": "Test (PHPUnit with recorded WUS responses, signed and unsigned)",
+      "status": "done"
+    },
+    {
+      "id": 3,
+      "title": "Implement",
+      "status": "done"
+    },
+    {
+      "id": 4,
+      "title": "Test (PHPUnit with real `ObjectEntity` instances carrying numeric ids)",
+      "status": "done"
+    },
+    {
+      "id": 5,
+      "title": "Implement",
+      "status": "done"
+    },
+    {
+      "id": 6,
+      "title": "Test (PHPUnit with a scripted log provider; one preproduction delivery with a test certificate when one is available, recorded in the PR)",
+      "status": "pending"
+    },
+    {
+      "id": 7,
+      "title": "Implement",
+      "status": "done"
+    },
+    {
+      "id": 8,
+      "title": "Test (Playwright for the page; PHPUnit for the catalogue entry); written, runs in nightly",
+      "status": "done"
+    },
+    {
+      "id": 9,
+      "title": "`openspec validate connectors-digipoort-sbr-filing --strict` passes",
+      "status": "done"
+    },
+    {
+      "id": 10,
+      "title": "`composer check:strict` once before push; PHPUnit, Newman and Playwright exit codes read",
+      "status": "done"
+    },
+    {
+      "id": 11,
+      "title": "The shillinq lane confirms the event names and fields against `tax-digipoort-filing`",
+      "status": "done"
+    }
+  ]
+}
