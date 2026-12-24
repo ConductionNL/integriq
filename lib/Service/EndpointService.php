@@ -3413,16 +3413,44 @@ class EndpointService implements EndpointServiceInterface {
 		?ExecutionTraceContext $trace = null,
 		array $validationFindings = [],
 	): JSONResponse {
-		$endpointData = $endpoint->getObject();
-		$headers = self::forwardableHeaders(headers: $this->getHeaders(server: $_SERVER));
-		$rawBody = $this->getRawContent();
+		$rawBody  = $this->getRawContent();
+		$prepared = $this->prepareSourceCall(endpoint: $endpoint, request: $request, path: $path, rawBody: $rawBody);
+		if ($prepared instanceof JSONResponse === true) {
+			return $prepared;
+		}
 
+		$callLog = $this->proxyOrPrompt(prepared: $prepared, incoming: [$endpoint, $request, $trace], rawBody: $rawBody);
+		if ($callLog instanceof JSONResponse === true) {
+			return $callLog;
+		}
+
+		return $this->answerProxiedCall(
+			call: $this->proxiedCall(incoming: [$endpoint, $request, $path], state: [$prepared, $callLog, $validationFindings])
+		);
+	}//end handleSourceRequest()
+
+	/**
+	 * Resolve what a source request proxies to, or the answer that ends it before the source is called.
+	 *
+	 * @param ObjectEntity $endpoint The endpoint.
+	 * @param IRequest     $request  The incoming request.
+	 * @param string       $path     The inbound sub-path.
+	 * @param string       $rawBody  The raw request body.
+	 *
+	 * @return array|JSONResponse The `routed` flag, `source`, `upstreamPath`, `cache` settings and `graphql` verdict;
+	 *                            or the refusal or cached answer.
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md
+	 */
+	private function prepareSourceCall(ObjectEntity $endpoint, IRequest $request, string $path, string $rawBody): array|JSONResponse {
 		// A graphql endpoint reads the operation and refuses it here, before
 		// any source is loaded or called (gateway-graphql-and-streaming-protocols REQ-GQLP-001).
 		$graphql = $this->governGraphql(endpoint: $endpoint, request: $request, rawBody: $rawBody);
 		if ($graphql instanceof JSONResponse === true) {
 			return $graphql;
 		}
+
+		$endpointData = $endpoint->getObject();
 
 		// Fetch the source entity by targetId.
 		//
@@ -3461,17 +3489,32 @@ class EndpointService implements EndpointServiceInterface {
 			return $cached;
 		}
 
-		// Proxy the request to the source via CallService, or to the target the
-		// router picks (gateway-upstream-routing REQ-UPRT-001/002). A per-user
-		// source whose caller has not connected their account answers the
-		// connect prompt (sources-per-user-oauth REQ-PUOA-002).
+		return ['routed' => $routed, 'source' => $source, 'upstreamPath' => $upstreamPath, 'cache' => $cache, 'graphql' => $graphql];
+
+	}//end prepareSourceCall()
+
+	/**
+	 * Proxy the call, or answer the connect prompt of a per-user source whose caller has not connected their account.
+	 *
+	 * @param array  $prepared What {@see self::prepareSourceCall()} resolved.
+	 * @param array  $incoming The endpoint, the incoming request and the active execution trace (or null).
+	 * @param string $rawBody  The raw request body.
+	 *
+	 * @return mixed The call log, or the router's or the connect prompt's own answer.
+	 *
+	 * @spec openspec/changes/archive/2026-11-30-sources-per-user-oauth/specs/http-call-engine/spec.md#requirement-a-user-without-a-connected-account-is-sent-to-connect-it-req-puoa-002
+	 */
+	private function proxyOrPrompt(array $prepared, array $incoming, string $rawBody): mixed {
+		[$endpoint, $request, $trace] = $incoming;
+		$headers = self::forwardableHeaders(headers: $this->getHeaders(server: $_SERVER));
+
 		try {
-			$callLog = $this->proxyCall(
-				routed: $routed,
+			return $this->proxyCall(
+				routed: $prepared['routed'],
 				endpoint: $endpoint,
-				source: $source,
+				source: $prepared['source'],
 				request: $request,
-				forwarded: new ForwardedRequest(upstreamPath: $upstreamPath, headers: $headers, rawBody: $rawBody),
+				forwarded: new ForwardedRequest(upstreamPath: $prepared['upstreamPath'], headers: $headers, rawBody: $rawBody),
 				trace: $trace
 			);
 		} catch (PerUserAccountNotConnectedException $exception) {
@@ -3482,23 +3525,32 @@ class EndpointService implements EndpointServiceInterface {
 			);
 		}
 
-		if ($callLog instanceof JSONResponse === true) {
-			return $callLog;
-		}
+	}//end proxyOrPrompt()
 
-		return $this->answerProxiedCall(
-			call: new EndpointProxiedCall(
-				endpoint: $endpoint,
-				source: $source,
-				request: $request,
-				path: $path,
-				callLog: $callLog,
-				graphql: $graphql,
-				cache: $cache,
-				validationFindings: $validationFindings
-			)
+	/**
+	 * The proxied call a source request answers from.
+	 *
+	 * @param array $incoming The endpoint, the incoming request and the inbound sub-path.
+	 * @param array $state    What was prepared, the call log and the request's validation findings.
+	 *
+	 * @return EndpointProxiedCall
+	 */
+	private function proxiedCall(array $incoming, array $state): EndpointProxiedCall {
+		[$endpoint, $request, $path] = $incoming;
+		[$prepared, $callLog, $validationFindings] = $state;
+
+		return new EndpointProxiedCall(
+			endpoint: $endpoint,
+			source: $prepared['source'],
+			request: $request,
+			path: $path,
+			callLog: $callLog,
+			graphql: $prepared['graphql'],
+			cache: $prepared['cache'],
+			validationFindings: $validationFindings
 		);
-	}//end handleSourceRequest()
+
+	}//end proxiedCall()
 
 	/**
 	 * The answer a cached response gives, or null when the cache holds none.
