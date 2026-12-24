@@ -137,7 +137,26 @@ class MigrateLegacyStorage implements IRepairStep {
 		}
 
 		$remaining = $this->tablesHoldingRows(output: $output);
+		if ($this->settle(remaining: $remaining, output: $output) === true) {
+			return;
+		}
 
+		$output->info(
+			sprintf('Integriq: %d legacy table(s) still hold rows — running the row migration.', $remaining)
+		);
+
+		$this->migrateRemainingRows(output: $output);
+	}//end run()
+
+	/**
+	 * Declare the cutover when nothing is left to migrate, or explain why it cannot be.
+	 *
+	 * @param int     $remaining Non-empty legacy tables, or -1 when a count failed.
+	 * @param IOutput $output    Progress channel.
+	 *
+	 * @return bool True when the run is finished, false when rows still need migrating.
+	 */
+	private function settle(int $remaining, IOutput $output): bool {
 		// -1 is "at least one count FAILED", not "one table". The contents of
 		// an uncountable table are unknown, and declaring the cutover complete
 		// over unknown data would strand those rows outside OpenRegister with
@@ -148,7 +167,7 @@ class MigrateLegacyStorage implements IRepairStep {
 				. ' complete. Leaving storage_migrated untouched; re-run `occ maintenance:repair` once'
 				. ' the database is reachable.'
 			);
-			return;
+			return true;
 		}
 
 		if ($remaining === 0) {
@@ -157,16 +176,11 @@ class MigrateLegacyStorage implements IRepairStep {
 				'Integriq: no legacy table holds rows — storage_migrated set to true.'
 				. ' Sync-contract provenance ("Synced from") is enabled.'
 			);
-			return;
+			return true;
 		}
 
-		$output->info(
-			sprintf('Integriq: %d legacy table(s) still hold rows — running the row migration.', $remaining)
-		);
-
-		$this->migrateRemainingRows(output: $output);
-
-	}//end run()
+		return false;
+	}//end settle()
 
 	/**
 	 * How many legacy tables still exist AND hold at least one row.
