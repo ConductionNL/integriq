@@ -22,6 +22,7 @@ namespace OCA\Integriq\Service\GitHubApp;
 
 use GuzzleHttp\Client;
 use GuzzleHttp\ClientInterface;
+use OCA\Integriq\Service\AppRegistration\OwnerCheck;
 use OCP\IConfig;
 use OCP\IURLGenerator;
 use Psr\Container\ContainerInterface;
@@ -54,6 +55,16 @@ final class GitHubAppManifestSteps {
 	public const PROVIDER = GitHubAppCredentialStore::PROVIDER;
 
 	/**
+	 * GitHub's public lookup of an account; its `type` is `Organization` for an organisation.
+	 */
+	private const OWNER_LOOKUP = 'https://api.github.com/users/';
+
+	/**
+	 * The owner check: the field and value an organisation carries, and the provider's name.
+	 */
+	private const OWNER_RULE = ['field' => 'type', 'equals' => 'Organization', 'label' => 'GitHub'];
+
+	/**
 	 * Constructor.
 	 *
 	 * @param IURLGenerator          $urls       The URL generator, for absolute integriq routes.
@@ -61,6 +72,7 @@ final class GitHubAppManifestSteps {
 	 * @param ContainerInterface     $container  The server container, to reach the broker.
 	 * @param GitHubAppManifestNonce $nonces     The nonce store.
 	 * @param GitHubAppConnection    $connection The connection test.
+	 * @param OwnerCheck             $owners     Asks GitHub whether a named owner is an organisation.
 	 * @param ClientInterface|null   $http       The HTTP client for the conversion (a default one when null).
 	 */
 	public function __construct(
@@ -69,6 +81,7 @@ final class GitHubAppManifestSteps {
 		ContainerInterface $container,
 		private readonly GitHubAppManifestNonce $nonces,
 		private readonly GitHubAppConnection $connection,
+		private readonly OwnerCheck $owners,
 		private readonly ?ClientInterface $http=null,
 	) {
 		$this->store = new GitHubAppCredentialStore(container: $container);
@@ -122,6 +135,7 @@ final class GitHubAppManifestSteps {
 		$this->store->assertCanMint();
 		$owner    = GitHubAppOwner::fromForm(form: $form);
 		$name     = $this->appName(owner: $owner);
+		$this->checkOwner(owner: $owner);
 		$manifest = GitHubAppManifest::build(name: $name, urls: $this->manifestUrls());
 		$action   = GitHubAppManifest::action(
 			owner: new GitHubAppOwner(type: $owner->type, organization: trim($owner->organization), name: $name),
@@ -134,6 +148,27 @@ final class GitHubAppManifestSteps {
 			'webhookActive' => isset($manifest['hook_attributes']),
 		];
 	}//end start()
+
+	/**
+	 * Refuse an organisation owner that GitHub does not know as an organisation (a user account, say),
+	 * before the browser is sent there: GitHub would otherwise create the App on the signed-in user.
+	 *
+	 * @param GitHubAppOwner $owner The owner from the form.
+	 *
+	 * @return void
+	 *
+	 * @throws \InvalidArgumentException When the owner is not an organisation or could not be checked.
+	 *
+	 * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-an-organisation-owner-is-checked-before-the-browser-leaves-req-gha-009
+	 */
+	private function checkOwner(GitHubAppOwner $owner): void {
+		$login = trim($owner->organization);
+		if ($owner->type !== 'organization' || GitHubAppManifest::isLogin(login: $login) === false) {
+			return;
+		}
+
+		$this->owners->assert(rule: self::OWNER_RULE + ['url' => self::OWNER_LOOKUP.rawurlencode($login)], owner: $login);
+	}//end checkOwner()
 
 	/**
 	 * The App name the administrator typed, or the default name when empty.

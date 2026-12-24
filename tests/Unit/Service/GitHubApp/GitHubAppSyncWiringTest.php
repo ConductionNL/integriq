@@ -20,6 +20,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Tests\Unit\Service\GitHubApp;
 
+use OCA\Integriq\Service\AppRegistration\OwnerCheck;
 use OCA\Integriq\Service\Dso\DsoConnection;
 use OCA\Integriq\Service\GitHubApp\GitHubAppConnection;
 use OCA\Integriq\Service\GitHubApp\GitHubAppConnectionCheck;
@@ -206,7 +207,8 @@ final class GitHubAppSyncWiringTest extends TestCase {
 			config: $config,
 			container: $missing,
 			nonces: new GitHubAppManifestNonce(config: $config),
-			connection: new GitHubAppConnection(check: new GitHubAppConnectionCheck(credentials: new GitHubAppCredentialReader(container: $missing)))
+			connection: new GitHubAppConnection(check: new GitHubAppConnectionCheck(credentials: new GitHubAppCredentialReader(container: $missing))),
+			owners: $this->createMock(OwnerCheck::class)
 		);
 
 		$this->expectExceptionMessage('credential broker is not available');

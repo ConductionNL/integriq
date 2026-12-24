@@ -37,7 +37,8 @@ use OCP\IURLGenerator;
  * - `webhookFlow`: the flow whose webhook trigger address is `webhookUrl`; `dropWhenWebhookPrivate` lists
  *   the manifest keys left out when that address is not reachable from the internet.
  * - `createUrl` (a personal app) and `orgCreateUrl` (an organisation's app): templates over `state` and
- *   `organization`; `ownerPattern` checks the organisation name.
+ *   `organization`; `ownerPattern` checks the organisation name, and `ownerCheck` (optional: `url`, a template
+ *   over `organization`, with `field`, `equals` and `label`) asks the provider whether it is an organisation.
  * - `defaultName` (a template over `instanceName`) and `nameMaxLength`.
  *
  * The callback address is integriq's generic callback route for this source.
@@ -53,6 +54,7 @@ final class AppRegistrationStart {
 	 * @param WebhookFlows         $flows     The flow whose hook address the manifest carries.
 	 * @param IURLGenerator        $urls      The callback route and the homepage.
 	 * @param IConfig              $config    The instance name.
+	 * @param OwnerCheck           $owners    Asks the provider whether an organisation exists.
 	 */
 	public function __construct(
 		private readonly AppRegistrationNonce $nonces,
@@ -60,6 +62,7 @@ final class AppRegistrationStart {
 		private readonly WebhookFlows $flows,
 		private readonly IURLGenerator $urls,
 		private readonly IConfig $config,
+		private readonly OwnerCheck $owners,
 	) {
 	}//end __construct()
 
@@ -192,6 +195,7 @@ final class AppRegistrationStart {
 				throw new InvalidArgumentException(message: 'Name an organisation, or choose your personal account.');
 			}
 
+			$this->checkOwner(registration: $registration, organization: $organization);
 			$template                = 'orgCreateUrl';
 			$context['organization'] = rawurlencode($organization);
 		}
@@ -204,4 +208,30 @@ final class AppRegistrationStart {
 
 		return $action;
 	}//end action()
+
+	/**
+	 * Ask the provider whether the organisation exists, when the registration configures `ownerCheck`.
+	 *
+	 * @param RegistrationConfig $registration The registration.
+	 * @param string             $organization The typed organisation.
+	 *
+	 * @return void
+	 *
+	 * @throws InvalidArgumentException When the owner is not an organisation or could not be checked.
+	 *
+	 * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-an-organisation-owner-is-checked-before-the-browser-leaves-req-gha-009
+	 */
+	private function checkOwner(RegistrationConfig $registration, string $organization): void {
+		$rule = $registration->section(name: 'ownerCheck');
+		if ($rule === []) {
+			return;
+		}
+
+		$rendered    = $this->templates->render(
+			request: ['url' => (string) ($rule['url'] ?? '')],
+			context: ['organization' => rawurlencode($organization)]
+		);
+		$rule['url'] = (string) ($rendered['url'] ?? '');
+		$this->owners->assert(rule: $rule, owner: $organization);
+	}//end checkOwner()
 }//end class

@@ -23,6 +23,7 @@ namespace OCA\Integriq\Tests\Unit\Service\GitHubApp;
 use GuzzleHttp\ClientInterface;
 use GuzzleHttp\Psr7\Response;
 use InvalidArgumentException;
+use OCA\Integriq\Service\AppRegistration\OwnerCheck;
 use OCA\Integriq\Service\GitHubApp\GitHubAppConnection;
 use OCA\Integriq\Service\GitHubApp\GitHubAppConnectionCheck;
 use OCA\Integriq\Service\GitHubApp\GitHubAppCredentialReader;
@@ -57,6 +58,13 @@ final class GitHubAppManifestFlowTest extends TestCase {
 	 * @var list<array<string, mixed>>
 	 */
 	private array $minted = [];
+
+	/**
+	 * The owner check the steps get; a stub that accepts every owner when null.
+	 *
+	 * @var OwnerCheck|null
+	 */
+	private ?OwnerCheck $owners = null;
 
 	/**
 	 * The manifest asks for what the consumers need, is private and uses integriq URLs.
@@ -131,6 +139,35 @@ final class GitHubAppManifestFlowTest extends TestCase {
 		$withSecret = GitHubAppManualApp::fromForm(form: ['appId' => '42', 'webhookSecret' => 'whsec']);
 		$this->assertSame(expected: 'whsec', actual: $withSecret->secret()['webhookSecret']);
 	}//end testTheFormsAreReadAsTrimmedText()
+
+	/**
+	 * An organisation owner GitHub does not know as an organisation is refused before the browser leaves;
+	 * a personal account is not looked up.
+	 *
+	 * @return void
+	 */
+	public function testAPersonalAccountNamedAsOrganisationIsRefusedBeforeTheBrowserLeaves(): void {
+		$asked        = [];
+		$this->owners = $this->createMock(OwnerCheck::class);
+		$this->owners->method('assert')->willReturnCallback(function (array $rule, string $owner) use (&$asked): void {
+			$asked[] = $rule['url'];
+			throw new \InvalidArgumentException($owner.' is a personal '.$rule['label'].' account, not an organisation.');
+		});
+		$flow = $this->flow(http: $this->conversionAnswer());
+
+		$personal = $flow->start(userId: 'admin', form: ['ownerType' => 'user', 'name' => '']);
+		$this->assertStringStartsWith(prefix: 'https://github.com/settings/apps/new?state=', string: $personal['action']);
+		$this->assertSame(expected: [], actual: $asked);
+
+		try {
+			$flow->start(userId: 'admin', form: ['ownerType' => 'organization', 'organization' => 'example-user', 'name' => '']);
+			$this->fail(message: 'A personal account was accepted as an organisation.');
+		} catch (\InvalidArgumentException $exception) {
+			$this->assertSame(expected: 'example-user is a personal GitHub account, not an organisation.', actual: $exception->getMessage());
+		}
+
+		$this->assertSame(expected: ['https://api.github.com/users/example-user'], actual: $asked);
+	}//end testAPersonalAccountNamedAsOrganisationIsRefusedBeforeTheBrowserLeaves()
 
 	/**
 	 * Start answers the manifest and a state that the callback then accepts once.
@@ -329,6 +366,7 @@ final class GitHubAppManifestFlowTest extends TestCase {
 			container: $container,
 			nonces: $this->nonce(),
 			connection: new GitHubAppConnection(check: new GitHubAppConnectionCheck(credentials: new GitHubAppCredentialReader(container: $container))),
+			owners: ($this->owners ?? $this->createMock(OwnerCheck::class)),
 			http: $http
 		));
 	}//end flow()
