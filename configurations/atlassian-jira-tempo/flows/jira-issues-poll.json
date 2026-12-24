@@ -1,7 +1,7 @@
 {
     "app": "integriq",
     "cron": "*/15 * * * *",
-    "description": "Every 15 minutes: read the Jira issues updated since the cursor and hand each to `jira-issue-upsert`, then set the relations between the cases. Skipped while the Jira webhook is registered and the last poll is less than a day old, so the poll is the safety net under the webhook.",
+    "description": "Every 15 minutes: read the Jira issues updated since the cursor one page at a time, hand each issue of a page to `jira-issue-upsert`, then set the relations between the cases once every page is in. A run holds one page of issues, whatever the number of pages; the cursor moves only when the whole run completes. Skipped while the Jira webhook is registered and the last poll is less than a day old, so the poll is the safety net under the webhook.",
     "edges": [
         {
             "from": "trigger",
@@ -40,27 +40,12 @@
         },
         {
             "from": "lookups-tidy",
-            "id": "lookups-tidy-read",
-            "to": "read"
+            "id": "lookups-tidy-pages",
+            "to": "pages"
         },
         {
-            "from": "read",
-            "id": "read-issues",
-            "to": "issues"
-        },
-        {
-            "from": "issues",
-            "id": "issues-tidy",
-            "to": "tidy"
-        },
-        {
-            "from": "tidy",
-            "id": "tidy-upsert",
-            "to": "upsert"
-        },
-        {
-            "from": "upsert",
-            "id": "upsert-relations",
+            "from": "pages",
+            "id": "pages-relations",
             "to": "relations"
         },
         {
@@ -188,43 +173,86 @@
         },
         {
             "config": {
-                "output": "page",
-                "synchronization": "jira-issues",
-                "variables": {
-                    "projects": "{{ settings.projects }}",
-                    "timeZone": "{{ settings.timeZone }}"
-                }
+                "source": {
+                    "config": {
+                        "output": "page",
+                        "synchronization": "jira-issues",
+                        "variables": {
+                            "projects": "{{ settings.projects }}",
+                            "timeZone": "{{ settings.timeZone }}"
+                        }
+                    },
+                    "id": "read",
+                    "type": "openconnector.source-paginate"
+                },
+                "body": [
+                    {
+                        "config": {
+                            "as": "issue",
+                            "keepRecord": true,
+                            "path": "page.results"
+                        },
+                        "id": "issues",
+                        "type": "openregister.explode"
+                    },
+                    {
+                        "config": {
+                            "remove": [
+                                "page"
+                            ]
+                        },
+                        "id": "tidy",
+                        "type": "openregister.set-fields"
+                    },
+                    {
+                        "config": {
+                            "fanOut": true,
+                            "flow": "jira-issue-upsert",
+                            "keepItems": true,
+                            "wait": true
+                        },
+                        "id": "upsert",
+                        "type": "openregister.sub-flow"
+                    },
+                    {
+                        "config": {
+                            "compute": {
+                                "relationIssue.id": {
+                                    "var": "json.issue.id"
+                                },
+                                "relationIssue.key": {
+                                    "var": "json.issue.key"
+                                },
+                                "relationIssue.fields.parent": {
+                                    "var": "json.issue.fields.parent"
+                                },
+                                "relationIssue.fields.issuelinks": {
+                                    "var": "json.issue.fields.issuelinks"
+                                }
+                            }
+                        },
+                        "id": "relation-fields",
+                        "type": "openregister.set-fields"
+                    },
+                    {
+                        "config": {
+                            "remove": [
+                                "issue"
+                            ],
+                            "rename": {
+                                "relationIssue": "issue"
+                            }
+                        },
+                        "id": "relation-tidy",
+                        "type": "openregister.set-fields"
+                    }
+                ],
+                "paging": "cursor",
+                "maxIterations": 10000,
+                "onLimit": "fail"
             },
-            "id": "read",
-            "type": "openconnector.source-paginate"
-        },
-        {
-            "config": {
-                "as": "issue",
-                "keepRecord": true,
-                "path": "page.results"
-            },
-            "id": "issues",
-            "type": "openregister.explode"
-        },
-        {
-            "config": {
-                "remove": [
-                    "page"
-                ]
-            },
-            "id": "tidy",
-            "type": "openregister.set-fields"
-        },
-        {
-            "config": {
-                "fanOut": true,
-                "flow": "jira-issue-upsert",
-                "keepItems": true,
-                "wait": true
-            },
-            "id": "upsert",
-            "type": "openregister.sub-flow"
+            "id": "pages",
+            "type": "openregister.iterate"
         },
         {
             "config": {
