@@ -55,6 +55,9 @@ function loadJsTranslations(file) {
 	}
 }
 
+/** The key build-l10n-js.js writes after the library's entries in a browser catalogue. */
+const LIBRARY_MARKER = '__nextcloud-vue-l10n__'
+
 /**
  * The app's own entries of a browser catalogue: build-l10n-js.js merges the
  * library's strings into en.js (marked by LIBRARY_MARKER), and those are not
@@ -66,18 +69,39 @@ function loadJsTranslations(file) {
  * @return {object} the entries without the library's own
  */
 function withoutLibraryEntries(translations, source) {
-	const { LIBRARY_MARKER, libraryEntries } = require('@conduction/nextcloud-vue/scripts/library-l10n-entries.js')
 	if (!Object.hasOwn(translations, LIBRARY_MARKER)) {
 		return { ...translations }
 	}
 	const own = { ...translations }
 	delete own[LIBRARY_MARKER]
-	for (const key of Object.keys(libraryEntries('en'))) {
+	for (const key of libraryKeys(translations)) {
 		if (!Object.hasOwn(source, key)) {
 			delete own[key]
 		}
 	}
 	return own
+}
+
+/**
+ * The library's keys in a browser catalogue. Read from the library when it is
+ * installed. The CI l10n job runs without node_modules, so otherwise they are
+ * the keys written before the marker: build-l10n-js.js writes the library's
+ * entries first and the marker last of them, then the app's own.
+ *
+ * @param {object} translations - the entries read from en.js, in file order
+ * @return {string[]} the library's keys
+ */
+function libraryKeys(translations) {
+	try {
+		const { libraryEntries } = require('@conduction/nextcloud-vue/scripts/library-l10n-entries.js')
+		return Object.keys(libraryEntries('en'))
+	} catch (error) {
+		if (error.code !== 'MODULE_NOT_FOUND') {
+			throw error
+		}
+	}
+	const keys = Object.keys(translations)
+	return keys.slice(0, keys.indexOf(LIBRARY_MARKER))
 }
 
 /**
