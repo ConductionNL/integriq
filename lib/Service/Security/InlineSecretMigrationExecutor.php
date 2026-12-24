@@ -354,27 +354,11 @@ class InlineSecretMigrationExecutor implements InlineSecretMigrationExecutorInte
 			$result = $this->migrateSource(run: $run);
 
 			$objects[] = $result['record'];
-			$totals = $this->addCounts(totals: $totals, result: $result);
+			$totals = (new InlineSecretMigrationOutcome())->addCounts(totals: $totals, result: $result);
 		}
 
 		return ['objects' => $objects, 'totals' => $totals];
 	}//end migrateObjects()
-
-	/**
-	 * Add one source's counts to the running totals.
-	 *
-	 * @param array{migrated: int, failed: int, blocked: int, skipped: int} $totals The totals so far.
-	 * @param array{migrated: int, failed: int, blocked: int, skipped: int} $result The source's outcome.
-	 *
-	 * @return array{migrated: int, failed: int, blocked: int, skipped: int}
-	 */
-	private function addCounts(array $totals, array $result): array {
-		foreach (array_keys($totals) as $bucket) {
-			$totals[$bucket] += $result[$bucket];
-		}
-
-		return $totals;
-	}//end addCounts()
 
 	/**
 	 * The post-run gate a fresh plan gives.
@@ -485,7 +469,13 @@ class InlineSecretMigrationExecutor implements InlineSecretMigrationExecutorInte
 		$reason = $this->classificationRefusal(classified: $classified) ?? $this->sourceRefusal(run: $run, field: $field);
 		if ($reason !== null) {
 			$bucket = self::REFUSAL_BUCKETS[$reason];
-			return $this->fieldRecord(field: $field, provider: ($classified['provider'] ?? null), outcome: $bucket, reason: $reason, bucket: $bucket);
+			return (new InlineSecretMigrationOutcome())->fieldRecord(
+				field: $field,
+				provider: ($classified['provider'] ?? null),
+				outcome: $bucket,
+				reason: $reason,
+				bucket: $bucket
+			);
 		}
 
 		return $this->mintField(run: $run, classified: $classified);
@@ -592,7 +582,7 @@ class InlineSecretMigrationExecutor implements InlineSecretMigrationExecutorInte
 		// Commit the working copy only now that the save has persisted.
 		$run->working = $candidate;
 
-		return $this->fieldRecord(
+		return (new InlineSecretMigrationOutcome())->fieldRecord(
 			field: $field,
 			provider: $provider,
 			outcome: 'migrated',
@@ -707,7 +697,7 @@ class InlineSecretMigrationExecutor implements InlineSecretMigrationExecutorInte
 	private function failedField(string $step, string $reason, InlineSecretSourceRun $run, string $field, string $provider, ?Throwable $e): array {
 		$this->logFailure(step: $step, uuid: $run->uuid, field: $field, provider: $provider, e: $e);
 
-		return $this->fieldRecord(field: $field, provider: $provider, outcome: 'failed', reason: $reason, bucket: 'failed');
+		return (new InlineSecretMigrationOutcome())->fieldRecord(field: $field, provider: $provider, outcome: 'failed', reason: $reason, bucket: 'failed');
 	}//end failedField()
 
 	/**
@@ -945,34 +935,6 @@ class InlineSecretMigrationExecutor implements InlineSecretMigrationExecutorInte
 
 		$this->logger->warning('[integriq] inline-secret executor: field left intact after failure', $context);
 	}//end logFailure()
-
-	/**
-	 * Build one per-field outcome record + its counter bucket.
-	 *
-	 * @param string $field The field name.
-	 * @param string|null $provider The provider id (or null).
-	 * @param string $outcome The public outcome (migrated / failed / blocked / skipped).
-	 * @param string $reason The machine reason code.
-	 * @param string $bucket The counter bucket (migrated / failed / blocked / skipped).
-	 * @param string|null $credentialId The minted credential id on success (never a secret).
-	 *
-	 * @return array{record: array<string, mixed>, bucket: string}
-	 *
-	 * @spec openspec/specs/source-credential-custody/spec.md#requirement-inline-secret-migration-executor
-	 */
-	private function fieldRecord(
-		string $field,
-		?string $provider,
-		string $outcome,
-		string $reason,
-		string $bucket,
-		?string $credentialId = null,
-	): array {
-		return [
-			'record' => ['field' => $field, 'provider' => $provider, 'outcome' => $outcome, 'reason' => $reason, 'credentialId' => $credentialId],
-			'bucket' => $bucket,
-		];
-	}//end fieldRecord()
 
 	/**
 	 * Where a migrated source is saved: its register, schema and uuid.

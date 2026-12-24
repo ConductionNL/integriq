@@ -268,7 +268,7 @@ class IdpLoginService implements IdpLoginServiceInterface {
 	 * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-a-yivi-envelope-carries-only-the-disclosed-attributes-req-yivi-003
 	 */
 	public function callback(string $provider, array $callback, ?int $now = null): string {
-		$relay = self::relayOf(callback: $callback);
+		$relay = (new IdpReturnAddress())->relayOf(callback: $callback);
 		$organisation = $this->states->organisationFor(relay: $relay, signingKey: $this->config->signingKey(), now: $now);
 		$adapter = $this->adapters->forLogin(organisation: $organisation, provider: $provider);
 		$assertion = $adapter->readAssertion($callback);
@@ -295,7 +295,7 @@ class IdpLoginService implements IdpLoginServiceInterface {
 			return $this->refusedLogin(exception: $exception, provider: $provider, state: $state);
 		}
 
-		return $this->withQuery(url: $state['returnUrl'], query: ['code' => $code, 'relayState' => $state['relayState']]);
+		return (new IdpReturnAddress())->withQuery(url: $state['returnUrl'], query: ['code' => $code, 'relayState' => $state['relayState']]);
 
 	}//end callback()
 
@@ -317,7 +317,7 @@ class IdpLoginService implements IdpLoginServiceInterface {
 		);
 
 		return $exception->withReturnUrl(
-			returnUrl: $this->withQuery(
+			returnUrl: (new IdpReturnAddress())->withQuery(
 				url: $state['returnUrl'],
 				query: ['error' => self::ERROR_ASSURANCE_BELOW_FLOOR, 'relayState' => $state['relayState']]
 			)
@@ -338,7 +338,7 @@ class IdpLoginService implements IdpLoginServiceInterface {
 		$this->logRefusal(exception: $exception, provider: $provider, state: $state);
 
 		return $exception->withReturnUrl(
-			returnUrl: $this->withQuery(
+			returnUrl: (new IdpReturnAddress())->withQuery(
 				url: $state['returnUrl'],
 				query: ['error' => self::ERROR_ATTRIBUTES_NOT_DISCLOSED, 'relayState' => $state['relayState']]
 			)
@@ -358,7 +358,7 @@ class IdpLoginService implements IdpLoginServiceInterface {
 	private function refusedLogin(IdpAssertionException $exception, string $provider, array $state): string {
 		$this->logRefusal(exception: $exception, provider: $provider, state: $state);
 
-		return $this->withQuery(
+		return (new IdpReturnAddress())->withQuery(
 			url: $state['returnUrl'],
 			query: ['error' => self::ERROR_LOGIN_FAILED, 'relayState' => $state['relayState']]
 		);
@@ -448,28 +448,6 @@ class IdpLoginService implements IdpLoginServiceInterface {
 		}
 
 	}//end assertAnswersState()
-
-	/**
-	 * The relay state the identity provider hands back: SAML's `RelayState`
-	 * or OIDC's `state`, both carrying the nonce the login started with.
-	 *
-	 * @param array<string,mixed> $callback What arrived on the callback.
-	 *
-	 * @return string The relay state, or '' when the callback carries none.
-	 *
-	 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-readiness-is-one-answer-for-the-screen-and-the-runtime-req-idpc-007
-	 */
-	private static function relayOf(array $callback): string {
-		foreach (['RelayState', 'state'] as $name) {
-			$value = ($callback[$name] ?? '');
-			if (is_string($value) === true && trim($value) !== '') {
-				return trim($value);
-			}
-		}
-
-		return '';
-
-	}//end relayOf()
 
 	/**
 	 * The audience an assertion for this registration must name: the client id of an
@@ -631,7 +609,7 @@ class IdpLoginService implements IdpLoginServiceInterface {
 			audience: $consumer->getId(),
 			organisation: $login->state['organisation'],
 			trust: $login->trust,
-			branch: $this->branchOf(provider: $login->provider, assertion: $login->assertion)
+			branch: (new EherkenningBranch())->branchOf(provider: $login->provider, assertion: $login->assertion)
 		);
 
 	}//end envelopeFor()
@@ -721,34 +699,6 @@ class IdpLoginService implements IdpLoginServiceInterface {
 		}
 
 	}//end saltFor()
-
-	/**
-	 * The branch an eHerkenning login was restricted to.
-	 *
-	 * @param string $provider The provider.
-	 * @param array<string,mixed> $assertion The assertion.
-	 *
-	 * @return string The twelve-digit vestigingsnummer, or empty.
-	 *
-	 * @throws IdpAssertionException When an eHerkenning assertion carries a branch that is not a vestigingsnummer.
-	 *
-	 * @spec openspec/specs/digid-eherkenning-auth-adapter/spec.md#requirement-an-eherkenning-envelope-carries-the-branch-the-login-was-restricted-to-req-idp-004
-	 */
-	private function branchOf(string $provider, array $assertion): string {
-		if ($provider !== TrustLevelMapper::PROVIDER_EHERKENNING) {
-			return '';
-		}
-
-		$branch = trim((string)($assertion['branch'] ?? ''));
-		if ($branch !== '' && preg_match('/^\d{12}$/', $branch) !== 1) {
-			// Refused rather than dropped: dropping it would widen a login
-			// restricted to one branch into one for the whole company.
-			throw new IdpAssertionException(message: 'The assertion restricts the login to a branch that is not a vestigingsnummer.');
-		}
-
-		return $branch;
-
-	}//end branchOf()
 
 	/**
 	 * The consumer, when it may start a login that returns to this address.
@@ -853,23 +803,5 @@ class IdpLoginService implements IdpLoginServiceInterface {
 		}
 
 	}//end assertBrokerUsable()
-
-	/**
-	 * Add query parameters to a registered return address.
-	 *
-	 * @param string $url The address.
-	 * @param array<string,string> $query The parameters.
-	 *
-	 * @return string The address with the parameters.
-	 */
-	private function withQuery(string $url, array $query): string {
-		$separator = '?';
-		if (str_contains($url, '?') === true) {
-			$separator = '&';
-		}
-
-		return $url . $separator . http_build_query($query, '', '&', PHP_QUERY_RFC3986);
-
-	}//end withQuery()
 
 }//end class

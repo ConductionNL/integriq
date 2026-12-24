@@ -552,7 +552,7 @@ class SourcePaginateNode implements
 	 */
 	private function pagesFor(array $item, int $index, SourcePaginateRead $read): array {
 		$sourced = $this->sourcedPages(read: $read);
-		$chunks = $this->chunks(pages: $sourced['pages'], pageSize: $read->pageSize);
+		$chunks = (new SourcePageChunks())->chunks(pages: $sourced['pages'], pageSize: $read->pageSize);
 
 		$this->assertWithinCeiling(
 			pageCount: count($chunks),
@@ -597,9 +597,6 @@ class SourcePaginateNode implements
 		return $sourced;
 
 	}//end sourcedPages()
-
-
-
 
 	/**
 	 * Resolve the synchronization the step names.
@@ -659,36 +656,6 @@ class SourcePaginateNode implements
 		);
 	}//end pageReader()
 
-
-
-
-	/**
-	 * The emitted pages: each source page cut into chunks of the page size.
-	 *
-	 * A read that returned nothing still yields one empty chunk.
-	 *
-	 * @param list<array{objects: array, page: int}> $pages    The source pages, in reading order.
-	 * @param int                                    $pageSize Objects per chunk.
-	 *
-	 * @return list<array{results: array, sourcePage: int}> The chunks.
-	 */
-	private function chunks(array $pages, int $pageSize): array {
-		$chunks = [];
-		$lastPage = 1;
-		foreach ($pages as $page) {
-			$lastPage = $page['page'];
-			foreach (array_chunk($page['objects'], max(1, $pageSize)) as $results) {
-				$chunks[] = ['results' => $results, 'sourcePage' => $page['page']];
-			}
-		}
-
-		if ($chunks === []) {
-			return [['results' => [], 'sourcePage' => $lastPage]];
-		}
-
-		return $chunks;
-	}//end chunks()
-
 	/**
 	 * Log a failed fetch, before the onError policy decides its fate.
 	 *
@@ -730,8 +697,6 @@ class SourcePaginateNode implements
 			'errors' => ['count' => $errors],
 		];
 	}//end reportBuckets()
-
-
 
 	/**
 	 * Build one output item per emitted page.

@@ -32,6 +32,7 @@ namespace OCA\Integriq\Controller;
 use OCA\Integriq\Kernel\AppIdentity;
 use OCA\Integriq\Exception\DsoConnectionUnavailableException;
 use OCA\Integriq\Service\Helper\RegisterSave;
+use OCA\Integriq\Service\WebhookTrust;
 use OCA\Integriq\Service\Portal\PortalConnectionInterface;
 use OCA\Integriq\Service\Intake\IntakeGroupsInterface;
 use OCA\Integriq\Service\Intake\WebhookConnectionInterface;
@@ -390,35 +391,12 @@ class WebhookConnectionsSettingsController extends Controller {
 		}
 
 		$data['authorizationType'] = $profile->authorizationType;
-		$data['authorizationConfiguration'] = self::keptTrust(trust: $trust, stored: (array)($data['authorizationConfiguration'] ?? []));
+		$data['authorizationConfiguration'] = (new WebhookTrust())->keptTrust(trust: $trust, stored: (array)($data['authorizationConfiguration'] ?? []));
 		$data['userId'] = $userId;
 
 		return $data;
 
 	}//end consumerData()
-
-	/**
-	 * The submitted trust, keeping the stored secret when none was sent and a broker credential a GitHub App named.
-	 *
-	 * @param array<string, mixed> $trust  The submitted trust.
-	 * @param array<string, mixed> $stored The stored trust.
-	 *
-	 * @return array<string, mixed>
-	 *
-	 * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-background-jobs-and-the-webhook-use-the-app-credential-without-a-session-req-gha-008
-	 */
-	private static function keptTrust(array $trust, array $stored): array {
-		if ($trust['secret'] === '') {
-			$trust['secret'] = (string)($stored['secret'] ?? '');
-		}
-
-		if ((string)($stored['credentialRef'] ?? '') !== '') {
-			$trust['credentialRef'] = (string)$stored['credentialRef'];
-		}
-
-		return $trust;
-
-	}//end keptTrust()
 
 	/**
 	 * Why the account cannot be the webhook's account, or null when it can.

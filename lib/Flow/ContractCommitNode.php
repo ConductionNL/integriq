@@ -670,7 +670,7 @@ class ContractCommitNode implements
 			'synchronizationId' => $settings['reference'],
 			'originId' => ($decision['originId'] ?? null),
 			'originHash' => ($decision['originHash'] ?? null),
-			'targetId' => $this->nullIfEmpty(value: $targetId),
+			'targetId' => (new NullableText())->nullIfEmpty(value: $targetId),
 			'targetLastAction' => $action,
 			'sourceLastChecked' => $now,
 			'sourceLastSynced' => $now,
@@ -896,22 +896,5 @@ class ContractCommitNode implements
 
 		return $json;
 	}//end stampJson()
-
-	/**
-	 * Null for an empty string, the value otherwise.
-	 *
-	 * @param string $value The value.
-	 *
-	 * @return string|null The value, or null when empty.
-	 *
-	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
-	 */
-	private function nullIfEmpty(string $value): ?string {
-		if ($value === '') {
-			return null;
-		}
-
-		return $value;
-	}//end nullIfEmpty()
 
 }//end class

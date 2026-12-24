@@ -310,7 +310,8 @@ class ContentScrubNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeC
 	 * @param array<string, mixed> $json The item.
 	 * @param array{fields: list<string>, mode: string, output: string, profile: ScrubProfile} $step The step settings.
 	 *
-	 * @return array{0: array<string, int>, 1: array<string, array<string, int>>, 2: array<string, string>} The findings per type, per field, and the redacted proposal per field.
+	 * @return array{0: array<string, int>, 1: array<string, array<string, int>>, 2: array<string, string>} The findings
+	 *     per type, per field, and the redacted proposal per field.
 	 *
 	 * @spec openspec/changes/flow-call-paging-and-refusals/specs/flow-sync-steps/spec.md#requirement-content-scrub-reaches-every-element-of-a-list-req-fng-005
 	 */
