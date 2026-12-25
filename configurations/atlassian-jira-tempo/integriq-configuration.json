@@ -22,6 +22,7 @@
             "flows/webhooks-ensure.json"
         ],
         "mappings": [
+            "mappings/case-jira-conflict.json",
             "mappings/case-to-jira-issue-fields.json",
             "mappings/case-to-jira-transition.json",
             "mappings/crm-assignee.json",

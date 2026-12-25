@@ -13,5 +13,8 @@
   - [x] The three Jira flows ignore `jira-issue-upsert`, `jira-issue-children`, `jira-webhook` and themselves. Verify: `JiraTempoOutboundPackageTest::testOutboundFlowsIgnoreInboundWrites`.
   - [ ] `tempo-worklog-outbound` ignores `tempo-worklog-upsert` and `tempo-webhook` (with task 4).
 - [ ] 6. Conflict rule (latest update time wins) and its log line on the case (REQ-JTS-026)
+  - [x] Jira newer than the case change: `jira-case-outbound` reads the issue's `fields.updated` before the write; when Jira changed the issue after the case change, the write is skipped and an internal note logs the case value the next sync overwrites (mapping `case-jira-conflict`). Verify: `JiraTempoOutboundPackageTest::testNewerJiraEditWins`.
+  - [ ] Case newer than an unsynced Jira edit: log the Jira value the write replaces. Needs the issue's update time at the last inbound sync, which the case does not keep yet.
+  - [ ] The same check before a status transition (`jira-case-transition`).
 - [ ] 7. Reconcile retries failed outbound writes (REQ-JTS-026)
 - [ ] 8. Prove on cloud against one test issue and one test worklog

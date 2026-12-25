@@ -229,4 +229,33 @@ final class JiraTempoOutboundPackageTest extends TestCase {
 		);
 		$this->assertNull(actual: $out['target']);
 	}//end testStatusRunsTheMappedTransition()
+
+	/**
+	 * A Jira edit newer than the case change keeps Jira's value and logs the case value it overwrites;
+	 * an older Jira edit, or a missing update time, lets the write go ahead (REQ-JTS-026).
+	 *
+	 * @return void
+	 */
+	public function testNewerJiraEditWins(): void {
+		$case = [
+			'originSystem'     => 'jira-cloud',
+			'originIdentifier' => 'CON-42',
+			'title'            => 'Case title',
+			'@self'            => ['updated' => '2026-12-25T10:00:00+00:00'],
+		];
+		$out  = $this->mapWith(slug: 'case-to-jira-issue-fields', input: ['case' => $case, 'changedFields' => ['title']]);
+
+		$jira   = ['fields' => ['updated' => '2026-12-25T11:30:00.000+0100']];
+		$result = $this->mapWith(slug: 'case-jira-conflict', input: ['case' => $case, 'jira' => $jira, 'out' => $out]);
+		$this->assertStringContainsString(needle: 'Jira changed CON-42 at 2026-12-25 10:30 UTC', haystack: (string)$result['note']);
+		$this->assertStringContainsString(needle: 'title "Case title"', haystack: (string)$result['note']);
+
+		$jira   = ['fields' => ['updated' => '2026-12-25T10:30:00.000+0100']];
+		$result = $this->mapWith(slug: 'case-jira-conflict', input: ['case' => $case, 'jira' => $jira, 'out' => $out]);
+		$this->assertSame(expected: '', actual: trim((string)($result['note'] ?? '')));
+
+		$result = $this->mapWith(slug: 'case-jira-conflict', input: ['case' => $case, 'jira' => [], 'out' => $out]);
+		$this->assertSame(expected: '', actual: trim((string)($result['note'] ?? '')));
+	}//end testNewerJiraEditWins()
+
 }//end class
