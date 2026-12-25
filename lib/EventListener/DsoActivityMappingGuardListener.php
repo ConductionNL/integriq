@@ -92,27 +92,41 @@ class DsoActivityMappingGuardListener implements IEventListener {
 			return;
 		}
 
-		$row = (array)$entity->getObject();
-		if ($this->hasIdentifier(row: $row) === false) {
-			$this->refuse(
-				event: $event,
-				code: 'dso_activity_identifier_missing',
-				message: $this->l10n->t('Fill in the imow-id or the activity id. A row without either never matches a verzoek.'),
-				status: 400
-			);
-			return;
-		}
-
-		if ($this->isDuplicate(row: $row, uuid: (string)$entity->getUuid()) === true) {
-			$this->refuse(
-				event: $event,
-				code: 'dso_activity_imow_id_taken',
-				message: $this->l10n->t('Another active row already maps imow-id %s. Edit that row, or deactivate it first.', [trim((string)$row['imowId'])]),
-				status: 409
-			);
+		$problem = $this->problemWith(row: (array)$entity->getObject(), uuid: (string)$entity->getUuid());
+		if ($problem !== null) {
+			$this->refuse(event: $event, code: $problem['code'], message: $problem['message'], status: $problem['status']);
 		}
 
 	}//end handle()
+
+	/**
+	 * What is wrong with a mapping row, if anything.
+	 *
+	 * @param array<string, mixed> $row  The row as it will be saved.
+	 * @param string               $uuid The row's own uuid, ignored when looking for a duplicate.
+	 *
+	 * @return array{code: string, message: string, status: int}|null The refusal, null when the row is fine.
+	 */
+	private function problemWith(array $row, string $uuid): ?array {
+		if ($this->hasIdentifier(row: $row) === false) {
+			return [
+				'code' => 'dso_activity_identifier_missing',
+				'message' => $this->l10n->t('Fill in the imow-id or the activity id. A row without either never matches a verzoek.'),
+				'status' => 400,
+			];
+		}
+
+		if ($this->isDuplicate(row: $row, uuid: $uuid) === true) {
+			return [
+				'code' => 'dso_activity_imow_id_taken',
+				'message' => $this->l10n->t('Another active row already maps imow-id %s. Edit that row, or deactivate it first.', [trim((string)$row['imowId'])]),
+				'status' => 409,
+			];
+		}
+
+		return null;
+
+	}//end problemWith()
 
 	/**
 	 * Whether a row names an imowId or an activityId.

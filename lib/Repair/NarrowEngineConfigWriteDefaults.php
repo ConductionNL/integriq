@@ -139,6 +139,22 @@ class NarrowEngineConfigWriteDefaults implements IRepairStep {
 			return;
 		}
 
+		$narrowed = self::narrow(matrix: $matrix);
+		if ($narrowed !== [] && $this->store(matrix: $matrix, narrowed: $narrowed, output: $output) === false) {
+			return;
+		}
+
+		$this->appConfig->setValueBool(AppIdentity::APP_ID, self::MARKER_KEY, true);
+	}//end run()
+
+	/**
+	 * Replace every untouched old default in the matrix with the new one.
+	 *
+	 * @param array<string, mixed> $matrix The matrix, narrowed in place.
+	 *
+	 * @return string[] The actions that were narrowed.
+	 */
+	private static function narrow(array &$matrix): array {
 		$narrowed = [];
 		foreach (self::SCHEMAS as $schema) {
 			foreach (self::VERBS as $verb) {
@@ -152,21 +168,31 @@ class NarrowEngineConfigWriteDefaults implements IRepairStep {
 			}
 		}
 
-		if ($narrowed !== []) {
-			try {
-				$this->actionAuth->setMatrix(matrix: $matrix);
-			} catch (JsonException $e) {
-				$output->warning('Could not narrow the engine configuration write rights: ' . $e->getMessage());
-				$this->logger->error('[integriq] engine configuration write rights not narrowed: ' . $e->getMessage());
-				return;
-			}
+		return $narrowed;
+	}//end narrow()
 
-			$output->info('Engine configuration writes are admin-only now: ' . implode(', ', $narrowed) . '.');
-			$this->logger->info('[integriq] narrowed the untouched engine configuration write rights to admin', ['actions' => $narrowed]);
+	/**
+	 * Save the narrowed matrix and report it; false when saving failed.
+	 *
+	 * @param array<string, mixed> $matrix   The narrowed matrix.
+	 * @param string[]             $narrowed The actions that were narrowed.
+	 * @param IOutput              $output   Repair output channel.
+	 *
+	 * @return bool
+	 */
+	private function store(array $matrix, array $narrowed, IOutput $output): bool {
+		try {
+			$this->actionAuth->setMatrix(matrix: $matrix);
+		} catch (JsonException $e) {
+			$output->warning('Could not narrow the engine configuration write rights: ' . $e->getMessage());
+			$this->logger->error('[integriq] engine configuration write rights not narrowed: ' . $e->getMessage());
+			return false;
 		}
 
-		$this->appConfig->setValueBool(AppIdentity::APP_ID, self::MARKER_KEY, true);
-	}//end run()
+		$output->info('Engine configuration writes are admin-only now: ' . implode(', ', $narrowed) . '.');
+		$this->logger->info('[integriq] narrowed the untouched engine configuration write rights to admin', ['actions' => $narrowed]);
+		return true;
+	}//end store()
 
 	/**
 	 * Whether a stored value is the old seed, in any order.

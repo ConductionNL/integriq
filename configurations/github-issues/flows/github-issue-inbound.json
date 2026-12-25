@@ -1,6 +1,6 @@
 {
     "app": "integriq",
-    "description": "One GitHub issue to its case. Skips repositories out of scope, pull requests and issues no case type fits. Finds the case by its reference, keeps the case's own properties and case type, and merges title, body and labels three-way against the contract: the later change wins, a conflict is audited. Called by the poll and the webhook.",
+    "description": "One GitHub issue to its case. Skips repositories out of scope, pull requests and issues no case type fits. Finds the case by its reference, keeps the case's own properties and case type, and merges title, body and labels three-way against the contract: the later change wins, a conflict is audited. A story issue also gets its labels as case tags and its sections and task checklist as case properties, and its parent issue's case as its parent case. Called by the poll and the webhook.",
     "edges": [
         {
             "from": "trigger",
@@ -54,7 +54,17 @@
         },
         {
             "from": "apply",
-            "id": "apply-write",
+            "id": "apply-parent-read",
+            "to": "parent-read"
+        },
+        {
+            "from": "parent-read",
+            "id": "parent-read-story",
+            "to": "story"
+        },
+        {
+            "from": "story",
+            "id": "story-write",
             "to": "write"
         },
         {
@@ -195,6 +205,27 @@
                 "output": "case"
             },
             "id": "apply",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "filters": {
+                    "externalReference": "{{facts.parentLookup}}"
+                },
+                "limit": 1,
+                "output": "parentList",
+                "register": "dossiq",
+                "schema": "case"
+            },
+            "id": "parent-read",
+            "type": "openregister.object-read"
+        },
+        {
+            "config": {
+                "mapping": "github-story-to-case",
+                "output": "case"
+            },
+            "id": "story",
             "type": "openconnector.apply-mapping"
         },
         {

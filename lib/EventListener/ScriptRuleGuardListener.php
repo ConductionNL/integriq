@@ -134,9 +134,9 @@ class ScriptRuleGuardListener implements IEventListener {
 	}//end refusal()
 
 	/**
-	 * Refuse limits above the instance ceilings or below the minimum.
+	 * Why the rule's time and memory limits cannot be stored, or null when they can.
 	 *
-	 * @param array<string, mixed> $configuration The rule configuration.
+	 * @param array<string, mixed> $configuration The rule's configuration.
 	 *
 	 * @return array{code: string, message: string}|null The refusal.
 	 */

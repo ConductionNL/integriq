@@ -15,7 +15,11 @@
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import GitHubAppCreate from '@/views/admin/GitHubAppCreate.vue'
-import { resultBanner, startCreation } from '@/views/admin/githubAppManifest.js'
+import {
+	refusedOwner,
+	resultBanner,
+	startCreation,
+} from '@/views/admin/githubAppManifest.js'
 
 const { post, get } = vi.hoisted(() => ({ post: vi.fn(), get: vi.fn() }))
 vi.mock('@nextcloud/axios', () => ({ default: { post, get } }))
@@ -92,6 +96,16 @@ describe('github App manifest helpers', () => {
 			text: 'Start again',
 		})
 		expect(resultBanner('')).toBeNull()
+		expect(
+			resultBanner('?githubAppError=No&githubAppOrganization=Conduction'),
+		).toBeNull()
+		expect(
+			refusedOwner('?githubAppError=No&githubAppOrganization=Conduction'),
+		).toEqual({
+			organization: 'Conduction',
+			error: 'No',
+		})
+		expect(refusedOwner('?githubAppError=No')).toBeNull()
 		expect(resultBanner('?githubApp=constructor')).toBeNull()
 	})
 })

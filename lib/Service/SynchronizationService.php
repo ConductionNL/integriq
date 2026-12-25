@@ -15547,11 +15547,6 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 */
 	private function executeAsyncFileFetching(FileFetchRequest $request): void {
 		try {
-			$filename = null;
-			$tags = [];
-			$published = null;
-			$registerId = null;
-
 			switch ($this->getArrayType(array: $request->endpoint)) {
 				// Single file endpoint.
 				case 'Not array':
@@ -15563,39 +15558,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 					// Array of object that has file(s).
 				case 'Associative array':
-					$fileContext = [
-						'filename'   => $filename,
-						'tags'       => $tags,
-						'objectId'   => null,
-						'published'  => $published,
-						'registerId' => $registerId,
-					];
-					// Separate variable to avoid overwriting the original.
-					$actualEndpoint = $this->getFileContext(
-						config: $request->config,
-						endpoint: $request->endpoint,
-						context: $fileContext
-					);
-					$contextObjectId = $fileContext['objectId'];
-					$filename        = $fileContext['filename'];
-					$tags            = $fileContext['tags'];
-					$published       = $fileContext['published'];
-					$registerId      = $fileContext['registerId'];
-					// Use context object ID if specified, otherwise fall back to the original object ID.
-					$targetObjectId = $contextObjectId ?? $request->objectId;
-					if ($actualEndpoint !== null) {
-						$this->fetchFileSafely(
-							request: $request,
-							item: new FileFetchItem(
-								endpoint: $actualEndpoint,
-								objectId: $targetObjectId,
-								filename: $filename,
-								tags: $tags,
-								published: $published,
-								registerId: $registerId
-							)
-						);
-					}
+					$this->fetchAssociativeFile(request: $request);
 					break;
 
 					// Array is empty.
@@ -15612,6 +15575,33 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			$this->logger->error("Async file fetching failed for rule {$request->ruleId}: " . $e->getMessage(), ['exception' => $e]);
 		}//end try
 	}//end executeAsyncFileFetching()
+
+	/**
+	 * Fetch the file an object-shaped endpoint describes.
+	 *
+	 * @param FileFetchRequest $request The fetch_file request whose endpoint is one file object.
+	 *
+	 * @return void
+	 */
+	private function fetchAssociativeFile(FileFetchRequest $request): void {
+		$resolved = $this->resolveEndpointContext(config: $request->config, endpoint: $request->endpoint);
+		if ($resolved['endpoint'] === null) {
+			return;
+		}
+
+		$this->fetchFileSafely(
+			request: $request,
+			item: new FileFetchItem(
+				endpoint: $resolved['endpoint'],
+				// Use context object ID if specified, otherwise fall back to the original object ID.
+				objectId: ($resolved['objectId'] ?? $request->objectId),
+				filename: $resolved['filename'],
+				tags: $resolved['tags'],
+				published: $resolved['published'],
+				registerId: $resolved['registerId']
+			)
+		);
+	}//end fetchAssociativeFile()
 
 	/**
 	 * Fetches a single file with comprehensive error handling.
@@ -16246,17 +16236,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 */
 	private function processSynchronizationObject(SourceItemRequest $request, array $object): array {
 		$synchronization = $request->synchronization;
-		$flowToken = $request->flowToken;
-
-		// Execution-trace REQ-002: one ordered `synchronization` step per item processed.
-		$item = new ItemRun();
-		$item->stepStart = microtime(true);
-		$item->synchronization = $synchronization;
-		$item->flowToken = $flowToken;
-		$item->trace = $request->trace;
-		$item->contractIndex = $request->contractIndex;
-		$item->result = $request->result;
-		$item->sourceConfig = $this->callService->applyConfigDot(($synchronization['sourceConfig'] ?? []));
+		$item = $this->startItemRun(request: $request);
 
 		$rejection = $this->screenItem(item: $item, object: $object);
 		if ($rejection !== null) {
@@ -16268,38 +16248,36 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		$originId = $this->getOriginId(synchronization: $synchronization, object: $object);
 
-		// REQ-MSV-003: the source object is checked against its message schema before it is mapped.
-		$sourceFinding = $this->inspectMessage(
-			config: $item->sourceConfig, side: SynchronizationMessageGate::SOURCE, message: $object, originId: (string)$originId
-		);
-		if ($sourceFinding !== null) {
-			$item->result['validation'][] = $sourceFinding;
+		$this->inspectSourceItem(item: $item, object: $object, originId: $originId);
+
+		$claim = $this->resolveItemContract(item: $item, request: $request, object: $object, originId: $originId);
+		if ($claim['skipped'] !== null) {
+			return $claim['skipped'];
 		}
 
-		$contract = $this->findItemContract(item: $item, originId: $originId);
-		$item->isNewContract = is_array($contract) === false;
-		if ($item->isNewContract === true) {
-			$contract = ['synchronizationId' => ($synchronization['id'] ?? null), 'originId' => $originId];
-			if ($request->isTest === false) {
-				$claim = $this->claimContractFirst(item: $item, contract: $contract, object: $object, originId: (string)$originId);
-				if ($claim['skipped'] !== null) {
-					return $claim['skipped'];
-				}
+		$contractResult = $this->synchronizeItemContract(request: $request, contract: $claim['contract'], object: $object);
 
-				$contract = $claim['contract'];
-			}
-		}
+		return $this->finishItemRun(item: $item, contractResult: $contractResult, object: $object);
+	}//end processSynchronizationObject()
 
+	/**
+	 * Synchronize one item's contract.
+	 *
+	 * @param SourceItemRequest $request  The item request.
+	 * @param mixed             $contract The item's contract.
+	 * @param array             $object   The source object; synchronizeContract() may enrich it in place.
+	 *
+	 * @return array The synchronizeContract() result.
+	 *
+	 * @throws \Throwable When synchronizeContract() returns a failure instead of throwing it.
+	 */
+	private function synchronizeItemContract(SourceItemRequest $request, mixed $contract, array &$object): array {
+		// The request's token is readonly; synchronizeContract() takes it by reference, so pass a local copy.
+		$flowToken      = $request->flowToken;
 		$contractResult = $this->synchronizeContract(
-			synchronizationContract: $contract,
-			synchronization: $synchronization,
-			flowToken: $flowToken,
-			object: $object,
-			isTest: $request->isTest,
-			force: $request->force,
-			log: $request->log,
-			mutationType: $request->mutationType,
-			trace: $request->trace
+			synchronizationContract: $contract, synchronization: $request->synchronization,
+			flowToken: $flowToken, object: $object, isTest: $request->isTest, force: $request->force,
+			log: $request->log, mutationType: $request->mutationType, trace: $request->trace
 		);
 
 		// The synchronizeContract() call RETURNS an Exception for a missing mapping
@@ -16310,13 +16288,93 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			throw $contractResult;
 		}
 
+		return $contractResult;
+	}//end synchronizeItemContract()
+
+	/**
+	 * Check the source object against its message schema, recording a finding.
+	 *
+	 * REQ-MSV-003: done before the object is mapped.
+	 *
+	 * @param ItemRun $item     The run state.
+	 * @param array   $object   The source object.
+	 * @param mixed   $originId The origin id.
+	 *
+	 * @return void
+	 */
+	private function inspectSourceItem(ItemRun $item, array $object, mixed $originId): void {
+		$finding = $this->inspectMessage(
+			config: $item->sourceConfig, side: SynchronizationMessageGate::SOURCE, message: $object, originId: (string)$originId
+		);
+		if ($finding !== null) {
+			$item->result['validation'][] = $finding;
+		}
+	}//end inspectSourceItem()
+
+	/**
+	 * Record a synchronized contract on the item and build the item's result.
+	 *
+	 * @param ItemRun $item           The run state.
+	 * @param array   $contractResult The synchronizeContract() result.
+	 * @param array   $object         The source object.
+	 *
+	 * @return array{result: array, targetId: mixed} The item result and its target id.
+	 */
+	private function finishItemRun(ItemRun $item, array $contractResult, array $object): array {
 		$contract = $contractResult['contract'];
 		$this->recordItemResult(item: $item, contractResult: $contractResult);
 		$status = match ($item->resultAction) { null => 'skipped', default => 'success' };
 		$this->addItemStep(item: $item, step: ['status' => $status, 'input' => $object, 'output' => $contract]);
 
 		return ['result' => $item->result, 'targetId' => ($contract['targetId'] ?? null)];
-	}//end processSynchronizationObject()
+	}//end finishItemRun()
+
+	/**
+	 * Open the run state of one source item.
+	 *
+	 * Execution-trace REQ-002: one ordered `synchronization` step per item processed.
+	 *
+	 * @param SourceItemRequest $request The item request.
+	 *
+	 * @return ItemRun The run state, started now.
+	 */
+	private function startItemRun(SourceItemRequest $request): ItemRun {
+		$item = new ItemRun();
+		$item->stepStart = microtime(true);
+		$item->synchronization = $request->synchronization;
+		$item->flowToken = $request->flowToken;
+		$item->trace = $request->trace;
+		$item->contractIndex = $request->contractIndex;
+		$item->result = $request->result;
+		$item->sourceConfig = $this->callService->applyConfigDot(($request->synchronization['sourceConfig'] ?? []));
+
+		return $item;
+	}//end startItemRun()
+
+	/**
+	 * Find the item's contract, or claim a new one before the write (not in test mode).
+	 *
+	 * @param ItemRun           $item     The run state.
+	 * @param SourceItemRequest $request  The item request.
+	 * @param array             $object   The source object.
+	 * @param mixed             $originId The origin id.
+	 *
+	 * @return array{contract: mixed, skipped: array|null} The contract, or the skip result when the claim lost.
+	 */
+	private function resolveItemContract(ItemRun $item, SourceItemRequest $request, array $object, mixed $originId): array {
+		$contract = $this->findItemContract(item: $item, originId: $originId);
+		$item->isNewContract = is_array($contract) === false;
+		if ($item->isNewContract === false) {
+			return ['contract' => $contract, 'skipped' => null];
+		}
+
+		$contract = ['synchronizationId' => ($request->synchronization['id'] ?? null), 'originId' => $originId];
+		if ($request->isTest === true) {
+			return ['contract' => $contract, 'skipped' => null];
+		}
+
+		return $this->claimContractFirst(item: $item, contract: $contract, object: $object, originId: (string)$originId);
+	}//end resolveItemContract()
 
 	/**
 	 * Claim the contract of a source object that has none yet (REQ-021, contract first).
@@ -17012,43 +17070,13 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	private function resolveMultiFileWorkItems(FileFetchRequest $request): array {
 		$items = [];
 		$skipped = [];
-		$objectId = $request->objectId;
-		$lastObjectId = $objectId;
-
+		$lastObjectId = $request->objectId;
 		foreach ($request->endpoint as $endpoint) {
-			$filename = null;
-			$tags = [];
-			$contextObjectId = null;
-			$registerId = null;
-			$published = null;
-
-			// Handle different endpoint types.
-			if (is_array($endpoint) === true) {
-				// This is an object with file metadata (multidimensional array case).
-				$fileContext    = [
-					'filename'   => $filename,
-					'tags'       => $tags,
-					'objectId'   => $contextObjectId,
-					'published'  => $published,
-					'registerId' => $registerId,
-				];
-				$actualEndpoint = $this->getFileContext(
-					config: $request->config,
-					endpoint: $endpoint,
-					context: $fileContext
-				);
-				$contextObjectId = $fileContext['objectId'];
-				$filename        = $fileContext['filename'];
-				$tags            = $fileContext['tags'];
-				$published       = $fileContext['published'];
-				$registerId      = $fileContext['registerId'];
-			} else {
-				// This is a simple endpoint string (indexed array case).
-				$actualEndpoint = $endpoint;
-			}
+			$resolved = $this->resolveEndpointContext(config: $request->config, endpoint: $endpoint);
+			$actualEndpoint = $resolved['endpoint'];
 
 			// Use context object ID if specified, otherwise fall back to the original object ID.
-			$lastObjectId = ($contextObjectId ?? $objectId);
+			$lastObjectId = ($resolved['objectId'] ?? $request->objectId);
 
 			if ($actualEndpoint === null) {
 				continue;
@@ -17061,18 +17089,11 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			if (is_string($actualEndpoint) === true
 				&& $this->skipEmptyPathSegment(endpoint: $actualEndpoint, objectId: $lastObjectId) === true
 			) {
-				$skipped[] = ['endpoint' => $actualEndpoint, 'filename' => $filename];
+				$skipped[] = ['endpoint' => $actualEndpoint, 'filename' => $resolved['filename']];
 				continue;
 			}
 
-			$items[] = [
-				'endpoint' => $actualEndpoint,
-				'objectId' => $lastObjectId,
-				'filename' => $filename,
-				'tags' => $tags,
-				'published' => $published,
-				'registerId' => $registerId,
-			];
+			$items[] = ['endpoint' => $actualEndpoint, 'objectId' => $lastObjectId] + $resolved;
 		}//end foreach
 
 		return [
@@ -17081,6 +17102,34 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			'lastObjectId' => $lastObjectId,
 		];
 	}//end resolveMultiFileWorkItems()
+
+	/**
+	 * Resolve one endpoint of a multi-file list into its endpoint and file context.
+	 *
+	 * An array endpoint is an object with file metadata; a string is a plain endpoint.
+	 *
+	 * @param array        $config   The synchronization's file configuration.
+	 * @param string|array $endpoint One entry of the endpoint list.
+	 *
+	 * @return array{endpoint: mixed, filename: mixed, tags: array, objectId: mixed, published: mixed, registerId: mixed}
+	 */
+	private function resolveEndpointContext(array $config, mixed $endpoint): array {
+		$fileContext = [
+			'filename'   => null,
+			'tags'       => [],
+			'objectId'   => null,
+			'published'  => null,
+			'registerId' => null,
+		];
+
+		if (is_array($endpoint) === false) {
+			return ['endpoint' => $endpoint] + $fileContext;
+		}
+
+		$actualEndpoint = $this->getFileContext(config: $config, endpoint: $endpoint, context: $fileContext);
+
+		return ['endpoint' => $actualEndpoint] + $fileContext;
+	}//end resolveEndpointContext()
 
 	/**
 	 * Resolve the per-source concurrency cap and in-flight byte budget.

@@ -187,3 +187,55 @@ function installedNowhere(connection, result) {
 	}
 	return String(connection?.installationId || '') === ''
 }
+
+const CONNECTION_URL = '/apps/integriq/api/github-app/connection'
+
+/**
+ * Disconnect the GitHub App from integriq.
+ *
+ * @return {Promise<object>} The answer: `credentialRemoved`, `brokerMessage` and `appSettingsUrl`.
+ * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-an-administrator-disconnects-the-github-app-req-gha-010
+ */
+export async function disconnectConnection() {
+	const { data } = await axios.delete(generateUrl(CONNECTION_URL))
+	return data
+}
+
+/**
+ * The warning when the vault kept the App credential, or null.
+ *
+ * @param {object} answer The disconnect answer.
+ * @return {{type: string, text: string}|null} The note.
+ * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-an-administrator-disconnects-the-github-app-req-gha-010
+ */
+function vaultNote(answer) {
+	if (!answer || answer.credentialRemoved !== false) {
+		return null
+	}
+	const text = t(
+		'integriq',
+		'integriq could not remove the App credential from the vault: {message} Remove it in the OpenRegister credentials.',
+		{ message: answer.brokerMessage || '' },
+	)
+	return { type: 'warning', text }
+}
+
+/**
+ * The notes the section shows after a disconnect.
+ *
+ * @param {object} answer The disconnect answer.
+ * @return {Array<{type: string, text: string}>} The notes, most important first.
+ * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-an-administrator-disconnects-the-github-app-req-gha-010
+ */
+export function disconnectNotes(answer) {
+	const done = t('integriq', 'The App is disconnected from integriq.')
+	const onGitHub = t(
+		'integriq',
+		'The App still exists on GitHub. Delete it or uninstall it there too.',
+	)
+	return [
+		{ type: 'success', text: done },
+		vaultNote(answer),
+		{ type: 'info', text: onGitHub },
+	].filter(Boolean)
+}

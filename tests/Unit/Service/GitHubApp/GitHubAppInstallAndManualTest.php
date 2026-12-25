@@ -23,12 +23,15 @@ namespace OCA\Integriq\Tests\Unit\Service\GitHubApp;
 use GuzzleHttp\ClientInterface;
 use InvalidArgumentException;
 use OCA\Integriq\Controller\GitHubAppManifestController;
+use OCA\Integriq\Service\AppRegistration\OwnerCheck;
 use OCA\Integriq\Service\GitHubApp\GitHubAppConnection;
 use OCA\Integriq\Service\GitHubApp\GitHubAppConnectionCheck;
+use OCA\Integriq\Service\GitHubApp\GitHubAppConnectionFacts;
 use OCA\Integriq\Service\GitHubApp\GitHubAppConversion;
 use OCA\Integriq\Service\GitHubApp\GitHubAppCredentialReader;
 use OCA\Integriq\Service\GitHubApp\GitHubAppCredentialStore;
 use OCA\Integriq\Service\GitHubApp\GitHubAppCredentialWrite;
+use OCA\Integriq\Service\GitHubApp\GitHubAppDisconnect;
 use OCA\Integriq\Service\GitHubApp\GitHubAppManifest;
 use OCA\Integriq\Service\GitHubApp\GitHubAppManifestFlow;
 use OCA\Integriq\Service\GitHubApp\GitHubAppManifestNonce;
@@ -352,7 +355,15 @@ final class GitHubAppInstallAndManualTest extends TestCase {
 			config: $config,
 			container: $this->container(),
 			nonces: new GitHubAppManifestNonce(config: $config),
-			connection: new GitHubAppConnection(check: new GitHubAppConnectionCheck(credentials: new GitHubAppCredentialReader(container: $noBroker))),
+			connection: new GitHubAppConnection(
+				check: new GitHubAppConnectionCheck(credentials: new GitHubAppCredentialReader(container: $noBroker)),
+				disconnect: new GitHubAppDisconnect(
+					facts: new GitHubAppConnectionFacts(config: $config),
+					store: new GitHubAppCredentialStore(container: $noBroker),
+					config: $config
+				)
+			),
+			owners: $this->createMock(OwnerCheck::class),
 			http: $this->createMock(ClientInterface::class)
 		));
 	}//end flow()

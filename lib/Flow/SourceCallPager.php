@@ -116,25 +116,11 @@ final class SourceCallPager {
 
 		$page = $first;
 		$pageEntries = $entries;
-		while (true) {
-			$next = $this->nextRequest(paginate: $paginate, page: $page, entries: $pageEntries, request: $request);
-			if (is_string($next) === true) {
-				$state = array_merge($state, ['complete' => false, 'failureReason' => $next]);
-				break;
-			}
+		while (($next = $this->nextRequest(paginate: $paginate, page: $page, entries: $pageEntries, request: $request)) !== null) {
 
-			if ($next === null) {
-				break;
-			}
-
-			$fingerprint = $this->fingerprint(request: $next);
-			if (in_array($fingerprint, $state['seen'], true) === true) {
-				$state = array_merge($state, ['complete' => false, 'failureReason' => 'repeated_page']);
-				break;
-			}
-
-			if ($state['pages'] >= $maxPages) {
-				$state = array_merge($state, ['complete' => false, 'failureReason' => 'max_pages_reached']);
+			$stop = $this->stopReason(next: $next, state: $state, maxPages: $maxPages);
+			if ($stop !== null) {
+				$state = array_merge($state, ['complete' => false, 'failureReason' => $stop]);
 				break;
 			}
 
@@ -143,10 +129,24 @@ final class SourceCallPager {
 			$pageEntries = $this->entriesOf(body: ($page['body'] ?? null), resultsPath: $resultsPath);
 			$entries = array_merge($entries, $pageEntries);
 			$state['pages']++;
-			$state['seen'][] = $fingerprint;
+			$state['seen'][] = $this->fingerprint(request: $next);
 			$request = $next + ['location' => $request['location']];
 		}//end while
 
+		return $this->joined(first: $first, resultsPath: $resultsPath, entries: $entries, state: $state);
+	}//end follow()
+
+	/**
+	 * The first result with every page's entries in its body and the paging outcome.
+	 *
+	 * @param array<string, mixed> $first       The first call's result.
+	 * @param string               $resultsPath The path of the entries inside the body.
+	 * @param array<int, mixed>    $entries     Every followed page's entries.
+	 * @param array<string, mixed> $state       The paging state: pages, complete, failureReason.
+	 *
+	 * @return array<string, mixed> The joined result, with `pagination`.
+	 */
+	private function joined(array $first, string $resultsPath, array $entries, array $state): array {
 		$first['body'] = $this->withEntries(body: ($first['body'] ?? null), resultsPath: $resultsPath, entries: $entries);
 		$first['pagination'] = [
 			'pages' => $state['pages'],
@@ -156,7 +156,32 @@ final class SourceCallPager {
 		];
 
 		return $first;
-	}//end follow()
+	}//end joined()
+
+	/**
+	 * Why the next page is not followed: a refusal, a repeated request or the page cap.
+	 *
+	 * @param array<string, mixed>|string $next     The next request, or the reason it is not followed.
+	 * @param array<string, mixed>        $state    The paging state: pages and the fingerprints seen.
+	 * @param int                         $maxPages The page cap.
+	 *
+	 * @return string|null The failure reason, or null when the page is followed.
+	 */
+	private function stopReason(array|string $next, array $state, int $maxPages): ?string {
+		if (is_string($next) === true) {
+			return $next;
+		}
+
+		if (in_array($this->fingerprint(request: $next), $state['seen'], true) === true) {
+			return 'repeated_page';
+		}
+
+		if ($state['pages'] >= $maxPages) {
+			return 'max_pages_reached';
+		}
+
+		return null;
+	}//end stopReason()
 
 	/**
 	 * The request of the page after this one, null after the last page, or why a next page is not followed.

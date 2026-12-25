@@ -146,41 +146,7 @@ class StufZknClient implements StufZknProviderInterface {
 					'type' => 'string',
 					'description' => 'The subscribed StUF consumer\'s inbound endpoint URL',
 				],
-				'authentication' => [
-					'type' => 'object',
-					'properties' => [
-						'mode' => ClientAuthenticationSchema::modeField(
-							modes: ['token', 'mtls', 'wsse'],
-							description: '`token` (default, pre-production fallback) sends a Bearer '
-							. 'Authorization header from `encryptedToken`. `mtls` (the expected production '
-							. 'mode for a real StUF/PKIoverheid-secured consumer) dispatches over a real '
-							. 'mutual-TLS connection using `mtls.*`. `wsse` sends no Authorization header: '
-							. 'the ZDS case client puts a WS-Security UsernameToken from `wsse.*` in the envelope.'
-						),
-						'wsse' => [
-							'type' => 'object',
-							'description' => 'Optional WS-Security UsernameToken for StUF-ZDS case messages, '
-								. 'used by the ZDS case client in any mode. The password is encrypted at rest via '
-								. 'OCP\\Security\\ICrypto.',
-							'properties' => [
-								'username' => ['type' => 'string', 'description' => 'The UsernameToken user name.'],
-								'encryptedPassword' => ['type' => 'string', 'description' => 'The UsernameToken password, encrypted.'],
-								'requireNonce' => [
-									'type' => 'boolean',
-									'default' => false,
-									'description' => 'Inbound only (provider requests and confirmations): refuse a UsernameToken that carries no Nonce and Created. '
-										. 'A token that does carry them is always checked: Created within five minutes of now, and a Nonce not seen before.',
-								],
-							],
-						],
-						'encryptedToken' => ClientAuthenticationSchema::tokenField(
-							description: 'Required when `mode=token`. The StUF consumer API token, encrypted '
-							. 'at rest via OCP\\Security\\ICrypto — never store the raw token.'
-						),
-						'scheme' => ClientAuthenticationSchema::schemeField(),
-						'mtls' => ClientAuthenticationSchema::mtlsField(),
-					],
-				],
+				'authentication' => $this->authenticationSchema(),
 				'organisatie' => [
 					'type' => 'string',
 					'description' => 'This bridge\'s own organisatie code (stuurgegevens.zender default).',
@@ -189,6 +155,58 @@ class StufZknClient implements StufZknProviderInterface {
 		];
 
 	}//end getConfigSchema()
+
+	/**
+	 * The `wsse` setting: an optional WS-Security UsernameToken for StUF-ZDS case messages.
+	 *
+	 * @return array<string, mixed> The JSON Schema fragment.
+	 */
+	private function wsseSchema(): array {
+		return [
+			'type' => 'object',
+			'description' => 'Optional WS-Security UsernameToken for StUF-ZDS case messages, '
+				. 'used by the ZDS case client in any mode. The password is encrypted at rest via '
+				. 'OCP\\Security\\ICrypto.',
+			'properties' => [
+				'username' => ['type' => 'string', 'description' => 'The UsernameToken user name.'],
+				'encryptedPassword' => ['type' => 'string', 'description' => 'The UsernameToken password, encrypted.'],
+				'requireNonce' => [
+					'type' => 'boolean',
+					'default' => false,
+					'description' => 'Inbound only (provider requests and confirmations): refuse a UsernameToken that carries no Nonce and Created. '
+						. 'A token that does carry them is always checked: Created within five minutes of now, and a Nonce not seen before.',
+				],
+			],
+		];
+	}//end wsseSchema()
+
+	/**
+	 * The `authentication` setting: the mode, the WS-Security token, the Bearer token, the scheme and mutual TLS.
+	 *
+	 * @return array<string, mixed> The JSON Schema fragment.
+	 */
+	private function authenticationSchema(): array {
+		return [
+			'type' => 'object',
+			'properties' => [
+				'mode' => ClientAuthenticationSchema::modeField(
+					modes: ['token', 'mtls', 'wsse'],
+					description: '`token` (default, pre-production fallback) sends a Bearer '
+					. 'Authorization header from `encryptedToken`. `mtls` (the expected production '
+					. 'mode for a real StUF/PKIoverheid-secured consumer) dispatches over a real '
+					. 'mutual-TLS connection using `mtls.*`. `wsse` sends no Authorization header: '
+					. 'the ZDS case client puts a WS-Security UsernameToken from `wsse.*` in the envelope.'
+				),
+				'wsse' => $this->wsseSchema(),
+				'encryptedToken' => ClientAuthenticationSchema::tokenField(
+					description: 'Required when `mode=token`. The StUF consumer API token, encrypted '
+					. 'at rest via OCP\\Security\\ICrypto — never store the raw token.'
+				),
+				'scheme' => ClientAuthenticationSchema::schemeField(),
+				'mtls' => ClientAuthenticationSchema::mtlsField(),
+			],
+		];
+	}//end authenticationSchema()
 
 	/**
 	 * {@inheritDoc}

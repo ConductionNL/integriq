@@ -848,6 +848,9 @@ class DsoIngestServiceTest extends TestCase {
 		$this->assertCount(1, $this->messageStore);
 		$this->assertSame('status', $this->messageStore[0]->getObject()['type']);
 		$this->assertSame($request->getUuid(), $this->messageStore[0]->getObject()['verzoekUuid']);
+		$this->assertSame('sent', $this->messageStore[0]->getObject()['status']);
+		$this->assertNull($this->messageStore[0]->getObject()['error']);
+		$this->assertNotSame('', (string)$this->messageStore[0]->getObject()['syncedAt']);
 
 	}//end testPostOutboundDispatchesViaLogProviderByDefault()
 

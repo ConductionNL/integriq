@@ -152,10 +152,7 @@ final class ScimQuery {
 
 		$names = [];
 		foreach (explode(',', $raw) as $name) {
-			$name = strtolower(trim($name));
-			// A URN-qualified name ends in its attribute; a sub-attribute keeps its parent.
-			$name = substr($name, (int)strrpos(':'.$name, ':'));
-			$name = explode('.', $name)[0];
+			$name = $this->topLevelName(raw: $name);
 			if ($name !== '') {
 				$names[] = $name;
 			}
@@ -164,6 +161,23 @@ final class ScimQuery {
 		return array_values(array_unique($names));
 
 	}//end attributeList()
+
+	/**
+	 * The top-level attribute a requested name refers to.
+	 *
+	 * A URN-qualified name ends in its attribute; a sub-attribute keeps its parent.
+	 *
+	 * @param string $raw One name as the client sent it.
+	 *
+	 * @return string The lower-cased attribute name, empty when none.
+	 */
+	private function topLevelName(string $raw): string {
+		$name = strtolower(trim($raw));
+		$name = substr($name, (int)strrpos(':'.$name, ':'));
+
+		return explode('.', $name)[0];
+
+	}//end topLevelName()
 
 	/**
 	 * The caller's 1-based `startIndex` (RFC 7644 §3.4.2.4): a value below 1, or

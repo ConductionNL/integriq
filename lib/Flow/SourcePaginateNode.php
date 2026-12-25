@@ -116,6 +116,8 @@ use UnexpectedValueException;
  * Fetches a synchronization's source and emits one flow item per page.
  *
  * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/tasks.md#1-engine-steps-each-a-thin-adapter-over-a-kept-service
+ *
+ * @SuppressWarnings(PHPMD.StaticAccess) SourcePaginatePages holds the pure page shaping.
  */
 class SourcePaginateNode implements
 	ICallFlowNode,
@@ -244,6 +246,18 @@ class SourcePaginateNode implements
 				'required' => true,
 				'optionsFrom' => '/apps/openregister/api/objects/integriq/synchronization',
 			],
+			...$this->sizeFields(),
+			...$this->outputFields(),
+		];
+	}//end configForm()
+
+	/**
+	 * The page size and page ceiling fields.
+	 *
+	 * @return array<int, array<string, mixed>> The field descriptions.
+	 */
+	private function sizeFields(): array {
+		return [
 			[
 				'key' => 'pageSize',
 				'label' => $this->l10n->t('Page size'),
@@ -264,6 +278,16 @@ class SourcePaginateNode implements
 					[(string)self::DEFAULT_MAX_PAGES]
 				),
 			],
+		];
+	}//end sizeFields()
+
+	/**
+	 * The output key, error policy and cursor key fields.
+	 *
+	 * @return array<int, array<string, mixed>> The field descriptions.
+	 */
+	private function outputFields(): array {
+		return [
 			[
 				'key' => 'output',
 				'label' => $this->l10n->t('Output key'),
@@ -290,7 +314,7 @@ class SourcePaginateNode implements
 				),
 			],
 		];
-	}//end configForm()
+	}//end outputFields()
 
 	/**
 	 * Reject a configuration the author cannot have meant, at flow-save time.
@@ -386,18 +410,8 @@ class SourcePaginateNode implements
 	 * @spec openspec/changes/source-paginate-page-at-a-time/specs/flow-sync-steps/spec.md#requirement-source-paginate-reads-one-page-per-pass-of-a-cursor-loop-req-spp-002
 	 */
 	private function paginateForEachItem(FlowNodeCall $call): array {
-		$config = $call->config;
-		$context = $call->context;
-		$read = new SourcePaginateRead(
-			reference: trim((string)$config['synchronization']),
-			pageSize: (int)($config['pageSize'] ?? self::DEFAULT_PAGE_SIZE),
-			maxPages: (int)($config['maxPages'] ?? self::DEFAULT_MAX_PAGES),
-			outputKey: trim((string)($config['output'] ?? '')),
-			stepId: FlowNodeSupport::stepId(config: $config, context: $context, nodeId: self::NODE_ID),
-			context: $context,
-			cursor: $this->loopCursor(context: $context)
-		);
-		$onError = FlowNodeSupport::onErrorPolicy(config: $config, context: $context);
+		$read = $this->readFor(call: $call);
+		$onError = FlowNodeSupport::onErrorPolicy(config: $call->config, context: $call->context);
 
 		$items = array_values($call->items);
 		if ($read->cursor !== null) {
@@ -406,44 +420,42 @@ class SourcePaginateNode implements
 
 		$emitted = [];
 		$totals = ['objects' => 0, 'pages' => 0, 'sourcePages' => 0, 'errors' => 0];
-		$cursor = $this->cursor();
 		foreach ($items as $index => $item) {
-			$itemRead = $read->forScope(scope: $this->scopeFor(config: $config, item: $item));
+			$itemRead = $read->forScope(scope: $this->scopeFor(config: $call->config, item: $item));
 			try {
 				$result = $this->pagesFor(item: $item, index: $index, read: $itemRead);
-				$totals['objects'] += $result['objects'];
-				$totals['pages'] += $result['pages'];
-				$totals['sourcePages'] += $result['sourcePages'];
+				foreach (['objects', 'pages', 'sourcePages'] as $bucket) {
+					$totals[$bucket] += $result[$bucket];
+				}
+
 				$emitted = array_merge($emitted, $result['items']);
 			} catch (FlowNodeException $exception) {
-				$this->logFetchFailure(exception: $exception, stepId: $read->stepId, reference: $read->reference);
-				$cursor->hold(read: $itemRead);
-
-				// `dead_letter` is treated like `continue`: the item carries
-				// explicit error state and the dead-letter capture itself is
-				// engine-side wiring.
-				if ($onError === 'stop') {
-					throw $exception;
-				}
+				$emitted[] = $this->absorbFailure(exception: $exception, failed: [$item, $index, $read, $itemRead], onError: $onError);
 
 				// Counted so a run whose every fetch failed does not report
 				// the same `objects 0 / pages 0` as an empty source.
 				$totals['errors']++;
-
-				$emitted[] = $this->errorItem(
-					item: $item,
-					index: $index,
-					stepId: $read->stepId,
-					reference: $read->reference,
-					exception: $exception
-				);
 			}//end try
 		}//end foreach
 
+		$this->reportFetch(context: $call->context, totals: $totals);
+
+		return $emitted;
+	}//end paginateForEachItem()
+
+	/**
+	 * Report what a paginate step fetched, failures included.
+	 *
+	 * @param array<string, mixed> $context The node context.
+	 * @param array<string, int>   $totals  The `objects`, `pages`, `sourcePages` and `errors` counted.
+	 *
+	 * @return void
+	 */
+	private function reportFetch(array $context, array $totals): void {
 		FlowNodeSupport::report(
 			context: $context,
 			key: 'fetch',
-			report: $this->reportBuckets(
+			report: SourcePaginatePages::reportBuckets(
 				objects: $totals['objects'],
 				pages: $totals['pages'],
 				sourcePages: $totals['sourcePages'],
@@ -451,8 +463,63 @@ class SourcePaginateNode implements
 			)
 		);
 
-		return $emitted;
-	}//end paginateForEachItem()
+	}//end reportFetch()
+
+	/**
+	 * The read of one paginate step: the source reference, the paging limits, the step id and the loop cursor.
+	 *
+	 * @param FlowNodeCall $call The step's configuration and run context.
+	 *
+	 * @return SourcePaginateRead The read.
+	 */
+	private function readFor(FlowNodeCall $call): SourcePaginateRead {
+		$config = $call->config;
+
+		return new SourcePaginateRead(
+			reference: trim((string)$config['synchronization']),
+			pageSize: (int)($config['pageSize'] ?? self::DEFAULT_PAGE_SIZE),
+			maxPages: (int)($config['maxPages'] ?? self::DEFAULT_MAX_PAGES),
+			outputKey: trim((string)($config['output'] ?? '')),
+			stepId: FlowNodeSupport::stepId(config: $config, context: $call->context, nodeId: self::NODE_ID),
+			context: $call->context,
+			cursor: $this->loopCursor(context: $call->context)
+		);
+
+	}//end readFor()
+
+	/**
+	 * Log a failed fetch, hold its cursor and answer the item that carries the error, or stop the run.
+	 *
+	 * `dead_letter` is treated like `continue`: the item carries explicit error state and the
+	 * dead-letter capture itself is engine-side wiring.
+	 *
+	 * @param FlowNodeException $exception The failure.
+	 * @param array             $failed    The item, its index, the step's read and the read of the item's scope.
+	 * @param string            $onError   The step's error policy.
+	 *
+	 * @return array The item carrying the error.
+	 *
+	 * @throws FlowNodeException When the policy is `stop`.
+	 */
+	private function absorbFailure(FlowNodeException $exception, array $failed, string $onError): array {
+		[$item, $index, $read, $itemRead] = $failed;
+
+		$this->logFetchFailure(exception: $exception, stepId: $read->stepId, reference: $read->reference);
+		$this->cursor()->hold(read: $itemRead);
+
+		if ($onError === 'stop') {
+			throw $exception;
+		}
+
+		return $this->errorItem(
+			item: $item,
+			index: $index,
+			stepId: $read->stepId,
+			reference: $read->reference,
+			exception: $exception
+		);
+
+	}//end absorbFailure()
 
 	/**
 	 * The page cursor of a repeat step that pages by cursor, or null when this step reads the source whole.
@@ -486,16 +553,8 @@ class SourcePaginateNode implements
 	 * @throws FlowNodeException When the read fails or the ceiling is exceeded.
 	 */
 	private function pagesFor(array $item, int $index, SourcePaginateRead $read): array {
-		$synchronization = $this->synchronizationFor(reference: $read->reference);
-		$reader = $this->pageReader();
-		$sourced = $reader->readOnePage(synchronization: $synchronization, read: $read);
-		if ($read->cursor === null) {
-			$sourced = $reader->readEveryPage(synchronization: $synchronization, read: $read);
-		}
-
-		$this->cursor()->proposeRead(read: $read, synchronization: $synchronization, sourced: $sourced);
-
-		$chunks = $this->chunks(pages: $sourced['pages'], pageSize: $read->pageSize);
+		$sourced = $this->sourcedPages(read: $read);
+		$chunks = SourcePaginatePages::chunks(pages: $sourced['pages'], pageSize: $read->pageSize);
 
 		$this->assertWithinCeiling(
 			pageCount: count($chunks),
@@ -505,7 +564,7 @@ class SourcePaginateNode implements
 		);
 
 		return [
-			'items' => $this->itemsFor(
+			'items' => SourcePaginatePages::itemsFor(
 				chunks: $chunks,
 				fetchInfo: $sourced['fetchInfo'],
 				item: $item,
@@ -518,8 +577,28 @@ class SourcePaginateNode implements
 		];
 	}//end pagesFor()
 
+	/**
+	 * Read the source's pages for one scope, one page under a loop cursor and every page without, and propose the cursor.
+	 *
+	 * @param SourcePaginateRead $read The read of the scope.
+	 *
+	 * @return array The `pages` and the `fetchInfo` read.
+	 *
+	 * @throws FlowNodeException When the read fails.
+	 */
+	private function sourcedPages(SourcePaginateRead $read): array {
+		$synchronization = $this->synchronizationFor(reference: $read->reference);
+		$reader          = $this->pageReader();
+		$sourced         = $reader->readOnePage(synchronization: $synchronization, read: $read);
+		if ($read->cursor === null) {
+			$sourced = $reader->readEveryPage(synchronization: $synchronization, read: $read);
+		}
 
+		$this->cursor()->proposeRead(read: $read, synchronization: $synchronization, sourced: $sourced);
 
+		return $sourced;
+
+	}//end sourcedPages()
 
 	/**
 	 * Resolve the synchronization the step names.
@@ -579,36 +658,6 @@ class SourcePaginateNode implements
 		);
 	}//end pageReader()
 
-
-
-
-	/**
-	 * The emitted pages: each source page cut into chunks of the page size.
-	 *
-	 * A read that returned nothing still yields one empty chunk.
-	 *
-	 * @param list<array{objects: array, page: int}> $pages    The source pages, in reading order.
-	 * @param int                                    $pageSize Objects per chunk.
-	 *
-	 * @return list<array{results: array, sourcePage: int}> The chunks.
-	 */
-	private function chunks(array $pages, int $pageSize): array {
-		$chunks = [];
-		$lastPage = 1;
-		foreach ($pages as $page) {
-			$lastPage = $page['page'];
-			foreach (array_chunk($page['objects'], max(1, $pageSize)) as $results) {
-				$chunks[] = ['results' => $results, 'sourcePage' => $page['page']];
-			}
-		}
-
-		if ($chunks === []) {
-			return [['results' => [], 'sourcePage' => $lastPage]];
-		}
-
-		return $chunks;
-	}//end chunks()
-
 	/**
 	 * Log a failed fetch, before the onError policy decides its fate.
 	 *
@@ -629,98 +678,6 @@ class SourcePaginateNode implements
 			]
 		);
 	}//end logFetchFailure()
-
-	/**
-	 * Shape this hop's totals into the run log's report buckets.
-	 *
-	 * @param int $objects Objects fetched.
-	 * @param int $pages This node's own re-chunking of the fetched objects for
-	 *                   downstream item emission -- NOT how many pages the
-	 *                   source was actually asked for (see `$sourcePages`).
-	 * @param int $sourcePages Pages actually requested from the source.
-	 * @param int $errors Items whose fetch failed.
-	 *
-	 * @return array The report, written through {@see FlowNodeSupport::report()}.
-	 */
-	private function reportBuckets(int $objects, int $pages, int $sourcePages, int $errors): array {
-		return [
-			'objects' => ['count' => $objects],
-			'pages' => ['count' => $pages],
-			'sourcePages' => ['count' => $sourcePages],
-			'errors' => ['count' => $errors],
-		];
-	}//end reportBuckets()
-
-
-
-	/**
-	 * Build one output item per emitted page.
-	 *
-	 * A read that returned nothing still produces exactly one item, so
-	 * "fetched, and the source is empty" stays distinguishable from "never
-	 * fetched" — the distinction the stale sweep downstream turns into a
-	 * decision about deleting objects.
-	 *
-	 * @param list<array{results: array, sourcePage: int}> $chunks    The emitted pages.
-	 * @param array                                        $fetchInfo The read's completeness verdict.
-	 * @param array                                        $item      The input item that triggered the read.
-	 * @param int                                          $index     The input item's index.
-	 * @param SourcePaginateRead                           $read      The step's read settings.
-	 *
-	 * @return array<int, array<string, mixed>> The output items.
-	 *
-	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
-	 */
-	private function itemsFor(array $chunks, array $fetchInfo, array $item, int $index, SourcePaginateRead $read): array {
-		$binary = (array)($item['binary'] ?? []);
-		$json = (array)($item['json'] ?? []);
-		$total = count($chunks);
-
-		$items = [];
-		foreach ($chunks as $position => $chunk) {
-			$payload = [
-				'page' => ($position + 1),
-				'pages' => $total,
-				'sourcePage' => $chunk['sourcePage'],
-				'results' => $chunk['results'],
-				'count' => count($chunk['results']),
-				'pageSize' => $read->pageSize,
-				'synchronization' => $read->reference,
-				'fetchInfo' => $fetchInfo,
-			];
-
-			$items[] = FlowItems::item(
-				json: $this->place(json: $json, payload: $payload, outputKey: $read->outputKey),
-				binary: $binary,
-				fromItemIndex: $index
-			);
-		}
-
-		return $items;
-	}//end itemsFor()
-
-	/**
-	 * Place a page onto its item's record.
-	 *
-	 * No output key means the page REPLACES the record — the shape the
-	 * downstream page steps read directly; a key routes it beside whatever the
-	 * trigger put on the item.
-	 *
-	 * @param array $json The item's record.
-	 * @param array $payload The page payload.
-	 * @param string $outputKey The author-named output key, or empty.
-	 *
-	 * @return array The resulting record.
-	 *
-	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
-	 */
-	private function place(array $json, array $payload, string $outputKey): array {
-		if ($outputKey === '') {
-			return $payload;
-		}
-
-		return FlowTemplate::write(json: $json, path: $outputKey, value: $payload);
-	}//end place()
 
 	/**
 	 * Refuse a page fan-out above the ceiling — loudly, and without truncating.

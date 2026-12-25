@@ -129,26 +129,8 @@ class DeferredViewCascadeJob extends ActorForwardedJob {
 			return;
 		}
 
-		try {
-			$extendedViews = $openRegister->findAll(
-				[
-					'filters' => [
-						'register' => $register,
-						'schema' => $schema,
-						'identifier' => $identifier,
-					],
-					// Bounded on purpose (ADR-078 fix action 2). An `extendview`
-					// set for one view identifier is a handful of rows; a result
-					// at the cap means the data is not what this cascade assumes,
-					// which is worth a warning rather than a silent full scan.
-					'limit' => self::CASCADE_LIMIT,
-				]
-			);
-		} catch (\Throwable $e) {
-			$this->logger->warning(
-				'Integriq: extended-view cascade lookup failed',
-				['identifier' => $identifier, 'exception' => $e->getMessage()]
-			);
+		$extendedViews = $this->lookupRows(openRegister: $openRegister, register: $register, schema: $schema, identifier: $identifier);
+		if ($extendedViews === null) {
 			return;
 		}
 
@@ -167,6 +149,42 @@ class DeferredViewCascadeJob extends ActorForwardedJob {
 			schema: $schema
 		);
 	}//end cascadeOne()
+
+	/**
+	 * Look up the extended-view rows of one identifier, or null when the lookup fails.
+	 *
+	 * @param \OCA\OpenRegister\Service\ObjectService $openRegister The OR object service.
+	 * @param mixed  $register   The register.
+	 * @param mixed  $schema     The schema.
+	 * @param string $identifier The view identifier.
+	 *
+	 * @return array<int, mixed>|null The rows, or null after a logged failure.
+	 */
+	private function lookupRows(\OCA\OpenRegister\Service\ObjectService $openRegister, mixed $register, mixed $schema, string $identifier): ?array {
+		try {
+			return $openRegister->findAll(
+				[
+					'filters' => [
+						'register' => $register,
+						'schema' => $schema,
+						'identifier' => $identifier,
+					],
+					// Bounded on purpose (ADR-078 fix action 2). An `extendview`
+					// set for one view identifier is a handful of rows; a result
+					// at the cap means the data is not what this cascade assumes,
+					// which is worth a warning rather than a silent full scan.
+					'limit' => self::CASCADE_LIMIT,
+				]
+			);
+		} catch (\Throwable $e) {
+			$this->logger->warning(
+				'Integriq: extended-view cascade lookup failed',
+				['identifier' => $identifier, 'exception' => $e->getMessage()]
+			);
+			return null;
+		}
+
+	}//end lookupRows()
 
 	/**
 	 * Delete one batch of extended-view rows, one row at a time.

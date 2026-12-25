@@ -206,6 +206,9 @@ class DsoIngestServiceCoverageTest extends TestCase {
 		$this->assertSame('received', $this->saves[0][0]['status']);
 		$this->assertSame(2, $this->saves[0][0]['rawRequest']['volgnummer']);
 		$this->assertSame('verzoek-new', $this->saves[1][2]);
+		$this->assertSame('', $this->saves[0][0]['correlationId']);
+		$this->assertSame('normal', $request->getObject()['mappedPriority']);
+		$this->assertSame('dso', $request->getObject()['mappedChannel']);
 
 	}//end testARedeliveryWithAnotherVolgnummerIsANewVerzoek()
 

@@ -587,27 +587,6 @@ class SynchronizationFlowGenerator implements SynchronizationFlowGeneratorInterf
 			$written = self::KEY_TARGET;
 		}
 
-		$nodes = [
-			['id' => 'trigger', 'type' => 'openregister.trigger-manual', 'config' => []],
-			[
-				'id' => 'fetch',
-				'type' => FlowNodeIds::SOURCE_PAGINATE,
-				'config' => [
-					'synchronization' => $reference,
-					'output' => self::KEY_PAGE,
-				],
-			],
-			[
-				'id' => 'explode',
-				'type' => 'openregister.explode',
-				'config' => [
-					'path' => self::KEY_PAGE . '.results',
-					'as' => self::KEY_SOURCE,
-					'keepRecord' => true,
-				],
-			],
-		];
-
 		// `edgesFor()` chains nodes in ARRAY ORDER, so an empty map step rewires
 		// explode -> contract on its own. Nothing else has to know.
 		$perItem = array_merge(
@@ -632,9 +611,42 @@ class SynchronizationFlowGenerator implements SynchronizationFlowGeneratorInterf
 		// exactly as a skipped legacy item earns no target id (integriq#1968).
 		$perItem[0] += $this->actionRules->gateFor(synchronization: $synchronization);
 
-		return array_merge($nodes, $perItem);
+		return array_merge($this->headNodesFor(reference: $reference), $perItem);
 
 	}//end nodesFor()
+
+	/**
+	 * The steps every synchronization flow starts with: trigger, fetch a page, explode it.
+	 *
+	 * @param string $reference The reference every step names the synchronization by.
+	 *
+	 * @return array<int, array<string, mixed>> The nodes.
+	 *
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
+	 */
+	private function headNodesFor(string $reference): array {
+		return [
+			['id' => 'trigger', 'type' => 'openregister.trigger-manual', 'config' => []],
+			[
+				'id' => 'fetch',
+				'type' => FlowNodeIds::SOURCE_PAGINATE,
+				'config' => [
+					'synchronization' => $reference,
+					'output' => self::KEY_PAGE,
+				],
+			],
+			[
+				'id' => 'explode',
+				'type' => 'openregister.explode',
+				'config' => [
+					'path' => self::KEY_PAGE . '.results',
+					'as' => self::KEY_SOURCE,
+					'keepRecord' => true,
+				],
+			],
+		];
+
+	}//end headNodesFor()
 
 	/**
 	 * The steps from the contract decision through to the end.

@@ -23,9 +23,13 @@ namespace OCA\Integriq\Tests\Unit\Service\GitHubApp;
 use GuzzleHttp\ClientInterface;
 use GuzzleHttp\Psr7\Response;
 use InvalidArgumentException;
+use OCA\Integriq\Service\AppRegistration\OwnerCheck;
 use OCA\Integriq\Service\GitHubApp\GitHubAppConnection;
 use OCA\Integriq\Service\GitHubApp\GitHubAppConnectionCheck;
+use OCA\Integriq\Service\GitHubApp\GitHubAppConnectionFacts;
 use OCA\Integriq\Service\GitHubApp\GitHubAppCredentialReader;
+use OCA\Integriq\Service\GitHubApp\GitHubAppCredentialStore;
+use OCA\Integriq\Service\GitHubApp\GitHubAppDisconnect;
 use OCA\Integriq\Service\GitHubApp\GitHubAppManifest;
 use OCA\Integriq\Service\GitHubApp\GitHubAppManifestFlow;
 use OCA\Integriq\Service\GitHubApp\GitHubAppManifestNonce;
@@ -57,6 +61,13 @@ final class GitHubAppManifestFlowTest extends TestCase {
 	 * @var list<array<string, mixed>>
 	 */
 	private array $minted = [];
+
+	/**
+	 * The owner check the steps get; a stub that accepts every owner when null.
+	 *
+	 * @var OwnerCheck|null
+	 */
+	private ?OwnerCheck $owners = null;
 
 	/**
 	 * The manifest asks for what the consumers need, is private and uses integriq URLs.
@@ -133,6 +144,35 @@ final class GitHubAppManifestFlowTest extends TestCase {
 	}//end testTheFormsAreReadAsTrimmedText()
 
 	/**
+	 * An organisation owner GitHub does not know as an organisation is refused before the browser leaves;
+	 * a personal account is not looked up.
+	 *
+	 * @return void
+	 */
+	public function testAPersonalAccountNamedAsOrganisationIsRefusedBeforeTheBrowserLeaves(): void {
+		$asked        = [];
+		$this->owners = $this->createMock(OwnerCheck::class);
+		$this->owners->method('assert')->willReturnCallback(function (array $rule, string $owner) use (&$asked): void {
+			$asked[] = $rule['url'];
+			throw new \InvalidArgumentException($owner.' is a personal '.$rule['label'].' account, not an organisation.');
+		});
+		$flow = $this->flow(http: $this->conversionAnswer());
+
+		$personal = $flow->start(userId: 'admin', form: ['ownerType' => 'user', 'name' => '']);
+		$this->assertStringStartsWith(prefix: 'https://github.com/settings/apps/new?state=', string: $personal['action']);
+		$this->assertSame(expected: [], actual: $asked);
+
+		try {
+			$flow->start(userId: 'admin', form: ['ownerType' => 'organization', 'organization' => 'example-user', 'name' => '']);
+			$this->fail(message: 'A personal account was accepted as an organisation.');
+		} catch (\InvalidArgumentException $exception) {
+			$this->assertSame(expected: 'example-user is a personal GitHub account, not an organisation.', actual: $exception->getMessage());
+		}
+
+		$this->assertSame(expected: ['https://api.github.com/users/example-user'], actual: $asked);
+	}//end testAPersonalAccountNamedAsOrganisationIsRefusedBeforeTheBrowserLeaves()
+
+	/**
 	 * Start answers the manifest and a state that the callback then accepts once.
 	 *
 	 * @return void
@@ -159,8 +199,9 @@ final class GitHubAppManifestFlowTest extends TestCase {
 		$this->assertSame(expected: 'client-secret-fixture', actual: $secret['clientSecret']);
 
 		$facts = $flow->facts();
-		$this->assertSame(expected: ['credentialId', 'appId', 'slug', 'name', 'owner', 'installationId', 'webhookWired'], actual: array_keys($facts));
-		$this->assertSame(expected: 'cred-1', actual: json_decode($this->values['a:integriq:issue_tracker_sync'] ?? '{}', true)['credentialId'] ?? null);
+		$this->assertSame(expected: ['credentialId', 'appId', 'slug', 'name', 'owner', 'ownerType', 'installationId'], actual: array_keys($facts));
+		// The old hand-written issue sync is no longer wired to the App (REQ-ITS-021).
+		$this->assertArrayNotHasKey(key: 'a:integriq:issue_tracker_sync', array: $this->values);
 		$this->assertSame(expected: 'cred-1', actual: $facts['credentialId']);
 		$this->assertSame(expected: 'example-org', actual: $facts['owner']);
 		$stored = implode(' ', $this->values);
@@ -328,7 +369,15 @@ final class GitHubAppManifestFlowTest extends TestCase {
 			config: $this->config(),
 			container: $container,
 			nonces: $this->nonce(),
-			connection: new GitHubAppConnection(check: new GitHubAppConnectionCheck(credentials: new GitHubAppCredentialReader(container: $container))),
+			connection: new GitHubAppConnection(
+				check: new GitHubAppConnectionCheck(credentials: new GitHubAppCredentialReader(container: $container)),
+				disconnect: new GitHubAppDisconnect(
+					facts: new GitHubAppConnectionFacts(config: $this->config()),
+					store: new GitHubAppCredentialStore(container: $container),
+					config: $this->config()
+				)
+			),
+			owners: ($this->owners ?? $this->createMock(OwnerCheck::class)),
 			http: $http
 		));
 	}//end flow()

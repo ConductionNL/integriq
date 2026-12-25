@@ -70,7 +70,24 @@ class ExchangeRateRequestedListener implements IEventListener {
 			return;
 		}
 
-		$context = $this->contextOf(event: $event);
+		$this->answer(event: $event);
+
+	}//end handle()
+
+	/**
+	 * Quote the rate and put the result or the refusal on the event.
+	 *
+	 * @param ExchangeRateRequestedEvent $event The question.
+	 *
+	 * @return void
+	 */
+	private function answer(ExchangeRateRequestedEvent $event): void {
+		$context = [
+			'sourceApp'     => $event->getSourceApp(),
+			'baseCurrency'  => $event->getBaseCurrency(),
+			'quoteCurrency' => $event->getQuoteCurrency(),
+			'asOf'          => $event->getAsOf(),
+		];
 
 		try {
 			$answer = $this->rates->quote(
@@ -88,19 +105,6 @@ class ExchangeRateRequestedListener implements IEventListener {
 			return;
 		}
 
-		$this->deliver(event: $event, answer: $answer, context: $context);
-	}//end handle()
-
-	/**
-	 * Hand a computed answer, or its refusal, back to the asking event.
-	 *
-	 * @param ExchangeRateRequestedEvent $event   The asking event.
-	 * @param array<string, mixed>       $answer  The service answer.
-	 * @param array<string, mixed>       $context The log context.
-	 *
-	 * @return void
-	 */
-	private function deliver(ExchangeRateRequestedEvent $event, array $answer, array $context): void {
 		if (isset($answer['result']) === true) {
 			$event->setResult($answer['result']);
 			return;
@@ -113,21 +117,5 @@ class ExchangeRateRequestedListener implements IEventListener {
 			reason: (string)$refusal['reason'],
 			newestDate: $refusal['newestDate']
 		);
-	}//end deliver()
-
-	/**
-	 * The log context describing the question.
-	 *
-	 * @param ExchangeRateRequestedEvent $event The asking event.
-	 *
-	 * @return array<string, mixed>
-	 */
-	private function contextOf(ExchangeRateRequestedEvent $event): array {
-		return [
-			'sourceApp'     => $event->getSourceApp(),
-			'baseCurrency'  => $event->getBaseCurrency(),
-			'quoteCurrency' => $event->getQuoteCurrency(),
-			'asOf'          => $event->getAsOf(),
-		];
-	}//end contextOf()
+	}//end answer()
 }//end class

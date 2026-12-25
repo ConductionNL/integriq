@@ -48,4 +48,17 @@ class AuthenticationExtensionTest extends TestCase {
 		}
 
 	}//end testTheTokenFunctionsAreRegisteredOnTheRuntime()
+
+	/**
+	 * The function names are those of the registered functions, in order.
+	 *
+	 * @return void
+	 */
+	public function testTheFunctionNamesAreThoseOfTheRegisteredFunctions(): void {
+		$this->assertSame(
+			['oauthToken', 'decosToken', 'jwtToken', 'signedJwtExchangeToken'],
+			(new AuthenticationExtension())->getFunctionNames()
+		);
+
+	}//end testTheFunctionNamesAreThoseOfTheRegisteredFunctions()
 }//end class
