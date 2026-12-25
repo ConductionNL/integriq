@@ -16,7 +16,7 @@ A `fetch_file` endpoint that is a list goes through `processMultipleFilesWithCle
 
 Each stored file carries the tag `jira-attachment:<attachment id>`. The sub-flow leaves out an attachment whose tag is already on a file of the case, so a second sync downloads nothing. The rule's `tags` carry the id; the author and created date go in tags as well (`jira-author:<accountId>`, `jira-created:<date>`), because a file has no other metadata slot the rule can write.
 
-Open point for the build: no flow node lists an object's files today (the node list has `object-read` and `entity-read`, neither documented to return files). If `object-read` does not return `@self.files`, the build either adds that to `object-read` (a small OpenRegister story, outside this change) or uses the contract: the `jira-issues` synchronization contract can record the stored attachment ids per issue.
+Open point for the build: no flow node is documented to list an object's files. `object-read` returns the object array, whose `@self` carries `files` (`ObjectEntity::ownershipArray`), but whether that list holds the files' tags has to be checked on a running stack first. If it does, a filter on the exploded attachments against `@self.files` is enough. If it does not, the build either asks OpenRegister for that (a small OpenRegister story, outside this change) or records the stored attachment ids on the `jira-issues` synchronization contract.
 
 ### D3. The endpoint
 
