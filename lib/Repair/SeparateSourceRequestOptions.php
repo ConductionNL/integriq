@@ -24,7 +24,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/specs/http-call-engine/spec.md#requirement-a-repair-step-keeps-every-existing-source-sending-what-it-sent-req-srl-002
+ * @spec openspec/changes/source-request-lifecycle-split/specs/http-call-engine/spec.md#requirement-a-repair-step-keeps-every-existing-source-sending-what-it-sent-req-srl-002
  */
 
 declare(strict_types=1);
@@ -49,7 +49,7 @@ use Throwable;
 /**
  * Copies the undeclared request keys of every source into `configuration.request`, once.
  *
- * @spec openspec/specs/http-call-engine/spec.md#requirement-a-repair-step-keeps-every-existing-source-sending-what-it-sent-req-srl-002
+ * @spec openspec/changes/source-request-lifecycle-split/specs/http-call-engine/spec.md#requirement-a-repair-step-keeps-every-existing-source-sending-what-it-sent-req-srl-002
  */
 class SeparateSourceRequestOptions implements IRepairStep {
 
@@ -117,7 +117,7 @@ class SeparateSourceRequestOptions implements IRepairStep {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-repair-step-keeps-every-existing-source-sending-what-it-sent-req-srl-002
+	 * @spec openspec/changes/source-request-lifecycle-split/specs/http-call-engine/spec.md#requirement-a-repair-step-keeps-every-existing-source-sending-what-it-sent-req-srl-002
 	 */
 	public function run(IOutput $output): void {
 		if ($this->appConfig->getValueBool(AppIdentity::APP_ID, self::MARKER_KEY, false) === true) {
@@ -168,7 +168,7 @@ class SeparateSourceRequestOptions implements IRepairStep {
 	 *
 	 * @return array{source: array<string,mixed>, copied: string[]}|null The source and the copied keys, or null.
 	 *
-	 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-repair-step-keeps-every-existing-source-sending-what-it-sent-req-srl-002
+	 * @spec openspec/changes/source-request-lifecycle-split/specs/http-call-engine/spec.md#requirement-a-repair-step-keeps-every-existing-source-sending-what-it-sent-req-srl-002
 	 */
 	public function migrate(array $source): ?array {
 		$configuration = ($source['configuration'] ?? null);

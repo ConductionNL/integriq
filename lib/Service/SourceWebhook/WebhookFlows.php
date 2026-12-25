@@ -26,7 +26,7 @@ namespace OCA\Integriq\Service\SourceWebhook;
  * The flow a source's webhook delivers to: whether it is enabled and the
  * absolute address of its webhook trigger.
  *
- * @spec openspec/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
+ * @spec openspec/changes/source-webhook-registration/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
  */
 interface WebhookFlows {
 	/**
@@ -42,7 +42,7 @@ interface WebhookFlows {
 	 *
 	 * @throws WebhookFlowsUnreadable When the catalogue cannot be read, so absence cannot be told.
 	 *
-	 * @spec openspec/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
+	 * @spec openspec/changes/source-webhook-registration/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
 	 */
 	public function find(string $flowId, ?string $organisation=null): ?array;
 }//end interface

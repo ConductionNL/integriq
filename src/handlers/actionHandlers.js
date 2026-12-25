@@ -142,7 +142,7 @@ export function refreshPaymentHandler({ item }) {
  *
  * @param {{ actionId: string, item: object }} ctx Row-action context from CnIndexPage.
  * @return {Promise<object|null>} The outcome.
- * @spec openspec/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
+ * @spec openspec/changes/source-webhook-registration/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
  */
 export function registerSourceWebhookHandler({ item }) {
 	return registerSourceWebhook(item)

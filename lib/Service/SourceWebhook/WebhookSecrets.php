@@ -25,7 +25,7 @@ namespace OCA\Integriq\Service\SourceWebhook;
 /**
  * The secrets of a webhook registration live in the credential broker only.
  *
- * @spec openspec/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
+ * @spec openspec/changes/source-webhook-registration/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
  */
 interface WebhookSecrets {
 	/**
@@ -35,7 +35,7 @@ interface WebhookSecrets {
 	 *
 	 * @return string The secret, or ''.
 	 *
-	 * @spec openspec/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
+	 * @spec openspec/changes/source-webhook-registration/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
 	 */
 	public function read(array $ref): string;
 
@@ -47,7 +47,7 @@ interface WebhookSecrets {
 	 *
 	 * @return bool True when the broker took the write.
 	 *
-	 * @spec openspec/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
+	 * @spec openspec/changes/source-webhook-registration/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
 	 */
 	public function write(array $ref, string $secret): bool;
 }//end interface

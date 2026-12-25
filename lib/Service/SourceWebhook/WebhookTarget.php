@@ -29,7 +29,7 @@ use OCA\OpenRegister\Db\ObjectEntity;
  * not switch it off. A flow catalogue that cannot be read is not "absent": the answer is
  * the `flow-unreadable` outcome, so the registration and its state are left alone.
  *
- * @spec openspec/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
+ * @spec openspec/changes/source-webhook-registration/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
  */
 final class WebhookTarget {
 	/**
@@ -50,7 +50,7 @@ final class WebhookTarget {
 	 *
 	 * @return array{active: bool, hookUrl: string}|array{outcome: string, error: string}
 	 *
-	 * @spec openspec/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
+	 * @spec openspec/changes/source-webhook-registration/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
 	 */
 	public function read(ObjectEntity $source, array $options): array {
 		try {

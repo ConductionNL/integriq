@@ -34,7 +34,7 @@ use Throwable;
  * `rewriteInjectable()`, which only rewrites a plain inject-only secret that
  * integriq may read. Every failure answers '' or false; nothing is retried.
  *
- * @spec openspec/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
+ * @spec openspec/changes/source-webhook-registration/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
  */
 final class BrokerWebhookSecrets implements WebhookSecrets {
 	/**
@@ -61,7 +61,7 @@ final class BrokerWebhookSecrets implements WebhookSecrets {
 	 *
 	 * @return string The secret, or ''.
 	 *
-	 * @spec openspec/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
+	 * @spec openspec/changes/source-webhook-registration/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
 	 */
 	public function read(array $ref): string {
 		try {

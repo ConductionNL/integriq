@@ -49,7 +49,7 @@ use OCA\OpenRegister\Db\ObjectEntity;
  * A flow catalogue that cannot be read is not "absent": the pass answers `flow-unreadable`
  * and leaves the registration and its state alone.
  *
- * @spec openspec/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
+ * @spec openspec/changes/source-webhook-registration/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
  */
 final class WebhookRegistration {
 	/**
@@ -119,7 +119,7 @@ final class WebhookRegistration {
 	 *                                                 `flow-unreadable`, `dry-run`, `not-configured`, `no-secret`, `no-hook-url`,
 	 *                                                 `no-targets` or a failure.
 	 *
-	 * @spec openspec/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
+	 * @spec openspec/changes/source-webhook-registration/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
 	 */
 	public function ensure(ObjectEntity $source, array $options=[]): array {
 		$data    = (array) $source->getObject();

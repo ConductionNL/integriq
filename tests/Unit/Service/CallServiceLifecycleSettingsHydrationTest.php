@@ -39,7 +39,7 @@ use ReflectionProperty;
  * so no lifecycle placeholder is sent to the broker and no secret reaches the
  * Guzzle options (regression from #4990, found by the WP7 Jira dry run).
  *
- * @spec openspec/specs/http-call-engine/spec.md#requirement-only-a-sources-request-options-reach-a-call-req-srl-001
+ * @spec openspec/changes/source-request-lifecycle-split/specs/http-call-engine/spec.md#requirement-only-a-sources-request-options-reach-a-call-req-srl-001
  */
 class CallServiceLifecycleSettingsHydrationTest extends TestCase {
 

@@ -34,7 +34,7 @@ use Throwable;
  * token of its address in its configuration (stamped by OpenRegister on save);
  * the address is OpenRegister's flow hook path with that token, made absolute.
  *
- * @spec openspec/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
+ * @spec openspec/changes/source-webhook-registration/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
  */
 final class OpenRegisterWebhookFlows implements WebhookFlows {
 	/**
@@ -83,7 +83,7 @@ final class OpenRegisterWebhookFlows implements WebhookFlows {
 	 *
 	 * @throws WebhookFlowsUnreadable When the catalogue cannot be read.
 	 *
-	 * @spec openspec/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
+	 * @spec openspec/changes/source-webhook-registration/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
 	 */
 	public function find(string $flowId, ?string $organisation=null): ?array {
 		$uuid = $this->references->resolve(reference: $flowId, organisation: $organisation);

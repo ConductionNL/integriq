@@ -31,7 +31,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * Whether a source's webhook registration should exist, and where it points.
  *
- * @spec openspec/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
+ * @spec openspec/changes/source-webhook-registration/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
  */
 class WebhookTargetTest extends TestCase {
 	private const HOOK = 'https://cloud.example/index.php/apps/openregister/api/v1/flows/hooks/abc';

@@ -26,7 +26,7 @@ namespace OCA\Integriq\Service\SourceWebhook;
  * A kept registration is refreshed when the `refresh.when` condition holds on the
  * answer of its `read` request, or always when there is no condition.
  *
- * @spec openspec/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
+ * @spec openspec/changes/source-webhook-registration/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
  */
 final class WebhookRefresh {
 	/**
@@ -49,7 +49,7 @@ final class WebhookRefresh {
 	 *
 	 * @return array{outcome: string} `kept` or `refreshed`.
 	 *
-	 * @spec openspec/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
+	 * @spec openspec/changes/source-webhook-registration/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
 	 */
 	public function refresh(WebhookRun $run, array $context): array {
 		$refresh = $run->request(name: 'refresh');

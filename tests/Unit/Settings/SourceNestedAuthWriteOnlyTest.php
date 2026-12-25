@@ -685,7 +685,7 @@ class SourceNestedAuthWriteOnlyTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/http-call-engine/spec.md#requirement-only-a-sources-request-options-reach-a-call-req-srl-001
+	 * @spec openspec/changes/source-request-lifecycle-split/specs/http-call-engine/spec.md#requirement-only-a-sources-request-options-reach-a-call-req-srl-001
 	 */
 	public function testConfigurationRequestIsDeclaredAndReimports(): void {
 		$schema  = $this->effectiveSchema();

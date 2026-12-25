@@ -28,7 +28,7 @@ use OCA\OpenRegister\Db\ObjectEntity;
  * One call on a source for its webhook registration. The answer's bodies stay
  * out of the call log, because a registration may carry or return a secret.
  *
- * @spec openspec/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
+ * @spec openspec/changes/source-webhook-registration/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
  */
 interface SourceRequests {
 	/**
@@ -39,7 +39,7 @@ interface SourceRequests {
 	 *
 	 * @return array{status: int, body: array<mixed>, error: string} The answer; `error` is '' on a 2xx.
 	 *
-	 * @spec openspec/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
+	 * @spec openspec/changes/source-webhook-registration/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
 	 */
 	public function send(ObjectEntity $source, array $request): array;
 }//end interface

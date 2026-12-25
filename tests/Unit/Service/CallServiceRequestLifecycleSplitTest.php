@@ -35,7 +35,7 @@ use Twig\Loader\ArrayLoader;
 /**
  * Drives a real CallService and inspects the Guzzle options it dispatches.
  *
- * @spec openspec/specs/http-call-engine/spec.md#requirement-only-a-sources-request-options-reach-a-call-req-srl-001
+ * @spec openspec/changes/source-request-lifecycle-split/specs/http-call-engine/spec.md#requirement-only-a-sources-request-options-reach-a-call-req-srl-001
  */
 final class CallServiceRequestLifecycleSplitTest extends TestCase {
 

@@ -33,7 +33,7 @@ use Twig\Sandbox\SecurityPolicy;
  * numbers, booleans) are sent as written. The sandbox allows only control flow
  * and plain text filters, and nothing is HTML-escaped.
  *
- * @spec openspec/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
+ * @spec openspec/changes/source-webhook-registration/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
  */
 final class WebhookTemplates {
 	/**
@@ -71,7 +71,7 @@ final class WebhookTemplates {
 	 *
 	 * @return array<string, mixed> The rendered request.
 	 *
-	 * @spec openspec/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
+	 * @spec openspec/changes/source-webhook-registration/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
 	 */
 	public function render(array $request, array $context): array {
 		foreach ($request as $name => $value) {

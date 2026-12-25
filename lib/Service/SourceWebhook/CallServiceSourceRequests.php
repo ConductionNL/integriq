@@ -31,7 +31,7 @@ use Throwable;
  * authentication, pace, retry policy and circuit breaker. Bodies are withheld
  * from the call log and the trace.
  *
- * @spec openspec/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
+ * @spec openspec/changes/source-webhook-registration/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
  */
 final class CallServiceSourceRequests implements SourceRequests {
 	/**
@@ -52,7 +52,7 @@ final class CallServiceSourceRequests implements SourceRequests {
 	 *
 	 * @return array{status: int, body: array<mixed>, error: string} The answer.
 	 *
-	 * @spec openspec/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
+	 * @spec openspec/changes/source-webhook-registration/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
 	 */
 	public function send(ObjectEntity $source, array $request): array {
 		$config = [];
