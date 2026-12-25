@@ -15,7 +15,9 @@ import path from 'path'
 import { describe, expect, it } from 'vitest'
 
 const require = createRequire(import.meta.url)
-const { libraryEntries } = require('@conduction/nextcloud-vue/scripts/library-l10n-entries.js')
+const {
+	libraryEntries,
+} = require('@conduction/nextcloud-vue/scripts/library-l10n-entries.js')
 const {
 	browserEntries,
 	renderJs,
