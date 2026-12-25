@@ -101,12 +101,12 @@
         {
             "config": {
                 "objectIdPath": "facts.caseUuid",
-                "rule": "jira-attachment-file",
-                "onError": "continue"
+                "rule": "jira-attachment-file"
             },
             "id": "fetch",
             "type": "openconnector.fetch-file",
-            "exit": true
+            "exit": true,
+            "onError": "continue"
         }
     ],
     "slug": "jira-issue-attachments",

@@ -53,6 +53,7 @@ final class ConfigurationPackagesTest extends TestCase {
 		'openregister.iterate',
 		'openconnector.source-paginate', 'openconnector.source-call', 'openconnector.source-probe', 'openconnector.apply-mapping',
 		'openconnector.contract', 'openconnector.contract-commit', 'openconnector.contract-sweep',
+		'openconnector.fetch-file',
 		'integriq.content-scrub', 'integriq.contract-merge', 'integriq.source-webhook-ensure',
 	];
 
@@ -131,6 +132,7 @@ final class ConfigurationPackagesTest extends TestCase {
 			'synchronization' => array_keys($components['synchronizations']),
 			'source'          => array_merge(array_keys($components['sources']), ['github-app']),
 			'flow'            => array_keys($components['flows']),
+			'rule'            => array_keys($components['rules'] ?? []),
 		];
 		foreach ($components['flows'] as $slug => $flow) {
 			$this->assertSame($slug, $flow['name'], 'A flow is imported by app and name, so its name is its slug.');
@@ -187,7 +189,7 @@ final class ConfigurationPackagesTest extends TestCase {
 	}//end assertNestedSteps()
 
 	private function assertReferences(array $config, array $known, string $where): void {
-		foreach (['mapping' => 'mapping', 'synchronization' => 'synchronization', 'source' => 'source', 'flow' => 'flow'] as $key => $kind) {
+		foreach (['mapping' => 'mapping', 'synchronization' => 'synchronization', 'source' => 'source', 'flow' => 'flow', 'rule' => 'rule'] as $key => $kind) {
 			$reference = ($config[$key] ?? null);
 			if (is_string($reference) === false || $reference === '' || str_contains($reference, '{{') === true) {
 				continue;
