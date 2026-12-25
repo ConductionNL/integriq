@@ -27,7 +27,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * The markdown to adf converter.
  *
- * @spec openspec/changes/jira-tempo-write-back/specs/jira-tempo-sync/spec.md
+ * @spec openspec/changes/markdown-to-adf/specs/flow-sync-steps/spec.md
  */
 class MarkdownToAdfTest extends TestCase {
 

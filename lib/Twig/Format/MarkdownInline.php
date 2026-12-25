@@ -66,11 +66,10 @@ final class MarkdownInline {
 	 * @return array<int,array<string,mixed>> The nodes.
 	 */
 	private function parse(string $text): array {
-		$nodes  = [];
-		$plain  = '';
-		$pos    = 0;
-		$length = strlen($text);
-		while ($pos < $length) {
+		$nodes = [];
+		$plain = '';
+		$pos   = 0;
+		while ($pos < strlen($text)) {
 			$found = $this->token(text: $text, pos: $pos);
 			if ($found === null) {
 				$plain .= $this->literal(text: $text, pos: $pos);
@@ -78,9 +77,7 @@ final class MarkdownInline {
 				continue;
 			}
 
-			$nodes   = array_merge($nodes, $this->text(text: $plain), $found['nodes']);
-			$plain   = '';
-			$pos     = $found['end'];
+			[$nodes, $plain, $pos] = [array_merge($nodes, $this->text(text: $plain), $found['nodes']), '', $found['end']];
 		}
 
 		return array_merge($nodes, $this->text(text: $plain));
@@ -186,7 +183,7 @@ final class MarkdownInline {
 				continue;
 			}
 
-			$close = $this->closing(text: $text, pos: $pos, delimiter: $delimiter);
+			$close = $this->closing(text: $text, open: ['pos' => $pos, 'delimiter' => $delimiter]);
 			if ($close === null) {
 				return null;
 			}
@@ -200,26 +197,16 @@ final class MarkdownInline {
 	}//end delimited()
 
 	/**
-	 * Where a delimiter closes: not right after it and not after a space.
+	 * Where a delimiter closes; an underscore pair must also stand between words.
 	 *
-	 * @param string $text      The Markdown.
-	 * @param int    $pos       The position of the opening delimiter.
-	 * @param string $delimiter The delimiter.
+	 * @param string                           $text The Markdown.
+	 * @param array{pos: int, delimiter: string} $open The opening delimiter and its position.
 	 *
 	 * @return int|null The position of the closing delimiter, or null.
 	 */
-	private function closing(string $text, int $pos, string $delimiter): int|null {
-		$start = ($pos + strlen($delimiter));
-		if (isset($text[$start]) === false || ctype_space($text[$start]) === true) {
-			return null;
-		}
-
-		$close = strpos($text, $delimiter, ($start + 1));
-		if ($close === false || ctype_space($text[$close - 1]) === true) {
-			return null;
-		}
-
-		if ($delimiter === '_' && $this->betweenWords(text: $text, open: $pos, close: $close) === false) {
+	private function closing(string $text, array $open): int|null {
+		$close = $this->closeOf(text: $text, open: $open);
+		if ($close === null || ($open['delimiter'] === '_' && $this->betweenWords(text: $text, pair: [$open['pos'], $close]) === false)) {
 			return null;
 		}
 
@@ -227,15 +214,37 @@ final class MarkdownInline {
 	}//end closing()
 
 	/**
+	 * Where a delimiter closes: not right after it and not after a space.
+	 *
+	 * @param string                           $text The Markdown.
+	 * @param array{pos: int, delimiter: string} $open The opening delimiter and its position.
+	 *
+	 * @return int|null The position of the closing delimiter, or null.
+	 */
+	private function closeOf(string $text, array $open): int|null {
+		$start = ($open['pos'] + strlen($open['delimiter']));
+		if (isset($text[$start]) === false || ctype_space($text[$start]) === true) {
+			return null;
+		}
+
+		$close = strpos($text, $open['delimiter'], ($start + 1));
+		if ($close === false || ctype_space($text[$close - 1]) === true) {
+			return null;
+		}
+
+		return $close;
+	}//end closeOf()
+
+	/**
 	 * Whether an underscore pair stands between words, so snake_case stays text.
 	 *
-	 * @param string $text  The Markdown.
-	 * @param int    $open  The opening underscore.
-	 * @param int    $close The closing underscore.
+	 * @param string              $text The Markdown.
+	 * @param array{0: int, 1: int} $pair The opening and the closing underscore.
 	 *
 	 * @return bool True when no letter or digit touches the pair from outside.
 	 */
-	private function betweenWords(string $text, int $open, int $close): bool {
+	private function betweenWords(string $text, array $pair): bool {
+		[$open, $close] = $pair;
 		$before = ($open > 0 && ctype_alnum($text[$open - 1]) === true);
 		$after  = (isset($text[$close + 1]) === true && ctype_alnum($text[$close + 1]) === true);
 
