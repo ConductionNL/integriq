@@ -19,6 +19,12 @@ Sync Jira issues to dossiq cases and Tempo worklogs to humaniq. Everything here 
 
 The polls and the webhooks call the same sub-flows, so both write the same. Ids are deterministic: a case gets `uuidFor('jira:case:<issue id>', 'url')`, the uuid the Python importer gave it, so a case it loaded is updated rather than created twice. Its stored identifier is kept.
 
+## Who owns a case
+
+A case is owned by the issue's assignee (the behandelaar), and by its reporter (the melder) when nobody is assigned. The person is resolved the same way as `melder` and `behandelaar`: through the user map in `jira-tempo-settings`, and otherwise as a uid made from the Jira display name, so someone without an active account needs a (disabled) account with that uid. When the assignee changes in Jira, the next write moves the case to the new owner, also when nothing else on the case changed. A name that is no account leaves the owner as it is (on a new case, the account the flow runs as) and the item reports `ownerUnresolved`.
+
+The flow's `runAs` account must be allowed to assign owners in the dossiq register: an administrator, or an account the `case` schema's authorization admits to `assign`. Every owner change is an `ownership_handover` entry in the case's audit trail, written by that account. Needs OpenRegister with the `owner` option of the object-write step (openregister#17154); an older OpenRegister refuses the `jira-issue-upsert` flow on import.
+
 ## Flows
 
 | Flow | Runs |
@@ -50,6 +56,8 @@ Every flow arrives disabled.
 8. Comments become synced notes (OpenRegister's [synced notes](https://github.com/ConductionNL/openregister/blob/main/docs/features/synced-notes.md)). Each note carries its Jira comment id (`<id>#<n>` for a part of a long comment), and a comment already copied is skipped on that id. A note an earlier load wrote without an id, with the same text, is adopted: it gets the id, and its text and author stay as they are. When the case holds two or more such notes the step leaves them alone and reports them as `ambiguous` in the run, so you can tidy them by hand. A Jira author without an account is written as an external author under their Jira name; no account is created. Needs OpenRegister with synced notes.
 9. Enable the flows. Run `webhooks-ensure` once to register the Jira webhook and the Tempo subscriptions, then set `webhooksActive` to `true`.
 10. Upgrading a package from before 22 Dec 2026? `tempo-reconcile` asks Tempo by the worklog id each time entry carries in `sourceRef`, and entries written earlier have none: the reconcile leaves them alone. Fill it once by re-reading every worklog: set `backfillFrom` on the `tempo-worklogs` synchronization to the date of the oldest worklog and clear its stored cursor, then run `tempo-worklogs-poll`. Each write only adds `sourceRef`, which humaniq accepts also on an approved timesheet.
+
+11. Upgrading from a package before 26 Dec 2026? Cases written earlier are owned by the sync account and may lack `originSystem`, the marker that keeps a Jira case off GitHub. One resync corrects owner, melder, behandelaar and origin together: clear the stored cursor of the `jira-issues` synchronization and run `jira-issues-poll` (with `webhooksActive` set, the poll skips itself while the last poll is less than a day old, so clear `webhooksActive` for that run and set it again afterwards). Every issue goes through `jira-issue-upsert` again. Before you enable the GitHub flows, check that no case with a `jira-issues` contract is left without `originSystem`.
 
 ## Test it
 

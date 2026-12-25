@@ -1,6 +1,6 @@
 {
     "app": "integriq",
-    "description": "One Jira issue: skip it when Jira restricts it, write its result when it is done, write its case (the stored identifier, relations and publication fields are kept), stamp the contract and sync its comments and watchers. Called by the poll and by the webhook, so both write the same.",
+    "description": "One Jira issue: skip it when Jira restricts it, write its result when it is done, write its case (the stored identifier, relations and publication fields are kept; the owner follows the assignee, or the reporter when nobody is assigned), stamp the contract and sync its comments and watchers. Called by the poll and by the webhook, so both write the same.",
     "edges": [
         {
             "from": "trigger",
@@ -155,6 +155,7 @@
                 ],
                 "operation": "upsert",
                 "output": "written",
+                "owner": "{{facts.owner}}",
                 "payloadFrom": "case",
                 "register": "dossiq",
                 "replace": true,

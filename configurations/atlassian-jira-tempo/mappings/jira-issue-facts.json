@@ -6,11 +6,12 @@
         "history": "jsonToArray",
         "melder": "unsetIfValue==",
         "open": "bool",
+        "owner": "unsetIfValue==",
         "restricted": "bool",
         "route": "jsonToArray",
         "watched": "bool"
     },
-    "description": "What every later step of an issue needs once: the deterministic case and result uuids, the status category, whether the issue is restricted, the case type route, the reporter and assignee as Nextcloud users, and the status history from the changelog. Reads `issue`, `settings` and `categories` from the item.",
+    "description": "What every later step of an issue needs once: the deterministic case and result uuids, the status category, whether the issue is restricted, the case type route, the reporter and assignee as Nextcloud users, the case owner (the assignee, the reporter when nobody is assigned), and the status history from the changelog. Reads `issue`, `settings` and `categories` from the item.",
     "mapping": {
         "behandelaar": "{% set _a = issue.fields.assignee ?? null %}{% set _u = null %}{% if _a is iterable and _a|length > 0 %}{% set _id = (_a.accountId ?? '') ~ '' %}{% if _id != '' and (settings.userMap[_id] ?? null) is not null %}{% set _u = settings.userMap[_id] %}{% else %}{% set _s = '' %}{% for _c in ((_a.displayName ?? '') ~ '')|lower|split('') %}{% if _c matches '/^[a-z0-9]$/' %}{% set _s = _s ~ _c %}{% elseif _s != '' and _s|last != '-' %}{% set _s = _s ~ '-' %}{% endif %}{% endfor %}{% set _s = _s|trim('-') %}{% if _s != '' %}{% set _u = _s %}{% elseif _id != '' %}{% set _u = 'ex-' ~ (_id|replace({':': ''})|slice(0, 8)) %}{% endif %}{% endif %}{% endif %}{{ _u }}",
         "caseUuid": "{{ uuidFor('jira:case:' ~ issue.id, 'url') }}",
@@ -22,6 +23,7 @@
         "key": "{{ issue.key ?? '' }}",
         "melder": "{% set _a = issue.fields.reporter ?? issue.fields.creator ?? null %}{% set _u = null %}{% if _a is iterable and _a|length > 0 %}{% set _id = (_a.accountId ?? '') ~ '' %}{% if _id != '' and (settings.userMap[_id] ?? null) is not null %}{% set _u = settings.userMap[_id] %}{% else %}{% set _s = '' %}{% for _c in ((_a.displayName ?? '') ~ '')|lower|split('') %}{% if _c matches '/^[a-z0-9]$/' %}{% set _s = _s ~ _c %}{% elseif _s != '' and _s|last != '-' %}{% set _s = _s ~ '-' %}{% endif %}{% endfor %}{% set _s = _s|trim('-') %}{% if _s != '' %}{% set _u = _s %}{% elseif _id != '' %}{% set _u = 'ex-' ~ (_id|replace({':': ''})|slice(0, 8)) %}{% endif %}{% endif %}{% endif %}{{ _u }}",
         "open": "{{ (issue.fields.status.statusCategory.key ?? '') == 'done' ? 'false' : 'true' }}",
+        "owner": "{% set _owner = null %}{% for _a in [issue.fields.assignee ?? null, issue.fields.reporter ?? issue.fields.creator ?? null] %}{% if _owner is null and _a is iterable and _a|length > 0 %}{% set _id = (_a.accountId ?? '') ~ '' %}{% if _id != '' and (settings.userMap[_id] ?? null) is not null %}{% set _owner = settings.userMap[_id] %}{% else %}{% set _s = '' %}{% for _c in ((_a.displayName ?? '') ~ '')|lower|split('') %}{% if _c matches '/^[a-z0-9]$/' %}{% set _s = _s ~ _c %}{% elseif _s != '' and _s|last != '-' %}{% set _s = _s ~ '-' %}{% endif %}{% endfor %}{% set _s = _s|trim('-') %}{% if _s != '' %}{% set _owner = _s %}{% elseif _id != '' %}{% set _owner = 'ex-' ~ (_id|replace({':': ''})|slice(0, 8)) %}{% endif %}{% endif %}{% endif %}{% endfor %}{{ _owner }}",
         "restricted": "{% set _r = issue.fields.issuerestriction.issuerestrictions ?? null %}{% set _held = false %}{% if _r is iterable %}{% for _x in _r %}{% if _x is not null and _x != '' and _x != [] %}{% set _held = true %}{% endif %}{% endfor %}{% endif %}{{ _held ? 'true' : 'false' }}",
         "resultUuid": "{{ uuidFor('jira:result:' ~ issue.id, 'url') }}",
         "route": "{% set _name = issue.fields.issuetype.name ?? null %}{% set _route = [settings.defaultProfile, null] %}{% if settings.caseTypes == 'split' and _name is not null and _name is not iterable and (settings.routes[(_name ~ '')|trim|lower] ?? null) is not null %}{% set _route = settings.routes[(_name ~ '')|trim|lower] %}{% endif %}{{ _route|json_encode }}",
