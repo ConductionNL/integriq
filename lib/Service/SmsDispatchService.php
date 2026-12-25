@@ -176,13 +176,14 @@ class SmsDispatchService implements SmsDispatchServiceInterface {
 				'address' => $this->normaliseRecipient(to: $to, configuration: $configuration),
 				'body' => $body,
 				'options' => $options,
-				'gateOptions' => ['caseRef' => (string)($options['caseRef'] ?? ''), 'sourceApp' => ($sourceApp ?? 'integriq'), 'correlationId' => ($objectUri ?? '')],
+				'sourceApp' => $sourceApp,
+				'objectUri' => $objectUri,
 			]
 		);
 
 		return $this->deliver(
 			send: $send,
-			context: ['configuration' => $configuration, 'sourceApp' => ($sourceApp ?? ''), 'sourceSlug' => (string)($source->getObject()['slug'] ?? ($sourceSlug ?? ''))]
+			context: ['configuration' => $configuration, 'sourceSlug' => (string)($source->getObject()['slug'] ?? ($sourceSlug ?? ''))]
 		);
 	}//end sendMessage()
 
@@ -190,7 +191,7 @@ class SmsDispatchService implements SmsDispatchServiceInterface {
 	 * Hand a gated send to the source's provider: log row, queued record, attempt, settled log row.
 	 *
 	 * @param array<string,mixed> $send    The gated send: address, body, options, gateOptions and decision.
-	 * @param array<string,mixed> $context The source's configuration, the sourceApp and the sourceSlug.
+	 * @param array<string,mixed> $context The source's configuration and the sourceSlug.
 	 *
 	 * @return ObjectEntity The message after the send attempt.
 	 *
@@ -201,7 +202,7 @@ class SmsDispatchService implements SmsDispatchServiceInterface {
 		$provider = $this->resolveProvider(configuration: $configuration);
 		$opened = $this->openSend(
 			send: $send,
-			record: ['sourceApp' => $context['sourceApp'], 'provider' => $provider->getProviderId(), 'sourceSlug' => $context['sourceSlug']]
+			record: ['sourceApp' => ($send['sourceApp'] ?? ''), 'provider' => $provider->getProviderId(), 'sourceSlug' => $context['sourceSlug']]
 		);
 
 		$sent = $this->attemptSend(
@@ -218,26 +219,32 @@ class SmsDispatchService implements SmsDispatchServiceInterface {
 	/**
 	 * Ask the opt-out list, then compose the body and options the provider gets.
 	 *
-	 * @param array<string,mixed> $send The E.164 address, the caller's body and options (without sourceSlug)
-	 *                                  and the gate options (caseRef, sourceApp, correlationId).
+	 * @param array<string,mixed> $send The E.164 address, the caller's body and options (without sourceSlug),
+	 *                                  the calling app and the object uri.
 	 *
-	 * @return array<string,mixed> The same send with the composed body and options and the gate decision.
+	 * @return array<string,mixed> The same send with the composed body and options, the gate options
+	 *                             (caseRef, sourceApp, correlationId) and the gate decision.
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-messaging-sms-providers-and-notifynl-mail/specs/notifynl-sms-channel/spec.md#requirement-a-caller-picks-the-sms-source-and-the-form-picks-the-provider-req-smsp-003
 	 */
 	private function gatedSend(array $send): array {
 		$options = $send['options'];
+		$gateOptions = [
+			'caseRef' => (string)($options['caseRef'] ?? ''),
+			'sourceApp' => ($send['sourceApp'] ?? 'integriq'),
+			'correlationId' => ($send['objectUri'] ?? ''),
+		];
 		$decision = $this->askOptOutList(
 			address: $send['address'],
 			category: (string)($options['category'] ?? 'service'),
-			gateOptions: $send['gateOptions']
+			gateOptions: $gateOptions
 		);
 
-		$composed = $this->gate->compose(body: $send['body'], decision: $decision, channel: 'sms', caseRef: $send['gateOptions']['caseRef']);
+		$composed = $this->gate->compose(body: $send['body'], decision: $decision, channel: 'sms', caseRef: $gateOptions['caseRef']);
 		$options = self::withUnsubscribeText(options: $options, decision: $decision);
 		unset($options['category'], $options['caseRef']);
 
-		return array_merge($send, ['body' => $composed['body'], 'options' => $options, 'decision' => $decision]);
+		return array_merge($send, ['body' => $composed['body'], 'options' => $options, 'gateOptions' => $gateOptions, 'decision' => $decision]);
 	}//end gatedSend()
 
 	/**
@@ -261,7 +268,11 @@ class SmsDispatchService implements SmsDispatchServiceInterface {
 		$message = $this->queueMessage(
 			record: array_merge(
 				$record,
-				['objectUri' => $gateOptions['correlationId'], 'recipientMsisdn' => $send['address'], 'templateId' => (string)($send['options']['templateId'] ?? '')]
+				[
+					'objectUri' => $gateOptions['correlationId'],
+					'recipientMsisdn' => $send['address'],
+					'templateId' => (string)($send['options']['templateId'] ?? ''),
+				]
 			)
 		);
 

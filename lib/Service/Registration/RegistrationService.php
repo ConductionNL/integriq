@@ -170,7 +170,8 @@ class RegistrationService {
 			);
 		}
 
-		$leg = $this->legFor(target: $target);
+		$this->refuseWithoutLeg(target: $target);
+		$leg = $this->legs[(string)($target['kind'] ?? '')];
 
 		$mapped = $this->mapped(target: $target, handover: $handover);
 		$data   = [
@@ -193,28 +194,25 @@ class RegistrationService {
 	}//end registerOrRefuse()
 
 	/**
-	 * The leg that registers at a target of this kind, or a refusal thrown.
+	 * Refuse a target whose kind no leg registers at yet.
 	 *
 	 * @param array<string,mixed> $target The usable target.
 	 *
-	 * @return RegistrationLeg The leg.
+	 * @return void
 	 *
 	 * @throws RegistrationRefusal When no leg registers at this kind yet.
 	 *
 	 * @spec openspec/specs/submission-registration/spec.md#requirement-a-submission-is-registered-once-req-sreg-003
 	 */
-	private function legFor(array $target): RegistrationLeg {
-		$leg = ($this->legs[(string)($target['kind'] ?? '')] ?? null);
-		if ($leg === null) {
+	private function refuseWithoutLeg(array $target): void {
+		if (isset($this->legs[(string)($target['kind'] ?? '')]) === false) {
 			throw new RegistrationRefusal(
 				reason: RegistrationRefusal::SOURCE_UNAVAILABLE,
 				retryable: false,
 				message: 'Registering at a target of kind ' . (string)($target['kind'] ?? '') . ' is not available yet.'
 			);
 		}
-
-		return $leg;
-	}//end legFor()
+	}//end refuseWithoutLeg()
 
 	/**
 	 * Run the leg and record the outcome: done with its result, or failed with the steps it already took.
@@ -230,9 +228,7 @@ class RegistrationService {
 	 */
 	private function runLeg(array $run, array $data): array {
 		try {
-			/** @var RegistrationLeg $leg */
-			$leg    = $run['leg'];
-			$result = $leg->register(target: $run['target'], mapped: $run['mapped'], handover: $run['handover'], steps: $data['steps']);
+			$result = $run['leg']->register(target: $run['target'], mapped: $run['mapped'], handover: $run['handover'], steps: $data['steps']);
 		} catch (RegistrationRefusal $refusal) {
 			// Keep what the leg already did, so a repeat resumes after it.
 			$failed = ['state' => 'failed', 'lastError' => $refusal->toAnswer(), 'finishedAt' => self::now()];
