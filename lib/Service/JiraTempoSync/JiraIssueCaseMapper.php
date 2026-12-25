@@ -55,6 +55,14 @@ final class JiraIssueCaseMapper {
 	public const NOT_YET = 'nog-niet';
 
 	/**
+	 * The connection a Jira case names as its origin, so a publisher can tell it came from
+	 * another tracker (integriq#5244).
+	 *
+	 * @var string
+	 */
+	public const ORIGIN_SYSTEM = 'jira-cloud';
+
+	/**
 	 * What publishing owns once the case exists: the sync writes it on create
 	 * and keeps the stored value on every update (see KeptFields).
 	 *
@@ -156,8 +164,22 @@ final class JiraIssueCaseMapper {
 		];
 		$case  += (new JiraCaseStatus())->fields(issue: $issue, lookups: ['userMap' => $this->userMap, 'categories' => $this->categories]);
 
-		return $case + (new JiraCaseTags())->dates(fields: $fields);
+		return $case + self::origin(key: $key) + (new JiraCaseTags())->dates(fields: $fields);
 	}//end caseFor()
+
+	/**
+	 * The case's origin: the connection it came through and the issue key, so a publisher
+	 * can tell the case came from another tracker (integriq#5244).
+	 *
+	 * @param string $key The issue key.
+	 *
+	 * @return array{originSystem: string, originIdentifier: string}
+	 *
+	 * @spec openspec/changes/no-publish-from-other-tracker/specs/issue-tracker-sync/spec.md#requirement-a-case-synced-from-another-tracker-is-never-published-req-its-040
+	 */
+	private static function origin(string $key): array {
+		return ['originSystem' => self::ORIGIN_SYSTEM, 'originIdentifier' => $key];
+	}//end origin()
 
 	/**
 	 * The case title: the summary, else the key.
