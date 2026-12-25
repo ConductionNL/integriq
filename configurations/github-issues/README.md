@@ -53,7 +53,7 @@ The flows import disabled, so an import never starts a timer or takes a webhook.
 | `botLogins` | The logins of the app's own bot, lower case, so its comments are not filed back. |
 | `storyLabel` | The label that marks a story issue. Default `story`. |
 | `storySections` | Section heading (`## Acceptance criteria`) to case property name. Each section's text lands in that property. |
-| `storyTasksSection`, `storyTasksProperty` | The section whose checklist becomes the case's task list, and the property that holds it as JSON (`[{"text": ..., "done": true}]`). Defaults `Tasks` and `taken`. |
+| `storyTasksSection`, `storyTasksProperty` | The section whose checklist becomes the case's task list, and the property that holds it as JSON (`[{"text": ..., "done": true}]`). Defaults `Tasks` and `taken`. A tick changed in that property on the case is written back into the issue's checklist, matched by item text. |
 
 List the repositories in `repositories` of the `github-issues-settings` mapping. `github-issues-poll` reads the one `github-issues` synchronization once per repository, with the repository as a variable in the search query (`repo:{{ variables.repository }} is:issue`) and as the cursor key, so every repository keeps its own cursor. A new repository starts with a backfill of all its issues, open and closed. Set `backfillClosed` to `false` to backfill only the open ones. GitHub's search answers at most 1,000 issues per query, so a large backfill takes more than one run: each run moves the cursor to the last issue it read.
 

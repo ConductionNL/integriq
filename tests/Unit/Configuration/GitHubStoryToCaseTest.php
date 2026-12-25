@@ -205,4 +205,45 @@ final class GitHubStoryToCaseTest extends TestCase {
 
 		$this->assertSame('', ($facts['parentReference'] ?? ''));
 	}//end testNoParentReference()
+
+	/**
+	 * A tick made on the case's task list is written into the issue body's checklist.
+	 *
+	 * @return void
+	 */
+	public function testTickOnTheCaseReachesTheBody(): void {
+		$taken = '[{"text":"Write the spec","done":true},{"text":"Build the mapping","done":false}]';
+		$case  = ['description' => self::BODY, 'properties' => [['name' => 'taken', 'value' => $taken]]];
+		$out   = $this->engine->executeMapping(self::mapping('github-case-changes'), ['case' => $case, 'changedFields' => ['properties'], 'settings' => $this->settings()]);
+
+		$expected = str_replace(["- [ ] Write the spec\r", "- [X] Build the mapping\r"], ["- [x] Write the spec\r", "- [ ] Build the mapping\r"], self::BODY);
+		$this->assertNotSame(self::BODY, $expected);
+		$this->assertSame($expected, $out['changed']['description']);
+	}//end testTickOnTheCaseReachesTheBody()
+
+	/**
+	 * A property change that leaves the ticks as they are carries no description.
+	 *
+	 * @return void
+	 */
+	public function testUnchangedTicksCarryNoBody(): void {
+		$taken = '[{"text":"Write the spec","done":false},{"text":"Build the mapping","done":true}]';
+		$case  = ['description' => self::BODY, 'properties' => [['name' => 'taken', 'value' => $taken]]];
+		$out   = $this->engine->executeMapping(self::mapping('github-case-changes'), ['case' => $case, 'changedFields' => ['properties'], 'settings' => $this->settings()]);
+
+		$this->assertArrayNotHasKey('description', $out['changed']);
+	}//end testUnchangedTicksCarryNoBody()
+
+	/**
+	 * While the body is the stored one, the case's own task list is kept on the next inbound run.
+	 *
+	 * @return void
+	 */
+	public function testCaseTicksSurviveAnUnchangedBody(): void {
+		$own    = '[{"text":"Write the spec","done":true},{"text":"Build the mapping","done":true}]';
+		$stored = ['description' => self::BODY, 'tags' => [], 'properties' => [['name' => 'taken', 'value' => $own]]];
+		$case   = $this->engine->executeMapping(self::mapping('github-story-to-case'), ['case' => self::mergedCase(['story'], self::BODY), 'stored' => $stored, 'settings' => $this->settings()]);
+
+		$this->assertSame($own, self::entries($case, 'taken')[0]['value']);
+	}//end testCaseTicksSurviveAnUnchangedBody()
 }//end class

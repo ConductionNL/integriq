@@ -18,8 +18,10 @@ Tracking story: ConductionNL/hydra#857.
   by reference and writes it as the story case's `parentCase`.
 - The settings mapping gains `storyLabel`, `storySections`, `storyTasksSection` and
   `storyTasksProperty`, with defaults for the pool's story format.
-- Later in this change: a task ticked in dossiq ticked in the issue body, and a status label as
-  the only driver of the case status.
+- A task ticked or unticked in the case's task list is written into the issue body's checklist by
+  `github-case-changes`. Inbound keeps the case's own task list while the issue body has not
+  changed, so a tick made in dossiq is not undone before it reaches GitHub.
+- Later in this change: a status label as the only driver of the case status.
 
 ## Not in this change
 - Native dossiq task objects per checklist item. The checklist is a case property first; moving it
