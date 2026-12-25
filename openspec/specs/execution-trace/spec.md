@@ -159,7 +159,8 @@ disconnected trace for the same logical execution.
 - **WHEN** the pipeline surfaces the HTTP 500 (`rule-pipeline` REQ-RULE-001)
 - **THEN** the `execution_trace` is persisted with `status: 'failed'` and an
   `error` object carrying the endpoint name, rule name, rule type, and error
-  message — the same fields the HTTP 500 body already carries
+  message, the same fields the failed rule's log line names
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceBookkeepingTest.php::testAThrowingRuleLeavesAFailedTraceWithItsError` (phpunit); the pipeline answers the 500 itself, so finalizeTrace() reads the error object from the failed rule's `error` step
 
 ### Requirement: Dry-run replay performs no writes (REQ-005)
 
