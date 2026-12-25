@@ -666,6 +666,315 @@
 			]
 		},
 		{
+			"name": "4. Stories",
+			"description": "Scenarios 1.3 and 2.1 of openspec/changes/issue-tracker-story-structure: an epic and its story from the mock become cases, the story with its labels as tags, its sections and checklist as properties and the epic's case as its parent; a tick on GitHub reaches the case. The status labels (2.2, 2.3) follow in a later section.",
+			"item": [
+				{
+					"name": "S.50 an epic and its story on the mock",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							}
+						],
+						"url": {
+							"raw": "{{mock}}/__stories?status=status:ready&ticked=0"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('listed', () => pm.expect(pm.response.json().listed).to.include.members([20, 21]));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "S.51 run github-issues-poll for the stories",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							}
+						],
+						"url": {
+							"raw": "{{orBase}}/flows/{{flow_github-issues-poll}}/run"
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"sync\": true}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('accepted', () => pm.expect([200, 201, 202]).to.include(pm.response.code));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "S.52 run it again, so the story finds the epic's case whatever the order",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							}
+						],
+						"url": {
+							"raw": "{{orBase}}/flows/{{flow_github-issues-poll}}/run"
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"sync\": true}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('accepted', () => pm.expect([200, 201, 202]).to.include(pm.response.code));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "S.53 a story appears as a case (REQ-ITS-030, REQ-ITS-031)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/openregister/api/objects/dossiq/case?_search=example/sandbox&_limit=200"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const cases = pm.response.json().results || [];",
+									"const byRef = (n) => cases.find((c) => (c.externalReference || '') === 'github:example/sandbox#' + n) || {};",
+									"const prop = (c, name) => ((c.properties || []).find((e) => e.name === name) || {}).value;",
+									"const tasks = (c) => { const v = prop(c, 'taken'); return typeof v === 'string' ? JSON.parse(v || '[]') : (v || []); };",
+									"const epic = byRef(20); const story = byRef(21);",
+									"const epicId = epic.id || epic.uuid || (epic['@self'] || {}).id;",
+									"pm.test('the epic and the story are cases', () => { pm.expect(epicId).to.be.a('string'); pm.expect(story.externalReference).to.equal('github:example/sandbox#21'); });",
+									"pm.test('its labels are its tags', () => pm.expect(story.tags || []).to.include.members(['story', 'status:ready']));",
+									"pm.test('its sections are properties', () => { pm.expect(prop(story, 'acceptatiecriteria') || '').to.contain('Given a synthetic story'); pm.expect(prop(story, 'specificatie') || '').to.contain('openspec/changes/synthetic-change/'); pm.expect(prop(story, 'branch') || '').to.contain('feature/21/synthetic-change'); });",
+									"pm.test('its checklist is its task list', () => pm.expect(tasks(story).map((t) => [t.text, t.done])).to.deep.equal([['Write the first synthetic task', false], ['Write the second synthetic task', false]]));",
+									"pm.test('its epic is its parent case', () => pm.expect(story.parentCase).to.equal(epicId));",
+									"pm.test('the epic, not a story, has no parent case', () => pm.expect(epic.parentCase || null).to.equal(null));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "S.54 a task ticked on GitHub",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							}
+						],
+						"url": {
+							"raw": "{{mock}}/__stories?status=status:ready&ticked=1"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('listed', () => pm.expect(pm.response.code).to.equal(200));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "S.55 run github-issues-poll after the tick",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							}
+						],
+						"url": {
+							"raw": "{{orBase}}/flows/{{flow_github-issues-poll}}/run"
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"sync\": true}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('accepted', () => pm.expect([200, 201, 202]).to.include(pm.response.code));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "S.56 the tick reached the case, the parent stayed (REQ-ITS-032)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/openregister/api/objects/dossiq/case?_search=example/sandbox&_limit=200"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const cases = pm.response.json().results || [];",
+									"const byRef = (n) => cases.find((c) => (c.externalReference || '') === 'github:example/sandbox#' + n) || {};",
+									"const prop = (c, name) => ((c.properties || []).find((e) => e.name === name) || {}).value;",
+									"const tasks = (c) => { const v = prop(c, 'taken'); return typeof v === 'string' ? JSON.parse(v || '[]') : (v || []); };",
+									"const epic = byRef(20); const story = byRef(21);",
+									"const epicId = epic.id || epic.uuid || (epic['@self'] || {}).id;",
+									"pm.test('the first task is done, the second is not', () => pm.expect(tasks(story).map((t) => t.done)).to.deep.equal([true, false]));",
+									"pm.test('the parent case is kept', () => pm.expect(story.parentCase).to.equal(epicId));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "S.57 the stories wrote nothing back to GitHub (echo)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							}
+						],
+						"url": {
+							"raw": "{{mock}}/__requests"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const writes = pm.response.json().filter((r) => (r.method === 'PATCH' || r.method === 'POST') && /\\/issues\\/2[01]$/.test(r.path));",
+									"pm.test('no write to the epic or the story', () => pm.expect(writes).to.have.length(0));"
+								]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
 			"name": "9. Teardown",
 			"item": [
 				{
