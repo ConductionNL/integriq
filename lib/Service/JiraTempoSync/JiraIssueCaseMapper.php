@@ -55,6 +55,14 @@ final class JiraIssueCaseMapper {
 	public const NOT_YET = 'nog-niet';
 
 	/**
+	 * The connection a Jira case names as its origin, so a publisher can tell it came from
+	 * another tracker (integriq#5244).
+	 *
+	 * @var string
+	 */
+	public const ORIGIN_SYSTEM = 'jira-cloud';
+
+	/**
 	 * What publishing owns once the case exists: the sync writes it on create
 	 * and keeps the stored value on every update (see KeptFields).
 	 *
@@ -146,13 +154,15 @@ final class JiraIssueCaseMapper {
 		$fields = (array)($issue['fields'] ?? []);
 		$key    = (string)($issue['key'] ?? '');
 		$case   = [
-			'@self'       => ['id' => (new JiraIds())->uuid(kind: self::CASE_KIND, ident: (string)($issue['id'] ?? '')), 'keep' => self::KEPT_ON_UPDATE],
-			'identifier'  => $key,
-			'title'       => self::title(fields: $fields, key: $key),
-			'description' => (new AdfMarkdown())->markdown(node: ($fields['description'] ?? null)),
-			'caseType'    => $this->caseType,
-			'tags'        => (new JiraCaseTags())->tags(fields: $fields),
-			'properties'  => $this->properties(values: $this->values(fields: $fields, key: $key)),
+			'@self'            => ['id' => (new JiraIds())->uuid(kind: self::CASE_KIND, ident: (string)($issue['id'] ?? '')), 'keep' => self::KEPT_ON_UPDATE],
+			'identifier'       => $key,
+			'originSystem'     => self::ORIGIN_SYSTEM,
+			'originIdentifier' => $key,
+			'title'            => self::title(fields: $fields, key: $key),
+			'description'      => (new AdfMarkdown())->markdown(node: ($fields['description'] ?? null)),
+			'caseType'         => $this->caseType,
+			'tags'             => (new JiraCaseTags())->tags(fields: $fields),
+			'properties'       => $this->properties(values: $this->values(fields: $fields, key: $key)),
 		];
 		$case  += (new JiraCaseStatus())->fields(issue: $issue, lookups: ['userMap' => $this->userMap, 'categories' => $this->categories]);
 

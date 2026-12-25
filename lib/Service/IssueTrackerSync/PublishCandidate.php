@@ -51,6 +51,7 @@ final class PublishCandidate {
 	 * @param bool                                         $ready        True when the case is in the "ready to publish" status.
 	 * @param array{title: string, body: string}|null      $approved     The redacted version a reviewer approved, null when none.
 	 * @param string|null                                  $reference    The sync's external reference, null while unlinked.
+	 * @param string|null                                  $origin       Another tracker's sync connection, null for an own case.
 	 *
 	 * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
 	 */
@@ -65,6 +66,7 @@ final class PublishCandidate {
 		public readonly bool $ready,
 		public readonly ?array $approved=null,
 		public readonly ?string $reference=null,
+		public readonly ?string $origin=null,
 	) {
 	}//end __construct()
 
@@ -77,6 +79,7 @@ final class PublishCandidate {
 	 */
 	public function skipReason(): ?string {
 		$reasons = [
+			'synced from another tracker' => (trim((string) $this->origin) !== ''),
 			'already linked'       => (trim((string) $this->reference) !== ''),
 			'no publish target'    => (trim((string) $this->target) === ''),
 			'archived'             => (strtolower(trim((string) $this->target)) === self::ARCHIVE),
