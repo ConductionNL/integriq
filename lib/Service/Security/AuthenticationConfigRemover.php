@@ -159,16 +159,29 @@ class AuthenticationConfigRemover implements AuthenticationConfigRemoverInterfac
 		$audit = $this->auditor->auditAll(limit: $limit);
 
 		$sources = [];
-		$counts = [
-			self::OUTCOME_REMOVED => 0,
-			self::OUTCOME_SKIPPED => 0,
-			self::OUTCOME_BLOCKED => 0,
-			self::OUTCOME_FAILED => 0,
-		];
-
 		foreach ((array)($audit['sources'] ?? []) as $record) {
-			$outcome = $this->removeOne(record: $record);
-			$sources[] = $outcome;
+			$sources[] = $this->removeOne(record: $record);
+		}
+
+		return $this->summary(audit: $audit, sources: $sources);
+	}//end removeAll()
+
+	/**
+	 * The batch report: totals per outcome plus every per-source outcome.
+	 *
+	 * @param array<string, mixed>             $audit   The audit the batch ran over.
+	 * @param list<array<string, mixed>>       $sources The per-source outcomes, in audit order.
+	 *
+	 * @return array<string, mixed> The report (no values, ever).
+	 *
+	 * @spec openspec/specs/source-credential-custody/spec.md#requirement-authentication-config-removal
+	 */
+	private function summary(array $audit, array $sources): array {
+		$counts = array_fill_keys(
+			[self::OUTCOME_REMOVED, self::OUTCOME_SKIPPED, self::OUTCOME_BLOCKED, self::OUTCOME_FAILED],
+			0
+		);
+		foreach ($sources as $outcome) {
 			$counts[$outcome['outcome']]++;
 		}
 
@@ -181,7 +194,7 @@ class AuthenticationConfigRemover implements AuthenticationConfigRemoverInterfac
 			'failed' => $counts[self::OUTCOME_FAILED],
 			'sources' => $sources,
 		];
-	}//end removeAll()
+	}//end summary()
 
 	/**
 	 * Decide and apply the removal for ONE audited source.
