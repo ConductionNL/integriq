@@ -3,7 +3,7 @@
   "project": "integriq",
   "repo": "ConductionNL/integriq",
   "base_branch": "main",
-  "tracking_issue": 5240,
+  "tracking_issue": 5268,
   "feature_branch": "feature/5240/jira-tempo-write-back",
   "created": "2026-12-25",
   "tasks": [
