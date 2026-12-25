@@ -225,16 +225,18 @@ class EndpointServiceBookkeepingTest extends TestCase {
 		$service = $this->service(['executionTraceService' => $traces]);
 
 		$trace = new ExecutionTraceContext(entryPoint: 'endpoint', entryPointId: 'ep-1', triggeredBy: 'http');
-		$trace->addStep(type: 'rule', name: 'map-in', timing: 'before', status: 'success');
+		$trace->addStep(type: 'rule', name: 'map-in', status: 'success', detail: ['timing' => 'before']);
 		$trace->addStep(
 			type: 'rule',
 			name: 'broken',
-			timing: 'before',
 			status: 'error',
-			output: ['endpoint' => 'zaken-intake', 'rule' => 'broken', 'ruleType' => 'bogus-type', 'message' => 'Unsupported rule type: bogus-type']
+			detail: [
+				'timing' => 'before',
+				'output' => ['endpoint' => 'zaken-intake', 'rule' => 'broken', 'ruleType' => 'bogus-type', 'message' => 'Unsupported rule type: bogus-type'],
+			]
 		);
 		// A step recorded after the failure is skipped on the way back to the rule's error step.
-		$trace->addStep(type: 'call', name: 'audit-log', timing: null, status: 'success');
+		$trace->addStep(type: 'call', name: 'audit-log', status: 'success', detail: ['timing' => null]);
 		$this->call($service, 'finalizeTrace', [$trace, new JSONResponse(['error' => 'Rule processing failed'], 500)]);
 
 		$plain = new ExecutionTraceContext(entryPoint: 'endpoint', entryPointId: 'ep-1', triggeredBy: 'http');
