@@ -3,7 +3,7 @@
 # Created 2026-05-03 from the OR-abstraction audit follow-up.
 
 # Default: every named codeowner reviews unmatched paths.
-*                       @rubenvdlinde @rjzondervan @Rem-Dam @remko48 @WilcoLouwerse @bbrands02 @SudoThijn
+*                       @rjzondervan @Rem-Dam @remko48 @WilcoLouwerse @bbrands02 @SudoThijn
 
 # Backend (PHP) — services, controllers, mappers, db, migration, etc.
 lib/                    @bbrands02 @rjzondervan @WilcoLouwerse
@@ -30,7 +30,7 @@ webpack.config.js       @SudoThijn @remko48
 babel.config.js         @SudoThijn @remko48
 
 # Specs / docs / ADRs / openspec.
-openspec/               @rubenvdlinde @Rem-Dam
-docs/                   @rubenvdlinde @Rem-Dam
-**/*.md                 @rubenvdlinde @Rem-Dam
-README.md               @rubenvdlinde @Rem-Dam
+openspec/               @Rem-Dam
+docs/                   @Rem-Dam
+**/*.md                 @Rem-Dam
+README.md               @Rem-Dam
