@@ -9,6 +9,7 @@ Sync Jira issues to dossiq cases and Tempo worklogs to humaniq. Everything here 
 | A Jira issue | A dossiq case, and its result once the issue is done | `jira-issue-upsert` |
 | A Jira comment | A synced note on the case, linked to the comment id; a long comment becomes labelled parts | `jira-issue-children` |
 | A Jira watcher | A follower of the case, when the account is in the user map | `jira-issue-children` |
+| A Jira attachment | A file of the case, tagged `jira-attachment:<id>`, streamed through the `jira-cloud` source and fetched once; files people added to the case stay | `jira-issue-attachments` |
 | A parent or link | `parentCase`, `blockingCases`, `associatedCases` on the case | `jira-issue-relations` |
 | A Tempo worklog | One or more humaniq time entries, as plain objects | `tempo-worklog-upsert` |
 | Leave bookings | humaniq leave requests, merged across gaps of up to three days | `tempo-leave` |
@@ -31,7 +32,7 @@ In a dry run nothing is written, so a case the dry run would create does not exi
 | `jira-webhook`, `tempo-webhook` | On a signed delivery. A repeated delivery starts no second run. The delivery's JSON is the run's item (`issue`, `comment`, `webhookEvent`; `eventType`, `payload`); the request itself is at `context.request`. `jira-webhook` reads the issue back for `jira:issue_*` and `comment_*` events, so a Jira comment becomes exactly one synced note through `jira-issue-upsert`. Any other event ends the run without a step. The Jira webhook does not subscribe to worklogs: Tempo's own webhook carries them. |
 | `jira-reconcile`, `tempo-reconcile`, `strippenkaart-sync` | Weekly. |
 | `webhooks-ensure` | Daily, and from the source's Register webhook button. |
-| `jira-issue-upsert`, `jira-issue-children`, `jira-issue-relations`, `tempo-worklog-upsert`, `tempo-leave`, `crm-issue-upsert` | Called by the flows above. |
+| `jira-issue-upsert`, `jira-issue-children`, `jira-issue-attachments`, `jira-issue-relations`, `tempo-worklog-upsert`, `tempo-leave`, `crm-issue-upsert` | Called by the flows above. |
 
 Every flow arrives disabled.
 

@@ -4,6 +4,7 @@
         "flows": [
             "flows/crm-issue-upsert.json",
             "flows/crm-poll.json",
+            "flows/jira-issue-attachments.json",
             "flows/jira-issue-children.json",
             "flows/jira-issue-relations.json",
             "flows/jira-issue-upsert.json",
@@ -26,6 +27,8 @@
             "mappings/crm-issue-to-lead.json",
             "mappings/crm-issue-to-ticket.json",
             "mappings/crm-sla-policy.json",
+            "mappings/jira-attachment-file.json",
+            "mappings/jira-attachment-stored.json",
             "mappings/jira-case-held.json",
             "mappings/jira-case-relation-candidates.json",
             "mappings/jira-case-relations.json",
@@ -49,6 +52,9 @@
             "mappings/tempo-worklog-facts.json",
             "mappings/tempo-worklog-to-leave-row.json",
             "mappings/tempo-worklog-to-time-entry.json"
+        ],
+        "rules": [
+            "rules/jira-attachment-file.json"
         ],
         "sources": [
             "sources/jira-cloud.json",

@@ -1,0 +1,26 @@
+{
+    "action": "post",
+    "conditions": {
+        "==": [
+            1,
+            1
+        ]
+    },
+    "configuration": {
+        "fetch_file": {
+            "source": "jira-cloud",
+            "filePath": "fetch.file",
+            "method": "GET",
+            "useLabelsAsTags": true,
+            "setPlaceholder": false
+        }
+    },
+    "description": "Streams one Jira attachment into its case's folder through the jira-cloud source. The endpoint is a single file object (endpoint, filename, tags), never a list: the list path deletes every file of the case that is not in the list, and a case also holds files people added.",
+    "name": "Jira attachment file",
+    "order": 0,
+    "reference": "https://integriq.app/configurations/atlassian-jira-tempo/rules/jira-attachment-file",
+    "slug": "jira-attachment-file",
+    "timing": "after",
+    "type": "fetch_file",
+    "version": "1.0.0"
+}

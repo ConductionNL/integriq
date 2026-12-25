@@ -15,7 +15,7 @@
     {
       "id": 2,
       "title": "2. Sub-flow `jira-issue-attachments` called from `jira-issue-upsert`",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": 3,

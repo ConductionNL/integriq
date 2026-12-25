@@ -46,6 +46,11 @@
             "from": "commit",
             "id": "commit-children",
             "to": "children"
+        },
+        {
+            "from": "commit",
+            "id": "commit-attachments",
+            "to": "attachments"
         }
     ],
     "enabled": false,
@@ -183,6 +188,16 @@
                 "wait": true
             },
             "id": "children",
+            "type": "openregister.sub-flow",
+            "exit": true
+        },
+        {
+            "config": {
+                "fanOut": false,
+                "flow": "jira-issue-attachments",
+                "wait": true
+            },
+            "id": "attachments",
             "type": "openregister.sub-flow",
             "exit": true
         }

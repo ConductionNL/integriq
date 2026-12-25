@@ -1,0 +1,114 @@
+{
+    "app": "integriq",
+    "description": "The attachments of one issue, each stored as a file of the case. One fetch per attachment, through the jira-attachment-file rule on the jira-cloud source, streamed to disk and never held in memory. An attachment whose tag `jira-attachment:<id>` is already on a file of the case is not fetched again. Files people added to the case are never touched, because no fetch here takes the list path that cleans up. A fetch that fails is recorded on its item and the next attachment goes on.",
+    "edges": [
+        {
+            "from": "trigger",
+            "id": "trigger-attachments-enabled",
+            "to": "attachments-enabled"
+        },
+        {
+            "from": "attachments-enabled",
+            "id": "attachments-enabled-each",
+            "to": "each"
+        },
+        {
+            "from": "each",
+            "id": "each-file-map",
+            "to": "file-map"
+        },
+        {
+            "from": "file-map",
+            "id": "file-map-stored-map",
+            "to": "stored-map"
+        },
+        {
+            "from": "stored-map",
+            "id": "stored-map-not-stored",
+            "to": "not-stored"
+        },
+        {
+            "from": "not-stored",
+            "id": "not-stored-fetch",
+            "to": "fetch"
+        }
+    ],
+    "enabled": false,
+    "name": "jira-issue-attachments",
+    "nodes": [
+        {
+            "config": {},
+            "id": "trigger",
+            "type": "openregister.trigger-manual"
+        },
+        {
+            "config": {
+                "condition": {
+                    "!=": [
+                        {
+                            "var": "json.settings.attachments.enabled"
+                        },
+                        false
+                    ]
+                }
+            },
+            "id": "attachments-enabled",
+            "type": "openregister.filter"
+        },
+        {
+            "config": {
+                "as": "attachment",
+                "keep": [
+                    "facts",
+                    "written"
+                ],
+                "keepRecord": false,
+                "path": "issue.fields.attachment"
+            },
+            "id": "each",
+            "type": "openregister.explode"
+        },
+        {
+            "config": {
+                "mapping": "jira-attachment-file",
+                "output": "fetch"
+            },
+            "id": "file-map",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "mapping": "jira-attachment-stored",
+                "output": "stored"
+            },
+            "id": "stored-map",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "condition": {
+                    "!=": [
+                        {
+                            "var": "json.stored.stored"
+                        },
+                        true
+                    ]
+                }
+            },
+            "id": "not-stored",
+            "type": "openregister.filter"
+        },
+        {
+            "config": {
+                "objectIdPath": "facts.caseUuid",
+                "rule": "jira-attachment-file",
+                "onError": "continue"
+            },
+            "id": "fetch",
+            "type": "openconnector.fetch-file",
+            "exit": true
+        }
+    ],
+    "slug": "jira-issue-attachments",
+    "trigger": "manual"
+}
