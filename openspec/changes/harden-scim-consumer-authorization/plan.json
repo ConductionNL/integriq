@@ -1,0 +1,91 @@
+{
+  "change": "harden-scim-consumer-authorization",
+  "project": "integriq",
+  "repo": "ConductionNL/integriq",
+  "base_branch": "main",
+  "tracking_issue": 5176,
+  "feature_branch": "feature/5176/harden-scim-consumer-authorization",
+  "created": "2026-12-24",
+  "tasks": [
+    {
+      "id": 1,
+      "title": "Implement",
+      "status": "done"
+    },
+    {
+      "id": 2,
+      "title": "Test",
+      "status": "done"
+    },
+    {
+      "id": 3,
+      "title": "Implement",
+      "status": "done"
+    },
+    {
+      "id": 4,
+      "title": "Test",
+      "status": "done"
+    },
+    {
+      "id": 5,
+      "title": "Implement",
+      "status": "done"
+    },
+    {
+      "id": 6,
+      "title": "Test",
+      "status": "done"
+    },
+    {
+      "id": 7,
+      "title": "Implement",
+      "status": "done"
+    },
+    {
+      "id": 8,
+      "title": "Test",
+      "status": "done"
+    },
+    {
+      "id": 9,
+      "title": "All tasks checked off",
+      "status": "done"
+    },
+    {
+      "id": 10,
+      "title": "`openspec validate` passes",
+      "status": "done"
+    },
+    {
+      "id": 11,
+      "title": "Manual testing against acceptance criteria — for the contributor, on a live instance; an agent's test run is not a substitute",
+      "status": "pending"
+    },
+    {
+      "id": 12,
+      "title": "Code review against spec requirements",
+      "status": "done"
+    },
+    {
+      "id": 13,
+      "title": "PHPUnit unit tests for new/changed business logic (`tests/Unit/`)",
+      "status": "done"
+    },
+    {
+      "id": 14,
+      "title": "Newman/Postman tests for new/changed API endpoints: no endpoint is added or changed in shape. The two new 403s were run as requests against a live instance with a real API-key consumer (live pass 2026-11-17): PATCH Group",
+      "status": "done"
+    },
+    {
+      "id": 15,
+      "title": "Vitest tests for new/changed frontend logic — N/A, no frontend surface",
+      "status": "done"
+    },
+    {
+      "id": 16,
+      "title": "Playwright e2e for new/changed user journeys — N/A, a SCIM client cannot be staged in a browser; the spec scenarios carry `@e2e exclude` with that reason",
+      "status": "done"
+    }
+  ]
+}

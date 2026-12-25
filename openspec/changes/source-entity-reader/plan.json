@@ -1,0 +1,26 @@
+{
+  "change": "source-entity-reader",
+  "project": "integriq",
+  "repo": "ConductionNL/integriq",
+  "base_branch": "main",
+  "tracking_issue": 5189,
+  "feature_branch": "feature/5189/source-entity-reader",
+  "created": "2026-12-24",
+  "tasks": [
+    {
+      "id": 1,
+      "title": "1. `Flow/SourceEntityReader` answers a source's state without secrets (REQ-SWH-002). Test: `tests/Unit/Flow/SourceEntityReaderTest.php`.",
+      "status": "done"
+    },
+    {
+      "id": 2,
+      "title": "2. `Flow/FlowEntityReaderListener` registers it as `integriq.source` (REQ-SWH-002). Test: `tests/Unit/Flow/SourceEntityReaderTest.php`.",
+      "status": "done"
+    },
+    {
+      "id": 3,
+      "title": "3. The Jira/Tempo polls read the webhook state through `openregister.entity-read` instead of `settings.webhooksActive`, once OpenRegister ships the step.",
+      "status": "pending"
+    }
+  ]
+}

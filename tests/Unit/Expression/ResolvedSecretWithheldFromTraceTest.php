@@ -100,10 +100,12 @@ class ResolvedSecretWithheldFromTraceTest extends TestCase {
 		$trace->addStep(
 			type: 'rule',
 			name: 'send mail',
-			timing: 'before',
 			status: 'success',
-			input: ['smtp' => ['login' => $value]],
-			output: ['log' => 'connected with hunter2-s3cret as user', 'n' => 3]
+			detail: [
+				'timing' => 'before',
+				'input' => ['smtp' => ['login' => $value]],
+				'output' => ['log' => 'connected with hunter2-s3cret as user', 'n' => 3],
+			]
 		);
 
 		$step = $trace->getSteps()[0];
@@ -127,7 +129,7 @@ class ResolvedSecretWithheldFromTraceTest extends TestCase {
 	public function testABufferedStepIsScrubbedWhenTheSecretIsResolvedLater(): void {
 		$registry = $this->registry(environment: ['SMTP_HOST' => 'mail.example.org']);
 		$trace = new ExecutionTraceContext(entryPoint: 'job');
-		$trace->addStep(type: 'call', name: 'probe', timing: null, status: 'success', output: ['host' => 'mail.example.org']);
+		$trace->addStep(type: 'call', name: 'probe', status: 'success', detail: ['timing' => null, 'output' => ['host' => 'mail.example.org']]);
 
 		$registry->resolve(reference: 'env:SMTP_HOST', context: [ExpressionValueSourceRegistry::WITHHOLD_CONTEXT_KEY => $trace->withholdValue(...)]);
 
@@ -188,7 +190,7 @@ class ResolvedSecretWithheldFromTraceTest extends TestCase {
 		$trace = new ExecutionTraceContext(entryPoint: 'event');
 
 		$registry->resolve(reference: 'const:A', context: [ExpressionValueSourceRegistry::WITHHOLD_CONTEXT_KEY => $trace->withholdValue(...)]);
-		$trace->addStep(type: 'rule', name: 'r', timing: null, status: 'success', input: ['a' => 'value-of-A']);
+		$trace->addStep(type: 'rule', name: 'r', status: 'success', detail: ['timing' => null, 'input' => ['a' => 'value-of-A']]);
 
 		$this->assertSame(expected: 'value-of-A', actual: $trace->getSteps()[0]['input']['a']);
 	}//end testOnlyADeclaredSecretIsWithheld()
@@ -206,9 +208,8 @@ class ResolvedSecretWithheldFromTraceTest extends TestCase {
 		$trace->addStep(
 			type: 'call',
 			name: 'c',
-			timing: null,
 			status: 'success',
-			input: ['port' => 25, 'portText' => '25', 'note' => 'took 250 ms', 'ok' => true, 'none' => null]
+			detail: ['timing' => null, 'input' => ['port' => 25, 'portText' => '25', 'note' => 'took 250 ms', 'ok' => true, 'none' => null]]
 		);
 
 		$input = $trace->getSteps()[0]['input'];
@@ -228,7 +229,7 @@ class ResolvedSecretWithheldFromTraceTest extends TestCase {
 	public function testWithholdingNothingNewLeavesTheStepsAlone(): void {
 		$trace = new ExecutionTraceContext(entryPoint: 'endpoint');
 		$trace->withholdValue(value: 'hunter2-s3cret');
-		$trace->addStep(type: 'call', name: 'c', timing: null, status: 'success', input: ['a' => 'hunter2-s3cret', 'b' => 'plain']);
+		$trace->addStep(type: 'call', name: 'c', status: 'success', detail: ['timing' => null, 'input' => ['a' => 'hunter2-s3cret', 'b' => 'plain']]);
 		$before = $trace->getSteps();
 
 		$trace->withholdValue(value: 'hunter2-s3cret');

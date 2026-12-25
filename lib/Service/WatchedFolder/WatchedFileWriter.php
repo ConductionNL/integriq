@@ -148,7 +148,24 @@ class WatchedFileWriter {
 	 * @return array<string, mixed>
 	 */
 	private function describe(WatchedFolder $watched, File $file): array {
-		$input = [
+		$input = $this->fileFields(watched: $watched, file: $file);
+		if (in_array($input['mimetype'], self::TEXT_TYPES, true) === true) {
+			$input['content'] = $file->getContent();
+		}
+
+		return $input;
+	}//end describe()
+
+	/**
+	 * The file's metadata and the watched folder's owner.
+	 *
+	 * @param WatchedFolder $watched The watched folder.
+	 * @param File          $file    The file.
+	 *
+	 * @return array<string, mixed> The fields.
+	 */
+	private function fileFields(WatchedFolder $watched, File $file): array {
+		return [
 			'fileId'   => (int)$file->getId(),
 			'name'     => $file->getName(),
 			'path'     => $file->getPath(),
@@ -157,10 +174,5 @@ class WatchedFileWriter {
 			'mtime'    => (int)$file->getMTime(),
 			'owner'    => $watched->ownerUid(),
 		];
-		if (in_array($input['mimetype'], self::TEXT_TYPES, true) === true) {
-			$input['content'] = $file->getContent();
-		}
-
-		return $input;
-	}//end describe()
+	}//end fileFields()
 }//end class

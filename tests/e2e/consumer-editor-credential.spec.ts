@@ -1,10 +1,11 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
  * The consumer editor never shows a stored credential
  * (openspec/specs/consumer-management/spec.md, write-only credential).
  */
+
 import { expect, test } from '@playwright/test'
 import { APP_BASE } from './spec-coverage/_helpers.ts'
 

@@ -114,27 +114,36 @@ class FlowAction {
 		$data = (array)($answer['data'] ?? []);
 
 		if ((int)($answer['status'] ?? 0) === Http::STATUS_NOT_FOUND) {
-			$response['level'] = 'WARNING';
-			$response['stackTrace'][] = $response['message'] = 'Flow not found: ' . $flowId;
-
-			return $response;
+			return self::noted(response: $response, level: 'WARNING', message: 'Flow not found: ' . $flowId);
 		}
 
 		if (array_key_exists('error', $data) === true) {
 			$reason = (string)($answer['reason'] ?? $data['error']);
-			$response['level'] = 'ERROR';
-			$response['stackTrace'][] = $response['message'] = 'Failed to run flow: ' . $reason;
 
-			return $response;
+			return self::noted(response: $response, level: 'ERROR', message: 'Failed to run flow: ' . $reason);
 		}
 
 		$status = (string)($data['status'] ?? '');
 
-		$response['level'] = self::levelFor(status: $status);
-		$response['stackTrace'][] = $response['message'] = 'Flow run ended with status: ' . $status;
+		return self::noted(response: $response, level: self::levelFor(status: $status), message: 'Flow run ended with status: ' . $status);
+	}//end reported()
+
+	/**
+	 * The response with a level and message recorded, the message also on the stack trace.
+	 *
+	 * @param array  $response The response so far.
+	 * @param string $level    The log level.
+	 * @param string $message  The message.
+	 *
+	 * @return array The response.
+	 */
+	private static function noted(array $response, string $level, string $message): array {
+		$response['level'] = $level;
+		$response['stackTrace'][] = $response['message'] = $message;
 
 		return $response;
-	}//end reported()
+
+	}//end noted()
 
 	/**
 	 * The job_log level of a flow_run status.

@@ -1,15 +1,16 @@
 // @vitest-environment jsdom
 
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * A configuration package is imported from a zip or from its folder: the
- * dialog uploads the files as multipart for the preview, and sends the same
- * files again, with confirmed, on import.
+ * A configuration package is imported from a zip or from its folder. A zip is
+ * uploaded as multipart for the preview and again, with confirmed, on import;
+ * a folder is joined in the browser and sent as one JSON document.
  *
  * @spec openspec/changes/archive/2026-11-30-platform-integrations-as-code/specs/integrations-as-code/spec.md#requirement-a-directory-imports-with-a-preview-and-only-when-confirmed-req-iac-003
  */
+
 import { translate } from '@nextcloud/l10n'
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -72,6 +73,22 @@ function sentNames(form, key) {
 	return form.getAll(key).map((file) => file.name)
 }
 
+/**
+ * A chosen folder file holding a JSON value, under its path in the folder
+ * (File-like: jsdom's File has no text()).
+ *
+ * @param {string} path the path in the chosen folder
+ * @param {object} value the JSON value
+ * @return {object} the file
+ */
+function inFolder(path, value) {
+	return {
+		name: path.split('/').pop(),
+		webkitRelativePath: path,
+		text: () => Promise.resolve(JSON.stringify(value)),
+	}
+}
+
 beforeEach(() => post.mockReset())
 
 describe('ImportPreviewDialog packages', () => {
@@ -99,26 +116,73 @@ describe('ImportPreviewDialog packages', () => {
 		expect(wrapper.vm.step).toBe('done')
 	})
 
-	it('uploads a chosen folder with each file under its path in the folder', async () => {
+	it('joins a chosen folder into one JSON document for the preview and the import', async () => {
 		const wrapper = await opened()
-		const index = new File(['{}'], 'integriq-configuration.json')
-		Object.defineProperty(index, 'webkitRelativePath', {
-			value: 'jira-package/integriq-configuration.json',
-		})
-		const source = new File(['{}'], 'jira-api.json')
-		Object.defineProperty(source, 'webkitRelativePath', {
-			value: 'jira-package/sources/jira-api.json',
-		})
+		const files = [
+			inFolder('jira-package/integriq-configuration.json', {
+				configuration: 'jira',
+				files: { sources: ['sources/jira-api.json'] },
+				format: 1,
+			}),
+			inFolder('jira-package/sources/jira-api.json', { slug: 'jira-api' }),
+		]
 		post.mockResolvedValueOnce({ data: PREVIEW })
 
-		await wrapper.vm.onFolderChosen({ target: { files: [index, source] } })
+		await wrapper.vm.onFolderChosen({ target: { files } })
 		await flushPromises()
 
-		expect(sentNames(post.mock.calls[0][1], 'file[]')).toEqual([
-			'jira-package/integriq-configuration.json',
-			'jira-package/sources/jira-api.json',
-		])
+		const joined = {
+			components: {
+				sources: { 'jira-api': { slug: 'jira-api' } },
+				mappings: {},
+				rules: {},
+				endpoints: {},
+				synchronizations: {},
+				jobs: {},
+			},
+		}
+		expect(post.mock.calls[0][1]).toEqual({ document: joined })
+		expect(wrapper.vm.upload).toBeNull()
 		expect(wrapper.vm.step).toBe('preview')
+
+		post.mockResolvedValueOnce({ data: { ...PREVIEW, written: {} } })
+		await wrapper.vm.confirmImport()
+		await flushPromises()
+
+		expect(post.mock.calls[1][1]).toEqual({ document: joined, confirmed: true })
+	})
+
+	it('sends a folder of more files than max_file_uploads as one request', async () => {
+		const wrapper = await opened()
+		const listed = Array.from({ length: 57 }, (_, n) => `mappings/m-${n}.json`)
+		const files = [
+			inFolder('pkg/integriq-configuration.json', {
+				files: { mappings: listed },
+			}),
+			...listed.map((path) => inFolder(`pkg/${path}`, { name: path })),
+		]
+		post.mockResolvedValueOnce({ data: PREVIEW })
+
+		await wrapper.vm.onFolderChosen({ target: { files } })
+		await flushPromises()
+
+		expect(wrapper.vm.errorMessage).toBe('')
+		expect(post).toHaveBeenCalledTimes(1)
+		const sent = post.mock.calls[0][1]
+		expect(sent).not.toBeInstanceOf(FormData)
+		expect(Object.keys(sent.document.components.mappings)).toHaveLength(57)
+	})
+
+	it('shows why a chosen folder is no package and posts nothing', async () => {
+		const wrapper = await opened()
+
+		await wrapper.vm.onFolderChosen({
+			target: { files: [inFolder('pkg/sources/a.json', { slug: 'a' })] },
+		})
+		await flushPromises()
+
+		expect(post).not.toHaveBeenCalled()
+		expect(wrapper.vm.errorMessage).toContain('integriq-configuration.json')
 	})
 
 	it('still sends a chosen JSON document as JSON', async () => {

@@ -280,23 +280,26 @@ class AuthenticationConfigRemover implements AuthenticationConfigRemoverInterfac
 	 * @spec openspec/specs/source-credential-custody/spec.md#requirement-raw-secret-read
 	 */
 	private function readRawEntity(string $uuid): ?ObjectEntity {
-		$entity = $this->objectService->find(
+		return $this->objectService->find(
 			id: $uuid,
-			options: new ObjectFindOptions(
-				register: InlineSecretMigrationPlanner::REGISTER,
-				schema: InlineSecretMigrationPlanner::SCHEMA,
-				render: false
-			),
+			options: $this->rawOptions(),
 			_rbac: false,
 			_multitenancy: false
 		);
-
-		if ($entity instanceof ObjectEntity === false) {
-			return null;
-		}
-
-		return $entity;
 	}//end readRawEntity()
+
+	/**
+	 * The find options that leave the entity unrendered.
+	 *
+	 * @return ObjectFindOptions The options
+	 */
+	private function rawOptions(): ObjectFindOptions {
+		return new ObjectFindOptions(
+			register: InlineSecretMigrationPlanner::REGISTER,
+			schema: InlineSecretMigrationPlanner::SCHEMA,
+			render: false
+		);
+	}//end rawOptions()
 
 	/**
 	 * Build a per-source outcome record.

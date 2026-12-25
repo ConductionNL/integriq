@@ -31,6 +31,7 @@ use OCA\Integriq\Service\CallService;
 use OCA\Integriq\Service\MappingService;
 use OCA\Integriq\Service\ObjectService;
 use OCA\Integriq\Service\SynchronizationLogService;
+use OCA\Integriq\Service\Synchronization\ApiFetch;
 use OCA\Integriq\Service\SynchronizationService;
 use OCA\Integriq\Service\Tables\TablesSyncAdapter;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
@@ -84,17 +85,12 @@ class SynchronizationMockSourceFetchTest extends TestCase {
 		$method = new ReflectionMethod(SynchronizationService::class, 'fetchAllPages');
 		$method->setAccessible(true);
 
-		return $method->invoke(
-			$service,
-			['id' => 'src-1', '_transient' => true, 'uuid' => 'src-1', 'configuration' => $configuration],
-			'https://example.invalid/records',
-			[],
-			['id' => 'sync-1', 'sourceConfig' => ['resultsPosition' => 'results']],
-			1,
-			false,
-			null,
-			true
-		);
+		$fetch = new ApiFetch(synchronization: ['id' => 'sync-1', 'sourceConfig' => ['resultsPosition' => 'results']], data: null);
+		$fetch->source = ['id' => 'src-1', '_transient' => true, 'uuid' => 'src-1', 'configuration' => $configuration];
+		$fetch->endpoint = 'https://example.invalid/records';
+		$fetch->usesPagination = true;
+
+		return $method->invoke($service, $fetch);
 	}//end fetch()
 
 	/**
@@ -171,22 +167,16 @@ class SynchronizationMockSourceFetchTest extends TestCase {
 		$service = $this->service(callService: $callService);
 		$method = new ReflectionMethod(SynchronizationService::class, 'fetchAllPages');
 		$method->setAccessible(true);
-		$page = $method->invoke(
-			$service,
-			[
-				'id' => 'src-1',
-				'_transient' => true,
-				'uuid' => 'src-1',
-				'configuration' => ['mock' => false, 'mockResponse' => ['results' => [['id' => 'canned']]]],
-			],
-			'https://example.invalid/records',
-			[],
-			['id' => 'sync-1', 'sourceConfig' => ['resultsPosition' => 'results']],
-			1,
-			false,
-			null,
-			false
-		);
+		$fetch = new ApiFetch(synchronization: ['id' => 'sync-1', 'sourceConfig' => ['resultsPosition' => 'results']], data: null);
+		$fetch->source = [
+			'id'            => 'src-1',
+			'_transient'    => true,
+			'uuid'          => 'src-1',
+			'configuration' => ['mock' => false, 'mockResponse' => ['results' => [['id' => 'canned']]]],
+		];
+		$fetch->endpoint = 'https://example.invalid/records';
+		$fetch->usesPagination = false;
+		$page = $method->invoke($service, $fetch);
 
 		self::assertSame(expected: [['id' => 'live']], actual: $page['objects']);
 	}//end testALiveSourceStillCallsOut()
@@ -209,17 +199,11 @@ class SynchronizationMockSourceFetchTest extends TestCase {
 
 		$method = new ReflectionMethod(SynchronizationService::class, 'fetchAllPages');
 		$method->setAccessible(true);
-		$page = $method->invoke(
-			$this->service(callService: $callService),
-			['id' => 'src-1', '_transient' => true, 'uuid' => 'src-1', 'configuration' => ['mockResponse' => ['results' => [['id' => 'canned']]]]],
-			'https://example.invalid/records',
-			[],
-			['id' => 'sync-1', 'sourceConfig' => ['resultsPosition' => 'results']],
-			1,
-			false,
-			null,
-			false
-		);
+		$fetch = new ApiFetch(synchronization: ['id' => 'sync-1', 'sourceConfig' => ['resultsPosition' => 'results']], data: null);
+		$fetch->source = ['id' => 'src-1', '_transient' => true, 'uuid' => 'src-1', 'configuration' => ['mockResponse' => ['results' => [['id' => 'canned']]]]];
+		$fetch->endpoint = 'https://example.invalid/records';
+		$fetch->usesPagination = false;
+		$page = $method->invoke($this->service(callService: $callService), $fetch);
 
 		self::assertSame(expected: [['id' => 'upstream']], actual: $page['objects']);
 	}//end testRemovingTheMockFlagRestoresTheRealCall()

@@ -55,6 +55,13 @@ final class GitHubAppFakeBroker {
 	public bool $refuse = false;
 
 	/**
+	 * The credentials forget() removed, as [id, scope].
+	 *
+	 * @var array<int, array{0: string, 1: string}>
+	 */
+	public array $forgotten = [];
+
+	/**
 	 * Mint a credential.
 	 *
 	 * @param object $mint    The name, provider and owner.
@@ -115,6 +122,20 @@ final class GitHubAppFakeBroker {
 		$this->guard();
 		$this->secrets[$request->credentialId] = $secret;
 	}//end rewriteInjectable()
+
+	/**
+	 * Remove a credential and its secret.
+	 *
+	 * @param string $credentialId The credential id.
+	 * @param string $scope        The scope.
+	 *
+	 * @return void
+	 */
+	public function forget(string $credentialId, string $scope): void {
+		$this->guard();
+		$this->forgotten[] = [$credentialId, $scope];
+		unset($this->secrets[$credentialId]);
+	}//end forget()
 
 	/**
 	 * Throw when refusing.

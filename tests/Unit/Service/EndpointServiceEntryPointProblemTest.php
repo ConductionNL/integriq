@@ -65,6 +65,13 @@ class EndpointServiceEntryPointProblemTest extends TestCase {
 	private MockObject $orObjectService;
 
 	/**
+	 * The logger double the subject reports a failed resume to.
+	 *
+	 * @var MockObject
+	 */
+	private MockObject $logger;
+
+	/**
 	 * The subject under test.
 	 *
 	 * @var EndpointService
@@ -81,6 +88,7 @@ class EndpointServiceEntryPointProblemTest extends TestCase {
 
 		$this->orObjectService = ObjectServiceMockBuilder::make(test: $this);
 		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$this->logger = $logger;
 		$urlGenerator = $this->createMock(originalClassName: IURLGenerator::class);
 		$urlGenerator->method('getBaseUrl')->willReturn('https://example.org');
 		$consumerScope = $this->createMock(originalClassName: \OCA\Integriq\Service\ConsumerScopeService::class);
@@ -190,6 +198,29 @@ class EndpointServiceEntryPointProblemTest extends TestCase {
 		$document = $this->assertInternalProblem(response: $response, error: 'Internal server error');
 		$this->assertSame(expected: 'req-resume-1', actual: $document['instance']);
 	}//end testAFailedResumeIsAProblemDocument()
+
+	/**
+	 * A resume that throws logs why before it answers the problem document.
+	 *
+	 * @return void
+	 */
+	public function testAFailedResumeLogsTheCause(): void {
+		$request = $this->createMock(originalClassName: IRequest::class);
+		$request->method('getId')->willReturn('req-resume-3');
+		$request->method('getMethod')->willReturn('POST');
+
+		$this->logger->expects(self::once())
+			->method('error')
+			->with(self::identicalTo(value: 'Error resuming endpoint request after approval: storage gone'));
+
+		$this->service->resumeFromApproval(
+			endpoint: $this->brokenEndpoint(),
+			request: $request,
+			flowToken: new FlowToken(),
+			resumeAfterOrder: 1,
+			path: ''
+		);
+	}//end testAFailedResumeLogsTheCause()
 
 	/**
 	 * A resume whose pipeline answers a plain error passes it on as a problem document.

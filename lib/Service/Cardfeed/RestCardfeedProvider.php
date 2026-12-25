@@ -231,9 +231,7 @@ class RestCardfeedProvider implements CardfeedProviderInterface, BrokeredCallRef
 	 */
 	private function decodeResponse(int $status, string $body): array {
 		if ($status < 200 || $status >= 300) {
-			throw new CardfeedProviderException(
-				message: 'The card provider responded with HTTP ' . $status . '.'
-			);
+			throw new CardfeedProviderException(message: 'The card provider responded with HTTP ' . $status . '.');
 		}
 
 		$decoded = json_decode($body, true);

@@ -102,21 +102,14 @@ XML;
 	 */
 	public function lookupParticipant(array $sourceConfiguration, string $peppolId): array {
 		$mockParticipants = ($sourceConfiguration['mockParticipants'] ?? []);
-		if (is_array($mockParticipants) === false) {
-			$mockParticipants = [];
+		$exists = (is_array($mockParticipants) === true && in_array($peppolId, $mockParticipants, true) === true);
+
+		$docTypes = [];
+		if ($exists === true) {
+			$docTypes = self::MOCK_SUPPORTED_DOC_TYPES;
 		}
 
-		if (in_array($peppolId, $mockParticipants, true) === true) {
-			return [
-				'exists' => true,
-				'supportedDocTypes' => self::MOCK_SUPPORTED_DOC_TYPES,
-			];
-		}
-
-		return [
-			'exists' => false,
-			'supportedDocTypes' => [],
-		];
+		return ['exists' => $exists, 'supportedDocTypes' => $docTypes];
 
 	}//end lookupParticipant()
 

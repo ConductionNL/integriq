@@ -75,6 +75,12 @@
                 "runAs": "",
                 "verification": {
                     "algorithm": "sha256",
+                    "alternatives": [
+                        {
+                            "credentialRef": "github-app",
+                            "secretSelector": "jsonMember:webhookSecret"
+                        }
+                    ],
                     "credentialRef": "github-issues-webhook-secret",
                     "encoding": "hex",
                     "header": "X-Hub-Signature-256",
@@ -94,7 +100,10 @@
                 "output": "settings"
             },
             "id": "settings",
-            "type": "openconnector.apply-mapping"
+            "type": "openconnector.apply-mapping",
+            "runConstants": [
+                "settings"
+            ]
         },
         {
             "config": {

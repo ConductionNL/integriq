@@ -197,19 +197,25 @@ class OwnershipController extends Controller {
 		try {
 			$policy = DisappearancePolicy::fromSourceConfig($sourceConfig);
 		} catch (InvalidArgumentException $e) {
-			return new JSONResponse(
-				[
-					'valid' => false,
-					'error' => $e->getMessage(),
-					'key' => DisappearancePolicy::CONFIG_KEY,
-					'accepted' => DisappearancePolicy::ACCEPTED,
-				],
-				Http::STATUS_BAD_REQUEST
-			);
+			return $this->invalidPolicy(message: $e->getMessage());
 		}
 
 		return new JSONResponse(['valid' => true, 'policy' => $policy]);
 	}//end validatePolicy()
+
+	/**
+	 * The refusal answer for a policy that does not parse.
+	 *
+	 * @param string $message The parse error.
+	 *
+	 * @return JSONResponse The 400 answer naming the key and the accepted values.
+	 */
+	private function invalidPolicy(string $message): JSONResponse {
+		return new JSONResponse(
+			['valid' => false, 'error' => $message, 'key' => DisappearancePolicy::CONFIG_KEY, 'accepted' => DisappearancePolicy::ACCEPTED],
+			Http::STATUS_BAD_REQUEST
+		);
+	}//end invalidPolicy()
 
 	/**
 	 * Read an object's data, or an empty array when it cannot be read.

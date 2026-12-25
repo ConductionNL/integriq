@@ -152,10 +152,7 @@ class CaseSystemMock {
 	 * @spec openspec/changes/archive/2026-11-12-case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-a-seeded-zgw-zaken-template-links-a-connection-at-once-req-cso-003
 	 */
 	private function addDocument(array $body): array {
-		$kind = (string)($body['kind'] ?? '');
-		if (in_array($kind, self::KINDS, true) === false) {
-			throw new CaseSystemRefusal(status: 422, message: 'The kind "' . $kind . '" has no document type in this case system\'s kinds table.');
-		}
+		$this->requireKnownKind(kind: (string)($body['kind'] ?? ''));
 
 		$index = $this->caseIndex(reference: (string)($body['case'] ?? ''));
 		if ($index === null) {
@@ -171,6 +168,22 @@ class CaseSystemMock {
 
 		return ['url' => $url];
 	}//end addDocument()
+
+	/**
+	 * Refuse a document kind the case system has no type for.
+	 *
+	 * @param string $kind The document kind.
+	 *
+	 * @return void
+	 *
+	 * @throws CaseSystemRefusal When the kind is unknown.
+	 */
+	private function requireKnownKind(string $kind): void {
+		if (in_array($kind, self::KINDS, true) === false) {
+			throw new CaseSystemRefusal(status: 422, message: 'The kind "' . $kind . '" has no document type in this case system\'s kinds table.');
+		}
+
+	}//end requireKnownKind()
 
 	/**
 	 * Create a meeting case.

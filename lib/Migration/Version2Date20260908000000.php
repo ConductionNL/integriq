@@ -168,25 +168,7 @@ class Version2Date20260908000000 extends SimpleMigrationStep {
 	 * @SuppressWarnings(PHPMD.ExcessiveMethodLength)
 	 */
 	private function drain(IOutput $output): bool {
-		// `occ app:enable integriq` runs migrations with integriq's PSR-4 paths
-		// loaded but NOT openregister's, so the class_exists probe below would
-		// return false even when OR is enabled. Requiring OR's composer
-		// autoload directly registers its PSR-4 paths unconditionally and
-		// idempotently, independent of NC's per-command app-loading order.
-		try {
-			$orAutoload = $this->appManager->getAppPath('openregister').'/vendor/autoload.php';
-			if (file_exists($orAutoload) === true) {
-				include_once $orAutoload;
-			}
-		} catch (\Throwable $e) {
-			$this->logger->warning('chain-B: getAppPath(openregister) failed: '.$e->getMessage(), ['exception' => $e]);
-		}
-
-		try {
-			$this->appManager->loadApp('openregister');
-		} catch (\Throwable $e) {
-			$this->logger->info('chain-B: loadApp(openregister) skipped: '.$e->getMessage());
-		}
+		$this->loadOpenRegister();
 
 		if (class_exists('\\OCA\\OpenRegister\\Service\\ConfigurationService') === false) {
 			$output->warning(
@@ -215,6 +197,53 @@ class Version2Date20260908000000 extends SimpleMigrationStep {
 
 		$result = $migrator->migrateAll(dryRun: false, entitySlug: null, batchSize: 10000);
 
+		$allOk = $this->reportEntities(output: $output, result: $result);
+
+		if ($allOk === false) {
+			return false;
+		}
+
+		$this->appConfig->setValueString('integriq', 'storage_migrated', 'true');
+		$output->info('chain-B: storage_migrated=true — all 15 entities copied successfully.');
+		return true;
+	}//end drain()
+
+	/**
+	 * Make openregister's classes loadable before the descriptor import.
+	 *
+	 * @return void
+	 */
+	private function loadOpenRegister(): void {
+		// `occ app:enable integriq` runs migrations with integriq's PSR-4 paths
+		// loaded but NOT openregister's, so the class_exists probe below would
+		// return false even when OR is enabled. Requiring OR's composer
+		// autoload directly registers its PSR-4 paths unconditionally and
+		// idempotently, independent of NC's per-command app-loading order.
+		try {
+			$orAutoload = $this->appManager->getAppPath('openregister').'/vendor/autoload.php';
+			if (file_exists($orAutoload) === true) {
+				include_once $orAutoload;
+			}
+		} catch (\Throwable $e) {
+			$this->logger->warning('chain-B: getAppPath(openregister) failed: '.$e->getMessage(), ['exception' => $e]);
+		}
+
+		try {
+			$this->appManager->loadApp('openregister');
+		} catch (\Throwable $e) {
+			$this->logger->info('chain-B: loadApp(openregister) skipped: '.$e->getMessage());
+		}
+	}//end loadOpenRegister()
+
+	/**
+	 * Report every migrated entity to the output.
+	 *
+	 * @param IOutput $output The migration output.
+	 * @param array   $result The per-entity result of the migrator.
+	 *
+	 * @return bool True when no entity skipped a row or reported an error.
+	 */
+	private function reportEntities(IOutput $output, array $result): bool {
 		$allOk = true;
 		foreach ($result as $perEntity) {
 			$skipped = (int) ($perEntity['skipped'] ?? 0);
@@ -234,14 +263,8 @@ class Version2Date20260908000000 extends SimpleMigrationStep {
 			}
 		}
 
-		if ($allOk === false) {
-			return false;
-		}
-
-		$this->appConfig->setValueString('integriq', 'storage_migrated', 'true');
-		$output->info('chain-B: storage_migrated=true — all 15 entities copied successfully.');
-		return true;
-	}//end drain()
+		return $allOk;
+	}//end reportEntities()
 
 	/**
 	 * Import the register descriptor through importApp(AppImport) when the installed

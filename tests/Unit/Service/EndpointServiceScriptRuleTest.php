@@ -172,5 +172,6 @@ class EndpointServiceScriptRuleTest extends TestCase {
 		$this->assertCount(1, $rows);
 		$this->assertSame(500, $rows[0]['statusCode']);
 		$this->assertStringContainsString('longer than 200 ms', $rows[0]['statusMessage']);
+		$this->assertSame(hash('sha256', 'while(true){}'), $rows[0]['request']['sourceHash']);
 	}
 }

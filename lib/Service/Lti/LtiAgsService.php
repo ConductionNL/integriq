@@ -153,6 +153,10 @@ class LtiAgsService implements LtiAgsServiceInterface {
 	/**
 	 * Verify the client assertion, scope the token to one deployment and grant only allowed scopes.
 	 *
+	 * Reused from LtiLaunchService — converts AuthorizationService's generic
+	 * AuthenticationException into an LtiValidationException (HTTP 401) rather than letting it
+	 * escape uncaught.
+	 *
 	 * @param AgsTokenRequest $request The token request.
 	 *
 	 * @return array{access_token: string, token_type: string, expires_in: int, scope: string}
@@ -163,9 +167,6 @@ class LtiAgsService implements LtiAgsServiceInterface {
 		[$payload, $tool] = $this->launchService->verifyIdTokenSignature(idToken: $request->clientAssertion, registrationType: 'lti_tool');
 		$this->assertSelfIssued(payload: $payload);
 
-		// Reused from LtiLaunchService — converts AuthorizationService's
-		// generic AuthenticationException into an LtiValidationException
-		// (HTTP 401) rather than letting it escape uncaught.
 		$this->launchService->validateTiming(payload: $payload);
 
 		$grant = [
@@ -582,10 +583,28 @@ class LtiAgsService implements LtiAgsServiceInterface {
 	 * @spec openspec/specs/lti-platform/spec.md
 	 */
 	public function pullResourceForDeployment(string $deploymentUuid, string $url, string $scope): array {
+		$accessToken = $this->pullAccessToken(deploymentUuid: $deploymentUuid, scope: $scope);
+
+		return $this->dispatchAgsCall(url: $url, method: 'GET', accessToken: $accessToken, body: null);
+	}//end pullResourceForDeployment()
+
+	/**
+	 * The access token of an outbound pull, from the deployment's platform.
+	 *
+	 * @param string $deploymentUuid The `lti_deployment` (must reference an `lti_platform`).
+	 * @param string $scope          The AGS/NRPS scope to request.
+	 *
+	 * @return string The access token.
+	 *
+	 * @throws LtiValidationException When the platform cannot be resolved or the token endpoint call fails.
+	 *
+	 * @spec openspec/specs/lti-platform/spec.md
+	 */
+	private function pullAccessToken(string $deploymentUuid, string $scope): string {
 		$platform = $this->resolveOutboundPlatform(deploymentUuid: $deploymentUuid);
 
 		try {
-			$accessToken = $this->authenticationService->fetchOAuthTokens(
+			return $this->authenticationService->fetchOAuthTokens(
 				configuration: $this->buildOutboundAssertionConfig(platform: $platform, scope: $scope)
 			);
 		} catch (Throwable $exception) {
@@ -596,8 +615,7 @@ class LtiAgsService implements LtiAgsServiceInterface {
 			throw new LtiValidationException(message: 'Failed to obtain access token from platform', details: [], httpStatus: 502);
 		}
 
-		return $this->dispatchAgsCall(url: $url, method: 'GET', accessToken: $accessToken, body: null);
-	}//end pullResourceForDeployment()
+	}//end pullAccessToken()
 
 	/**
 	 * Resolve the `lti_platform` a deployment's outbound AGS calls target.
@@ -634,6 +652,9 @@ class LtiAgsService implements LtiAgsServiceInterface {
 	 * distinct from the token-endpoint exchange above, which reuses
 	 * `fetchOAuthTokens()` unmodified per design.md.
 	 *
+	 * Ad-hoc, never-persisted source: see LtiJwksResolverService::fetchJwks() for why its call
+	 * is not written as a call log.
+	 *
 	 * @param string $url The absolute AGS endpoint URL.
 	 * @param string $method `GET` or `POST`.
 	 * @param string $accessToken The bearer token obtained from the platform's token endpoint.
@@ -644,8 +665,6 @@ class LtiAgsService implements LtiAgsServiceInterface {
 	private function dispatchAgsCall(string $url, string $method, string $accessToken, ?array $body): array {
 		$parts = parse_url($url);
 
-		// Ad-hoc, never-persisted source: see LtiJwksResolverService::fetchJwks()
-		// for why its call is not written as a call log.
 		$callLog = $this->callService->call(
 			source: $this->adhocSource(parts: $parts),
 			endpoint: $this->endpointOf(parts: $parts),
@@ -655,14 +674,23 @@ class LtiAgsService implements LtiAgsServiceInterface {
 			persistLog: false
 		);
 
-		$logData = $callLog->getObject();
+		return $this->answerOf(logData: $callLog->getObject());
 
+	}//end dispatchAgsCall()
+
+	/**
+	 * The status code and body a call log recorded.
+	 *
+	 * @param array<string,mixed> $logData The call log data
+	 *
+	 * @return array<string,mixed> The status code and body
+	 */
+	private function answerOf(array $logData): array {
 		return [
 			'statusCode' => ($logData['response']['statusCode'] ?? $logData['statusCode'] ?? 0),
 			'body' => ($logData['response']['body'] ?? null),
 		];
-
-	}//end dispatchAgsCall()
+	}//end answerOf()
 
 	/**
 	 * The ad-hoc, never-persisted source for the URL's scheme, host and port.

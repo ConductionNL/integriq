@@ -27,6 +27,7 @@ use OCA\Integriq\Kernel\AppIdentity;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Notifications\Service\Notification\RecipientResolverInterface;
 use OCP\IAppConfig;
+use OCP\IGroup;
 use OCP\IGroupManager;
 use Psr\Log\LoggerInterface;
 
@@ -86,13 +87,24 @@ class ConnectionAlertRecipientResolver implements RecipientResolverInterface, Al
 			return [];
 		}
 
+		return $this->memberIds(group: $group);
+	}//end resolve()
+
+	/**
+	 * The group's members, each user id once.
+	 *
+	 * @param IGroup $group The alert group.
+	 *
+	 * @return array<int, string> The user ids.
+	 */
+	private function memberIds(IGroup $group): array {
 		$uids = [];
 		foreach ($group->getUsers() as $user) {
 			$uids[] = $user->getUID();
 		}
 
 		return array_values(array_unique($uids));
-	}//end resolve()
+	}//end memberIds()
 
 	/**
 	 * The group named for connection alerts, or the admin group when none is.

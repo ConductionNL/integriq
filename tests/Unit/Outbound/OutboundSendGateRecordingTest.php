@@ -93,11 +93,8 @@ final class OutboundSendGateRecordingTest extends TestCase {
 		$uuid = $this->gate()->open(
 			channel: 'mail',
 			subjectRef: 'zaak/1',
-			subject: 'Herinnering',
-			body: 'Body',
-			address: 'jan@example.org',
-			options: ['caseRef' => 'case-9', 'context' => 'not an array'],
-			decision: ['category' => 'reminders']
+			send: ['subject' => 'Herinnering', 'body' => 'Body', 'address' => 'jan@example.org', 'decision' => ['category' => 'reminders']],
+			options: ['caseRef' => 'case-9', 'context' => 'not an array']
 		);
 
 		$this->assertSame('row-1', $uuid);
@@ -115,7 +112,7 @@ final class OutboundSendGateRecordingTest extends TestCase {
 			['channel' => 'mail', 'exception' => 'register down']
 		);
 
-		$this->assertNull($this->gate()->open(channel: 'mail', subjectRef: 'zaak/1', subject: 's', body: 'b', address: 'jan@example.org'));
+		$this->assertNull($this->gate()->open(channel: 'mail', subjectRef: 'zaak/1', send: ['subject' => 's', 'body' => 'b', 'address' => 'jan@example.org']));
 	}//end testOpenThatFailsAnswersNullAndLogs()
 
 	/**

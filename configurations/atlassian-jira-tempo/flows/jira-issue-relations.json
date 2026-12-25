@@ -1,6 +1,6 @@
 {
     "app": "integriq",
-    "description": "After a batch of issues is written: the parent, blocking and associated cases of each, limited to cases that exist, patched onto its case. Runs after the whole batch, so an issue and its parent in one batch are linked in one run.",
+    "description": "Sets the parent, blocking and associated cases of each issue, limited to cases that are stored, on the issue's own case. The poll calls it in a second pass, after every case of the run is written, so a parent or a linked issue on a later page is found. It counts what it could not set: `relationsUnresolved` (a parent or link whose case is not stored) and `relationsOfUnstoredCases` (an issue whose own case is not stored, so nothing is written; in a dry run that is every new issue, whose create was only simulated).",
     "edges": [
         {
             "from": "trigger",
@@ -65,7 +65,7 @@
         {
             "config": {
                 "filters": {
-                    "id": "{{rel.candidates}}"
+                    "id": "{{rel.lookup}}"
                 },
                 "limit": 200,
                 "output": "found",
@@ -84,8 +84,94 @@
                                 "var": "json.found"
                             },
                             {
-                                "var": "json.uuid"
+                                "var": "id"
                             }
+                        ]
+                    },
+                    "caseMissing": {
+                        "!": {
+                            "in": [
+                                {
+                                    "var": "json.rel.caseUuid"
+                                },
+                                {
+                                    "map": [
+                                        {
+                                            "var": "json.found"
+                                        },
+                                        {
+                                            "var": "id"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    }
+                },
+                "count": {
+                    "relationsUnresolved": {
+                        "+": [
+                            {
+                                "-": [
+                                    {
+                                        "reduce": [
+                                            {
+                                                "var": "json.rel.candidates"
+                                            },
+                                            {
+                                                "+": [
+                                                    {
+                                                        "var": "accumulator"
+                                                    },
+                                                    1
+                                                ]
+                                            },
+                                            0
+                                        ]
+                                    },
+                                    {
+                                        "reduce": [
+                                            {
+                                                "var": "json.existing"
+                                            },
+                                            {
+                                                "+": [
+                                                    {
+                                                        "var": "accumulator"
+                                                    },
+                                                    1
+                                                ]
+                                            },
+                                            0
+                                        ]
+                                    }
+                                ]
+                            },
+                            {
+                                "if": [
+                                    {
+                                        "in": [
+                                            {
+                                                "var": "json.rel.caseUuid"
+                                            },
+                                            {
+                                                "var": "json.existing"
+                                            }
+                                        ]
+                                    },
+                                    1,
+                                    0
+                                ]
+                            }
+                        ]
+                    },
+                    "relationsOfUnstoredCases": {
+                        "if": [
+                            {
+                                "var": "json.caseMissing"
+                            },
+                            1,
+                            0
                         ]
                     }
                 }
@@ -107,7 +193,7 @@
                 "match": [
                     {
                         "property": "@self.uuid",
-                        "value": "{{facts.caseUuid}}"
+                        "value": "{{rel.caseUuid}}"
                     }
                 ],
                 "operation": "update",
@@ -115,7 +201,8 @@
                 "payloadFrom": "relations",
                 "register": "dossiq",
                 "replace": false,
-                "schema": "case"
+                "schema": "case",
+                "skipWhen": "caseMissing"
             },
             "id": "relations-write",
             "type": "openregister.object-write",

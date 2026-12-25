@@ -152,6 +152,10 @@ final class EndpointWorkspaceAdaptersTest extends TestCase {
 		$this->assertSame([], $this->adapter(class: IntuneAdapter::class, status: 200, body: '', throws: true)->listEntries());
 	}
 
+	public function testARedirectStatusListsNothing(): void {
+		$this->assertSame([], $this->adapter(class: IntuneAdapter::class, status: 300, body: '{"value":[{"id":"x"}]}')->listEntries());
+	}
+
 	public function testTheRegistryListingIsTheEntries(): void {
 		$adapter = $this->adapter(class: JamfProAdapter::class, status: 200, body: '{"results":[{"id":"1","general":{"name":"a"}}]}');
 

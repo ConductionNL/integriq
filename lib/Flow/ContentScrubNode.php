@@ -212,7 +212,7 @@ class ContentScrubNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeC
 	 * @spec openspec/changes/flow-mapping-functions-and-sync-nodes/specs/flow-sync-steps/spec.md#requirement-a-content-scrub-step-redacts-or-blocks-secrets-and-personal-data-req-fss-004
 	 */
 	public function validateConfig(array $config): void {
-		if (FlowNodeSupport::isPathList(value: ($config['fields'] ?? null)) === false) {
+		if (FlowConfigPaths::isPathList(value: ($config['fields'] ?? null)) === false) {
 			throw new UnexpectedValueException($this->l10n->t('A scrub step needs "fields": a list of field paths.'));
 		}
 
@@ -287,6 +287,35 @@ class ContentScrubNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeC
 	 * @return array{json: array<string, mixed>, findings: array<string, int>, blocked: bool}
 	 */
 	private function scrubItem(array $json, array $step): array {
+		[$findings, $perField, $proposal] = $this->scanFields(json: $json, step: $step);
+
+		$blocked = ($step['mode'] === 'block' && $findings !== []);
+		$result  = ['findings' => $findings, 'fields' => $perField, 'blocked' => $blocked];
+		if ($blocked === true) {
+			$result['proposal'] = $proposal;
+		}
+
+		if ($step['mode'] === 'redact') {
+			foreach ($proposal as $path => $redacted) {
+				$json = FlowTemplate::write(json: $json, path: $path, value: $redacted);
+			}
+		}
+
+		return ['json' => FlowTemplate::write(json: $json, path: $step['output'], value: $result), 'findings' => $findings, 'blocked' => $blocked];
+	}//end scrubItem()
+
+	/**
+	 * Scrub every configured field of an item and collect what the guard found.
+	 *
+	 * @param array<string, mixed> $json The item.
+	 * @param array{fields: list<string>, mode: string, output: string, profile: ScrubProfile} $step The step settings.
+	 *
+	 * @return array{0: array<string, int>, 1: array<string, array<string, int>>, 2: array<string, string>}
+	 *     The findings per type, per field, and the redacted proposal per field.
+	 *
+	 * @spec openspec/changes/flow-call-paging-and-refusals/specs/flow-sync-steps/spec.md#requirement-content-scrub-reaches-every-element-of-a-list-req-fng-005
+	 */
+	private function scanFields(array $json, array $step): array {
 		$findings = [];
 		$perField = [];
 		$proposal = [];
@@ -308,20 +337,8 @@ class ContentScrubNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeC
 			}
 		}
 
-		$blocked = ($step['mode'] === 'block' && $findings !== []);
-		$result  = ['findings' => $findings, 'fields' => $perField, 'blocked' => $blocked];
-		if ($blocked === true) {
-			$result['proposal'] = $proposal;
-		}
-
-		if ($step['mode'] === 'redact') {
-			foreach ($proposal as $path => $redacted) {
-				$json = FlowTemplate::write(json: $json, path: $path, value: $redacted);
-			}
-		}
-
-		return ['json' => FlowTemplate::write(json: $json, path: $step['output'], value: $result), 'findings' => $findings, 'blocked' => $blocked];
-	}//end scrubItem()
+		return [$findings, $perField, $proposal];
+	}//end scanFields()
 
 	/**
 	 * The configured paths with every `*` segment expanded to each key of the list (or object) at that point.

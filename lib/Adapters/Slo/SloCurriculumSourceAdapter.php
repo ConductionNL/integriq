@@ -484,9 +484,7 @@ final class SloCurriculumSourceAdapter {
 		$subjects = [];
 		foreach ($subjectCourseIds as $key => $courseId) {
 			if (is_string($courseId) === false || $this->isUuid(value: $courseId) === false) {
-				throw new InvalidArgumentException(
-					sprintf('The subject map value for "%s" is not a learniq Course UUID.', (string)$key)
-				);
+				throw new InvalidArgumentException(sprintf('The subject map value for "%s" is not a learniq Course UUID.', (string)$key));
 			}
 
 			$normalisedKey = mb_strtolower(trim((string)$key));

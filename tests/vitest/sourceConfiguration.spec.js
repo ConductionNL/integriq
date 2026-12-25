@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -104,6 +104,17 @@ describe('the login method', () => {
 		expect(readPairs(kept, 'headers')).toEqual([
 			{ key: 'authorization', value: 'Bearer vast' },
 		])
+	})
+
+	it('each login method stores its own empty fields, and an unknown one stores none', () => {
+		expect(switchLoginMethod({}, 'basic')).toEqual({ auth: ['', ''] })
+		expect(switchLoginMethod({}, 'jwt').authentication).toEqual({
+			algorithm: 'HS256',
+			secret: '',
+			payload: '{}',
+		})
+		expect(switchLoginMethod({}, 'other')).toEqual({ authentication: {} })
+		expect(switchLoginMethod({}, 'unknown')).toEqual({})
 	})
 
 	it('writes the Basic login and token flow values', () => {

@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -11,6 +11,7 @@
  * KPI/chart surface render, and that no integriq-origin error or 5xx
  * occurs.
  */
+
 import { test } from '@playwright/test'
 import {
 	APP_BASE,

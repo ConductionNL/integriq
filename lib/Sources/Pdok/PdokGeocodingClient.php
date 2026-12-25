@@ -180,19 +180,16 @@ final class PdokGeocodingClient {
 	 * @return array<string,mixed>
 	 */
 	public static function sourceDescriptor(): array {
-		return [
-			'id' => self::SOURCE_ID,
-			'name' => 'PDOK Locatieserver',
-			'description' => 'Publieke Dienstverlening Op de Kaart — adres → coordinaten resolutie (geocoding) via Locatieserver v3.1.',
-			'category' => self::SOURCE_CATEGORY,
-			'subCategory' => 'geocoding',
-			'adapterClass' => self::class,
-			'location' => 'https://api.pdok.nl/bzk/locatieserver/search/v3_1',
-			'type' => 'rest',
-			'auth' => 'none',
-			'isEnabled' => false,
-			'documentation' => 'https://api.pdok.nl/bzk/locatieserver/search/v3_1/ui/',
-			'reference' => 'pdok.feature_flag',
-		];
+		return (new PdokSourceDescriptor(
+			id: self::SOURCE_ID,
+			category: self::SOURCE_CATEGORY,
+			adapterClass: self::class,
+			name: 'PDOK Locatieserver',
+			description: 'Publieke Dienstverlening Op de Kaart — adres → coordinaten resolutie (geocoding) via Locatieserver v3.1.',
+			subCategory: 'geocoding',
+			location: 'https://api.pdok.nl/bzk/locatieserver/search/v3_1',
+			type: 'rest',
+			documentation: 'https://api.pdok.nl/bzk/locatieserver/search/v3_1/ui/'
+		))->toArray();
 	}//end sourceDescriptor()
 }//end class

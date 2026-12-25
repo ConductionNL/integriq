@@ -113,7 +113,6 @@ class OutlookAddinManifest {
 		$icon = $this->urlGenerator->getAbsoluteURL($this->urlGenerator->imagePath(AppIdentity::APP_ID, 'outlook-addin-64.png'));
 		$iconLarge = $this->urlGenerator->getAbsoluteURL($this->urlGenerator->imagePath(AppIdentity::APP_ID, 'outlook-addin-128.png'));
 		$id = $this->addinId();
-		$name = 'Integriq';
 		$description = $this->l->t('Send the open mail to Integriq intake.');
 
 		$xml = new DOMDocument('1.0', 'UTF-8');
@@ -123,58 +122,110 @@ class OutlookAddinManifest {
 		$root->setAttributeNS('http://www.w3.org/2001/XMLSchema-instance', 'xsi:type', 'MailApp');
 		$xml->appendChild($root);
 
-		$this->child(doc: $xml, parent: $root, name: 'Id', text: $id);
-		$this->child(doc: $xml, parent: $root, name: 'Version', text: '1.0.0.0');
-		$this->child(doc: $xml, parent: $root, name: 'ProviderName', text: 'Conduction');
-		$this->child(doc: $xml, parent: $root, name: 'DefaultLocale', text: 'en-US');
-		$this->valued(doc: $xml, parent: $root, name: 'DisplayName', value: $name);
-		$this->valued(doc: $xml, parent: $root, name: 'Description', value: $description);
-		$this->valued(doc: $xml, parent: $root, name: 'IconUrl', value: $icon);
-		$this->valued(doc: $xml, parent: $root, name: 'HighResolutionIconUrl', value: $iconLarge);
-		$this->valued(doc: $xml, parent: $root, name: 'SupportUrl', value: $base);
+		$this->appendIdentity(
+			doc: $xml,
+			root: $root,
+			values: ['id' => $id, 'description' => $description, 'icon' => $icon, 'iconLarge' => $iconLarge, 'base' => $base]
+		);
 
-		$domains = $xml->createElementNS(self::MANIFEST_NS, 'AppDomains');
-		$this->child(doc: $xml, parent: $domains, name: 'AppDomain', text: $base);
-		$root->appendChild($domains);
+		$this->appendHostRequirements(doc: $xml, root: $root, base: $base);
 
-		$hosts = $xml->createElementNS(self::MANIFEST_NS, 'Hosts');
-		$host = $xml->createElementNS(self::MANIFEST_NS, 'Host');
-		$host->setAttribute('Name', 'Mailbox');
-		$hosts->appendChild($host);
-		$root->appendChild($hosts);
-
-		$requirements = $xml->createElementNS(self::MANIFEST_NS, 'Requirements');
-		$sets = $xml->createElementNS(self::MANIFEST_NS, 'Sets');
-		$set = $xml->createElementNS(self::MANIFEST_NS, 'Set');
-		$set->setAttribute('Name', 'Mailbox');
-		$set->setAttribute('MinVersion', '1.1');
-		$sets->appendChild($set);
-		$requirements->appendChild($sets);
-		$root->appendChild($requirements);
-
-		$form = $xml->createElementNS(self::MANIFEST_NS, 'FormSettings');
-		$read = $xml->createElementNS(self::MANIFEST_NS, 'Form');
-		$read->setAttributeNS('http://www.w3.org/2001/XMLSchema-instance', 'xsi:type', 'ItemRead');
-		$desktop = $xml->createElementNS(self::MANIFEST_NS, 'DesktopSettings');
-		$this->valued(doc: $xml, parent: $desktop, name: 'SourceLocation', value: $pane);
-		$this->child(doc: $xml, parent: $desktop, name: 'RequestedHeight', text: '360');
-		$read->appendChild($desktop);
-		$form->appendChild($read);
-		$root->appendChild($form);
+		$this->appendReadForm(doc: $xml, root: $root, pane: $pane);
 
 		$this->child(doc: $xml, parent: $root, name: 'Permissions', text: 'ReadItem');
 
-		$rule = $xml->createElementNS(self::MANIFEST_NS, 'Rule');
-		$rule->setAttributeNS('http://www.w3.org/2001/XMLSchema-instance', 'xsi:type', 'ItemIs');
-		$rule->setAttribute('ItemType', 'Message');
-		$rule->setAttribute('FormType', 'Read');
-		$root->appendChild($rule);
+		$this->appendReadRule(doc: $xml, root: $root);
 
 		$this->child(doc: $xml, parent: $root, name: 'DisableEntityHighlighting', text: 'true');
 
 		return (string)$xml->saveXML();
 
 	}//end xml()
+
+	/**
+	 * Append the add-in's identity: id, version, provider, names, icons and support URL.
+	 *
+	 * @param DOMDocument $doc  The manifest document.
+	 * @param DOMElement  $root The OfficeApp element.
+	 * @param array<string, string> $values id, description, icon, iconLarge and base.
+	 * @return void
+	 */
+	private function appendIdentity(DOMDocument $doc, DOMElement $root, array $values): void {
+		$v = $values;
+		$this->child(doc: $doc, parent: $root, name: 'Id', text: $v['id']);
+		$this->child(doc: $doc, parent: $root, name: 'Version', text: '1.0.0.0');
+		$this->child(doc: $doc, parent: $root, name: 'ProviderName', text: 'Conduction');
+		$this->child(doc: $doc, parent: $root, name: 'DefaultLocale', text: 'en-US');
+		$this->valued(doc: $doc, parent: $root, name: 'DisplayName', value: 'Integriq');
+		$this->valued(doc: $doc, parent: $root, name: 'Description', value: $v['description']);
+		$this->valued(doc: $doc, parent: $root, name: 'IconUrl', value: $v['icon']);
+		$this->valued(doc: $doc, parent: $root, name: 'HighResolutionIconUrl', value: $v['iconLarge']);
+		$this->valued(doc: $doc, parent: $root, name: 'SupportUrl', value: $v['base']);
+	}//end appendIdentity()
+
+	/**
+	 * Append the app domain, the Mailbox host and the Mailbox 1.1 requirement.
+	 *
+	 * @param DOMDocument $doc  The manifest document.
+	 * @param DOMElement  $root The OfficeApp element.
+	 * @param string      $base The instance base URL.
+	 * @return void
+	 */
+	private function appendHostRequirements(DOMDocument $doc, DOMElement $root, string $base): void {
+		$domains = $doc->createElementNS(self::MANIFEST_NS, 'AppDomains');
+		$this->child(doc: $doc, parent: $domains, name: 'AppDomain', text: $base);
+		$root->appendChild($domains);
+
+		$hosts = $doc->createElementNS(self::MANIFEST_NS, 'Hosts');
+		$host = $doc->createElementNS(self::MANIFEST_NS, 'Host');
+		$host->setAttribute('Name', 'Mailbox');
+		$hosts->appendChild($host);
+		$root->appendChild($hosts);
+
+		$requirements = $doc->createElementNS(self::MANIFEST_NS, 'Requirements');
+		$sets = $doc->createElementNS(self::MANIFEST_NS, 'Sets');
+		$set = $doc->createElementNS(self::MANIFEST_NS, 'Set');
+		$set->setAttribute('Name', 'Mailbox');
+		$set->setAttribute('MinVersion', '1.1');
+		$sets->appendChild($set);
+		$requirements->appendChild($sets);
+		$root->appendChild($requirements);
+	}//end appendHostRequirements()
+
+	/**
+	 * Append the read-form settings pointing at the task pane.
+	 *
+	 * @param DOMDocument $doc  The manifest document.
+	 * @param DOMElement  $root The OfficeApp element.
+	 * @param string      $pane The task pane URL.
+	 * @return void
+	 */
+	private function appendReadForm(DOMDocument $doc, DOMElement $root, string $pane): void {
+		$form = $doc->createElementNS(self::MANIFEST_NS, 'FormSettings');
+		$read = $doc->createElementNS(self::MANIFEST_NS, 'Form');
+		$read->setAttributeNS('http://www.w3.org/2001/XMLSchema-instance', 'xsi:type', 'ItemRead');
+		$desktop = $doc->createElementNS(self::MANIFEST_NS, 'DesktopSettings');
+		$this->valued(doc: $doc, parent: $desktop, name: 'SourceLocation', value: $pane);
+		$this->child(doc: $doc, parent: $desktop, name: 'RequestedHeight', text: '360');
+		$read->appendChild($desktop);
+		$form->appendChild($read);
+		$root->appendChild($form);
+	}//end appendReadForm()
+
+	/**
+	 * Append the rule that shows the add-in on a read message.
+	 *
+	 * @param DOMDocument $doc  The manifest document.
+	 * @param DOMElement  $root The OfficeApp element.
+	 * @return void
+	 */
+	private function appendReadRule(DOMDocument $doc, DOMElement $root): void {
+		$rule = $doc->createElementNS(self::MANIFEST_NS, 'Rule');
+		$rule->setAttributeNS('http://www.w3.org/2001/XMLSchema-instance', 'xsi:type', 'ItemIs');
+		$rule->setAttribute('ItemType', 'Message');
+		$rule->setAttribute('FormType', 'Read');
+		$root->appendChild($rule);
+	}//end appendReadRule()
 
 	/**
 	 * A stable GUID for this instance's add-in.

@@ -72,16 +72,24 @@ final class AppSecret {
 		}
 
 		$secret = $this->appConfig->getValueString('integriq', $this->configKey, '');
-		if (trim($secret) !== '') {
-			$this->cache = $secret;
-			return $secret;
+		if (trim($secret) === '') {
+			$secret = $this->generated();
 		}
 
-		$secret = $this->random->generate(64, ISecureRandom::CHAR_ALPHANUMERIC);
-		$this->appConfig->setValueString('integriq', $this->configKey, $secret, false, true);
 		$this->cache = $secret;
 
 		return $secret;
-
 	}//end value()
+
+	/**
+	 * A new 64-character secret, stored sensitive under the config key.
+	 *
+	 * @return string The secret.
+	 */
+	private function generated(): string {
+		$secret = $this->random->generate(64, ISecureRandom::CHAR_ALPHANUMERIC);
+		$this->appConfig->setValueString('integriq', $this->configKey, $secret, false, true);
+
+		return $secret;
+	}//end generated()
 }//end class

@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -8,6 +8,7 @@
  *
  * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-an-administrator-creates-the-github-app-with-one-click-req-gha-005
  */
+
 import axios from '@nextcloud/axios'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
@@ -134,9 +135,23 @@ const RESULT_BANNERS = {
 export function resultBanner(search) {
 	const query = new URLSearchParams(search)
 	const error = query.get('githubAppError')
-	if (error) {
+	if (error && !query.get('githubAppOrganization')) {
 		return { type: 'error', text: error }
 	}
 	const result = query.get('githubApp')
 	return Object.hasOwn(RESULT_BANNERS, result) ? RESULT_BANNERS[result]() : null
+}
+
+/**
+ * A refused organisation the start sent back: the typed name and why, shown under the Organisation field.
+ *
+ * @param {string} search The location's query string.
+ * @return {{organization: string, error: string}|null} The refusal, or nothing.
+ * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-an-organisation-owner-is-checked-before-the-browser-leaves-req-gha-009
+ */
+export function refusedOwner(search) {
+	const query = new URLSearchParams(search)
+	const organization = query.get('githubAppOrganization')
+	const error = query.get('githubAppError')
+	return organization && error ? { organization, error } : null
 }

@@ -197,6 +197,49 @@ class SourceWebhookEnsureNodeTest extends TestCase {
 	}//end testDryRunSwitchOffAndFailure()
 
 	/**
+	 * A source that hands its calls to a connected app registers no hook of its own.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/github-app-wiring/specs/flow-nodes/spec.md#scenario-a-handed-over-source-removes-its-own-hooks
+	 */
+	public function testAHandedOverSourceRegistersNoHook(): void {
+		$source = self::source();
+		$data   = (array) $source->getObject();
+		$data['configuration']['preferSource'] = ['source' => 'example-app', 'whenSet' => 'registration.state.installed'];
+		$source->setObject($data);
+		$app = new ObjectEntity();
+		$app->setObject(['configuration' => ['registration' => ['state' => ['installed' => true]]]]);
+		$store = $this->createMock(ConnectionStoreInterface::class);
+		$store->method('findSourceRaw')->willReturn(null);
+		$store->method('findSourceBySlug')->willReturnCallback(static fn (string $slug): ?ObjectEntity => ['provider' => $source, 'example-app' => $app][$slug] ?? null);
+		$store->method('readSourceRaw')->willReturnArgument(0);
+
+		$out = $this->node(store: $store)->execute(new FlowNodeCall(items: [['json' => []]], config: ['source' => 'provider']));
+
+		self::assertSame('absent', $out[0]['json']['webhook']['outcome']);
+		self::assertSame([], $this->sent);
+	}//end testAHandedOverSourceRegistersNoHook()
+
+	/**
+	 * A preferred source that does not exist leaves the source's own hook in place.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/github-app-wiring/specs/flow-nodes/spec.md#requirement-a-source-hands-its-calls-to-a-connected-preferred-source
+	 */
+	public function testAMissingPreferredSourceKeepsTheHook(): void {
+		$source = self::source();
+		$data   = (array) $source->getObject();
+		$data['configuration']['preferSource'] = ['source' => 'missing-app'];
+		$source->setObject($data);
+
+		$out = $this->node(store: $this->store(source: $source))->execute(new FlowNodeCall(items: [['json' => []]], config: ['source' => 'provider']));
+
+		self::assertSame('registered', $out[0]['json']['webhook']['outcome']);
+	}//end testAMissingPreferredSourceKeepsTheHook()
+
+	/**
 	 * An unusable configuration is refused at save time.
 	 *
 	 * @return void

@@ -256,30 +256,7 @@ class SynchronizationContractFirstTest extends TestCase {
 		);
 
 		$this->orObjectService->method('find')->willReturnCallback(
-			function ($id, ?ObjectFindOptions $options = null, ...$rest) {
-				if ($options?->schema === 'synchronization_contract') {
-					if (isset($this->contractStore[(string)$id]) === false
-						|| $this->hiddenByTenant($this->contractStore[(string)$id], ($rest['_multitenancy'] ?? ($rest[1] ?? true))) === true
-					) {
-						throw new DoesNotExistException('not found');
-					}
-
-					return ObjectServiceMockBuilder::objectEntity($this, $this->contractStore[(string)$id], (string)$id);
-				}
-
-				if ($options?->schema === 'mapping' && isset($this->mappings[(string)$id]) === true) {
-					$mapping = ObjectServiceMockBuilder::objectEntity($this, $this->mappings[(string)$id]['definition'], (string)$id);
-					$mapping->setUpdated($this->mappings[(string)$id]['updated']);
-
-					return $mapping;
-				}
-
-				if ($options?->schema === 'rule' && isset($this->rules[(string)$id]) === true) {
-					return ObjectServiceMockBuilder::objectEntity($this, $this->rules[(string)$id], (string)$id);
-				}
-
-				return ObjectServiceMockBuilder::objectEntity($this, $this->sourceEntity, 'source-1');
-			}
+			fn ($id, ?ObjectFindOptions $options = null, ...$rest) => $this->findStored(id: $id, options: $options, rest: $rest)
 		);
 
 		$this->orObjectService->method('findAll')->willReturnCallback(
@@ -467,6 +444,40 @@ class SynchronizationContractFirstTest extends TestCase {
 
 		return (string)Uuid::v5(Uuid::fromString($namespace), 'contract|' . self::SYNC_ID . '|' . $originId);
 	}//end contractUuid()
+
+	/**
+	 * What the object service's find() answers: a stored contract, a rule, or the default source.
+	 *
+	 * @param mixed                  $id      The object id.
+	 * @param ObjectFindOptions|null $options The find options.
+	 * @param array                  $rest    The remaining arguments.
+	 *
+	 * @return mixed
+	 */
+	private function findStored($id, ?ObjectFindOptions $options, array $rest) {
+		if ($options?->schema === 'synchronization_contract') {
+			if (isset($this->contractStore[(string)$id]) === false
+				|| $this->hiddenByTenant($this->contractStore[(string)$id], ($rest['_multitenancy'] ?? ($rest[1] ?? true))) === true
+			) {
+				throw new DoesNotExistException('not found');
+			}
+
+			return ObjectServiceMockBuilder::objectEntity($this, $this->contractStore[(string)$id], (string)$id);
+		}
+
+		if ($options?->schema === 'mapping' && isset($this->mappings[(string)$id]) === true) {
+			$mapping = ObjectServiceMockBuilder::objectEntity($this, $this->mappings[(string)$id]['definition'], (string)$id);
+			$mapping->setUpdated($this->mappings[(string)$id]['updated']);
+
+			return $mapping;
+		}
+
+		if ($options?->schema === 'rule' && isset($this->rules[(string)$id]) === true) {
+			return ObjectServiceMockBuilder::objectEntity($this, $this->rules[(string)$id], (string)$id);
+		}
+
+		return ObjectServiceMockBuilder::objectEntity($this, $this->sourceEntity, 'source-1');
+	}//end findStored()
 
 	/**
 	 * Whether a captured warning or error contains a text.

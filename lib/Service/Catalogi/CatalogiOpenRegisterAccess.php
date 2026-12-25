@@ -188,8 +188,29 @@ class CatalogiOpenRegisterAccess {
 			return null;
 		}
 
+		$categories = self::categoriesOf(concepts: (array)$found);
+
+		// The concept register answers an unreadable scheme with no concepts:
+		// an empty list is never seeded from.
+		if ($categories === []) {
+			return null;
+		}
+
+		return $categories;
+	}//end wooCategories()
+
+	/**
+	 * The concepts that carry a label, as uri and label.
+	 *
+	 * @param array<string, mixed> $concepts The concepts of the scheme, keyed by uri.
+	 *
+	 * @return list<array{uri: string, label: string}>
+	 *
+	 * @spec openspec/specs/zgw-catalogi-facade/spec.md#requirement-a-woo-starter-set-gives-one-type-per-woo-information-category-req-zcs-003
+	 */
+	private static function categoriesOf(array $concepts): array {
 		$categories = [];
-		foreach ((array)$found as $uri => $concept) {
+		foreach ($concepts as $uri => $concept) {
 			if (is_array($concept) === false) {
 				continue;
 			}
@@ -200,14 +221,8 @@ class CatalogiOpenRegisterAccess {
 			}
 		}
 
-		// The concept register answers an unreadable scheme with no concepts:
-		// an empty list is never seeded from.
-		if ($categories === []) {
-			return null;
-		}
-
 		return $categories;
-	}//end wooCategories()
+	}//end categoriesOf()
 
 	/**
 	 * A concept's preferred label, Dutch first.

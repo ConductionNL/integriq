@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction / Integriq Contributors
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -9,6 +9,7 @@
  * target and server outcome. Each run records the requests, toasts, emitted
  * events, validation errors and busy flag; the snapshot pins that trace.
  */
+
 import { describe, expect, it, vi } from 'vitest'
 
 const trace = []

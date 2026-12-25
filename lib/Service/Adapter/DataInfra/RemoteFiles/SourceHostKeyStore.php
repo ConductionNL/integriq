@@ -68,11 +68,7 @@ class SourceHostKeyStore {
 	 */
 	public function source(string $id): ?ObjectEntity {
 		try {
-			$source = $this->orObjectService->find(
-				id: $id,
-				options: new ObjectFindOptions(register: self::REGISTER, schema: 'source'),
-				_rbac: false
-			);
+			$source = $this->orObjectService->find(id: $id, options: new ObjectFindOptions(register: self::REGISTER, schema: 'source'), _rbac: false);
 		} catch (DoesNotExistException) {
 			return null;
 		}

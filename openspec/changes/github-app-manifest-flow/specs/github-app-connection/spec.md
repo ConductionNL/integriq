@@ -71,6 +71,31 @@ or logged.
 - WHEN the administrator saves them
 - THEN the broker holds one credential with them and the connection test runs against it
 
+### Requirement: An administrator disconnects the GitHub App (REQ-GHA-010)
+The GitHub App connection section SHALL offer "Disconnect" for a connected App, behind a confirm
+dialog. Disconnecting SHALL delete the `github_app_connection` app config value, SHALL remove
+`credentialId` from `issue_tracker_sync` when it names this connection's credential (a stale id
+would leave a new App unwired), and SHALL remove the App credential through the OpenRegister broker.
+When the broker refuses or cannot remove it, integriq SHALL still clear its own values and say so.
+The answer SHALL tell the administrator to delete or uninstall the App on GitHub too, with a link to
+the App's settings page when its slug is known. The route is admin only.
+
+#### Scenario: Disconnect clears every step
+- GIVEN a connected App whose credential the issue sync names
+- WHEN the administrator confirms Disconnect
+- THEN `github_app_connection` is gone, `issue_tracker_sync` no longer names the credential, the broker removed the credential
+- AND the section links the App's settings page on GitHub
+
+#### Scenario: A hand-picked sync credential is kept
+- GIVEN an issue sync that names another credential
+- WHEN the administrator disconnects the App
+- THEN `issue_tracker_sync.credentialId` is unchanged
+
+#### Scenario: The broker refuses
+- GIVEN a broker that refuses to remove the credential, or cannot
+- WHEN the administrator disconnects the App
+- THEN integriq's own values are cleared and the section says the credential stayed in the vault
+
 ### Requirement: Background jobs and the webhook use the App credential without a session (REQ-GHA-008)
 With no user session (the poll and write-back jobs, the public webhook route), integriq SHALL read
 the App credential and verify GitHub's signature through OpenRegister's system-operation credential
@@ -96,3 +121,33 @@ the API, integriq SHALL keep today's path and log why.
 - WHEN a background job reads the connection or the conversion wires the webhook
 - THEN the session path is used, the reason is logged, and the consumer keeps the secret as before
 - @e2e exclude covered by `tests/Unit/Service/GitHubApp/GitHubAppSessionlessTest.php::testWithoutTheApiTheSessionPathIsUsedAndTheReasonLogged` (phpunit); without the sessionless API the session path answers and one warning names the reason
+
+### Requirement: An organisation owner is checked before the browser leaves (REQ-GHA-009)
+When the administrator names an organisation as the App's owner, integriq SHALL ask the provider's
+public owner lookup whether that name is an organisation before it sends the browser to the
+provider. The lookup is configuration (`ownerCheck` in the source's registration: a URL template over
+`organization`, the field, the value an organisation carries, and the provider's label); a
+registration without it behaves as before. The check SHALL fail closed: a timeout, a rate limit or a
+server error refuses the start. The refusal SHALL be shown under the Organisation field with the
+typed name kept.
+
+#### Scenario: A personal account named as the organisation is refused
+- GIVEN the administrator chooses "A GitHub organisation" and types a name that is a personal account
+- WHEN they press Create GitHub App
+- THEN integriq refuses before the browser goes to GitHub, saying the name is a personal account and not an organisation
+- AND the Organisation field keeps the typed name and shows the refusal under it
+
+#### Scenario: An organisation that does not exist is refused
+- GIVEN the typed organisation does not exist at the provider
+- WHEN the start runs
+- THEN integriq refuses with "No organisation called <name> exists."
+
+#### Scenario: The lookup cannot be made
+- GIVEN the provider's lookup times out, is rate-limited or answers a server error
+- WHEN the start runs
+- THEN integriq refuses and asks to try again; the browser does not go to the provider
+
+#### Scenario: A personal owner and a registration without a check are not looked up
+- GIVEN the administrator chooses their personal account, or the registration has no `ownerCheck`
+- WHEN the start runs
+- THEN no lookup is made and the browser goes to the provider as before

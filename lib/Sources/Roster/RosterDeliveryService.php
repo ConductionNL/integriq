@@ -77,16 +77,29 @@ class RosterDeliveryService implements RosterDeliveryServiceInterface {
 		}
 
 		$sessions = $this->fetchSessions(systemId: $systemId, options: $options);
-		$delivery = new RosterDelivery(
+		$delivery = $this->delivered(systemId: $systemId, sessions: $sessions, correlationId: $correlationId);
+		$this->logDelivery(delivery: $delivery);
+
+		return $this->result(delivery: $delivery);
+	}//end deliver()
+
+	/**
+	 * Hand the sessions to the target and describe the outcome.
+	 *
+	 * @param string $systemId The rostering source id.
+	 * @param array $sessions The fetched sessions.
+	 * @param string $correlationId The caller's correlation id.
+	 *
+	 * @return RosterDelivery The delivery outcome.
+	 */
+	private function delivered(string $systemId, array $sessions, string $correlationId): RosterDelivery {
+		return new RosterDelivery(
 			systemId: $systemId,
 			correlationId: $correlationId,
 			fetched: count($sessions),
 			planninq: $this->target->deliver(systemId: $systemId, sessions: $sessions, correlationId: $correlationId)
 		);
-		$this->logDelivery(delivery: $delivery);
-
-		return $this->result(delivery: $delivery);
-	}//end deliver()
+	}//end delivered()
 
 	/**
 	 * Fetch and map the source's lessons.

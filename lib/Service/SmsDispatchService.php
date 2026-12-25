@@ -194,11 +194,8 @@ class SmsDispatchService implements SmsDispatchServiceInterface {
 		$logRow = $this->gate->open(
 			channel: 'sms',
 			subjectRef: $gateOptions['correlationId'],
-			subject: '',
-			body: $body,
-			address: $e164,
-			options: $gateOptions,
-			decision: $decision
+			send: ['subject' => '', 'body' => $body, 'address' => $e164, 'decision' => $decision],
+			options: $gateOptions
 		);
 
 		$message = $this->queueMessage(
