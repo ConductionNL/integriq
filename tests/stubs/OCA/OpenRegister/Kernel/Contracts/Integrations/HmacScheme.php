@@ -15,7 +15,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/credential-broker-webhook-verification/specs/credential-broker/spec.md#requirement-the-broker-verifies-an-inbound-hmac-without-the-secret-leaving-openregister
+ * @spec exclude Stub of an OpenRegister contract; its spec (credential-broker) lives in OpenRegister.
  */
 
 declare(strict_types=1);
@@ -25,7 +25,7 @@ namespace OCA\OpenRegister\Kernel\Contracts\Integrations;
 /**
  * The algorithm, the encoding of the signature and the secret selector of an {@see HmacSignature}.
  *
- * @spec openspec/changes/credential-broker-webhook-verification/specs/credential-broker/spec.md#requirement-the-broker-verifies-an-inbound-hmac-without-the-secret-leaving-openregister
+ * @spec exclude Stub of an OpenRegister contract; its spec (credential-broker) lives in OpenRegister.
  */
 final class HmacScheme {
 
