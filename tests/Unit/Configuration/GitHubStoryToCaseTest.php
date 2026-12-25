@@ -154,6 +154,11 @@ final class GitHubStoryToCaseTest extends TestCase {
 
 		$this->assertSame(['publicatie:klaar'], $case['tags']);
 		$this->assertEquals($merged['properties'], $case['properties']);
+		$this->assertNull($case['parentCase']);
+
+		$stored['parentCase'] = 'kept-parent';
+		$case = $this->engine->executeMapping(self::mapping('github-story-to-case'), ['case' => $merged, 'stored' => $stored, 'settings' => $this->settings()]);
+		$this->assertSame('kept-parent', $case['parentCase']);
 	}//end testOtherIssuePassesThrough()
 
 	/**
@@ -180,6 +185,7 @@ final class GitHubStoryToCaseTest extends TestCase {
 			['issue' => ['number' => 7, 'repository_url' => 'https://api.github.com/repos/Example-Org/Example-Repo', 'parent_issue_url' => 'https://api.github.com/repos/Example-Org/Example-Repo/issues/3'], 'settings' => $settings]
 		);
 		$this->assertSame('github:example-org/example-repo#3', $facts['parentReference']);
+		$this->assertSame('github:example-org/example-repo#3', $facts['parentLookup']);
 
 		$epic = ['uuid' => 'epic-case-uuid', 'externalReference' => 'github:example-org/example-repo#3'];
 		$item = ['case' => self::mergedCase(['story'], 'Text.'), 'stored' => ['parentCase' => 'old'], 'facts' => $facts, 'parentList' => [$epic], 'settings' => $settings];
@@ -204,6 +210,7 @@ final class GitHubStoryToCaseTest extends TestCase {
 		);
 
 		$this->assertSame('', ($facts['parentReference'] ?? ''));
+		$this->assertSame('github:no-parent', $facts['parentLookup']);
 	}//end testNoParentReference()
 
 	/**

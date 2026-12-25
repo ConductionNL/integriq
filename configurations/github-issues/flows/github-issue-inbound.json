@@ -210,7 +210,7 @@
         {
             "config": {
                 "filters": {
-                    "externalReference": "{{facts.parentReference}}"
+                    "externalReference": "{{facts.parentLookup}}"
                 },
                 "limit": 1,
                 "output": "parentList",
