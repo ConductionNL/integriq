@@ -104,12 +104,12 @@ class ApiProductPublishGuardListener implements IEventListener {
 	/**
 	 * Refuse the write when the product has open design errors or the check cannot run.
 	 *
-	 * @param Event        $event   The creating or updating event.
-	 * @param ObjectEntity $product The product being made active.
+	 * @param ObjectCreatingEvent|ObjectUpdatingEvent $event   The creating or updating event.
+	 * @param ObjectEntity                            $product The product being made active.
 	 *
 	 * @return void
 	 */
-	private function refuseOpenErrors(Event $event, ObjectEntity $product): void {
+	private function refuseOpenErrors(ObjectCreatingEvent|ObjectUpdatingEvent $event, ObjectEntity $product): void {
 		try {
 			$blocking = $this->check->blockingFindings(product: $product);
 		} catch (Throwable $e) {

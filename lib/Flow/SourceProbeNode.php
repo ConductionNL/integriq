@@ -229,7 +229,7 @@ class SourceProbeNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCo
 		);
 
 		$settings = [
-			'outputKey' => FlowConfigPaths::pathOrDefault(value: ($call->config['output'] ?? null), default: self::DEFAULT_OUTPUT_KEY),
+			'outputKey' => self::outputKey(config: $call->config),
 			'checkedAt' => $this->timeFactory->getDateTime()->format(DATE_ATOM),
 			'readCertificate' => (($call->config['certificate'] ?? true) !== false),
 		];
@@ -279,6 +279,22 @@ class SourceProbeNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCo
 
 		return $item;
 	}//end probedItem()
+
+	/**
+	 * The dot-path the probe result is written to: the configured `output`, else the default.
+	 *
+	 * @param array $config The step configuration.
+	 *
+	 * @return string The output path.
+	 */
+	private static function outputKey(array $config): string {
+		$outputKey = trim((string)($config['output'] ?? ''));
+		if ($outputKey === '') {
+			return self::DEFAULT_OUTPUT_KEY;
+		}
+
+		return $outputKey;
+	}//end outputKey()
 
 	/**
 	 * The run context with the step's error policy forced to continue.

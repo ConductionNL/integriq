@@ -63,6 +63,9 @@ use UnexpectedValueException;
  *
  * @spec openspec/specs/synchronization-engine/spec.md#requirement-embedded-origin-references-are-resolved-to-target-ids-in-a-generated-flow
  *
+ * @SuppressWarnings(PHPMD.CouplingBetweenObjects) The count is the engine
+ * vocabulary itself: the three node interfaces plus FlowItems and the
+ * shared guards, the same fan-in every sibling node carries.
  * @SuppressWarnings(PHPMD.StaticAccess) FlowConfigGuard, FlowNodeSupport
  * and FlowTemplate are the shared static helpers every Integriq node
  * validates and templates through, and FlowItems is OpenRegister's static
@@ -252,7 +255,7 @@ class ResolveReferencesNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlow
 	 * Rewrite the references of one item's record, recording a failure on the item under `continue`.
 	 *
 	 * @param array $json     The item's record.
-	 * @param int   $index    The item's index in the page.
+	 * @param integer $index    The item's index in the page.
 	 * @param array $settings The step settings: position, references, replaceId, onError, stepId.
 	 *
 	 * @return array The resulting record.

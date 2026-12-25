@@ -454,12 +454,12 @@ class ScimProvisioningService implements ScimProvisioningServiceInterface {
 	 * @return array<int,array<string,mixed>> Zero or one resource.
 	 */
 	private function exactMatch(string $userId, int $offset): array {
-		$resource = $this->getUser(userId: $userId);
-		if ($resource === null || $offset > 0) {
+		if ($offset > 0) {
 			return [];
 		}
 
-		return [$resource];
+		// The array_filter() drops the null of an unknown user.
+		return array_filter([$this->getUser(userId: $userId)]);
 
 	}//end exactMatch()
 
