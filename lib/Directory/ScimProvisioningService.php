@@ -435,12 +435,7 @@ class ScimProvisioningService implements ScimProvisioningServiceInterface {
 		}
 
 		if ($filterUserName !== '') {
-			$resource = $this->getUser(userId: $filterUserName);
-			if ($resource === null || $offset > 0) {
-				return [];
-			}
-
-			return [$resource];
+			return $this->exactMatch(userId: $filterUserName, offset: $offset);
 		}
 
 		return array_map(
@@ -449,6 +444,24 @@ class ScimProvisioningService implements ScimProvisioningServiceInterface {
 		);
 
 	}//end listUsers()
+
+	/**
+	 * The page an exact userName filter answers: the one resource, or none past the first page.
+	 *
+	 * @param string  $userId The userName the filter names.
+	 * @param integer $offset How many matching resources to skip.
+	 *
+	 * @return array<int,array<string,mixed>> Zero or one resource.
+	 */
+	private function exactMatch(string $userId, int $offset): array {
+		$resource = $this->getUser(userId: $userId);
+		if ($resource === null || $offset > 0) {
+			return [];
+		}
+
+		return [$resource];
+
+	}//end exactMatch()
 
 	/**
 	 * List groups as SCIM group resources.
