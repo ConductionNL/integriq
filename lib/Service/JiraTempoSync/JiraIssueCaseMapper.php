@@ -175,7 +175,7 @@ final class JiraIssueCaseMapper {
 	 *
 	 * @return array{originSystem: string, originIdentifier: string}
 	 *
-	 * @spec openspec/changes/no-publish-from-other-tracker/specs/issue-tracker-sync/spec.md#requirement-a-case-synced-from-another-tracker-is-never-published-req-its-040
+	 * @spec openspec/specs/issue-tracker-sync/spec.md#requirement-a-case-synced-from-another-tracker-is-never-published-req-its-040
 	 */
 	private static function origin(string $key): array {
 		return ['originSystem' => self::ORIGIN_SYSTEM, 'originIdentifier' => $key];
