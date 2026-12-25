@@ -89,7 +89,7 @@ final class PackageRunConstantsTest extends TestCase {
 	}//end testThePackagesReadTheirSettings()
 
 	/**
-	 * The Jira polls keep the status table once, and drop the raw status list and the probe before they read the issues.
+	 * The Jira polls keep the status table once, and drop the raw status list and the probe before the pages are read.
 	 *
 	 * @return void
 	 */
@@ -101,8 +101,8 @@ final class PackageRunConstantsTest extends TestCase {
 		$this->assertSame(['jiraStatuses'], $webhook['categories']['runConstants']);
 		$this->assertSame(['statuses', 'probe'], $poll['lookups-tidy']['config']['remove']);
 		$this->assertSame(
-			['categories>lookups-tidy', 'lookups-tidy>read'],
-			array_values(array_intersect(self::edges(path: self::PACKAGES . '/atlassian-jira-tempo/flows/jira-issues-poll.json'), ['categories>lookups-tidy', 'lookups-tidy>read']))
+			['categories>lookups-tidy', 'lookups-tidy>pages'],
+			array_values(array_intersect(self::edges(path: self::PACKAGES . '/atlassian-jira-tempo/flows/jira-issues-poll.json'), ['categories>lookups-tidy', 'lookups-tidy>pages']))
 		);
 	}//end testThePollFansOutOnlyTheIssues()
 
