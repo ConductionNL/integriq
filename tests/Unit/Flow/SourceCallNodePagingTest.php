@@ -204,6 +204,23 @@ class SourceCallNodePagingTest extends TestCase {
 	}//end testANextLinkOnAnotherOriginIsNotFollowed()
 
 	/**
+	 * A page asking for the request already made stops the read as repeated.
+	 *
+	 * @return void
+	 */
+	public function testARepeatedPageStopsTheReadIncomplete(): void {
+		$this->pages = [
+			['body' => [['id' => 1]], 'headers' => ['Link' => ['</items>; rel="next"']]],
+		];
+
+		$out = $this->callStep(config: ['endpoint' => '/items', 'paginate' => ['mode' => 'linkHeader']]);
+
+		$this->assertCount(1, $this->calls);
+		$this->assertFalse($out['pagination']['complete']);
+		$this->assertSame('repeated_page', $out['pagination']['failureReason']);
+	}//end testARepeatedPageStopsTheReadIncomplete()
+
+	/**
 	 * The page limit stops the read and says so.
 	 *
 	 * @return void

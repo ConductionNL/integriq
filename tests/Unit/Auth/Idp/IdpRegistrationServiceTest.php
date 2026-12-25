@@ -599,4 +599,31 @@ class IdpRegistrationServiceTest extends TestCase {
 		$this->assertSame('reg-1', $found[0]->id);
 	}//end testAHitThatIsNotAnObjectIsSkipped()
 
+	/**
+	 * A hit of another organisation or provider is dropped even when the engine ignored the filter.
+	 *
+	 * @return void
+	 */
+	public function testAHitOfAnotherOrganisationOrProviderIsDropped(): void {
+		$objects = $this->createMock(ObjectService::class);
+		$objects->expects($this->once())->method('findAll')->willReturn(
+			[
+				$this->object('reg-other-org', self::oidc(['organisation' => 'gemeente-y'])),
+				$this->object('reg-other-provider', self::oidc(['provider' => 'eherkenning'])),
+				$this->object('reg-1', self::oidc()),
+			]
+		);
+
+		$service = new IdpRegistrationService(
+			$objects,
+			$this->createMock(IdpSecretSeam::class),
+			$this->createMock(IdpBrokerConfigInterface::class),
+			$this->createMock(IAppManager::class)
+		);
+
+		$found = $service->findAll(organisation: 'gemeente-x', provider: 'digid');
+		$this->assertCount(1, $found);
+		$this->assertSame('reg-1', $found[0]->id);
+	}//end testAHitOfAnotherOrganisationOrProviderIsDropped()
+
 }//end class

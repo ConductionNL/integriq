@@ -80,6 +80,7 @@ use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use ReflectionException;
 use ReflectionMethod;
+use ReflectionParameter;
 use RuntimeException;
 use Throwable;
 
@@ -108,6 +109,8 @@ use Throwable;
  * @SuppressWarnings(PHPMD.ExcessiveClassComplexity)
  *
  * @spec openspec/specs/source-credential-custody/spec.md#requirement-inline-secret-migration-executor
+ *
+ * @SuppressWarnings(PHPMD.StaticAccess) InlineSecretMigrationOutcome holds the pure outcome bookkeeping.
  */
 class InlineSecretMigrationExecutor implements InlineSecretMigrationExecutorInterface {
 
@@ -354,27 +357,11 @@ class InlineSecretMigrationExecutor implements InlineSecretMigrationExecutorInte
 			$result = $this->migrateSource(run: $run);
 
 			$objects[] = $result['record'];
-			$totals = $this->addCounts(totals: $totals, result: $result);
+			$totals = InlineSecretMigrationOutcome::addCounts(totals: $totals, result: $result);
 		}
 
 		return ['objects' => $objects, 'totals' => $totals];
 	}//end migrateObjects()
-
-	/**
-	 * Add one source's counts to the running totals.
-	 *
-	 * @param array{migrated: int, failed: int, blocked: int, skipped: int} $totals The totals so far.
-	 * @param array{migrated: int, failed: int, blocked: int, skipped: int} $result The source's outcome.
-	 *
-	 * @return array{migrated: int, failed: int, blocked: int, skipped: int}
-	 */
-	private function addCounts(array $totals, array $result): array {
-		foreach (array_keys($totals) as $bucket) {
-			$totals[$bucket] += $result[$bucket];
-		}
-
-		return $totals;
-	}//end addCounts()
 
 	/**
 	 * The post-run gate a fresh plan gives.
@@ -482,37 +469,20 @@ class InlineSecretMigrationExecutor implements InlineSecretMigrationExecutorInte
 	 */
 	private function migrateField(InlineSecretSourceRun $run, array $classified): array {
 		$field = (string)$classified['field'];
-		$reason = $this->classificationRefusal(classified: $classified) ?? $this->sourceRefusal(run: $run, field: $field);
+		$reason = InlineSecretMigrationOutcome::classificationRefusal(classified: $classified) ?? $this->sourceRefusal(run: $run, field: $field);
 		if ($reason !== null) {
 			$bucket = self::REFUSAL_BUCKETS[$reason];
-			return $this->fieldRecord(field: $field, provider: ($classified['provider'] ?? null), outcome: $bucket, reason: $reason, bucket: $bucket);
+			return InlineSecretMigrationOutcome::fieldRecord(
+				field: $field,
+				provider: ($classified['provider'] ?? null),
+				outcome: $bucket,
+				reason: $reason,
+				bucket: $bucket
+			);
 		}
 
 		return $this->mintField(run: $run, classified: $classified);
 	}//end migrateField()
-
-	/**
-	 * Why the planner's classification leaves a field alone, or null when it would migrate.
-	 *
-	 * @param array<string, mixed> $classified The planner's `state` and `provider` for this field.
-	 *
-	 * @return string|null `already-migrated`, `needs-manual-review` or `nothing-to-do`; null to continue.
-	 */
-	private function classificationRefusal(array $classified): ?string {
-		// `authenticationConfig` (and any other unmappable field) is a multi-value
-		// bag no single inject-only provider can hold — a human must split it.
-		$state = (string)$classified['state'];
-		if (in_array($state, ['already-migrated', 'needs-manual-review'], true) === true) {
-			return $state;
-		}
-
-		if ($state !== 'would-migrate' || ($classified['provider'] ?? null) === null) {
-			// Defensive: the planner already drops `empty`; anything else is a no-op.
-			return 'nothing-to-do';
-		}
-
-		return null;
-	}//end classificationRefusal()
 
 	/**
 	 * Why the source itself stops a would-migrate field, or null when it can be minted.
@@ -570,83 +540,145 @@ class InlineSecretMigrationExecutor implements InlineSecretMigrationExecutorInte
 	 * @spec openspec/specs/source-credential-custody/spec.md#requirement-inline-secret-migration-executor
 	 */
 	private function mintVerifyNull(InlineSecretSourceRun $run, string $field, string $provider): array {
-		$broker       = $run->broker;
-		$uuid         = $run->uuid;
-		$name         = $run->name;
-		$secret       = $run->working[$field];
-		$organisation = $run->organisation;
-		$owner        = $run->owner;
-
-		// 1) MINT — organisation-scoped, allowedApps pinned so Guard 2 admits us.
-		// OpenRegister main mints through mintCredential(CredentialMint, CredentialMintOptions);
-		// older brokers through the positional mint(). BrokerMintCall picks the shape.
-		try {
-			$credentialId = (new BrokerMintCall())->mint(
-				broker: $broker,
-				mint: [
-					'label'        => $name . ' — ' . $field,
-					'provider'     => $provider,
-					'owner'        => $owner,
-					'secret'       => $secret,
-					'organisation' => $organisation,
-				]
-			);
-		} catch (Throwable $e) {
-			$this->logFailure(step: 'mint', uuid: $uuid, field: $field, provider: $provider, e: $e);
-			return $this->fieldRecord(field: $field, provider: $provider, outcome: 'failed', reason: 'mint-failed', bucket: 'failed');
+		// 1) MINT, 2) VERIFY the round-trip; either step failing nulls nothing.
+		$minted = $this->mintCredential(run: $run, field: $field, provider: $provider);
+		if (is_array($minted) === true) {
+			return $minted;
 		}
 
-		if ($credentialId === '') {
-			$this->logFailure(step: 'mint-no-uuid', uuid: $uuid, field: $field, provider: $provider, e: null);
-			return $this->fieldRecord(field: $field, provider: $provider, outcome: 'failed', reason: 'mint-no-uuid', bucket: 'failed');
+		$verifyFailure = $this->verifyRoundTrip(run: $run, field: $field, provider: $provider, credentialId: $minted);
+		if ($verifyFailure !== null) {
+			return $verifyFailure;
 		}
 
-		// 2) VERIFY — resolve it back sessionlessly with the source's organisation
-		// asserted as actingOrganisationId (the whole point of openregister#450).
-		try {
-			$verified = $broker->resolveInjectable($credentialId, self::APP_ID, null, $organisation);
-		} catch (Throwable $e) {
-			$this->logFailure(step: 'verify', uuid: $uuid, field: $field, provider: $provider, e: $e);
-			return $this->fieldRecord(field: $field, provider: $provider, outcome: 'failed', reason: 'verify-exception', bucket: 'failed');
-		}
-
-		// 3) The round-trip MUST match byte-for-byte, or we do NOT null anything.
-		if (is_string($verified) === false || hash_equals($secret, $verified) === false) {
-			$this->logFailure(step: 'verify-mismatch', uuid: $uuid, field: $field, provider: $provider, e: null);
-			return $this->fieldRecord(field: $field, provider: $provider, outcome: 'failed', reason: 'verify-mismatch', bucket: 'failed');
-		}
-
-		// 4) VERIFIED — write the nested ref + null the inline value on a WORKING
+		// 3) VERIFIED — write the nested ref + null the inline value on a WORKING
 		// COPY, then persist. Only a successful save commits the mutation.
-		$candidate = $this->applyMigration(data: $run->working, field: $field, credentialId: $credentialId);
-
-		try {
-			$this->objectService->saveObject(
-				object: $candidate,
-				options: $this->migratedSourceOptions(uuid: $uuid),
-				_rbac: false,
-				// Unscoped: the inline secret migration runs as the system.
-				_multitenancy: false
-			);
-		} catch (Throwable $e) {
-			// Save failed ⇒ the inline value is still persisted intact (the source
-			// keeps working); the minted credential is left resolvable for a retry.
-			$this->logFailure(step: 'save', uuid: $uuid, field: $field, provider: $provider, e: $e);
-			return $this->fieldRecord(field: $field, provider: $provider, outcome: 'failed', reason: 'save-failed', bucket: 'failed');
+		$candidate = $this->applyMigration(data: $run->working, field: $field, credentialId: $minted);
+		$saveFailure = $this->saveCandidate(candidate: $candidate, run: $run, field: $field, provider: $provider);
+		if ($saveFailure !== null) {
+			return $saveFailure;
 		}
 
 		// Commit the working copy only now that the save has persisted.
 		$run->working = $candidate;
 
-		return $this->fieldRecord(
+		return InlineSecretMigrationOutcome::fieldRecord(
 			field: $field,
 			provider: $provider,
 			outcome: 'migrated',
 			reason: 'migrated',
 			bucket: 'migrated',
-			credentialId: $credentialId
+			credentialId: $minted
 		);
 	}//end mintVerifyNull()
+
+	/**
+	 * Persist the migrated working copy of a source.
+	 *
+	 * @param array                 $candidate The working copy with the ref written and the inline value nulled.
+	 * @param InlineSecretSourceRun $run       The source being migrated.
+	 * @param string                $field     The inline secret field name.
+	 * @param string                $provider  The mapped inject-only broker provider.
+	 *
+	 * @return array|null The failed field record, or null when the save persisted.
+	 */
+	private function saveCandidate(array $candidate, InlineSecretSourceRun $run, string $field, string $provider): ?array {
+		try {
+			$this->objectService->saveObject(
+				object: $candidate,
+				options: $this->migratedSourceOptions(uuid: $run->uuid),
+				_rbac: false,
+				// Unscoped: the inline secret migration runs as the system.
+				_multitenancy: false
+			);
+		} catch (Throwable $e) {
+			// Save failed => the inline value is still persisted intact (the source
+			// keeps working); the minted credential is left resolvable for a retry.
+			return $this->failedField(step: 'save', reason: 'save-failed', run: $run, field: $field, provider: $provider, e: $e);
+		}
+
+		return null;
+	}//end saveCandidate()
+
+	/**
+	 * Mint the organisation-scoped credential for one inline secret.
+	 *
+	 * OpenRegister main mints through mintCredential(CredentialMint, CredentialMintOptions);
+	 * older brokers through the positional mint(). BrokerMintCall picks the shape.
+	 *
+	 * @param InlineSecretSourceRun $run      The source being migrated.
+	 * @param string                $field    The inline secret field name.
+	 * @param string                $provider The mapped inject-only broker provider.
+	 *
+	 * @return string|array The minted credential id, or the failed field record.
+	 */
+	private function mintCredential(InlineSecretSourceRun $run, string $field, string $provider): string|array {
+		try {
+			$credentialId = (new BrokerMintCall())->mint(
+				broker: $run->broker,
+				mint: [
+					'label'        => $run->name . ' — ' . $field,
+					'provider'     => $provider,
+					'owner'        => $run->owner,
+					'secret'       => $run->working[$field],
+					'organisation' => $run->organisation,
+				]
+			);
+		} catch (Throwable $e) {
+			return $this->failedField(step: 'mint', reason: 'mint-failed', run: $run, field: $field, provider: $provider, e: $e);
+		}
+
+		if ($credentialId === '') {
+			return $this->failedField(step: 'mint-no-uuid', reason: 'mint-no-uuid', run: $run, field: $field, provider: $provider, e: null);
+		}
+
+		return $credentialId;
+	}//end mintCredential()
+
+	/**
+	 * Resolve a minted credential back and require a byte-for-byte match.
+	 *
+	 * Resolved sessionlessly with the source's organisation asserted as
+	 * actingOrganisationId (the whole point of openregister#450).
+	 *
+	 * @param InlineSecretSourceRun $run          The source being migrated.
+	 * @param string                $field        The inline secret field name.
+	 * @param string                $provider     The mapped inject-only broker provider.
+	 * @param string                $credentialId The minted credential id.
+	 *
+	 * @return array|null The failed field record, or null when the round-trip matches.
+	 */
+	private function verifyRoundTrip(InlineSecretSourceRun $run, string $field, string $provider, string $credentialId): ?array {
+		try {
+			$verified = $run->broker->resolveInjectable($credentialId, self::APP_ID, null, $run->organisation);
+		} catch (Throwable $e) {
+			return $this->failedField(step: 'verify', reason: 'verify-exception', run: $run, field: $field, provider: $provider, e: $e);
+		}
+
+		if (is_string($verified) === false || hash_equals($run->working[$field], $verified) === false) {
+			return $this->failedField(step: 'verify-mismatch', reason: 'verify-mismatch', run: $run, field: $field, provider: $provider, e: null);
+		}
+
+		return null;
+	}//end verifyRoundTrip()
+
+	/**
+	 * Log a failed step and build the failed field record.
+	 *
+	 * @param string                $step     The step name for the log.
+	 * @param string                $reason   The reason recorded on the field.
+	 * @param InlineSecretSourceRun $run      The source being migrated.
+	 * @param string                $field    The inline secret field name.
+	 * @param string                $provider The mapped inject-only broker provider.
+	 * @param Throwable|null        $e        The failure, when there was one.
+	 *
+	 * @return array The failed field record.
+	 */
+	private function failedField(string $step, string $reason, InlineSecretSourceRun $run, string $field, string $provider, ?Throwable $e): array {
+		$this->logFailure(step: $step, uuid: $run->uuid, field: $field, provider: $provider, e: $e);
+
+		return InlineSecretMigrationOutcome::fieldRecord(field: $field, provider: $provider, outcome: 'failed', reason: $reason, bucket: 'failed');
+	}//end failedField()
 
 	/**
 	 * Write the nested `{credentialRef}` placeholder and null the inline value.
@@ -812,13 +844,9 @@ class InlineSecretMigrationExecutor implements InlineSecretMigrationExecutorInte
 			return false;
 		}
 
-		foreach ($method->getParameters() as $parameter) {
-			if ($parameter->getName() === self::ORG_RESOLUTION_PARAMETER) {
-				return true;
-			}
-		}
+		$names = array_map(static fn (ReflectionParameter $parameter): string => $parameter->getName(), $method->getParameters());
 
-		return false;
+		return in_array(self::ORG_RESOLUTION_PARAMETER, $names, true);
 	}//end brokerSupportsOrganisationResolution()
 
 	/**
@@ -883,34 +911,6 @@ class InlineSecretMigrationExecutor implements InlineSecretMigrationExecutorInte
 
 		$this->logger->warning('[integriq] inline-secret executor: field left intact after failure', $context);
 	}//end logFailure()
-
-	/**
-	 * Build one per-field outcome record + its counter bucket.
-	 *
-	 * @param string $field The field name.
-	 * @param string|null $provider The provider id (or null).
-	 * @param string $outcome The public outcome (migrated / failed / blocked / skipped).
-	 * @param string $reason The machine reason code.
-	 * @param string $bucket The counter bucket (migrated / failed / blocked / skipped).
-	 * @param string|null $credentialId The minted credential id on success (never a secret).
-	 *
-	 * @return array{record: array<string, mixed>, bucket: string}
-	 *
-	 * @spec openspec/specs/source-credential-custody/spec.md#requirement-inline-secret-migration-executor
-	 */
-	private function fieldRecord(
-		string $field,
-		?string $provider,
-		string $outcome,
-		string $reason,
-		string $bucket,
-		?string $credentialId = null,
-	): array {
-		return [
-			'record' => ['field' => $field, 'provider' => $provider, 'outcome' => $outcome, 'reason' => $reason, 'credentialId' => $credentialId],
-			'bucket' => $bucket,
-		];
-	}//end fieldRecord()
 
 	/**
 	 * Where a migrated source is saved: its register, schema and uuid.

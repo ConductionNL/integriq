@@ -1,0 +1,61 @@
+{
+  "change": "sources-route-distance-and-rdw-lookup",
+  "project": "integriq",
+  "repo": "ConductionNL/integriq",
+  "base_branch": "main",
+  "tracking_issue": 5191,
+  "feature_branch": "feature/5191/sources-route-distance-and-rdw-lookup",
+  "created": "2026-12-24",
+  "tasks": [
+    {
+      "id": 1,
+      "title": "Implement",
+      "status": "done"
+    },
+    {
+      "id": 2,
+      "title": "Test (PHPUnit with the real event class and a recorded RDW answer)",
+      "status": "done"
+    },
+    {
+      "id": 3,
+      "title": "Implement",
+      "status": "done"
+    },
+    {
+      "id": 4,
+      "title": "Test (PHPUnit; one live run with an OpenRouteService key on a dev instance)",
+      "status": "pending"
+    },
+    {
+      "id": 5,
+      "title": "Implement",
+      "status": "done"
+    },
+    {
+      "id": 6,
+      "title": "Test (PHPUnit on `CatalogRegistryService::collect()`)",
+      "status": "done"
+    },
+    {
+      "id": 7,
+      "title": "Implement",
+      "status": "done"
+    },
+    {
+      "id": 8,
+      "title": "Test (docs build)",
+      "status": "done"
+    },
+    {
+      "id": 9,
+      "title": "`openspec validate sources-route-distance-and-rdw-lookup --strict` passes",
+      "status": "done"
+    },
+    {
+      "id": 10,
+      "title": "`composer check:strict` once before push; PHPUnit exit code read",
+      "status": "done"
+    }
+  ]
+}

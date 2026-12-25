@@ -149,19 +149,32 @@ class DisableOriRuledEndpoints implements IRepairStep {
 				continue;
 			}
 
-			$data['enabled'] = false;
-			$objectService->saveObject(
-				object: $data,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: self::REGISTER, schema: self::SCHEMA),
-					uuid: (string)$endpoint->getUuid()
-				),
-				_rbac: false,
-				_multitenancy: false
-			);
+			$this->saveDisabled(objectService: $objectService, endpoint: $endpoint, data: $data);
 			$switchedOff++;
 		}
 
 		return $switchedOff;
 	}//end switchOff()
+
+	/**
+	 * Save one endpoint with enabled switched off.
+	 *
+	 * @param object               $objectService The OpenRegister object service.
+	 * @param object               $endpoint      The endpoint entity.
+	 * @param array<string, mixed> $data          The endpoint data.
+	 *
+	 * @return void
+	 */
+	private function saveDisabled(object $objectService, object $endpoint, array $data): void {
+		$data['enabled'] = false;
+		$objectService->saveObject(
+			object: $data,
+			options: new ObjectSaveOptions(
+				target: new ObjectFindTarget(register: self::REGISTER, schema: self::SCHEMA),
+				uuid: (string)$endpoint->getUuid()
+			),
+			_rbac: false,
+			_multitenancy: false
+		);
+	}//end saveDisabled()
 }//end class

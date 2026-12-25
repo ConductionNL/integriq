@@ -334,17 +334,7 @@ class MigrateSourceLoginToConfiguration implements IRepairStep {
 				return false;
 			}
 
-			unset($migrated['id']);
-			$objectService->saveObject(
-				object: $migrated,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: self::REGISTER, schema: self::SCHEMA),
-					uuid: $uuid,
-					policy: new SavePolicy(silent: true)
-				),
-				_rbac: false,
-				_multitenancy: false
-			);
+			$this->saveSilently(objectService: $objectService, uuid: $uuid, migrated: $migrated);
 
 			return true;
 		} catch (Throwable $exception) {
@@ -358,6 +348,29 @@ class MigrateSourceLoginToConfiguration implements IRepairStep {
 		}//end try
 
 	}//end migrateOne()
+
+	/**
+	 * Save a migrated source silently so the write raises no lifecycle events.
+	 *
+	 * @param OrObjectService     $objectService OpenRegister's object service.
+	 * @param string              $uuid          The source uuid.
+	 * @param array<string,mixed> $migrated      The migrated source.
+	 *
+	 * @return void
+	 */
+	private function saveSilently(OrObjectService $objectService, string $uuid, array $migrated): void {
+		unset($migrated['id']);
+		$objectService->saveObject(
+			object: $migrated,
+			options: new ObjectSaveOptions(
+				target: new ObjectFindTarget(register: self::REGISTER, schema: self::SCHEMA),
+				uuid: $uuid,
+				policy: new SavePolicy(silent: true)
+			),
+			_rbac: false,
+			_multitenancy: false
+		);
+	}//end saveSilently()
 
 	/**
 	 * The uuid of every source.

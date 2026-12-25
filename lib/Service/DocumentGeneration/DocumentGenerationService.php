@@ -301,41 +301,7 @@ class DocumentGenerationService implements DocumentGenerationServiceInterface {
 	 * @return ObjectEntity The job, updated.
 	 */
 	private function record(ObjectEntity $job, RenderOutcome $outcome, ?string $bytes = null): ObjectEntity {
-		$data = $job->getObject();
-		$attempts = (array)($data['attempts'] ?? []);
-		$attempts[] = [
-			'at' => (new DateTime())->format('c'),
-			'status' => $outcome->status,
-			'detail' => $outcome->detail,
-		];
-
-		$data['attempts'] = $attempts;
-		$data['status'] = $outcome->status;
-		$providerJobId = (string)($data['providerJobId'] ?? '');
-		if ($outcome->providerJobId !== '') {
-			$providerJobId = $outcome->providerJobId;
-		}
-
-		$lastError = '';
-		if ($outcome->isTerminal() === true && $outcome->status === 'failed') {
-			$lastError = $outcome->detail;
-		}
-
-		$data['providerJobId'] = $providerJobId;
-		$data['fileReference'] = $outcome->fileReference;
-		$data['lastError'] = $lastError;
-
-		if ($outcome->status === 'unreachable') {
-			// Kept apart from lastError on purpose: "we could not ask" is
-			// not "it went wrong", and an operator reading the job must be
-			// able to tell the two apart without reading prose.
-			$data['unreachableSince'] = ($data['unreachableSince'] ?? (new DateTime())->format('c'));
-			$data['lastError'] = '';
-		}
-
-		if ($outcome->status !== 'unreachable') {
-			$data['unreachableSince'] = '';
-		}
+		$data = self::withUnreachable(data: self::withOutcome(data: $job->getObject(), outcome: $outcome), status: $outcome->status);
 
 		if ($bytes !== null) {
 			$data['documentBytes'] = strlen($bytes);
@@ -365,6 +331,63 @@ class DocumentGenerationService implements DocumentGenerationServiceInterface {
 		return $saved;
 
 	}//end record()
+
+	/**
+	 * The job data with this outcome's attempt, status, provider job id, file reference and last error.
+	 *
+	 * @param array<string,mixed> $data    The job data.
+	 * @param RenderOutcome       $outcome The outcome.
+	 *
+	 * @return array<string,mixed> The job data, updated.
+	 */
+	private static function withOutcome(array $data, RenderOutcome $outcome): array {
+		$attempts = (array)($data['attempts'] ?? []);
+		$attempts[] = [
+			'at' => (new DateTime())->format('c'),
+			'status' => $outcome->status,
+			'detail' => $outcome->detail,
+		];
+
+		$providerJobId = (string)($data['providerJobId'] ?? '');
+		if ($outcome->providerJobId !== '') {
+			$providerJobId = $outcome->providerJobId;
+		}
+
+		$lastError = '';
+		if ($outcome->isTerminal() === true && $outcome->status === 'failed') {
+			$lastError = $outcome->detail;
+		}
+
+		$data['attempts'] = $attempts;
+		$data['status'] = $outcome->status;
+		$data['providerJobId'] = $providerJobId;
+		$data['fileReference'] = $outcome->fileReference;
+		$data['lastError'] = $lastError;
+
+		return $data;
+	}//end withOutcome()
+
+	/**
+	 * The job data with its unreachableSince marker set or cleared for this status.
+	 *
+	 * @param array<string,mixed> $data   The job data.
+	 * @param string              $status The outcome's status.
+	 *
+	 * @return array<string,mixed> The job data, updated.
+	 */
+	private static function withUnreachable(array $data, string $status): array {
+		if ($status === 'unreachable') {
+			// Kept apart from lastError on purpose: "we could not ask" is
+			// not "it went wrong", and an operator reading the job must be
+			// able to tell the two apart without reading prose.
+			$data['unreachableSince'] = ($data['unreachableSince'] ?? (new DateTime())->format('c'));
+			$data['lastError'] = '';
+			return $data;
+		}
+
+		$data['unreachableSince'] = '';
+		return $data;
+	}//end withUnreachable()
 
 	/**
 	 * The configuration of one document generation source.

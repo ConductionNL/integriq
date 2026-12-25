@@ -55,6 +55,12 @@
             "createUrl": "https://github.com/settings/apps/new?state={{ state }}",
             "orgCreateUrl": "https://github.com/organizations/{{ organization }}/settings/apps/new?state={{ state }}",
             "ownerPattern": "/^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/",
+            "ownerCheck": {
+                "url": "https://api.github.com/users/{{ organization }}",
+                "field": "type",
+                "equals": "Organization",
+                "label": "GitHub"
+            },
             "defaultName": "{{ instanceName }} integriq",
             "nameMaxLength": 34,
             "conversion": {

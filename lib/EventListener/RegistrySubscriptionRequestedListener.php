@@ -90,20 +90,27 @@ class RegistrySubscriptionRequestedListener implements IEventListener {
 
 			$this->logger->info(
 				'registry-subscription.request.fulfilled',
-				[
-					'registry' => $event->getRegistry(),
-					'objectUuid' => $event->getObjectUuid(),
-				]
+				$this->context(event: $event)
 			);
 		} catch (Throwable $e) {
 			$this->logger->error(
 				'registry-subscription.request.failed',
-				[
-					'registry' => $event->getRegistry(),
-					'objectUuid' => $event->getObjectUuid(),
-					'exception' => $e->getMessage(),
-				]
+				$this->context(event: $event) + ['exception' => $e->getMessage()]
 			);
 		}
 	}//end handle()
+
+	/**
+	 * The log context naming the registry and the object.
+	 *
+	 * @param RegistrySubscriptionRequestedEvent $event The requesting event.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function context(RegistrySubscriptionRequestedEvent $event): array {
+		return [
+			'registry' => $event->getRegistry(),
+			'objectUuid' => $event->getObjectUuid(),
+		];
+	}//end context()
 }//end class

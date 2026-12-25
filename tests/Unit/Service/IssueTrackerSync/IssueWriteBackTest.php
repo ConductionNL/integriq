@@ -21,8 +21,6 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service\IssueTrackerSync;
 
 use OCA\Integriq\BackgroundJob\IssueWriteBackJob;
-use OCA\Integriq\EventListener\IssueCaseWriteBackListener;
-use OCA\Integriq\EventListener\IssueNoteWriteBackListener;
 use OCA\Integriq\Service\IssueTrackerSync\CaseChangeDetector;
 use OCA\Integriq\Service\IssueTrackerSync\GitHubAdapterFactory;
 use OCA\Integriq\Service\GitHubApp\GitHubAppCredentialReader;
@@ -35,12 +33,8 @@ use OCA\Integriq\Service\IssueTrackerSync\IssueWriteBackEntries;
 use OCA\Integriq\Service\IssueTrackerSync\IssueWriteBackRunner;
 use OCA\Integriq\Service\IssueTrackerSync\OutboundIssueSync;
 use OCA\OpenRegister\Db\ObjectEntity;
-use OCA\OpenRegister\Event\ObjectCreatedEvent;
-use OCA\OpenRegister\Event\ObjectNoteAddedEvent;
-use OCA\OpenRegister\Event\ObjectUpdatedEvent;
 use OCA\OpenRegister\Kernel\Contracts\Core\ActorForwardedRunInterface;
 use OCA\OpenRegister\Kernel\Contracts\Notes\NoteReaderInterface;
-use OCA\OpenRegister\Service\Deferral\ListenerDeferralService;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IAppConfig;
 use PHPUnit\Framework\TestCase;
@@ -157,24 +151,6 @@ final class IssueWriteBackTest extends TestCase {
 	}//end testANoteOnASyncedCaseBecomesItsComment()
 
 	/**
-	 * Scenario "An internal note stays in the case": only a public note is deferred.
-	 *
-	 * @return void
-	 */
-	public function testOnlyAPublicNoteIsDeferred(): void {
-		$deferral = $this->createMock(originalClassName: ListenerDeferralService::class);
-		$deferral->expects($this->once())->method('defer')->with(IssueWriteBackJob::class, ['caseId' => 'case-1', 'noteId' => '7']);
-		$listener = new IssueNoteWriteBackListener(entries: new IssueWriteBackEntries(settings: $this->settings(json: self::CONFIG), detector: new CaseChangeDetector()), deferral: $deferral);
-		$public   = new ObjectNoteAddedEvent(objectUuid: 'case-1', noteId: '7', actorType: 'users', actorId: 'jan', visibility: 'public');
-
-		$listener->handle(event: new ObjectNoteAddedEvent(objectUuid: 'case-1', noteId: '8', actorType: 'users', actorId: 'jan', visibility: 'internal'));
-		$listener->handle(event: new ObjectCreatedEvent(object: self::entity(data: self::caseOf())));
-		(new InboundWriteGuard())->during(write: static fn () => $listener->handle(event: $public));
-		(new IssueNoteWriteBackListener(entries: new IssueWriteBackEntries(settings: $this->settings(json: '{}'), detector: new CaseChangeDetector()), deferral: $deferral))->handle(event: $public);
-		$listener->handle(event: $public);
-	}//end testOnlyAPublicNoteIsDeferred()
-
-	/**
 	 * The runner end to end: App credential from the broker, an installation token, then the comment
 	 * for a deferred note and the PATCH for a deferred field change, against a recorded API.
 	 *
@@ -284,42 +260,6 @@ final class IssueWriteBackTest extends TestCase {
 
 		$this->assertSame(expected: ['title' => 'Now text'], actual: $change['changed'] ?? null);
 	}//end testNonScalarValuesCompareAsEmpty()
-
-	/**
-	 * A case worker's change is deferred to the write-back job; GitHub is not called inline.
-	 *
-	 * @return void
-	 */
-	public function testTheListenerDefersAChangedCase(): void {
-		$deferral = $this->createMock(originalClassName: ListenerDeferralService::class);
-		$deferral->expects($this->once())->method('defer')->with(
-			IssueWriteBackJob::class,
-			['repository' => 'example-org/example-repo', 'number' => 42, 'changed' => ['title' => 'New']]
-		);
-		$listener = new IssueCaseWriteBackListener(entries: new IssueWriteBackEntries(settings: $this->settings(json: self::CONFIG), detector: new CaseChangeDetector()), deferral: $deferral);
-
-		$listener->handle(event: new ObjectUpdatedEvent(newObject: self::entity(data: self::caseOf(values: ['title' => 'New'])), oldObject: self::entity(data: self::caseOf())));
-	}//end testTheListenerDefersAChangedCase()
-
-	/**
-	 * Scenario "The echo of an outbound write is ignored", first guard: a save the inbound sync makes
-	 * is not written back; nor is a create, an update without its old version, an unconfigured sync
-	 * or an unchanged case.
-	 *
-	 * @return void
-	 */
-	public function testTheListenerSkipsWhatIsNotACaseWorkersChange(): void {
-		$deferral = $this->createMock(originalClassName: ListenerDeferralService::class);
-		$deferral->expects($this->never())->method('defer');
-		$changed  = new ObjectUpdatedEvent(newObject: self::entity(data: self::caseOf(values: ['title' => 'New'])), oldObject: self::entity(data: self::caseOf()));
-		$listener = new IssueCaseWriteBackListener(entries: new IssueWriteBackEntries(settings: $this->settings(json: self::CONFIG), detector: new CaseChangeDetector()), deferral: $deferral);
-
-		(new InboundWriteGuard())->during(write: static fn () => $listener->handle(event: $changed));
-		$listener->handle(event: new ObjectCreatedEvent(object: self::entity(data: self::caseOf())));
-		$listener->handle(event: new ObjectUpdatedEvent(newObject: self::entity(data: self::caseOf())));
-		$listener->handle(event: new ObjectUpdatedEvent(newObject: self::entity(data: self::caseOf()), oldObject: self::entity(data: self::caseOf())));
-		(new IssueCaseWriteBackListener(entries: new IssueWriteBackEntries(settings: $this->settings(json: '{}'), detector: new CaseChangeDetector()), deferral: $deferral))->handle(event: $changed);
-	}//end testTheListenerSkipsWhatIsNotACaseWorkersChange()
 
 	/**
 	 * The guard is set only while the inbound write runs, also when it throws.

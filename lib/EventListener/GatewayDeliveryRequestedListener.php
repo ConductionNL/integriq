@@ -77,23 +77,7 @@ class GatewayDeliveryRequestedListener implements IEventListener {
 			return;
 		}
 
-		$request = $event->getRequest();
-		$config = $event->getConfig();
-		$delivery = match ($event->getGatewayId()) {
-			'corv' => $this->message(event: $event, gateway: $this->corv),
-			'ggk' => $this->message(event: $event, gateway: $this->ggk),
-			PropertyRestrictionGatewayInterface::ID => $this->wkpb->register(
-				propertyReference: (string)($request['propertyReference'] ?? ''),
-				restriction: (array)($request['restriction'] ?? []),
-				config: $config
-			),
-			PublicationGatewayInterface::ID => $this->publication->publish(
-				reference: (array)($request['reference'] ?? []),
-				instruction: (array)($request['instruction'] ?? []),
-				config: $config
-			),
-			default => null,
-		};
+		$delivery = $this->send(event: $event);
 
 		if ($delivery === null) {
 			if ($event->getRefusal() === null) {
@@ -109,6 +93,33 @@ class GatewayDeliveryRequestedListener implements IEventListener {
 		$event->setDelivery($delivery->toArray());
 
 	}//end handle()
+
+	/**
+	 * Send the request through the gateway it names.
+	 *
+	 * @param GatewayDeliveryRequestedEvent $event The requesting event.
+	 *
+	 * @return mixed The delivery, or null for an unknown gateway.
+	 */
+	private function send(GatewayDeliveryRequestedEvent $event): mixed {
+		$request = $event->getRequest();
+		$config = $event->getConfig();
+		return match ($event->getGatewayId()) {
+			'corv' => $this->message(event: $event, gateway: $this->corv),
+			'ggk' => $this->message(event: $event, gateway: $this->ggk),
+			PropertyRestrictionGatewayInterface::ID => $this->wkpb->register(
+				propertyReference: (string)($request['propertyReference'] ?? ''),
+				restriction: (array)($request['restriction'] ?? []),
+				config: $config
+			),
+			PublicationGatewayInterface::ID => $this->publication->publish(
+				reference: (array)($request['reference'] ?? []),
+				instruction: (array)($request['instruction'] ?? []),
+				config: $config
+			),
+			default => null,
+		};
+	}//end send()
 
 	/**
 	 * Send a CORV or GGK message, refusing a request without a message type.

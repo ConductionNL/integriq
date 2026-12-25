@@ -36,7 +36,10 @@
                 "output": "settings"
             },
             "id": "settings",
-            "type": "openconnector.apply-mapping"
+            "type": "openconnector.apply-mapping",
+            "runConstants": [
+                "settings"
+            ]
         },
         {
             "config": {
@@ -99,13 +102,13 @@
                     {
                         "id": "page-held",
                         "type": "openconnector.source-call",
+                        "onError": "stop",
                         "config": {
                             "source": "jira-cloud",
                             "endpoint": "/rest/api/3/issue/bulkfetch",
                             "method": "POST",
                             "bodyFrom": "page.ask",
-                            "output": "held",
-                            "onError": "stop"
+                            "output": "held"
                         }
                     },
                     {

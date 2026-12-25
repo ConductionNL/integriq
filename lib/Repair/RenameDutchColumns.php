@@ -198,37 +198,72 @@ class RenameDutchColumns implements IRepairStep {
 				continue;
 			}
 
-			$from = $move['from'];
-			$to = $move['to'];
+			['from' => $from, 'to' => $to] = $move;
 			if ($from === $dutch && $this->hasCollision(columns: $columns, target: $to) === true) {
-				$this->logger->warning(
-					'RenameDutchColumns: two sources target one destination; migrating neither.',
-					['table' => $table, 'source' => $from, 'destination' => $to]
-				);
+				$this->refuse(table: $table, from: $from, to: $to);
 				$tally['refused']++;
 				continue;
 			}
 
 			if (in_array($to, $columns, true) === false) {
-				$sql = 'ALTER TABLE ' . $qTable . ' RENAME COLUMN '
-					. $this->quote(identifier: $from) . ' TO ' . $this->quote(identifier: $to);
-				if ($this->exec(sql: $sql) === true) {
+				if ($this->exec(sql: $this->renameSql(qTable: $qTable, from: $from, to: $to)) === true) {
 					$tally[$move['kind']]++;
 				}
 
 				continue;
 			}
 
-			$qTo = $this->quote(identifier: $to);
-			$qFrom = $this->quote(identifier: $from);
-			$sql = 'UPDATE ' . $qTable . ' SET ' . $qTo . ' = ' . $qFrom
-				. ' WHERE ' . $qTo . ' IS NULL AND ' . $qFrom . ' IS NOT NULL';
-			if ($this->exec(sql: $sql) === true) {
+			if ($this->exec(sql: $this->copySql(qTable: $qTable, from: $from, to: $to)) === true) {
 				$tally['copied']++;
 			}
 		}//end foreach
-
 	}//end migrateTable()
+
+	/**
+	 * Log that two sources target one destination, so neither is migrated.
+	 *
+	 * @param string $table The table.
+	 * @param string $from  The source column.
+	 * @param string $to    The contested destination.
+	 *
+	 * @return void
+	 */
+	private function refuse(string $table, string $from, string $to): void {
+		$this->logger->warning(
+			'RenameDutchColumns: two sources target one destination; migrating neither.',
+			['table' => $table, 'source' => $from, 'destination' => $to]
+		);
+	}//end refuse()
+
+	/**
+	 * The statement that renames one column.
+	 *
+	 * @param string $qTable The quoted table name.
+	 * @param string $from   The column to rename.
+	 * @param string $to     The new column name.
+	 *
+	 * @return string
+	 */
+	private function renameSql(string $qTable, string $from, string $to): string {
+		return 'ALTER TABLE ' . $qTable . ' RENAME COLUMN '
+			. $this->quote(identifier: $from) . ' TO ' . $this->quote(identifier: $to);
+	}//end renameSql()
+
+	/**
+	 * The statement that copies the old column into the empty cells of the new one.
+	 *
+	 * @param string $qTable The quoted table name.
+	 * @param string $from   The column to copy from.
+	 * @param string $to     The column to copy into.
+	 *
+	 * @return string
+	 */
+	private function copySql(string $qTable, string $from, string $to): string {
+		$qTo = $this->quote(identifier: $to);
+		$qFrom = $this->quote(identifier: $from);
+		return 'UPDATE ' . $qTable . ' SET ' . $qTo . ' = ' . $qFrom
+			. ' WHERE ' . $qTo . ' IS NULL AND ' . $qFrom . ' IS NOT NULL';
+	}//end copySql()
 
 	/**
 	 * Which way one Dutch/English pair moves in a table, or null to leave it.

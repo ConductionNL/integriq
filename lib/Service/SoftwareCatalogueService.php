@@ -216,40 +216,8 @@ class SoftwareCatalogueService implements SoftwareCatalogueServiceInterface {
 
 		// Process both objects.
 		all([$viewPromise, $modelPromise, $nodes, $connections])
-			->then(
-				function (array $results) use ($deferred, $openRegister, $id) {
-					[$view, $model, $nodes, $connections] = $results;
-
-					if ($view === null || $model === null) {
-						$deferred->reject(new DoesNotExistException('View or model not found'));
-						return;
-					}
-
-					// Process each node in parallel using ReactPHP.
-					$promisesNodes = array_map([$this, 'extendNode'], $nodes);
-					$promisesConnections = array_map([$this, 'extendConnection'], $connections);
-
-					$promises = array_merge($promisesNodes, $promisesConnections);
-
-					// Wait for all node processing to complete.
-					all($promises)
-						->then(
-							function (array $results) use ($view, $id, $model) {
-								$this->saveExtendedView(view: $view, model: $model, results: $results, id: $id);
-							}
-						)
-						->otherwise(
-							function ($error) use ($deferred) {
-								$deferred->reject($error);
-							}
-						);
-				}
-			)
-			->otherwise(
-				function ($error) use ($deferred) {
-					$deferred->reject($error);
-				}
-			);
+			->then($this->onViewAndModel(deferred: $deferred, id: $id))
+			->otherwise($this->rejecter(deferred: $deferred));
 		$deferred->promise()->catch(
 			function ($error) {
 			}
@@ -257,6 +225,54 @@ class SoftwareCatalogueService implements SoftwareCatalogueServiceInterface {
 
 		return $deferred->promise();
 	}//end extendView()
+
+	/**
+	 * The callback that extends every node and connection once the view and model resolved, then saves the view.
+	 *
+	 * @param Deferred    $deferred The deferred to reject when the view or model is missing or a step fails.
+	 * @param string|null $id       The uuid of the already stored view, or null for a new one.
+	 *
+	 * @return callable The callback for the resolved [view, model, nodes, connections].
+	 *
+	 * @spec openspec/specs/software-catalogus-events/spec.md
+	 */
+	private function onViewAndModel(Deferred $deferred, ?string $id): callable {
+		return function (array $results) use ($deferred, $id) {
+			[$view, $model, $nodes, $connections] = $results;
+
+			if ($view === null || $model === null) {
+				$deferred->reject(new DoesNotExistException('View or model not found'));
+				return;
+			}
+
+			// Process each node and connection in parallel using ReactPHP.
+			$promises = array_merge(array_map([$this, 'extendNode'], $nodes), array_map([$this, 'extendConnection'], $connections));
+
+			// Wait for all node processing to complete.
+			all($promises)
+				->then(
+					function (array $results) use ($view, $id, $model) {
+						$this->saveExtendedView(view: $view, model: $model, results: $results, id: $id);
+					}
+				)
+				->otherwise($this->rejecter(deferred: $deferred));
+		};
+	}//end onViewAndModel()
+
+	/**
+	 * The callback that rejects a deferred with the error it receives.
+	 *
+	 * @param Deferred $deferred The deferred to reject.
+	 *
+	 * @return callable The rejection callback.
+	 *
+	 * @spec openspec/specs/software-catalogus-events/spec.md
+	 */
+	private function rejecter(Deferred $deferred): callable {
+		return function ($error) use ($deferred) {
+			$deferred->reject($error);
+		};
+	}//end rejecter()
 
 	/**
 	 * The uuid of the already stored view with this identifier, or null when there is none.

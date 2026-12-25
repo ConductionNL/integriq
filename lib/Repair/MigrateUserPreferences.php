@@ -191,18 +191,22 @@ class MigrateUserPreferences implements IRepairStep {
 			return;
 		}//end try
 
+		$output->info($this->summary());
+	}//end run()
+
+	/**
+	 * The closing progress line for the run.
+	 *
+	 * @return string
+	 */
+	private function summary(): string {
 		if ($this->migrated === 0 && $this->alreadyPresent === 0) {
-			$output->info(
-				'MigrateUserPreferences: no stored openconnector user preferences on this install; nothing to do.'
-			);
-			return;
+			return 'MigrateUserPreferences: no stored openconnector user preferences on this install; nothing to do.';
 		}
 
-		$output->info(
-			'MigrateUserPreferences: migrated ' . $this->migrated . ' preference(s); '
-			. $this->alreadyPresent . ' already set under integriq.'
-		);
-	}//end run()
+		return 'MigrateUserPreferences: migrated ' . $this->migrated . ' preference(s); '
+			. $this->alreadyPresent . ' already set under integriq.';
+	}//end summary()
 
 	/**
 	 * Copy one user's stored preferences from the old app id to the new one.
