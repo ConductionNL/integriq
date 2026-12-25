@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Tests\Unit\Service;
 
+use OCA\Integriq\Service\EndpointRuleDispatch;
 use OCA\Integriq\Service\EndpointService;
 use OCA\Integriq\Service\Helper\FlowToken;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -67,7 +68,9 @@ class EndpointServiceRuleFailureTest extends TestCase {
 
 		$request = $this->createMock(originalClassName: IRequest::class);
 		$method = $reflection->getMethod('processRules');
-		$out = $method->invoke($service, $endpoint, $request, ['body' => []], 'before', null, new FlowToken());
+		$rulesRun = EndpointRuleDispatch::forRun(endpoint: $endpoint, request: $request, timing: 'before');
+		$rulesRun->flowToken = new FlowToken();
+		$out = $method->invoke($service, $rulesRun, ['body' => []]);
 
 		$this->assertInstanceOf(expected: JSONResponse::class, actual: $out);
 		$this->assertSame(expected: 500, actual: $out->getStatus());

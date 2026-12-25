@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service;
 
 use OCA\OpenRegister\Db\Mapping;
+use OCA\Integriq\Service\EndpointRuleDispatch;
 use OCA\Integriq\Service\EndpointService;
 use OCA\Integriq\Service\Helper\ExecutionTraceContext;
 use OCA\Integriq\Service\Helper\FlowToken;
@@ -100,17 +101,14 @@ class EndpointServiceTraceSharingTest extends TestCase {
 		$endpoint = $this->createMock(originalClassName: ObjectEntity::class);
 		$endpoint->method('getObject')->willReturn(['name' => 'zaken-intake', 'rules' => ['r1', 'r2']]);
 
-		$out = $reflection->getMethod('processRules')->invokeArgs(
-			$service,
-			[
-				'endpoint' => $endpoint,
-				'request' => $this->createMock(originalClassName: IRequest::class),
-				'data' => ['body' => ['title' => 'Zaak']],
-				'timing' => 'before',
-				'flowToken' => new FlowToken(),
-				'trace' => $trace,
-			]
+		$rulesRun = EndpointRuleDispatch::forRun(
+			endpoint: $endpoint,
+			request: $this->createMock(originalClassName: IRequest::class),
+			timing: 'before'
 		);
+		$rulesRun->flowToken = new FlowToken();
+		$rulesRun->trace = $trace;
+		$out = $reflection->getMethod('processRules')->invoke($service, $rulesRun, ['body' => ['title' => 'Zaak']]);
 
 		$this->assertIsArray($out);
 		$this->assertTrue($received['data']['mapped'] ?? false, 'the synchronization is handed the mapped body');
