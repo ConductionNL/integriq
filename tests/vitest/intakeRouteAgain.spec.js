@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -9,6 +9,7 @@
  *
  * @spec openspec/changes/messaging-intake-routing-rules/specs/intake-channels/spec.md#requirement-a-held-message-is-routed-again-on-request-with-its-files-req-ire-003
  */
+
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
 	describeOutcome,
@@ -94,6 +95,10 @@ describe('routeAgainOutcome', () => {
 		expect(
 			describeOutcome({ status: 'held', reason: 'No routing rule matched' }),
 		).toEqual({ routed: false, text: 'Still held: No routing rule matched' })
+		expect(describeOutcome({})).toEqual({
+			routed: false,
+			text: 'Still held: No reason given',
+		})
 		expect(describeOutcome({ id: 'x', error: 'Not a held message' })).toEqual({
 			routed: false,
 			text: 'Not a held message',

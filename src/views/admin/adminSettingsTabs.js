@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  */
@@ -81,9 +81,10 @@ function inboundConnectionSections() {
 }
 
 /**
- * The Connections tab's sections for apps and trackers outside: the Outlook add-in and the issue sync.
+ * The Connections tab's sections for apps and trackers outside: the Outlook add-in, the GitHub App
+ * connection and the pointer to the issue sync's flows.
  *
- * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-has-an-admin-screen-drawn-first-req-its-009
+ * @spec openspec/changes/integrations-as-flow-configuration/specs/issue-tracker-sync/spec.md#requirement-the-old-github-issue-sync-runs-no-more-req-its-021
  * @return {Array<{component: string, title: string}>} The sections.
  */
 function outboundConnectionSections() {
@@ -94,8 +95,8 @@ function outboundConnectionSections() {
 			'GitHubAppConnectionSettings',
 			t('integriq', 'GitHub App connection'),
 		),
-		// Full width: three key-value maps and the run journal (board IqIssueTrackerSync).
-		section('IssueTrackerSyncSettings', t('integriq', 'Issue sync'), true),
+		// The old sync screen is retired: GitHub issues sync as flows (REQ-ITS-021).
+		section('IssueSyncPointer', t('integriq', 'Issue sync')),
 	]
 }
 

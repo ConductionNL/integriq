@@ -104,10 +104,7 @@ class RosterImportRequestedListener implements IEventListener {
 	 */
 	private function answerFailure(RosterImportRequestedEvent $event, Throwable $exception): void {
 		$failure = ['errorCode' => $this->errorCodeOf(exception: $exception), 'error' => $exception->getMessage()];
-		$this->logger->warning(
-			'roster-delivery.failed',
-			['app' => $event->getSourceApp(), 'source' => $event->getSystemId()] + $failure
-		);
+		$this->logger->warning('roster-delivery.failed', ['app' => $event->getSourceApp(), 'source' => $event->getSystemId()] + $failure);
 
 		$event->setResult(
 			[

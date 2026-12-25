@@ -398,7 +398,12 @@ final class CallServicePassworkTest extends TestCase {
 
 		$promise = $dispatch->invokeArgs(
 			$service,
-			[$this->source(), 'GET', self::LOCATION . '/api/v1/vaults', '/api/v1/vaults', &$config, true]
+			[
+				$this->source(),
+				['method' => 'GET', 'url' => self::LOCATION . '/api/v1/vaults', 'endpoint' => '/api/v1/vaults', 'brokeredCredential' => null],
+				&$config,
+				true,
+			]
 		);
 
 		self::assertInstanceOf(PromiseInterface::class, $promise);

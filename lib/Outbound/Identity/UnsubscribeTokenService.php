@@ -186,13 +186,7 @@ class UnsubscribeTokenService implements UnsubscribeTokenServiceInterface {
 	 * @spec openspec/changes/archive/2026-10-07-opt-out-per-purpose/specs/outbound-opt-out-authority/spec.md#requirement-an-opt-out-stops-only-its-own-purpose-req-ooa-011
 	 */
 	public function mintScoped(string $address, string $scope, string $channel, string $ref, string $purpose = ''): string {
-		$claims = [
-			'a' => strtolower(trim($address)),
-			's' => $scope,
-			'ch' => $channel,
-			'r' => $ref,
-			'e' => $this->expiry(),
-		];
+		$claims = ['a' => strtolower(trim($address)), 's' => $scope, 'ch' => $channel, 'r' => $ref, 'e' => $this->expiry()];
 		if ($purpose !== '') {
 			$claims['p'] = $purpose;
 		}

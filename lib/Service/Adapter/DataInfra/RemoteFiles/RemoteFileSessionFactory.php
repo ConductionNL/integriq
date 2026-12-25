@@ -215,17 +215,29 @@ class RemoteFileSessionFactory {
 			host: $server->host
 		);
 
-		$credential = $secret;
-		if ($server->authMode === 'ssh-key') {
-			$loader     = self::KEY_LOADER_CLASS;
-			$credential = $loader::load($secret);
-		}
-
-		if ($sftp->login($server->username, $credential) !== true) {
+		if ($sftp->login($server->username, $this->credentialFor(server: $server, secret: $secret)) !== true) {
 			$sftp->disconnect();
 			throw new RemoteFileException('The SFTP server ' . $server->host . ' refused the login of "' . $server->username . '".');
 		}
 
 		return new SftpSession(sftp: $sftp);
 	}//end loggedIn()
+
+	/**
+	 * The login credential: the secret itself, or the private key the secret loads for an ssh-key server.
+	 *
+	 * @param RemoteServer $server The server.
+	 * @param string       $secret The stored secret.
+	 *
+	 * @return mixed
+	 */
+	private function credentialFor(RemoteServer $server, #[SensitiveParameter] string $secret): mixed {
+		if ($server->authMode !== 'ssh-key') {
+			return $secret;
+		}
+
+		$loader = self::KEY_LOADER_CLASS;
+
+		return $loader::load($secret);
+	}//end credentialFor()
 }//end class

@@ -347,39 +347,13 @@ class SOAPService {
 
 			$engine = $this->setupEngine(source: $source, passedConfig: $config);
 
-			if (isset($body['edcLk01']['object']['inhoud']) === true) {
-				if (is_array($body['edcLk01']['object']['inhoud']) === false) {
-					$body['edcLk01']['object']['inhoud'] = base64_decode($body['edcLk01']['object']['inhoud']);
-				}
-
-				if (is_array($body['edcLk01']['object']['inhoud']) === true
-					&& isset($body['edcLk01']['object']['inhoud']['_']) === true
-				) {
-					$body['edcLk01']['object']['inhoud']['_'] = base64_decode($body['edcLk01']['object']['inhoud']['_']);
-				}
-			}
+			$body = $this->decodeInhoud(body: $body);
 
 			// In SOAP the endpoint is decided by the WSDL, however, the SOAP method
 			// can be derived from the endpoint property of the call.
 			$result = $engine->request($soapAction, $body);
 
-			// @TODO: This must be replaced by a generic detector of fields that should be parsed in the parseDynamicXsd-function.
-			if (isset($result->{'QueryExecute2Result'}) === true
-				&& isset($result->{'QueryExecute2Result'}->any) === true
-			) {
-				$result->{'QueryExecute2Result'} = $this->parseDynamicXsd(xmlString: $result->{'QueryExecute2Result'}->any);
-
-				if ($result->{'QueryExecute2Result'} === null) {
-					$result->{'QueryExecute2Result'} = [];
-				}
-			}//end if
-
-			// @TODO: The detection of binary data fields should be dynamic.
-			// phpcs:ignore Squiz.NamingConventions.ValidVariableName.MemberNotCamelCaps -- External SOAP XML element name.
-			if (isset($result->FileBytes) === true && json_encode($result) === false) {
-				// phpcs:ignore Squiz.NamingConventions.ValidVariableName.MemberNotCamelCaps -- External SOAP XML element name.
-				$result->FileBytes = base64_encode($result->FileBytes);
-			}
+			$result = $this->normaliseResult(result: $result);
 		} finally {
 			// Restore the safe null-resolver regardless of success or failure so
 			// the permissive loader cannot leak into subsequent simplexml calls.
@@ -388,4 +362,53 @@ class SOAPService {
 
 		return new Response(status: 200, body: json_encode($result));
 	}//end callSoapSource()
+
+	/**
+	 * Base64-decodes the edcLk01 inhoud payload of a request body.
+	 *
+	 * @param mixed $body The decoded request body.
+	 *
+	 * @return mixed The body with its inhoud decoded.
+	 */
+	private function decodeInhoud(mixed $body): mixed {
+		if (isset($body['edcLk01']['object']['inhoud']) === false) {
+			return $body;
+		}
+
+		if (is_array($body['edcLk01']['object']['inhoud']) === false) {
+			$body['edcLk01']['object']['inhoud'] = base64_decode($body['edcLk01']['object']['inhoud']);
+			return $body;
+		}
+
+		if (isset($body['edcLk01']['object']['inhoud']['_']) === true) {
+			$body['edcLk01']['object']['inhoud']['_'] = base64_decode($body['edcLk01']['object']['inhoud']['_']);
+		}
+
+		return $body;
+	}//end decodeInhoud()
+
+	/**
+	 * Parses dynamic XSD results and base64-encodes binary file bytes.
+	 *
+	 * @param mixed $result The raw SOAP engine result.
+	 *
+	 * @return mixed The normalised result.
+	 */
+	private function normaliseResult(mixed $result): mixed {
+		// @TODO: This must be replaced by a generic detector of fields that should be parsed in the parseDynamicXsd-function.
+		if (isset($result->{'QueryExecute2Result'}) === true
+			&& isset($result->{'QueryExecute2Result'}->any) === true
+		) {
+			$result->{'QueryExecute2Result'} = $this->parseDynamicXsd(xmlString: $result->{'QueryExecute2Result'}->any) ?? [];
+		}
+
+		// @TODO: The detection of binary data fields should be dynamic.
+		// phpcs:ignore Squiz.NamingConventions.ValidVariableName.MemberNotCamelCaps -- External SOAP XML element name.
+		if (isset($result->FileBytes) === true && json_encode($result) === false) {
+			// phpcs:ignore Squiz.NamingConventions.ValidVariableName.MemberNotCamelCaps -- External SOAP XML element name.
+			$result->FileBytes = base64_encode($result->FileBytes);
+		}
+
+		return $result;
+	}//end normaliseResult()
 }//end class

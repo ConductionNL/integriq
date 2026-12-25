@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -10,6 +10,7 @@
  * fragment, menu-layout.json) and checks each step's target and route against it,
  * so a menu change cannot silently break the tour again.
  */
+
 import { buildManifest } from '@conduction/nextcloud-vue/src/utils/buildManifest.js'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'

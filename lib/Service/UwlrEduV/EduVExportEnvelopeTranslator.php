@@ -93,10 +93,31 @@ class EduVExportEnvelopeTranslator {
 	 * @spec openspec/specs/uwlr-eduv-adapter/spec.md#scenario-each-edu-v-subtype-names-its-own-targetschema
 	 */
 	public function translate(string $kenmerk, string $dataService, array $payload): string {
-		if (trim($kenmerk) === '') {
-			throw new UwlrEduVTranslationException(message: 'An Edu-V export requires a non-empty kenmerk (correlation id).');
-		}
+		$guard = new ExportPayloadGuard(leakGuard: $this->leakGuard, envelopeLabel: 'an Edu-V export');
+		$guard->assertKenmerk(kenmerk: $kenmerk);
 
+		$this->assertDataService(dataService: $dataService);
+
+		return $guard->render(
+			envelope: new ExportEnvelope(rootName: 'EduVExport', kenmerk: $kenmerk),
+			fields: self::REQUIRED_FIELDS,
+			payload: $payload,
+			headerText: ['targetSchema' => self::DATA_SERVICE_SCHEMAS[$dataService]]
+		);
+	}//end translate()
+
+	/**
+	 * Refuse a data service that names no target schema.
+	 *
+	 * @param string $dataService The requested Edu-V data service.
+	 *
+	 * @return void
+	 *
+	 * @throws UwlrEduVTranslationException When the data service is unknown.
+	 *
+	 * @spec openspec/specs/uwlr-eduv-adapter/spec.md#scenario-each-edu-v-subtype-names-its-own-targetschema
+	 */
+	private function assertDataService(string $dataService): void {
 		if (isset(self::DATA_SERVICE_SCHEMAS[$dataService]) === false) {
 			throw new UwlrEduVTranslationException(
 				message: 'Unknown Edu-V data service "' . $dataService . '" — expected one of: '
@@ -104,18 +125,5 @@ class EduVExportEnvelopeTranslator {
 			);
 		}
 
-		$guard = new ExportPayloadGuard(leakGuard: $this->leakGuard, envelopeLabel: 'an Edu-V export');
-		$guard->assertRequiredFields(fields: self::REQUIRED_FIELDS, payload: $payload);
-
-		$targetSchema = self::DATA_SERVICE_SCHEMAS[$dataService];
-
-		$envelope = new ExportEnvelope(rootName: 'EduVExport', kenmerk: $kenmerk);
-		$envelope->header()->addText(name: 'targetSchema', value: $targetSchema);
-		$envelope->stampMessageTime();
-		$envelope->addBody(fields: self::REQUIRED_FIELDS, payload: $payload);
-		$xml = $envelope->toXml();
-		$guard->assertNoUnresolvedPlaceholder(xml: $xml);
-
-		return $xml;
-	}//end translate()
+	}//end assertDataService()
 }//end class

@@ -81,12 +81,7 @@ class TranslationService {
 		$pair = new LanguagePair(sourceLocale: $sourceLocale, targetLocale: $targetLocale);
 
 		if ($text === '' || $pair->from === $pair->to) {
-			return [
-				'success'  => true,
-				'text'     => $text,
-				'provider' => 'noop',
-				'message'  => 'Nothing to translate.',
-			];
+			return ['success'  => true, 'text'     => $text, 'provider' => 'noop', 'message'  => 'Nothing to translate.'];
 		}
 
 		$run = new TranslationRun(source: $this->findEnabledSource(), pair: $pair);
@@ -129,10 +124,7 @@ class TranslationService {
 				source: $run->source,
 				endpoint: '/translate',
 				method: 'POST',
-				config: [
-					'body'    => json_encode($body, JSON_THROW_ON_ERROR),
-					'headers' => ['Content-Type' => 'application/json'],
-				]
+				config: ['body'    => json_encode($body, JSON_THROW_ON_ERROR), 'headers' => ['Content-Type' => 'application/json']]
 			);
 		} catch (Throwable $e) {
 			throw new TranslationUnavailableException(

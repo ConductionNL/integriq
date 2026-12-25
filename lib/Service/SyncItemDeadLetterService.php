@@ -256,13 +256,7 @@ class SyncItemDeadLetterService implements SyncItemDeadLetterServiceInterface {
 	public function discardMessage(string $id, string $actorUid): ObjectEntity {
 		$entry = $this->objectService->find(id: $id, options: new ObjectFindOptions(register: 'integriq', schema: 'sync_item_dead_letter'), _rbac: false);
 		$data = $entry->getObject();
-		$status = ($data['status'] ?? '');
-
-		if ($status !== 'failed') {
-			throw new InvalidMessageStateException(
-				message: 'Cannot discard a sync item dead letter in state "' . $status . '"; only failed entries are discardable.'
-			);
-		}
+		$this->requireFailed(data: $data);
 
 		$data['status'] = 'discarded';
 		$data['discardedBy'] = $actorUid;
@@ -277,4 +271,23 @@ class SyncItemDeadLetterService implements SyncItemDeadLetterServiceInterface {
 		);
 
 	}//end discardMessage()
+
+	/**
+	 * Refuse an entry that is not in the failed state.
+	 *
+	 * @param array<string,mixed> $data The dead letter data.
+	 *
+	 * @return void
+	 *
+	 * @throws InvalidMessageStateException When the entry is not failed.
+	 */
+	private function requireFailed(array $data): void {
+		$status = ($data['status'] ?? '');
+		if ($status !== 'failed') {
+			throw new InvalidMessageStateException(
+				message: 'Cannot discard a sync item dead letter in state "' . $status . '"; only failed entries are discardable.'
+			);
+		}
+
+	}//end requireFailed()
 }//end class

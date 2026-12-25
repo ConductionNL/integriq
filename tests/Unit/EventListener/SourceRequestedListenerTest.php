@@ -342,7 +342,7 @@ class SourceRequestedListenerTest extends TestCase {
 		$fragment = $this->ownRequest(url: 'https://hooks.example.org/cb#x', authorization: '');
 		$this->listener->handle($fragment);
 		$this->assertFalse(condition: $fragment->isHandled());
-		$this->assertStringContainsString(needle: 'fragment', haystack: (string)$fragment->getRefusal());
+		$this->assertStringContainsString(needle: 'may not carry a fragment', haystack: (string)$fragment->getRefusal());
 	}//end testRefusesABadDiscriminatorAndAFragment()
 
 	/**

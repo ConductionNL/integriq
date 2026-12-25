@@ -273,15 +273,28 @@ class MigrateEolSchemaSlugs implements IRepairStep {
 				[$new, $old, self::REGISTER_SLUG, self::REGISTER_SLUG . '.%']
 			);
 		} catch (Exception $e) {
-			$this->logger->warning(
-				'MigrateEolSchemaSlugs: schema slug rename failed.',
-				['old' => $old, 'new' => $new, 'exception' => $e->getMessage()]
-			);
+			$this->logRenameFailure(old: $old, new: $new, reason: $e->getMessage());
 			return false;
 		}
 
 		return true;
 	}//end renameSlug()
+
+	/**
+	 * Log a failed schema slug rename.
+	 *
+	 * @param string $old The slug renamed from.
+	 * @param string $new The slug renamed to.
+	 * @param string $reason The failure message.
+	 *
+	 * @return void
+	 */
+	private function logRenameFailure(string $old, string $new, string $reason): void {
+		$this->logger->warning(
+			'MigrateEolSchemaSlugs: schema slug rename failed.',
+			['old' => $old, 'new' => $new, 'exception' => $reason]
+		);
+	}//end logRenameFailure()
 
 	/**
 	 * Re-point stored `<registerSlug>/<schemaSlug>` references on this app's

@@ -400,7 +400,7 @@ class JiraWebhookReceiverTest extends TestCase {
 	private function receiver(
 		ScriptedSourceReader $reader,
 		string $secret=self::SECRET,
-		string $credentialsClass=SessionlessCredentials::CREDENTIALS_CLASS,
+		string $credentialsClass=SessionlessCredentials::HMAC_CONTRACT,
 	): JiraWebhookReceiver {
 		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
 		$appConfig->method('getValueString')->willReturnCallback(

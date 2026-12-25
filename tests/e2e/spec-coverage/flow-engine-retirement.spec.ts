@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -37,6 +37,7 @@
  * no capability spec under openspec/specs yet, so an anchor would resolve to
  * nothing. Add them when the change is archived.
  */
+
 import type { Browser } from '@playwright/test'
 import type { ApiClient } from '../workflows/_fixture.ts'
 

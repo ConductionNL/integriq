@@ -125,13 +125,7 @@ class EnvironmentService implements EnvironmentServiceInterface {
 	 */
 	public function findBySlug(string $slug): ?ObjectEntity {
 		$result = $this->orObjectService->findAll(
-			config: [
-				'filters' => [
-					'register' => self::REGISTER,
-					'schema' => self::SCHEMA,
-					'slug' => $slug,
-				],
-			]
+			config: ['filters' => [ 'register' => self::REGISTER, 'schema' => self::SCHEMA, 'slug' => $slug, ]]
 		);
 		$items = ($result['results'] ?? $result);
 

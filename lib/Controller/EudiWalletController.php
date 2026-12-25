@@ -477,10 +477,7 @@ class EudiWalletController extends Controller {
 	public function statusList(string $id): DataDisplayResponse|JSONResponse {
 		$token = $this->statusListService->getPublishedToken($id);
 		if ($token === null) {
-			return new JSONResponse(
-				data: ['error' => 'not_found', 'message' => 'Status list not found'],
-				statusCode: Http::STATUS_NOT_FOUND
-			);
+			return new JSONResponse(data: ['error' => 'not_found', 'message' => 'Status list not found'], statusCode: Http::STATUS_NOT_FOUND);
 		}
 
 		return new DataDisplayResponse(

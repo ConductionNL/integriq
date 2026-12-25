@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -6,6 +6,7 @@
  * page (manifest type "roadmap"). Reached from the footer nav entry; shows
  * a "Features" surface with "Show roadmap" / "Suggest a feature" actions.
  */
+
 import { expect, test } from '@playwright/test'
 import { APP_BASE, assertNoAppErrors, navTo, trackErrors } from './_helpers.ts'
 

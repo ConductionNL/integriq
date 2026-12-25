@@ -1,0 +1,9 @@
+{
+    "configuration": "github-app",
+    "files": {
+        "sources": [
+            "sources/github-app.json"
+        ]
+    },
+    "format": 1
+}

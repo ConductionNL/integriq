@@ -295,10 +295,7 @@ class RenameDutchColumns implements IRepairStep {
 	 */
 	private function schemaProperties(string $table, string $schemaId): ?array {
 		try {
-			$raw = $this->db->executeQuery(
-				'SELECT properties FROM `*PREFIX*openregister_schemas` WHERE id = ?',
-				[$schemaId]
-			)->fetchOne();
+			$raw = $this->db->executeQuery('SELECT properties FROM `*PREFIX*openregister_schemas` WHERE id = ?', [$schemaId])->fetchOne();
 		} catch (Exception $e) {
 			$this->logger->warning(
 				'RenameDutchColumns: could not read the schema of a table; skipping it.',

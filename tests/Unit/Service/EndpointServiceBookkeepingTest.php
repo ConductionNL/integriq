@@ -186,9 +186,9 @@ class EndpointServiceBookkeepingTest extends TestCase {
 	 */
 	public function testASuccessfulAnswerPersistsOneSuccessTraceWithItsSteps(): void {
 		$trace = new ExecutionTraceContext(entryPoint: 'endpoint', entryPointId: 'ep-1', triggeredBy: 'http');
-		$trace->addStep(type: 'rule', name: 'map-in', timing: 'before', status: 'success');
-		$trace->addStep(type: 'mapping', name: 'zaak', timing: 'before', status: 'success');
-		$trace->addStep(type: 'call', name: 'POST /zaken', timing: null, status: 'success');
+		$trace->addStep(type: 'rule', name: 'map-in', status: 'success', detail: ['timing' => 'before']);
+		$trace->addStep(type: 'mapping', name: 'zaak', status: 'success', detail: ['timing' => 'before']);
+		$trace->addStep(type: 'call', name: 'POST /zaken', status: 'success', detail: ['timing' => null]);
 
 		$traces = $this->createMock(ExecutionTraceService::class);
 		$traces->expects($this->once())->method('persist')
@@ -279,7 +279,7 @@ class EndpointServiceBookkeepingTest extends TestCase {
 	 */
 	public function testAResumeAppendsToTheSuspendedTrace(): void {
 		$trace = new ExecutionTraceContext(entryPoint: 'endpoint', entryPointId: 'ep-1', traceId: 'trace-suspended', triggeredBy: 'http');
-		$trace->addStep(type: 'rule', name: 'approval', timing: 'before', status: 'success');
+		$trace->addStep(type: 'rule', name: 'approval', status: 'success', detail: ['timing' => 'before']);
 
 		$rules = [
 			'r-approval' => ['order' => 10, 'name' => 'approval', 'type' => 'custom', 'timing' => 'before'],

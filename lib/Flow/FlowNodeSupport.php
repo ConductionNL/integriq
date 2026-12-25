@@ -177,18 +177,35 @@ final class FlowNodeSupport {
 		];
 
 		foreach ($candidates as $candidate) {
-			if (is_string($candidate) === false) {
-				continue;
-			}
-
-			$policy = strtolower(trim($candidate));
-			if (in_array($policy, self::ON_ERROR_POLICIES, true) === true) {
+			$policy = self::knownPolicy(candidate: $candidate);
+			if ($policy !== null) {
 				return $policy;
 			}
 		}
 
 		return 'stop';
 	}//end onErrorPolicy()
+
+	/**
+	 * The on-error policy a configured value spells, or null when it is not one.
+	 *
+	 * @param mixed $candidate The configured value.
+	 *
+	 * @return string|null The lowercase policy, or null.
+	 */
+	private static function knownPolicy(mixed $candidate): ?string {
+		if (is_string($candidate) === false) {
+			return null;
+		}
+
+		$policy = strtolower(trim($candidate));
+		if (in_array($policy, self::ON_ERROR_POLICIES, true) === true) {
+			return $policy;
+		}
+
+		return null;
+
+	}//end knownPolicy()
 
 	/**
 	 * Reject an `onError` value outside the known policies, at flow-save time.
@@ -212,12 +229,7 @@ final class FlowNodeSupport {
 
 		$policy = strtolower(trim((string)$config['onError']));
 		if (in_array($policy, self::ON_ERROR_POLICIES, true) === false) {
-			throw new UnexpectedValueException(
-				$l10n->t(
-					'The "onError" field must be one of %1$s.',
-					[implode(', ', self::ON_ERROR_POLICIES)]
-				)
-			);
+			throw new UnexpectedValueException($l10n->t( 'The "onError" field must be one of %1$s.', [implode(', ', self::ON_ERROR_POLICIES)] ));
 		}
 
 	}//end assertOnError()
@@ -282,75 +294,6 @@ final class FlowNodeSupport {
 		}
 
 	}//end assertReference()
-
-	/**
-	 * Use an optional dot-path config value, falling back to its default.
-	 *
-	 * @param mixed $value The authored value (null when the key is absent).
-	 * @param string $default The default path.
-	 *
-	 * @return string The path to use.
-	 *
-	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
-	 */
-	public static function pathOrDefault(mixed $value, string $default): string {
-		$path = trim((string)($value ?? ''));
-		if ($path === '') {
-			return $default;
-		}
-
-		return $path;
-	}//end pathOrDefault()
-
-	/**
-	 * Reject optional config keys that are set but not a usable dot-path.
-	 *
-	 * Pass only the optional path keys of the step's configuration (for example
-	 * `array_intersect_key($config, array_flip([...]))`); every key present
-	 * must hold a non-empty string.
-	 *
-	 * @param array $paths The optional path keys present in the configuration.
-	 * @param IL10N $l10n Translations for the rejection message.
-	 *
-	 * @return void
-	 *
-	 * @throws UnexpectedValueException When a value is set but unusable.
-	 *
-	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
-	 */
-	public static function assertOptionalPaths(array $paths, IL10N $l10n): void {
-		foreach ($paths as $key => $value) {
-			if (is_string($value) === false || trim($value) === '') {
-				throw new UnexpectedValueException(
-					$l10n->t('The "%1$s" field must be a non-empty dot-path when set.', [$key])
-				);
-			}
-		}
-
-	}//end assertOptionalPaths()
-
-	/**
-	 * Whether a config value is a non-empty list of non-empty strings, such as field paths.
-	 *
-	 * @param mixed $value The config value.
-	 *
-	 * @return bool
-	 *
-	 * @spec openspec/changes/flow-mapping-functions-and-sync-nodes/specs/flow-sync-steps/spec.md#requirement-a-content-scrub-step-redacts-or-blocks-secrets-and-personal-data-req-fss-004
-	 */
-	public static function isPathList(mixed $value): bool {
-		if (is_array($value) === false || $value === [] || array_is_list($value) === false) {
-			return false;
-		}
-
-		foreach ($value as $path) {
-			if (is_string($path) === false || trim($path) === '') {
-				return false;
-			}
-		}
-
-		return true;
-	}//end isPathList()
 
 	/**
 	 * Write a node's own summary for this hop onto the run log.

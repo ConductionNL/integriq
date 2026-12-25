@@ -193,10 +193,7 @@ class FormsOcsClient implements FormsClientInterface {
 				continue;
 			}
 
-			$forms[] = [
-				'id' => (int)($form['id'] ?? 0),
-				'title' => (string)($form['title'] ?? ''),
-			];
+			$forms[] = ['id' => (int)($form['id'] ?? 0), 'title' => (string)($form['title'] ?? '')];
 		}
 
 		return $forms;

@@ -535,10 +535,7 @@ class IntakeRoutingService implements IntakeRoutingServiceInterface {
 			}
 		}
 
-		usort(
-			$rules,
-			static fn (array $left, array $right): int => ((int)($left['order'] ?? 0) <=> (int)($right['order'] ?? 0))
-		);
+		usort($rules, static fn (array $left, array $right): int => ((int)($left['order'] ?? 0) <=> (int)($right['order'] ?? 0)));
 
 		return $rules;
 
@@ -770,10 +767,7 @@ class IntakeRoutingService implements IntakeRoutingServiceInterface {
 	private function captureFailure(InboundMessage $message, string $reason): void {
 		try {
 			$this->objectService->saveObject(
-				object: array_merge(
-					$message->toObject(),
-					['status' => self::STATUS_FAILED, 'reason' => $reason]
-				),
+				object: array_merge($message->toObject(), ['status' => self::STATUS_FAILED, 'reason' => $reason]),
 				options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_MESSAGE)
 			);
 		} catch (Throwable $exception) {

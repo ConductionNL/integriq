@@ -1,0 +1,91 @@
+{
+  "change": "messaging-intake-routing-rules",
+  "project": "integriq",
+  "repo": "ConductionNL/integriq",
+  "base_branch": "main",
+  "tracking_issue": 5181,
+  "feature_branch": "feature/5181/messaging-intake-routing-rules",
+  "created": "2026-12-24",
+  "tasks": [
+    {
+      "id": 1,
+      "title": "Implement",
+      "status": "done"
+    },
+    {
+      "id": 2,
+      "title": "Test (Vitest done in `tests/vitest/intakeRuleDraft.spec.js` and `tests/vitest/intakeRoutingEditor.spec.js`; e2e run live 25 Nov 2026 on NC 34 + MariaDB: `tests/e2e/intake-routing-rules.spec.ts` channel list, save and lis",
+      "status": "done"
+    },
+    {
+      "id": 3,
+      "title": "Implement",
+      "status": "done"
+    },
+    {
+      "id": 4,
+      "title": "Test (Vitest on the handlers done in `tests/vitest/intakeRoutingEditor.spec.js`; e2e added and run live 25 Nov 2026 on NC 34 + MariaDB: Move up swaps two rules of a channel and Disable then Enable flips one, read back fr",
+      "status": "done"
+    },
+    {
+      "id": 5,
+      "title": "Implement",
+      "status": "done"
+    },
+    {
+      "id": 6,
+      "title": "Test (PHPUnit done in `tests/Unit/Controller/IntakeRuleTestAndRouteAgainTest.php`; e2e run live 25 Nov 2026: the draft-rule test passes. PHPUnit on `testRule()` asserting no `saveObject` and no `dispatchTyped` call; e2e ",
+      "status": "done"
+    },
+    {
+      "id": 7,
+      "title": "Implement",
+      "status": "done"
+    },
+    {
+      "id": 8,
+      "title": "Test (PHPUnit on `hold()` against the real `InboundMessage`)",
+      "status": "done"
+    },
+    {
+      "id": 9,
+      "title": "Implement",
+      "status": "done"
+    },
+    {
+      "id": 10,
+      "title": "Test (PHPUnit done in `tests/Unit/Intake/IntakeRerouteTest.php`; e2e run live 25 Nov 2026: saving a rule leaves held messages held, and \"Route again\" routes a held report, both pass. PHPUnit on `reroute()` with files rea",
+      "status": "done"
+    },
+    {
+      "id": 11,
+      "title": "Implement",
+      "status": "done"
+    },
+    {
+      "id": 12,
+      "title": "Test (PHPUnit on the controller and the CSP it sets; a manual check in Outlook on the web recorded in the PR body)",
+      "status": "pending"
+    },
+    {
+      "id": 13,
+      "title": "Implement",
+      "status": "done"
+    },
+    {
+      "id": 14,
+      "title": "Test (`tests/validate-register.js` and `tests/Unit/Settings/SeededRoutingRulesTest.php` pass; e2e written (not run here: it needs a live instance). `tests/validate-register.js`; `tests/e2e/intake-routing-rules.spec.ts`)",
+      "status": "done"
+    },
+    {
+      "id": 15,
+      "title": "Implement",
+      "status": "done"
+    },
+    {
+      "id": 16,
+      "title": "Test (Vitest in `tests/vitest/mailImportFile.spec.js` and PHPUnit in `tests/Unit/Controller/MailImportOptionsTest.php` done; e2e run live 25 Nov 2026: `tests/e2e/mail-intake-import.spec.ts` 3/3 pass. `tests/e2e/mail-inta",
+      "status": "done"
+    }
+  ]
+}

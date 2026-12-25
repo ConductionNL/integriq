@@ -94,16 +94,29 @@ class WarnSupersededIdpBrokerKeys implements IRepairStep {
 				continue;
 			}
 
-			$warning = sprintf(
-				'The app setting %s is no longer read: %s replaces it. Move its contents there, then delete the setting.',
-				$key,
-				$replacement
-			);
-			$output->warning($warning);
-			$this->logger->warning('[integriq] ' . $warning, ['key' => $key]);
+			$this->warn(output: $output, key: $key, replacement: $replacement);
 		}
 
 	}//end run()
+
+	/**
+	 * Warn, in the upgrade output and the log, that a setting is superseded.
+	 *
+	 * @param IOutput $output      The repair output.
+	 * @param string  $key         The superseded setting.
+	 * @param string  $replacement The setting that replaces it.
+	 *
+	 * @return void
+	 */
+	private function warn(IOutput $output, string $key, string $replacement): void {
+		$warning = sprintf(
+			'The app setting %s is no longer read: %s replaces it. Move its contents there, then delete the setting.',
+			$key,
+			$replacement
+		);
+		$output->warning($warning);
+		$this->logger->warning('[integriq] ' . $warning, ['key' => $key]);
+	}//end warn()
 
 	/**
 	 * Whether a key holds a value. An empty JSON map or list is no value.

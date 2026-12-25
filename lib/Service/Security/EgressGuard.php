@@ -177,9 +177,7 @@ class EgressGuard implements EgressGuardInterface {
 	private function assertAddressesAllowed(string $host, bool $allowed): void {
 		foreach ($this->addressesOf(host: $host) as $address) {
 			if ($this->inAnyRange(address: $address, ranges: self::ALWAYS_REFUSED_RANGES) === true) {
-				throw new EgressRefusedException(
-					message: 'The host "' . $host . '" resolves to a link-local or metadata address.'
-				);
+				throw new EgressRefusedException(message: 'The host "' . $host . '" resolves to a link-local or metadata address.');
 			}
 
 			if ($allowed === false && $this->inAnyRange(address: $address, ranges: self::INTERNAL_RANGES) === true) {

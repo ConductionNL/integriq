@@ -120,16 +120,7 @@ final class IncrementalCursor {
 				continue;
 			}
 
-			$value = (new Dot($record))->get($cursorField);
-			if ($value === null) {
-				throw new UnexpectedValueException('Could not find cursor field in object for key: ' . $cursorField);
-			}
-
-			if (is_scalar($value) === false) {
-				$value = json_encode($value);
-			}
-
-			$value = (string)$value;
+			$value = self::cursorValue(record: $record, cursorField: $cursorField);
 			if ($highest === null || $value > $highest) {
 				$highest = $value;
 			}
@@ -137,6 +128,29 @@ final class IncrementalCursor {
 
 		return $highest;
 	}//end highWatermark()
+
+	/**
+	 * The cursor field's value in one record, as a string.
+	 *
+	 * @param array<string, mixed> $record The record.
+	 * @param string $cursorField The dotted path of the cursor field.
+	 *
+	 * @return string The value, JSON encoded when it is not a scalar.
+	 *
+	 * @throws UnexpectedValueException When the record has no value at the cursor field.
+	 */
+	private static function cursorValue(array $record, string $cursorField): string {
+		$value = (new Dot($record))->get($cursorField);
+		if ($value === null) {
+			throw new UnexpectedValueException('Could not find cursor field in object for key: ' . $cursorField);
+		}
+
+		if (is_scalar($value) === false) {
+			$value = json_encode($value);
+		}
+
+		return (string)$value;
+	}//end cursorValue()
 
 	/**
 	 * The `{{ cursor }}` and `{{ cursorDate }}` template values.

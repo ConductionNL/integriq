@@ -55,14 +55,7 @@ final class StufZknRequestBody {
 	 * @spec openspec/specs/stuf-provider-receiver/spec.md#requirement-provider-requests-are-authenticated-against-the-source
 	 */
 	public function read(string $stream = 'php://input'): string {
-		// A missing stream is answered with '' below; keep fopen()'s warning out of the log.
-		set_error_handler(static fn (): bool => true);
-		try {
-			$handle = fopen($stream, 'rb');
-		} finally {
-			restore_error_handler();
-		}
-
+		$handle = $this->open(stream: $stream);
 		if ($handle === false) {
 			return '';
 		}
@@ -76,4 +69,23 @@ final class StufZknRequestBody {
 
 		return $body;
 	}//end read()
+
+	/**
+	 * Open the stream for reading without fopen()'s warning reaching the log.
+	 *
+	 * @param string $stream The stream to open.
+	 *
+	 * @return resource|false The handle, or false when the stream is missing.
+	 */
+	private function open(string $stream)
+	{
+		// A missing stream is answered with '' by the caller; keep fopen()'s warning out of the log.
+		set_error_handler(static fn (): bool => true);
+		try {
+			return fopen($stream, 'rb');
+		} finally {
+			restore_error_handler();
+		}
+
+	}//end open()
 }//end class

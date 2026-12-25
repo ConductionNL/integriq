@@ -55,7 +55,7 @@ final class ExecutionTraceServiceTest extends TestCase {
 		$service = new ExecutionTraceService($orObjectService, $this->createMock(ContainerInterface::class), $this->createMock(LoggerInterface::class));
 
 		$trace = new ExecutionTraceContext(entryPoint: 'endpoint', entryPointId: 'ep-1', traceId: 'trace-abc');
-		$trace->addStep(type: 'rule', name: 'r1', timing: 'before', status: 'success');
+		$trace->addStep(type: 'rule', name: 'r1', status: 'success', detail: ['timing' => 'before']);
 
 		$result = $service->persist(trace: $trace, status: 'success');
 

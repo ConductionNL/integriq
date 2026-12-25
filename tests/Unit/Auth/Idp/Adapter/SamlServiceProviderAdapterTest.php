@@ -274,6 +274,19 @@ class SamlServiceProviderAdapterTest extends TestCase {
 	}
 
 	/**
+	 * A registration with no spelling at or above the floor asks for no authentication context at all.
+	 *
+	 * @return void
+	 */
+	public function testARegistrationWithoutFloorSpellingsAsksForNoAuthnContext(): void {
+		$begun = $this->adapter(registration: $this->registration(data: ['assuranceMapping' => []]))->beginAuthentication(['relayState' => 'state-1']);
+
+		$request = self::authnRequest(url: $begun['redirectUrl']);
+		$contexts = $request->getElementsByTagNameNS(SamlStubIdentityProvider::NS_SAMLP, 'RequestedAuthnContext');
+		$this->assertSame(expected: 0, actual: $contexts->length);
+	}
+
+	/**
 	 * A login without relay state does not start.
 	 *
 	 * @return void

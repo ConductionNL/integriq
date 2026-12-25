@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -14,6 +14,7 @@
  * the page receives, and nothing rendered on it, contains the marker. A second
  * write replaces the key, and the JWKS follows: the field takes a new value.
  */
+
 import type { Page, Response } from '@playwright/test'
 import type { ApiClient } from './workflows/_fixture.ts'
 

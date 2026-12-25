@@ -71,12 +71,7 @@ class VngQuery {
 	 * @spec openspec/specs/mapping-and-search/spec.md
 	 */
 	public function translateVngFilterOperators(array $filters): array {
-		$codeKindByField = [];
-		foreach ($filters as $key => $value) {
-			if (str_ends_with($key, '__codeSoortObjectId') === true) {
-				$codeKindByField[substr($key, 0, -strlen('__codeSoortObjectId'))] = $value;
-			}
-		}
+		$codeKindByField = $this->codeKindsByField(filters: $filters);
 
 		$translated = [];
 
@@ -115,6 +110,24 @@ class VngQuery {
 
 		return $translated;
 	}//end translateVngFilterOperators()
+
+	/**
+	 * Collects the `<field>__codeSoortObjectId` values, keyed by field.
+	 *
+	 * @param array<string, mixed> $filters Raw request filters.
+	 *
+	 * @return array<string, mixed> The code kind per field.
+	 */
+	private function codeKindsByField(array $filters): array {
+		$codeKindByField = [];
+		foreach ($filters as $key => $value) {
+			if (str_ends_with($key, '__codeSoortObjectId') === true) {
+				$codeKindByField[substr($key, 0, -strlen('__codeSoortObjectId'))] = $value;
+			}
+		}
+
+		return $codeKindByField;
+	}//end codeKindsByField()
 
 	/**
 	 * Fold a `partijIdentificator` codeSoort + objectId pair into one identity filter.
@@ -216,10 +229,7 @@ class VngQuery {
 			return $value;
 		}
 
-		$resolvedArray = (array)$resolved;
-		if ($resolved instanceof ObjectEntity) {
-			$resolvedArray = $resolved->getObject();
-		}
+		$resolvedArray = $this->entityData(resolved: $resolved);
 
 		if ($nestedExpand === null) {
 			return $resolvedArray;
@@ -232,4 +242,19 @@ class VngQuery {
 		$resolvedArray['_truncatedExpand'] = [$nestedExpand];
 		return $resolvedArray;
 	}//end resolveExpandValue()
+
+	/**
+	 * The data of a resolved object: an entity's object data, or the value cast to an array.
+	 *
+	 * @param mixed $resolved The resolved object.
+	 *
+	 * @return array The object data.
+	 */
+	private function entityData(mixed $resolved): array {
+		if ($resolved instanceof ObjectEntity) {
+			return $resolved->getObject();
+		}
+
+		return (array)$resolved;
+	}//end entityData()
 }//end class

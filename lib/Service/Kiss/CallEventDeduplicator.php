@@ -140,8 +140,18 @@ class CallEventDeduplicator {
 			return true;
 		}
 
-		$key = $this->keyFor(sourceId: $sourceId, callId: $callId, kind: $kind);
+		return $this->remember(key: $this->keyFor(sourceId: $sourceId, callId: $callId, kind: $kind));
 
+	}//end claim()
+
+	/**
+	 * Mark a key as seen unless it already was.
+	 *
+	 * @param string $key The cache key of the call event.
+	 *
+	 * @return bool True when this call was the first to see the key.
+	 */
+	private function remember(string $key): bool {
 		if ($this->cache->hasKey(key: $key) === true) {
 			return false;
 		}
@@ -149,8 +159,7 @@ class CallEventDeduplicator {
 		$this->cache->set(key: $key, value: 1, ttl: self::TTL_SECONDS);
 
 		return true;
-
-	}//end claim()
+	}//end remember()
 
 	/**
 	 * Whether this instance can deduplicate at all.

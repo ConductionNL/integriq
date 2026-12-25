@@ -23,7 +23,7 @@
 - 📋 Pas bedrijfsregels toe op endpoint-verkeer en houd een audit trail per object bij
 
     ]]></description>
-	<version>0.5.0-beta.5</version>
+	<version>0.5.0-beta.10</version>
 	<licence>EUPL-1.2</licence>
 	<author mail="info@conduction.nl" homepage="https://www.conduction.nl/">Conduction</author>
 	<namespace>Integriq</namespace>
@@ -124,7 +124,6 @@
 		<job>OCA\Integriq\BackgroundJob\CardfeedSyncJob</job>
 		<job>OCA\Integriq\BackgroundJob\EudiStatusListRefreshJob</job>
 		<job>OCA\Integriq\BackgroundJob\KissPullJob</job>
-		<job>OCA\Integriq\BackgroundJob\IssueTrackerPollJob</job>
 		<!-- jira-tempo-sync: every 15 minutes, once enabled; dry run until switched. -->
 		<job>OCA\Integriq\BackgroundJob\JiraTempoSyncJob</job>
 		<job>OCA\Integriq\BackgroundJob\JiraReconcileJob</job>
@@ -410,6 +409,10 @@
 			     same migration on demand. -->
 			<step>OCA\Integriq\Repair\MigrateFlowStepsToGraph</step>
 			<step>OCA\Integriq\Repair\RemoveRetiredCronJobs</step>
+			<!-- GitHub issues sync through the github-issues configuration package's flows
+			     (integrations-as-flow-configuration REQ-ITS-021): the old poll and write-back
+			     jobs no longer run, so their scheduled rows go. -->
+			<step>OCA\Integriq\Repair\RemoveSupersededSyncJobs</step>
 			<step>OCA\Integriq\Repair\RemoveRetiredActions</step>
 			<!-- RenameDutchColumns is NOT repeated here. It was registered twice
 			     — once above, after InitializeRegister and MagicMapper where its

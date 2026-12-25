@@ -300,18 +300,13 @@ final class FlowConfigGuard {
 	 */
 	public static function assertOutputKeyAllowed(string $outputKey, IL10N $l10n): void {
 		if (trim($outputKey) === '') {
-			throw new UnexpectedValueException(
-				$l10n->t('The "output" field must name a non-empty item key.')
-			);
+			throw new UnexpectedValueException($l10n->t('The "output" field must name a non-empty item key.'));
 		}
 
 		$first = explode('.', $outputKey)[0];
 		if (in_array($first, self::RESERVED_ITEM_KEYS, true) === true) {
 			throw new UnexpectedValueException(
-				$l10n->t(
-					'The "output" key "%1$s" is reserved by the flow item shape and may not carry response content.',
-					[$outputKey]
-				)
+				$l10n->t('The "output" key "%1$s" is reserved by the flow item shape and may not carry response content.', [$outputKey])
 			);
 		}
 
