@@ -52,9 +52,9 @@ interface FormatConverter {
 	 *
 	 * @param mixed $value The value in the source format; a scalar passes through as text.
 	 *
-	 * @return string The converted value.
+	 * @return string|array<string,mixed> The converted value: text, or a document for a structured format such as `adf`.
 	 *
 	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-mappings-convert-between-document-formats-req-fss-002
 	 */
-	public function convert(mixed $value): string;
+	public function convert(mixed $value): string|array;
 }//end interface
