@@ -1,0 +1,126 @@
+{
+    "app": "integriq",
+    "description": "A changed title of a case linked to a Jira issue is written to the issue's summary. Writes made by the inbound Jira flows or by this flow do not start it, so an inbound change is never echoed back. Status runs in `jira-case-transition`; description and assignee follow (integriq#5240).",
+    "edges": [
+        {
+            "from": "trigger",
+            "id": "trigger-settings",
+            "to": "settings"
+        },
+        {
+            "from": "settings",
+            "id": "settings-case",
+            "to": "case"
+        },
+        {
+            "from": "case",
+            "id": "case-fields-map",
+            "to": "fields-map"
+        },
+        {
+            "from": "fields-map",
+            "id": "fields-map-linked",
+            "to": "linked"
+        },
+        {
+            "from": "linked",
+            "id": "linked-send",
+            "to": "send"
+        }
+    ],
+    "enabled": false,
+    "name": "jira-case-outbound",
+    "nodes": [
+        {
+            "config": {
+                "changedFields": [
+                    "title"
+                ],
+                "event": "object.updated",
+                "ignoreWritesFrom": [
+                    "jira-issue-upsert",
+                    "jira-issue-children",
+                    "jira-webhook",
+                    "jira-case-outbound"
+                ],
+                "register": "dossiq",
+                "schema": "case"
+            },
+            "id": "trigger",
+            "type": "openregister.trigger-object"
+        },
+        {
+            "config": {
+                "mapping": "jira-tempo-settings",
+                "output": "settings"
+            },
+            "id": "settings",
+            "type": "openconnector.apply-mapping",
+            "runConstants": [
+                "settings"
+            ]
+        },
+        {
+            "config": {
+                "compute": {
+                    "case": {
+                        "var": "json.object"
+                    }
+                }
+            },
+            "id": "case",
+            "type": "openregister.set-fields"
+        },
+        {
+            "config": {
+                "mapping": "case-to-jira-issue-fields",
+                "output": "out"
+            },
+            "id": "fields-map",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "condition": {
+                    "and": [
+                        {
+                            "!!": [
+                                {
+                                    "var": "json.out.target"
+                                }
+                            ]
+                        },
+                        {
+                            "!!": [
+                                {
+                                    "var": "json.out.fields"
+                                }
+                            ]
+                        }
+                    ]
+                }
+            },
+            "id": "linked",
+            "type": "openregister.filter"
+        },
+        {
+            "config": {
+                "bodyFrom": "out.fields",
+                "endpoint": "/rest/api/3/issue/{{out.target}}",
+                "method": "PUT",
+                "output": "sent",
+                "source": "jira-cloud",
+                "responseMapping": {
+                    "sent": "$"
+                }
+            },
+            "id": "send",
+            "type": "openconnector.source-call",
+            "exit": true
+        }
+    ],
+    "slug": "jira-case-outbound",
+    "trigger": "object",
+    "triggerRegister": "dossiq",
+    "triggerSchema": "case"
+}

@@ -16,7 +16,7 @@ The inbound Jira synchronisations MUST select by `updated >= <cursor>` through `
 
 ### Requirement: A case change is written to its Jira issue (REQ-JTS-022)
 
-A change to the status, title, description or assignee of a case whose `originSystem` is `jira-cloud` MUST be written to the issue named by its `originIdentifier` by the flow `jira-case-outbound`. A status MUST run the Jira transition the package settings map it to. A status without a mapped transition MUST leave the issue alone and record the reason on the case. An assignee MUST be matched to a Jira account by e-mail; an unmatched user MUST be recorded on the case and MUST NOT fail the other fields of the write.
+A change to the status, title, description or assignee of a case whose `originSystem` is `jira-cloud` MUST be written to the issue named by its `originIdentifier`: title, description and assignee by the flow `jira-case-outbound`, status by the flow `jira-case-transition`. A status MUST run the Jira transition that `settings.transitions` maps it to for the issue's project, or for every project under `*`. A status without a mapped transition MUST leave the issue alone and record the reason on the case. An assignee MUST be matched to a Jira account by e-mail; an unmatched user MUST be recorded on the case and MUST NOT fail the other fields of the write.
 
 #### Scenario: A status change reaches Jira
 @e2e exclude a background flow; covered by Newman against Jira fixtures

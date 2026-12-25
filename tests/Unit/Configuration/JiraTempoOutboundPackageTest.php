@@ -1,7 +1,7 @@
 <?php
 
 /**
- * The note-to-jira-comment mapping of the atlassian-jira-tempo package.
+ * The outbound mappings of the atlassian-jira-tempo package: note, fields and transition.
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -25,11 +25,12 @@ use OCA\Integriq\Tests\Support\OpenRegisterMappingEngine;
 use PHPUnit\Framework\TestCase;
 
 /**
- * A public note on a Jira-linked case becomes a Jira comment request; any other case gives no target.
+ * A change on a Jira-linked case becomes the matching Jira request; any other case gives no target.
  *
  * @spec openspec/changes/jira-tempo-write-back/specs/jira-tempo-sync/spec.md#requirement-a-public-note-becomes-a-jira-comment-req-jts-023
+ * @spec openspec/changes/jira-tempo-write-back/specs/jira-tempo-sync/spec.md#requirement-a-case-change-is-written-to-its-jira-issue-req-jts-022
  */
-final class JiraNoteOutboundPackageTest extends TestCase {
+final class JiraTempoOutboundPackageTest extends TestCase {
 
 	private const PACKAGE = __DIR__ . '/../../../configurations/atlassian-jira-tempo';
 
@@ -59,11 +60,23 @@ final class JiraNoteOutboundPackageTest extends TestCase {
 	 * @return array<string, mixed>
 	 */
 	private function map(array $note, array $case): array {
-		$path    = self::PACKAGE . '/mappings/note-to-jira-comment.json';
+		return $this->mapWith(slug: 'note-to-jira-comment', input: ['note' => $note, 'case' => $case]);
+	}//end map()
+
+	/**
+	 * Run a package mapping by slug.
+	 *
+	 * @param string               $slug  The mapping slug.
+	 * @param array<string, mixed> $input The mapping input.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function mapWith(string $slug, array $input): array {
+		$path    = self::PACKAGE . '/mappings/' . $slug . '.json';
 		$mapping = json_decode((string)file_get_contents($path), true, 512, JSON_THROW_ON_ERROR);
 
-		return $this->engine->executeMapping($mapping, ['note' => $note, 'case' => $case]);
-	}//end map()
+		return $this->engine->executeMapping($mapping, $input);
+	}//end mapWith()
 
 	/**
 	 * A note on a Jira-linked case is a comment request with one paragraph per block and the author line.
@@ -112,4 +125,53 @@ final class JiraNoteOutboundPackageTest extends TestCase {
 			$this->assertNull(actual: $out['target'], message: $name);
 		}
 	}//end testUnlinkedCaseHasNoTarget()
+
+	/**
+	 * A changed title becomes the issue summary; an unchanged title writes nothing.
+	 *
+	 * @return void
+	 */
+	public function testTitleBecomesSummary(): void {
+		$case = ['originSystem' => 'jira-cloud', 'originIdentifier' => 'CON-42', 'title' => ' New title '];
+
+		$out = $this->mapWith(slug: 'case-to-jira-issue-fields', input: ['case' => $case, 'changedFields' => ['title']]);
+		$this->assertSame(expected: 'CON-42', actual: $out['target']);
+		$this->assertSame(expected: ['fields' => ['summary' => 'New title']], actual: $out['fields']);
+
+		$out = $this->mapWith(slug: 'case-to-jira-issue-fields', input: ['case' => $case, 'changedFields' => ['status']]);
+		$this->assertNull(actual: $out['fields']);
+	}//end testTitleBecomesSummary()
+
+	/**
+	 * A status runs the project's transition, else the one for every project, else none with a reason.
+	 *
+	 * @return void
+	 */
+	public function testStatusRunsTheMappedTransition(): void {
+		$settings = ['transitions' => ['*' => ['Afgehandeld' => '31'], 'CON' => ['In behandeling' => '21']]];
+		$case     = ['originSystem' => 'jira-cloud', 'originIdentifier' => 'CON-42'];
+
+		foreach (['In behandeling' => '21', 'Afgehandeld' => '31'] as $status => $id) {
+			$out = $this->mapWith(
+				slug: 'case-to-jira-transition',
+				input: ['case' => $case + ['status' => $status], 'changedFields' => ['status'], 'settings' => $settings]
+			);
+			$this->assertSame(expected: 'CON-42', actual: $out['target'], message: $status);
+			$this->assertSame(expected: ['transition' => ['id' => $id]], actual: $out['request'], message: $status);
+			$this->assertSame(expected: '', actual: $out['missing'], message: $status);
+		}
+
+		$out = $this->mapWith(
+			slug: 'case-to-jira-transition',
+			input: ['case' => $case + ['status' => 'Nieuw'], 'changedFields' => ['status'], 'settings' => $settings]
+		);
+		$this->assertNull(actual: $out['request']);
+		$this->assertStringContainsString(needle: 'Nieuw', haystack: $out['missing']);
+
+		$out = $this->mapWith(
+			slug: 'case-to-jira-transition',
+			input: ['case' => $case + ['status' => 'Afgehandeld'], 'changedFields' => ['title'], 'settings' => $settings]
+		);
+		$this->assertNull(actual: $out['target']);
+	}//end testStatusRunsTheMappedTransition()
 }//end class

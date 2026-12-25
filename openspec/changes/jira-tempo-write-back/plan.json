@@ -10,12 +10,12 @@
     {
       "id": 1,
       "title": "1. Map dossiq statuses to Jira transitions (per Jira workflow), in package settings (REQ-JTS-022)",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": 2,
       "title": "2. `jira-case-outbound`: status, title, description, assignee (REQ-JTS-022)",
-      "status": "todo"
+      "status": "in_progress"
     },
     {
       "id": 3,

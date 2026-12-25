@@ -15,7 +15,7 @@ Without a return direction the two sides drift apart from the first day: a case 
 
 ## What changes
 
-- `jira-case-outbound`: a change to the status, title, description or assignee of a case linked to a Jira issue updates that issue. A status runs the Jira transition the package settings map it to; a status without a mapped transition leaves the issue alone and records why on the case. The assignee is matched by e-mail; an unmatched user is recorded on the case instead of failing the write.
+- `jira-case-outbound` and `jira-case-transition`: a change to the title, description or assignee, or to the status, of a case linked to a Jira issue updates that issue. A status runs the Jira transition the package settings map it to; a status without a mapped transition leaves the issue alone and records why on the case. The assignee is matched by e-mail; an unmatched user is recorded on the case instead of failing the write.
 - `jira-note-outbound`: a public note on a linked case is posted as a comment on its issue, naming its cloud author. The Jira comment id is stored on the note, so the inbound sync does not create it again.
 - `tempo-worklog-outbound`: a humaniq timesheet entry on a case linked to a Jira issue creates or updates its Tempo worklog, and the Tempo id is stored on the entry. A deleted entry does not delete the worklog: a delete stays manual.
 - Every outbound flow ignores writes made by `jira-issue-upsert`, `jira-webhook`, `tempo-worklog-upsert` and `tempo-webhook`, so an inbound change is never echoed back.
@@ -33,5 +33,5 @@ Decisions (Ruben, 25 Dec 2026, integriq#5240): Jira gets status, comments, title
 
 ## Impact
 
-- Package `configurations/atlassian-jira-tempo`: three flows, their mappings and a `transitions` block in the package settings.
+- Package `configurations/atlassian-jira-tempo`: four flows, their mappings and a `transitions` block in the package settings.
 - No new PHP. The flows use the node types the `github-issues` package already uses (`openregister.trigger-object` with `ignoreWritesFrom`, `openconnector.contract`, `integriq.contract-merge`, `openconnector.source-call`, `openconnector.contract-commit`).
