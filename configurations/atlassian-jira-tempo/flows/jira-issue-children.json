@@ -139,7 +139,10 @@
             "config": {
                 "as": "comment",
                 "keepRecord": true,
-                "path": "issue.fields.comment.comments"
+                "path": "issue.fields.comment.comments",
+                "keep": [
+                    "facts"
+                ]
             },
             "id": "embedded",
             "type": "openregister.explode"
@@ -156,7 +159,11 @@
             "config": {
                 "as": "part",
                 "keepRecord": true,
-                "path": "note.parts"
+                "path": "note.parts",
+                "keep": [
+                    "facts",
+                    "note"
+                ]
             },
             "id": "note-parts-embedded",
             "type": "openregister.explode"
@@ -213,7 +220,10 @@
             "config": {
                 "as": "comment",
                 "keepRecord": true,
-                "path": "commentPage.comments"
+                "path": "commentPage.comments",
+                "keep": [
+                    "facts"
+                ]
             },
             "id": "fetched",
             "type": "openregister.explode"
@@ -230,7 +240,11 @@
             "config": {
                 "as": "part",
                 "keepRecord": true,
-                "path": "note.parts"
+                "path": "note.parts",
+                "keep": [
+                    "facts",
+                    "note"
+                ]
             },
             "id": "note-parts-fetched",
             "type": "openregister.explode"
@@ -311,7 +325,10 @@
             "config": {
                 "as": "follower",
                 "keepRecord": true,
-                "path": "fw.followers"
+                "path": "fw.followers",
+                "keep": [
+                    "facts"
+                ]
             },
             "id": "follower-each",
             "type": "openregister.explode"
