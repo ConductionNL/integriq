@@ -1,6 +1,6 @@
 {
     "app": "integriq",
-    "description": "A change to the title, description, status or labels of a linked case is written to its issue. A status maps to an issue state through `statusMap`; a status without one leaves the state alone. Writes made by `github-issue-inbound` do not start this flow, so an inbound change is never echoed back.",
+    "description": "A change to the title, description, status or labels of a linked case is written to its issue. A status maps to an issue state through `statusMap`; a status without one leaves the state alone. A tick changed in a story case's task list is written into the issue's checklist. Writes made by `github-issue-inbound` do not start this flow, so an inbound change is never echoed back.",
     "edges": [
         {
             "from": "trigger",
