@@ -1555,8 +1555,11 @@ class BrokeredCallService implements BrokeredCallServiceInterface {
 		}
 
 		$rows = ($matches['results'] ?? $matches);
+		if (is_array($rows) === false) {
+			return [];
+		}
 
-		return (is_array($rows) === true) ? $rows : [];
+		return $rows;
 	}//end readCredentialRows()
 
 	/**

@@ -250,9 +250,8 @@ class RodService implements RodServiceInterface {
 	/**
 	 * Persist one inbound retour as a `rod_message` record.
 	 *
-	 * @param array{accepted: bool, kenmerk: mixed, signaalcode: mixed, signaalOmschrijving: mixed, berichtsoort: string, error: string|null} $inbound
-	 *        The translated acknowledgement, the message type of the matched outbound message (or ''),
-	 *        and why no outbound message matched (or null).
+	 * @param array<string, mixed> $inbound The translated acknowledgement plus `berichtsoort` (the matched outbound
+	 *                                      message type, or '') and `error` (why nothing matched, or null).
 	 *
 	 * @return void
 	 */
@@ -267,21 +266,15 @@ class RodService implements RodServiceInterface {
 	/**
 	 * The `rod_message` row of an inbound retour.
 	 *
-	 * @param array{accepted: bool, kenmerk: mixed, signaalcode: mixed, signaalOmschrijving: mixed, berichtsoort: string, error: string|null} $inbound
-	 *        The same array as {@see self::persistInboundRetour()}.
+	 * @param array<string, mixed> $inbound The same array as {@see self::persistInboundRetour()}.
 	 *
 	 * @return array<string, mixed> The row.
 	 */
 	private function inboundRetourRow(array $inbound): array {
-		$status = 'rejected';
-		if ($inbound['accepted'] === true) {
-			$status = 'acknowledged';
-		}
-
 		return [
 			'direction' => 'inbound',
 			'berichtsoort' => $inbound['berichtsoort'],
-			'status' => $status,
+			'status' => ['rejected', 'acknowledged'][(int)($inbound['accepted'] === true)],
 			'ref' => null,
 			'kenmerk' => $inbound['kenmerk'],
 			'signaalcode' => $inbound['signaalcode'],
