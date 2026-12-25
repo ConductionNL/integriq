@@ -327,14 +327,28 @@ class WsSecurityEncryptor {
 		$key->appendChild($method);
 		$key->appendChild($this->keyInfo(doc: $doc, certificatePem: $certificatePem));
 		$key->appendChild($this->cipherData(doc: $doc, cipherValue: base64_encode($wrappedKey)));
+		$key->appendChild($this->referenceList(doc: $doc, dataId: $dataId));
+
+		return $key;
+	}//end encryptedKey()
+
+	/**
+	 * The xenc:ReferenceList pointing at the encrypted data element.
+	 *
+	 * @param DOMDocument $doc The document.
+	 * @param string $dataId The Id of the encrypted data.
+	 *
+	 * @return DOMElement The reference list.
+	 */
+	private function referenceList(DOMDocument $doc, string $dataId): DOMElement {
 		$list = $doc->createElementNS(self::NS_XENC, 'xenc:ReferenceList');
 		$reference = $doc->createElementNS(self::NS_XENC, 'xenc:DataReference');
 		$reference->setAttribute('URI', '#' . $dataId);
 		$list->appendChild($reference);
-		$key->appendChild($list);
 
-		return $key;
-	}//end encryptedKey()
+		return $list;
+
+	}//end referenceList()
 
 	/**
 	 * The ds:KeyInfo naming the partner certificate by issuer and serial number.

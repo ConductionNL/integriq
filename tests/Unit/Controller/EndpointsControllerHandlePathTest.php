@@ -135,6 +135,8 @@ class EndpointsControllerHandlePathTest extends TestCase {
 	 * exception text (ADR-050); both as problem documents with their instance.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-ambiguous-match-returns-409
 	 */
 	public function testNoMatchAndAnAmbiguousMatchAreRefused(): void {
 		$missing = $this->controller(null, '', new JSONResponse())->handlePath('a/b');

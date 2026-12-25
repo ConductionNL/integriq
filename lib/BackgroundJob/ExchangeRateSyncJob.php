@@ -89,10 +89,7 @@ class ExchangeRateSyncJob extends TimedJob {
 		try {
 			$result = $this->importService->importFromSource();
 		} catch (Throwable $exception) {
-			$this->logger->error(
-				'[ExchangeRateSyncJob] ECB rate import failed: ' . $exception->getMessage(),
-				['exception' => $exception]
-			);
+			$this->logger->error('[ExchangeRateSyncJob] ECB rate import failed: ' . $exception->getMessage(), ['exception' => $exception]);
 
 			return;
 		}

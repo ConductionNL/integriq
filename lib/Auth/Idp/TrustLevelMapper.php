@@ -168,12 +168,7 @@ class TrustLevelMapper {
 	 * @spec openspec/specs/digid-eherkenning-auth-adapter/spec.md#requirement-trust-levels-map-to-the-eidas-aligned-vocabulary
 	 */
 	public function map(string $provider, string $level, array $aliases = []): string {
-		$providerKey = strtolower(trim($provider));
-		if (isset(self::TABLE[$providerKey]) === false) {
-			throw new IdpAssertionException(
-				message: 'No trust mapping exists for provider "' . $providerKey . '", so no envelope is issued.'
-			);
-		}
+		$providerKey = $this->knownProvider(provider: $provider);
 
 		$levelKey = $this->canonicalLevel(level: $level, aliases: $aliases);
 
@@ -191,6 +186,27 @@ class TrustLevelMapper {
 		return $trust;
 
 	}//end map()
+
+	/**
+	 * The normalised provider key, refused when the table has no mapping for it.
+	 *
+	 * @param string $provider The provider as asserted.
+	 *
+	 * @return string The provider key.
+	 *
+	 * @throws IdpAssertionException When the provider has no trust mapping.
+	 */
+	private function knownProvider(string $provider): string {
+		$providerKey = strtolower(trim($provider));
+		if (isset(self::TABLE[$providerKey]) === false) {
+			throw new IdpAssertionException(
+				message: 'No trust mapping exists for provider "' . $providerKey . '", so no envelope is issued.'
+			);
+		}
+
+		return $providerKey;
+
+	}//end knownProvider()
 
 	/**
 	 * The names a person recognises for the levels below the floor and for

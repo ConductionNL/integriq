@@ -218,7 +218,7 @@ class TempoWebhookReceiverTest extends TestCase {
 	 *
 	 * @return TempoWebhookReceiver The receiver.
 	 */
-	private function receiver(ScriptedSourceReader $reader, string $credentialsClass=SessionlessCredentials::CREDENTIALS_CLASS): TempoWebhookReceiver {
+	private function receiver(ScriptedSourceReader $reader, string $credentialsClass=SessionlessCredentials::HMAC_CONTRACT): TempoWebhookReceiver {
 		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
 		$appConfig->method('getValueString')->willReturnCallback(
 			fn (string $app, string $key, string $default=''): string => ($this->config[$key] ?? $default)

@@ -30,7 +30,37 @@
 				{{ t('integriq', 'How to set up a GitHub App') }}
 			</a>
 		</p>
-		<GitHubAppCreate @connected="onConnected" />
+		<NcNoteCard
+			v-for="note in disconnectedNotes"
+			:key="note.type"
+			:type="note.type"
+			:data-testid="`github-app-disconnected-${note.type}`">
+			{{ note.text }}
+			<a
+				v-if="note.type === 'info' && disconnected.appSettingsUrl"
+				:href="disconnected.appSettingsUrl"
+				target="_blank"
+				rel="noopener noreferrer">
+				{{ t('integriq', 'Open the App on GitHub') }}
+			</a>
+		</NcNoteCard>
+		<GitHubAppCreate
+			:key="createKey"
+			@connected="onConnected"
+			@facts="onFacts" />
+		<div v-if="connection.credentialId" class="githubApp__row">
+			<NcButton
+				variant="error"
+				data-testid="github-app-disconnect"
+				@click="disconnectOpen = true">
+				{{ t('integriq', 'Disconnect') }}
+			</NcButton>
+		</div>
+		<GitHubAppDisconnectDialog
+			v-if="disconnectOpen"
+			:app="connection.name || connection.slug || ''"
+			@close="disconnectOpen = false"
+			@confirm="disconnect" />
 		<div class="githubApp__row">
 			<NcTextField
 				v-model="credentialId"
@@ -68,6 +98,20 @@
 				<p>{{ hint }}</p>
 			</NcNoteCard>
 		</template>
+
+		<NcNoteCard v-if="installHref" type="info" data-testid="github-app-install">
+			<p>
+				{{
+					t(
+						'integriq',
+						'The App is not installed on any repository yet. Install it on GitHub and choose the repositories it may use, then test the connection again.',
+					)
+				}}
+			</p>
+			<a :href="installHref" target="_blank" rel="noopener noreferrer">
+				{{ t('integriq', 'Install the App on GitHub') }}
+			</a>
+		</NcNoteCard>
 
 		<template v-if="result && result.ok">
 			<NcNoteCard type="success" data-testid="github-app-ok">
@@ -120,8 +164,12 @@
 <script>
 import { translate as t } from '@nextcloud/l10n'
 import { NcButton, NcNoteCard, NcTextField } from '@nextcloud/vue'
+import GitHubAppDisconnectDialog from '../../dialogs/GitHubAppDisconnectDialog.vue'
 import GitHubAppCreate from './GitHubAppCreate.vue'
 import {
+	disconnectConnection,
+	disconnectNotes,
+	installUrl,
 	permissionRows,
 	stepHint,
 	testConnection,
@@ -133,6 +181,7 @@ export default {
 
 	components: {
 		GitHubAppCreate,
+		GitHubAppDisconnectDialog,
 		NcButton,
 		NcNoteCard,
 		NcTextField,
@@ -141,9 +190,13 @@ export default {
 	data() {
 		return {
 			credentialId: '',
+			connection: {},
 			testing: false,
 			result: null,
 			error: '',
+			createKey: 0,
+			disconnectOpen: false,
+			disconnected: null,
 		}
 	},
 
@@ -158,6 +211,16 @@ export default {
 			return warningLines(this.result?.warnings)
 		},
 
+		/** @spec openspec/changes/github-app-wiring/specs/github-app-connection/spec.md#requirement-the-connection-shows-where-the-app-is-installed-and-how-to-install-it */
+		installHref() {
+			return installUrl(this.connection, this.result)
+		},
+
+		/** @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-an-administrator-disconnects-the-github-app-req-gha-010 */
+		disconnectedNotes() {
+			return this.disconnected ? disconnectNotes(this.disconnected) : []
+		},
+
 		/** @spec openspec/changes/archive/2026-12-20-github-app-connection/specs/github-app-connection/spec.md#requirement-the-connection-test-proves-the-app-and-its-installation-req-gha-002 */
 		hint() {
 			return stepHint(this.result?.step)
@@ -168,6 +231,17 @@ export default {
 		t,
 
 		/**
+		 * Keep the stored facts of the connection integriq created.
+		 *
+		 * @param {object} connection The facts: App id, slug, installation id, credential id.
+		 * @return {void}
+		 * @spec openspec/changes/github-app-wiring/specs/github-app-connection/spec.md#requirement-the-connection-shows-where-the-app-is-installed-and-how-to-install-it
+		 */
+		onFacts(connection) {
+			this.connection = connection || {}
+		},
+
+		/**
 		 * Test the connection integriq created or stored.
 		 *
 		 * @param {string} credentialId The connection id.
@@ -175,6 +249,7 @@ export default {
 		 * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-the-manifest-callbacks-are-integriq-routes-guarded-by-a-one-hour-nonce-req-gha-006
 		 */
 		async onConnected(credentialId) {
+			this.disconnected = null
 			this.credentialId = credentialId
 			await this.runTest()
 		},
@@ -197,6 +272,40 @@ export default {
 					|| t('integriq', 'The connection test could not run.')
 			} finally {
 				this.testing = false
+			}
+		},
+
+		/**
+		 * Show the section as for a new connection after a disconnect.
+		 *
+		 * @param {object} answer The disconnect answer.
+		 * @return {void}
+		 * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-an-administrator-disconnects-the-github-app-req-gha-010
+		 */
+		forgetConnection(answer) {
+			this.disconnected = answer
+			this.connection = {}
+			this.credentialId = ''
+			this.result = null
+			this.createKey += 1
+		},
+
+		/**
+		 * Disconnect the App and confirm it on screen.
+		 *
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-an-administrator-disconnects-the-github-app-req-gha-010
+		 */
+		async disconnect() {
+			this.error = ''
+			try {
+				this.forgetConnection(await disconnectConnection())
+			} catch (exception) {
+				this.error =
+					exception?.response?.data?.message
+					|| t('integriq', 'The App could not be disconnected.')
+			} finally {
+				this.disconnectOpen = false
 			}
 		},
 	},

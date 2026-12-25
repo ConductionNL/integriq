@@ -198,10 +198,7 @@ class NotifyNlController extends Controller {
 			SmsDispatchServiceInterface::ERROR_UNKNOWN_SOURCE,
 		];
 		if (in_array($exception->getErrorCode(), $badRequest, true) === true) {
-			return new JSONResponse(
-				['error' => $exception->getErrorCode(), 'message' => $exception->getMessage()],
-				Http::STATUS_BAD_REQUEST
-			);
+			return new JSONResponse(['error' => $exception->getErrorCode(), 'message' => $exception->getMessage()], Http::STATUS_BAD_REQUEST);
 		}
 
 		return $this->sendFailure(exception: $exception);
@@ -271,25 +268,16 @@ class NotifyNlController extends Controller {
 	 */
 	private function sendFailure(SmsProviderException $exception): JSONResponse {
 		if ($exception->getErrorCode() === SmsDispatchServiceInterface::ERROR_UNKNOWN_SOURCE) {
-			return new JSONResponse(
-				['error' => $exception->getErrorCode(), 'message' => $exception->getMessage()],
-				Http::STATUS_BAD_REQUEST
-			);
+			return new JSONResponse(['error' => $exception->getErrorCode(), 'message' => $exception->getMessage()], Http::STATUS_BAD_REQUEST);
 		}
 
 		if (in_array($exception->getErrorCode(), self::REFUSAL_CODES, true) === true) {
 			// The opt-out list refused the send: no provider call happened.
-			return new JSONResponse(
-				['error' => $exception->getErrorCode(), 'message' => $exception->getMessage()],
-				Http::STATUS_CONFLICT
-			);
+			return new JSONResponse(['error' => $exception->getErrorCode(), 'message' => $exception->getMessage()], Http::STATUS_CONFLICT);
 		}
 
 		$this->logger->warning('[NotifyNlController] send failed: ' . $exception->getMessage());
-		return new JSONResponse(
-			['error' => 'sms_send_failed', 'message' => $exception->getMessage()],
-			Http::STATUS_BAD_GATEWAY
-		);
+		return new JSONResponse(['error' => 'sms_send_failed', 'message' => $exception->getMessage()], Http::STATUS_BAD_GATEWAY);
 
 	}//end sendFailure()
 
@@ -376,10 +364,7 @@ class NotifyNlController extends Controller {
 		}
 
 		if ($id === '') {
-			return new JSONResponse(
-				['error' => 'missing_id', 'message' => $this->l->t('The message id is required')],
-				Http::STATUS_BAD_REQUEST
-			);
+			return new JSONResponse(['error' => 'missing_id', 'message' => $this->l->t('The message id is required')], Http::STATUS_BAD_REQUEST);
 		}
 
 		return $this->pollStatus(id: $id);
@@ -472,12 +457,7 @@ class NotifyNlController extends Controller {
 	 */
 	private function deliverCallback(DsoIdentity $identity, array $body): JSONResponse {
 		try {
-			$this->gate->deliver(
-				identity: $identity,
-				operation: function () use ($body): void {
-					$this->recordStatusCallback(body: $body);
-				}
-			);
+			$this->gate->deliver(identity: $identity, operation: function () use ($body): void { $this->recordStatusCallback(body: $body); });
 		} catch (Throwable $exception) {
 			// The account's write was refused: answer 503 so NotifyNL delivers again.
 			return $this->gate->notStored(profile: WebhookProfilesInterface::NOTIFYNL, reason: $exception->getMessage());

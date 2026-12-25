@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -11,23 +11,52 @@
  *
  * @spec openspec/changes/archive/2026-12-20-github-app-connection/specs/github-app-connection/spec.md#requirement-the-connection-test-proves-the-app-and-its-installation-req-gha-002
  */
+
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import GitHubAppConnectionSettings from '@/views/admin/GitHubAppConnectionSettings.vue'
 import {
+	disconnectNotes,
+	installUrl,
 	levelText,
 	permissionRows,
 	stepHint,
 	warningLines,
 } from '@/views/admin/githubAppConnection.js'
 
-const { post, get } = vi.hoisted(() => ({
+const { post, get, del } = vi.hoisted(() => ({
 	post: vi.fn(),
+	del: vi.fn(),
 	get: vi.fn(() => Promise.resolve({ data: { connection: {}, defaultName: '' } })),
 }))
-vi.mock('@nextcloud/axios', () => ({ default: { post, get } }))
+vi.mock('@nextcloud/axios', () => ({ default: { post, get, delete: del } }))
+
 vi.mock('@nextcloud/router', () => ({ generateUrl: (url) => url }))
 
+vi.mock('@conduction/nextcloud-vue', async () => {
+	const { defineComponent, h } = await import('vue')
+	return {
+		CnConfirmDialog: defineComponent({
+			name: 'CnConfirmDialog',
+			props: ['dialogTitle', 'message', 'variant', 'confirmLabel'],
+			emits: ['close', 'confirm'],
+			render() {
+				return h('div', { class: 'CnConfirmDialog' }, [
+					h(
+						'p',
+						{ 'data-testid': 'github-app-disconnect-text' },
+						this.message,
+					),
+					h(
+						'button',
+						{ class: 'confirm', onClick: () => this.$emit('confirm') },
+						this.confirmLabel,
+					),
+				])
+			},
+		}),
+	}
+})
 vi.mock('@nextcloud/vue', async () => {
 	const { defineComponent, h } = await import('vue')
 	const stub = (name, props = []) =>
@@ -183,5 +212,178 @@ describe('GitHubAppConnectionSettings', () => {
 		expect(wrapper.find('[data-testid="github-app-error"]').text()).toBe(
 			'denied',
 		)
+	})
+
+	it("links to GitHub's install page when the App is installed nowhere", async () => {
+		get.mockResolvedValueOnce({
+			data: {
+				connection: {
+					slug: 'example-integriq',
+					installationId: '',
+					credentialId: 'conn-1',
+				},
+				defaultName: '',
+			},
+		})
+		post.mockResolvedValue({
+			data: { ...working, repositories: [], repositoryCount: 0 },
+		})
+		const wrapper = mount(GitHubAppConnectionSettings)
+		await flushPromises()
+
+		const card = wrapper.find('[data-testid="github-app-install"]')
+		expect(card.exists()).toBe(true)
+		expect(card.find('a').attributes('href')).toBe(
+			'https://github.com/apps/example-integriq/installations/new',
+		)
+	})
+
+	it('shows no install link once the App sees a repository', async () => {
+		get.mockResolvedValueOnce({
+			data: {
+				connection: {
+					slug: 'example-integriq',
+					installationId: '42',
+					credentialId: 'conn-1',
+				},
+				defaultName: '',
+			},
+		})
+		post.mockResolvedValue({ data: working })
+		const wrapper = mount(GitHubAppConnectionSettings)
+		await flushPromises()
+
+		expect(
+			wrapper.find('[data-testid="github-app-repositories"]').text(),
+		).toContain('example-org/example-repo')
+		expect(wrapper.find('[data-testid="github-app-install"]').exists()).toBe(
+			false,
+		)
+	})
+})
+
+describe('disconnecting the App', () => {
+	beforeEach(() => {
+		post.mockReset()
+		del.mockReset()
+		post.mockResolvedValue({ data: working })
+	})
+
+	const connected = () =>
+		get.mockResolvedValueOnce({
+			data: {
+				connection: {
+					slug: 'example-integriq',
+					name: 'Example integriq',
+					installationId: '42',
+					credentialId: 'conn-1',
+				},
+				defaultName: '',
+			},
+		})
+
+	it('offers Disconnect only for a connected App', async () => {
+		const empty = mount(GitHubAppConnectionSettings)
+		await flushPromises()
+		expect(empty.find('[data-testid="github-app-disconnect"]').exists()).toBe(
+			false,
+		)
+
+		connected()
+		const wrapper = mount(GitHubAppConnectionSettings)
+		await flushPromises()
+		expect(wrapper.find('[data-testid="github-app-disconnect"]').exists()).toBe(
+			true,
+		)
+	})
+
+	it('confirms, disconnects and links the App on GitHub', async () => {
+		connected()
+		del.mockResolvedValue({
+			data: {
+				disconnected: true,
+				credentialRemoved: true,
+				brokerMessage: '',
+				appSettingsUrl: 'https://github.com/settings/apps/example-integriq',
+			},
+		})
+		const wrapper = mount(GitHubAppConnectionSettings)
+		await flushPromises()
+
+		await wrapper.find('[data-testid="github-app-disconnect"]').trigger('click')
+		expect(
+			wrapper.find('[data-testid="github-app-disconnect-text"]').text(),
+		).toContain('Example integriq')
+		await wrapper.find('.CnConfirmDialog .confirm').trigger('click')
+		await flushPromises()
+
+		expect(del).toHaveBeenCalledWith('/apps/integriq/api/github-app/connection')
+		expect(
+			wrapper.find('[data-testid="github-app-disconnected-success"]').exists(),
+		).toBe(true)
+		expect(
+			wrapper.find('[data-testid="github-app-disconnected-warning"]').exists(),
+		).toBe(false)
+		expect(
+			wrapper
+				.find('[data-testid="github-app-disconnected-info"] a')
+				.attributes('href'),
+		).toBe('https://github.com/settings/apps/example-integriq')
+		expect(wrapper.find('[data-testid="github-app-disconnect"]').exists()).toBe(
+			false,
+		)
+		expect(wrapper.find('[data-testid="github-app-ok"]').exists()).toBe(false)
+	})
+
+	it('says so when the vault kept the credential', () => {
+		const notes = disconnectNotes({
+			credentialRemoved: false,
+			brokerMessage: 'Refused.',
+		})
+		expect(notes.map((note) => note.type)).toEqual([
+			'success',
+			'warning',
+			'info',
+		])
+		expect(notes[1].text).toContain('Refused.')
+	})
+})
+
+describe('installUrl', () => {
+	const page = 'https://github.com/apps/example-integriq/installations/new'
+
+	it('links when no installation id is stored and nothing was tested', () => {
+		expect(
+			installUrl({ slug: 'example-integriq', installationId: '' }, null),
+		).toBe(page)
+		expect(
+			installUrl({ slug: 'example-integriq', installationId: '7' }, null),
+		).toBe('')
+	})
+
+	it('links when the test failed at the installation, not at another step', () => {
+		const facts = { slug: 'example-integriq', installationId: '7' }
+		expect(installUrl(facts, { ok: false, step: 'installation' })).toBe(page)
+		expect(installUrl(facts, { ok: false, step: 'app' })).toBe('')
+	})
+
+	it('links when a working test sees no repository, takes the slug from the test', () => {
+		expect(
+			installUrl(
+				{},
+				{
+					...working,
+					app: { slug: 'example-integriq' },
+					repositoryCount: 0,
+				},
+			),
+		).toBe(page)
+		expect(installUrl({}, working)).toBe('')
+	})
+
+	it('never links for a slug that is no GitHub slug', () => {
+		expect(installUrl({ slug: '../evil' }, null)).toBe('')
+		expect(installUrl({ slug: '' }, null)).toBe('')
+		expect(installUrl(null, null)).toBe('')
 	})
 })

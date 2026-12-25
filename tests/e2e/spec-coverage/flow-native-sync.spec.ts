@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -66,6 +66,7 @@
  * of its own yet, so the `@e2e` anchors below name the EXISTING scenarios this
  * file genuinely covers rather than inventing anchors that resolve to nothing.
  */
+
 import type { Browser, Page } from '@playwright/test'
 import type { ApiClient } from '../workflows/_fixture.ts'
 

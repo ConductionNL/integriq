@@ -44,3 +44,28 @@ source is read-only.
 - GIVEN a source without `readOnly`, or with `readOnly` null or `false`
 - WHEN it is called with POST
 - THEN the request is sent as before
+
+### Requirement: The guard survives a source schema that lags (REQ-ROG-002)
+
+The read-only switch MUST NOT depend on a stored `source` schema that declares `readOnly` and `readOnlyAllow`. Those properties arrive with a register fragment that loads on an app upgrade or a repair; on an instance whose stored schema predates it, OpenRegister drops them from a saved source as undeclared properties, and the guard would see a writable source.
+
+- The guard MUST also read `readOnly` and `readOnlyAllow` inside the source's free-form `configuration`, which is always stored. Either place switches the guard on (fail closed, ADR-102). The top-level `readOnlyAllow` is used when it is stored, else the configuration's; the two lists never add up.
+- The configuration import and its preview MUST refuse, before anything is written, a source document that sets `readOnly` (any value but absent, null or false) or `readOnlyAllow` at its top level, when the stored source schema does not declare both properties or cannot be read. The refusal names the source, what the schema lacks, and how to load it (an app upgrade or `occ maintenance:repair`).
+- A setup check MUST name the guard properties the stored source schema lacks, as an error, so the administrator learns it before an import.
+- `occ integriq:register:import` MUST run the register import the upgrade runs, on demand; with `--force` it imports even when the stored register has the same version, so an operator can bring a lagging schema up to date.
+- A read-only configuration package SHOULD carry the switch in both places.
+
+#### Scenario: A source whose schema dropped the switch stays read-only
+- GIVEN a stored source with no top-level `readOnly`, and `configuration.readOnly: true` with a declared login
+- WHEN a flow sends a POST to another endpoint
+- THEN the call is refused before it is built, and the declared login still goes out
+
+#### Scenario: An import onto a lagging schema is refused
+- GIVEN a stored source schema without `readOnly` and `readOnlyAllow`
+- WHEN a configuration whose source sets `readOnly: true` is previewed or imported
+- THEN both refuse with a message naming the source and the missing properties, and nothing is written
+
+#### Scenario: The administrator is told
+- GIVEN a stored source schema without `readOnlyAllow`
+- WHEN the setup checks run
+- THEN the integriq read-only sources check reports an error naming `readOnlyAllow`

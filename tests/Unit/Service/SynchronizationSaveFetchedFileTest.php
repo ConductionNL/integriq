@@ -369,11 +369,13 @@ class SynchronizationSaveFetchedFileTest extends TestCase {
 		$args = [
 			$prepared,
 			$callLog,
-			($case['objectId'] ?? self::UUID),
-			(array_key_exists('tags', $case) === true ? $case['tags'] : ['default-tag']),
+			[
+				'objectId'   => ($case['objectId'] ?? self::UUID),
+				'tags'       => (array_key_exists('tags', $case) === true ? $case['tags'] : ['default-tag']),
+				'published'  => ($case['published'] ?? null),
+				'registerId' => ($case['registerId'] ?? null),
+			],
 			&$filename,
-			($case['published'] ?? null),
-			($case['registerId'] ?? null),
 		];
 
 		$service = $this->service();

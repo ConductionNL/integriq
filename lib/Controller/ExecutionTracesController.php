@@ -174,12 +174,7 @@ class ExecutionTracesController extends Controller {
 			$currentPage = (floor($window->offset / $window->limit) + 1);
 		}
 
-		return [
-			'page' => $currentPage,
-			'pages' => $pages,
-			'results' => count($matches['results']),
-			'total' => $total,
-		];
+		return ['page' => $currentPage, 'pages' => $pages, 'results' => count($matches['results']), 'total' => $total];
 	}//end pagination()
 
 	/**

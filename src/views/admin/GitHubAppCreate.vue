@@ -53,6 +53,8 @@
 				v-if="ownerType === 'organization'"
 				v-model="organization"
 				:label="t('integriq', 'Organisation')"
+				:error="ownerError !== ''"
+				:helperText="ownerError"
 				data-testid="github-app-organization" />
 			<NcTextField
 				v-model="name"
@@ -126,6 +128,7 @@ import {
 import {
 	emptyManualApp,
 	loadConnection,
+	refusedOwner,
 	resultBanner,
 	saveManual,
 	startCreation,
@@ -143,12 +146,14 @@ export default {
 		NcTextField,
 	},
 
-	emits: ['connected'],
+	emits: ['connected', 'facts'],
 
 	data() {
+		const refused = refusedOwner(window.location.search)
 		return {
 			ownerType: 'organization',
-			organization: '',
+			organization: refused?.organization || '',
+			ownerError: refused?.error || '',
 			name: '',
 			connection: {},
 			banner: resultBanner(window.location.search),
@@ -166,6 +171,13 @@ export default {
 				&& this.manual.installationId.trim() !== ''
 				&& this.manual.privateKeyPem !== ''
 			)
+		},
+	},
+
+	watch: {
+		/** @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-an-organisation-owner-is-checked-before-the-browser-leaves-req-gha-009 */
+		organization() {
+			this.ownerError = ''
 		},
 	},
 
@@ -192,6 +204,7 @@ export default {
 			this.connection = data.connection || {}
 			this.name = data.defaultName || ''
 			this.warnAboutWebhook(data.webhookPublic)
+			this.$emit('facts', this.connection)
 			if (this.connection.credentialId) {
 				this.$emit('connected', this.connection.credentialId)
 			}

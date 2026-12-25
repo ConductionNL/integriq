@@ -35,14 +35,17 @@ use OCA\Integriq\Service\SourceWebhook\SourceRequests;
 use OCA\Integriq\Service\SourceWebhook\WebhookFlows;
 use OCA\Integriq\Service\SourceWebhook\WebhookRegistration;
 use OCA\Integriq\Service\SourceWebhook\WebhookSecrets;
+use OCA\Integriq\Service\SourceWebhook\WebhookStateWrites;
 use OCA\Integriq\Service\SourceWebhook\WebhookTemplates;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\Flow\FlowNodeCall;
+use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IURLGenerator;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
+use Psr\Log\LoggerInterface;
 use RuntimeException;
 use UnexpectedValueException;
 
@@ -118,7 +121,8 @@ class SourceWebhookEnsureNodeTest extends TestCase {
 			secrets: $this->createMock(WebhookSecrets::class),
 			flows: $this->createMock(WebhookFlows::class),
 			templates: new WebhookTemplates(),
-			store: $store
+			store: $store,
+			writes: new WebhookStateWrites()
 		);
 	}//end registration()
 
@@ -191,6 +195,49 @@ class SourceWebhookEnsureNodeTest extends TestCase {
 		$out = $this->node(store: $failing)->execute(new FlowNodeCall(items: [['json' => []]], config: ['source' => 'source-uuid']));
 		self::assertSame(['outcome' => 'failed', 'error' => 'The source source-uuid does not exist', 'source' => 'source-uuid'], $out[0]['json']['webhook']);
 	}//end testDryRunSwitchOffAndFailure()
+
+	/**
+	 * A source that hands its calls to a connected app registers no hook of its own.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/github-app-wiring/specs/flow-nodes/spec.md#scenario-a-handed-over-source-removes-its-own-hooks
+	 */
+	public function testAHandedOverSourceRegistersNoHook(): void {
+		$source = self::source();
+		$data   = (array) $source->getObject();
+		$data['configuration']['preferSource'] = ['source' => 'example-app', 'whenSet' => 'registration.state.installed'];
+		$source->setObject($data);
+		$app = new ObjectEntity();
+		$app->setObject(['configuration' => ['registration' => ['state' => ['installed' => true]]]]);
+		$store = $this->createMock(ConnectionStoreInterface::class);
+		$store->method('findSourceRaw')->willReturn(null);
+		$store->method('findSourceBySlug')->willReturnCallback(static fn (string $slug): ?ObjectEntity => ['provider' => $source, 'example-app' => $app][$slug] ?? null);
+		$store->method('readSourceRaw')->willReturnArgument(0);
+
+		$out = $this->node(store: $store)->execute(new FlowNodeCall(items: [['json' => []]], config: ['source' => 'provider']));
+
+		self::assertSame('absent', $out[0]['json']['webhook']['outcome']);
+		self::assertSame([], $this->sent);
+	}//end testAHandedOverSourceRegistersNoHook()
+
+	/**
+	 * A preferred source that does not exist leaves the source's own hook in place.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/github-app-wiring/specs/flow-nodes/spec.md#requirement-a-source-hands-its-calls-to-a-connected-preferred-source
+	 */
+	public function testAMissingPreferredSourceKeepsTheHook(): void {
+		$source = self::source();
+		$data   = (array) $source->getObject();
+		$data['configuration']['preferSource'] = ['source' => 'missing-app'];
+		$source->setObject($data);
+
+		$out = $this->node(store: $this->store(source: $source))->execute(new FlowNodeCall(items: [['json' => []]], config: ['source' => 'provider']));
+
+		self::assertSame('registered', $out[0]['json']['webhook']['outcome']);
+	}//end testAMissingPreferredSourceKeepsTheHook()
 
 	/**
 	 * An unusable configuration is refused at save time.
@@ -310,7 +357,7 @@ class SourceWebhookEnsureNodeTest extends TestCase {
 			 */
 			public function find(string $uuid): object {
 				if ($uuid !== 'flow-uuid') {
-					throw new RuntimeException('not found');
+					throw new DoesNotExistException('not found');
 				}
 
 				return $this->flow;
@@ -329,7 +376,7 @@ class SourceWebhookEnsureNodeTest extends TestCase {
 				default => null,
 			}
 		);
-		$flows = new OpenRegisterWebhookFlows(container: $container, urls: $urls, references: $references);
+		$flows = new OpenRegisterWebhookFlows(container: $container, urls: $urls, references: $references, logger: $this->createMock(LoggerInterface::class));
 
 		$found = ['enabled' => true, 'hookUrl' => 'https://cloud.example/index.php/apps/openregister/api/v1/flows/hooks/abc'];
 		self::assertSame($found, $flows->find(flowId: 'flow-uuid'));

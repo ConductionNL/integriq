@@ -62,6 +62,11 @@ use UnexpectedValueException;
 abstract class RuleItemNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConfigForm {
 
 	/**
+	 * The step type; every concrete node overrides it with its FlowNodeIds value.
+	 */
+	public const NODE_ID = '';
+
+	/**
 	 * The rule of the page being run, for rule classes that take the entity.
 	 *
 	 * @var ObjectEntity|null
@@ -86,13 +91,15 @@ abstract class RuleItemNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlow
 	}//end __construct()
 
 	/**
-	 * The step type.
+	 * The step type: the subclass's own NODE_ID.
 	 *
 	 * @return string The type identifier.
 	 *
 	 * @spec openspec/specs/rule-pipeline/spec.md
 	 */
-	abstract public function getId(): string;
+	public function getId(): string {
+		return static::NODE_ID;
+	}//end getId()
 
 	/**
 	 * The rule type this step runs.

@@ -85,6 +85,7 @@ describe('SyncedFromTab in a library card (onHeader)', () => {
 })
 
 describe('SyncedFromTab in a linked card (onSummary)', () => {
+	// @spec openspec/specs/leaves-library-card/spec.md#scenario-an-object-no-synchronization-created
 	it('reports an empty summary and draws nothing', async () => {
 		const onSummary = vi.fn()
 		const wrapper = await mountWith([], { onSummary })

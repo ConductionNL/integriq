@@ -1,0 +1,61 @@
+{
+  "change": "connectors-graph-document-search",
+  "project": "integriq",
+  "repo": "ConductionNL/integriq",
+  "base_branch": "main",
+  "tracking_issue": 5166,
+  "feature_branch": "feature/5166/connectors-graph-document-search",
+  "created": "2026-12-24",
+  "tasks": [
+    {
+      "id": 1,
+      "title": "Implement (`Microsoft365Adapter::search()`, `GraphDriveSearch`)",
+      "status": "done"
+    },
+    {
+      "id": 2,
+      "title": "Test (PHPUnit against recorded answers): `tests/Unit/Service/Adapter/Microsoft365DocumentSearchTest.php`",
+      "status": "done"
+    },
+    {
+      "id": 3,
+      "title": "Implement",
+      "status": "done"
+    },
+    {
+      "id": 4,
+      "title": "Test (PHPUnit)",
+      "status": "done"
+    },
+    {
+      "id": 5,
+      "title": "Implement (`lib/Event/Document{Search,Fetch}RequestedEvent.php`, their listeners, `Application`)",
+      "status": "done"
+    },
+    {
+      "id": 6,
+      "title": "Test (PHPUnit with the real event classes: done in `tests/Unit/EventListener/DocumentSearchAndFetchListenerTest.php`; the live search against a Microsoft 365 developer tenant is owed, live pass)",
+      "status": "pending"
+    },
+    {
+      "id": 7,
+      "title": "Implement (`docs/features/document-search.md`)",
+      "status": "done"
+    },
+    {
+      "id": 8,
+      "title": "Test (docs build)",
+      "status": "done"
+    },
+    {
+      "id": 9,
+      "title": "`openspec validate connectors-graph-document-search --strict` passes",
+      "status": "done"
+    },
+    {
+      "id": 10,
+      "title": "`composer check:strict` once before push; PHPUnit exit code read",
+      "status": "done"
+    }
+  ]
+}

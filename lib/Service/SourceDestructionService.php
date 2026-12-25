@@ -160,15 +160,28 @@ class SourceDestructionService implements SourceDestructionServiceInterface {
 		$ownerId = (string)$synchronization->getOwner();
 		$owner = $this->actingUser->find(userId: $ownerId);
 		if ($owner === null) {
-			$this->logger->warning(
-				'[integriq] destruction notice: the synchronization has no owner to act as; nothing was purged',
-				['synchronizationId' => (string)$synchronization->getUuid(), 'owner' => $ownerId]
-			);
-			return ['outcome' => self::OUTCOME_NO_OWNER, 'synchronizationId' => (string)$synchronization->getUuid()];
+			return $this->noOwner(synchronization: $synchronization, ownerId: $ownerId);
 		}
 
 		return $this->actingUser->runAs(user: $owner, work: $work);
 	}//end asActingUser()
+
+	/**
+	 * Nothing purged: the synchronization has no owner to act as. Logged.
+	 *
+	 * @param ObjectEntity $synchronization The synchronization.
+	 * @param string       $ownerId         The owner it names, perhaps empty.
+	 *
+	 * @return array<string, string> The no-owner outcome.
+	 */
+	private function noOwner(ObjectEntity $synchronization, string $ownerId): array {
+		$this->logger->warning(
+			'[integriq] destruction notice: the synchronization has no owner to act as; nothing was purged',
+			['synchronizationId' => (string)$synchronization->getUuid(), 'owner' => $ownerId]
+		);
+
+		return ['outcome' => self::OUTCOME_NO_OWNER, 'synchronizationId' => (string)$synchronization->getUuid()];
+	}//end noOwner()
 
 	/**
 	 * The webhook signature configuration of a synchronization's source.

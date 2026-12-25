@@ -133,5 +133,8 @@ class SwvHandoffSourceAdapterTest extends TestCase {
 		$this->assertSame('tlv-so', $capturedContext['dossierType']);
 		$this->assertTrue($capturedContext['tlvRequested']);
 		$this->assertSame('mock', $capturedContext['flavour']);
+		$this->assertSame('swv-kindkans', $capturedContext['source']);
+		$this->assertFalse($capturedContext['active']);
+		$this->assertSame('0', $capturedContext['privacyconvenantHolder']);
 	}//end testHandOffDossierLogsNoPupilIdentifyingValue()
 }//end class

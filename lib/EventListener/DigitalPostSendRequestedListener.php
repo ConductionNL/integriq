@@ -64,10 +64,7 @@ class DigitalPostSendRequestedListener implements IEventListener {
 		try {
 			$this->service->handleSendRequest($event);
 		} catch (Throwable $e) {
-			$this->logger->error(
-				'digital-post.request.failed',
-				['sourceApp' => $event->getSourceApp(), 'error' => $e->getMessage()]
-			);
+			$this->logger->error('digital-post.request.failed', ['sourceApp' => $event->getSourceApp(), 'error' => $e->getMessage()]);
 
 			$event->setHandled(true);
 			$event->setRefusal($e->getMessage(), 'exception');

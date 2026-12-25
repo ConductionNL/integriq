@@ -46,7 +46,7 @@ use ReflectionMethod;
  * handed to the old classes as an IssueSyncConfig and to the mappings as `settings`.
  * This test goes with the classes once the parity gate passes (WP7).
  *
- * @spec openspec/changes/integration-configuration-packages/specs/issue-tracker-sync/spec.md#requirement-the-package-mappings-write-what-the-hand-written-sync-writes-req-its-021
+ * @spec openspec/changes/integration-configuration-packages/specs/issue-tracker-sync/spec.md#requirement-the-github-package-writes-what-the-hand-written-issue-sync-writes-req-its-021
  */
 final class GitHubIssuesPackageParityTest extends TestCase {
 
@@ -220,14 +220,14 @@ final class GitHubIssuesPackageParityTest extends TestCase {
 		);
 		$expected = (string)$event->comment . "\n\n" . $event->sender . ' on GitHub: ' . (string)$event->commentUrl;
 
-		$note = $this->engine->executeMapping(self::mapping('github-comment-to-note'), ['body' => $payload, 'settings' => $this->settings()]);
+		$note = $this->engine->executeMapping(self::mapping('github-comment-to-note'), $payload + ['settings' => $this->settings()]);
 
 		$this->assertSame($expected, $note['message']);
 		$this->assertSame(self::config()->userFor(login: $event->sender), $note['author'] ?? null);
 		$this->assertFalse($note['own']);
 
 		$payload['sender']['login'] = 'Integriq-Bot[bot]';
-		$own = $this->engine->executeMapping(self::mapping('github-comment-to-note'), ['body' => $payload, 'settings' => $this->settings()]);
+		$own = $this->engine->executeMapping(self::mapping('github-comment-to-note'), $payload + ['settings' => $this->settings()]);
 		$this->assertTrue($own['own']);
 	}//end testCommentNote()
 

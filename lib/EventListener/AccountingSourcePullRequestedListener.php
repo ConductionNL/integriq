@@ -78,13 +78,7 @@ class AccountingSourcePullRequestedListener implements IEventListener {
 		}
 
 		try {
-			$answer = $this->service->pull(
-				app: $event->getSourceApp(),
-				connectionKey: $event->getConnectionKey(),
-				cursor: $event->getCursor(),
-				periodFrom: $event->getPeriodFrom(),
-				periodTo: $event->getPeriodTo()
-			);
+			$answer = $this->service->pull(app: $event->getSourceApp(), page: $event->page());
 		} catch (Throwable $e) {
 			$context = ['app' => $event->getSourceApp(), 'connection' => $event->getConnectionKey(), 'error' => $e::class];
 			$this->logger->error('Integriq: an accounting-source pull failed', $context);

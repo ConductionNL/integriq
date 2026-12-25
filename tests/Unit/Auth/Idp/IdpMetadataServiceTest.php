@@ -188,6 +188,7 @@ class IdpMetadataServiceTest extends TestCase {
 			['urn:nl-eid-gdi:1.0:id:BSN', 'urn:nl-eid-gdi:1.0:id:Pseudonym'],
 			array_map(static fn ($node): string => $node->getAttribute('Name'), iterator_to_array($xpath->query('//md:RequestedAttribute')))
 		);
+		$this->assertSame(2.0, $xpath->evaluate('count(//md:RequestedAttribute[@NameFormat="' . IdpMetadataService::ATTRIBUTE_NAME_FORMAT . '"])'));
 		$this->assertStringNotContainsString('PRIVATE KEY', $xml);
 		$this->assertStringNotContainsString(substr((string)preg_replace('/-----[A-Z ]+-----|\s+/', '', self::pair()['key']), 40, 40), $xml);
 

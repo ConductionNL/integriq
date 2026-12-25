@@ -150,10 +150,7 @@ class DSOSignatureVerifierService implements SignedPayloadVerifierInterface {
 		return $this->webhookSignatureService->verify(
 			rawBody: $rawBody,
 			headerValue: $signatureHeader,
-			config: [
-				'scheme' => 'github',
-				'secret' => $secret,
-			]
+			config: ['scheme' => 'github', 'secret' => $secret]
 		);
 
 	}//end verifyHmac()

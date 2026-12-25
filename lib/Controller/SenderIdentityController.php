@@ -581,12 +581,7 @@ class SenderIdentityController extends Controller {
 		$response = new TemplateResponse(
 			$this->appName,
 			'unsubscribe',
-			[
-				'state' => $state,
-				'stopped' => ($state === 'stopped'),
-				'message' => $message,
-				'l10n' => $this->l,
-			],
+			['state' => $state, 'stopped' => ($state === 'stopped'), 'message' => $message, 'l10n' => $this->l],
 			TemplateResponse::RENDER_AS_GUEST
 		);
 		$response->setStatus($status);

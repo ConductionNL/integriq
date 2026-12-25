@@ -26,8 +26,10 @@ namespace OCA\Integriq\Tests\Unit\Service\SourceWebhook;
 use OCA\Integriq\Service\ConnectionStoreInterface;
 use OCA\Integriq\Service\SourceWebhook\SourceRequests;
 use OCA\Integriq\Service\SourceWebhook\WebhookFlows;
+use OCA\Integriq\Service\SourceWebhook\WebhookFlowsUnreadable;
 use OCA\Integriq\Service\SourceWebhook\WebhookRegistration;
 use OCA\Integriq\Service\SourceWebhook\WebhookSecrets;
+use OCA\Integriq\Service\SourceWebhook\WebhookStateWrites;
 use OCA\Integriq\Service\SourceWebhook\WebhookTemplates;
 use OCA\OpenRegister\Db\ObjectEntity;
 use PHPUnit\Framework\TestCase;
@@ -84,6 +86,13 @@ class WebhookRegistrationTest extends TestCase {
 	private ?array $flow = ['enabled' => true, 'hookUrl' => self::HOOK];
 
 	/**
+	 * Whether the flow catalogue cannot be read.
+	 *
+	 * @var bool
+	 */
+	private bool $flowUnreadable = false;
+
+	/**
 	 * The source as stored: its data, updated by every state write.
 	 *
 	 * @var array<string, mixed>
@@ -103,6 +112,30 @@ class WebhookRegistrationTest extends TestCase {
 	 * @var string|null
 	 */
 	private ?string $organisation = null;
+
+	/**
+	 * The registration's own state writes.
+	 *
+	 * @var WebhookStateWrites
+	 */
+	private WebhookStateWrites $writes;
+
+	/**
+	 * Per state write: whether it was marked as the registration's own.
+	 *
+	 * @var list<bool>
+	 */
+	private array $marked = [];
+
+	/**
+	 * Fresh fakes per test.
+	 *
+	 * @return void
+	 */
+	protected function setUp(): void {
+		parent::setUp();
+		$this->writes = new WebhookStateWrites();
+	}//end setUp()
 
 	/**
 	 * One filtered webhook signed with a secret from the broker; the id is the tail of `self`.
@@ -146,15 +179,41 @@ class WebhookRegistrationTest extends TestCase {
 			'flow'         => 'flow-uuid',
 			'registration' => [
 				'perEvent'   => ['worklog.created', 'worklog.updated', 'worklog.deleted'],
-				'create'     => ['method' => 'POST', 'path' => '/4/webhooks/subscriptions', 'body' => ['url' => '{{ hookUrl }}', 'name' => 'Integriq sync', 'event' => '{{ event }}']],
+				'create'     => ['method' => 'POST', 'path' => '/webhooks/subscriptions', 'body' => ['url' => '{{ hookUrl }}', 'name' => 'Integriq sync', 'event' => '{{ event }}']],
 				'idPath'     => 'id',
-				'read'       => ['method' => 'GET', 'path' => '/4/webhooks/subscriptions/{{ id }}'],
-				'refresh'    => ['method' => 'PATCH', 'path' => '/4/webhooks/subscriptions/{{ id }}/refresh', 'when' => ['path' => 'active', 'equals' => false]],
-				'delete'     => ['method' => 'DELETE', 'path' => '/4/webhooks/subscriptions/{{ id }}'],
+				'read'       => ['method' => 'GET', 'path' => '/webhooks/subscriptions/{{ id }}'],
+				'refresh'    => ['method' => 'PATCH', 'path' => '/webhooks/subscriptions/{{ id }}/refresh', 'when' => ['path' => 'active', 'equals' => false]],
+				'delete'     => ['method' => 'DELETE', 'path' => '/webhooks/subscriptions/{{ id }}'],
 				'secretFrom' => ['path' => 'sharedSecret', 'credentialRef' => ['credentialId' => 'tempo-secrets']],
 			],
 		];
 	}//end perEventSubscriptions()
+
+	/**
+	 * One repository hook per listed repository, as the github-issues package registers them.
+	 *
+	 * @param list<string> $repositories The repositories, `owner/name`.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function repositoryHooks(array $repositories): array {
+		return [
+			'flow'         => 'flow-uuid',
+			'variables'    => ['organisation' => 'acme', 'repositories' => $repositories],
+			'secret'       => ['credentialRef' => ['credentialId' => 'webhook-secret']],
+			'registration' => [
+				'perValue'    => 'variables.repositories',
+				'create'      => [
+					'method' => 'POST',
+					'path'   => '/repos/{{ key }}/hooks',
+					'body'   => ['name' => 'web', 'events' => ['issues', 'issue_comment'], 'config' => ['url' => '{{ hookUrl }}', 'secret' => '{{ secret }}']],
+				],
+				'idPath'      => 'id',
+				'delete'      => ['method' => 'DELETE', 'path' => '/repos/{{ key }}/hooks/{{ id }}'],
+				'fingerprint' => ['hookUrl', 'variables.repositories'],
+			],
+		];
+	}//end repositoryHooks()
 
 	/**
 	 * A provider answer.
@@ -232,6 +291,10 @@ class WebhookRegistrationTest extends TestCase {
 		$flows->method('find')->willReturnCallback(
 			function (string $flowId, ?string $organisation=null): ?array {
 				$this->lookups[] = [$flowId, $organisation];
+				if ($this->flowUnreadable === true) {
+					throw new WebhookFlowsUnreadable(message: 'The flow catalogue could not be read; see the Nextcloud log.');
+				}
+
 				return $this->flow;
 			}
 		);
@@ -239,11 +302,12 @@ class WebhookRegistrationTest extends TestCase {
 		$store = $this->createMock(ConnectionStoreInterface::class);
 		$store->method('updateSource')->willReturnCallback(
 			function (string $uuid, array $changes): void {
+				$this->marked[] = $this->writes->allows(uuid: $uuid);
 				$this->stored['configuration'] = array_replace($this->stored['configuration'], $changes['configuration']);
 			}
 		);
 
-		return new WebhookRegistration(requests: $requests, secrets: $secrets, flows: $flows, templates: new WebhookTemplates(), store: $store);
+		return new WebhookRegistration(requests: $requests, secrets: $secrets, flows: $flows, templates: new WebhookTemplates(), store: $store, writes: $this->writes);
 	}//end registration()
 
 	/**
@@ -277,6 +341,22 @@ class WebhookRegistrationTest extends TestCase {
 		self::assertStringNotContainsString('s3cret-value', (string) json_encode($this->stored));
 		self::assertSame(['Accept' => 'application/json'], $this->stored['configuration']['headers']);
 	}//end testEnablingRegistersTheWebhook()
+
+	/**
+	 * The registration's state write is marked as its own while it runs, and only then,
+	 * so the state guard lets it through and keeps the state on every other write.
+	 *
+	 * @return void
+	 */
+	public function testTheStateWriteIsMarkedAsTheRegistrations(): void {
+		$this->store(webhook: self::filteredWebhook(projects: ['ALPHA']));
+		$this->answers = [self::answer(body: ['self' => 'https://provider.example/rest/webhooks/1.0/webhook/42'], status: 201)];
+
+		self::assertSame(['outcome' => 'registered'], $this->ensure());
+
+		self::assertSame([true], $this->marked);
+		self::assertFalse($this->writes->allows(uuid: 'source-uuid'));
+	}//end testTheStateWriteIsMarkedAsTheRegistrations()
 
 	/**
 	 * The same configuration on the next pass keeps the webhook without a call.
@@ -375,6 +455,25 @@ class WebhookRegistrationTest extends TestCase {
 	}//end testTheFlowAndTheCallerDecideActivity()
 
 	/**
+	 * An unreadable flow catalogue is reported and leaves the registration alone: no call, no state write.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableCatalogueLeavesTheRegistrationAlone(): void {
+		$webhook          = self::filteredWebhook(projects: ['ALPHA']);
+		$webhook['state'] = ['ids' => ['default' => '42'], 'fingerprint' => 'kept-fingerprint'];
+		$this->store(webhook: $webhook);
+		$this->flowUnreadable = true;
+
+		self::assertSame(
+			['outcome' => 'flow-unreadable', 'error' => 'The flow catalogue could not be read; see the Nextcloud log.'],
+			$this->ensure()
+		);
+		self::assertSame([], $this->calls);
+		self::assertSame(['ids' => ['default' => '42'], 'fingerprint' => 'kept-fingerprint'], $this->state());
+	}//end testAnUnreadableCatalogueLeavesTheRegistrationAlone()
+
+	/**
 	 * A flow named by slug is looked up in the source's organisation (finding 46).
 	 *
 	 * @return void
@@ -462,7 +561,7 @@ class WebhookRegistrationTest extends TestCase {
 
 		self::assertSame(['outcome' => 'refreshed'], $this->ensure());
 		self::assertSame(['GET', 'GET', 'PATCH', 'GET'], array_column($this->calls, 'method'));
-		self::assertSame('/4/webhooks/subscriptions/2/refresh', $this->calls[2]['path']);
+		self::assertSame('/webhooks/subscriptions/2/refresh', $this->calls[2]['path']);
 
 		$this->calls   = [];
 		$this->answers = [self::answer(body: ['active' => true]), self::answer(body: ['active' => true]), self::answer(body: ['active' => true])];
@@ -470,23 +569,52 @@ class WebhookRegistrationTest extends TestCase {
 	}//end testAnInactiveSubscriptionIsRefreshed()
 
 	/**
-	 * A refused secret write keeps the ids for removal and forces a new registration next time.
+	 * A refused secret write removes the new registrations again, so none is left at the provider.
 	 *
 	 * @return void
 	 */
-	public function testARefusedSecretWriteIsReported(): void {
+	public function testARefusedSecretWriteRollsTheRegistrationsBack(): void {
 		$this->store(webhook: self::perEventSubscriptions());
 		$this->refuseWrite = true;
 		$this->answers     = [
 			self::answer(body: ['id' => 1, 'sharedSecret' => 'a']),
 			self::answer(body: ['id' => 2, 'sharedSecret' => 'b']),
 			self::answer(body: ['id' => 3, 'sharedSecret' => 'c']),
+			self::answer(),
+			self::answer(),
+			self::answer(),
 		];
 
-		self::assertSame(['outcome' => 'secret-store-failed'], $this->ensure());
-		self::assertSame(['worklog.created' => '1', 'worklog.updated' => '2', 'worklog.deleted' => '3'], $this->state()['ids']);
+		$result = $this->ensure();
+		self::assertSame('secret-store-failed', $result['outcome']);
+		self::assertStringContainsString('removed again', $result['error']);
+		self::assertSame(['POST', 'POST', 'POST', 'DELETE', 'DELETE', 'DELETE'], array_column($this->calls, 'method'));
+		self::assertSame([], $this->state()['ids']);
 		self::assertSame('', $this->state()['fingerprint']);
-	}//end testARefusedSecretWriteIsReported()
+	}//end testARefusedSecretWriteRollsTheRegistrationsBack()
+
+	/**
+	 * A rollback the provider refuses keeps that id, so a later removal can retry it.
+	 *
+	 * @return void
+	 */
+	public function testARefusedRollbackKeepsTheIdForRemoval(): void {
+		$this->store(webhook: self::perEventSubscriptions());
+		$this->refuseWrite = true;
+		$this->answers     = [
+			self::answer(body: ['id' => 1, 'sharedSecret' => 'a']),
+			self::answer(body: ['id' => 2, 'sharedSecret' => 'b']),
+			self::answer(body: ['id' => 3, 'sharedSecret' => 'c']),
+			self::answer(),
+			self::answer(status: 500),
+			self::answer(status: 404),
+		];
+
+		$result = $this->ensure();
+		self::assertSame('secret-store-failed', $result['outcome']);
+		self::assertStringContainsString('refused removing', $result['error']);
+		self::assertSame(['worklog.updated' => '2'], $this->state()['ids']);
+	}//end testARefusedRollbackKeepsTheIdForRemoval()
 
 	/**
 	 * A create that answers without its secret stops the pass and keeps what was made for removal.
@@ -519,4 +647,147 @@ class WebhookRegistrationTest extends TestCase {
 		self::assertSame(['outcome' => 'kept'], $this->ensure());
 		self::assertSame([], $this->calls);
 	}//end testANamedFingerprintIgnoresOtherChanges()
+
+	/**
+	 * `perValue` makes one registration per listed repository and keeps each id under it.
+	 *
+	 * @return void
+	 */
+	public function testOneHookPerRepository(): void {
+		$this->store(webhook: self::repositoryHooks(repositories: ['acme/one', 'acme/two']));
+		$this->answers = [self::answer(body: ['id' => 11], status: 201), self::answer(body: ['id' => 12], status: 201)];
+
+		self::assertSame(['outcome' => 'registered'], $this->ensure());
+		self::assertSame(['/repos/acme/one/hooks', '/repos/acme/two/hooks'], array_column($this->calls, 'path'));
+		self::assertSame(self::HOOK, $this->calls[1]['body']['config']['url']);
+		self::assertSame('s3cret-value', $this->calls[1]['body']['config']['secret']);
+		self::assertSame(['acme/one' => '11', 'acme/two' => '12'], $this->state()['ids']);
+	}//end testOneHookPerRepository()
+
+	/**
+	 * A repository added to the list replaces the hooks, each deleted at its own repository.
+	 *
+	 * @return void
+	 */
+	public function testARepositoryAddedReRegisters(): void {
+		$this->store(webhook: self::repositoryHooks(repositories: ['acme/one']));
+		$this->answers = [self::answer(body: ['id' => 11], status: 201)];
+		$this->ensure();
+
+		$this->stored['configuration']['webhook']['variables']['repositories'] = ['acme/one', 'acme/two'];
+		$this->calls   = [];
+		$this->answers = [self::answer(status: 204), self::answer(body: ['id' => 21], status: 201), self::answer(body: ['id' => 22], status: 201)];
+
+		self::assertSame(['outcome' => 'registered'], $this->ensure());
+		self::assertSame(['DELETE /repos/acme/one/hooks/11', 'POST /repos/acme/one/hooks', 'POST /repos/acme/two/hooks'], array_map(static fn (array $call): string => $call['method'].' '.$call['path'], $this->calls));
+		self::assertSame(['acme/one' => '21', 'acme/two' => '22'], $this->state()['ids']);
+	}//end testARepositoryAddedReRegisters()
+
+	/**
+	 * An empty repository list removes what was registered and creates nothing.
+	 *
+	 * @return void
+	 */
+	public function testAnEmptyListRegistersNothing(): void {
+		$this->store(webhook: self::repositoryHooks(repositories: ['acme/one']));
+		$this->answers = [self::answer(body: ['id' => 11], status: 201)];
+		$this->ensure();
+
+		$this->stored['configuration']['webhook']['variables']['repositories'] = [];
+		$this->calls   = [];
+		$this->answers = [self::answer(status: 204)];
+
+		$result = $this->ensure();
+		self::assertSame('no-targets', $result['outcome']);
+		self::assertStringContainsString('perValue', $result['error']);
+		self::assertSame(['DELETE /repos/acme/one/hooks/11'], array_map(static fn (array $call): string => $call['method'].' '.$call['path'], $this->calls));
+		self::assertSame([], $this->state()['ids']);
+	}//end testAnEmptyListRegistersNothing()
+
+	/**
+	 * A delete path that names a configured variable reaches the hook at that organisation.
+	 *
+	 * @return void
+	 */
+	public function testADeleteRendersTheVariables(): void {
+		$webhook = self::repositoryHooks(repositories: []);
+		unset($webhook['registration']['perValue']);
+		$webhook['registration']['create']['path'] = '/orgs/{{ variables.organisation }}/hooks';
+		$webhook['registration']['delete']['path'] = '/orgs/{{ variables.organisation }}/hooks/{{ id }}';
+		$this->store(webhook: $webhook);
+		$this->answers = [self::answer(body: ['id' => 7], status: 201)];
+		$this->ensure();
+
+		$this->calls   = [];
+		$this->answers = [self::answer(status: 204)];
+		self::assertSame(['outcome' => 'removed'], $this->ensure(options: ['active' => false]));
+		self::assertSame('/orgs/acme/hooks/7', $this->calls[0]['path']);
+	}//end testADeleteRendersTheVariables()
+
+	/**
+	 * A refusal the package explains answers with the package's explanation.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/fix-webhook-registration-paths-and-refusals/specs/source-webhooks/spec.md#requirement-a-refused-registration-explains-itself-from-configuration
+	 */
+	public function testARefusalTheConfigurationExplainsAnswersWithIt(): void {
+		$webhook = self::filteredWebhook(projects: ['ALPHA']);
+		$webhook['registration']['refusals'] = ['403' => 'The token needs permission to manage webhooks.'];
+		$this->store(webhook: $webhook);
+		$this->answers = [self::answer(status: 403)];
+
+		self::assertSame(['outcome' => 'register-failed', 'error' => 'The token needs permission to manage webhooks.'], $this->ensure());
+	}//end testARefusalTheConfigurationExplainsAnswersWithIt()
+
+	/**
+	 * A refusal of another status keeps the source's own error.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/fix-webhook-registration-paths-and-refusals/specs/source-webhooks/spec.md#requirement-a-refused-registration-explains-itself-from-configuration
+	 */
+	public function testARefusalWithoutAnExplanationKeepsTheSourcesError(): void {
+		$webhook = self::filteredWebhook(projects: ['ALPHA']);
+		$webhook['registration']['refusals'] = ['403' => 'The token needs permission to manage webhooks.', '500' => ['not' => 'text']];
+		$this->store(webhook: $webhook);
+		$this->answers = [self::answer(status: 500)];
+
+		self::assertSame(['outcome' => 'register-failed', 'error' => 'The source answered HTTP 500.'], $this->ensure());
+	}//end testARefusalWithoutAnExplanationKeepsTheSourcesError()
+	/**
+	 * A registration whose required variable is empty sends nothing and says which variable.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/fix-webhook-registration-paths-and-refusals/specs/source-webhooks/spec.md#requirement-a-registration-with-an-empty-required-variable-is-refused
+	 */
+	public function testAnEmptyRequiredVariableIsRefusedBeforeAnyCall(): void {
+		$webhook = self::filteredWebhook(projects: []);
+		$webhook['registration']['requires'] = ['projects'];
+		$this->store(webhook: $webhook);
+
+		$result = $this->ensure();
+
+		self::assertSame('missing-variable', $result['outcome']);
+		self::assertStringContainsString('variables.projects', $result['error']);
+		self::assertSame([], $this->calls);
+	}//end testAnEmptyRequiredVariableIsRefusedBeforeAnyCall()
+
+	/**
+	 * A required variable the caller fills in lets the registration go ahead.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/fix-webhook-registration-paths-and-refusals/specs/source-webhooks/spec.md#requirement-a-registration-with-an-empty-required-variable-is-refused
+	 */
+	public function testARequiredVariableFromTheCallerRegisters(): void {
+		$webhook = self::filteredWebhook(projects: []);
+		$webhook['registration']['requires'] = ['projects'];
+		$this->store(webhook: $webhook);
+		$this->answers = [self::answer(body: ['self' => '/rest/webhooks/1.0/webhook/7'], status: 201)];
+
+		self::assertSame(['outcome' => 'registered'], $this->ensure(options: ['variables' => ['projects' => ['ALPHA']]]));
+		self::assertStringContainsString('project in (ALPHA)', (string) json_encode($this->calls[0]['body']));
+	}//end testARequiredVariableFromTheCallerRegisters()
 }//end class

@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction / Integriq Contributors
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -8,6 +8,7 @@
  * answer, and what it shows when the fetch fails. The component logic runs over
  * a plain context; HTTP is mocked.
  */
+
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const http = { get: vi.fn() }

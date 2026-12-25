@@ -86,10 +86,7 @@ class ConnectionAlertSettingsController extends Controller {
 	public function setConfig(): JSONResponse {
 		$group = trim((string)$this->request->getParam('group', ''));
 		if ($group !== '' && $this->groupManager->get($group) === null) {
-			return new JSONResponse(
-				['error' => $this->l->t('There is no group called %s.', [$group])],
-				Http::STATUS_BAD_REQUEST
-			);
+			return new JSONResponse(['error' => $this->l->t('There is no group called %s.', [$group])], Http::STATUS_BAD_REQUEST);
 		}
 
 		if ($group === '') {

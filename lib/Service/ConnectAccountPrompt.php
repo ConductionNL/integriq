@@ -87,13 +87,25 @@ class ConnectAccountPrompt {
 			]
 		);
 
+		return $this->typed(response: $response);
+	}//end respond()
+
+	/**
+	 * The problem response with the connect-account type and title set.
+	 *
+	 * @param ProblemResponse $response The problem response.
+	 *
+	 * @return ProblemResponse The same response, typed.
+	 */
+	private function typed(ProblemResponse $response): ProblemResponse {
 		$document = (array)$response->getData();
 		$document['type'] = ProblemResponse::TYPE_BASE . self::TYPE;
 		$document['title'] = self::TITLE;
 		$response->setData($document);
 
 		return $response;
-	}//end respond()
+
+	}//end typed()
 
 	/**
 	 * The connect start for a personal account at a provider, with the return URL.

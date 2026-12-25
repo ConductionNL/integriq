@@ -198,10 +198,7 @@ class EndpointsController extends Controller {
 	 */
 	private function matchEndpoint(string $path): ObjectEntity|JSONResponse {
 		try {
-			$endpoint = $this->endpointCacheService->findByPathRegex(
-				path: $path,
-				method: $this->request->getMethod()
-			);
+			$endpoint = $this->endpointCacheService->findByPathRegex(path: $path, method: $this->request->getMethod());
 		} catch (\Exception $e) {
 			// Multiple endpoints found (handled by cache service).
 			return $this->ambiguousEndpoint(exception: $e, path: $path);
@@ -259,8 +256,17 @@ class EndpointsController extends Controller {
 			['path' => $path, 'method' => $this->request->getMethod(), 'error' => $exception->getMessage()]
 		);
 
-		$message = $this->l->t('The endpoint for this path could not be resolved uniquely');
+		return $this->ambiguousProblem(message: $this->l->t('The endpoint for this path could not be resolved uniquely'));
+	}//end ambiguousEndpoint()
 
+	/**
+	 * The 409 problem answer for an endpoint path that resolves to several endpoints.
+	 *
+	 * @param string $message The translated message.
+	 *
+	 * @return ProblemResponse The 409 response.
+	 */
+	private function ambiguousProblem(string $message): ProblemResponse {
 		return new ProblemResponse(
 			slug: ProblemResponse::GENERIC,
 			status: 409,
@@ -268,7 +274,7 @@ class EndpointsController extends Controller {
 			instance: $this->request->getId(),
 			extensions: ['error' => $message]
 		);
-	}//end ambiguousEndpoint()
+	}//end ambiguousProblem()
 
 	/**
 	 * Serve the request: simple endpoints (no rules, conditions or mappings)
@@ -296,6 +302,8 @@ class EndpointsController extends Controller {
 	 * sends no XML Accept header: the `.xml` path is how such an endpoint says
 	 * what it serves (connectors-job-board-multiposting D3).
 	 *
+	 * Convert JSON response to XML response.
+	 *
 	 * @param Response $response The served answer.
 	 * @param string   $path     The requested path.
 	 *
@@ -310,7 +318,6 @@ class EndpointsController extends Controller {
 			return $response;
 		}
 
-		// Convert JSON response to XML response.
 		return new XMLResponse(
 			data: $response->getData(),
 			status: $response->getStatus(),
@@ -418,14 +425,7 @@ class EndpointsController extends Controller {
 		// poll without breaking; once the migration lands this returns a
 		// real result set.
 		return new JSONResponse(
-			[
-				'results' => [],
-				'total' => 0,
-				'page' => 1,
-				'pages' => 1,
-				'limit' => (int)$this->request->getParam('_limit', 20),
-				'offset' => 0,
-			]
+			['results' => [], 'total' => 0, 'page' => 1, 'pages' => 1, 'limit' => (int)$this->request->getParam('_limit', 20), 'offset' => 0]
 		);
 
 	}//end logs()
@@ -549,6 +549,9 @@ class EndpointsController extends Controller {
 	 * and product-scoped inbound logging apply uniformly to every return
 	 * path below without duplicating them at each `return` statement.
 	 *
+	 * The message can carry OpenRegister or database internals: log it, never return it to the
+	 * caller (ADR-050).
+	 *
 	 * @param ObjectEntity $endpoint The endpoint configuration.
 	 * @param string $path The request path.
 	 *
@@ -565,8 +568,6 @@ class EndpointsController extends Controller {
 
 			return $this->answerSimpleQuery(query: $query);
 		} catch (Exception $e) {
-			// The message can carry OpenRegister or database internals: log it,
-			// never return it to the caller (ADR-050).
 			$this->logger->error('Simple endpoint request failed', ['path' => $path, 'error' => $e->getMessage()]);
 			return new JSONResponse(['error' => $this->l->t('Simple endpoint error')], 500);
 		}//end try

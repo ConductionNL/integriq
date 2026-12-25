@@ -19,13 +19,14 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/integrations-as-flow-configuration/specs/integration-configuration-packages/spec.md
+ * @spec openspec/changes/integration-configuration-packages/specs/jira-tempo-sync/spec.md
  */
 
 declare(strict_types=1);
 
 namespace OCA\Integriq\Tests\Unit\Configuration;
 
+use JWadhams\JsonLogic;
 use OCA\Integriq\Service\MappingService;
 use OCA\Integriq\Tests\Support\OpenRegisterMappingEngine;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -320,8 +321,8 @@ final class PackageSyncFindingsTest extends TestCase {
 	}//end caseHistories()
 
 	/**
-	 * A case's status history is a list, also an empty one, and its status time whole seconds
-	 * in UTC, as the store keeps them, so a re-read is unchanged.
+	 * A case's status history is the JSON text of a list, also of an empty one, because dossiq
+	 * declares `statusHistory` a string; its status time is whole seconds in UTC.
 	 *
 	 * @param list<array<string, mixed>> $history  The facts' status history.
 	 * @param list<array<string, mixed>> $expected The case's status history.
@@ -335,7 +336,8 @@ final class PackageSyncFindingsTest extends TestCase {
 		$item     = ['issue' => ['key' => 'X-1', 'fields' => ['summary' => 'S']], 'facts' => ['key' => 'X-1', 'history' => $history, 'done' => false, 'route' => []], 'settings' => $settings];
 		$case     = $this->engine->executeMapping(self::json(path: 'atlassian-jira-tempo/mappings/jira-issue-to-case.json'), $item);
 
-		self::assertSame($expected, $case['statusHistory']);
+		self::assertIsString($case['statusHistory']);
+		self::assertSame($expected, json_decode($case['statusHistory'], true, 512, JSON_THROW_ON_ERROR));
 		self::assertSame($entered, $case['currentStatusEnteredAt'] ?? null);
 	}//end testACaseStatusHistoryHasTheStoredShape()
 
@@ -375,6 +377,39 @@ final class PackageSyncFindingsTest extends TestCase {
 		self::assertNotContains('trigger>comments-route', $edges);
 		self::assertSame(['!=' => [['var' => 'json.settings.comments.enabled'], false]], self::node(flow: $flow, id: 'comments-enabled')['config']['condition']);
 	}//end testCommentsCanBeSwitchedOff()
+
+	/**
+	 * A watchers read that still fails after its retries is recorded as the issue contract's lastError.
+	 *
+	 * The read continues on error (one optional read never stops the case or
+	 * the backfill); a contract with a lastError is never skipped as unchanged,
+	 * so the next run reads the issue again.
+	 *
+	 * @spec openspec/changes/integrations-as-flow-configuration/specs/flow-sync-steps/spec.md#scenario-a-failed-optional-read-is-recorded-on-the-contract
+	 *
+	 * @return void
+	 */
+	public function testAFailedWatchersReadIsRecordedOnTheContract(): void {
+		$flow   = 'atlassian-jira-tempo/flows/jira-issue-children.json';
+		$edges  = array_map(static fn (array $e): string => $e['from'].'>'.$e['to'], self::json(path: $flow)['edges']);
+		$filter = self::node(flow: $flow, id: 'watchers-failed');
+		$commit = self::node(flow: $flow, id: 'watchers-error-commit');
+		$upsert = self::node(flow: 'atlassian-jira-tempo/flows/jira-issue-upsert.json', id: 'commit')['config'];
+
+		self::assertSame('continue', self::node(flow: $flow, id: 'watchers-call')['onError']);
+		self::assertContains('watchers-call>watchers-failed', $edges);
+		self::assertContains('watchers-failed>watchers-error-commit', $edges);
+		self::assertSame('openconnector.contract-commit', $commit['type']);
+		self::assertSame($upsert['synchronization'], $commit['config']['synchronization']);
+		self::assertSame($upsert['contractPosition'], $commit['config']['contractPosition']);
+		self::assertTrue($commit['exit']);
+
+		$condition = $filter['config']['condition'];
+		$failed    = ['contract' => ['outcome' => 'update'], '__error' => ['step' => 'watchers-call', 'status' => 503]];
+		self::assertTrue((bool) JsonLogic::apply($condition, ['json' => $failed]));
+		self::assertFalse((bool) JsonLogic::apply($condition, ['json' => ['contract' => ['outcome' => 'update']]]), 'a watchers read that answered is not an error');
+		self::assertFalse((bool) JsonLogic::apply($condition, ['json' => ['__error' => ['step' => 'case-write']]]), 'an earlier step\'s failure is recorded by the upsert commit');
+	}//end testAFailedWatchersReadIsRecordedOnTheContract()
 
 	/**
 	 * GitHub issues come from the search: no pull requests, a 2000 floor, a complete read per run.

@@ -66,7 +66,7 @@ class JiraWebhookRegistrationTest extends TestCase {
 		self::assertSame(expected: ['jira-cloud', '/rest/webhooks/1.0/webhook', 'POST'], actual: [$call['slug'], $call['endpoint'], $call['method']]);
 		self::assertSame(expected: 'https://cloud.example/index.php/apps/integriq/api/jira-tempo-sync/webhook', actual: $call['body']['url']);
 		self::assertSame(expected: JiraWebhookRegistration::EVENTS, actual: $call['body']['events']);
-		self::assertSame(expected: 'project in (ABC, DEF)', actual: $call['body']['filters']['issue-related-events-section']);
+		self::assertSame(expected: 'project in ("ABC", "DEF")', actual: $call['body']['filters']['issue-related-events-section']);
 		self::assertSame(expected: 'test-secret', actual: $call['body']['secret']);
 		$kept = json_decode($this->config[JiraWebhookRegistration::STATE_KEY], true);
 		self::assertSame(expected: '77', actual: $kept['id']);
@@ -94,7 +94,7 @@ class JiraWebhookRegistrationTest extends TestCase {
 		);
 		self::assertSame(expected: ['outcome' => 'registered'], actual: $this->registration(writer: $writer)->ensure());
 		self::assertSame(expected: ['DELETE', '/rest/webhooks/1.0/webhook/77'], actual: [$writer->calls[0]['method'], $writer->calls[0]['endpoint']]);
-		self::assertSame(expected: 'project in (ABC)', actual: $writer->calls[1]['body']['filters']['issue-related-events-section']);
+		self::assertSame(expected: 'project in ("ABC")', actual: $writer->calls[1]['body']['filters']['issue-related-events-section']);
 		self::assertSame(expected: '78', actual: json_decode($this->config[JiraWebhookRegistration::STATE_KEY], true)['id']);
 	}//end testAChangedSettingReplacesTheWebhook()
 

@@ -69,6 +69,10 @@ final class OpenRegisterScope {
 	/**
 	 * OpenRegister's scope service, when OpenRegister publishes the contract.
 	 *
+	 * Asked by the contract first. When the alias that binds the contract to its class is not
+	 * registered in this process (OpenRegister's app container has not run its registration,
+	 * as during `occ upgrade`), the class itself is asked, which the container autowires.
+	 *
 	 * @return object|null The service, or null.
 	 */
 	private function contract(): ?object {
@@ -76,17 +80,28 @@ final class OpenRegisterScope {
 			return null;
 		}
 
+		return $this->resolved(id: SystemWrite::CONTRACT) ?? $this->resolved(id: ltrim(SystemWrite::CONTEXT, '\\'));
+	}//end contract()
+
+	/**
+	 * The container's entry for an id, when it is OpenRegister's scope service.
+	 *
+	 * @param string $id The container id.
+	 *
+	 * @return object|null The service, or null.
+	 */
+	private function resolved(string $id): ?object {
 		try {
-			$context = $this->container->get(SystemWrite::CONTRACT);
+			$context = $this->container?->get($id);
 		} catch (ContainerExceptionInterface) {
 			return null;
 		}
 
-		return match (is_a($context, SystemWrite::CONTRACT)) {
+		return match (is_object($context) === true && is_a($context, SystemWrite::CONTRACT) === true) {
 			true => $context,
 			false => null,
 		};
-	}//end contract()
+	}//end resolved()
 
 	/**
 	 * Whether there is a container to ask and OpenRegister publishes the contract.

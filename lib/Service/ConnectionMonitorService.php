@@ -187,11 +187,7 @@ class ConnectionMonitorService implements ConnectionMonitorServiceInterface {
 	 * @return array<string, mixed> The slowest call, the slow calls and the average.
 	 */
 	private function timingReport(array $durations): array {
-		$slowest = 0;
-		if ($durations !== []) {
-			$slowest = max($durations);
-		}
-
+		$slowest = $this->slowestOf(durations: $durations);
 		$slow = count(array_filter($durations, static fn (int $duration): bool => $duration > self::SLOW_MS));
 
 		return [
@@ -202,6 +198,22 @@ class ConnectionMonitorService implements ConnectionMonitorServiceInterface {
 			'averageMs' => $this->averageOf(durations: $durations),
 		];
 	}//end timingReport()
+
+	/**
+	 * The slowest duration, or 0 when there was no call.
+	 *
+	 * @param array<int, int> $durations Call durations in ms.
+	 *
+	 * @return int The slowest, in ms.
+	 */
+	private function slowestOf(array $durations): int {
+		if ($durations === []) {
+			return 0;
+		}
+
+		return max($durations);
+
+	}//end slowestOf()
 
 	/**
 	 * The average duration, rounded, or null without timed calls.

@@ -102,6 +102,9 @@ final class EBoekhoudenShillinqPackageTest extends TestCase {
 			expected: [['method' => 'POST', 'endpoint' => '/v1/session'], ['method' => 'DELETE', 'endpoint' => '/v1/session']],
 			actual: $source['readOnlyAllow']
 		);
+		// REQ-ROG-002: the switch is also kept in the always-stored configuration.
+		$this->assertTrue($source['configuration']['readOnly']);
+		$this->assertSame(expected: $source['readOnlyAllow'], actual: $source['configuration']['readOnlyAllow']);
 		$this->assertSame(expected: 'eboekhouden-api-token', actual: $source['configuration']['authentication']['login']['body']['accessToken']['credentialRef']['credentialName']);
 	}//end testTheShippedSourceIsReadOnly()
 
@@ -184,6 +187,56 @@ final class EBoekhoudenShillinqPackageTest extends TestCase {
 	}//end testAnInvoiceBalancesAndIsMarkedForReview()
 
 	/**
+	 * A mutation also answers its booking: type, main ledger and rows by identity, amounts in cents, the target VAT code.
+	 *
+	 * @return void
+	 */
+	public function testAMutationAnswersItsBooking(): void {
+		$invoice  = $this->map('eboekhouden-mutation', ['mutation' => self::json(self::FIXTURES . '/mutation-302.json'), 'ledgerCodes' => self::ledgerCodes()])['transaction']['booking'];
+		$memorial = $this->map('eboekhouden-mutation', ['mutation' => self::json(self::FIXTURES . '/mutation-301.json'), 'ledgerCodes' => self::ledgerCodes()])['transaction']['booking'];
+
+		$this->assertSame(expected: [2, 'e-boekhouden:adm:ledger:102', 'ex'], actual: [$invoice['type'], $invoice['mainLedgerId'], $invoice['inExVat']]);
+		$this->assertSame(expected: 'e-boekhouden:adm:ledger:106', actual: $invoice['lines'][0]['ledgerId']);
+		$this->assertEquals(expected: 10000, actual: $invoice['lines'][0]['amount']);
+		$this->assertSame(expected: 'high-sales', actual: $invoice['lines'][0]['vatCode']);
+		$this->assertSame(expected: [7, null, 'in'], actual: [$memorial['type'], $memorial['mainLedgerId'], $memorial['inExVat']]);
+		$this->assertEquals(expected: [5000, -5000], actual: array_column($memorial['lines'], 'amount'));
+		$this->assertSame(expected: 'exempt', actual: $memorial['lines'][0]['vatCode']);
+	}//end testAMutationAnswersItsBooking()
+
+	/**
+	 * A row with VAT states the source's VAT in cents, so the target books it to the cent; a row without VAT states none.
+	 *
+	 * @return void
+	 */
+	public function testARowStatesItsOwnVat(): void {
+		$mutation = self::json(self::FIXTURES . '/mutation-302.json');
+		$mutation['inExVat']           = 'IN';
+		$mutation['rows'][0]['amount'] = 100.0;
+		$mutation['rows'][0]['vatAmount'] = 17.35;
+
+		$invoice  = $this->map('eboekhouden-mutation', ['mutation' => $mutation, 'ledgerCodes' => self::ledgerCodes()])['transaction']['booking'];
+		$memorial = $this->map('eboekhouden-mutation', ['mutation' => self::json(self::FIXTURES . '/mutation-301.json'), 'ledgerCodes' => self::ledgerCodes()])['transaction']['booking'];
+
+		$this->assertEquals(expected: [10000, 1735], actual: [$invoice['lines'][0]['amount'], $invoice['lines'][0]['vatAmount']]);
+		$this->assertSame(expected: [false, false], actual: array_map(static fn (array $line): bool => array_key_exists('vatAmount', $line), $memorial['lines']));
+	}//end testARowStatesItsOwnVat()
+
+	/**
+	 * A row with VAT whose source code maps to no target code is kept as unmapped, so the target refuses it.
+	 *
+	 * @return void
+	 */
+	public function testAnUnmappedVatCodeWithVatIsNamedNotDropped(): void {
+		$mutation = self::json(self::FIXTURES . '/mutation-302.json');
+		$mutation['rows'][0]['vatCode'] = 'AFW_VERK';
+
+		$booking = $this->map('eboekhouden-mutation', ['mutation' => $mutation, 'ledgerCodes' => self::ledgerCodes()])['transaction']['booking'];
+
+		$this->assertSame(expected: 'unmapped:AFW_VERK', actual: $booking['lines'][0]['vatCode']);
+	}//end testAnUnmappedVatCodeWithVatIsNamedNotDropped()
+
+	/**
 	 * Lines that do not add up give an error finding; the transaction is still answered.
 	 *
 	 * @return void
@@ -209,6 +262,30 @@ final class EBoekhoudenShillinqPackageTest extends TestCase {
 
 		$this->assertEquals(expected: ['1100' => -50, '4000' => 50, '8000' => -121], actual: $balances);
 	}//end testBalancesAreKeyedOnLedgerCode()
+
+	/**
+	 * Every balance is also one item: with the ledger's reference when the answer names its id, so a shared code keeps both.
+	 *
+	 * @return void
+	 */
+	public function testBalanceItemsKeepEveryLedgerOfASharedCode(): void {
+		$answer = ['items' => [
+			['id' => 11, 'code' => '1600', 'balance' => -121.004],
+			['id' => 12, 'code' => '1600', 'balance' => 21.0],
+			['code' => '8000', 'balance' => -100.0],
+		]];
+		$mapped = $this->map('eboekhouden-balances', ['answer' => $answer]);
+		$prefix = $mapped['balanceItems'][0]['ledgerRef'];
+
+		$this->assertStringEndsWith(suffix: ':adm:ledger:11', string: $prefix);
+		$this->assertEquals(
+			expected: [['1600', -121], ['1600', 21], ['8000', -100]],
+			actual: array_map(static fn (array $item): array => [$item['code'], $item['balance']], $mapped['balanceItems'])
+		);
+		$this->assertStringEndsWith(suffix: ':adm:ledger:12', string: $mapped['balanceItems'][1]['ledgerRef']);
+		$this->assertSame(expected: '', actual: $mapped['balanceItems'][2]['ledgerRef']);
+		$this->assertCount(expectedCount: 2, haystack: $mapped['balances']);
+	}//end testBalanceItemsKeepEveryLedgerOfASharedCode()
 
 	/**
 	 * The pull flow calls only the package's read-only source: GETs, and the declared logout last.
@@ -289,6 +366,137 @@ final class EBoekhoudenShillinqPackageTest extends TestCase {
 	}//end testAMutationPageIsReadInIdOrder()
 
 	/**
+	 * The mutation page size is a run input; without it the page holds 2000, and the offset-paged reads keep 2000.
+	 *
+	 * @return void
+	 */
+	public function testTheMutationPageSizeIsARunInput(): void {
+		$mapping = self::json(self::PACKAGE . '/mappings/eboekhouden-settings.json');
+		$given   = $this->engine->executeMapping($mapping, ['administration' => 'adm', 'pageLimit' => 2]);
+		$default = $this->engine->executeMapping($mapping, ['administration' => 'adm']);
+
+		$this->assertEquals(expected: 2, actual: $given['mutationPageLimit']);
+		$this->assertEquals(expected: 2000, actual: $given['pageLimit']);
+		$this->assertEquals(expected: 2000, actual: $default['mutationPageLimit']);
+
+		$page = $this->engine->executeMapping(
+			self::json(self::PACKAGE . '/mappings/eboekhouden-mutation-page.json'),
+			['pull' => ['cursor' => 300], 'mutationsPage' => ['items' => [['id' => 301], ['id' => 302]]], 'settings' => $given]
+		)['mutationPage'];
+		$this->assertFalse($page['complete'], 'a full page of the given size is not the last');
+	}//end testTheMutationPageSizeIsARunInput()
+
+	/**
+	 * A caller's bounded batch sizes the mutation page through the pull; a run input still wins.
+	 *
+	 * @return void
+	 */
+	public function testThePullsPageLimitSizesTheMutationPage(): void {
+		$mapping = self::json(self::PACKAGE . '/mappings/eboekhouden-settings.json');
+		$pulled  = $this->engine->executeMapping($mapping, ['administration' => 'adm', 'pull' => ['cursor' => 0, 'pageLimit' => 25]]);
+		$given   = $this->engine->executeMapping($mapping, ['administration' => 'adm', 'pageLimit' => 2, 'pull' => ['pageLimit' => 25]]);
+
+		$this->assertEquals(expected: 25, actual: $pulled['mutationPageLimit']);
+		$this->assertEquals(expected: 2, actual: $given['mutationPageLimit']);
+		$this->assertEquals(expected: 2000, actual: $pulled['pageLimit'], message: 'the offset-paged reads keep their own page size');
+	}//end testThePullsPageLimitSizesTheMutationPage()
+
+	/**
+	 * Every VAT code the source's OpenAPI enum lists maps onto a target VAT code; an unspecified percentage maps to null.
+	 *
+	 * @return void
+	 */
+	public function testEverySourceVatCodeIsMapped(): void {
+		$mapping    = self::json(path: self::PACKAGE . '/mappings/eboekhouden-settings.json');
+		$settings   = $this->engine->executeMapping($mapping, ['administration' => 'adm']);
+		$sourceEnum = [
+			'HOOG_VERK_21', 'LAAG_VERK_9', 'VERL_VERK', 'VERL_VERK_L9', 'AFW', 'BU_EU_VERK', 'BI_EU_VERK', 'BI_EU_VERK_D',
+			'AFST_VERK', 'LAAG_INK_9', 'HOOG_INK_21', 'VERL_INK', 'AFW_VERK', 'BU_EU_INK', 'BI_EU_INK', 'GEEN',
+		];
+
+		$this->assertEqualsCanonicalizing(expected: $sourceEnum, actual: array_keys($settings['vatCodes']));
+		$this->assertSame(expected: 'high-sales', actual: $settings['vatCodes']['HOOG_VERK_21']);
+		$this->assertSame(expected: 'exempt', actual: $settings['vatCodes']['GEEN']);
+		$this->assertNull(actual: $settings['vatCodes']['AFW'], message: 'an unspecified percentage is a finding, never a guessed code');
+		$this->assertNull(actual: $settings['vatCodes']['AFW_VERK']);
+	}//end testEverySourceVatCodeIsMapped()
+
+	/**
+	 * A direct run without context.pull ends as a failed run with a message, before the settings or any call.
+	 *
+	 * @return void
+	 */
+	public function testARunWithoutAPullEndsAsAnError(): void {
+		$flow  = self::json(self::PACKAGE . '/flows/eboekhouden-pull.json');
+		$nodes = array_column($flow['nodes'], null, 'id');
+		$next  = array_column(array_filter($flow['edges'], static fn (array $edge): bool => $edge['from'] === 'trigger'), 'to');
+
+		$this->assertSame(expected: ['pull'], actual: array_values($next), message: 'the pull is read before anything else');
+		$this->assertSame(expected: 'no-pull', actual: $nodes['pull-route']['config']['rules'][0]['output']);
+		$this->assertSame(expected: 'settings', actual: $nodes['pull-route']['config']['default']);
+		$this->assertSame(expected: 'openregister.end', actual: $nodes['no-pull']['type']);
+		$this->assertTrue($nodes['no-pull']['config']['error']);
+		$this->assertStringContainsString(needle: 'context.pull', haystack: $nodes['no-pull']['config']['message']);
+	}//end testARunWithoutAPullEndsAsAnError()
+
+	/**
+	 * The administration comes from the linked source's pull settings, else the overlay; without one the flow
+	 * ends as an error before any read, so nothing is staged under a placeholder administration.
+	 *
+	 * @return void
+	 */
+	public function testTheAdministrationComesFromTheSourceOrTheRunRefuses(): void {
+		$mapping = self::json(self::PACKAGE . '/mappings/eboekhouden-settings.json');
+		$this->assertSame(expected: '4711', actual: $this->engine->executeMapping($mapping, ['pull' => ['sourceSettings' => ['administration' => '4711']]])['administration']);
+		$this->assertSame(expected: 'adm', actual: $this->engine->executeMapping($mapping, ['administration' => 'adm', 'pull' => []])['administration']);
+		$this->assertSame(expected: '', actual: $this->engine->executeMapping($mapping, ['pull' => []])['administration']);
+
+		$flow  = self::json(self::PACKAGE . '/flows/eboekhouden-pull.json');
+		$nodes = array_column($flow['nodes'], null, 'id');
+		$this->assertSame(expected: ['condition' => ['!' => [['var' => 'json.settings.administration']]], 'output' => 'no-administration'], actual: $nodes['administration-route']['config']['rules'][0]);
+		$this->assertSame(expected: 'ledgers-read', actual: $nodes['administration-route']['config']['default']);
+		$this->assertTrue($nodes['no-administration']['config']['error']);
+		$into = array_column(array_filter($flow['edges'], static fn (array $edge): bool => $edge['to'] === 'ledgers-read'), 'from');
+		$this->assertSame(expected: ['administration-route'], actual: array_values($into), message: 'no read before the administration is known');
+	}//end testTheAdministrationComesFromTheSourceOrTheRunRefuses()
+
+	/**
+	 * The transaction id is the entry number, or the mutation id when e-Boekhouden leaves the entry number empty.
+	 *
+	 * @return void
+	 */
+	public function testTheTransactionIdFallsBackToTheMutationId(): void {
+		$mutation = self::json(self::FIXTURES . '/mutation-301.json');
+
+		$mutation['entryNumber'] = '';
+		$this->assertSame(expected: '301', actual: $this->map('eboekhouden-mutation', ['mutation' => $mutation, 'ledgerCodes' => self::ledgerCodes()])['transaction']['transactionId']);
+		$mutation['entryNumber'] = 'M-17';
+		$this->assertSame(expected: 'M-17', actual: $this->map('eboekhouden-mutation', ['mutation' => $mutation, 'ledgerCodes' => self::ledgerCodes()])['transaction']['transactionId']);
+		unset($mutation['entryNumber']);
+		$this->assertSame(expected: '301', actual: $this->map('eboekhouden-mutation', ['mutation' => $mutation, 'ledgerCodes' => self::ledgerCodes()])['transaction']['transactionId']);
+	}//end testTheTransactionIdFallsBackToTheMutationId()
+
+	/**
+	 * A later page of a batch (`pull.masterData` false) skips the ledger mapping and every relation read,
+	 * and still reads the ledger list for the codes its mutations need.
+	 *
+	 * @return void
+	 */
+	public function testALaterPageSkipsTheMasterData(): void {
+		$flow  = self::json(self::PACKAGE . '/flows/eboekhouden-pull.json');
+		$nodes = array_column($flow['nodes'], null, 'id');
+		$skip  = ['===' => [['var' => 'json.pull.masterData'], false]];
+
+		$this->assertSame(expected: ['condition' => $skip, 'output' => 'ledgers-none'], actual: $nodes['ledgers-route']['config']['rules'][0]);
+		$this->assertSame(expected: ['condition' => $skip, 'output' => 'relations-none'], actual: $nodes['relations-gate']['config']['rules'][0]);
+		$this->assertSame(expected: 'relations-read', actual: $nodes['relations-gate']['config']['default']);
+		$into = array_column(array_filter($flow['edges'], static fn (array $edge): bool => $edge['to'] === 'relations-read'), 'from');
+		$this->assertSame(expected: ['relations-gate'], actual: array_values($into), message: 'only the gate leads to the relation reads');
+		$codes = array_column(array_filter($flow['edges'], static fn (array $edge): bool => $edge['to'] === 'ledger-codes'), 'from');
+		$this->assertSame(expected: ['ledgers-read'], actual: array_values($codes), message: 'the ledger codes are read on every page');
+	}//end testALaterPageSkipsTheMasterData()
+
+	/**
 	 * The answer carries what shillinq reads, with the per-mutation findings flattened.
 	 *
 	 * @return void
@@ -308,6 +516,7 @@ final class EBoekhoudenShillinqPackageTest extends TestCase {
 		$this->assertEquals(expected: [['code' => '1100']], actual: $answer['ledgerAccounts']);
 		$this->assertEquals(expected: [$error, $finding], actual: $answer['findings']);
 		$this->assertEquals(expected: [302, false, ['1100' => -50]], actual: [$answer['nextCursor'], $answer['complete'], $answer['balances']]);
+		$this->assertSame(expected: [], actual: $answer['balanceItems']);
 	}//end testThePullAnswersInShillinqsShape()
 
 	/**
@@ -332,4 +541,55 @@ final class EBoekhoudenShillinqPackageTest extends TestCase {
 	private static function linesOf(array $transaction): array {
 		return array_map(static fn (array $line): array => ['accountCode' => $line['accountCode'], 'amount' => (int)round((float)$line['amount']), 'amountType' => $line['amountType']], $transaction['lines']);
 	}//end linesOf()
+
+	/**
+	 * Only a relation that is new, or whose list item changed, against the pull's `known` has its detail read.
+	 *
+	 * @return void
+	 */
+	public function testOnlyNewOrChangedRelationsAreRead(): void {
+		$page  = self::json(self::FIXTURES . '/relation.json');
+		$all   = $this->map('eboekhouden-relation-changes', ['relationsPage' => $page, 'pull' => []])['relationChanges'];
+		$known = array_column($all['items'], 'listHash', 'id');
+		$this->assertSame(expected: [201, 202], actual: array_column($all['items'], 'id'), message: 'without known every relation is read');
+		$this->assertSame(expected: 0, actual: $all['known']);
+
+		$pull    = ['known' => ['e-boekhouden:adm:relation:201' => $known[201], 'e-boekhouden:adm:relation:202' => str_repeat('0', 64)]];
+		$changed = $this->map('eboekhouden-relation-changes', ['relationsPage' => $page, 'pull' => $pull])['relationChanges'];
+		$this->assertSame(expected: [202], actual: array_column($changed['items'], 'id'), message: 'an unchanged one is left out, a changed one read');
+		$this->assertSame(expected: 1, actual: $changed['known']);
+
+		$page['items'][0]['code'] = 'R009';
+		$moved = $this->map('eboekhouden-relation-changes', ['relationsPage' => $page, 'pull' => $pull])['relationChanges'];
+		$this->assertSame(expected: [201, 202], actual: array_column($moved['items'], 'id'), message: 'a changed list item is read again');
+	}//end testOnlyNewOrChangedRelationsAreRead()
+
+	/**
+	 * The mapped relation carries the list-item hash the caller hands back as `known`.
+	 *
+	 * @return void
+	 */
+	public function testARelationCarriesItsListHash(): void {
+		$page     = self::json(self::FIXTURES . '/relation.json');
+		$item     = $this->map('eboekhouden-relation-changes', ['relationsPage' => $page, 'pull' => []])['relationChanges']['items'][0];
+		$relation = $this->map('eboekhouden-relation', ['item' => $item, 'detail' => self::json(self::FIXTURES . '/relation-201.json')])['relation'];
+
+		$this->assertSame(expected: $item['listHash'], actual: $relation['listHash']);
+		$this->assertMatchesRegularExpression(pattern: '/^[0-9a-f]{64}$/', string: $relation['listHash']);
+	}//end testARelationCarriesItsListHash()
+
+	/**
+	 * The flow explodes only the relations to read, and an all-known page takes the empty route, so the run still answers.
+	 *
+	 * @return void
+	 */
+	public function testThePullFlowReadsOnlyTheRelationsToRead(): void {
+		$flow  = self::json(self::PACKAGE . '/flows/eboekhouden-pull.json');
+		$nodes = array_column($flow['nodes'], null, 'id');
+
+		$this->assertContains(needle: ['from' => 'relations-read', 'id' => 'relations-read-relation-changes', 'to' => 'relation-changes'], haystack: $flow['edges']);
+		$this->assertSame(expected: 'eboekhouden-relation-changes', actual: $nodes['relation-changes']['config']['mapping']);
+		$this->assertSame(expected: ['!' => [['var' => 'json.changes.relationChanges.items.0']]], actual: $nodes['relations-route']['config']['rules'][0]['condition']);
+		$this->assertSame(expected: 'changes.relationChanges.items', actual: $nodes['relations']['config']['path']);
+	}//end testThePullFlowReadsOnlyTheRelationsToRead()
 }//end class

@@ -60,11 +60,7 @@ class PropertySourceRegistry implements PropertySourceRegistryInterface {
 		if (isset($this->providers[$id]) === true) {
 			$this->logger?->warning(
 				'property-source.collision',
-				[
-					'id' => $id,
-					'kept' => get_class($this->providers[$id]),
-					'ignored' => get_class($provider),
-				]
+				['id' => $id, 'kept' => get_class($this->providers[$id]), 'ignored' => get_class($provider)]
 			);
 			return false;
 		}

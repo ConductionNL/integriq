@@ -299,6 +299,24 @@ class ObjectRightsService implements ObjectRightsServiceInterface {
 	 * @return array<string, array<int, string>>
 	 */
 	private function seedDefaults(): array {
+		$actions = $this->seedActions();
+
+		$defaults = [];
+		foreach ($actions as $action => $groups) {
+			if (is_string($action) === true && str_starts_with($action, 'object.') === true && is_array($groups) === true) {
+				$defaults[$action] = $groups;
+			}
+		}
+
+		return $defaults;
+	}//end seedDefaults()
+
+	/**
+	 * The `actions` map of the seed file; empty when the file cannot be read or is not shaped as expected.
+	 *
+	 * @return array<mixed> The actions.
+	 */
+	private function seedActions(): array {
 		if (is_file(self::SEED_PATH) === false) {
 			return [];
 		}
@@ -323,13 +341,6 @@ class ObjectRightsService implements ObjectRightsServiceInterface {
 			return [];
 		}
 
-		$defaults = [];
-		foreach ($actions as $action => $groups) {
-			if (is_string($action) === true && str_starts_with($action, 'object.') === true && is_array($groups) === true) {
-				$defaults[$action] = $groups;
-			}
-		}
-
-		return $defaults;
-	}//end seedDefaults()
+		return $actions;
+	}//end seedActions()
 }//end class

@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction / Integriq Contributors
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -10,6 +10,7 @@
  * the requests, emitted events and the result state after every step; the
  * snapshot pins that trace, overlapping runs included.
  */
+
 import { describe, expect, it, vi } from 'vitest'
 
 const http = { calls: [], pending: [] }

@@ -263,11 +263,7 @@ class ExchangeRateService {
 		// System path: the rate table is instance-wide reference data any app may read.
 		$matches = $this->objectService->findAll(
 			config: [
-				'filters' => [
-					'register' => self::REGISTER,
-					'schema'   => self::SCHEMA,
-					'source'   => self::RATE_SOURCE,
-				] + $filters,
+				'filters' => ['register' => self::REGISTER, 'schema'   => self::SCHEMA, 'source'   => self::RATE_SOURCE] + $filters,
 			] + $options,
 			_rbac: false,
 			_multitenancy: false

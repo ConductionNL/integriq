@@ -68,6 +68,21 @@ class ConfigurationImportPreviewServiceTest extends TestCase {
 	}//end seedTargetEnvironment()
 
 	/**
+	 * The preview refuses a read-only source the stored source schema cannot hold, naming what it lacks.
+	 *
+	 * @return void
+	 */
+	public function testAReadOnlySourceIsRefusedOnALaggingSchema(): void {
+		$schema = $this->createMock(\OCA\Integriq\Service\Call\SourceGuardSchema::class);
+		$schema->method('missingProperties')->willReturn(['readOnly', 'readOnlyAllow']);
+		$service = new ConfigurationImportPreviewService($this->orObjectService, null, $schema);
+
+		$this->expectException(\InvalidArgumentException::class);
+		$this->expectExceptionMessage('does not declare readOnly and readOnlyAllow');
+		$service->preview(['components' => ['sources' => [['slug' => 'ledger-api', 'readOnly' => true]]]]);
+	}//end testAReadOnlySourceIsRefusedOnALaggingSchema()
+
+	/**
 	 * Missing top-level `components` throws, mirroring importConfiguration().
 	 *
 	 * @return void

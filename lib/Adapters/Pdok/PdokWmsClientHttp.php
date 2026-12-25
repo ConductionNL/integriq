@@ -103,10 +103,10 @@ final class PdokWmsClientHttp extends PdokWmsClient {
 	 * @param string $dataset PDOK WMS dataset key.
 	 * @param string $layer Layer name.
 	 * @param array $bbox Bounding box (minx,miny,maxx,maxy).
-	 * @param string $crs CRS identifier.
-	 * @param int $width Pixel width.
-	 * @param int $height Pixel height.
-	 * @param string $format Image MIME type.
+	 * @param array{crs?:string,width?:int,height?:int,format?:string} $view Rendering options: CRS identifier
+	 *                                                                       (default `EPSG:28992`), pixel width and
+	 *                                                                       height (default 512), image MIME type
+	 *                                                                       (default `image/png`).
 	 *
 	 * @return string Raw image bytes.
 	 */
@@ -114,11 +114,13 @@ final class PdokWmsClientHttp extends PdokWmsClient {
 		string $dataset,
 		string $layer,
 		array $bbox,
-		string $crs = 'EPSG:28992',
-		int $width = 512,
-		int $height = 512,
-		string $format = 'image/png',
+		array $view = [],
 	): string {
+		$crs    = (string)($view['crs'] ?? 'EPSG:28992');
+		$width  = (int)($view['width'] ?? 512);
+		$height = (int)($view['height'] ?? 512);
+		$format = (string)($view['format'] ?? 'image/png');
+
 		$bboxString = implode(
 			',',
 			array_map(

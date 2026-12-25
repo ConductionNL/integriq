@@ -29,7 +29,7 @@ use OCP\IURLGenerator;
  * Keeps one Tempo subscription per worklog event in step with the settings (task 3.4d-3).
  *
  * - Enabled, not a dry run, with a `tempoWebhookSecret` credential: each worklog
- *   event gets a subscription (`POST /4/webhooks/subscriptions`) pointing at this
+ *   event gets a subscription (`POST /webhooks/subscriptions` under the source's `/4` location) pointing at this
  *   instance's receiver. The shared secrets from the create answers are written
  *   over that credential (`TempoSecretWriter`); the app config keeps only the url
  *   and the subscription ids (`jira_tempo_sync_tempo_webhooks`).
@@ -42,7 +42,7 @@ use OCP\IURLGenerator;
  */
 final class TempoWebhookRegistration {
 	public const STATE_KEY = 'jira_tempo_sync_tempo_webhooks';
-	public const ENDPOINT  = '/4/webhooks/subscriptions';
+	public const ENDPOINT  = '/webhooks/subscriptions';
 	public const ROUTE     = 'integriq.tempoWebhook.receive';
 
 	/**

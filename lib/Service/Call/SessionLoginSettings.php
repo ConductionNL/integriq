@@ -113,6 +113,24 @@ final class SessionLoginSettings {
 	}//end headerFrom()
 
 	/**
+	 * Whether a step's method and relative endpoint are the source's declared logout.
+	 *
+	 * @param CallRequestLine $line The step's method and endpoint, relative to the source.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/changes/eboekhouden-shillinq-package/specs/http-call-engine/spec.md#scenario-a-dry-run-ends-the-session-it-opened
+	 */
+	public function declaresLogout(CallRequestLine $line): bool {
+		$logout = $this->part(name: 'logout');
+		if (is_string($logout['endpoint'] ?? null) === false) {
+			return false;
+		}
+
+		return (new CallRequestLine(method: (string)($logout['method'] ?? 'DELETE'), endpoint: $logout['endpoint']))->equals(other: $line);
+	}//end declaresLogout()
+
+	/**
 	 * Whether a call is the source's declared logout.
 	 *
 	 * @param string $method The call's method.

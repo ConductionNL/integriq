@@ -107,10 +107,7 @@ class MessageBodyReader implements MessageBodyReaderInterface {
 			$reads = [];
 		}
 
-		$reads[] = [
-			'by' => $actorUid,
-			'at' => (new DateTimeImmutable())->format('c'),
-		];
+		$reads[] = ['by' => $actorUid, 'at' => (new DateTimeImmutable())->format('c')];
 		$record['bodyReads'] = $reads;
 
 		$this->objectService->saveObject(

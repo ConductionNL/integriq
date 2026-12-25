@@ -83,6 +83,7 @@ The connector MUST retrieve besluiten from iBabs after vergaderbehandeling. Retr
 #### Scenario: Retrieve aangenomen besluit
 - **WHEN** a voorstel was pushed to iBabs for zaak "Bestemmingsplan Centrum", the college has the voorstel aangenomen, and the inbound poll retrieves the besluit
 - **THEN** the zaak status in Procest is updated to reflect "Besluit: aangenomen" and the besluitdatum is recorded
+- @e2e exclude covered by `tests/Unit/Service/IBabsConnectorServiceTest.php::testRetrievedAangenomenBesluitCarriesStatusAndBesluitdatum` (phpunit); the retrieved besluit carries the "Besluit: aangenomen" zaak status and the besluitdatum
 
 #### Scenario: Retrieve verworpen besluit
 - **WHEN** the college has the voorstel verworpen and the besluit is retrieved
@@ -173,6 +174,7 @@ The connector MUST poll or receive webhooks for besluit updates from the configu
 #### Scenario: Poll finds aangenomen status
 - **WHEN** a voorstel was pushed to iBabs 3 hours ago and the background poll job runs
 - **THEN** it queries the iBabs API for the agendapunt status, finds "aangenomen", and updates the zaak status in Procest
+- @e2e exclude covered by `tests/Unit/Service/IBabsConnectorServiceTest.php::testPollBesluitenMapsStatus` (phpunit); the poll reads the besluit from the iBabs API and returns the mapped zaak status
 
 #### Scenario: Poll finds no besluit yet
 - **WHEN** the poll finds no besluit yet (vergadering has not occurred) and polling runs
