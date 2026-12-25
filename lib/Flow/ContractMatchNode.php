@@ -231,10 +231,8 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 		FlowConfigGuard::assertNoForbiddenFields(config: $config, l10n: $this->l10n);
 		FlowNodeSupport::assertReference(config: $config, key: 'synchronization', l10n: $this->l10n);
 
-		$this->assertOptionalPath(config: $config, key: 'idPosition');
-		$this->assertOptionalPath(config: $config, key: 'hashPosition');
-		$this->assertOptionalPath(config: $config, key: 'hashMapping');
-		$this->assertOptionalPath(config: $config, key: 'mapping');
+		$optionalPaths = array_intersect_key($config, array_flip(['idPosition', 'hashPosition', 'hashMapping', 'mapping']));
+		FlowConfigPaths::assertOptionalPaths(paths: $optionalPaths, l10n: $this->l10n);
 
 		if (array_key_exists('output', $config) === true) {
 			FlowConfigGuard::assertOutputKeyAllowed(outputKey: (string)$config['output'], l10n: $this->l10n);
@@ -268,12 +266,7 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 
 		$owner = $this->flowOwner->resolve(context: $call->context, nodeId: self::NODE_ID);
 
-		return $this->flowOwner->runAs(
-			user: $owner,
-			callback: function () use ($call) {
-				return $this->matchPage(call: $call);
-			}
-		);
+		return $this->flowOwner->runAs(user: $owner, callback: function () use ($call) { return $this->matchPage(call: $call); });
 
 	}//end execute()
 
@@ -293,9 +286,9 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 		$config = $call->config;
 		$context = $call->context;
 		$reference = trim((string)$config['synchronization']);
-		$idPosition = $this->pathOrDefault(config: $config, key: 'idPosition', default: self::DEFAULT_ID_POSITION);
+		$idPosition = FlowConfigPaths::pathOrDefault(value: ($config['idPosition'] ?? null), default: self::DEFAULT_ID_POSITION);
 		$hashPosition = trim((string)($config['hashPosition'] ?? ''));
-		$outputKey = $this->pathOrDefault(config: $config, key: 'output', default: self::DEFAULT_OUTPUT_KEY);
+		$outputKey = FlowConfigPaths::pathOrDefault(value: ($config['output'] ?? null), default: self::DEFAULT_OUTPUT_KEY);
 		$stepId = FlowNodeSupport::stepId(config: $config, context: $context, nodeId: self::NODE_ID);
 		$hashMapping = $this->mappings->resolve(config: $config, key: 'hashMapping', stepId: $stepId);
 		$targetMapping = $this->mappings->resolve(config: $config, key: 'mapping', stepId: $stepId);
@@ -565,24 +558,39 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 			$decision['outcome'] = 'skip';
 		}
 
+		return $decision + $this->contractFields(contract: $contract);
+	}//end decisionFor()
+
+	/**
+	 * The parts of a contract the steps after the match step need.
+	 *
+	 * @param array $contract The contract payload.
+	 *
+	 * @return array<string, mixed> The contract uuid, target id and merge base, when set.
+	 *
+	 * @spec openspec/changes/source-sync-generics/specs/flow-sync-steps/spec.md#requirement-a-contract-records-the-last-error-and-a-field-merge-base-req-fss-005
+	 */
+	private function contractFields(array $contract): array
+	{
+		$fields = [];
 		$contractUuid = (string)($contract['uuid'] ?? ($contract['id'] ?? ''));
 		if ($contractUuid !== '') {
-			$decision['contractUuid'] = $contractUuid;
+			$fields['contractUuid'] = $contractUuid;
 		}
 
 		if ((string)($contract['targetId'] ?? '') !== '') {
-			$decision['targetId'] = $contract['targetId'];
+			$fields['targetId'] = $contract['targetId'];
 		}
 
 		// The merge base of a three-way field merge, handed to the steps after
 		// this one; contract-commit stores what they leave here.
 		$fieldHashes = (array)($contract['fieldHashes'] ?? []);
 		if ($fieldHashes !== []) {
-			$decision['fieldHashes'] = $fieldHashes;
+			$fields['fieldHashes'] = $fieldHashes;
 		}
 
-		return $decision;
-	}//end decisionFor()
+		return $fields;
+	}//end contractFields()
 
 	/**
 	 * Whether a contract proves its object unchanged AND completed.
@@ -637,48 +645,4 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 		return $value;
 	}//end sortNested()
 
-	/**
-	 * Read an optional dot-path config value, falling back to its default.
-	 *
-	 * @param array $config The step's authored configuration.
-	 * @param string $key The config key.
-	 * @param string $default The default path.
-	 *
-	 * @return string The path to use.
-	 *
-	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
-	 */
-	private function pathOrDefault(array $config, string $key, string $default): string {
-		$value = trim((string)($config[$key] ?? ''));
-		if ($value === '') {
-			return $default;
-		}
-
-		return $value;
-	}//end pathOrDefault()
-
-	/**
-	 * Reject an optional config key that is set but not a usable dot-path.
-	 *
-	 * @param array $config The step's authored configuration.
-	 * @param string $key The config key.
-	 *
-	 * @return void
-	 *
-	 * @throws UnexpectedValueException When the value is set but unusable.
-	 *
-	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
-	 */
-	private function assertOptionalPath(array $config, string $key): void {
-		if (array_key_exists($key, $config) === false) {
-			return;
-		}
-
-		if (is_string($config[$key]) === false || trim($config[$key]) === '') {
-			throw new UnexpectedValueException(
-				$this->l10n->t('The "%1$s" field must be a non-empty dot-path when set.', [$key])
-			);
-		}
-
-	}//end assertOptionalPath()
 }//end class

@@ -153,6 +153,7 @@ class IntegrationCommandsTest extends TestCase {
 	 */
 	public static function failedTests(): array {
 		return [
+			'client error' => [['outcome' => 'ok', 'result' => [], 'statusCode' => 404, 'statusMessage' => 'Not Found', 'error' => '']],
 			'error status' => [['outcome' => 'ok', 'result' => [], 'statusCode' => 503, 'statusMessage' => 'Unavailable', 'error' => '']],
 			'no response'  => [['outcome' => SourceTestServiceInterface::OUTCOME_NO_RESPONSE, 'result' => null, 'statusCode' => null, 'statusMessage' => '', 'error' => '']],
 			'failed'       => [['outcome' => SourceTestServiceInterface::OUTCOME_FAILED, 'result' => null, 'statusCode' => null, 'statusMessage' => '', 'error' => 'refused']],

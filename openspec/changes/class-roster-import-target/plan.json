@@ -1,0 +1,36 @@
+{
+  "change": "class-roster-import-target",
+  "project": "integriq",
+  "repo": "ConductionNL/integriq",
+  "base_branch": "main",
+  "tracking_issue": 5164,
+  "feature_branch": "feature/5164/class-roster-import-target",
+  "created": "2026-12-24",
+  "tasks": [
+    {
+      "id": 1,
+      "title": "**1** `class-roster` as a landed import target (catalogue, dispatcher, job schema enum 1.4.0).",
+      "status": "done"
+    },
+    {
+      "id": 2,
+      "title": "**2** `OneRosterClassRoster`: OneRoster classes and enrollments to class-roster records.",
+      "status": "done"
+    },
+    {
+      "id": 3,
+      "title": "**3** The read: fetch `classes`, `enrollments` and `users` from a OneRoster source, map them and hand them over when a `class-roster` import job for learniq runs (scope `source`, `externalSource`).",
+      "status": "done"
+    },
+    {
+      "id": 4,
+      "title": "**3b** Magister's and Somtoday's own APIs, for a school whose administration serves no OneRoster endpoint, and a recurring run (today learniq requests one single-run job per sync). Not built: each needs that vendor's ins",
+      "status": "pending"
+    },
+    {
+      "id": 5,
+      "title": "**4** Live with learniq: an import job of target `class-roster` lands a class, a joiner and a leaver through learniq's `ClassRosterSync` (learniq task 5.2).",
+      "status": "done"
+    }
+  ]
+}

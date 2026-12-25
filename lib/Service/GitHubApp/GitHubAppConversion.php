@@ -155,6 +155,7 @@ final class GitHubAppConversion {
 			'slug'           => $app['slug'],
 			'name'           => (string) ($app['name'] ?? $app['slug']),
 			'owner'          => (string) ($app['owner']['login'] ?? ''),
+			'ownerType'      => (string) ($app['owner']['type'] ?? ''),
 			'installationId' => '',
 		];
 	}//end appFacts()

@@ -197,7 +197,7 @@ class EndpointServiceA2aTargetTest extends TestCase {
 
 		$method = new ReflectionMethod(EndpointService::class, 'dispatchAfterBeforeRules');
 
-		return $method->invoke($this->service(), $endpoint, $request, $path, $flowToken, $ruleResult, false, null, false, []);
+		return $method->invoke($this->service(), $endpoint, $request, $path, $flowToken, new \OCA\Integriq\Service\Endpoint\RuleOutcome(ruleResult: $ruleResult, enforceRateLimit: false));
 
 	}//end dispatch()
 

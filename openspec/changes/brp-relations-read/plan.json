@@ -1,0 +1,36 @@
+{
+  "change": "brp-relations-read",
+  "project": "integriq",
+  "repo": "ConductionNL/integriq",
+  "base_branch": "main",
+  "tracking_issue": 5163,
+  "feature_branch": "feature/5163/brp-relations-read",
+  "created": "2026-12-24",
+  "tasks": [
+    {
+      "id": 1,
+      "title": "Contract test against the mock answer the seeded source ships (red first).",
+      "status": "done"
+    },
+    {
+      "id": 2,
+      "title": "`BrpRelationReader`, the source setting, the gateway's `readWithoutBodies` (first built as `readUnrecorded`) and `configuration()`.",
+      "status": "done"
+    },
+    {
+      "id": 3,
+      "title": "The person read leaves relation fields out.",
+      "status": "done"
+    },
+    {
+      "id": 4,
+      "title": "Dossiq's conflict-of-interest check reads relations here (dossiq pull request, paired). Landed on dossiq `development` with its change `brp-client-retired`: `lib/Service/Registry/PersonRelationReader.php` reaches `OCA\\In",
+      "status": "done"
+    },
+    {
+      "id": 5,
+      "title": "Live pass against the Haal Centraal proefomgeving, with `relationFields` on a source whose authorisation covers the three fields.",
+      "status": "pending"
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -8,6 +8,7 @@
  * method from the stored configuration, shows the fields of that method, and
  * writes every edit back as a whole configuration.
  */
+
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import SourceLoginFields from '@/modals/v2/SourceLoginFields.vue'

@@ -33,6 +33,7 @@ use OCA\Integriq\Service\AppRegistration\AppRegistrationCallback;
 use OCA\Integriq\Service\AppRegistration\AppRegistrationCredentials;
 use OCA\Integriq\Service\AppRegistration\AppRegistrationNonce;
 use OCA\Integriq\Service\AppRegistration\AppRegistrationStart;
+use OCA\Integriq\Service\AppRegistration\OwnerCheck;
 use OCA\Integriq\Service\AppRegistration\PublicUrl;
 use OCA\Integriq\Service\Authentication\SignedJwtExchange;
 use OCA\Integriq\Service\AuthenticationService;
@@ -84,6 +85,13 @@ class AppRegistrationTest extends TestCase {
 	 * @var array<string, mixed>
 	 */
 	private array $stored = [];
+
+	/**
+	 * The owner check the start step gets; a stub that accepts every owner when null.
+	 *
+	 * @var OwnerCheck|null
+	 */
+	private ?OwnerCheck $owners = null;
 
 	/**
 	 * The minted credentials: name, provider and fields.
@@ -187,7 +195,7 @@ class AppRegistrationTest extends TestCase {
 		$flows = $this->createMock(WebhookFlows::class);
 		$flows->method('find')->willReturnCallback(fn (string $flowId): array => ['enabled' => true, 'hookUrl' => $this->hookUrl]);
 
-		return new AppRegistrationStart(nonces: new AppRegistrationNonce(config: $this->config()), templates: new WebhookTemplates(), flows: $flows, urls: $this->urls(), config: $this->config());
+		return new AppRegistrationStart(nonces: new AppRegistrationNonce(config: $this->config()), templates: new WebhookTemplates(), flows: $flows, urls: $this->urls(), config: $this->config(), owners: ($this->owners ?? $this->createMock(OwnerCheck::class)));
 	}//end starter()
 
 	/**
@@ -287,6 +295,48 @@ class AppRegistrationTest extends TestCase {
 	}//end testAPrivateWebhookIsLeftOut()
 
 	/**
+	 * The shipped GitHub registration asks whether the organisation exists before the browser leaves,
+	 * and a refusal stops the start; a personal account is not looked up.
+	 *
+	 * @return void
+	 */
+	public function testTheShippedRegistrationChecksTheOwnerBeforeTheBrowserLeaves(): void {
+		$asked        = [];
+		$this->owners = $this->createMock(OwnerCheck::class);
+		$this->owners->method('assert')->willReturnCallback(function (array $rule, string $owner) use (&$asked): void {
+			$asked[] = [$rule, $owner];
+			if ($owner === 'example-user') {
+				throw new \InvalidArgumentException('example-user is a personal GitHub account, not an organisation.');
+			}
+		});
+
+		$this->starter()->start(source: $this->source(), userId: 'admin', form: ['ownerType' => 'organization', 'organization' => 'example-org']);
+		self::assertSame('https://api.github.com/users/example-org', $asked[0][0]['url']);
+		self::assertSame(['type', 'Organization', 'GitHub'], [$asked[0][0]['field'], $asked[0][0]['equals'], $asked[0][0]['label']]);
+		self::assertSame('example-org', $asked[0][1]);
+
+		$this->starter()->start(source: $this->source(), userId: 'admin', form: ['ownerType' => 'user']);
+		self::assertCount(1, $asked);
+
+		$this->expectExceptionMessage('example-user is a personal GitHub account');
+		$this->starter()->start(source: $this->source(), userId: 'admin', form: ['ownerType' => 'organization', 'organization' => 'example-user']);
+	}//end testTheShippedRegistrationChecksTheOwnerBeforeTheBrowserLeaves()
+
+	/**
+	 * A registration without `ownerCheck` sends the browser on as before, without a lookup.
+	 *
+	 * @return void
+	 */
+	public function testARegistrationWithoutOwnerCheckSkipsTheLookup(): void {
+		unset($this->stored['configuration']['registration']['ownerCheck']);
+		$this->owners = $this->createMock(OwnerCheck::class);
+		$this->owners->expects(self::never())->method('assert');
+
+		$start = $this->starter()->start(source: $this->source(), userId: 'admin', form: ['ownerType' => 'organization', 'organization' => 'example-org']);
+		self::assertStringStartsWith('https://github.com/organizations/example-org/settings/apps/new?state=', $start['action']);
+	}//end testARegistrationWithoutOwnerCheckSkipsTheLookup()
+
+	/**
 	 * An unusable owner or name, or a source without registration, is refused before a nonce is used.
 	 *
 	 * @return void
@@ -325,7 +375,7 @@ class AppRegistrationTest extends TestCase {
 		$request = $this->sent[0]['request'];
 		self::assertSame(['POST', 'https://api.github.com/app-manifests/abc_123/conversions'], [$request->getMethod(), (string) $request->getUri()]);
 		self::assertSame('2022-11-28', $request->getHeaderLine('X-GitHub-Api-Version'));
-		self::assertSame(['GitHub App zuiddrecht-integriq', 'generic-private-key'], [$this->minted[0][0], $this->minted[0][1]]);
+		self::assertSame(['github-app', 'generic-private-key'], [$this->minted[0][0], $this->minted[0][1]]);
 		self::assertEquals(GitHubAppConversion::appSecret(app: self::conversionAnswer()), $this->minted[0][2]);
 
 		$configuration = $this->stored['configuration'];

@@ -274,13 +274,7 @@ final class PdokGeocodingClientHttp extends PdokGeocodingClient {
 		$decoded = json_decode($body, true);
 
 		if (is_array($decoded) === false) {
-			$this->logger->warning(
-				'pdok-geocoding.http.decode',
-				[
-					'uri' => $uri,
-					'bodySize' => strlen($body),
-				]
-			);
+			$this->logger->warning('pdok-geocoding.http.decode', [ 'uri' => $uri, 'bodySize' => strlen($body), ]);
 			return null;
 		}
 

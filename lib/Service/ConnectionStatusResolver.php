@@ -380,7 +380,7 @@ class ConnectionStatusResolver {
 	 * An observation retires when its time is older than the row's `refreshedAt`.
 	 * An equal time still counts. An observation without a time is older than
 	 * any refresh. A missing or unreadable `refreshedAt` retires nothing.
-	 * `lastProbe` reads as a probe (ok|error), anything else as a report (the
+	 * `lastProbe` reads as a probe (ok|error|disabled), anything else as a report (the
 	 * seven statuses).
 	 *
 	 * @param array<string,mixed> $row The stored row data.
@@ -458,6 +458,7 @@ class ConnectionStatusResolver {
 			return match ($status) {
 				'ok' => 'configured',
 				'error' => 'error',
+				'disabled' => 'disabled',
 				default => null,
 			};
 		}

@@ -277,13 +277,7 @@ class ExchangeJobService implements ExchangeJobServiceInterface {
 	 *
 	 * @spec openspec/specs/exchange-jobs/spec.md#requirement-req-006-a-rejected-record-is-a-dead-letter-with-a-correction-loop
 	 */
-	public function createResubmission(
-		array $original,
-		string $recordId,
-		string $ownerRef,
-		string $rejectionId,
-		string $actor
-	): ObjectEntity {
+	public function createResubmission(array $original, string $recordId, string $ownerRef, string $rejectionId, string $actor): ObjectEntity {
 		$resubmitted = $this->resubmissionData(original: $original, recordId: $recordId);
 		$resubmitted['ownerRef']    = $ownerRef;
 		$resubmitted['requestedBy'] = $actor;
@@ -478,13 +472,8 @@ class ExchangeJobService implements ExchangeJobServiceInterface {
 	 * @return array<string,mixed> The job fields.
 	 */
 	private function jobDefinition(ExchangeJobRequest $request): array {
-		$name = $request->name;
-		if ($name === '') {
-			$name = $this->targets->label(target: $request->target) . ' ' . $request->direction;
-		}
-
 		return [
-			'name' => $name,
+			'name' => $this->jobName(request: $request),
 			'description' => sprintf('Data exchange job of %s for target %s.', $request->ownerApp, $request->target),
 			'jobClass' => ExchangeJobAction::class,
 			'arguments' => [],
@@ -494,6 +483,22 @@ class ExchangeJobService implements ExchangeJobServiceInterface {
 		];
 
 	}//end jobDefinition()
+
+	/**
+	 * The job's name: the one asked for, else the target's label and the direction.
+	 *
+	 * @param ExchangeJobRequest $request The validated request.
+	 *
+	 * @return string The name.
+	 */
+	private function jobName(ExchangeJobRequest $request): string {
+		if ($request->name !== '') {
+			return $request->name;
+		}
+
+		return $this->targets->label(target: $request->target) . ' ' . $request->direction;
+
+	}//end jobName()
 
 	/**
 	 * The exchange fields of a new, queued exchange job.

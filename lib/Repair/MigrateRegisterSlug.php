@@ -263,10 +263,7 @@ class MigrateRegisterSlug implements IRepairStep {
 	 */
 	private function renameSlug(string $old, string $new): bool {
 		try {
-			$this->db->executeStatement(
-				'UPDATE `*PREFIX*openregister_registers` SET slug = ? WHERE slug = ?',
-				[$new, $old]
-			);
+			$this->db->executeStatement('UPDATE `*PREFIX*openregister_registers` SET slug = ? WHERE slug = ?', [$new, $old]);
 		} catch (Exception $e) {
 			$this->logger->warning(
 				'MigrateRegisterSlug: register slug rename failed.',

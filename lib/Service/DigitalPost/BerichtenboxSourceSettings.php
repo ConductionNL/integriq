@@ -269,6 +269,9 @@ class BerichtenboxSourceSettings implements BerichtenboxSourceSettingsInterface 
 	/**
 	 * Check, encrypt and name the uploaded certificate.
 	 *
+	 * Exactly the check a send makes, so a certificate that would fail at send time is refused
+	 * here, at upload.
+	 *
 	 * @param array<string,mixed> $certificate `certificatePem`, `privateKeyPem`, optional `passphrase` and `caBundlePem`.
 	 * @param array<string,mixed> $config      The configuration: its authentication block and sender OIN.
 	 *
@@ -281,8 +284,6 @@ class BerichtenboxSourceSettings implements BerichtenboxSourceSettingsInterface 
 		$block['mode'] = MtlsConfigResolver::MODE_MTLS;
 		$block['mtls'] = $this->encryptedMaterial(certificate: $certificate);
 
-		// Exactly the check a send makes, so a certificate that would fail at
-		// send time is refused here, at upload.
 		$bundle = $this->mtlsConfigResolver->resolve(authConfig: $block);
 		$this->assertKeyMatches(bundle: $bundle);
 

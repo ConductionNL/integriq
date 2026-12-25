@@ -67,7 +67,7 @@ class OptOutDecisionGoldenTest extends TestCase {
 			'probe' => ['email', 'marketing', true, [['address' => 'out@x.nl'], ['address' => 'free@x.nl'], ['address' => 'in@x.nl']], 'pipelinq', 'corr-5', 'https://gem.nl/', null, true],
 		];
 		foreach ($batches as $name => [$channel, $category, $consent, $recipients, $sourceApp, $correlationId, $baseUrl, $inReplyTo, $probe]) {
-			$record[$name] = ['decisions' => $registry->decideMany($channel, $category, $consent, $recipients, $sourceApp, $correlationId, $baseUrl, $inReplyTo, $probe)];
+			$record[$name] = ['decisions' => $registry->decideMany($channel, $category, $recipients, ['requiresConsent' => $consent, 'sourceApp' => $sourceApp, 'correlationId' => $correlationId, 'baseUrl' => $baseUrl, 'inReplyTo' => $inReplyTo, 'probe' => $probe])];
 			$record[$name]['log'] = $this->logRows(fx: $fx);
 		}
 

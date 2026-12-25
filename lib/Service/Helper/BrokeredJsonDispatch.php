@@ -82,7 +82,7 @@ final class BrokeredJsonDispatch {
 		}
 
 		return $this->dispatch(config: $config, call: $call);
-	}//end send()
+	}//end brokered()
 
 	/**
 	 * Prepare and dispatch the call through the broker.
@@ -96,21 +96,33 @@ final class BrokeredJsonDispatch {
 	 */
 	private function dispatch(array $config, BrokeredCall $call): ResponseInterface {
 		try {
-			$dispatch = $this->prepare(config: $config);
-
-			return $this->broker->dispatch(
-				credentialId: $dispatch['credentialId'],
-				actingUserId: $dispatch['actingUserId'],
-				method: $call->method,
-				url: $call->url,
-				config: $config
-			);
+			return $this->brokered(config: $config, call: $call);
 		} catch (BrokeredCallConfigurationException $exception) {
 			throw $this->refusals->configurationRefused(cause: $exception);
 		} catch (Throwable $exception) {
 			throw $this->refusals->transportFailed(cause: $exception);
 		}
 	}//end dispatch()
+
+	/**
+	 * Send the call through the broker under the prepared credential.
+	 *
+	 * @param array $config The call configuration.
+	 * @param BrokeredCall $call The call to send.
+	 *
+	 * @return ResponseInterface The broker's response.
+	 */
+	private function brokered(array $config, BrokeredCall $call): ResponseInterface {
+		$dispatch = $this->prepare(config: $config);
+
+		return $this->broker->dispatch(
+			credentialId: $dispatch['credentialId'],
+			actingUserId: $dispatch['actingUserId'],
+			method: $call->method,
+			url: $call->url,
+			config: $config
+		);
+	}//end brokered()
 
 	/**
 	 * Ask the broker which credential and acting user the call runs under.

@@ -143,10 +143,7 @@ class PdokConnector implements PdokConnectorInterface {
 		try {
 			$this->cache = $cacheFactory->createDistributed(self::CACHE_PREFIX);
 		} catch (Throwable $e) {
-			$this->logger->warning(
-				'PdokConnector: cache factory unavailable, proceeding uncached',
-				['exception' => $e->getMessage()]
-			);
+			$this->logger->warning('PdokConnector: cache factory unavailable, proceeding uncached', ['exception' => $e->getMessage()]);
 			$this->cache = null;
 		}
 
@@ -475,13 +472,7 @@ class PdokConnector implements PdokConnectorInterface {
 			return null;
 		}
 
-		return [
-			'type' => 'Point',
-			'coordinates' => [
-				(float)$matches[1],
-				(float)$matches[2],
-			],
-		];
+		return ['type' => 'Point', 'coordinates' => [ (float)$matches[1], (float)$matches[2], ]];
 
 	}//end parseWkt()
 
@@ -742,10 +733,7 @@ class PdokConnector implements PdokConnectorInterface {
 	 */
 	private function storedUuid(ObjectService $objectService, string $pdokId): ?string {
 		$rows = $objectService->findAll(
-			config: [
-				'limit' => 1,
-				'filters' => ['register' => self::OR_REGISTER, 'schema' => self::OR_SCHEMA, 'pdokId' => $pdokId],
-			],
+			config: ['limit' => 1, 'filters' => ['register' => self::OR_REGISTER, 'schema' => self::OR_SCHEMA, 'pdokId' => $pdokId]],
 			_rbac: true,
 			_multitenancy: true,
 		);

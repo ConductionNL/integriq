@@ -148,11 +148,7 @@ class IntakeChannelRegistry implements IntakeChannelRegistryInterface {
 		if (isset($this->adapters[$channelId]) === true) {
 			$this->logger->warning(
 				'Integriq intake: a second adapter claimed an existing channel id and was refused.',
-				[
-					'channel' => $channelId,
-					'kept' => $this->adapters[$channelId]::class,
-					'refused' => $adapter::class,
-				]
+				['channel' => $channelId, 'kept' => $this->adapters[$channelId]::class, 'refused' => $adapter::class]
 			);
 			return false;
 		}

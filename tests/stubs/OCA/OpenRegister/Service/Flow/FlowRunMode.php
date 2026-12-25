@@ -15,7 +15,7 @@
  *
  * @link https://OpenRegister.app
  *
- * @spec openspec/changes/flow-engine-sync-readiness/specs/flow-sync-dry-run/spec.md#requirement-a-dry-run-is-a-stored-inspectable-run-req-fesr-003
+ * Stub of an OpenRegister type; specified in the openregister repository (flow dry run), not in this repo.
  */
 
 declare(strict_types=1);
@@ -59,7 +59,7 @@ final class FlowRunMode {
 	 *
 	 * @return string `run` or `dry-run`.
 	 *
-	 * @spec openspec/changes/flow-engine-sync-readiness/specs/flow-sync-dry-run/spec.md#requirement-a-dry-run-is-a-stored-inspectable-run-req-fesr-003
+	 * Stub of an OpenRegister type; specified in the openregister repository (flow dry run), not in this repo.
 	 */
 	public function of(?array $context): string {
 		if (($context[self::CONTEXT_KEY] ?? null) === self::DRY_RUN || ($context[self::LEGACY_KEY] ?? null) === true) {
@@ -76,7 +76,7 @@ final class FlowRunMode {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/flow-engine-sync-readiness/specs/flow-sync-dry-run/spec.md#requirement-a-node-reads-one-dry-run-flag-req-fesr-004
+	 * Stub of an OpenRegister type; specified in the openregister repository (flow dry run), not in this repo.
 	 */
 	public function isDryRun(?array $context): bool {
 		return $this->of(context: $context) === self::DRY_RUN;

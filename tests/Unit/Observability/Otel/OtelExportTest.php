@@ -509,7 +509,7 @@ class OtelExportTest extends TestCase {
 
 		$trace = new ExecutionTraceContext(entryPoint: 'endpoint', entryPointId: 'ep-1', traceId: '4bf92f35-77b3-4da6-a3ce-929d0e0e4736');
 		$trace->setParentSpanId('00f067aa0ba902b7');
-		$trace->addStep(type: 'rule', name: 'r1', timing: 'before', status: 'success');
+		$trace->addStep(type: 'rule', name: 'r1', status: 'success', detail: ['timing' => 'before']);
 		$service->persist(trace: $trace, status: 'running');
 		$service->persist(trace: $trace, status: 'success');
 

@@ -593,13 +593,14 @@ class LegacyToRegisterMigrator implements LegacyToRegisterMigratorInterface {
 
 		try {
 			$this->insertObjectRow(
-				registerPk: (int)$this->registerPk,
-				schemaPk: $run['schemaPk'],
-				uuid: $uuid,
-				legacyId: (int)($row['id'] ?? 0),
-				jsonBody: $jsonBody,
-				created: (string)($row['created'] ?? $row['date_created'] ?? date('Y-m-d H:i:s')),
-				updated: (string)($row['updated'] ?? $row['date_modified'] ?? date('Y-m-d H:i:s'))
+				columns: [
+					'uuid' => $uuid,
+					'register' => (int)$this->registerPk,
+					'schema' => $run['schemaPk'],
+					'created' => (string)($row['created'] ?? $row['date_created'] ?? date('Y-m-d H:i:s')),
+					'updated' => (string)($row['updated'] ?? $row['date_modified'] ?? date('Y-m-d H:i:s')),
+				],
+				jsonBody: $jsonBody
 			);
 			$run['migrated']++;
 		} catch (\Throwable $e) {
@@ -826,25 +827,12 @@ class LegacyToRegisterMigrator implements LegacyToRegisterMigratorInterface {
 	 *
 	 * Dual-platform JSON build per spec REQ-002.
 	 *
-	 * @param integer $registerPk OR register PK.
-	 * @param integer $schemaPk OR schema PK.
-	 * @param string $uuid Row UUID.
-	 * @param integer $legacyId Legacy integer PK.
+	 * @param array<string, mixed> $columns The row's uuid, register PK, schema PK, created and updated timestamps.
 	 * @param array<string, mixed> $jsonBody JSON body to insert.
-	 * @param string $created Created timestamp.
-	 * @param string $updated Updated timestamp.
 	 *
 	 * @return void
 	 */
-	private function insertObjectRow(
-		int $registerPk,
-		int $schemaPk,
-		string $uuid,
-		int $legacyId,
-		array $jsonBody,
-		string $created,
-		string $updated,
-	): void {
+	private function insertObjectRow(array $columns, array $jsonBody): void {
 		$jsonString = json_encode($jsonBody, (JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
 
 		// Insert via QueryBuilder for portability; the `object` column receives
@@ -854,13 +842,13 @@ class LegacyToRegisterMigrator implements LegacyToRegisterMigratorInterface {
 		$qb->insert('openregister_objects')
 			->values(
 				[
-					'uuid' => $qb->createNamedParameter($uuid),
-					'register' => $qb->createNamedParameter($registerPk, \PDO::PARAM_INT),
-					'schema' => $qb->createNamedParameter($schemaPk, \PDO::PARAM_INT),
+					'uuid' => $qb->createNamedParameter($columns['uuid']),
+					'register' => $qb->createNamedParameter($columns['register'], \PDO::PARAM_INT),
+					'schema' => $qb->createNamedParameter($columns['schema'], \PDO::PARAM_INT),
 					'object' => $qb->createNamedParameter($jsonString),
 					'owner' => $qb->createNamedParameter(null),
-					'created' => $qb->createNamedParameter($created),
-					'updated' => $qb->createNamedParameter($updated),
+					'created' => $qb->createNamedParameter($columns['created']),
+					'updated' => $qb->createNamedParameter($columns['updated']),
 				]
 			);
 		$qb->executeStatement();

@@ -74,15 +74,15 @@ final class BrokerWebhookSecrets implements WebhookSecrets {
 	/**
 	 * Write a secret over the credential a reference names.
 	 *
-	 * @param array<string, mixed> $ref    The reference, `{credentialId}`.
+	 * @param array<string, mixed> $ref    The reference, `{credentialId}` or `{credentialName}`.
 	 * @param string               $secret The secret.
 	 *
 	 * @return bool True when the broker took the write.
 	 *
-	 * @spec openspec/changes/source-webhook-registration/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
+	 * @spec openspec/changes/fix-webhook-registration-paths-and-refusals/specs/source-webhooks/spec.md#requirement-a-provider-secret-is-stored-by-credential-name-or-the-registration-is-undone
 	 */
 	public function write(array $ref, #[SensitiveParameter] string $secret): bool {
-		$credentialId = trim((string) ($ref['credentialId'] ?? ''));
+		$credentialId = $this->credentialId(ref: $ref);
 		if ($credentialId === '' || class_exists(self::REQUEST_CLASS) === false) {
 			return false;
 		}
@@ -99,4 +99,22 @@ final class BrokerWebhookSecrets implements WebhookSecrets {
 
 		return true;
 	}//end write()
+	/**
+	 * The credential id a reference names, a name resolved through the broker; '' when it names none.
+	 *
+	 * @param array<string, mixed> $ref The reference.
+	 *
+	 * @return string
+	 */
+	private function credentialId(array $ref): string {
+		if (trim((string) ($ref['credentialId'] ?? '')) !== '') {
+			return trim((string) $ref['credentialId']);
+		}
+
+		try {
+			return $this->brokeredCalls->credentialIdOf(ref: $ref);
+		} catch (Throwable) {
+			return '';
+		}
+	}//end credentialId()
 }//end class

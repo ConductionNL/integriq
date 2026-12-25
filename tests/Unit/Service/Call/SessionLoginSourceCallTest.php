@@ -26,6 +26,7 @@ use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
 use OCA\Integriq\Service\BrokeredCallConfigurationException;
 use OCA\Integriq\Service\BrokeredCallServiceInterface;
+use OCA\Integriq\Service\Call\SessionCallRecorder;
 use OCA\Integriq\Service\Call\SessionLoginSettings;
 use OCA\Integriq\Service\Call\SessionLoginSourceCall;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -63,6 +64,13 @@ class SessionLoginSourceCallTest extends TestCase {
 	private BrokeredCallServiceInterface $broker;
 
 	/**
+	 * Every login the recorder double received: [source uuid, exchange].
+	 *
+	 * @var array<int,array{0:string|null,1:array<string,mixed>}>
+	 */
+	private array $recorded = [];
+
+	/**
 	 * A sender whose client records every request and answers from $answers.
 	 *
 	 * @return SessionLoginSourceCall
@@ -89,7 +97,14 @@ class SessionLoginSourceCallTest extends TestCase {
 			}
 		);
 
-		return new SessionLoginSourceCall(broker: $this->broker, client: $client);
+		$recorder = $this->createMock(originalClassName: SessionCallRecorder::class);
+		$recorder->method('record')->willReturnCallback(
+			function (ObjectEntity $source, array $exchange): void {
+				$this->recorded[] = [$source->getUuid(), $exchange];
+			}
+		);
+
+		return new SessionLoginSourceCall(broker: $this->broker, client: $client, recorder: $recorder);
 	}//end sender()
 
 	/**
@@ -262,6 +277,61 @@ class SessionLoginSourceCallTest extends TestCase {
 		$this->assertStringContainsString(needle: 'ConnectException', haystack: $bodies[2]);
 		$this->assertStringNotContainsString(needle: 'resolved-secret', haystack: implode(' ', $bodies));
 	}//end testLoginFailuresAnswer502WithoutASecret()
+
+	/**
+	 * Every login, renewed or failed, is recorded with method, path, status and duration; never the credential or token.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/eboekhouden-shillinq-package/specs/http-call-engine/spec.md#scenario-the-session-login-is-in-the-call-log-without-its-secrets
+	 */
+	public function testEachLoginIsRecordedWithoutItsSecrets(): void {
+		$sender        = $this->sender();
+		$this->answers = [
+			new Response(200, [], '{"token":"t1"}'),
+			new Response(401),
+			new Response(200, [], '{"token":"t2"}'),
+			new Response(200, [], '[]'),
+			new Response(200),
+		];
+
+		$sender->send(request: self::call(method: 'GET', path: '/v1/ledger'));
+		$sender->send(request: self::call(method: 'DELETE', path: '/v1/session'));
+
+		$this->assertCount(expectedCount: 2, haystack: $this->recorded, message: 'the login and its renewal; the logout is an ordinary call');
+		[$uuid, $exchange] = $this->recorded[0];
+		$this->assertSame(expected: '5e55a0b1-0000-4000-8000-000000000001', actual: $uuid);
+		$this->assertSame(expected: ['method', 'path', 'statusCode', 'statusMessage', 'durationMs'], actual: array_keys($exchange));
+		$this->assertSame(expected: ['POST', '/v1/session', 200], actual: [$exchange['method'], $exchange['path'], $exchange['statusCode']]);
+		$this->assertGreaterThanOrEqual(expected: 0, actual: $exchange['durationMs']);
+		$flat = json_encode($this->recorded);
+		$this->assertStringNotContainsString(needle: 'resolved-secret', haystack: $flat);
+		$this->assertStringNotContainsString(needle: 't1', haystack: $flat);
+		$this->assertStringNotContainsString(needle: 't2', haystack: $flat);
+	}//end testEachLoginIsRecordedWithoutItsSecrets()
+
+	/**
+	 * A login that fails to transfer is recorded with status 0, and a failing recorder does not fail the login.
+	 *
+	 * @return void
+	 */
+	public function testAFailedTransferIsRecordedAndARecorderFailureIsHarmless(): void {
+		$sender        = $this->sender();
+		$this->answers = [new ConnectException('down', new Request('POST', 'https://books.example.invalid/v1/session'))];
+		$sender->send(request: self::call(method: 'GET', path: '/v1/ledger'));
+		$this->assertSame(expected: 0, actual: $this->recorded[0][1]['statusCode']);
+		$this->assertStringContainsString(needle: 'ConnectException', haystack: $this->recorded[0][1]['statusMessage']);
+
+		$client = $this->createMock(originalClassName: Client::class);
+		$client->method('request')->willReturnOnConsecutiveCalls(new Response(200, [], '{"token":"t1"}'), new Response(200, [], '[]'));
+		$recorder = $this->createMock(originalClassName: SessionCallRecorder::class);
+		$recorder->method('record')->willThrowException(new \RuntimeException('log store down'));
+
+		$sender   = new SessionLoginSourceCall(broker: $this->broker, client: $client, recorder: $recorder);
+		$response = $sender->send(request: self::call(method: 'GET', path: '/v1/ledger'));
+
+		$this->assertSame(expected: 200, actual: $response->getStatusCode());
+	}//end testAFailedTransferIsRecordedAndARecorderFailureIsHarmless()
 
 	/**
 	 * A credential the broker cannot resolve answers 502 and sends nothing.

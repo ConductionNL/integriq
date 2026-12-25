@@ -105,11 +105,27 @@ final class GitHubAppManifestController extends Controller {
 		try {
 			$start = $this->flow->start(userId: $this->userId(), form: $this->request->getParams());
 		} catch (InvalidArgumentException | RuntimeException $exception) {
-			return $this->back(query: ['githubAppError' => $exception->getMessage()]);
+			return $this->back(query: ['githubAppError' => $exception->getMessage()] + $this->typedOrganization());
 		}
 
 		return $this->postToGitHub(start: $start);
 	}//end start()
+
+	/**
+	 * The organisation the administrator typed, sent back so the form keeps it next to the refusal.
+	 *
+	 * @return array<string, string>
+	 *
+	 * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-an-organisation-owner-is-checked-before-the-browser-leaves-req-gha-009
+	 */
+	private function typedOrganization(): array {
+		$organization = trim((string) $this->request->getParam('organization', ''));
+		if ($organization === '' || $this->request->getParam('ownerType', 'organization') === 'user') {
+			return [];
+		}
+
+		return ['githubAppOrganization' => mb_substr($organization, 0, 100)];
+	}//end typedOrganization()
 
 	/**
 	 * The page that posts the manifest on to GitHub; its own policy allows that one form action.

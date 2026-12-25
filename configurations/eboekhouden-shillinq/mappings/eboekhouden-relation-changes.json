@@ -1,0 +1,15 @@
+{
+    "cast": {
+        "relationChanges": "jsonToArray"
+    },
+    "description": "The relations of the list page (`relationsPage`) that need their detail read, as `relationChanges`: `items` are the list items whose source reference is not in the pull's `known` (source reference => list-item hash, what the caller already holds) or whose list-item hash differs, each with its `listHash`; `known` is how many were left out unchanged. Without `pull.known` every relation is read. Reads `pull` and `settings`.",
+    "mapping": {
+        "relationChanges": "{% set _out = [] %}{% set _same = 0 %}{% for _i in relationsPage.items ?? [] %}{% set _ref = settings.sourcePrefix ~ ':' ~ settings.administration ~ ':relation:' ~ (_i.id ?? '') %}{% set _h = contentHash(_i) %}{% if ((pull.known ?? {})[_ref] ?? '') == _h %}{% set _same = _same + 1 %}{% else %}{% set _out = _out|merge([_i|merge({listHash: _h})]) %}{% endif %}{% endfor %}{{ {items: _out, known: _same}|json_encode }}"
+    },
+    "name": "e-Boekhouden relations to read",
+    "passThrough": false,
+    "reference": "https://integriq.app/configurations/eboekhouden-shillinq/mappings/eboekhouden-relation-changes",
+    "slug": "eboekhouden-relation-changes",
+    "unset": [],
+    "version": "0.1.0"
+}

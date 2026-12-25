@@ -92,13 +92,10 @@ class EventServiceDeliveryIngestGoldenTest extends TestCase {
 			public function open(
 				string $channel,
 				string $subjectRef,
-				string $subject,
-				string $body,
-				string $address,
+				array $send,
 				array $options = [],
-				?array $decision = null,
 			): ?string {
-				$this->test->record(['gate.open', $channel, $subjectRef, $subject, $body, $address, $options, $decision]);
+				$this->test->record(['gate.open', $channel, $subjectRef, $send['subject'], $send['body'], $send['address'], $options, ($send['decision'] ?? null)]);
 				return $this->test->answer('open', 'row-1');
 			}
 

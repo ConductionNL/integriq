@@ -1,77 +1,17 @@
 {
     "app": "integriq",
     "cron": "30 3 * * 0",
-    "description": "Weekly: each migrated time entry gets `sourceStatus` `removed-in-tempo` when Tempo no longer holds its worklog, and `active` again when it returns. Nothing is deleted.",
+    "description": "Weekly: each migrated time entry gets `sourceStatus` `removed-in-tempo` when Tempo no longer holds its worklog, and `active` again when it returns. Nothing is deleted. The entries are read one page of 100 at a time and each page asks Tempo once, by the worklog ids the entries carry in `sourceRef`, which worklogs still exist; a run holds one page, whatever the number of entries. Entries without a `sourceRef` are left as they are until the regular sync fills it. A Tempo read that fails stops the run.",
     "edges": [
         {
             "from": "trigger",
-            "id": "trigger-settings",
-            "to": "settings"
+            "id": "trigger-probe",
+            "to": "probe"
         },
         {
-            "from": "settings",
-            "id": "settings-read",
-            "to": "read"
-        },
-        {
-            "from": "read",
-            "id": "read-worklog-each",
-            "to": "worklog-each"
-        },
-        {
-            "from": "worklog-each",
-            "id": "worklog-each-ids",
-            "to": "ids"
-        },
-        {
-            "from": "ids",
-            "id": "ids-id-each",
-            "to": "id-each"
-        },
-        {
-            "from": "id-each",
-            "id": "id-each-listed",
-            "to": "listed"
-        },
-        {
-            "from": "listed",
-            "id": "listed-together",
-            "to": "together"
-        },
-        {
-            "from": "settings",
-            "id": "settings-stored-read",
-            "to": "stored-read"
-        },
-        {
-            "from": "stored-read",
-            "id": "stored-read-stored",
-            "to": "stored"
-        },
-        {
-            "from": "stored",
-            "id": "stored-together",
-            "to": "together"
-        },
-        {
-            "from": "together",
-            "id": "together-match",
-            "to": "match"
-        },
-        {
-            "from": "match",
-            "id": "match-status-map",
-            "to": "status-map"
-        },
-        {
-            "from": "status-map",
-            "id": "status-map-changed",
-            "to": "changed"
-        },
-        {
-            "from": "changed",
-            "id": "changed-status-write",
-            "to": "status-write"
+            "from": "probe",
+            "id": "probe-pages",
+            "to": "pages"
         }
     ],
     "enabled": false,
@@ -87,141 +27,134 @@
         },
         {
             "config": {
-                "mapping": "jira-tempo-settings",
-                "output": "settings"
+                "endpoint": "/work-attributes",
+                "output": "probe",
+                "source": "tempo-cloud"
             },
-            "id": "settings",
-            "type": "openconnector.apply-mapping"
+            "id": "probe",
+            "type": "openconnector.source-probe"
         },
         {
+            "id": "pages",
+            "type": "openregister.iterate",
+            "exit": true,
             "config": {
-                "onError": "stop",
-                "output": "page",
-                "synchronization": "tempo-worklogs-all"
-            },
-            "id": "read",
-            "type": "openconnector.source-paginate"
-        },
-        {
-            "config": {
-                "as": "worklog",
-                "keepRecord": true,
-                "path": "page.results"
-            },
-            "id": "worklog-each",
-            "type": "openregister.explode"
-        },
-        {
-            "config": {
-                "mapping": "tempo-worklog-entry-ids",
-                "output": "entryIds"
-            },
-            "id": "ids",
-            "type": "openconnector.apply-mapping"
-        },
-        {
-            "config": {
-                "as": "uuid",
-                "keepRecord": true,
-                "path": "entryIds.uuids"
-            },
-            "id": "id-each",
-            "type": "openregister.explode"
-        },
-        {
-            "config": {
-                "set": {
-                    "side": "tempo"
-                }
-            },
-            "id": "listed",
-            "type": "openregister.set-fields"
-        },
-        {
-            "config": {
-                "fanOut": true,
-                "filters": {
-                    "origin": "migration"
-                },
-                "limit": 100000,
-                "output": "entry",
-                "register": "humaniq",
-                "schema": "timeEntry"
-            },
-            "id": "stored-read",
-            "type": "openregister.object-read"
-        },
-        {
-            "config": {
-                "compute": {
-                    "uuid": {
-                        "var": "json.entry.uuid"
+                "source": {
+                    "id": "page-read",
+                    "type": "openregister.object-read",
+                    "config": {
+                        "register": "humaniq",
+                        "schema": "timeEntry",
+                        "limit": 100,
+                        "paged": true,
+                        "fanOut": false,
+                        "output": "entries",
+                        "filters": {
+                            "origin": "migration"
+                        }
                     }
                 },
-                "set": {
-                    "side": "register"
-                }
-            },
-            "id": "stored",
-            "type": "openregister.set-fields"
-        },
-        {
-            "config": {},
-            "id": "together",
-            "type": "openregister.merge"
-        },
-        {
-            "config": {
-                "emit": "all",
-                "leftKey": "uuid",
-                "matchedField": "matched",
-                "rightValue": "tempo",
-                "sideField": "side"
-            },
-            "id": "match",
-            "type": "openregister.anti-join"
-        },
-        {
-            "config": {
-                "mapping": "tempo-time-entry-source-status",
-                "output": "status"
-            },
-            "id": "status-map",
-            "type": "openconnector.apply-mapping"
-        },
-        {
-            "config": {
-                "condition": {
-                    "==": [
-                        {
-                            "var": "json.status.changed"
-                        },
-                        true
-                    ]
-                }
-            },
-            "id": "changed",
-            "type": "openregister.filter"
-        },
-        {
-            "config": {
-                "compare": "semantic",
-                "match": [
+                "body": [
                     {
-                        "property": "@self.uuid",
-                        "value": "{{uuid}}"
+                        "id": "page-ask",
+                        "type": "openconnector.apply-mapping",
+                        "config": {
+                            "mapping": "tempo-reconcile-page-ask",
+                            "output": "page"
+                        }
+                    },
+                    {
+                        "id": "page-has-refs",
+                        "type": "openregister.filter",
+                        "config": {
+                            "condition": {
+                                ">": [
+                                    {
+                                        "var": "json.page.refCount"
+                                    },
+                                    0
+                                ]
+                            }
+                        }
+                    },
+                    {
+                        "id": "page-held",
+                        "type": "openconnector.source-call",
+                        "onError": "stop",
+                        "config": {
+                            "source": "tempo-cloud",
+                            "endpoint": "/worklogs/tempo-to-jira",
+                            "method": "POST",
+                            "bodyFrom": "page.ask",
+                            "output": "held"
+                        }
+                    },
+                    {
+                        "id": "each-entry",
+                        "type": "openregister.explode",
+                        "config": {
+                            "path": "entries",
+                            "as": "entry",
+                            "keepRecord": true,
+                            "keep": [
+                                "held"
+                            ]
+                        }
+                    },
+                    {
+                        "id": "held",
+                        "type": "openconnector.apply-mapping",
+                        "config": {
+                            "mapping": "tempo-time-entry-held",
+                            "output": "check"
+                        }
+                    },
+                    {
+                        "id": "changed",
+                        "type": "openregister.filter",
+                        "config": {
+                            "condition": {
+                                "==": [
+                                    {
+                                        "var": "json.check.changed"
+                                    },
+                                    true
+                                ]
+                            }
+                        }
+                    },
+                    {
+                        "id": "mark-map",
+                        "type": "openconnector.apply-mapping",
+                        "config": {
+                            "mapping": "tempo-time-entry-mark",
+                            "output": "mark"
+                        }
+                    },
+                    {
+                        "id": "mark",
+                        "type": "openregister.object-write",
+                        "config": {
+                            "compare": "semantic",
+                            "match": [
+                                {
+                                    "property": "@self.uuid",
+                                    "value": "{{check.entryUuid}}"
+                                }
+                            ],
+                            "operation": "update",
+                            "output": "marked",
+                            "payloadFrom": "mark",
+                            "register": "humaniq",
+                            "replace": false,
+                            "schema": "timeEntry"
+                        }
                     }
                 ],
-                "operation": "update",
-                "output": "written",
-                "payloadFrom": "status",
-                "register": "humaniq",
-                "replace": false,
-                "schema": "timeEntry"
-            },
-            "id": "status-write",
-            "type": "openregister.object-write",
-            "exit": true
+                "maxIterations": 5000,
+                "onLimit": "fail",
+                "paging": "index"
+            }
         }
     ],
     "slug": "tempo-reconcile",

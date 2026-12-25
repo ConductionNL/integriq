@@ -74,15 +74,8 @@ class FlowStepsToGraph extends Command {
 	 */
 	protected function configure(): void {
 		$this->setName(name: 'integriq:flow:steps-to-graph')
-			->setDescription(
-				'Translate live flow objects from steps[] to the OpenRegister nodes/edges graph (dry run unless --apply)'
-			)
-			->addOption(
-				'apply',
-				null,
-				InputOption::VALUE_NONE,
-				'Write the changes; without it the command only reports what would happen'
-			)
+			->setDescription('Translate live flow objects from steps[] to the OpenRegister nodes/edges graph (dry run unless --apply)')
+			->addOption('apply', null, InputOption::VALUE_NONE, 'Write the changes; without it the command only reports what would happen')
 			->addOption(
 				'rollback',
 				null,

@@ -105,7 +105,9 @@ class SynchronizationFileContextTest extends TestCase {
 			$objectId = 'start-object';
 			$published = null;
 			$registerId = null;
-			$return = $method->invokeArgs($service, [$case['config'], $case['endpoint'], &$filename, &$tags, &$objectId, &$published, &$registerId]);
+			$context = ['filename' => $filename, 'tags' => $tags, 'objectId' => $objectId, 'published' => $published, 'registerId' => $registerId];
+			$return  = $method->invokeArgs($service, [$case['config'], $case['endpoint'], &$context]);
+			[$filename, $tags, $objectId, $published, $registerId] = [$context['filename'], $context['tags'], $context['objectId'], $context['published'], $context['registerId']];
 			$actual[$name] = ['return' => $return, 'filename' => $filename, 'tags' => $tags, 'objectId' => $objectId, 'published' => $published, 'registerId' => $registerId];
 		}
 

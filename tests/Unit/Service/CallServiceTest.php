@@ -2752,12 +2752,12 @@ class CallServiceTest extends TestCase {
 		$this->assertNull($logs[2]['object']['response']['remoteIp']);
 
 		$this->assertCount(1, $steps);
-		[$type, $name, $timing, $status, $input, $output, $startedAt, $finishedAt, $spanId] = $steps[0];
-		$this->assertSame(['call', 'retry-source', null, 'error'], [$type, $name, $timing, $status]);
-		$this->assertMatchesRegularExpression('/^[0-9a-f]{16}$/', (string)$spanId);
-		$this->assertSame('https://api.example.invalid/v1/items', $input['url']);
-		$this->assertSame(500, $output['statusCode']);
-		$this->assertLessThanOrEqual($finishedAt, $startedAt);
+		[$type, $name, $status, $detail] = $steps[0];
+		$this->assertSame(['call', 'retry-source', null, 'error'], [$type, $name, $detail['timing'], $status]);
+		$this->assertMatchesRegularExpression('/^[0-9a-f]{16}$/', (string)$detail['spanId']);
+		$this->assertSame('https://api.example.invalid/v1/items', $detail['input']['url']);
+		$this->assertSame(500, $detail['output']['statusCode']);
+		$this->assertLessThanOrEqual($detail['finishedAtMicrotime'], $detail['startedAtMicrotime']);
 
 	}//end testAFinishedCallLogsItsExchangeAndTracesIt()
 

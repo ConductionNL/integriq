@@ -130,12 +130,14 @@ class StorageService {
 	public function createUpload(string $path, string $fileName, int $size, ?string $objectId = null): array {
 		$this->userManager->get(self::APP_USER);
 		$uploadFolder = $this->rootFolder->get($path);
+		if ($uploadFolder instanceof Folder === false) {
+			throw new InvalidPathException('The upload target ' . $path . ' is not a folder');
+		}
+
 		$partSize = $this->config->getValueInt('integriq', 'part-size', 1000000);
 		$numParts = ceil($size / $partSize);
 
-		$plan = new UploadPlan(target: $uploadFolder->newFile($fileName), partsFolder: $uploadFolder->newFolder("{$fileName}_parts"));
-		$plan->numParts = $numParts;
-		$plan->objectId = $objectId;
+		$plan = $this->planFor(folder: $uploadFolder, fileName: $fileName, numParts: $numParts, objectId: $objectId);
 
 		$parts = [];
 		foreach ($this->partSizes(size: $size, partSize: $partSize) as $i => $reportedPartSize) {
@@ -144,6 +146,24 @@ class StorageService {
 
 		return $parts;
 	}//end createUpload()
+
+	/**
+	 * The upload plan: the target file and its parts folder.
+	 *
+	 * @param Folder $folder The upload folder.
+	 * @param string $fileName The target file name.
+	 * @param float $numParts The number of parts.
+	 * @param string|null $objectId The object the upload belongs to.
+	 *
+	 * @return UploadPlan The plan.
+	 */
+	private function planFor(Folder $folder, string $fileName, float $numParts, ?string $objectId): UploadPlan {
+		$plan = new UploadPlan(target: $folder->newFile($fileName), partsFolder: $folder->newFolder("{$fileName}_parts"));
+		$plan->numParts = $numParts;
+		$plan->objectId = $objectId;
+
+		return $plan;
+	}//end planFor()
 
 	/**
 	 * The size each part reports: the part size, and what remains for the last one.
@@ -160,12 +180,7 @@ class StorageService {
 		$remainingSize = $size;
 		$sizes = [];
 		for ($i = 0; $i < $numParts; $i++) {
-			$reportedPartSize = $partSize;
-			if ($partSize >= $remainingSize) {
-				$reportedPartSize = $remainingSize;
-			}
-
-			$sizes[] = $reportedPartSize;
+			$sizes[] = min($partSize, $remainingSize);
 			$remainingSize -= $partSize;
 		}
 

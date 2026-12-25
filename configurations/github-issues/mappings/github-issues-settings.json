@@ -10,10 +10,14 @@
         "publication": "jsonToArray",
         "repositories": "jsonToArray",
         "statusMap": "jsonToArray",
+        "storyLabel": "jsonToArray",
+        "storySections": "jsonToArray",
+        "storyTasksProperty": "jsonToArray",
+        "storyTasksSection": "jsonToArray",
         "trackerProperties": "jsonToArray",
         "userMap": "jsonToArray"
     },
-    "description": "The values of one organisation's GitHub issue sync: the repositories in scope (owner/name, lower case), label to case type, the default case type, GitHub login to Nextcloud user (logins lower case), property definitions, case status to issue state, the owner of `private:` publish targets and the logins of the app's own bot. Applied at the start of every flow under `settings`. An organisation overlay replaces this mapping as a whole (same slug). Every value is JSON text with a jsonToArray cast, because OpenRegister's mapping engine cannot hold a nested array as a literal value.",
+    "description": "The values of one organisation's GitHub issue sync: the repositories in scope (owner/name, lower case), label to case type, the default case type, GitHub login to Nextcloud user (logins lower case), property definitions, case status to issue state, the owner of `private:` publish targets the logins of the app's own bot, and how a story issue's structure lands on its case (the story label, section headings to property names, the tasks section and its property). Applied at the start of every flow under `settings`. An organisation overlay replaces this mapping as a whole (same slug). Every value is JSON text with a jsonToArray cast, because OpenRegister's mapping engine cannot hold a nested array as a literal value.",
     "mapping": {
         "adapter": "\"github\"",
         "backfillClosed": "true",
@@ -25,6 +29,10 @@
         "publication": "{\"archive\": \"archive\", \"needsReview\": \"review-nodig\", \"privatePrefix\": \"private:\", \"published\": \"gepubliceerd\", \"ready\": \"klaar\", \"tagPrefix\": \"publicatie:\"}",
         "repositories": "[]",
         "statusMap": "{}",
+        "storyLabel": "\"story\"",
+        "storySections": "{\"Acceptance criteria\": \"acceptatiecriteria\", \"Definition of done\": \"definitionOfDone\", \"Spec\": \"specificatie\", \"Branch\": \"branch\"}",
+        "storyTasksProperty": "\"taken\"",
+        "storyTasksSection": "\"Tasks\"",
         "trackerProperties": "[\"externeSleutel\", \"repository\", \"issueNummer\", \"issueUrl\", \"trackerStatus\", \"labels\", \"toegewezen\", \"mijlpaal\"]",
         "userMap": "{}"
     },

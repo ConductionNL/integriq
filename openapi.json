@@ -2,7 +2,7 @@
     "openapi": "3.0.3",
     "info": {
         "title": "Integriq",
-        "version": "0.5.0-beta.4",
+        "version": "0.5.0-beta.9",
         "description": "The JSON API of Integriq, the integration hub for Nextcloud: sources, endpoints, mappings, synchronisations, jobs and their logs, and the connectors to government and education standards (DSO, StUF, ZGW Notificaties, SCIM, LTI, OpenID4VCI, Peppol and others). The sources, mappings and other objects themselves are stored in OpenRegister and read and written through its API; this document covers the endpoints Integriq adds on top. Endpoints that implement an external protocol keep that protocol's error format.\n\nEvery path is served under `/api/v1/`, the version this document describes. The unversioned `/api/` paths keep working, are deprecated, and name their `/api/v1/` successor in a `Link` header next to a `Deprecation` header. Errors are RFC 9457 problem details (`application/problem+json`), and every response carries an `API-Version` header. Paths that implement an external standard keep the formats of that standard and are not described here; where this app documents them, openapi.standards.json does.",
         "contact": {
             "name": "Conduction B.V.",
@@ -13458,6 +13458,35 @@
                 "responses": {
                     "200": {
                         "description": "The connection's public facts.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": true
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem403"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "gitHubAppConnection-disconnect",
+                "summary": "Disconnect the GitHub App",
+                "description": "Deletes the connection's public facts, drops `issue_tracker_sync.credentialId` when it names the connection's credential, and removes that credential through the OpenRegister broker. integriq's own values are cleared also when the broker refuses. Answers `{disconnected, credentialRemoved, brokerMessage, appSettingsUrl}`; the App itself stays on GitHub. Admin only.",
+                "tags": [
+                    "github-app-connection"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The App is disconnected.",
                         "headers": {
                             "API-Version": {
                                 "$ref": "#/components/headers/API-Version"

@@ -278,6 +278,9 @@ class DigitalPostService implements DigitalPostServiceInterface {
 	/**
 	 * Send the stored letter through its provider, record and announce the outcome, and answer the request.
 	 *
+	 * The attachments stay on the message whatever happened, which is what "a failed send keeps
+	 * the letter" means: the PDF is still there to retry with.
+	 *
 	 * @param DigitalPostSend $send The send, its message stored.
 	 *
 	 * @return void
@@ -287,9 +290,6 @@ class DigitalPostService implements DigitalPostServiceInterface {
 		$result = $this->sendThroughProvider(send: $send);
 		$this->recordOutcome(send: $send, result: $result);
 
-		// The attachments stay on the message whatever happened, which is what
-		// "a failed send keeps the letter" means: the PDF is still there to
-		// retry with.
 		$this->persist(message: array_merge($send->message, $result->toArray()), uuid: $send->messageId);
 
 		$this->announce(
@@ -314,16 +314,21 @@ class DigitalPostService implements DigitalPostServiceInterface {
 		return $this->gate->open(
 			channel: 'digital-post',
 			subjectRef: $event->getCaseRef(),
-			subject: $event->getSubject(),
-			body: $send->body,
-			address: (string)$send->decision['address'],
-			options: ['sourceApp' => $event->getSourceApp(), 'correlationId' => $event->getCorrelationId(), 'caseRef' => $event->getCaseRef()],
-			decision: $send->decision
+			send: [
+				'subject' => $event->getSubject(),
+				'body' => $send->body,
+				'address' => (string)$send->decision['address'],
+				'decision' => $send->decision,
+			],
+			options: ['sourceApp' => $event->getSourceApp(), 'correlationId' => $event->getCorrelationId(), 'caseRef' => $event->getCaseRef()]
 		);
 	}//end openLogRow()
 
 	/**
 	 * Answer the request: the provider's refusal, or the message id.
+	 *
+	 * A provider that knows why (`not_subscribed`) says so; anything else stays the generic
+	 * provider refusal the sending apps already read.
 	 *
 	 * @param DigitalPostSend   $send   The send.
 	 * @param DigitalPostResult $result What the provider answered.
@@ -332,8 +337,6 @@ class DigitalPostService implements DigitalPostServiceInterface {
 	 */
 	private function answer(DigitalPostSend $send, DigitalPostResult $result): void {
 		if ($result->isRefused() === true) {
-			// A provider that knows why (`not_subscribed`) says so; anything else
-			// stays the generic provider refusal the sending apps already read.
 			$code = $result->getCode();
 			if ($code === '') {
 				$code = 'provider_refused';

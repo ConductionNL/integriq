@@ -1,6 +1,6 @@
 {
     "app": "integriq",
-    "description": "Jira's admin webhook. A signed delivery about an issue, comment or link reads the issue back from Jira and hands it to the same `jira-issue-upsert` the poll uses; a deleted issue marks its case `removed-in-jira`. A repeated delivery (same X-Atlassian-Webhook-Identifier) starts no second run.",
+    "description": "Jira's admin webhook. The delivery's JSON is the run's item. A signed issue or comment delivery reads the issue back from Jira and hands it to the same `jira-issue-upsert` the poll uses, which also files the issue's comments as synced notes (one per Jira comment id); a deleted issue marks its case `removed-in-jira`. Every other event (links, worklogs, anything without an issue id) ends the run without a step. A repeated delivery (same X-Atlassian-Webhook-Identifier) starts no second run.",
     "edges": [
         {
             "from": "trigger",
@@ -109,22 +109,63 @@
                 "output": "settings"
             },
             "id": "settings",
-            "type": "openconnector.apply-mapping"
+            "type": "openconnector.apply-mapping",
+            "runConstants": [
+                "settings"
+            ]
         },
         {
             "config": {
-                "default": "issue-read",
                 "rules": [
                     {
                         "condition": {
-                            "==": [
+                            "and": [
                                 {
-                                    "var": "json.body.webhookEvent"
+                                    "==": [
+                                        {
+                                            "var": "json.webhookEvent"
+                                        },
+                                        "jira:issue_deleted"
+                                    ]
                                 },
-                                "jira:issue_deleted"
+                                {
+                                    "!!": [
+                                        {
+                                            "var": "json.issue.id"
+                                        }
+                                    ]
+                                }
                             ]
                         },
                         "output": "deleted-uuid"
+                    },
+                    {
+                        "condition": {
+                            "and": [
+                                {
+                                    "in": [
+                                        {
+                                            "var": "json.webhookEvent"
+                                        },
+                                        [
+                                            "jira:issue_created",
+                                            "jira:issue_updated",
+                                            "comment_created",
+                                            "comment_updated",
+                                            "comment_deleted"
+                                        ]
+                                    ]
+                                },
+                                {
+                                    "!!": [
+                                        {
+                                            "var": "json.issue.id"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "output": "issue-read"
                     }
                 ]
             },
@@ -139,7 +180,7 @@
                 "query": {
                     "expand": "changelog",
                     "fields": "*all",
-                    "jql": "id = {{body.issue.id}}",
+                    "jql": "id = {{issue.id}}",
                     "maxResults": 1
                 },
                 "source": "jira-cloud",
@@ -169,7 +210,10 @@
                 "output": "jiraStatuses"
             },
             "id": "categories",
-            "type": "openconnector.apply-mapping"
+            "type": "openconnector.apply-mapping",
+            "runConstants": [
+                "jiraStatuses"
+            ]
         },
         {
             "config": {
@@ -185,7 +229,14 @@
                 "remove": [
                     "found",
                     "statuses",
-                    "body"
+                    "webhookEvent",
+                    "webhookEventId",
+                    "issue_event_type_name",
+                    "comment",
+                    "changelog",
+                    "user",
+                    "timestamp",
+                    "matchedWebhookIds"
                 ]
             },
             "id": "tidy",
@@ -212,7 +263,6 @@
         },
         {
             "config": {
-                "input": "body",
                 "mapping": "jira-issue-listed",
                 "output": "row"
             },

@@ -1,6 +1,6 @@
 {
     "app": "integriq",
-    "description": "The comments and watchers of one issue. A comment becomes one note on the case, or labelled parts when it is longer than a note holds; a note with the same text is not posted twice. Comments come from the issue when Jira embedded them all, else from the comment endpoint. Mapped watchers follow the case.",
+    "description": "The comments and watchers of one issue. A comment becomes one note on the case, or labelled parts when it is longer than a note holds; a note with the same text is not posted twice. Comments come from the issue when Jira embedded them all, else from the comment endpoint. Mapped watchers follow the case. A watchers read that still fails after its retries is recorded as the contract's lastError, so the next run retries the issue.",
     "edges": [
         {
             "from": "trigger",
@@ -81,6 +81,16 @@
             "from": "comments-enabled",
             "id": "comments-enabled-comments-route",
             "to": "comments-route"
+        },
+        {
+            "from": "watchers-call",
+            "id": "watchers-call-watchers-failed",
+            "to": "watchers-failed"
+        },
+        {
+            "from": "watchers-failed",
+            "id": "watchers-failed-watchers-error-commit",
+            "to": "watchers-error-commit"
         }
     ],
     "enabled": false,
@@ -129,7 +139,10 @@
             "config": {
                 "as": "comment",
                 "keepRecord": true,
-                "path": "issue.fields.comment.comments"
+                "path": "issue.fields.comment.comments",
+                "keep": [
+                    "facts"
+                ]
             },
             "id": "embedded",
             "type": "openregister.explode"
@@ -146,7 +159,11 @@
             "config": {
                 "as": "part",
                 "keepRecord": true,
-                "path": "note.parts"
+                "path": "note.parts",
+                "keep": [
+                    "facts",
+                    "note"
+                ]
             },
             "id": "note-parts-embedded",
             "type": "openregister.explode"
@@ -203,7 +220,10 @@
             "config": {
                 "as": "comment",
                 "keepRecord": true,
-                "path": "commentPage.comments"
+                "path": "commentPage.comments",
+                "keep": [
+                    "facts"
+                ]
             },
             "id": "fetched",
             "type": "openregister.explode"
@@ -220,7 +240,11 @@
             "config": {
                 "as": "part",
                 "keepRecord": true,
-                "path": "note.parts"
+                "path": "note.parts",
+                "keep": [
+                    "facts",
+                    "note"
+                ]
             },
             "id": "note-parts-fetched",
             "type": "openregister.explode"
@@ -286,7 +310,8 @@
                 }
             },
             "id": "watchers-call",
-            "type": "openconnector.source-call"
+            "type": "openconnector.source-call",
+            "onError": "continue"
         },
         {
             "config": {
@@ -300,7 +325,10 @@
             "config": {
                 "as": "follower",
                 "keepRecord": true,
-                "path": "fw.followers"
+                "path": "fw.followers",
+                "keep": [
+                    "facts"
+                ]
             },
             "id": "follower-each",
             "type": "openregister.explode"
@@ -312,6 +340,29 @@
             },
             "id": "follow",
             "type": "openregister.object-follow",
+            "exit": true
+        },
+        {
+            "config": {
+                "condition": {
+                    "==": [
+                        {
+                            "var": "json.__error.step"
+                        },
+                        "watchers-call"
+                    ]
+                }
+            },
+            "id": "watchers-failed",
+            "type": "openregister.filter"
+        },
+        {
+            "config": {
+                "contractPosition": "contract",
+                "synchronization": "jira-issues"
+            },
+            "id": "watchers-error-commit",
+            "type": "openconnector.contract-commit",
             "exit": true
         }
     ],

@@ -237,20 +237,27 @@ class BerichtenboxLetterBuilder implements LetterBuilderInterface {
 	private function text(string $body): string {
 		// Every URL gets a space before and after (section 5.2), trailing
 		// punctuation stays outside it, as in the handleiding's own example.
-		$body = (string)preg_replace_callback(
-			'~https?://[^\s<>"]+~u',
-			static function (array $match): string {
-				$url = rtrim($match[0], '.,;:!?)');
-				$tail = substr($match[0], strlen($url));
-				return ' ' . $url . ' ' . $tail;
-			},
-			$body
-		);
+		$body = (string)preg_replace_callback('~https?://[^\s<>"]+~u', self::spaceUrl(...), $body);
 		$body = (string)preg_replace('/[ \t]{2,}/', ' ', $body);
 
 		// A line break is the four characters \r\n, not a control character.
 		return str_replace(["\r\n", "\r", "\n"], ['\r\n', '\r\n', '\r\n'], trim($body));
 	}//end text()
+
+	/**
+	 * Surround one matched URL with spaces, trailing punctuation stays outside.
+	 *
+	 * @param array<int, string> $match The regex match.
+	 *
+	 * @return string The spaced URL.
+	 */
+	private static function spaceUrl(array $match): string {
+		$url = rtrim($match[0], '.,;:!?)');
+		$tail = substr($match[0], strlen($url));
+
+		return ' ' . $url . ' ' . $tail;
+
+	}//end spaceUrl()
 
 	/**
 	 * Add the personal attachments, PDF only, within the size limit.

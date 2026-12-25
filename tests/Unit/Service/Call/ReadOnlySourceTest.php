@@ -69,6 +69,38 @@ class ReadOnlySourceTest extends TestCase {
 	}//end testReadsAndDeclaredCallsPass()
 
 	/**
+	 * A source whose schema dropped the top-level switch stays guarded by the copy in its configuration.
+	 *
+	 * @return void
+	 */
+	public function testTheSwitchInTheConfigurationGuardsTheSource(): void {
+		$stored = ['configuration' => ['readOnly' => true, 'readOnlyAllow' => [['method' => 'POST', 'endpoint' => '/v1/session']]]];
+		$guard  = new ReadOnlySource(sourceData: $stored);
+
+		$this->assertTrue(condition: $guard->applies());
+		$this->assertNull(actual: $guard->refusal(line: new CallRequestLine(method: 'POST', endpoint: '/v1/session'), config: []));
+		$this->assertNotNull(actual: $guard->refusal(line: new CallRequestLine(method: 'POST', endpoint: '/v1/mutation'), config: []));
+		$this->assertTrue(condition: (new ReadOnlySource(sourceData: ['readOnly' => false, 'configuration' => ['readOnly' => 1]]))->applies());
+		$this->assertFalse(condition: (new ReadOnlySource(sourceData: ['configuration' => 'not an object']))->applies());
+	}//end testTheSwitchInTheConfigurationGuardsTheSource()
+
+	/**
+	 * The top-level declaration wins; the configuration's list is not added to it.
+	 *
+	 * @return void
+	 */
+	public function testTheTwoDeclarationsDoNotAddUp(): void {
+		$stored = [
+			'readOnly'      => true,
+			'readOnlyAllow' => [['method' => 'POST', 'endpoint' => '/v1/session']],
+			'configuration' => ['readOnlyAllow' => [['method' => 'POST', 'endpoint' => '/v1/mutation']]],
+		];
+
+		$refusal = (new ReadOnlySource(sourceData: $stored))->refusal(line: new CallRequestLine(method: 'POST', endpoint: '/v1/mutation'), config: []);
+		$this->assertNotNull(actual: $refusal);
+	}//end testTheTwoDeclarationsDoNotAddUp()
+
+	/**
 	 * Other writes, and a GET with a method-override header, are refused with a reason.
 	 *
 	 * @return void

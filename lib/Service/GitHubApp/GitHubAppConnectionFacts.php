@@ -81,4 +81,15 @@ final class GitHubAppConnectionFacts {
 	public function remember(array $facts): void {
 		$this->config->setAppValue('integriq', self::KEY, json_encode($facts, JSON_THROW_ON_ERROR));
 	}//end remember()
+
+	/**
+	 * Drop the public facts: integriq no longer knows the connection.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-an-administrator-disconnects-the-github-app-req-gha-010
+	 */
+	public function forget(): void {
+		$this->config->deleteAppValue('integriq', self::KEY);
+	}//end forget()
 }//end class

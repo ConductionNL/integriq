@@ -83,22 +83,22 @@ class PdokWmsSourceAdapterTest extends TestCase {
 	public function testGetMapPassesTheRequestThrough(): void {
 		$bbox = [4.8, 52.3, 4.9, 52.4];
 		$this->client->expects($this->once())->method('getMap')
-			->with('luchtfoto', 'Actueel_orthoHR', $bbox, 'EPSG:4326', 256, 128, 'image/jpeg')
+			->with('luchtfoto', 'Actueel_orthoHR', $bbox, ['crs' => 'EPSG:4326', 'width' => 256, 'height' => 128, 'format' => 'image/jpeg'])
 			->willReturn('JPEGBYTES');
 
-		$image = $this->adapter()->getMap('luchtfoto', 'Actueel_orthoHR', $bbox, 'EPSG:4326', 256, 128, 'image/jpeg');
+		$image = $this->adapter()->getMap('luchtfoto', 'Actueel_orthoHR', $bbox, ['crs' => 'EPSG:4326', 'width' => 256, 'height' => 128, 'format' => 'image/jpeg']);
 
 		$this->assertSame('JPEGBYTES', $image);
 	}//end testGetMapPassesTheRequestThrough()
 
 	/**
-	 * Without options a map is a 512x512 PNG in RD New.
+	 * Without options the client gets none, and applies its own 512x512 PNG in RD New default.
 	 *
 	 * @return void
 	 */
 	public function testGetMapDefaults(): void {
 		$this->client->expects($this->once())->method('getMap')
-			->with('bgt', 'achtergrond', [0, 0, 1, 1], 'EPSG:28992', 512, 512, 'image/png')
+			->with('bgt', 'achtergrond', [0, 0, 1, 1], [])
 			->willReturn('PNG');
 
 		$this->assertSame('PNG', $this->adapter()->getMap('bgt', 'achtergrond', [0, 0, 1, 1]));
