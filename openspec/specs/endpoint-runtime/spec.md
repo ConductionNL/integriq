@@ -517,7 +517,8 @@ Every endpoint MUST be reachable without a Nextcloud login. An endpoint that nee
 #### Scenario: an authentication rule closes it
 - GIVEN the same endpoint with an authentication rule
 - WHEN a caller without a key calls it
-- THEN the answer is 401 and the target is not called
+- THEN the answer is 403 forbidden (rule-pipeline: a missing key is 403, an invalid one 401) and the target is not called
+- @e2e exclude covered by `tests/Unit/Service/EndpointAuthenticationClosesTest.php::testACallerWithoutAKeyIsRefusedBeforeTheTarget` (phpunit); the before-rules answer the apikey rule's 403 and dispatchAfterBeforeRules returns it without reading or writing any object for the register/schema target
 
 ### Requirement: A saved endpoint applies on the next request (REQ-SCB-006)
 

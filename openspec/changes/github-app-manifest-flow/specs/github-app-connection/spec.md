@@ -107,17 +107,20 @@ the API, integriq SHALL keep today's path and log why.
 - GIVEN a personal App credential owned by the administrator and no user session
 - WHEN a background job reads the connection
 - THEN integriq resolves it inside a system operation through OpenRegister, not through the session path
+- @e2e exclude covered by `tests/Unit/Service/GitHubApp/GitHubAppSessionlessTest.php::testABackgroundReadWithNoSessionResolvesThroughOpenRegister` (phpunit); a read with no user session calls resolveForSystemOperation and never the session path
 
 #### Scenario: A delivery signed with the App's webhook secret is accepted
 - GIVEN the webhook consumer names the App credential and GitHub signs a delivery with the App's webhook secret
 - WHEN the delivery arrives
 - THEN OpenRegister verifies X-Hub-Signature-256 and integriq accepts it; a wrong signature answers 401
 - AND no secret appears in a log line
+- @e2e exclude covered by `tests/Unit/Service/GitHubApp/GitHubAppSessionlessTest.php::testOpenRegisterVerifiesTheGitHubSignature` (phpunit); a correctly signed delivery verifies through OpenRegister, a wrong signature is false, and the logger is never called
 
 #### Scenario: Without the OpenRegister API nothing changes
 - GIVEN an OpenRegister without the sessionless credential API
 - WHEN a background job reads the connection or the conversion wires the webhook
 - THEN the session path is used, the reason is logged, and the consumer keeps the secret as before
+- @e2e exclude covered by `tests/Unit/Service/GitHubApp/GitHubAppSessionlessTest.php::testWithoutTheApiTheSessionPathIsUsedAndTheReasonLogged` (phpunit); without the sessionless API the session path answers and one warning names the reason
 
 ### Requirement: An organisation owner is checked before the browser leaves (REQ-GHA-009)
 When the administrator names an organisation as the App's owner, integriq SHALL ask the provider's
