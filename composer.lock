@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "c7bb182cd98081f23504c9387ce106cd",
+    "content-hash": "60b65ffaece41d3be6fdb69259f69dc7",
     "packages": [
         {
             "name": "adbario/php-dot-notation",
@@ -1471,33 +1471,33 @@
         },
         {
             "name": "php-http/client-common",
-            "version": "2.7.4",
+            "version": "2.8.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/php-http/client-common.git",
-                "reference": "6602a951a89bd42f73697d162028d4ca326ccafe"
+                "reference": "2e948aaa4a225704c00ec2dc1e16d8277efaea44"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/php-http/client-common/zipball/6602a951a89bd42f73697d162028d4ca326ccafe",
-                "reference": "6602a951a89bd42f73697d162028d4ca326ccafe",
+                "url": "https://api.github.com/repos/php-http/client-common/zipball/2e948aaa4a225704c00ec2dc1e16d8277efaea44",
+                "reference": "2e948aaa4a225704c00ec2dc1e16d8277efaea44",
                 "shasum": ""
             },
             "require": {
-                "php": "^7.1 || ^8.0",
-                "php-http/httplug": "^2.0",
-                "php-http/message": "^1.6",
+                "php": "^8.1",
+                "php-http/httplug": "^2.4",
+                "php-http/message": "^1.15",
                 "psr/http-client": "^1.0",
                 "psr/http-factory": "^1.0",
-                "psr/http-message": "^1.0 || ^2.0",
-                "symfony/options-resolver": "~4.0.15 || ~4.1.9 || ^4.2.1 || ^5.0 || ^6.0 || ^7.0 || ^8.0",
-                "symfony/polyfill-php80": "^1.17"
+                "psr/http-message": "^2.0",
+                "symfony/options-resolver": "^5.4 || ^6.0 || ^7.0 || ^8.0"
             },
             "require-dev": {
-                "doctrine/instantiator": "^1.1",
-                "guzzlehttp/psr7": "^1.4 || ^2.0 || ^3.0",
-                "nyholm/psr7": "^1.2",
-                "phpunit/phpunit": "^7.5.20 || ^8.5.33 || ^9.6.7"
+                "guzzlehttp/psr7": "^2.6 || ^3.0",
+                "nyholm/psr7": "^1.8",
+                "phpspec/prophecy": "^1.18",
+                "phpspec/prophecy-phpunit": "^2.1",
+                "phpunit/phpunit": "^10.5.8"
             },
             "suggest": {
                 "ext-json": "To detect JSON responses with the ContentTypePlugin",
@@ -1532,26 +1532,26 @@
             ],
             "support": {
                 "issues": "https://github.com/php-http/client-common/issues",
-                "source": "https://github.com/php-http/client-common/tree/2.7.4"
+                "source": "https://github.com/php-http/client-common/tree/2.8.0"
             },
-            "time": "2026-12-12T14:57:07+00:00"
+            "time": "2026-12-22T15:44:05+00:00"
         },
         {
             "name": "php-http/discovery",
-            "version": "1.21.0",
+            "version": "1.22.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/php-http/discovery.git",
-                "reference": "ada129ac8a187eadcd9ebaaa48ff6f989bd179f6"
+                "reference": "8fdd81fe05de32d28b33391771124a6080f6b8ce"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/php-http/discovery/zipball/ada129ac8a187eadcd9ebaaa48ff6f989bd179f6",
-                "reference": "ada129ac8a187eadcd9ebaaa48ff6f989bd179f6",
+                "url": "https://api.github.com/repos/php-http/discovery/zipball/8fdd81fe05de32d28b33391771124a6080f6b8ce",
+                "reference": "8fdd81fe05de32d28b33391771124a6080f6b8ce",
                 "shasum": ""
             },
             "require": {
-                "composer-plugin-api": "^1.0|^2.0",
+                "composer-plugin-api": "^1.0 || ^2.2",
                 "php": "^7.1 || ^8.0"
             },
             "conflict": {
@@ -1566,11 +1566,9 @@
                 "psr/http-message-implementation": "*"
             },
             "require-dev": {
-                "composer/composer": "^1.0.2|^2.0",
+                "composer/composer": "^2.2.27",
                 "php-http/httplug": "^1.0 || ^2.0",
                 "php-http/message-factory": "^1.0",
-                "phpspec/phpspec": "^5.1 || ^6.1 || ^7.3 || ^8.0",
-                "sebastian/comparator": "^3.0.5 || ^4.0.8",
                 "symfony/phpunit-bridge": "^6.4.4 || ^7.0.1 || ^8.0"
             },
             "type": "composer-plugin",
@@ -1610,9 +1608,9 @@
             ],
             "support": {
                 "issues": "https://github.com/php-http/discovery/issues",
-                "source": "https://github.com/php-http/discovery/tree/1.21.0"
+                "source": "https://github.com/php-http/discovery/tree/1.22.0"
             },
-            "time": "2026-11-29T13:21:59+00:00"
+            "time": "2026-12-22T15:19:57+00:00"
         },
         {
             "name": "php-http/httplug",
@@ -1794,28 +1792,31 @@
         },
         {
             "name": "php-soap/engine",
-            "version": "2.19.0",
+            "version": "2.22.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/php-soap/engine.git",
-                "reference": "7887fc8392619bde1a4e54f52dee9956dfb9c19a"
+                "reference": "0460b0990bb65bb3291e0f629814402e57d6271f"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/php-soap/engine/zipball/7887fc8392619bde1a4e54f52dee9956dfb9c19a",
-                "reference": "7887fc8392619bde1a4e54f52dee9956dfb9c19a",
+                "url": "https://api.github.com/repos/php-soap/engine/zipball/0460b0990bb65bb3291e0f629814402e57d6271f",
+                "reference": "0460b0990bb65bb3291e0f629814402e57d6271f",
                 "shasum": ""
             },
             "require": {
-                "php": "~8.3.0 || ~8.4.0 || ~8.5.0",
-                "php-soap/xml": "^1.9.0",
-                "php-standard-library/php-standard-library": "^3.0 || ^4.0 || ^5.0 || ^6.0"
+                "php": "~8.4.0 || ~8.5.0 || ~8.6.0",
+                "php-soap/xml": "^1.10.0",
+                "php-standard-library/dict": "^6.1",
+                "php-standard-library/foundation": "^6.1",
+                "php-standard-library/option": "^6.1",
+                "php-standard-library/type": "^6.1"
             },
             "require-dev": {
                 "php-cs-fixer/shim": "^3.88",
-                "php-standard-library/psalm-plugin": "^2.2",
+                "php-standard-library/psalm-plugin": "^2.5",
                 "phpunit/phpunit": "^12.3",
-                "vimeo/psalm": "^6.13"
+                "vimeo/psalm": "^7.12"
             },
             "type": "library",
             "autoload": {
@@ -1836,7 +1837,7 @@
             "description": "SOAP engine design",
             "support": {
                 "issues": "https://github.com/php-soap/engine/issues",
-                "source": "https://github.com/php-soap/engine/tree/2.19.0"
+                "source": "https://github.com/php-soap/engine/tree/2.22.0"
             },
             "funding": [
                 {
@@ -1844,7 +1845,7 @@
                     "type": "open_collective"
                 }
             ],
-            "time": "2026-03-19T07:33:27+00:00"
+            "time": "2026-11-20T14:11:23+00:00"
         },
         {
             "name": "php-soap/ext-soap-engine",
@@ -1907,31 +1908,31 @@
         },
         {
             "name": "php-soap/psr18-transport",
-            "version": "1.9.0",
+            "version": "2.2.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/php-soap/psr18-transport.git",
-                "reference": "c13530a0e295374010107f09160a1627a6dde0e1"
+                "reference": "5c0812cd5c1c4a15bdd4d741ea050d1119592219"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/php-soap/psr18-transport/zipball/c13530a0e295374010107f09160a1627a6dde0e1",
-                "reference": "c13530a0e295374010107f09160a1627a6dde0e1",
+                "url": "https://api.github.com/repos/php-soap/psr18-transport/zipball/5c0812cd5c1c4a15bdd4d741ea050d1119592219",
+                "reference": "5c0812cd5c1c4a15bdd4d741ea050d1119592219",
                 "shasum": ""
             },
             "require": {
                 "ext-dom": "*",
-                "php": "~8.3.0 || ~8.4.0 || ~8.5.0",
+                "php": "~8.4.0 || ~8.5.0 || ~8.6.0",
                 "php-http/client-common": "^2.3",
                 "php-http/discovery": "^1.12",
-                "php-soap/engine": "^2.16",
-                "php-soap/wsdl": "^1.14",
-                "php-soap/xml": "^1.9",
+                "php-soap/engine": "^2.19",
+                "php-soap/wsdl": "^1.19",
+                "php-soap/xml": "^1.10",
                 "psr/http-client-implementation": "^1.0",
                 "psr/http-factory-implementation": "^1.0",
                 "psr/http-message": "^1.0.1|^2.0",
                 "psr/http-message-implementation": "^1.0",
-                "veewee/xml": "^3.7"
+                "veewee/xml": "^4.11"
             },
             "require-dev": {
                 "ext-soap": "*",
@@ -1942,7 +1943,7 @@
                 "php-soap/engine-integration-tests": "^1.10",
                 "php-soap/ext-soap-engine": "^1.7",
                 "phpunit/phpunit": "~12.3",
-                "vimeo/psalm": "~6.13"
+                "vimeo/psalm": "~7.12"
             },
             "type": "library",
             "autoload": {
@@ -1963,7 +1964,7 @@
             "description": "PSR-18 HTTP Client transport for SOAP",
             "support": {
                 "issues": "https://github.com/php-soap/psr18-transport/issues",
-                "source": "https://github.com/php-soap/psr18-transport/tree/1.9.0"
+                "source": "https://github.com/php-soap/psr18-transport/tree/2.2.0"
             },
             "funding": [
                 {
@@ -1971,37 +1972,45 @@
                     "type": "open_collective"
                 }
             ],
-            "time": "2026-04-24T08:09:36+00:00"
+            "time": "2026-11-20T14:31:52+00:00"
         },
         {
             "name": "php-soap/wsdl",
-            "version": "1.18.0",
+            "version": "1.23.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/php-soap/wsdl.git",
-                "reference": "bb38ff0c81f4a368f73cd40333ff9227b600f991"
+                "reference": "472651c1ce023ffcab9fa34b1a0571010228d190"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/php-soap/wsdl/zipball/bb38ff0c81f4a368f73cd40333ff9227b600f991",
-                "reference": "bb38ff0c81f4a368f73cd40333ff9227b600f991",
+                "url": "https://api.github.com/repos/php-soap/wsdl/zipball/472651c1ce023ffcab9fa34b1a0571010228d190",
+                "reference": "472651c1ce023ffcab9fa34b1a0571010228d190",
                 "shasum": ""
             },
             "require": {
                 "ext-dom": "*",
                 "league/uri": "^7.0",
                 "league/uri-components": "^7.0",
-                "php": "~8.3.0 || ~8.4.0 || ~8.5.0",
+                "php": "~8.4.0 || ~8.5.0 || ~8.6.0",
                 "php-soap/xml": "^1.9",
-                "php-standard-library/php-standard-library": "^3.0 || ^4.0 || ^5.0 || ^6.0",
+                "php-standard-library/dict": "^6.1",
+                "php-standard-library/file": "^6.1",
+                "php-standard-library/filesystem": "^6.1",
+                "php-standard-library/foundation": "^6.1",
+                "php-standard-library/fun": "^6.1",
+                "php-standard-library/option": "^6.1",
+                "php-standard-library/str": "^6.1",
+                "php-standard-library/type": "^6.1",
+                "php-standard-library/vec": "^6.1",
                 "symfony/console": "^5.4 || ^6.0 || ^7.0 || ^8.0",
-                "veewee/xml": "~3.0"
+                "veewee/xml": "^4.9"
             },
             "require-dev": {
                 "php-cs-fixer/shim": "^3.88",
                 "phpunit/phpunit": "^12.3",
-                "psalm/plugin-symfony": "^5.0",
-                "vimeo/psalm": "^6.13"
+                "psalm/plugin-symfony": "^5.12",
+                "vimeo/psalm": "^7.12"
             },
             "bin": [
                 "bin/wsdl"
@@ -2025,7 +2034,7 @@
             "description": "Deals with WSDLs",
             "support": {
                 "issues": "https://github.com/php-soap/wsdl/issues",
-                "source": "https://github.com/php-soap/wsdl/tree/1.18.0"
+                "source": "https://github.com/php-soap/wsdl/tree/1.23.0"
             },
             "funding": [
                 {
@@ -2033,31 +2042,33 @@
                     "type": "open_collective"
                 }
             ],
-            "time": "2026-03-19T07:55:03+00:00"
+            "time": "2026-11-20T14:11:16+00:00"
         },
         {
             "name": "php-soap/xml",
-            "version": "1.9.0",
+            "version": "1.12.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/php-soap/xml.git",
-                "reference": "c7f702640b97bcd608ef6bc2d2300d20775f0191"
+                "reference": "415bf5bac4b35b023f3a53b35ae88ad76e9a675e"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/php-soap/xml/zipball/c7f702640b97bcd608ef6bc2d2300d20775f0191",
-                "reference": "c7f702640b97bcd608ef6bc2d2300d20775f0191",
+                "url": "https://api.github.com/repos/php-soap/xml/zipball/415bf5bac4b35b023f3a53b35ae88ad76e9a675e",
+                "reference": "415bf5bac4b35b023f3a53b35ae88ad76e9a675e",
                 "shasum": ""
             },
             "require": {
                 "ext-dom": "*",
-                "php": "~8.3.0 || ~8.4.0 || ~8.5.0",
-                "veewee/xml": "^3.4"
+                "php": "~8.4.0 || ~8.5.0 || ~8.6.0",
+                "php-standard-library/dict": "^6.1",
+                "php-standard-library/foundation": "^6.1",
+                "veewee/xml": "^4.8"
             },
             "require-dev": {
                 "php-cs-fixer/shim": "^3.88",
                 "phpunit/phpunit": "~12.3",
-                "vimeo/psalm": "~6.13"
+                "vimeo/psalm": "~7.12"
             },
             "type": "library",
             "autoload": {
@@ -2078,7 +2089,7 @@
             "description": "XML wrappers for SOAP",
             "support": {
                 "issues": "https://github.com/php-soap/xml/issues",
-                "source": "https://github.com/php-soap/xml/tree/1.9.0"
+                "source": "https://github.com/php-soap/xml/tree/1.12.0"
             },
             "funding": [
                 {
@@ -2086,7 +2097,7 @@
                     "type": "open_collective"
                 }
             ],
-            "time": "2025-10-20T09:03:44+00:00"
+            "time": "2026-11-20T13:35:07+00:00"
         },
         {
             "name": "php-standard-library/php-standard-library",
@@ -5740,16 +5751,16 @@
         },
         {
             "name": "veewee/xml",
-            "version": "3.9.0",
+            "version": "4.15.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/veewee/xml.git",
-                "reference": "401fa5cc1c93b885d84453d430055f71cbf5a82b"
+                "reference": "b2d36e36d55647cc20180e485d26efa29b948640"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/veewee/xml/zipball/401fa5cc1c93b885d84453d430055f71cbf5a82b",
-                "reference": "401fa5cc1c93b885d84453d430055f71cbf5a82b",
+                "url": "https://api.github.com/repos/veewee/xml/zipball/b2d36e36d55647cc20180e485d26efa29b948640",
+                "reference": "b2d36e36d55647cc20180e485d26efa29b948640",
                 "shasum": ""
             },
             "require": {
@@ -5759,16 +5770,29 @@
                 "ext-xmlreader": "*",
                 "ext-xmlwriter": "*",
                 "ext-xsl": "*",
-                "php": "~8.3.0 || ~8.4.0 || ~8.5.0 || ~8.6.0",
-                "php-standard-library/php-standard-library": "^3.0 || ~4.0 || ^5.0 || ^6.0",
-                "webmozart/assert": "^1.10"
+                "php": "~8.4.0 || ~8.5.0 || ~8.6.0",
+                "php-standard-library/dict": "^6.1",
+                "php-standard-library/file": "^6.1",
+                "php-standard-library/foundation": "^6.1",
+                "php-standard-library/fun": "^6.1",
+                "php-standard-library/iter": "^6.1",
+                "php-standard-library/math": "^6.1",
+                "php-standard-library/regex": "^6.1",
+                "php-standard-library/result": "^6.1",
+                "php-standard-library/str": "^6.1",
+                "php-standard-library/type": "^6.1",
+                "php-standard-library/vec": "^6.1",
+                "webmozart/assert": "^1.10 || ~2.0"
             },
             "require-dev": {
-                "infection/infection": "^0.31.7",
+                "infection/infection": "^0.31",
                 "php-cs-fixer/shim": "~3.88",
+                "php-standard-library/collection": "^6.1",
+                "php-standard-library/filesystem": "^6.1",
+                "php-standard-library/os": "^6.1",
                 "php-standard-library/psalm-plugin": "^2.2",
                 "phpunit/phpunit": "~12.3",
-                "symfony/finder": "^6.1 || ^7.0",
+                "symfony/finder": "^7.1",
                 "veewee/composer-run-parallel": "^1.0.0",
                 "vimeo/psalm": "~6.13"
             },
@@ -5808,7 +5832,7 @@
             ],
             "support": {
                 "issues": "https://github.com/veewee/xml/issues",
-                "source": "https://github.com/veewee/xml/tree/3.9.0"
+                "source": "https://github.com/veewee/xml/tree/4.15.0"
             },
             "funding": [
                 {
@@ -5816,7 +5840,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-11-19T06:45:16+00:00"
+            "time": "2026-11-19T06:45:42+00:00"
         },
         {
             "name": "web-token/jwt-library",
@@ -6037,23 +6061,23 @@
         },
         {
             "name": "webmozart/assert",
-            "version": "1.12.1",
+            "version": "2.6.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/webmozarts/assert.git",
-                "reference": "9be6926d8b485f55b9229203f962b51ed377ba68"
+                "reference": "b0d359fa709f74e89a1bd1e83c502aed6209f4eb"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/webmozarts/assert/zipball/9be6926d8b485f55b9229203f962b51ed377ba68",
-                "reference": "9be6926d8b485f55b9229203f962b51ed377ba68",
+                "url": "https://api.github.com/repos/webmozarts/assert/zipball/b0d359fa709f74e89a1bd1e83c502aed6209f4eb",
+                "reference": "b0d359fa709f74e89a1bd1e83c502aed6209f4eb",
                 "shasum": ""
             },
             "require": {
                 "ext-ctype": "*",
                 "ext-date": "*",
                 "ext-filter": "*",
-                "php": "^7.2 || ^8.0"
+                "php": "^8.2"
             },
             "suggest": {
                 "ext-intl": "",
@@ -6062,8 +6086,12 @@
             },
             "type": "library",
             "extra": {
+                "psalm": {
+                    "pluginClass": "Webmozart\\Assert\\PsalmPlugin"
+                },
                 "branch-alias": {
-                    "dev-master": "1.10-dev"
+                    "dev-master": "2.0-dev",
+                    "dev-feature/2-0": "2.0-dev"
                 }
             },
             "autoload": {
@@ -6079,6 +6107,10 @@
                 {
                     "name": "Bernhard Schussek",
                     "email": "bschussek@gmail.com"
+                },
+                {
+                    "name": "Woody Gilk",
+                    "email": "woody.gilk@gmail.com"
                 }
             ],
             "description": "Assertions to validate method input/output with nice error messages.",
@@ -6089,9 +6121,9 @@
             ],
             "support": {
                 "issues": "https://github.com/webmozarts/assert/issues",
-                "source": "https://github.com/webmozarts/assert/tree/1.12.1"
+                "source": "https://github.com/webmozarts/assert/tree/2.6.0"
             },
-            "time": "2025-10-29T15:56:20+00:00"
+            "time": "2026-12-09T11:00:09+00:00"
         }
     ],
     "packages-dev": [
