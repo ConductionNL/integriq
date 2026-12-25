@@ -397,7 +397,7 @@ final class PackageSyncFindingsTest extends TestCase {
 		$commit = self::node(flow: $flow, id: 'watchers-error-commit');
 		$upsert = self::node(flow: 'atlassian-jira-tempo/flows/jira-issue-upsert.json', id: 'commit')['config'];
 
-		self::assertSame('continue', self::node(flow: $flow, id: 'watchers-call')['config']['onError']);
+		self::assertSame('continue', self::node(flow: $flow, id: 'watchers-call')['onError']);
 		self::assertContains('watchers-call>watchers-failed', $edges);
 		self::assertContains('watchers-failed>watchers-error-commit', $edges);
 		self::assertSame('openconnector.contract-commit', $commit['type']);

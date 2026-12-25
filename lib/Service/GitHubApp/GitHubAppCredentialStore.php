@@ -187,7 +187,31 @@ final class GitHubAppCredentialStore {
 		}
 	}//end rewrite()
 
-		/**
+	/**
+	 * Remove the connection's credential and its stored secret through the broker.
+	 *
+	 * @param string $credentialId The credential id the connection names.
+	 *
+	 * @return void
+	 *
+	 * @throws RuntimeException When the broker cannot or will not remove it.
+	 *
+	 * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-an-administrator-disconnects-the-github-app-req-gha-010
+	 */
+	public function forget(string $credentialId): void {
+		$broker = $this->broker();
+		if (method_exists($broker, 'forget') === false) {
+			throw new RuntimeException(message: 'The installed OpenRegister credential broker cannot remove a credential.');
+		}
+
+		try {
+			$broker->forget($credentialId, 'personal');
+		} catch (Throwable $exception) {
+			throw new RuntimeException(message: 'The credential broker refused to remove the App credential ('.$exception::class.').');
+		}
+	}//end forget()
+
+	/**
 	 * Refuse before anything happens on GitHub when the broker cannot store an App credential.
 	 *
 	 * @return void

@@ -101,7 +101,10 @@
                 "output": "settings"
             },
             "id": "settings",
-            "type": "openconnector.apply-mapping"
+            "type": "openconnector.apply-mapping",
+            "runConstants": [
+                "settings"
+            ]
         },
         {
             "config": {
@@ -147,12 +150,12 @@
         },
         {
             "config": {
-                "onError": "stop",
                 "output": "page",
                 "synchronization": "crm-lookups"
             },
             "id": "lookups-read",
-            "type": "openconnector.source-paginate"
+            "type": "openconnector.source-paginate",
+            "onError": "stop"
         },
         {
             "config": {
@@ -177,7 +180,10 @@
                 "output": "crmContext"
             },
             "id": "context",
-            "type": "openconnector.apply-mapping"
+            "type": "openconnector.apply-mapping",
+            "runConstants": [
+                "crmContext"
+            ]
         },
         {
             "config": {
