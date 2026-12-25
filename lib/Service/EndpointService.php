@@ -1207,21 +1207,37 @@ class EndpointService implements EndpointServiceInterface {
 		}
 
 		foreach (array_reverse($trace->getSteps()) as $step) {
-			$output = ($step['output'] ?? []);
-			if (($step['type'] ?? '') !== 'rule' || ($step['status'] ?? '') !== 'error' || isset($output['message']) === false) {
-				continue;
+			$error = self::ruleStepError(step: $step);
+			if ($error !== null) {
+				return $error;
 			}
-
-			return [
-				'message' => (string) $output['message'],
-				'ruleType' => ($output['ruleType'] ?? null),
-				'ruleName' => ($output['rule'] ?? null),
-				'endpoint' => ($output['endpoint'] ?? null),
-			];
 		}
 
 		return null;
 	}//end failedRuleError()
+
+	/**
+	 * The error object of a failed rule's `error` step, or null for any other step.
+	 *
+	 * @param array<string, mixed> $step One trace step.
+	 *
+	 * @return array{message: string, ruleType: string|null, ruleName: string|null, endpoint: string|null}|null
+	 *
+	 * @spec openspec/specs/execution-trace/spec.md#scenario-an-uncaught-rule-exception-still-produces-a-completed-trace
+	 */
+	private static function ruleStepError(array $step): ?array {
+		$output = ($step['output'] ?? []);
+		if (($step['type'] ?? '') !== 'rule' || ($step['status'] ?? '') !== 'error' || isset($output['message']) === false) {
+			return null;
+		}
+
+		return [
+			'message' => (string) $output['message'],
+			'ruleType' => ($output['ruleType'] ?? null),
+			'ruleName' => ($output['rule'] ?? null),
+			'endpoint' => ($output['endpoint'] ?? null),
+		];
+	}//end ruleStepError()
 
 	/**
 	 * Maps the outcome of an execution to the status stored on its trace.
