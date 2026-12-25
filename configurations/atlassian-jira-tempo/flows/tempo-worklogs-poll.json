@@ -1,7 +1,7 @@
 {
     "app": "integriq",
     "cron": "*/15 * * * *",
-    "description": "Every 15 minutes: read the Tempo worklogs updated since the cursor, write each as humaniq time entries and recompute the leave of the people whose leave changed. Skipped while the Tempo webhooks are registered and the last poll is less than a day old.",
+    "description": "Every 15 minutes: read the Tempo worklogs updated since the cursor one page at a time, hand each worklog to `tempo-worklog-upsert` and the page's worklogs to `tempo-leave`, which recomputes the leave of the people whose leave changed. The read runs in slices of at most 20 pages or 600 seconds: the run pauses after a slice and the flow worker goes on with it in a new process, so a backfill of any size holds one page at a time. The cursor moves only when the whole run completes. Skipped while the Tempo webhooks are registered and the last poll is less than a day old.",
     "edges": [
         {
             "from": "trigger",
@@ -20,42 +20,12 @@
         },
         {
             "from": "guard",
-            "id": "guard-read",
-            "to": "read"
+            "id": "guard-pages",
+            "to": "pages"
         },
         {
-            "from": "read",
-            "id": "read-worklogs",
-            "to": "worklogs"
-        },
-        {
-            "from": "worklogs",
-            "id": "worklogs-tidy",
-            "to": "tidy"
-        },
-        {
-            "from": "tidy",
-            "id": "tidy-upsert",
-            "to": "upsert"
-        },
-        {
-            "from": "tidy",
-            "id": "tidy-leave",
-            "to": "leave"
-        },
-        {
-            "from": "upsert",
-            "id": "upsert-both",
-            "to": "both"
-        },
-        {
-            "from": "leave",
-            "id": "leave-both",
-            "to": "both"
-        },
-        {
-            "from": "both",
-            "id": "both-now",
+            "from": "pages",
+            "id": "pages-now",
             "to": "now"
         },
         {
@@ -135,53 +105,53 @@
         },
         {
             "config": {
-                "output": "page",
-                "synchronization": "tempo-worklogs"
+                "source": {
+                    "config": {
+                        "output": "page",
+                        "synchronization": "tempo-worklogs"
+                    },
+                    "id": "read",
+                    "type": "openconnector.source-paginate"
+                },
+                "body": [
+                    {
+                        "config": {
+                            "as": "worklog",
+                            "keepRecord": false,
+                            "path": "page.results"
+                        },
+                        "id": "worklogs",
+                        "type": "openregister.explode"
+                    },
+                    {
+                        "config": {
+                            "fanOut": true,
+                            "flow": "tempo-worklog-upsert",
+                            "keepItems": true,
+                            "wait": true
+                        },
+                        "id": "upsert",
+                        "type": "openregister.sub-flow"
+                    },
+                    {
+                        "config": {
+                            "fanOut": false,
+                            "flow": "tempo-leave",
+                            "wait": true
+                        },
+                        "id": "leave",
+                        "type": "openregister.sub-flow"
+                    }
+                ],
+                "paging": "cursor",
+                "collect": false,
+                "passesPerRun": 20,
+                "maxSecondsPerRun": 600,
+                "maxIterations": 100000,
+                "onLimit": "fail"
             },
-            "id": "read",
-            "type": "openconnector.source-paginate"
-        },
-        {
-            "config": {
-                "as": "worklog",
-                "keepRecord": true,
-                "path": "page.results"
-            },
-            "id": "worklogs",
-            "type": "openregister.explode"
-        },
-        {
-            "config": {
-                "remove": [
-                    "page"
-                ]
-            },
-            "id": "tidy",
-            "type": "openregister.set-fields"
-        },
-        {
-            "config": {
-                "fanOut": true,
-                "flow": "tempo-worklog-upsert",
-                "wait": true
-            },
-            "id": "upsert",
-            "type": "openregister.sub-flow"
-        },
-        {
-            "config": {
-                "fanOut": false,
-                "flow": "tempo-leave",
-                "wait": true
-            },
-            "id": "leave",
-            "type": "openregister.sub-flow"
-        },
-        {
-            "config": {},
-            "id": "both",
-            "type": "openregister.merge",
-            "join": true
+            "id": "pages",
+            "type": "openregister.iterate"
         },
         {
             "config": {

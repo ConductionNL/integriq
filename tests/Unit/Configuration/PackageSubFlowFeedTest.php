@@ -106,7 +106,10 @@ final class PackageSubFlowFeedTest extends TestCase {
 	}//end testNoSubFlowIsFedByAnotherSubFlowsOutput()
 
 	/**
-	 * Tempo leave gets the worklogs from 'tidy', and the poll is marked done only after both branches.
+	 * Tempo leave gets each page's worklogs, and the poll is marked done only after every page.
+	 *
+	 * In the poll the upsert passes its own input items on (`keepItems`), so the leave
+	 * step gets the page's worklogs, not the upsert's output.
 	 *
 	 * @return void
 	 */
@@ -114,11 +117,11 @@ final class PackageSubFlowFeedTest extends TestCase {
 		$root = dirname(__DIR__, 3).'/configurations/atlassian-jira-tempo/flows/';
 
 		[$nodes, $edges] = self::graph(file: $root.'tempo-worklogs-poll.json');
-		self::assertContains(['tidy', 'leave'], array_map(static fn (array $e): array => [$e['from'], $e['to']], $edges));
-		self::assertSame(['leave', 'upsert'], self::sortedSources(edges: $edges, target: 'both'));
-		self::assertSame('openregister.merge', $nodes['both']['type']);
-		self::assertTrue($nodes['both']['join'] ?? false, 'both must wait for both branches before the poll is marked done');
-		self::assertSame(['both'], self::sortedSources(edges: $edges, target: 'now'));
+		$body = array_column($nodes['pages']['config']['body'], null, 'id');
+		self::assertSame(expected: ['worklogs', 'upsert', 'leave'], actual: array_keys($body));
+		self::assertTrue(condition: $body['upsert']['config']['keepItems'], message: 'the leave step gets the worklogs, not the upsert\'s output');
+		self::assertFalse(condition: $body['leave']['config']['fanOut'], message: 'the leave of a page is recomputed once per page');
+		self::assertSame(expected: ['pages'], actual: self::sortedSources(edges: $edges, target: 'now'));
 
 		[$nodes, $edges] = self::graph(file: $root.'tempo-webhook.json');
 		self::assertSame(['tidy'], self::sortedSources(edges: $edges, target: 'leave'));

@@ -72,4 +72,5 @@ was marked implemented while no receiver route existed.
 
 - **GIVEN** an event whose `type` matches a configured synchronization trigger
 - **WHEN** routing runs
-- **THEN** the matching synchronization is invoked with the event payload
+- **THEN** the matching synchronization is run, and the event is recorded on the delivered message (the synchronization reads its own source; the payload is not passed to it)
+- @e2e exclude covered by `tests/Unit/Service/EventServiceNextcloudEventTest.php::testOnlyAMatchingEventTypeRunsTheSubscribedSynchronization` (phpunit); an event whose type is in the subscription's `types` runs its synchronization action and is recorded on the delivered message, an event of another type runs nothing

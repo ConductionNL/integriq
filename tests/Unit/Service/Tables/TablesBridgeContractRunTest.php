@@ -20,6 +20,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Tests\Unit\Service\Tables;
 
+use OCA\Integriq\Exception\TablesPermissionDeniedException;
 use OCA\Integriq\Service\CallService;
 use OCA\Integriq\Service\Helper\FlowToken;
 use OCA\Integriq\Service\MappingService;
@@ -60,6 +61,11 @@ class TablesBridgeContractRunTest extends TestCase {
 	private array $writes = [];
 
 	/**
+	 * When set, the Tables adapter refuses every row write with this exception.
+	 */
+	private ?\Throwable $writeRefusal = null;
+
+	/**
 	 * The three source objects of the run, keyed by their source id.
 	 *
 	 * @var array<string,array<string,mixed>>
@@ -93,6 +99,10 @@ class TablesBridgeContractRunTest extends TestCase {
 			function (...$args): array {
 				$existing = ($args['existingRowId'] ?? $args[2]);
 				$this->writes[] = [$existing, ($args['mappedObject'] ?? $args[3])];
+				if ($this->writeRefusal !== null) {
+					throw $this->writeRefusal;
+				}
+
 				// The Tables API answers a create with the new row id.
 				return ['id' => ($existing ?? (string)(100 + count($this->writes)))];
 			}
@@ -148,6 +158,41 @@ class TablesBridgeContractRunTest extends TestCase {
 		return $service->synchronizeContract($contract, $flowToken, $this->synchronization(), $object);
 
 	}//end runContract()
+
+	/**
+	 * A 403 from the Tables API on the first row write propagates out of the
+	 * contract step instead of being swallowed as a per-row skip, so the run
+	 * driving the contracts stops at that row: the first write was the only one
+	 * attempted and no contract was saved for it.
+	 *
+	 * @spec openspec/specs/tables-bridge/spec.md#scenario-permission-denied-on-first-write-aborts-the-run-with-no-partial-writes
+	 *
+	 * @return void
+	 */
+	public function testAPermissionDeniedFirstWriteAbortsTheRunWithNoContractSaved(): void {
+		$this->writeRefusal = new TablesPermissionDeniedException('Tables refused the write to table 7 as user svc-sync', 403);
+		$service = $this->service();
+
+		$attempted = 0;
+		$thrown = null;
+		foreach ($this->sourceObjects as $originId => $object) {
+			$attempted++;
+			try {
+				$this->runContract($service, ['synchronizationId' => 'sync-tab', 'originId' => $originId], $object);
+			} catch (TablesPermissionDeniedException $exception) {
+				$thrown = $exception;
+				break;
+			}
+		}
+
+		$this->assertNotNull($thrown, 'the 403 reaches the caller');
+		$this->assertSame(403, $thrown->getCode());
+		$this->assertStringContainsString('table 7', $thrown->getMessage());
+		$this->assertSame(1, $attempted, 'the run stops at the first row');
+		$this->assertCount(1, $this->writes, 'only the first row write was attempted');
+		$this->assertSame([], $this->saved, 'no contract is saved for a write that failed');
+
+	}//end testAPermissionDeniedFirstWriteAbortsTheRunWithNoContractSaved()
 
 	/**
 	 * The first run over an empty table creates three rows and persists three
