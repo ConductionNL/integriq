@@ -131,6 +131,12 @@ class AuthenticationService implements AuthenticationServiceInterface {
 	/**
 	 * Setting up the class with required service.
 	 *
+	 * Sandbox the authentication Twig environment — templates here expand OAuth/JWT
+	 * configuration tokens and should not call any PHP methods on injected objects. Only basic
+	 * control-flow tags and string filters are needed, plus the `date` filter: a JWT payload
+	 * stamps its `iat` with `{{ 'now'|date('U') }}` (every shipped ZGW set source does), and the
+	 * filter only formats a time, it reaches nothing.
+	 *
 	 * @param ArrayLoader            $loader            The ArrayLoader for Twig.
 	 * @param SignedJwtExchange|null $signedJwtExchange The signed JWT exchange; a default one when null.
 	 */
@@ -141,12 +147,6 @@ class AuthenticationService implements AuthenticationServiceInterface {
 		$this->twig = new Environment(loader: $loader);
 		$this->signedJwtExchange = ($signedJwtExchange ?? new SignedJwtExchange());
 
-		// Sandbox the authentication Twig environment — templates here expand
-		// OAuth/JWT configuration tokens and should not call any PHP methods on
-		// injected objects.  Only basic control-flow tags and string filters are
-		// needed, plus the `date` filter: a JWT payload stamps its `iat` with
-		// `{{ 'now'|date('U') }}` (every shipped ZGW set source does), and the
-		// filter only formats a time, it reaches nothing.
 		$authSandboxPolicy = new SecurityPolicy(
 			allowedTags: ['if', 'for', 'set'],
 			allowedFilters: ['upper', 'lower', 'trim', 'default', 'escape', 'raw', 'replace', 'date'],
@@ -332,10 +332,7 @@ class AuthenticationService implements AuthenticationServiceInterface {
 			$callConfig['form_params']['password'] = $configuration['password'];
 		} elseif ($configuration['authentication'] === 'basic_auth') {
 			// Guzzle reads the auth option positionally: [username, password].
-			$callConfig['auth'] = [
-				(string)$configuration['username'],
-				(string)$configuration['password'],
-			];
+			$callConfig['auth'] = [(string)$configuration['username'], (string)$configuration['password']];
 		}
 
 		return $callConfig;
@@ -428,6 +425,14 @@ class AuthenticationService implements AuthenticationServiceInterface {
 	/**
 	 * Get RSA key for RS and PS (asymmetrical) encryption.
 	 *
+	 * #1012(a): private keys were previously written to /var/tmp/privatekey-<microtime><pid>
+	 * with default-umask perms (often world-readable on shared hosting) and a predictable name
+	 * derived from process metadata. If the process died between file_put_contents and unlink,
+	 * the key leaked indefinitely. Use tempnam() + chmod 0600 + try/finally so:
+	 * - the filename is unpredictable,
+	 * - the bytes are never readable to other local users,
+	 * - cleanup runs even when JWKFactory::createFromKeyFile throws.
+	 *
 	 * @param array $configuration The auth configuration for the source.
 	 *
 	 * @return JWK|null The resulting JWK key, or null when the secret cannot be parsed.
@@ -435,15 +440,6 @@ class AuthenticationService implements AuthenticationServiceInterface {
 	 * @spec openspec/specs/authentication-twig/spec.md
 	 */
 	private function getRSJWK(array $configuration): ?JWK {
-		// #1012(a): private keys were previously written to
-		// /var/tmp/privatekey-<microtime><pid> with default-umask perms (often
-		// world-readable on shared hosting) and a predictable name derived
-		// from process metadata. If the process died between
-		// file_put_contents and unlink, the key leaked indefinitely.
-		// Use tempnam() + chmod 0600 + try/finally so:
-		// - the filename is unpredictable,
-		// - the bytes are never readable to other local users,
-		// - cleanup runs even when JWKFactory::createFromKeyFile throws.
 		$jwk = PemKeyFile::jwk(request: new PemKeyFileRequest(prefix: 'oc_privatekey_', pem: base64_decode($configuration['secret'])));
 		if ($jwk === null) {
 			throw new Exception('Could not allocate a temp file for the private key.');

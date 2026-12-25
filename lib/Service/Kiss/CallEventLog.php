@@ -82,21 +82,32 @@ class CallEventLog {
 	 */
 	public function record(CallEvent $event): void {
 		$this->objectService->saveObject(
-			object: [
-				'callId'          => $event->callId,
-				'kind'            => $event->kind,
-				'callerNumber'    => $event->callerNumber,
-				'sourceId'        => $event->sourceId,
-				'agentId'         => $event->agentId,
-				'at'              => $event->at,
-				'durationSeconds' => max(0, $event->durationSeconds),
-			],
+			object: $this->rowOf(event: $event),
 			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA),
 			_rbac: false,
 			_multitenancy: false
 		);
 
 	}//end record()
+
+	/**
+	 * The stored row of a call event.
+	 *
+	 * @param CallEvent $event The event
+	 *
+	 * @return array<string,mixed> The row
+	 */
+	private function rowOf(CallEvent $event): array {
+		return [
+			'callId'          => $event->callId,
+			'kind'            => $event->kind,
+			'callerNumber'    => $event->callerNumber,
+			'sourceId'        => $event->sourceId,
+			'agentId'         => $event->agentId,
+			'at'              => $event->at,
+			'durationSeconds' => max(0, $event->durationSeconds),
+		];
+	}//end rowOf()
 
 	/**
 	 * The ended event of a call, as the agent's panel names it.

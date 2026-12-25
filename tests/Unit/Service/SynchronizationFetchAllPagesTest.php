@@ -27,6 +27,7 @@ use OCA\Integriq\Service\MappingService;
 use OCA\Integriq\Service\ObjectService;
 use OCA\Integriq\Service\SynchronizationApprovalGate;
 use OCA\Integriq\Service\SynchronizationLogService;
+use OCA\Integriq\Service\Synchronization\PagedFetch;
 use OCA\Integriq\Service\SynchronizationService;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
@@ -207,6 +208,27 @@ class SynchronizationFetchAllPagesTest extends TestCase {
 	}//end cases()
 
 	/**
+	 * The fetch run one case starts with: `/items`, query q=1, the case's start page,
+	 * test flag and next-endpoint mode.
+	 *
+	 * @param array $source          The source.
+	 * @param array $synchronization The synchronization.
+	 * @param array $case            The case.
+	 *
+	 * @return PagedFetch The run.
+	 */
+	private function pagedFetch(array $source, array $synchronization, array $case): PagedFetch {
+		$run = new PagedFetch(source: $source, synchronization: $synchronization);
+		$run->endpoint = '/items';
+		$run->config = ['query' => ['q' => 1]];
+		$run->currentPage = ($case['currentPage'] ?? 1);
+		$run->isTest = ($case['isTest'] ?? false);
+		$run->usesNextEndpoint = ($case['next'] ?? null);
+
+		return $run;
+	}//end pagedFetch()
+
+	/**
 	 * Every case behaves as the golden file records.
 	 *
 	 * @return void
@@ -229,9 +251,9 @@ class SynchronizationFetchAllPagesTest extends TestCase {
 			}
 
 			try {
-				$outcome = ['return' => $method->invoke($service, $source, '/items', ['query' => ['q' => 1]], $synchronization, ($case['currentPage'] ?? 1), ($case['isTest'] ?? false), ($case['next'] ?? null))];
+				$outcome = ['return' => $method->invoke($service, $this->pagedFetch($source, $synchronization, $case))];
 				if (($case['twice'] ?? false) === true) {
-					$outcome['second'] = $method->invoke($service, $source, '/items', ['query' => ['q' => 1]], $synchronization, 1, false, null);
+					$outcome['second'] = $method->invoke($service, $this->pagedFetch($source, $synchronization, []));
 				}
 			} catch (\Throwable $exception) {
 				$outcome = ['throws' => get_class($exception), 'message' => preg_replace('/, called in .*$/', '', $exception->getMessage())];

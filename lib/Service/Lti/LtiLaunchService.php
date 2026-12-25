@@ -249,12 +249,7 @@ class LtiLaunchService implements LtiLaunchServiceInterface {
 	 *
 	 * @spec openspec/specs/lti-platform/spec.md
 	 */
-	public function validateLaunch(
-		string $idToken,
-		string $deploymentUuid,
-		?string $cookieState,
-		?string $presentedState,
-	): array {
+	public function validateLaunch(string $idToken, string $deploymentUuid, ?string $cookieState, ?string $presentedState): array {
 		$deployment = $this->requireDeployment(deploymentUuid: $deploymentUuid);
 		$this->assertStatePresent(cookieState: $cookieState, presentedState: $presentedState);
 		$this->assertStateMatches(cookieState: $cookieState, presentedState: $presentedState);
@@ -834,11 +829,7 @@ class LtiLaunchService implements LtiLaunchServiceInterface {
 
 		$run->registration = $this->findIssuerRegistration(run: $run, issuer: (string)$issuer);
 		if ($run->registration === null) {
-			throw new LtiValidationException(
-				message: 'Unregistered id_token issuer',
-				details: ['iss' => $issuer],
-				httpStatus: 400
-			);
+			throw new LtiValidationException(message: 'Unregistered id_token issuer', details: ['iss' => $issuer], httpStatus: 400);
 		}
 
 	}//end resolveIssuerRegistration()
@@ -879,16 +870,27 @@ class LtiLaunchService implements LtiLaunchServiceInterface {
 			kid: (string)$run->kid
 		);
 		if ($jwk === null) {
-			throw new LtiValidationException(
-				message: 'Could not resolve a JWK for the presented kid',
-				details: ['kid' => $run->kid],
-				httpStatus: 401
-			);
+			throw $this->unresolvedKey(kid: $run->kid);
 		}
 
 		return $jwk;
 
 	}//end resolvePresentedKey()
+
+	/**
+	 * The refusal for a presented kid that resolves to no key.
+	 *
+	 * @param mixed $kid The presented kid
+	 *
+	 * @return LtiValidationException The refusal
+	 */
+	private function unresolvedKey(mixed $kid): LtiValidationException {
+		return new LtiValidationException(
+			message: 'Could not resolve a JWK for the presented kid',
+			details: ['kid' => $kid],
+			httpStatus: 401
+		);
+	}//end unresolvedKey()
 
 	/**
 	 * The registration's configured `jwksUri`.

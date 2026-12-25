@@ -125,14 +125,7 @@ class ConnectorExtensionCollector implements ConnectorExtensionsInterface {
 	 */
 	public function refused(string $seam, string $id, string $appId, object $item, string $keptApp): void {
 		$reason = sprintf('the id "%s" is already registered by %s', $id, $keptApp);
-		$this->record[] = [
-			'seam' => $seam,
-			'id' => $id,
-			'appId' => $appId,
-			'class' => $item::class,
-			'refused' => true,
-			'reason' => $reason,
-		];
+		$this->record[] = ['seam' => $seam, 'id' => $id, 'appId' => $appId, 'class' => $item::class, 'refused' => true, 'reason' => $reason];
 		$this->logger->warning(
 			'Integriq extensions: a contributed {seam} was refused: {reason}.',
 			[

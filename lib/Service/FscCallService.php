@@ -209,12 +209,7 @@ class FscCallService implements FscCallServiceInterface {
 		}
 
 		$matches = $this->objectService->findAll(
-			config: [
-				'filters' => [
-					'register' => self::REGISTER,
-					'schema' => self::SCHEMA_SERVICE,
-				],
-			],
+			config: ['filters' => [ 'register' => self::REGISTER, 'schema' => self::SCHEMA_SERVICE, ]],
 			_rbac: false
 		);
 		$results = ($matches['results'] ?? $matches);
@@ -281,19 +276,32 @@ class FscCallService implements FscCallServiceInterface {
 		);
 
 		$this->objectService->saveObject(
-			object: [
-				'organisation' => $resolution['organisation'],
-				'service' => $resolution['service'],
-				'endpoint' => $resolution['endpoint'],
-				'grantRequired' => ($resolution['grantRequired'] ?? false),
-				'resolvedVia' => $provider->getProviderId(),
-				'resolvedAt' => (new DateTime())->format('c'),
-			],
+			object: $this->cacheRow(resolution: $resolution, provider: $provider),
 			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_SERVICE, uuid: $existing?->getUuid()),
 			_rbac: false
 		);
 
 	}//end cacheResolution()
+
+	/**
+	 * The cached service row for a resolution, stamped with its provider and time.
+	 *
+	 * @param array<string,mixed>              $resolution The resolved service.
+	 * @param FscConnectivityProviderInterface $provider   The provider that resolved it.
+	 *
+	 * @return array<string,mixed> The cache row.
+	 */
+	private function cacheRow(array $resolution, FscConnectivityProviderInterface $provider): array {
+		return [
+			'organisation' => $resolution['organisation'],
+			'service' => $resolution['service'],
+			'endpoint' => $resolution['endpoint'],
+			'grantRequired' => ($resolution['grantRequired'] ?? false),
+			'resolvedVia' => $provider->getProviderId(),
+			'resolvedAt' => (new DateTime())->format('c'),
+		];
+
+	}//end cacheRow()
 
 	/**
 	 * Find an existing `fsc_service` cache row for an organisation+service.

@@ -1,0 +1,266 @@
+{
+  "change": "integrations-as-flow-configuration",
+  "project": "integriq",
+  "repo": "ConductionNL/integriq",
+  "base_branch": "main",
+  "tracking_issue": 5178,
+  "feature_branch": "feature/5178/integrations-as-flow-configuration",
+  "created": "2026-12-24",
+  "tasks": [
+    {
+      "id": 1,
+      "title": "1.1 Dry run executes `IFlowReadOnly` nodes and simulates writers. Store `mode: dry-run` and the outcome counts. Verify: integration test, read → write flow gives would-create/update/unchanged.",
+      "status": "pending"
+    },
+    {
+      "id": 2,
+      "title": "1.2 object-write `keep`, `compare: semantic`, per-item `_write` outcome and step `outcomes`, `lifecycle: import`. Verify: PHPUnit with the KeptFields and PayloadDiff fixtures copied from integriq.",
+      "status": "pending"
+    },
+    {
+      "id": 3,
+      "title": "1.3 Nodes object-note (dedupe by externalId or message) and object-follow. Verify: PHPUnit.",
+      "status": "pending"
+    },
+    {
+      "id": 4,
+      "title": "1.4 Nodes aggregate (sum, min, max, count, collect, ranges with gapDays) and anti-join. Verify: PHPUnit with the leave and strippenkaart fixtures.",
+      "status": "pending"
+    },
+    {
+      "id": 5,
+      "title": "1.5 trigger-object `object.noteAdded` and `ignoreWritesFrom`. Verify: PHPUnit.",
+      "status": "pending"
+    },
+    {
+      "id": 6,
+      "title": "1.6 Extensible JSONLogic operators by event; `resolveUser` mapping function. Verify: PHPUnit.",
+      "status": "pending"
+    },
+    {
+      "id": 7,
+      "title": "1.7 Tombstone uuid reuse (openregister#2459). Verify: integration test.",
+      "status": "pending"
+    },
+    {
+      "id": 8,
+      "title": "1.8 `FlowRun.log.summary` rolls up the step outcomes. Verify: PHPUnit.",
+      "status": "pending"
+    },
+    {
+      "id": 9,
+      "title": "2.1 Verification profile on trigger-webhook. It holds `credentialRef`, algorithm, header, prefix, encoding, signed content (body or header parts), timestamp header, tolerance and secret selector. Verify: PHPUnit with the",
+      "status": "pending"
+    },
+    {
+      "id": 10,
+      "title": "2.2 `CredentialBrokerService::verifyHmac(HmacCheck)`, internal and audited, acting as the flow's `credentialIdentity`. Verify: PHPUnit (wrong credential, wrong app, wrong identity refused).",
+      "status": "pending"
+    },
+    {
+      "id": 11,
+      "title": "2.3 GET challenge answer and configurable delivery id (header or body path). Verify: PHPUnit.",
+      "status": "pending"
+    },
+    {
+      "id": 12,
+      "title": "2.4 Deprecate the #16509 facade (kept until WP7). Write the openregister spec delta. Verify: the existing `SystemCredentialAccessTest` still passes.",
+      "status": "pending"
+    },
+    {
+      "id": 13,
+      "title": "3.1 Paging modes `bodyToken` and `linkHeader`; page cap gives an incomplete read. Verify: PHPUnit with synthetic pages.",
+      "status": "pending"
+    },
+    {
+      "id": 14,
+      "title": "3.2 `cursorOverlap`, `backfillFrom`, cursor as a date in Twig, `{{ retryOriginIds }}`. Verify: PHPUnit.",
+      "status": "pending"
+    },
+    {
+      "id": 15,
+      "title": "3.3 Contract `lastError`/`note`/`fieldHashes`; contract-commit writes them on failure too. Verify: PHPUnit and the contracts column in the UI.",
+      "status": "pending"
+    },
+    {
+      "id": 16,
+      "title": "3.4 `source:test` uses `probeEndpoint`/`probeExpect`; `probeSteps`. Verify: PHPUnit.",
+      "status": "pending"
+    },
+    {
+      "id": 17,
+      "title": "3.5 Rate-limit header pause in SourcePacer. Verify: PHPUnit.",
+      "status": "pending"
+    },
+    {
+      "id": 18,
+      "title": "3.6 Config export/import carries flows. Verify: a round-trip test.",
+      "status": "pending"
+    },
+    {
+      "id": 19,
+      "title": "3.7 `jira-cloud` template credential link; username in the Edit source form. Verify: fragment test + Vitest.",
+      "status": "pending"
+    },
+    {
+      "id": 20,
+      "title": "4.1 `uuidFor(name, namespace)`. Verify: RFC vectors + the JiraIds test vectors.",
+      "status": "pending"
+    },
+    {
+      "id": 21,
+      "title": "4.2 `convertFormat` + the ADF converters, moved with their tests.",
+      "status": "pending"
+    },
+    {
+      "id": 22,
+      "title": "4.3 Text and number helpers. Verify: the CommentParts and worklog split fixtures.",
+      "status": "pending"
+    },
+    {
+      "id": 23,
+      "title": "4.4 content-scrub node; the guard detectors reach PrivateScrub parity. Verify: every Scrub fixture gives the same findings.",
+      "status": "pending"
+    },
+    {
+      "id": 24,
+      "title": "4.5 contract-merge node. Verify: the FieldReconciler fixtures.",
+      "status": "pending"
+    },
+    {
+      "id": 25,
+      "title": "5.1 Webhook registration lifecycle + ensure node + \"Register webhook\" button on the source. Verify: PHPUnit with a fake call engine (create, keep, recreate, refresh, delete, per-event secrets).",
+      "status": "pending"
+    },
+    {
+      "id": 26,
+      "title": "5.2 `signedJwtExchange` authentication. Verify: PHPUnit with a generated key pair.",
+      "status": "pending"
+    },
+    {
+      "id": 27,
+      "title": "5.3 Provider app registration (start, callback, install callback), GitHub as template. Verify: PHPUnit + Newman against a fake provider.",
+      "status": "pending"
+    },
+    {
+      "id": 28,
+      "title": "6.1 Jira/Tempo package: sources, synchronizations, mappings, decision tables, flows of D1 (the mappers are the specification). Verify: `config:import` on a clean stack; every flow validates.",
+      "status": "pending"
+    },
+    {
+      "id": 29,
+      "title": "6.2 GitHub package (both directions, publish). Verify: the same.",
+      "status": "pending"
+    },
+    {
+      "id": 30,
+      "title": "6.3 Conduction overlay with the org values now in code (JiraCaseTypes uuids, custom field ids, project keys, `_Acount_`, pipeline titles, user map). Verify: import on top of 6.1.",
+      "status": "pending"
+    },
+    {
+      "id": 31,
+      "title": "6.4 Repair step migrating `jira_tempo_sync*` and `issue_tracker_sync*`. Verify: PHPUnit (idempotent, old keys removed only after a successful flow run).",
+      "status": "pending"
+    },
+    {
+      "id": 32,
+      "title": "6.5 Newman collections (synthetic fixtures + mock server): dry run, real run, idempotence, webhooks, GitHub conflict and echo.",
+      "status": "pending"
+    },
+    {
+      "id": 33,
+      "title": "6.6 Docs.",
+      "status": "pending"
+    },
+    {
+      "id": 34,
+      "title": "6.7 Jira comments are synced notes: the note steps dedupe on the Jira comment id (`<id>#<n>` per part of a long comment) and adopt a note an earlier load wrote with the same text (`adopt: true`, text and author untouched",
+      "status": "done"
+    },
+    {
+      "id": 35,
+      "title": "6.8 Every package replace write keeps the fields its mapping does not write with `keep: {unmapped: true}`, and names only the fields it freezes: case `identifier` and its three relation fields, ticket `agreement`, time e",
+      "status": "done"
+    },
+    {
+      "id": 36,
+      "title": "6.9 A Jira case's `statusHistory` is a list (`[]` without a changelog, cast `jsonToArray`) and `currentStatusEnteredAt` is whole seconds in UTC, as the store keeps them, so a re-read compares unchanged (iafc item 32). Ve",
+      "status": "done"
+    },
+    {
+      "id": 37,
+      "title": "6.10 A source-call step retries a transient provider error (429, 502, 503, 504) as the Source's `retryPolicy` and the step's own `retryPolicy` allow, pausing for the backoff or `Retry-After`, also on every page; the Jira",
+      "status": "done"
+    },
+    {
+      "id": 38,
+      "title": "6.11 A watchers read that still fails after its retries is recorded as the issue contract's `lastError` (a filter on the read's error and a contract-commit in `jira-issue-children`), so the next run reads the issue again",
+      "status": "done"
+    },
+    {
+      "id": 39,
+      "title": "6.12 `jira-reconcile` runs in bounded memory: a repeat step reads the stored cases a page of 100 at a time (OpenRegister `object-read` `paged`, change `flow-object-read-pages`), asks Jira once per page with a bulk fetch ",
+      "status": "done"
+    },
+    {
+      "id": 40,
+      "title": "6.13 `tempo-reconcile` in bounded memory. The page-and-ask design of 6.12 did not fit as it was: a stored time entry kept only its uuid, derived from the Tempo worklog id by `uuidFor` (and split parts), so a page of entr",
+      "status": "done"
+    },
+    {
+      "id": 41,
+      "title": "6.14 Tempo leave (iafc items 34, 35): `tempo-leave` writes approved requests under `lifecycle: import` with `keep: {unmapped: true}`; the user comes from `resolveUser` (user map, then the Jira e-mail, then the display na",
+      "status": "done"
+    },
+    {
+      "id": 42,
+      "title": "6.15 A leave period keeps one identity across a year boundary: each author-year is read from December before to January after (`readFrom`/`readTo`), and only the periods that touch the run's year are written (`tempo-leav",
+      "status": "done"
+    },
+    {
+      "id": 43,
+      "title": "6.16 A leave account can be limited to Jira issues (iafc item 37): `settings.tempo.leaveAccountIssues` (default `{}`) lists per account key the issue ids on which it counts as leave; the leave row and `tempo-worklog-fact",
+      "status": "done"
+    },
+    {
+      "id": 44,
+      "title": "6.17 A time entry writes `sourceStatus` `active`, so a new entry no longer takes humaniq's schema default; the flow freezes a stored value. A stored null still freezes as null (OpenRegister `ObjectWriteKeep::keepFields`)",
+      "status": "done"
+    },
+    {
+      "id": 45,
+      "title": "6.18 `OpenRegisterScope` asks the container for OpenRegister's `SystemOperationContext` class when the contract alias is not registered in the process (as during `occ upgrade`), so the stored job class repair step runs w",
+      "status": "done"
+    },
+    {
+      "id": 46,
+      "title": "7.1 Parity on the synthetic fixtures: old job dry run vs flow dry run, identical counts per kind; 50-id payload diff per kind.",
+      "status": "pending"
+    },
+    {
+      "id": 47,
+      "title": "7.2 Parity on the laptop against the real sources, dry run, read-only. The reference counts are in design D9.",
+      "status": "pending"
+    },
+    {
+      "id": 48,
+      "title": "7.3 Real run twice on a scratch stack: the second run is all unchanged. Test the identifier case both ways.",
+      "status": "pending"
+    },
+    {
+      "id": 49,
+      "title": "7.4 Cut-over: enable the flows, re-register the webhooks to the flow hook URLs, disable the old jobs.",
+      "status": "pending"
+    },
+    {
+      "id": 50,
+      "title": "7.5 Delete:",
+      "status": "pending"
+    },
+    {
+      "id": 51,
+      "title": "7.6 OpenRegister PR B (beta.7): remove the deprecated #16509 facade, `WebhookDelivery` and `WebhookSignatures`, after a fleet-wide grep shows no callers.",
+      "status": "pending"
+    }
+  ]
+}

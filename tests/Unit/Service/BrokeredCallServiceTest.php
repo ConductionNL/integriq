@@ -1885,22 +1885,22 @@ class BrokeredCallServiceTest extends TestCase {
 	}//end testSessionlessInjectionPassesTheOwnerAsActingUser()
 
 	/**
-	 * A sessionless injection resolves inside OpenRegister's system operation when OpenRegister offers it.
+	 * A sessionless injection resolves through OpenRegister's injection contract, as the owner, when OpenRegister offers it.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-credentials-are-used-without-a-session-only-inside-openregisters-system-operation-req-jts-020
 	 */
-	public function testSessionlessInjectionResolvesInsideTheSystemOperation(): void {
+	public function testSessionlessInjectionResolvesThroughTheInjectionContract(): void {
 		$system = new FakeSystemOperation(secrets: [self::NIL_UUID => 'SYSTEM-SECRET']);
 		$service = $this->sessionlessService(system: $system);
 		$broker = new FakeInjectingBroker();
 		$service->brokerInstance = $broker;
 
 		$this->assertSame(expected: 'SYSTEM-SECRET', actual: $service->resolveCredentialRef(['credentialId' => self::NIL_UUID]));
-		$this->assertSame(expected: [['resolve', self::NIL_UUID, 'integriq', 'source-call']], actual: $system->calls);
+		$this->assertSame(expected: [['resolve', self::NIL_UUID, 'integriq', FakeSystemOperation::OWNER]], actual: $system->calls);
 		$this->assertSame(expected: [], actual: $broker->resolveCalls);
-	}//end testSessionlessInjectionResolvesInsideTheSystemOperation()
+	}//end testSessionlessInjectionResolvesThroughTheInjectionContract()
 
 	/**
 	 * A refused system-operation resolve falls back to the owner-pinned resolve.

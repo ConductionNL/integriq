@@ -269,11 +269,7 @@ class MsgParser {
 	 * @return array<string,mixed> The attachment as `{name, mime, size, content}`.
 	 */
 	private function attachment(array $properties): array {
-		$name = $this->property(properties: $properties, propertyId: '3707');
-		if ($name === '') {
-			$name = $this->property(properties: $properties, propertyId: '3704');
-		}
-
+		$name = $this->attachmentName(properties: $properties);
 		$content = $this->property(properties: $properties, propertyId: '3701');
 
 		return [
@@ -284,6 +280,23 @@ class MsgParser {
 		];
 
 	}//end attachment()
+
+	/**
+	 * The attachment's long file name, else its short one.
+	 *
+	 * @param array<string, string> $properties The attachment's properties.
+	 *
+	 * @return string The name, empty when it carries neither.
+	 */
+	private function attachmentName(array $properties): string {
+		$name = $this->property(properties: $properties, propertyId: '3707');
+		if ($name === '') {
+			$name = $this->property(properties: $properties, propertyId: '3704');
+		}
+
+		return $name;
+
+	}//end attachmentName()
 
 	/**
 	 * A value, or the default when it is empty.

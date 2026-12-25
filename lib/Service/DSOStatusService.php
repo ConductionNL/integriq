@@ -170,18 +170,26 @@ class DSOStatusService {
 			$response = $post->post(uri: $run->uri, payload: $run->payload);
 			return $this->answered(run: $run, statusCode: $response->getStatusCode());
 		} catch (\Exception $e) {
-			$this->logger->warning(
-				'DSO: status push attempt failed',
-				[
-					'verzoekId' => $run->requestId(),
-					'attempt' => $run->attempt,
-					'error' => $e->getMessage(),
-				]
-			);
+			$this->logFailedAttempt(run: $run, error: $e->getMessage());
 		}
 
 		return false;
 	}//end attempt()
+
+	/**
+	 * Log a status push attempt that failed.
+	 *
+	 * @param StatusPushRun $run   The push
+	 * @param string        $error The failure message
+	 *
+	 * @return void
+	 */
+	private function logFailedAttempt(StatusPushRun $run, string $error): void {
+		$this->logger->warning(
+			'DSO: status push attempt failed',
+			['verzoekId' => $run->requestId(), 'attempt' => $run->attempt, 'error' => $error]
+		);
+	}//end logFailedAttempt()
 
 	/**
 	 * Log the answer DSO-LV gave to one attempt.
@@ -200,11 +208,7 @@ class DSOStatusService {
 
 		$this->logger->warning(
 			'DSO: status push returned non-2xx',
-			[
-				'verzoekId' => $run->requestId(),
-				'statusCode' => $statusCode,
-				'attempt' => $run->attempt,
-			]
+			['verzoekId' => $run->requestId(), 'statusCode' => $statusCode, 'attempt' => $run->attempt]
 		);
 
 		return false;

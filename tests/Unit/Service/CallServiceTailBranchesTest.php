@@ -31,6 +31,7 @@ use GuzzleHttp\Psr7\Response;
 use GuzzleHttp\Psr7\Utils;
 use OCA\Integriq\Outbound\Call\BodyCapturePolicy;
 use OCA\Integriq\Service\AuthenticationService;
+use OCA\Integriq\Service\Call\CallRequest;
 use OCA\Integriq\Service\BrokeredCallService;
 use OCA\Integriq\Service\CallService;
 use OCA\Integriq\Service\CaseSystem\CaseSystemOperations;
@@ -268,6 +269,18 @@ class CallServiceTailBranchesTest extends TestCase {
 		$this->assertGreaterThan(expected: time(), actual: strtotime($logs[0]['expires']));
 		$this->assertSame(expected: 409, actual: $result->getObject()['statusCode']);
 	}//end testEarlyErrorLogCarriesExpiry()
+
+	/**
+	 * A source that never set isEnabled is refused like a disabled one.
+	 *
+	 * @return void
+	 */
+	public function testASourceWithoutIsEnabledIsRefused(): void {
+		$result = $this->service()->call(source: $this->source(data: ['location' => 'https://api.example.invalid']));
+
+		$this->assertSame(expected: 409, actual: $result->getObject()['statusCode']);
+		$this->assertSame(expected: 'This source is not enabled', actual: $result->getObject()['statusMessage']);
+	}//end testASourceWithoutIsEnabledIsRefused()
 
 	/**
 	 * A successful call's log carries the expiry of the source's log retention.
@@ -547,12 +560,15 @@ class CallServiceTailBranchesTest extends TestCase {
 
 		$result = $this->service(client: $client)->relay(
 			source: $this->source(data: ['isEnabled' => false]),
-			endpoint: 'mcp',
-			method: 'POST',
-			config: [],
-			sink: Utils::streamFor(''),
-			onHeaders: static function (): void {
-			}
+			request: new CallRequest(
+				endpoint: 'mcp',
+				method: 'POST',
+				config: [],
+				sink: Utils::streamFor(''),
+				onHeaders: static function (): void {
+			},
+				withholdBodies: true
+			)
 		);
 
 		$this->assertSame(expected: 409, actual: $result->getObject()['statusCode']);
@@ -566,12 +582,15 @@ class CallServiceTailBranchesTest extends TestCase {
 	public function testNonArrayLogFieldsAreDropped(): void {
 		$this->service()->relay(
 			source: $this->source(data: ['isEnabled' => true, 'location' => 'https://api.example.invalid']),
-			endpoint: 'mcp',
-			method: 'POST',
-			config: ['logFields' => 'mcpTool'],
-			sink: Utils::streamFor(''),
-			onHeaders: static function (): void {
-			}
+			request: new CallRequest(
+				endpoint: 'mcp',
+				method: 'POST',
+				config: ['logFields' => 'mcpTool'],
+				sink: Utils::streamFor(''),
+				onHeaders: static function (): void {
+			},
+				withholdBodies: true
+			)
 		);
 
 		$logs = $this->callLogs();

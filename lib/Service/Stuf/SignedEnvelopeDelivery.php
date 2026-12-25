@@ -89,11 +89,7 @@ final class SignedEnvelopeDelivery {
 			'type' => 'object',
 			'required' => ['endpoint', 'certificateRef'],
 			'properties' => [
-				'endpoint' => [
-					'type' => 'string',
-					'format' => 'uri',
-					'description' => $endpointDescription,
-				],
+				'endpoint' => ['type' => 'string', 'format' => 'uri', 'description' => $endpointDescription],
 				'certificateRef' => [
 					'type' => 'string',
 					'description' => $certificateDescription,

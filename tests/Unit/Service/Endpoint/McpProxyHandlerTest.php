@@ -22,6 +22,7 @@ namespace OCA\Integriq\Tests\Unit\Service\Endpoint;
 
 use GuzzleHttp\Psr7\Response as PsrResponse;
 use OCA\Integriq\Service\CallService;
+use OCA\Integriq\Service\Call\CallRequest;
 use OCA\Integriq\Service\Endpoint\McpProxyCall;
 use OCA\Integriq\Service\Endpoint\McpProxyHandler;
 use OCA\Integriq\Service\Endpoint\McpProxyResponse;
@@ -81,11 +82,17 @@ class McpProxyHandlerTest extends TestCase {
 	private function handler(int $status = 200, array $headers = [], array $chunks = [], int $allowed = PHP_INT_MAX): McpProxyHandler {
 		$calls = $this->createMock(CallService::class);
 		$calls->method('relay')->willReturnCallback(
-			function ($source, string $endpoint, string $method, array $config, $sink, callable $onHeaders, bool $withholdBodies = true) use ($status, $headers, $chunks) {
-				$this->relayed[] = compact('source', 'endpoint', 'method', 'config', 'withholdBodies');
-				$onHeaders(new PsrResponse($status, $headers));
+			function ($source, CallRequest $request) use ($status, $headers, $chunks) {
+				$this->relayed[] = [
+					'source' => $source,
+					'endpoint' => $request->endpoint,
+					'method' => $request->method,
+					'config' => $request->config,
+					'withholdBodies' => $request->withholdBodies,
+				];
+				($request->onHeaders)(new PsrResponse($status, $headers));
 				foreach ($chunks as $chunk) {
-					$sink->write($chunk);
+					$request->sink->write($chunk);
 				}
 
 				return ObjectServiceMockBuilder::objectEntity($this, ['statusCode' => $status, 'endpoint' => 'ep-1'], 'log-1');

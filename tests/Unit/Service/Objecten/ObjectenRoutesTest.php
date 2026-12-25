@@ -129,6 +129,8 @@ class ObjectenRoutesTest extends TestCase {
 		$this->assertSame(200, $response['status']);
 		$this->assertSame(2, $response['body']['count']);
 		$this->assertSame(['aaa', 'bbb'], array_column($response['body']['results'], 'uuid'));
+		$this->assertSame('https://example.nl/api/v2/objecttypes/aaa', $response['body']['results'][0]['url']);
+		$this->assertSame(['https://example.nl/api/v2/objecttypes/aaa/versions/1'], $response['body']['results'][0]['versions']);
 	}//end testTheObjecttypeListNamesBothAndCountsTheTotal()
 
 	/**

@@ -258,6 +258,10 @@ class ApprovalDecisionService implements ApprovalDecisionServiceInterface {
 	/**
 	 * Re-invoke the suspended endpoint rule pipeline after the approved rule.
 	 *
+	 * Execution-trace REQ-004: reconstruct the SAME trace this run was suspended under (null
+	 * when the suspended run predates this change or was otherwise untraced) so resume appends
+	 * rather than creates.
+	 *
 	 * @param ApprovalDecisionRun $run      The decision.
 	 * @param ObjectEntity        $endpoint The suspended endpoint.
 	 *
@@ -266,9 +270,6 @@ class ApprovalDecisionService implements ApprovalDecisionServiceInterface {
 	private function resumeEndpointRun(ApprovalDecisionRun $run, ObjectEntity $endpoint): Response {
 		$flowToken = $this->approvalService->rehydrateFlowToken(($run->data['snapshot'] ?? []));
 		$path      = (string)($flowToken->getRequestAmended()['path'] ?? '');
-		// Execution-trace REQ-004: reconstruct the SAME trace this run was
-		// suspended under (null when the suspended run predates this change
-		// or was otherwise untraced) so resume appends rather than creates.
 		$trace = $this->approvalService->rehydrateTraceContext(($run->data['snapshot'] ?? []));
 
 		return $this->endpointService->resumeFromApproval(

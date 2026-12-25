@@ -153,17 +153,20 @@ class ApplyMappingNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeC
 	 */
 	public function configForm(): array {
 		return [
-			[
-				'key' => 'mapping',
-				'label' => $this->l10n->t('Mapping'),
-				'type' => 'select',
-				'help' => $this->l10n->t(
-					'The configured mapping applied to every item in the page. '
-					. 'A template such as jobboard-{{ json.channel }} picks the mapping per item.'
-				),
-				'required' => true,
-				'optionsFrom' => '/apps/openregister/api/objects/integriq/mapping',
-			],
+			$this->mappingField(),
+			...$this->mappingFields(),
+			FlowNodeSupport::onErrorField(l10n: $this->l10n),
+			...$this->ownershipFields(),
+		];
+	}//end configForm()
+
+	/**
+	 * The mapping's input path and output key.
+	 *
+	 * @return array<int, array<string, mixed>> The field descriptions.
+	 */
+	private function mappingFields(): array {
+		return [
 			[
 				'key' => 'input',
 				'label' => $this->l10n->t('Input path'),
@@ -180,7 +183,35 @@ class ApplyMappingNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeC
 					'Item key the mapped result is written under. Leave empty to replace the item with the result.'
 				),
 			],
-			FlowNodeSupport::onErrorField(l10n: $this->l10n),
+		];
+	}//end mappingFields()
+
+	/**
+	 * The mapping select field.
+	 *
+	 * @return array<string, mixed> The field description.
+	 */
+	private function mappingField(): array {
+		return [
+			'key' => 'mapping',
+			'label' => $this->l10n->t('Mapping'),
+			'type' => 'select',
+			'help' => $this->l10n->t(
+				'The configured mapping applied to every item in the page. '
+				. 'A template such as jobboard-{{ json.channel }} picks the mapping per item.'
+			),
+			'required' => true,
+			'optionsFrom' => '/apps/openregister/api/objects/integriq/mapping',
+		];
+	}//end mappingField()
+
+	/**
+	 * The field ownership and the existing-record path.
+	 *
+	 * @return array<int, array<string, mixed>> The field descriptions.
+	 */
+	private function ownershipFields(): array {
+		return [
 			[
 				'key' => 'ownership',
 				'label' => $this->l10n->t('Field ownership'),
@@ -198,7 +229,7 @@ class ApplyMappingNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeC
 				),
 			],
 		];
-	}//end configForm()
+	}//end ownershipFields()
 
 	/**
 	 * Reject a configuration the author cannot have meant, at flow-save time.
@@ -253,12 +284,7 @@ class ApplyMappingNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeC
 
 		$owner = $this->flowOwner->resolve(context: $call->context, nodeId: self::NODE_ID);
 
-		return $this->flowOwner->runAs(
-			user: $owner,
-			callback: function () use ($call) {
-				return $this->mapEachItem(call: $call);
-			}
-		);
+		return $this->flowOwner->runAs(user: $owner, callback: function () use ($call) { return $this->mapEachItem(call: $call); });
 
 	}//end execute()
 

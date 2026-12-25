@@ -65,8 +65,7 @@ class EventAction {
 	 * @return array The result of the action.
 	 */
 	public function run(array $argument = []): array {
-		$response = ['stackTrace' => []];
-		$response['stackTrace'][] = 'Running EventAction';
+		$response = ['stackTrace' => ['Running EventAction']];
 
 		$refusal = $this->argumentRefusal(argument: $argument);
 		if ($refusal !== null) {
@@ -89,7 +88,7 @@ class EventAction {
 	 * @return string|null The refusal.
 	 */
 	private function argumentRefusal(array $argument): ?string {
-		if (trim((string)($argument['type'] ?? '')) === '' || trim((string)($argument['source'] ?? '')) === '') {
+		if ($this->argumentText(argument: $argument, key: 'type') === '' || $this->argumentText(argument: $argument, key: 'source') === '') {
 			return 'EventAction needs both a "type" and a "source" argument; nothing was emitted.';
 		}
 
@@ -154,8 +153,7 @@ class EventAction {
 	 * @return array The response.
 	 */
 	private function emit(array $argument, array $response): array {
-		$type = trim((string)($argument['type'] ?? ''));
-		$response['stackTrace'][] = 'Emitting CloudEvent type="' . $type . '" source="' . trim((string)($argument['source'] ?? '')) . '"';
+		$response['stackTrace'][] = $this->emittingLine(argument: $argument);
 
 		try {
 			$messages = $this->emitCloudEvent(argument: $argument);
@@ -164,11 +162,54 @@ class EventAction {
 		}
 
 		$response['level'] = 'INFO';
-		$response['stackTrace'][] = $response['message'] = 'Emitted CloudEvent "' . $type . '"; ' . count($messages) . ' subscription message(s) created.';
+		$response['stackTrace'][] = $response['message'] = $this->emittedLine(argument: $argument, count: count($messages));
 
 		return $response;
 
 	}//end emit()
+
+	/**
+	 * One argument as trimmed text, empty when it is absent.
+	 *
+	 * @param array<string, mixed> $argument The job arguments.
+	 * @param string               $key      The argument's name.
+	 *
+	 * @return string The text.
+	 */
+	private function argumentText(array $argument, string $key): string {
+		return trim((string)($argument[$key] ?? ''));
+
+	}//end argumentText()
+
+	/**
+	 * The stack-trace line announcing the emit.
+	 *
+	 * @param array<string, mixed> $argument The job arguments.
+	 *
+	 * @return string The line.
+	 */
+	private function emittingLine(array $argument): string {
+		$type = $this->argumentText(argument: $argument, key: 'type');
+		$source = $this->argumentText(argument: $argument, key: 'source');
+
+		return 'Emitting CloudEvent type="' . $type . '" source="' . $source . '"';
+
+	}//end emittingLine()
+
+	/**
+	 * The result line of an emit: the type and how many subscription messages it created.
+	 *
+	 * @param array<string, mixed> $argument The job arguments.
+	 * @param int                  $count    Subscription messages created.
+	 *
+	 * @return string The line.
+	 */
+	private function emittedLine(array $argument, int $count): string {
+		$type = $this->argumentText(argument: $argument, key: 'type');
+
+		return 'Emitted CloudEvent "' . $type . '"; ' . $count . ' subscription message(s) created.';
+
+	}//end emittedLine()
 
 	/**
 	 * Hand the event to the bus.

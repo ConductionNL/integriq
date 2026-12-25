@@ -226,10 +226,7 @@ class RecordOwnershipService implements RecordOwnershipServiceInterface {
 
 		$this->logger->warning(
 			'ownership.unknown-mode',
-			[
-				'declared' => $declaredText,
-				'synchronization' => ($synchronization['id'] ?? $synchronization['uuid'] ?? null),
-			]
+			['declared' => $declaredText, 'synchronization' => ($synchronization['id'] ?? $synchronization['uuid'] ?? null)]
 		);
 
 		return OwnershipState::MODE_LOCAL;

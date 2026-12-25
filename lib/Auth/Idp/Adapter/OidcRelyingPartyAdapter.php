@@ -147,6 +147,31 @@ class OidcRelyingPartyAdapter implements GovernmentIdpAdapterInterface {
 		$verifier = self::randomToken();
 		$this->logins->remember(state: $state, nonce: $nonce, verifier: $verifier);
 
+		$query = $this->authorizationQuery(context: $context, state: $state, nonce: $nonce, verifier: $verifier);
+
+		$separator = '?';
+		if (str_contains($endpoint, '?') === true) {
+			$separator = '&';
+		}
+
+		return [
+			'requestId' => $nonce,
+			'redirectUrl' => $endpoint.$separator.http_build_query($query, '', '&', PHP_QUERY_RFC3986),
+		];
+
+	}//end beginAuthentication()
+
+	/**
+	 * The authorization request's query parameters.
+	 *
+	 * @param array<string,mixed> $context The login context, for the claims to ask for.
+	 * @param string $state The relay state.
+	 * @param string $nonce The nonce the ID token answers.
+	 * @param string $verifier The PKCE code verifier.
+	 *
+	 * @return array<string,string> The query.
+	 */
+	private function authorizationQuery(array $context, string $state, string $nonce, string $verifier): array {
 		$query = [
 			'response_type' => 'code',
 			'client_id' => $this->registration->text(key: 'clientId'),
@@ -167,17 +192,9 @@ class OidcRelyingPartyAdapter implements GovernmentIdpAdapterInterface {
 			$query['claims'] = $claims;
 		}
 
-		$separator = '?';
-		if (str_contains($endpoint, '?') === true) {
-			$separator = '&';
-		}
+		return $query;
 
-		return [
-			'requestId' => $nonce,
-			'redirectUrl' => $endpoint.$separator.http_build_query($query, '', '&', PHP_QUERY_RFC3986),
-		];
-
-	}//end beginAuthentication()
+	}//end authorizationQuery()
 
 	/**
 	 * Redeem the code and turn the verified ID token into a normalised assertion.
@@ -286,6 +303,39 @@ class OidcRelyingPartyAdapter implements GovernmentIdpAdapterInterface {
 	 */
 	private function redeem(string $code, string $verifier): string {
 		$tokenEndpoint = $this->discovery()['token_endpoint'];
+		[$form, $headers] = $this->tokenRequest(code: $code, verifier: $verifier, tokenEndpoint: $tokenEndpoint);
+
+		try {
+			$response = $this->http->newClient()->post(
+				$tokenEndpoint,
+				['form_params' => $form, 'headers' => $headers, 'timeout' => self::TIMEOUT_SECONDS]
+			);
+			$tokens = json_decode(self::body(body: $response->getBody()), true);
+		} catch (Throwable $exception) {
+			throw new IdpAssertionException(message: 'The token request failed ('.$exception::class.'), so no login results.');
+		}
+
+		$idToken = ($tokens['id_token'] ?? null);
+		if (is_string($idToken) === false || $idToken === '') {
+			throw new IdpAssertionException(message: 'The token response carries no ID token, so no login results.');
+		}
+
+		return $idToken;
+
+	}//end redeem()
+
+	/**
+	 * The form and headers of the token request, with the client authenticated the way the registration says.
+	 *
+	 * @param string $code The authorization code.
+	 * @param string $verifier The PKCE code verifier.
+	 * @param string $tokenEndpoint The token endpoint, the audience of a client assertion.
+	 *
+	 * @return array{0: array<string,string>, 1: array<string,string>} The form and the headers.
+	 *
+	 * @throws IdpAssertionException When the client credential cannot be used.
+	 */
+	private function tokenRequest(string $code, string $verifier, string $tokenEndpoint): array {
 		$form = [
 			'grant_type' => 'authorization_code',
 			'code' => $code,
@@ -306,24 +356,9 @@ class OidcRelyingPartyAdapter implements GovernmentIdpAdapterInterface {
 			$form['client_assertion'] = $this->clientAssertion(audience: $tokenEndpoint);
 		}
 
-		try {
-			$response = $this->http->newClient()->post(
-				$tokenEndpoint,
-				['form_params' => $form, 'headers' => $headers, 'timeout' => self::TIMEOUT_SECONDS]
-			);
-			$tokens = json_decode(self::body(body: $response->getBody()), true);
-		} catch (Throwable $exception) {
-			throw new IdpAssertionException(message: 'The token request failed ('.$exception::class.'), so no login results.');
-		}
+		return [$form, $headers];
 
-		$idToken = ($tokens['id_token'] ?? null);
-		if (is_string($idToken) === false || $idToken === '') {
-			throw new IdpAssertionException(message: 'The token response carries no ID token, so no login results.');
-		}
-
-		return $idToken;
-
-	}//end redeem()
+	}//end tokenRequest()
 
 	/**
 	 * A client assertion for the token endpoint, signed with the `signing` credential.
@@ -347,19 +382,7 @@ class OidcRelyingPartyAdapter implements GovernmentIdpAdapterInterface {
 				'EC' => 'ES256',
 				default => throw new IdpAssertionException(message: 'The signing key is neither RSA nor EC.'),
 			};
-			$now = $this->clock();
-			$clientId = $this->registration->text(key: 'clientId');
-			$payload = json_encode(
-				[
-					'iss' => $clientId,
-					'sub' => $clientId,
-					'aud' => $audience,
-					'jti' => self::randomToken(),
-					'iat' => $now,
-					'exp' => $now + self::CLIENT_ASSERTION_SECONDS,
-				],
-				JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES
-			);
+			$payload = $this->clientAssertionPayload(audience: $audience);
 			$jws = (new JWSBuilder(self::algorithms()))->create()
 				->withPayload($payload)
 				->addSignature($key, ['alg' => $algorithm, 'typ' => 'JWT'])
@@ -374,6 +397,31 @@ class OidcRelyingPartyAdapter implements GovernmentIdpAdapterInterface {
 		}
 
 	}//end clientAssertion()
+
+	/**
+	 * The claims of a client assertion for the token endpoint.
+	 *
+	 * @param string $audience The token endpoint.
+	 *
+	 * @return string The JSON payload.
+	 */
+	private function clientAssertionPayload(string $audience): string {
+		$now = $this->clock();
+		$clientId = $this->registration->text(key: 'clientId');
+
+		return json_encode(
+			[
+				'iss' => $clientId,
+				'sub' => $clientId,
+				'aud' => $audience,
+				'jti' => self::randomToken(),
+				'iat' => $now,
+				'exp' => $now + self::CLIENT_ASSERTION_SECONDS,
+			],
+			JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES
+		);
+
+	}//end clientAssertionPayload()
 
 	/**
 	 * The ID token's claims, once its signature verifies against the issuer's JWKS and its claims hold.
@@ -568,10 +616,7 @@ class OidcRelyingPartyAdapter implements GovernmentIdpAdapterInterface {
 	 */
 	private function getJson(string $url, string $what): array {
 		try {
-			$response = $this->http->newClient()->get(
-				$url,
-				['headers' => ['Accept' => 'application/json'], 'timeout' => self::TIMEOUT_SECONDS]
-			);
+			$response = $this->http->newClient()->get($url, ['headers' => ['Accept' => 'application/json'], 'timeout' => self::TIMEOUT_SECONDS]);
 			$document = json_decode(self::body(body: $response->getBody()), true);
 		} catch (Throwable $exception) {
 			throw new IdpAssertionException(message: 'The issuer\'s '.$what.' could not be read ('.$exception::class.').');

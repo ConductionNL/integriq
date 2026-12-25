@@ -136,10 +136,7 @@ class KafkaRestTransport implements BrokerTransportInterface {
 	 */
 	private function unconfigured(BrokerPublication $publication, array $configuration): ?BrokerResult {
 		if (trim((string)($configuration['baseUrl'] ?? '')) === '') {
-			return BrokerResult::unconfigured(
-				self::BROKER_ID,
-				'The subscription names no Kafka REST Proxy baseUrl.'
-			);
+			return BrokerResult::unconfigured(self::BROKER_ID, 'The subscription names no Kafka REST Proxy baseUrl.');
 		}
 
 		if ($publication->getTopic() === '') {
@@ -269,6 +266,10 @@ class KafkaRestTransport implements BrokerTransportInterface {
 	/**
 	 * Read the produce answer's per-record result.
 	 *
+	 * THE SILENT SUCCESS THIS TRANSPORT EXISTS TO CATCH. The proxy answers 200 for the request
+	 * and reports the produce failure per record, so a transport reading the status alone
+	 * records a delivery Kafka never accepted.
+	 *
 	 * @param string $body The response body.
 	 * @param integer $statusCode The response status.
 	 * @param BrokerPublication $publication The publication.
@@ -283,10 +284,6 @@ class KafkaRestTransport implements BrokerTransportInterface {
 
 		$first = $this->firstRecord(offsets: $offsets);
 		if (($first['error_code'] ?? null) !== null) {
-			// THE SILENT SUCCESS THIS TRANSPORT EXISTS TO CATCH. The proxy
-			// answers 200 for the request and reports the produce failure per
-			// record, so a transport reading the status alone records a
-			// delivery Kafka never accepted.
 			return $this->refusal(detail: $this->recordError(first: $first), statusCode: $statusCode);
 		}
 

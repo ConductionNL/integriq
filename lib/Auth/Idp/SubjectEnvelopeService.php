@@ -107,6 +107,21 @@ class SubjectEnvelopeService {
 			]
 		);
 
+		return $this->sign(claims: $claims, signingKey: $signingKey);
+
+	}//end mint()
+
+	/**
+	 * Sign a claim set into a compact JWS.
+	 *
+	 * @param array<string,mixed> $claims The claims.
+	 * @param string $signingKey The envelope signing key.
+	 *
+	 * @return string The compact JWS.
+	 *
+	 * @throws IdpAssertionException When signing fails.
+	 */
+	private function sign(array $claims, string $signingKey): string {
 		try {
 			$jws = (new JWSBuilder(new AlgorithmManager([new HS256()])))->create()
 				->withPayload((string)json_encode($claims, JSON_UNESCAPED_SLASHES))
@@ -123,7 +138,7 @@ class SubjectEnvelopeService {
 
 		return (new CompactSerializer())->serialize($jws, 0);
 
-	}//end mint()
+	}//end sign()
 
 	/**
 	 * Verify one envelope and return its subject.
@@ -147,6 +162,26 @@ class SubjectEnvelopeService {
 
 		$claims = $this->readVerifiedClaims(token: $token, signingKey: $signingKey);
 
+		$this->assertClaims(claims: $claims, audience: $audience, now: $now);
+
+		$this->replayGuard->burn(jti: (string)($claims['jti'] ?? ''), ttlSeconds: SubjectEnvelope::MAX_TTL_SECONDS);
+
+		return SubjectEnvelope::fromClaims($claims);
+
+	}//end verify()
+
+	/**
+	 * Refuse claims that are not a live envelope minted by this broker for this consumer.
+	 *
+	 * @param array<string,mixed> $claims The verified claims.
+	 * @param string $audience The consumer presenting the envelope.
+	 * @param integer|null $now The clock, injectable for tests.
+	 *
+	 * @return void
+	 *
+	 * @throws IdpAssertionException When a claim check fails.
+	 */
+	private function assertClaims(array $claims, string $audience, ?int $now): void {
 		if ((string)($claims['use'] ?? '') !== SubjectEnvelope::USE_CLAIM) {
 			throw new IdpAssertionException(
 				message: 'The token is not a subject envelope, so it is refused.'
@@ -179,11 +214,7 @@ class SubjectEnvelopeService {
 			);
 		}
 
-		$this->replayGuard->burn(jti: (string)($claims['jti'] ?? ''), ttlSeconds: SubjectEnvelope::MAX_TTL_SECONDS);
-
-		return SubjectEnvelope::fromClaims($claims);
-
-	}//end verify()
+	}//end assertClaims()
 
 	/**
 	 * The claims of a token whose signature verified.

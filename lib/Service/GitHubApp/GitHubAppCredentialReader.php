@@ -77,8 +77,8 @@ final class GitHubAppCredentialReader {
 
 	/**
 	 * Read and decode the credential. Every background job (poll, write-back, case publish) reads the App
-	 * through here. With no session it resolves through OpenRegister's system-operation API as the
-	 * credential's owner or organisation; with a session, or without that API, through the session path.
+	 * through here. With no session it resolves through OpenRegister's broker injection contract as the
+	 * credential's owner; with a session, or without that API, through the session path.
 	 *
 	 * @param string $credentialId The broker credential id.
 	 *

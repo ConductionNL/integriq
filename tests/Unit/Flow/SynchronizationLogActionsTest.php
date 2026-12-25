@@ -218,4 +218,22 @@ class SynchronizationLogActionsTest extends TestCase {
 		);
 
 	}//end testTheSearchIsBounded()
+
+	/**
+	 * A reference a few levels down is still found, within the bound.
+	 *
+	 * @return void
+	 */
+	public function testAReferenceWithinTheBoundIsFound(): void {
+		$deep = ['synchronization' => 'within-bound'];
+		for ($i = 0; $i < 3; $i++) {
+			$deep = ['nested' => $deep];
+		}
+
+		$actions = $this->node->logActions(entry: $this->entryWith($deep));
+
+		$this->assertCount(1, $actions);
+		$this->assertStringEndsWith('/synchronizations/within-bound', $actions[0]['href']);
+
+	}//end testAReferenceWithinTheBoundIsFound()
 }//end class

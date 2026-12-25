@@ -59,6 +59,10 @@ class CardfeedSyncJob extends TimedJob {
 	/**
 	 * CardfeedSyncJob constructor.
 	 *
+	 * Card transaction pulls are not strictly time-sensitive.
+	 *
+	 * Only one sweep at a time to avoid double-pulling a window.
+	 *
 	 * @param ITimeFactory $time Time factory for job scheduling.
 	 * @param CardfeedSyncServiceInterface $syncService The cardfeed sync service.
 	 * @param LoggerInterface $logger Logger for sweep outcomes and containment.
@@ -74,10 +78,8 @@ class CardfeedSyncJob extends TimedJob {
 
 		$this->setInterval(seconds: self::DEFAULT_INTERVAL);
 
-		// Card transaction pulls are not strictly time-sensitive.
 		$this->setTimeSensitivity(sensitivity: IJob::TIME_INSENSITIVE);
 
-		// Only one sweep at a time to avoid double-pulling a window.
 		$this->setAllowParallelRuns(allow: false);
 
 	}//end __construct()

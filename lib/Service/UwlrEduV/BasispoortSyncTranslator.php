@@ -73,19 +73,13 @@ class BasispoortSyncTranslator {
 	 * @spec openspec/specs/uwlr-eduv-adapter/spec.md#scenario-a-complete-basispoort-sync-payload-carries-the-sso-audience
 	 */
 	public function translate(string $kenmerk, array $payload): string {
-		if (trim($kenmerk) === '') {
-			throw new UwlrEduVTranslationException(message: 'A Basispoort sync requires a non-empty kenmerk (correlation id).');
-		}
-
 		$guard = new ExportPayloadGuard(leakGuard: $this->leakGuard, envelopeLabel: 'a Basispoort sync');
-		$guard->assertRequiredFields(fields: self::REQUIRED_FIELDS, payload: $payload);
+		$guard->assertKenmerk(kenmerk: $kenmerk);
 
-		$envelope = new ExportEnvelope(rootName: 'BasispoortSync', kenmerk: $kenmerk);
-		$envelope->stampMessageTime();
-		$envelope->addBody(fields: self::REQUIRED_FIELDS, payload: $payload);
-		$xml = $envelope->toXml();
-		$guard->assertNoUnresolvedPlaceholder(xml: $xml);
-
-		return $xml;
+		return $guard->render(
+			envelope: new ExportEnvelope(rootName: 'BasispoortSync', kenmerk: $kenmerk),
+			fields: self::REQUIRED_FIELDS,
+			payload: $payload
+		);
 	}//end translate()
 }//end class

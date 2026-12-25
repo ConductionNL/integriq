@@ -67,10 +67,7 @@ final class GraphDriveSearch {
 			$notices[] = 'delegated-grant-missing';
 		}
 
-		return [
-			'searchDrive' => (in_array('driveItem', $types, true) === true && trim($terms) !== ''),
-			'notices' => $notices,
-		];
+		return ['searchDrive' => (in_array('driveItem', $types, true) === true && trim($terms) !== ''), 'notices' => $notices];
 	}//end plan()
 
 	/**
