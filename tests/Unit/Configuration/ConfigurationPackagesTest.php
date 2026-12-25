@@ -41,7 +41,8 @@ final class ConfigurationPackagesTest extends TestCase {
 	private const ROOT = __DIR__ . '/../../../configurations/';
 
 	/**
-	 * The node types the packages may use: OpenRegister's flow nodes and integriq's.
+	 * The node types the packages may use: OpenRegister's flow nodes, integriq's, and the dossiq status step
+	 * that moves a case the github-issues package syncs (`dossiq.setStatus`, REQ-ITS-033).
 	 *
 	 * @var list<string>
 	 */
@@ -50,10 +51,11 @@ final class ConfigurationPackagesTest extends TestCase {
 		'openregister.sub-flow', 'openregister.explode', 'openregister.set-fields', 'openregister.filter', 'openregister.route',
 		'openregister.object-read', 'openregister.object-write', 'openregister.flow-state', 'openregister.end', 'openregister.merge',
 		'openregister.batch', 'openregister.aggregate', 'openregister.anti-join', 'openregister.object-note', 'openregister.object-follow',
-		'openregister.iterate',
+		'openregister.iterate', 'openregister.join',
 		'openconnector.source-paginate', 'openconnector.source-call', 'openconnector.source-probe', 'openconnector.apply-mapping',
 		'openconnector.contract', 'openconnector.contract-commit', 'openconnector.contract-sweep',
 		'integriq.content-scrub', 'integriq.contract-merge', 'integriq.source-webhook-ensure',
+		'dossiq.setStatus',
 	];
 
 	/**
@@ -149,7 +151,7 @@ final class ConfigurationPackagesTest extends TestCase {
 				$where = $slug . '.' . $node['id'];
 				$this->assertContains($node['type'], self::NODE_TYPES, $where);
 				if (($incoming[$node['id']] ?? 0) > 1) {
-					$this->assertSame('openregister.merge', $node['type'], $where . ' joins branches; only a merge step may.');
+					$this->assertContains($node['type'], ['openregister.merge', 'openregister.join'], $where . ' joins branches; only a merge or join step may.');
 				}
 
 				$this->assertReferences(config: $node['config'], known: $known, where: $where);
@@ -248,4 +250,41 @@ final class ConfigurationPackagesTest extends TestCase {
 			}
 		}
 	}//end testMappingValuesAreText()
+
+	/**
+	 * Branches that share their tail meet at one join step instead of carrying the tail twice:
+	 * the approved and the scrubbed case in github-case-publish, the embedded and the fetched
+	 * comments in jira-issue-children.
+	 *
+	 * @return void
+	 */
+	public function testSharedTailsMeetAtAJoinStep(): void {
+		$joins = [
+			'github-issues/flows/github-case-publish.json'         => ['publish-join', ['approved-pick', 'blocked-route'], 'contract'],
+			'atlassian-jira-tempo/flows/jira-issue-children.json' => ['notes-join', ['embedded', 'fetched'], 'note-map'],
+		];
+		foreach ($joins as $flow => [$join, $from, $to]) {
+			self::assertSame('openregister.join', array_column(self::flowFile(path: $flow)['nodes'], 'type', 'id')[$join] ?? null, $flow);
+			$edges = self::flowFile(path: $flow)['edges'];
+			$into  = array_values(array_map(static fn (array $edge): string => $edge['from'], array_filter($edges, static fn (array $edge): bool => $edge['to'] === $join)));
+			sort($into);
+			self::assertSame($from, $into, $flow.': both branches reach the join');
+			$out = array_values(array_filter($edges, static fn (array $edge): bool => $edge['from'] === $join));
+			self::assertSame([$to], array_column($out, 'to'), $flow.': the shared tail starts after the join');
+		}
+
+		$ids = array_column(self::flowFile(path: 'github-issues/flows/github-case-publish.json')['nodes'], 'id');
+		self::assertSame([], array_values(array_filter($ids, static fn (string $id): bool => str_starts_with($id, 'approved-') === true && $id !== 'approved-route' && $id !== 'approved-pick')));
+	}//end testSharedTailsMeetAtAJoinStep()
+
+	/**
+	 * A package flow file, decoded.
+	 *
+	 * @param string $path The path under configurations/.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function flowFile(string $path): array {
+		return json_decode((string) file_get_contents(__DIR__.'/../../../configurations/'.$path), true, 512, JSON_THROW_ON_ERROR);
+	}//end flowFile()
 }//end class
