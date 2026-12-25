@@ -353,6 +353,18 @@ class Handler(BaseHTTPRequestHandler):
             state["remaining"] = LIMIT
             state["reset"] = int(time.time()) + WINDOW
 
+        if url.path == "/search/issues":
+            # The issues poll: `repo:<owner/name>` picks the repository, pull requests are left
+            # out (`is:issue`); the other qualifiers are not applied, which an idempotent poll
+            # tolerates. One page, the shape GitHub answers.
+            query = parse_qs(url.query)
+            words = query.get("q", [""])[0].split()
+            repo = next((w[5:] for w in words if w.startswith("repo:")), "example/sandbox")
+            owner, _, name = repo.partition("/")
+            items = [listed_issue(owner, name, i) for i in LISTED if "pull_request" not in i]
+            return self.send_json(200, {"total_count": len(items), "incomplete_results": False, "items": items},
+                                  self.rate_headers())
+
         if url.path != "/search/code" and self.repository_get(url) is True:
             return None
 
