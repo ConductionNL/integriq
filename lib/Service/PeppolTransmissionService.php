@@ -521,57 +521,104 @@ class PeppolTransmissionService implements PeppolTransmissionServiceInterface {
 			return [];
 		}
 
-		$data = [
-			'senderPeppolId' => $senderPeppolId,
-			'documentType' => $documentType,
-			'accessPointReference' => $payloadReference,
-			'receivedAt' => (new DateTime())->format('c'),
-			'status' => self::INBOUND_FETCH_FAILED,
-			'detail' => null,
-			'fileId' => null,
-			'fileName' => null,
-		];
-		if ($record !== null) {
-			$data = array_merge($record->getObject(), ['senderPeppolId' => $senderPeppolId, 'documentType' => $documentType]);
-		}
-
-		$record = $this->saveInboundDocument(data: $data, uuid: $record?->getUuid());
+		$record = $this->openInboundRecord(
+			record: $record,
+			received: ['senderPeppolId' => $senderPeppolId, 'documentType' => $documentType, 'accessPointReference' => $payloadReference]
+		);
 
 		try {
 			$file = $this->storeInboundFile(record: $record, reference: $payloadReference);
 		} catch (Throwable $exception) {
-			$this->logger->warning(
-				'[PeppolTransmissionService] inbound document could not be fetched or stored; left fetch-failed for a retry',
-				['accessPointReference' => $payloadReference, 'exception' => $exception->getMessage()]
-			);
-			$data = $record->getObject();
-			$data['status'] = self::INBOUND_FETCH_FAILED;
-			$data['detail'] = $exception->getMessage();
-			$this->saveInboundDocument(data: $data, uuid: $record->getUuid());
+			$this->failInbound(record: $record, exception: $exception);
 			return [];
 		}
 
-		$data = $record->getObject();
-		$data['status'] = self::INBOUND_STORED;
-		$data['detail'] = null;
-		$data['fileId'] = $file->getId();
-		$data['fileName'] = $file->getName();
+		$data = array_merge(
+			$record->getObject(),
+			['status' => self::INBOUND_STORED, 'detail' => null, 'fileId' => $file->getId(), 'fileName' => $file->getName()]
+		);
 		$record = $this->saveInboundDocument(data: $data, uuid: $record->getUuid());
 
+		return $this->announceInbound(record: $record, file: $file);
+
+	}//end handleInboundDocument()
+
+	/**
+	 * Save the inbound document record before its file is fetched.
+	 *
+	 * A new record starts as fetch-failed, so a fetch that dies half way leaves it ready for a retry.
+	 * An existing record keeps its fields and takes the sender and document type of this delivery.
+	 *
+	 * @param ObjectEntity|null    $record   The record of an earlier delivery, or null.
+	 * @param array<string, mixed> $received The sender, document type and Access Point reference of this delivery.
+	 *
+	 * @return ObjectEntity The saved record.
+	 */
+	private function openInboundRecord(?ObjectEntity $record, array $received): ObjectEntity {
+		if ($record !== null) {
+			$data = array_merge(
+				$record->getObject(),
+				['senderPeppolId' => $received['senderPeppolId'], 'documentType' => $received['documentType']]
+			);
+			return $this->saveInboundDocument(data: $data, uuid: $record->getUuid());
+		}
+
+		$data = array_merge(
+			$received,
+			[
+				'receivedAt' => (new DateTime())->format('c'),
+				'status' => self::INBOUND_FETCH_FAILED,
+				'detail' => null,
+				'fileId' => null,
+				'fileName' => null,
+			]
+		);
+		return $this->saveInboundDocument(data: $data, uuid: null);
+
+	}//end openInboundRecord()
+
+	/**
+	 * Log a failed fetch and leave the inbound document record fetch-failed for a retry.
+	 *
+	 * @param ObjectEntity $record    The inbound document record.
+	 * @param Throwable    $exception Why the fetch or the store failed.
+	 *
+	 * @return void
+	 */
+	private function failInbound(ObjectEntity $record, Throwable $exception): void {
+		$this->logger->warning(
+			'[PeppolTransmissionService] inbound document could not be fetched or stored; left fetch-failed for a retry',
+			['accessPointReference' => $record->getObject()['accessPointReference'] ?? null, 'exception' => $exception->getMessage()]
+		);
+		$data = array_merge($record->getObject(), ['status' => self::INBOUND_FETCH_FAILED, 'detail' => $exception->getMessage()]);
+		$this->saveInboundDocument(data: $data, uuid: $record->getUuid());
+
+	}//end failInbound()
+
+	/**
+	 * Republish a stored inbound document as a CloudEvent.
+	 *
+	 * @param ObjectEntity $record The stored inbound document record.
+	 * @param File         $file   The stored UBL file.
+	 *
+	 * @return array<ObjectEntity> The created CloudEvent messages.
+	 */
+	private function announceInbound(ObjectEntity $record, File $file): array {
+		$object = $record->getObject();
 		return $this->eventService->emitCloudEvent(
 			type: self::EVENT_TYPE_INBOUND_RECEIVED,
 			source: '/peppol/inbound',
-			subject: $senderPeppolId,
+			subject: $object['senderPeppolId'],
 			data: [
-				'senderPeppolId' => $senderPeppolId,
-				'documentType' => $documentType,
+				'senderPeppolId' => $object['senderPeppolId'],
+				'documentType' => $object['documentType'],
 				'payloadReference' => self::REGISTER . '/' . self::SCHEMA_INBOUND_DOCUMENT . '/' . $record->getUuid(),
 				'payloadFileId' => $file->getId(),
 				'payloadFileName' => $file->getName(),
 			]
 		);
 
-	}//end handleInboundDocument()
+	}//end announceInbound()
 
 	/**
 	 * Fetch the inbound UBL from the Access Point and store it as a file on the record.
