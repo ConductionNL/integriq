@@ -18,13 +18,19 @@
 
 ### Requirement: source-paginate reads one page per pass of a cursor loop (REQ-SPP-002)
 
-Inside a repeat step that pages by cursor, source-paginate MUST read exactly one page per pass, from the loop's cursor, for the first input item only, and MUST tell the loop the next page's cursor or that the page was the last. Its items MUST say the read is complete only on the last page. A failed page MUST end the loop and fail the step under its `onError` policy.
+Inside a repeat step that pages by cursor, source-paginate MUST read exactly one page per pass, from the loop's cursor, and MUST tell the loop the next page's cursor or that the page was the last. With more than one input item it MUST read the items one after the other: the loop's cursor names the item and its page, and after an item's last page the next pass reads the next item from its first page. Its items MUST say the read is complete only on the last page. A failed page MUST end the loop and fail the step under its `onError` policy.
 
 #### Scenario: Every paging style, one page per pass
 @e2e exclude covered by PHPUnit with synthetic pages; asserted by phpunit:Service\SynchronizationFetchSourcePageTest::testInACursorLoopTheStepReadsOnePagePerPass
 - **GIVEN** a source paging by page number, by body token or by `Link` header
 - **WHEN** the step runs once per pass of a cursor loop
 - **THEN** each pass makes one request, the loop ends after the last page, and the last pass says the read is complete
+
+#### Scenario: Several repositories, one after the other
+@e2e exclude covered by PHPUnit with synthetic pages; asserted by phpunit:Flow\SourcePaginateNodeTest::testInACursorLoopTheItemsAreReadOneAfterTheOther
+- **GIVEN** three repositories as input items, the first with two pages
+- **WHEN** the step runs once per pass of a cursor loop
+- **THEN** it reads the first repository's two pages, then the second's and the third's, each under its own cursor key, and each repository's last page completes that repository's read
 
 ### Requirement: Every source page is a sub-step of its step (REQ-SPP-003)
 
