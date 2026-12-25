@@ -21,6 +21,8 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service;
 
 use OCA\Integriq\Service\Consumer\OpenRegisterCredentialBridge;
+use OCA\Integriq\Service\Endpoint\RuleOutcome;
+use OCA\Integriq\Service\EndpointRuleDispatch;
 use OCA\Integriq\Service\EndpointService;
 use OCA\Integriq\Service\Helper\FlowToken;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -90,7 +92,9 @@ final class EndpointAuthenticationClosesTest extends TestCase {
 		$request->method('getId')->willReturn('req-1');
 		$flowToken = new FlowToken();
 
-		$ruleResult = $reflection->getMethod('processRules')->invoke($service, $endpoint, $request, ['headers' => [], 'body' => []], 'before', null, $flowToken);
+		$rulesRun = EndpointRuleDispatch::forRun(endpoint: $endpoint, request: $request, timing: 'before');
+		$rulesRun->flowToken = $flowToken;
+		$ruleResult = $reflection->getMethod('processRules')->invoke($service, $rulesRun, ['headers' => [], 'body' => []]);
 
 		$response = $reflection->getMethod('dispatchAfterBeforeRules')->invoke(
 			$service,
@@ -98,8 +102,7 @@ final class EndpointAuthenticationClosesTest extends TestCase {
 			$request,
 			'things',
 			$flowToken,
-			$ruleResult,
-			false
+			new RuleOutcome(ruleResult: $ruleResult, enforceRateLimit: false)
 		);
 
 		$this->assertInstanceOf(Response::class, $response);
