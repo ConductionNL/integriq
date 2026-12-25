@@ -143,6 +143,23 @@ final class JiraTempoOutboundPackageTest extends TestCase {
 	}//end testTitleBecomesSummary()
 
 	/**
+	 * Every outbound flow ignores the writes of the inbound Jira flows and its own,
+	 * so an inbound change is never echoed back (REQ-JTS-025).
+	 *
+	 * @return void
+	 */
+	public function testOutboundFlowsIgnoreInboundWrites(): void {
+		$inbound = ['jira-issue-upsert', 'jira-issue-children', 'jira-webhook'];
+		foreach (['jira-case-outbound', 'jira-case-transition', 'jira-note-outbound'] as $name) {
+			$flow    = json_decode((string)file_get_contents(self::PACKAGE . '/flows/' . $name . '.json'), true, 512, JSON_THROW_ON_ERROR);
+			$trigger = array_values(array_filter($flow['nodes'], static fn (array $node): bool => $node['type'] === 'openregister.trigger-object'));
+			$ignored = ($trigger[0]['config']['ignoreWritesFrom'] ?? []);
+
+			$this->assertSame(expected: [], actual: array_values(array_diff([...$inbound, $name], $ignored)), message: $name);
+		}
+	}//end testOutboundFlowsIgnoreInboundWrites()
+
+	/**
 	 * A changed description is sent as Atlassian Document Format; an emptied one clears the issue's.
 	 *
 	 * @return void

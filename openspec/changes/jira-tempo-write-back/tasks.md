@@ -10,6 +10,8 @@
   - Not verified on a stack: the field that carries the note's author in the `object.noteAdded` payload (the mapping reads `actorDisplayName`, `authorName`, `actorId`, `author` in that order), and the `adopt: only` stamp. A note longer than the inbound `comments.maxChars` comes back split in parts whose ids carry `#n`, so the stamp on the whole note does not match them yet.
 - [ ] 4. `tempo-worklog-outbound`: timesheet entry to worklog, storing the worklog id (REQ-JTS-024)
 - [ ] 5. Echo guard on every outbound flow, as in `github-case-outbound` (REQ-JTS-025)
+  - [x] The three Jira flows ignore `jira-issue-upsert`, `jira-issue-children`, `jira-webhook` and themselves. Verify: `JiraTempoOutboundPackageTest::testOutboundFlowsIgnoreInboundWrites`.
+  - [ ] `tempo-worklog-outbound` ignores `tempo-worklog-upsert` and `tempo-webhook` (with task 4).
 - [ ] 6. Conflict rule (latest update time wins) and its log line on the case (REQ-JTS-026)
 - [ ] 7. Reconcile retries failed outbound writes (REQ-JTS-026)
 - [ ] 8. Prove on cloud against one test issue and one test worklog
