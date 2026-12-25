@@ -85,7 +85,7 @@ class OutboundContentGuard {
 	 *
 	 * @return GuardVerdict
 	 *
-	 * @spec openspec/changes/flow-mapping-functions-and-sync-nodes/specs/flow-sync-steps/spec.md#requirement-a-content-scrub-step-redacts-or-blocks-secrets-and-personal-data-req-fss-004
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-a-content-scrub-step-redacts-or-blocks-secrets-and-personal-data-req-fss-004
 	 */
 	public function scrub(string $text, ScrubProfile $profile): GuardVerdict {
 		$hits = [];
