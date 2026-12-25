@@ -630,7 +630,7 @@ class SourcePaginateNode implements
 	 *
 	 * @return SourceReadScope The scope.
 	 *
-	 * @spec openspec/changes/flow-node-gaps/specs/flow-sync-steps/spec.md#requirement-one-synchronization-reads-many-scopes-each-with-its-own-cursor-req-fng-002
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-one-synchronization-reads-many-scopes-each-with-its-own-cursor-req-fng-002
 	 */
 	private function scopeFor(array $config, array $item): SourceReadScope {
 		$json = (array)($item['json'] ?? []);

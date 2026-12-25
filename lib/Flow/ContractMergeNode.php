@@ -26,7 +26,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/flow-mapping-functions-and-sync-nodes/specs/flow-sync-steps/spec.md#requirement-a-three-way-field-merge-decides-which-side-wins-req-fss-006
+ * @spec openspec/specs/flow-sync-steps/spec.md#requirement-a-three-way-field-merge-decides-which-side-wins-req-fss-006
  */
 
 declare(strict_types=1);
@@ -56,7 +56,7 @@ use UnexpectedValueException;
  * @SuppressWarnings(PHPMD.StaticAccess) FlowTemplate, FlowItems, FlowNodeSupport, FlowConfigGuard and FieldMerge::hash are pure helpers.
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects) A flow node implements the engine's interfaces and uses the shared flow helpers.
  *
- * @spec openspec/changes/flow-mapping-functions-and-sync-nodes/specs/flow-sync-steps/spec.md#requirement-a-three-way-field-merge-decides-which-side-wins-req-fss-006
+ * @spec openspec/specs/flow-sync-steps/spec.md#requirement-a-three-way-field-merge-decides-which-side-wins-req-fss-006
  */
 class ContractMergeNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConfigForm, IFlowWriteSimulation {
 
@@ -101,7 +101,7 @@ class ContractMergeNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 	 *
 	 * @return string The type identifier.
 	 *
-	 * @spec openspec/changes/flow-mapping-functions-and-sync-nodes/specs/flow-sync-steps/spec.md#requirement-a-three-way-field-merge-decides-which-side-wins-req-fss-006
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-a-three-way-field-merge-decides-which-side-wins-req-fss-006
 	 */
 	public function getId(): string {
 		return self::NODE_ID;
@@ -112,7 +112,7 @@ class ContractMergeNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 	 *
 	 * @return string The display name.
 	 *
-	 * @spec openspec/changes/flow-mapping-functions-and-sync-nodes/specs/flow-sync-steps/spec.md#requirement-a-three-way-field-merge-decides-which-side-wins-req-fss-006
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-a-three-way-field-merge-decides-which-side-wins-req-fss-006
 	 */
 	public function getDisplayName(): string {
 		return $this->l10n->t('Merge changes from both sides');
@@ -123,7 +123,7 @@ class ContractMergeNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 	 *
 	 * @return string The description.
 	 *
-	 * @spec openspec/changes/flow-mapping-functions-and-sync-nodes/specs/flow-sync-steps/spec.md#requirement-a-three-way-field-merge-decides-which-side-wins-req-fss-006
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-a-three-way-field-merge-decides-which-side-wins-req-fss-006
 	 */
 	public function getDescription(): string {
 		return $this->l10n->t(
@@ -137,7 +137,7 @@ class ContractMergeNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 	 *
 	 * @return string The icon.
 	 *
-	 * @spec openspec/changes/flow-mapping-functions-and-sync-nodes/specs/flow-sync-steps/spec.md#requirement-a-three-way-field-merge-decides-which-side-wins-req-fss-006
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-a-three-way-field-merge-decides-which-side-wins-req-fss-006
 	 */
 	public function getIcon(): string {
 		return 'call-merge';
@@ -150,7 +150,7 @@ class ContractMergeNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 	 *
 	 * @return bool Whether the step may be used there.
 	 *
-	 * @spec openspec/changes/flow-mapping-functions-and-sync-nodes/specs/flow-sync-steps/spec.md#requirement-a-three-way-field-merge-decides-which-side-wins-req-fss-006
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-a-three-way-field-merge-decides-which-side-wins-req-fss-006
 	 */
 	public function isAvailableForScope(int $scope): bool {
 		return in_array($scope, [IManager::SCOPE_ADMIN, IManager::SCOPE_USER], true);
@@ -161,7 +161,7 @@ class ContractMergeNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 	 *
 	 * @return array<int, string> The accepted top-level config keys.
 	 *
-	 * @spec openspec/changes/flow-mapping-functions-and-sync-nodes/specs/flow-sync-steps/spec.md#requirement-a-three-way-field-merge-decides-which-side-wins-req-fss-006
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-a-three-way-field-merge-decides-which-side-wins-req-fss-006
 	 */
 	public function configKeys(): array {
 		return ['fields', 'direction', 'sourceTimePath', 'targetTimePath', 'onError', ...array_keys(self::DEFAULT_PATHS)];
@@ -172,7 +172,7 @@ class ContractMergeNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 	 *
 	 * @return array<int, array<string, mixed>> The field descriptions.
 	 *
-	 * @spec openspec/changes/flow-mapping-functions-and-sync-nodes/specs/flow-sync-steps/spec.md#requirement-a-three-way-field-merge-decides-which-side-wins-req-fss-006
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-a-three-way-field-merge-decides-which-side-wins-req-fss-006
 	 */
 	public function configForm(): array {
 		return [
@@ -219,7 +219,7 @@ class ContractMergeNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 	 *
 	 * @throws UnexpectedValueException When the fields or direction are invalid.
 	 *
-	 * @spec openspec/changes/flow-mapping-functions-and-sync-nodes/specs/flow-sync-steps/spec.md#requirement-a-three-way-field-merge-decides-which-side-wins-req-fss-006
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-a-three-way-field-merge-decides-which-side-wins-req-fss-006
 	 */
 	public function validateConfig(array $config): void {
 		if (FlowConfigPaths::isPathList(value: ($config['fields'] ?? null)) === false) {
@@ -247,7 +247,7 @@ class ContractMergeNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 	 * @throws UnexpectedValueException When the configuration is invalid.
 	 * @throws FlowNodeException        When an item fails and the step stops on error.
 	 *
-	 * @spec openspec/changes/flow-mapping-functions-and-sync-nodes/specs/flow-sync-steps/spec.md#requirement-a-three-way-field-merge-decides-which-side-wins-req-fss-006
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-a-three-way-field-merge-decides-which-side-wins-req-fss-006
 	 */
 	public function execute(FlowNodeCall $call): array {
 		if ($call->items === []) {
@@ -288,7 +288,7 @@ class ContractMergeNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 	 *
 	 * @return array The items, each with its merge result.
 	 *
-	 * @spec openspec/changes/flow-node-gaps/specs/flow-sync-steps/spec.md#requirement-a-dry-run-performs-the-reading-steps-and-simulates-the-writing-steps-req-fng-003
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-a-dry-run-performs-the-reading-steps-and-simulates-the-writing-steps-req-fng-003
 	 */
 	#[Override]
 	public function simulate(FlowNodeCall $call): array {
