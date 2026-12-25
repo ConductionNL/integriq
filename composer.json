@@ -97,7 +97,7 @@
         "symfony/expression-language": "^6.4",
         "symfony/http-foundation": "^7.4.13",
         "symfony/http-kernel": "^6.4",
-        "symfony/options-resolver": "^7.0",
+        "symfony/options-resolver": "^8.2",
         "symfony/uid": "^6.4",
         "symfony/var-exporter": "^8.2.2",
         "symfony/yaml": "^6.4.40",
@@ -132,7 +132,7 @@
         "optimize-autoloader": true,
         "sort-packages": true,
         "platform": {
-            "php": "8.4.28"
+            "php": "8.4.29"
         }
     },
     "extra": {
