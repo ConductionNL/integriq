@@ -221,7 +221,7 @@ class SoftwareCatalogueService implements SoftwareCatalogueServiceInterface {
 			->otherwise($this->rejecter(deferred: $deferred));
 		// Marks the rejection as handled here; the caller's own handler reads the reason.
 		$deferred->promise()->catch(
-			static function (): void {
+			function (): void {
 			}
 		);
 
