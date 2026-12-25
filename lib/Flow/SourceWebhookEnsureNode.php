@@ -193,22 +193,42 @@ class SourceWebhookEnsureNode implements ICallFlowNode, IFlowNodeConfigKeys, IFl
 		}
 
 		$options = [
-			'active'    => (($call->config['active'] ?? true) !== false),
-			'dryRun'    => FlowNodeSupport::isDryRun(context: $call->context),
-			'variables' => (array) ($call->config['variables'] ?? []),
+			'active' => (($call->config['active'] ?? true) !== false),
+			'dryRun' => FlowNodeSupport::isDryRun(context: $call->context),
 		];
 
 		$output = [];
 		foreach ($call->items as $item) {
 			$json = (array) ($item['json'] ?? []);
 			$reference = FlowTemplate::renderReference(template: (string) $call->config['source'], json: $json);
-			$outcome   = ($this->ensure(reference: $reference, options: $options) + ['source' => $reference]);
+			$variables = self::variablesFor(config: $call->config, json: $json);
+			$outcome   = ($this->ensure(reference: $reference, options: ($options + ['variables' => $variables])) + ['source' => $reference]);
 			$item['json'] = FlowTemplate::write(json: $json, path: $outputKey, value: $outcome);
 			$output[] = $item;
 		}
 
 		return $output;
 	}//end execute()
+
+	/**
+	 * The step's template variables for one item, rendered against the item's record.
+	 *
+	 * A whole placeholder keeps its type, so `{{ settings.projects }}` hands over the
+	 * list itself. A variable that resolves to nothing is left out, so the source's own
+	 * value stays.
+	 *
+	 * @param array $config The step's configuration.
+	 * @param array $json   The item's record.
+	 *
+	 * @return array<string, mixed> The rendered variables.
+	 *
+	 * @spec openspec/changes/fix-webhook-registration-paths-and-refusals/specs/source-webhooks/spec.md#scenario-the-caller-supplies-the-projects
+	 */
+	private static function variablesFor(array $config, array $json): array {
+		$rendered = (array) FlowTemplate::renderValue(value: (array) ($config['variables'] ?? []), json: ($json + ['json' => $json]));
+
+		return array_filter(array: $rendered, callback: static fn (mixed $value): bool => $value !== null);
+	}//end variablesFor()
 
 	/**
 	 * The outcome for one source; an unknown source or a failure is an outcome, not an exception.
