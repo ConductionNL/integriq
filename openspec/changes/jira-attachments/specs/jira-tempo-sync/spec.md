@@ -15,9 +15,9 @@ Every attachment of a synced Jira issue SHALL be stored as a file of the issue's
 - THEN the file is not downloaded or written again
 
 #### Scenario: Inline media survive Jira
-- GIVEN a description or comment with `[media:<id>]`
+- GIVEN a description or comment with an inline image or file (an ADF media node)
 - WHEN the case or note is written
-- THEN the reference points at the stored file, not at Jira
+- THEN the reference names the stored file of the case (`[attachment: <file name>]`), not a Jira media id
 
 #### Scenario: A large backfill fits in 512 MB
 - GIVEN the full history with all attachments

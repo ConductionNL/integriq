@@ -24,7 +24,7 @@ The attachment's `content` field is an absolute URL on the Jira site (`/rest/api
 
 ### D4. Inline media
 
-`[media:<id>]` in Jira's wiki rendering refers to the media id, not the attachment id. The mapping that writes the description and notes looks the media id up in the issue's attachments and writes a link to the stored file. An id it cannot resolve is left as it is and counted, so a gap is visible rather than silently dropped.
+`[media:<id>]` was what the text converter wrote for a media node in a comment: the id is the Jira media id, not the attachment id, and the attachment API does not return media ids, so the id cannot be joined to an attachment. The description already went through the markdown converter, which writes `[attachment: <name>]` from the media's alt text. Jira writes the attachment's file name as that alt text, and the file is stored with its case under that same name (`jira-attachment-file` uses `attachment.filename`). So the text converter now writes `[attachment: <name>]` as well, for `media` and `mediaInline`, and both a description and a note name the stored file of the case instead of a Jira id. A media node without alt text falls back to its id, then its url, exactly as in the markdown converter, so a gap stays visible rather than silently dropped.
 
 ### D5. Volume first
 
