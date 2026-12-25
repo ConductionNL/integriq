@@ -434,7 +434,7 @@ final class PackageSyncFindingsTest extends TestCase {
 	 */
 	public function testGitHubBackfillsClosedIssuesByDefault(): void {
 		$settings = $this->engine->executeMapping(self::json(path: 'github-issues/mappings/github-issues-settings.json'), ['trigger' => true]);
-		$read     = self::node(flow: 'github-issues/flows/github-issues-poll.json', id: 'read')['config'];
+		$read     = self::node(flow: 'github-issues/flows/github-issues-poll.json', id: 'pages')['config']['source']['config'];
 
 		self::assertTrue($settings['backfillClosed']);
 		self::assertSame('{{ settings.backfillClosed }}', $read['variables']['backfillClosed'], 'step variables are placeholders, not Twig');
