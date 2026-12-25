@@ -1009,39 +1009,66 @@ class BrokeredCallService implements BrokeredCallServiceInterface {
 		try {
 			$result = $broker->request(...$arguments);
 		} catch (CredentialAccessDeniedException $exception) {
-			// Refusal logging is guard-family only (REQ-SBC-004): the broker's
-			// message is secret-free by contract; the request payload and
-			// headers are deliberately NOT logged.
-			$this->logger->warning(
-				'[BrokeredCallService] credential broker refused the call',
-				[
-					'credentialId' => $credentialId,
-					'sessionless' => ($actingUserId !== null),
-					'reason' => $exception->getMessage(),
-				]
+			return $this->refusalResponse(
+				exception: $exception,
+				call: ['credentialId' => $credentialId, 'sessionless' => ($actingUserId !== null), 'method' => $method]
 			);
-			$message = $this->buildRefusalMessage(
-				brokerReason: $exception->getMessage(),
-				method: $method,
-				sessionless: ($actingUserId !== null)
-			);
-
-			return new Response(status: 403, headers: [], body: $message, version: '1.1', reason: $message);
 		} catch (CredentialUpstreamException $exception) {
-			$this->logger->warning(
-				'[BrokeredCallService] credential broker upstream request failed',
-				[
-					'credentialId' => $credentialId,
-					'reason' => $exception->getMessage(),
-				]
-			);
-			$message = 'Credential broker upstream request failed (' . $exception->getMessage() . ').';
-
-			return new Response(status: 502, headers: [], body: $message, version: '1.1', reason: $message);
+			return $this->upstreamFailureResponse(exception: $exception, credentialId: $credentialId);
 		}//end try
 
 		return $this->adaptBrokerResponse(result: $result);
 	}//end dispatch()
+
+	/**
+	 * Logs a broker refusal (guard family only) and maps it to a synthetic 403 response.
+	 *
+	 * Refusal logging is guard-family only (REQ-SBC-004): the broker's message is
+	 * secret-free by contract; the request payload and headers are deliberately NOT logged.
+	 *
+	 * @param CredentialAccessDeniedException $exception The broker's refusal.
+	 * @param array{credentialId: string, sessionless: bool, method: string} $call The call that was refused.
+	 *
+	 * @return Response The synthetic 403 response naming the refusal.
+	 */
+	private function refusalResponse(CredentialAccessDeniedException $exception, array $call): Response {
+		$this->logger->warning(
+			'[BrokeredCallService] credential broker refused the call',
+			[
+				'credentialId' => $call['credentialId'],
+				'sessionless' => $call['sessionless'],
+				'reason' => $exception->getMessage(),
+			]
+		);
+		$message = $this->buildRefusalMessage(
+			brokerReason: $exception->getMessage(),
+			method: $call['method'],
+			sessionless: $call['sessionless']
+		);
+
+		return new Response(status: 403, headers: [], body: $message, version: '1.1', reason: $message);
+	}//end refusalResponse()
+
+	/**
+	 * Logs a broker upstream failure and maps it to a synthetic 502 response.
+	 *
+	 * @param CredentialUpstreamException $exception The broker's transport failure.
+	 * @param string $credentialId The credential the call used.
+	 *
+	 * @return Response The synthetic 502 response.
+	 */
+	private function upstreamFailureResponse(CredentialUpstreamException $exception, string $credentialId): Response {
+		$this->logger->warning(
+			'[BrokeredCallService] credential broker upstream request failed',
+			[
+				'credentialId' => $credentialId,
+				'reason' => $exception->getMessage(),
+			]
+		);
+		$message = 'Credential broker upstream request failed (' . $exception->getMessage() . ').';
+
+		return new Response(status: 502, headers: [], body: $message, version: '1.1', reason: $message);
+	}//end upstreamFailureResponse()
 
 	/**
 	 * Builds the secret-free 403 refusal message for a broker access denial.
