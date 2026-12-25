@@ -25,7 +25,7 @@ namespace OCA\Integriq\Twig\Format;
 /**
  * A converter the format registry offers to mappings as `convertFormat(value, from, to)`.
  *
- * @spec openspec/changes/flow-mapping-functions-and-sync-nodes/specs/flow-sync-steps/spec.md#requirement-mappings-convert-between-document-formats-req-fss-002
+ * @spec openspec/specs/flow-sync-steps/spec.md#requirement-mappings-convert-between-document-formats-req-fss-002
  */
 interface FormatConverter {
 
@@ -34,7 +34,7 @@ interface FormatConverter {
 	 *
 	 * @return string The format name.
 	 *
-	 * @spec openspec/changes/flow-mapping-functions-and-sync-nodes/specs/flow-sync-steps/spec.md#requirement-mappings-convert-between-document-formats-req-fss-002
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-mappings-convert-between-document-formats-req-fss-002
 	 */
 	public function sourceFormat(): string;
 
@@ -43,7 +43,7 @@ interface FormatConverter {
 	 *
 	 * @return string The format name.
 	 *
-	 * @spec openspec/changes/flow-mapping-functions-and-sync-nodes/specs/flow-sync-steps/spec.md#requirement-mappings-convert-between-document-formats-req-fss-002
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-mappings-convert-between-document-formats-req-fss-002
 	 */
 	public function targetFormat(): string;
 
@@ -54,7 +54,7 @@ interface FormatConverter {
 	 *
 	 * @return string The converted value.
 	 *
-	 * @spec openspec/changes/flow-mapping-functions-and-sync-nodes/specs/flow-sync-steps/spec.md#requirement-mappings-convert-between-document-formats-req-fss-002
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-mappings-convert-between-document-formats-req-fss-002
 	 */
 	public function convert(mixed $value): string;
 }//end interface
