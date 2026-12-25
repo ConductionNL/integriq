@@ -335,16 +335,28 @@ class ZgwDocumentDelivery {
 				sourceId: $upload->file->sourceId,
 				method: 'PUT',
 				address: $slice['address'],
-				options: [
-					'multipart' => [
-						['name' => 'inhoud', 'contents' => $slice['contents'], 'filename' => $upload->file->filename],
-						['name' => 'lock', 'contents' => $upload->lock],
-					],
-				]
+				options: $this->partOptions(upload: $upload, slice: $slice)
 			),
 			api: 'Documenten API'
 		);
 	}//end sendPart()
+
+	/**
+	 * The multipart request options of one part.
+	 *
+	 * @param PartUpload                               $upload The upload the part belongs to
+	 * @param array{address: string, contents: string} $slice  The part
+	 *
+	 * @return array<string,mixed> The options
+	 */
+	private function partOptions(PartUpload $upload, array $slice): array {
+		return [
+			'multipart' => [
+				['name' => 'inhoud', 'contents' => $slice['contents'], 'filename' => $upload->file->filename],
+				['name' => 'lock', 'contents' => $upload->lock],
+			],
+		];
+	}//end partOptions()
 
 	/**
 	 * Unlock the document once every part is in.

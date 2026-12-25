@@ -234,18 +234,30 @@ class RegressionSuiteService implements RegressionSuiteServiceInterface {
 			return $subjectId;
 		}
 
-		$synchronization = $this->objectService->find(
-			id: $subjectId,
-			options: new ObjectFindOptions(register: self::REGISTER, schema: 'synchronization'),
-			_rbac: false
-		);
-		$mapping = (string)($synchronization->getObject()['sourceTargetMapping'] ?? '');
+		$mapping = $this->synchronizationMapping(synchronizationId: $subjectId);
 		if ($mapping === '') {
 			throw new InvalidArgumentException(sprintf('Synchronization %s has no source-to-target mapping to test.', $subjectId));
 		}
 
 		return $mapping;
 	}//end mappingOf()
+
+	/**
+	 * The source-to-target mapping a synchronization names, empty when it names none.
+	 *
+	 * @param string $synchronizationId The synchronization.
+	 *
+	 * @return string
+	 */
+	private function synchronizationMapping(string $synchronizationId): string {
+		$synchronization = $this->objectService->find(
+			id: $synchronizationId,
+			options: new ObjectFindOptions(register: self::REGISTER, schema: 'synchronization'),
+			_rbac: false
+		);
+
+		return (string)($synchronization->getObject()['sourceTargetMapping'] ?? '');
+	}//end synchronizationMapping()
 
 	/**
 	 * Every case of a subject.

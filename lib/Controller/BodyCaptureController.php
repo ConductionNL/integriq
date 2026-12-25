@@ -222,11 +222,7 @@ class BodyCaptureController extends Controller {
 	 */
 	private function findSource(string $id): ?ObjectEntity {
 		try {
-			$source = $this->objectService->find(
-				id: $id,
-				options: new ObjectFindOptions(register: 'integriq', schema: 'source'),
-				_rbac: false
-			);
+			$source = $this->objectService->find(id: $id, options: new ObjectFindOptions(register: 'integriq', schema: 'source'), _rbac: false);
 		} catch (DoesNotExistException) {
 			return null;
 		}

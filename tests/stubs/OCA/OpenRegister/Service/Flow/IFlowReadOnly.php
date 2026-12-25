@@ -22,7 +22,7 @@
  *
  * @link https://OpenRegister.app
  *
- * @spec openspec/changes/flow-engine-sync-readiness/specs/flow-sync-dry-run/spec.md#requirement-a-dry-run-performs-the-steps-that-only-read-req-fesr-001
+ * Stub of an OpenRegister type; specified in the openregister repository (flow dry run), not in this repo.
  */
 
 declare(strict_types=1);

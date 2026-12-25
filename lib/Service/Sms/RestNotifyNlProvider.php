@@ -461,10 +461,7 @@ class RestNotifyNlProvider implements SmsProviderInterface {
 		$jwt = $this->buildAuthorizationJwt(sourceConfiguration: $sourceConfiguration);
 
 		$requestOptions = [
-			'headers' => [
-				'Authorization' => 'Bearer ' . $jwt,
-				'Content-Type' => 'application/json',
-			],
+			'headers' => ['Authorization' => 'Bearer ' . $jwt, 'Content-Type' => 'application/json'],
 			'http_errors' => false,
 		];
 		if ($call->jsonBody !== null) {

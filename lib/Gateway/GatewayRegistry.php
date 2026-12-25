@@ -128,22 +128,31 @@ class GatewayRegistry implements GatewayRegistryInterface {
 	 */
 	public function overview(): array {
 		return array_map(
-			static function (GatewayDescriptor $gateway): array {
-				$entry = $gateway->toArray();
-
-				return [
-					'id' => $entry['id'],
-					'label' => $entry['label'],
-					'standard' => $entry['standard'],
-					'claimLevel' => $entry['claim']['level'],
-					'jurisdiction' => $entry['jurisdiction'],
-					'jurisdictionDeclared' => $entry['jurisdictionDeclared'],
-					'transport' => $entry['transport'],
-				];
-			},
+			fn (GatewayDescriptor $gateway): array => $this->overviewEntry(gateway: $gateway),
 			array_values($this->gateways)
 		);
 	}//end overview()
+
+	/**
+	 * One gateway's overview row.
+	 *
+	 * @param GatewayDescriptor $gateway The gateway.
+	 *
+	 * @return array<string, mixed> Its id, label, standard, claim level, jurisdiction and transport.
+	 */
+	private function overviewEntry(GatewayDescriptor $gateway): array {
+		$entry = $gateway->toArray();
+
+		return [
+			'id' => $entry['id'],
+			'label' => $entry['label'],
+			'standard' => $entry['standard'],
+			'claimLevel' => $entry['claim']['level'],
+			'jurisdiction' => $entry['jurisdiction'],
+			'jurisdictionDeclared' => $entry['jurisdictionDeclared'],
+			'transport' => $entry['transport'],
+		];
+	}//end overviewEntry()
 
 	/**
 	 * The overview as a comma-separated export.

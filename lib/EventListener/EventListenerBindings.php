@@ -64,7 +64,6 @@ use OCA\OpenRegister\Event\ObjectCreatedEvent;
 use OCA\OpenRegister\Event\ObjectCreatingEvent;
 use OCA\OpenRegister\Event\ObjectDeletedEvent;
 use OCA\OpenRegister\Event\ObjectDeletingEvent;
-use OCA\OpenRegister\Event\ObjectNoteAddedEvent;
 use OCA\OpenRegister\Event\ObjectUpdatedEvent;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
 use OCA\OpenRegister\Event\RegistrySubscriptionEndedEvent;
@@ -388,6 +387,9 @@ final class EventListenerBindings {
 		$dispatcher->addServiceListener(eventName: ObjectCreatedEvent::class, className: MailHandlerAccessListener::class);
 		$dispatcher->addServiceListener(eventName: ObjectUpdatedEvent::class, className: MailHandlerAccessListener::class);
 		$dispatcher->addServiceListener(eventName: ObjectDeletedEvent::class, className: MailHandlerAccessListener::class);
+		// A configuration write keeps the stored webhook registration state, so the
+		// provider's hooks are never orphaned.
+		$dispatcher->addServiceListener(eventName: ObjectUpdatingEvent::class, className: WebhookStateGuardListener::class);
 		$dispatcher->addServiceListener(eventName: ObjectCreatingEvent::class, className: ProductChannelSlugGuardListener::class);
 		$dispatcher->addServiceListener(eventName: ObjectUpdatingEvent::class, className: ProductChannelSlugGuardListener::class);
 		// REQ-GTP-005/006 (sandboxed-tenant-scripts): a script rule the instance cannot run is not stored.
@@ -448,11 +450,9 @@ final class EventListenerBindings {
 		$dispatcher->addServiceListener(eventName: ObjectCreatedEvent::class, className: CloudEventListener::class);
 		$dispatcher->addServiceListener(eventName: ObjectUpdatedEvent::class, className: CloudEventListener::class);
 		$dispatcher->addServiceListener(eventName: ObjectDeletedEvent::class, className: CloudEventListener::class);
-		// Issue-tracker sync: a synced case's title, description, status or labels write back to
-		// its issue, and a public note becomes an issue comment, both deferred to IssueWriteBackJob
-		// (issue-tracker-sync REQ-ITS-005).
-		$dispatcher->addServiceListener(eventName: ObjectUpdatedEvent::class, className: IssueCaseWriteBackListener::class);
-		$dispatcher->addServiceListener(eventName: ObjectNoteAddedEvent::class, className: IssueNoteWriteBackListener::class);
+		// The hand-written issue-tracker write-back listeners are no longer registered: the
+		// github-issues package's github-case-outbound and github-note-outbound flows write back
+		// to GitHub (REQ-ITS-021). Their classes go with the rest of the old sync (task 7.5).
 	}//end registerOutboundEventListeners()
 
 	/**

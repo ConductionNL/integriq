@@ -134,14 +134,7 @@ class ObjectWriteHandler implements ObjectWriteHandlerInterface {
 	 *
 	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
-	public function update(
-		string $type,
-		string $uuid,
-		array $body,
-		array $current,
-		string $principal,
-		string $baseUrl = ''
-	): array {
+	public function update(string $type, string $uuid, array $body, array $current, string $principal, string $baseUrl = ''): array {
 		return $this->write(
 			write: new RecordWrite(
 				type: $type,
@@ -307,13 +300,7 @@ class ObjectWriteHandler implements ObjectWriteHandlerInterface {
 	 */
 	private function storeRecord(RecordWrite $write, array $declaration): array {
 		$data = $this->recordData(body: $write->body);
-		$stored = ($this->objectWrite)(
-			(string)$declaration['register'],
-			(string)$declaration['schema'],
-			$write->uuid,
-			$data,
-			$write->principal
-		);
+		$stored = ($this->objectWrite)((string)$declaration['register'], (string)$declaration['schema'], $write->uuid, $data, $write->principal);
 		if (is_array($stored) === true) {
 			return $stored;
 		}

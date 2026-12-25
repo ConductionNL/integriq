@@ -27,6 +27,7 @@ use GuzzleHttp\Psr7\Response;
 use GuzzleHttp\Psr7\Utils;
 use OCA\Integriq\Outbound\Call\BodyCapturePolicy;
 use OCA\Integriq\Service\AuthenticationService;
+use OCA\Integriq\Service\Call\CallRequest;
 use OCA\Integriq\Service\BrokeredCallService;
 use OCA\Integriq\Service\CallService;
 use OCA\Integriq\Service\Security\SensitiveFieldRegistry;
@@ -150,15 +151,18 @@ class CallServiceRelayLogFieldsTest extends TestCase {
 	private function relay(array $logFields): void {
 		$this->service()->relay(
 			source: $this->source(),
-			endpoint: 'mcp',
-			method: 'POST',
-			config: [
+			request: new CallRequest(
+				endpoint: 'mcp',
+				method: 'POST',
+				config: [
 				'body' => '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"search","arguments":{"q":"secret"}}}',
 				'logFields' => $logFields,
 			],
-			sink: Utils::streamFor(''),
-			onHeaders: static function (): void {
-			}
+				sink: Utils::streamFor(''),
+				onHeaders: static function (): void {
+			},
+				withholdBodies: true
+			)
 		);
 	}//end relay()
 

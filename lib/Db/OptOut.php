@@ -276,22 +276,30 @@ class OptOut extends Entity implements JsonSerializable {
 	 * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-sibling-apps-record-wishes-through-a-public-change-event-req-ooa-003
 	 */
 	public function assignDedupeKey(): void {
-		$ref = (string)$this->getCaseRef();
-		if ($this->getScope() === 'list') {
-			$ref = (string)$this->getListRef();
-		}
-
 		$this->setDedupeKey(
 			self::keyFor(
 				address: (string)$this->getAddress(),
 				scope: (string)$this->getScope(),
-				ref: $ref,
+				ref: $this->scopeRef(),
 				channel: (string)$this->getChannel(),
 				purpose: (string)$this->getPurpose()
 			)
 		);
 
 	}//end assignDedupeKey()
+
+	/**
+	 * The reference the scope keys on: the list for a list opt-out, else the case.
+	 *
+	 * @return string The reference, empty when none is set.
+	 */
+	private function scopeRef(): string {
+		if ($this->getScope() === 'list') {
+			return (string)$this->getListRef();
+		}
+
+		return (string)$this->getCaseRef();
+	}//end scopeRef()
 
 	/**
 	 * The evidence as an array.

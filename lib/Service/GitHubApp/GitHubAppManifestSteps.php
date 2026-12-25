@@ -22,6 +22,7 @@ namespace OCA\Integriq\Service\GitHubApp;
 
 use GuzzleHttp\Client;
 use GuzzleHttp\ClientInterface;
+use OCA\Integriq\Service\AppRegistration\OwnerCheck;
 use OCP\IConfig;
 use OCP\IURLGenerator;
 use Psr\Container\ContainerInterface;
@@ -54,6 +55,16 @@ final class GitHubAppManifestSteps {
 	public const PROVIDER = GitHubAppCredentialStore::PROVIDER;
 
 	/**
+	 * GitHub's public lookup of an account; its `type` is `Organization` for an organisation.
+	 */
+	private const OWNER_LOOKUP = 'https://api.github.com/users/';
+
+	/**
+	 * The owner check: the field and value an organisation carries, and the provider's name.
+	 */
+	private const OWNER_RULE = ['field' => 'type', 'equals' => 'Organization', 'label' => 'GitHub'];
+
+	/**
 	 * Constructor.
 	 *
 	 * @param IURLGenerator          $urls       The URL generator, for absolute integriq routes.
@@ -61,6 +72,7 @@ final class GitHubAppManifestSteps {
 	 * @param ContainerInterface     $container  The server container, to reach the broker.
 	 * @param GitHubAppManifestNonce $nonces     The nonce store.
 	 * @param GitHubAppConnection    $connection The connection test.
+	 * @param OwnerCheck             $owners     Asks GitHub whether a named owner is an organisation.
 	 * @param ClientInterface|null   $http       The HTTP client for the conversion (a default one when null).
 	 */
 	public function __construct(
@@ -69,19 +81,12 @@ final class GitHubAppManifestSteps {
 		ContainerInterface $container,
 		private readonly GitHubAppManifestNonce $nonces,
 		private readonly GitHubAppConnection $connection,
+		private readonly OwnerCheck $owners,
 		private readonly ?ClientInterface $http=null,
 	) {
 		$this->store = new GitHubAppCredentialStore(container: $container);
 		$this->facts  = new GitHubAppConnectionFacts(config: $config);
-		$this->wiring = new GitHubAppSyncWiring(config: $config, container: $container);
 	}//end __construct()
-
-	/**
-	 * Points the issue sync and the webhook receiver at the connected App.
-	 *
-	 * @var GitHubAppSyncWiring
-	 */
-	private readonly GitHubAppSyncWiring $wiring;
 
 	/**
 	 * The connection's public facts (never a secret).
@@ -120,7 +125,7 @@ final class GitHubAppManifestSteps {
 	 */
 	public function start(string $userId, array $form): array {
 		$this->store->assertCanMint();
-		$owner    = GitHubAppOwner::fromForm(form: $form);
+		$owner    = $this->checkedOwner(owner: GitHubAppOwner::fromForm(form: $form));
 		$name     = $this->appName(owner: $owner);
 		$manifest = GitHubAppManifest::build(name: $name, urls: $this->manifestUrls());
 		$action   = GitHubAppManifest::action(
@@ -134,6 +139,27 @@ final class GitHubAppManifestSteps {
 			'webhookActive' => isset($manifest['hook_attributes']),
 		];
 	}//end start()
+
+	/**
+	 * Refuse an organisation owner that GitHub does not know as an organisation (a user account, say),
+	 * before the browser is sent there: GitHub would otherwise create the App on the signed-in user.
+	 *
+	 * @param GitHubAppOwner $owner The owner from the form.
+	 *
+	 * @return GitHubAppOwner The same owner, once checked.
+	 *
+	 * @throws \InvalidArgumentException When the owner is not an organisation or could not be checked.
+	 *
+	 * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-an-organisation-owner-is-checked-before-the-browser-leaves-req-gha-009
+	 */
+	private function checkedOwner(GitHubAppOwner $owner): GitHubAppOwner {
+		$login = trim($owner->organization);
+		if ($owner->type === 'organization' && GitHubAppManifest::isLogin(login: $login) === true) {
+			$this->owners->assert(rule: self::OWNER_RULE + ['url' => self::OWNER_LOOKUP.rawurlencode($login)], owner: $login);
+		}
+
+		return $owner;
+	}//end checkedOwner()
 
 	/**
 	 * The App name the administrator typed, or the default name when empty.
@@ -219,8 +245,8 @@ final class GitHubAppManifestSteps {
 	}//end convert()
 
 	/**
-	 * Put the converted App into the broker, wire the sync and the webhook receiver to it and remember
-	 * its facts. A broker refusal names the App GitHub already created and the way back.
+	 * Put the converted App into the broker and remember its facts. The github-issues flows find the
+	 * App through their own `github-app` source and credential (REQ-ITS-021). A broker refusal names the App GitHub already created and the way back.
 	 *
 	 * @param string               $userId The administrator.
 	 * @param array<string, mixed> $app    GitHub's conversion answer.
@@ -239,11 +265,7 @@ final class GitHubAppManifestSteps {
 			throw new RuntimeException(message: GitHubAppConversion::recovery(slug: $app['slug'], reason: $exception->getMessage()));
 		}
 
-		$facts = GitHubAppConversion::appFacts(app: $app, credentialId: $credentialId);
-		$wired = $this->wiring->wireWebhook(app: new GitHubAppCredentialWrite(userId: $userId, target: $credentialId, secret: $secret));
-		$facts['webhookWired'] = (string) (int) $wired;
-		$this->wiring->wireSync(credentialId: $credentialId);
-		$this->facts->remember(facts: $facts);
+		$this->facts->remember(facts: GitHubAppConversion::appFacts(app: $app, credentialId: $credentialId));
 	}//end storeConverted()
 
 	/**
@@ -270,7 +292,6 @@ final class GitHubAppManifestSteps {
 		$this->store->rewrite(broker: $broker, write: new GitHubAppCredentialWrite(userId: $userId, target: $facts['credentialId'], secret: $stored));
 		$facts['installationId'] = $installationId;
 		$this->facts->remember(facts: $facts);
-		$this->wiring->wireSync(credentialId: $facts['credentialId']);
 
 		return $this->connection->test(credentialId: $facts['credentialId']);
 	}//end install()
@@ -314,7 +335,6 @@ final class GitHubAppManifestSteps {
 		GitHubAppTokenProvider::assertAppCredential(credential: $app->secret());
 		$credentialId = $this->store->mint(write: new GitHubAppCredentialWrite(userId: $userId, target: 'GitHub App '.$app->appId, secret: $app->secret()));
 		$this->facts->remember(facts: $app->facts(credentialId: $credentialId));
-		$this->wiring->wireSync(credentialId: $credentialId);
 
 		return ['credentialId' => $credentialId, 'test' => $this->connection->test(credentialId: $credentialId)];
 	}//end manual()

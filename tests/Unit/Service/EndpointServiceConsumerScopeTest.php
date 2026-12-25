@@ -239,8 +239,7 @@ class EndpointServiceConsumerScopeTest extends TestCase {
 			$this->createMock(IRequest::class),
 			'/api/test',
 			new FlowToken(),
-			[],
-			true
+			new \OCA\Integriq\Service\Endpoint\RuleOutcome(ruleResult: [], enforceRateLimit: true)
 		);
 
 		$this->assertInstanceOf(JSONResponse::class, $response);

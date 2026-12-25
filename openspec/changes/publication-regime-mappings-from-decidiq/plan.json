@@ -1,0 +1,46 @@
+{
+  "change": "publication-regime-mappings-from-decidiq",
+  "project": "integriq",
+  "repo": "ConductionNL/integriq",
+  "base_branch": "main",
+  "tracking_issue": 5186,
+  "feature_branch": "feature/5186/publication-regime-mappings-from-decidiq",
+  "created": "2026-12-24",
+  "tasks": [
+    {
+      "id": 1,
+      "title": "1.1 Add the category-binding schema (object type by schema slug or payload discriminator, informatiecategorie, label, isActive) as a register fragment with admin-only writes, and answer it through `MappingExecutionReques",
+      "status": "done"
+    },
+    {
+      "id": 2,
+      "title": "1.2 Add the body-identifier binding (governance body reference, TOOI identifier, label), with one active row per body. PHPUnit: a second active row for one body is refused.",
+      "status": "done"
+    },
+    {
+      "id": 3,
+      "title": "2.1 Add the delivery-package schema (sealed governing-document version references, lifecycle draft/built/delivered/refused, validation errors, remote reference) and its build step. PHPUnit: a package without a sealed ver",
+      "status": "done"
+    },
+    {
+      "id": 4,
+      "title": "2.2 Deliver through a configurable source and stub it in tests.",
+      "status": "done"
+    },
+    {
+      "id": 5,
+      "title": "2.3 The live delivery against the national endpoint. Waits for an environment with that endpoint and its credentials (external, split out of 2.2).",
+      "status": "pending"
+    },
+    {
+      "id": 6,
+      "title": "3.1 A repair step that reads decidiq's retired `WooCategorieMapping`, `WooBestuursorgaan` and `RegelingExportPackage` rows and writes the bindings and packages once, keyed on the source uuid. PHPUnit: a second run writes",
+      "status": "done"
+    },
+    {
+      "id": 7,
+      "title": "4.1 Newman: a walk of the admin-only binding tables. An administrator creates a category binding and a body-identifier binding over the OpenRegister objects API and reads them back, a second active binding for one body i",
+      "status": "done"
+    }
+  ]
+}

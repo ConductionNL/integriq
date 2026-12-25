@@ -335,7 +335,7 @@ class OutboundLogServicesTest extends TestCase {
 		$gate = $this->optOuts()->gate($this->recorder);
 		$decision = $gate->check('email', 'reminder', 'jan@example.org', ['caseRef' => 'zaak/1']);
 
-		$uuid = $gate->open('email', 'zaak/1', 'Herinnering', 'Morgen', 'jan@example.org', ['caseRef' => 'zaak/1'], $decision);
+		$uuid = $gate->open('email', 'zaak/1', ['subject' => 'Herinnering', 'body' => 'Morgen', 'address' => 'jan@example.org', 'decision' => $decision], ['caseRef' => 'zaak/1']);
 
 		$this->assertSame(['category' => 'reminder', 'caseRef' => 'zaak/1'], $this->records[$uuid]['context']['optOut']);
 

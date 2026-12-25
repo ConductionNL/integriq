@@ -20,7 +20,7 @@
  *
  * @link https://OpenRegister.app
  *
- * @spec openspec/changes/flow-engine-sync-readiness/specs/flow-sync-dry-run/spec.md#requirement-a-dry-run-simulates-the-writing-steps-req-fesr-002
+ * Stub of an OpenRegister type; specified in the openregister repository (flow dry run), not in this repo.
  */
 
 declare(strict_types=1);
@@ -39,7 +39,7 @@ interface IFlowWriteSimulation {
 	 *
 	 * @return array The items, each with `_write.outcome`.
 	 *
-	 * @spec openspec/changes/flow-engine-sync-readiness/specs/flow-sync-dry-run/spec.md#requirement-a-dry-run-simulates-the-writing-steps-req-fesr-002
+	 * Stub of an OpenRegister type; specified in the openregister repository (flow dry run), not in this repo.
 	 */
 	public function simulate(FlowNodeCall $call): array;
 

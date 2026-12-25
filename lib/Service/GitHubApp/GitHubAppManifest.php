@@ -145,12 +145,25 @@ final class GitHubAppManifest {
 			return 'https://github.com/settings/apps/new?state='.rawurlencode($state);
 		}
 
-		if ($owner->type !== 'organization' || preg_match(self::LOGIN, $owner->organization) !== 1) {
+		if ($owner->type !== 'organization' || self::isLogin(login: $owner->organization) === false) {
 			throw new InvalidArgumentException(message: 'Name a GitHub organisation, or choose your personal account.');
 		}
 
 		return 'https://github.com/organizations/'.rawurlencode($owner->organization).'/settings/apps/new?state='.rawurlencode($state);
 	}//end action()
+
+	/**
+	 * Whether a text is a valid GitHub organisation or user login.
+	 *
+	 * @param string $login The login.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-an-organisation-owner-is-checked-before-the-browser-leaves-req-gha-009
+	 */
+	public static function isLogin(string $login): bool {
+		return preg_match(self::LOGIN, $login) === 1;
+	}//end isLogin()
 
 	/**
 	 * Whether GitHub can reach a URL: https or http on a public host, not localhost, a private or

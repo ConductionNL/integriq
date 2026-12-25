@@ -108,7 +108,7 @@ class OptOutMatchingGoldenTest extends TestCase {
 					foreach ([false, true] as $consent) {
 						foreach ([[], ['caseRef' => 'Z-1'], ['caseRef' => 'Z-2'], ['listRef' => 'news'], ['contactRef' => 'c-1']] as $refs) {
 							$address = ($who === 'p') ? '+31612345678' : $who . '@x.nl';
-							$decision = $registry->decideMany($channel, $category, $consent, [['address' => $address] + $refs], 'pipelinq', '', '', null, true)[$address];
+							$decision = $registry->decideMany($channel, $category, [['address' => $address] + $refs], ['requiresConsent' => $consent, 'sourceApp' => 'pipelinq', 'probe' => true])[$address];
 							$matrix[] = implode('|', [$who, $channel, $category, (int)$consent, json_encode($refs), $decision['code'], (int)$decision['overridden']]);
 						}
 					}

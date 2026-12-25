@@ -232,13 +232,7 @@ class MappingsController extends Controller {
 			$mappingPayload = $this->mappingPayload(mapping: $test->data['mapping']);
 			$resultObject = $this->mappingService->executeMapping(mapping: $mappingPayload, input: $test->data['inputObject']);
 		} catch (Exception $e) {
-			return new JSONResponse(
-				[
-					'error' => $this->l->t('Mapping error'),
-					'message' => $e->getMessage(),
-				],
-				400
-			);
+			return new JSONResponse([ 'error' => $this->l->t('Mapping error'), 'message' => $e->getMessage(), ], 400);
 		}
 
 		$rendered = $this->renderedOutput(mapping: $mappingPayload, resultObject: $resultObject);

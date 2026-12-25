@@ -150,6 +150,13 @@ class SynchronizationContractFirstTest extends TestCase {
 	private array $logged = [];
 
 	/**
+	 * Rule objects the object service answers for schema `rule`, by id.
+	 *
+	 * @var array<string, array>
+	 */
+	private array $rules = [];
+
+	/**
 	 * The organisation of whoever runs the synchronization; null for a cron run.
 	 * Contract rows are stamped with it, and a tenant-filtered read only sees
 	 * rows of the active organisation, as OpenRegister's multitenancy filter does.
@@ -209,19 +216,7 @@ class SynchronizationContractFirstTest extends TestCase {
 		);
 
 		$this->orObjectService->method('find')->willReturnCallback(
-			function ($id, ?ObjectFindOptions $options = null, ...$rest) {
-				if ($options?->schema === 'synchronization_contract') {
-					if (isset($this->contractStore[(string)$id]) === false
-						|| $this->hiddenByTenant($this->contractStore[(string)$id], ($rest['_multitenancy'] ?? ($rest[1] ?? true))) === true
-					) {
-						throw new DoesNotExistException('not found');
-					}
-
-					return ObjectServiceMockBuilder::objectEntity($this, $this->contractStore[(string)$id], (string)$id);
-				}
-
-				return ObjectServiceMockBuilder::objectEntity($this, ['location' => 'https://example.test', 'enabled' => true], 'source-1');
-			}
+			fn ($id, ?ObjectFindOptions $options = null, ...$rest) => $this->findStored(id: $id, options: $options, rest: $rest)
 		);
 
 		$this->orObjectService->method('findAll')->willReturnCallback(
@@ -409,6 +404,33 @@ class SynchronizationContractFirstTest extends TestCase {
 	}//end contractUuid()
 
 	/**
+	 * What the object service's find() answers: a stored contract, a rule, or the default source.
+	 *
+	 * @param mixed                  $id      The object id.
+	 * @param ObjectFindOptions|null $options The find options.
+	 * @param array                  $rest    The remaining arguments.
+	 *
+	 * @return mixed
+	 */
+	private function findStored($id, ?ObjectFindOptions $options, array $rest) {
+		if ($options?->schema === 'synchronization_contract') {
+			if (isset($this->contractStore[(string)$id]) === false
+				|| $this->hiddenByTenant($this->contractStore[(string)$id], ($rest['_multitenancy'] ?? ($rest[1] ?? true))) === true
+			) {
+				throw new DoesNotExistException('not found');
+			}
+
+			return ObjectServiceMockBuilder::objectEntity($this, $this->contractStore[(string)$id], (string)$id);
+		}
+
+		if ($options?->schema === 'rule' && isset($this->rules[(string)$id]) === true) {
+			return ObjectServiceMockBuilder::objectEntity($this, $this->rules[(string)$id], (string)$id);
+		}
+
+		return ObjectServiceMockBuilder::objectEntity($this, ['location' => 'https://example.test', 'enabled' => true], 'source-1');
+	}//end findStored()
+
+	/**
 	 * Whether a captured warning or error contains a text.
 	 *
 	 * @param string $needle The text.
@@ -493,6 +515,34 @@ class SynchronizationContractFirstTest extends TestCase {
 		$this->assertSame($savesAfterFirstRun, $this->contractSaves, 'The skip writes no contract');
 		$this->assertSame($contractAfterFirstRun, $this->contractStore);
 	}//end testAnUnchangedObjectSkipsWithoutWritingAContract()
+
+	/**
+	 * An `after` rule that throws for an object (here an unsupported rule
+	 * type) leaves the target written and its contract kept, so the next run
+	 * matches that contract and no second object appears.
+	 *
+	 * @return void
+	 */
+	public function testAFailingAfterRuleKeepsTheWrittenTargetAndItsContract(): void {
+		$this->rules['rule-after'] = ['name' => 'Fetch the file', 'type' => 'no-such-rule', 'timing' => 'after', 'order' => 1];
+		$this->source([['id' => 'o-1', 'v' => 1]]);
+		$synchronization = $this->synchronization() + ['actions' => ['rule-after']];
+
+		$first = $this->service->synchronize(synchronization: $synchronization);
+
+		$this->assertCount(1, $this->writtenTargetIds, 'The target is written');
+		$contract = $this->findStoredContract('o-1');
+		$this->assertNotNull($contract, 'The contract is kept');
+		$this->assertSame($this->writtenTargetIds[0], $contract['targetId'], 'It carries the originId -> targetId mapping');
+		$this->assertTrue($this->loggedContains('Unsupported rule type: no-such-rule'), 'The reason is logged');
+
+		$this->service->synchronize(synchronization: $synchronization);
+
+		$this->assertSame(['o-1'], $this->writes, 'Run two matches the kept contract and writes nothing twice');
+		$this->assertCount(1, $this->contractStore, 'No second contract, no second object');
+		$this->assertSame(1, $first['result']['objects']['invalid'], 'The item is reported as invalid');
+		$this->assertSame(0, $first['result']['objects']['created']);
+	}//end testAFailingAfterRuleKeepsTheWrittenTargetAndItsContract()
 
 	/**
 	 * A contract update lost after the write does not lead to a second object.

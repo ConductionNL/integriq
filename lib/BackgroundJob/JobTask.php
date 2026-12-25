@@ -55,10 +55,7 @@ class JobTask extends TimedJob {
 	 * @param ITimeFactory $time Time factory for job scheduling.
 	 * @param JobServiceInterface $jobService Service for handling job execution.
 	 */
-	public function __construct(
-		ITimeFactory $time,
-		JobServiceInterface $jobService,
-	) {
+	public function __construct(ITimeFactory $time, JobServiceInterface $jobService) {
 		parent::__construct(time: $time);
 		$this->jobService = $jobService;
 

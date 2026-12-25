@@ -272,10 +272,7 @@ class MigrateLegacyStorage implements IRepairStep {
 				'Integriq: could not resolve the legacy migrator (' . $e->getMessage() . ').'
 				. ' Run `occ integriq:migrate-storage` once OpenRegister is enabled.'
 			);
-			$this->logger->error(
-				'Integriq: LegacyToRegisterMigrator resolution failed',
-				['exception' => $e->getMessage()]
-			);
+			$this->logger->error('Integriq: LegacyToRegisterMigrator resolution failed', ['exception' => $e->getMessage()]);
 			return null;
 		}
 

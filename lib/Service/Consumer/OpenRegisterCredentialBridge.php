@@ -369,11 +369,7 @@ class OpenRegisterCredentialBridge implements OpenRegisterCredentialBridgeInterf
 		if (($exp - $iat) > self::MAX_TOKEN_LIFETIME_SECONDS) {
 			throw new AuthenticationException(
 				message: 'The token lifetime exceeds the maximum allowed duration',
-				details: [
-					'iat' => $iat,
-					'exp' => $exp,
-					'max_lifetime_seconds' => self::MAX_TOKEN_LIFETIME_SECONDS,
-				]
+				details: ['iat' => $iat, 'exp' => $exp, 'max_lifetime_seconds' => self::MAX_TOKEN_LIFETIME_SECONDS]
 			);
 		}
 	}//end capLifetime()

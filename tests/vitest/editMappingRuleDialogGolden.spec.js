@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction / Integriq Contributors
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -6,6 +6,7 @@
  * (src/dialogs/EditMappingRuleDialog.vue): data() runs for every kind,
  * property and value shape, and the snapshot pins the drafts it seeds.
  */
+
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('@conduction/nextcloud-vue', () => ({ CnDialog: {} }))

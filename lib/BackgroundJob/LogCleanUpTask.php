@@ -53,6 +53,12 @@ class LogCleanUpTask extends TimedJob {
 	 * Initializes the log cleanup task with required dependencies and
 	 * configures the background job settings.
 	 *
+	 * Run every minute. @todo change to hour.
+	 *
+	 * Delay until low-load time.
+	 *
+	 * Only run one instance of this job at a time.
+	 *
 	 * @param ITimeFactory $time Time factory for job scheduling.
 	 * @param OrObjectService $orObjectService OR object service for log operations.
 	 * @param BodyCapturePolicyInterface $bodyCapturePolicy Strips call bodies past their expiry.
@@ -66,13 +72,10 @@ class LogCleanUpTask extends TimedJob {
 	) {
 		parent::__construct(time: $time);
 
-		// Run every minute. @todo change to hour.
 		$this->setInterval(seconds: 60);
 
-		// Delay until low-load time.
 		$this->setTimeSensitivity(sensitivity: IJob::TIME_INSENSITIVE);
 
-		// Only run one instance of this job at a time.
 		$this->setAllowParallelRuns(allow: true);
 
 	}//end __construct()
@@ -163,42 +166,58 @@ class LogCleanUpTask extends TimedJob {
 
 		$stripped = 0;
 		foreach (($matches['results'] ?? $matches) as $object) {
-			$record = $object->getObject();
-			$bags = $this->bodyCapturePolicy->strip(
-				request: $this->bag(value: ($record['request'] ?? [])),
-				response: $this->bag(value: ($record['response'] ?? []))
-			);
-			$record['request'] = $bags['request'];
-			$record['response'] = $bags['response'];
-			unset($record['replayRequest'], $record['bodyExpiresAt']);
-			$record['bodyCaptured'] = false;
-			$record['bodyExpiredAt'] = $now->format('c');
-
-			try {
-				// System path: the cron clean-up expires the logs of every organisation.
-				$this->orObjectService->saveObject(
-					object: $record,
-					options: new ObjectSaveOptions(
-						target: new ObjectFindTarget(register: 'integriq', schema: 'call_log'),
-						uuid: $object->getUuid(),
-						policy: new SavePolicy(silent: true)
-					),
-					_rbac: false,
-					_multitenancy: false
-				);
+			if ($this->stripOne(object: $object, now: $now) === true) {
 				$stripped++;
-			} catch (\Exception $e) {
-				// Continue with the remaining records even if one write fails.
-				$this->logger->warning(
-					'LogCleanUpTask: could not strip the bodies of call record {uuid}: {error}',
-					['uuid' => $object->getUuid(), 'error' => $e->getMessage()]
-				);
 			}
-		}//end foreach
+		}
 
 		return $stripped;
 
 	}//end stripExpiredBodies()
+
+	/**
+	 * Strip the bodies of one call record and write it back.
+	 *
+	 * @param object   $object The call record entity.
+	 * @param DateTime $now    The clean-up moment.
+	 *
+	 * @return bool Whether the record was written.
+	 */
+	private function stripOne(object $object, DateTime $now): bool {
+		$record = $object->getObject();
+		$bags = $this->bodyCapturePolicy->strip(
+			request: $this->bag(value: ($record['request'] ?? [])),
+			response: $this->bag(value: ($record['response'] ?? []))
+		);
+		$record['request'] = $bags['request'];
+		$record['response'] = $bags['response'];
+		unset($record['replayRequest'], $record['bodyExpiresAt']);
+		$record['bodyCaptured'] = false;
+		$record['bodyExpiredAt'] = $now->format('c');
+
+		try {
+			// System path: the cron clean-up expires the logs of every organisation.
+			$this->orObjectService->saveObject(
+				object: $record,
+				options: new ObjectSaveOptions(
+					target: new ObjectFindTarget(register: 'integriq', schema: 'call_log'),
+					uuid: $object->getUuid(),
+					policy: new SavePolicy(silent: true)
+				),
+				_rbac: false,
+				_multitenancy: false
+			);
+			return true;
+		} catch (\Exception $e) {
+			// Continue with the remaining records even if one write fails.
+			$this->logger->warning(
+				'LogCleanUpTask: could not strip the bodies of call record {uuid}: {error}',
+				['uuid' => $object->getUuid(), 'error' => $e->getMessage()]
+			);
+			return false;
+		}
+
+	}//end stripOne()
 
 	/**
 	 * A stored request or response narrowed to an array.
@@ -222,6 +241,20 @@ class LogCleanUpTask extends TimedJob {
 	 * This method removes expired logs from all log schemas to maintain
 	 * database performance and prevent storage bloat.
 	 *
+	 * Strip captured bodies past their expiry; the records stay (REQ-OCD-009).
+	 *
+	 * Clear expired call logs.
+	 *
+	 * Clear StUF-ZDS messages whose retry never concluded: they keep an envelope until
+	 * `expires`. Only rows still `retrying`: a concluded row is an audit record, whatever its
+	 * `expires` says.
+	 *
+	 * Clear expired job logs.
+	 *
+	 * Clear expired synchronization contract logs.
+	 *
+	 * Clear expired synchronization logs.
+	 *
 	 * @param mixed $argument Task arguments (not used in this implementation).
 	 *
 	 * @return void
@@ -232,23 +265,16 @@ class LogCleanUpTask extends TimedJob {
 	 * @spec openspec/specs/job-scheduling/spec.md
 	 */
 	public function run(mixed $argument): void {
-		// Strip captured bodies past their expiry; the records stay (REQ-OCD-009).
 		$this->stripExpiredBodies();
 
-		// Clear expired call logs.
 		$this->cleanupSchema(schema: 'call_log');
 
-		// Clear StUF-ZDS messages whose retry never concluded: they keep an envelope until `expires`.
-		// Only rows still `retrying`: a concluded row is an audit record, whatever its `expires` says.
 		$this->cleanupSchema(schema: 'stuf_message', only: ['status' => 'retrying']);
 
-		// Clear expired job logs.
 		$this->cleanupSchema(schema: 'job_log');
 
-		// Clear expired synchronization contract logs.
 		$this->cleanupSchema(schema: 'synchronization_contract_log');
 
-		// Clear expired synchronization logs.
 		$this->cleanupSchema(schema: 'synchronization_log');
 
 	}//end run()

@@ -438,11 +438,7 @@ class SoftwareCatalogueService implements SoftwareCatalogueServiceInterface {
 			return null;
 		}
 
-		$index = array_search(
-			needle: $node['elementRef'],
-			haystack: array_column(array: $this->elements, column_key: 'identifier'),
-			strict: true
-		);
+		$index = array_search(needle: $node['elementRef'], haystack: array_column(array: $this->elements, column_key: 'identifier'), strict: true);
 
 		if ($index !== false) {
 			return $this->elements[$index];
@@ -481,6 +477,14 @@ class SoftwareCatalogueService implements SoftwareCatalogueServiceInterface {
 	/**
 	 * Finds all relations for a given element.
 	 *
+	 * Iterate over each relation to find those associated with the given element.
+	 *
+	 * Check if the element's ID matches the source or target of the relation.
+	 *
+	 * Add the matching relation to the relations array.
+	 *
+	 * Return the array of found relations.
+	 *
 	 * @param array $element The element to find relations for.
 	 *
 	 * @return array Array of relations.
@@ -489,18 +493,14 @@ class SoftwareCatalogueService implements SoftwareCatalogueServiceInterface {
 	 */
 	private function findRelationsForElement(array $element): array {
 		$relations = [];
-		// Iterate over each relation to find those associated with the given element.
 		foreach ($this->relations as $relation) {
-			// Check if the element's ID matches the source or target of the relation.
 			if ($relation['source'] === $element['identifier']
 				|| $relation['target'] === $element['identifier']
 			) {
-				// Add the matching relation to the relations array.
 				$relations[] = $relation;
 			}
 		}
 
-		// Return the array of found relations.
 		return $relations;
 	}//end findRelationsForElement()
 }//end class

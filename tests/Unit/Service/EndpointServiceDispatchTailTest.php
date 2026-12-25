@@ -411,7 +411,7 @@ class EndpointServiceDispatchTailTest extends TestCase {
 		$method = new ReflectionMethod(EndpointService::class, 'dispatchAfterBeforeRules');
 		try {
 			$outcome = $this->describe(
-				$method->invoke($service, $endpoint, $request, '/zaken/o-9', $flowToken, $ruleResult, ($case['enforce'] ?? true), null, false, ($case['findings'] ?? []))
+				$method->invoke($service, $endpoint, $request, '/zaken/o-9', $flowToken, new \OCA\Integriq\Service\Endpoint\RuleOutcome(ruleResult: $ruleResult, enforceRateLimit: ($case['enforce'] ?? true), validationFindings: ($case['findings'] ?? [])))
 			);
 		} catch (\Throwable $exception) {
 			$outcome = ['throws' => get_class($exception), 'message' => $exception->getMessage()];

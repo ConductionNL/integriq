@@ -123,6 +123,12 @@ class MigrationSourcesController extends Controller {
 	/**
 	 * The read-only pass: counts, a sample and whether the read was complete.
 	 *
+	 * 🔴 THIS RETURNS A SAMPLE OF AN INCUMBENT SYSTEM'S RECORDS. Counts alone would be revealing;
+	 * the sample is the records themselves. With #[NoAdminRequired] and nothing else, every
+	 * authenticated account on the instance could read any configured migration source by naming
+	 * it. The spec scenario is "an administrator sees the size before committing", and an unset
+	 * action resolves to admin only, so this restores the posture the spec already described.
+	 *
 	 * @param string $source The migration source id.
 	 * @param array<string,mixed> $config The migration's configuration.
 	 * @param int $sampleSize How many records to sample per kind.
@@ -158,13 +164,6 @@ class MigrationSourcesController extends Controller {
 	#[NoAdminRequired]
 	#[NoCSRFRequired]
 	public function preview(string $source, array $config = [], int $sampleSize = MigrationPreviewReader::DEFAULT_SAMPLE_SIZE): JSONResponse {
-		// 🔴 THIS RETURNS A SAMPLE OF AN INCUMBENT SYSTEM'S RECORDS. Counts
-		// alone would be revealing; the sample is the records themselves. With
-		// #[NoAdminRequired] and nothing else, every authenticated account on
-		// the instance could read any configured migration source by naming
-		// it. The spec scenario is "an administrator sees the size before
-		// committing", and an unset action resolves to admin only, so this
-		// restores the posture the spec already described.
 		$user = $this->userSession->getUser();
 		if ($user === null) {
 			return new JSONResponse(['error' => 'Not authenticated'], Http::STATUS_UNAUTHORIZED);

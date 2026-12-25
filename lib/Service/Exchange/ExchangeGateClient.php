@@ -171,20 +171,9 @@ class ExchangeGateClient {
 			return null;
 		}
 
-		$scope = $job['exchangeScope'] ?? [];
-		$slug = '';
-		$externalSource = '';
-		if (is_array($scope) === true) {
-			$slug = $scope['source'] ?? '';
-			$externalSource = $scope['externalSource'] ?? '';
-		}
-
-		if (is_string($slug) === false || $slug === '') {
+		[$slug, $externalSource] = $this->scopeSources(scope: ($job['exchangeScope'] ?? []));
+		if ($slug === '') {
 			return ['records' => [], 'failure' => ['code' => 'source-missing', 'detail' => 'The job\'s scope names no source to read.']];
-		}
-
-		if (is_string($externalSource) === false || $externalSource === '') {
-			$externalSource = $slug;
 		}
 
 		try {
@@ -194,6 +183,34 @@ class ExchangeGateClient {
 		}
 
 	}//end sourceRecords()
+
+	/**
+	 * The source slug and external source a job's scope names.
+	 *
+	 * @param mixed $scope The job's scope.
+	 *
+	 * @return array{0: string, 1: string} The slug (empty when none) and the external source (the slug when none).
+	 *
+	 * @spec openspec/changes/class-roster-import-target/specs/exchange-jobs/spec.md#requirement-a-class-roster-import-job-reads-the-schools-classes-from-the-oneroster-source-its-scope-names
+	 */
+	private function scopeSources(mixed $scope): array {
+		$slug = '';
+		$externalSource = '';
+		if (is_array($scope) === true) {
+			$slug = $scope['source'] ?? '';
+			$externalSource = $scope['externalSource'] ?? '';
+		}
+
+		if (is_string($slug) === false || $slug === '') {
+			return ['', ''];
+		}
+
+		if (is_string($externalSource) === false || $externalSource === '') {
+			$externalSource = $slug;
+		}
+
+		return [$slug, $externalSource];
+	}//end scopeSources()
 
 	/**
 	 * Dispatch the gate event; a failing listener refuses the job.
@@ -206,18 +223,31 @@ class ExchangeGateClient {
 		try {
 			$this->dispatcher->dispatchTyped($event);
 		} catch (\Throwable $exception) {
-			$this->logger->warning(
-				'[ExchangeGateClient] the gate of ' . $event->getOwnerApp() . ' failed for job ' . $event->getJobId() . ': ' . $exception->getMessage()
-			);
-			return $this->refusal(
-				code: self::CODE_ERROR,
-				reason: sprintf('The gate of "%s" failed: %s', $event->getOwnerApp(), $exception->getMessage())
-			);
+			return $this->gateFailure(event: $event, exception: $exception);
 		}
 
 		return null;
 
 	}//end dispatchGate()
+
+	/**
+	 * Log a gate listener that threw, and refuse with `gate-error`.
+	 *
+	 * @param ExchangeGateRequestedEvent $event     The gate event.
+	 * @param \Throwable                 $exception What the listener threw.
+	 *
+	 * @return array<string, mixed> The refusal.
+	 */
+	private function gateFailure(ExchangeGateRequestedEvent $event, \Throwable $exception): array {
+		$this->logger->warning(
+			'[ExchangeGateClient] the gate of ' . $event->getOwnerApp() . ' failed for job ' . $event->getJobId() . ': ' . $exception->getMessage()
+		);
+		return $this->refusal(
+			code: self::CODE_ERROR,
+			reason: sprintf('The gate of "%s" failed: %s', $event->getOwnerApp(), $exception->getMessage())
+		);
+
+	}//end gateFailure()
 
 	/**
 	 * The decision the owning app's answer gives.
@@ -238,6 +268,18 @@ class ExchangeGateClient {
 			return $this->ownersRefusal(event: $event);
 		}
 
+		return $this->allowance(event: $event);
+
+	}//end decisionOf()
+
+	/**
+	 * The decision recorded when the owning app lets the exchange through.
+	 *
+	 * @param ExchangeGateRequestedEvent $event The answered gate event.
+	 *
+	 * @return array<string,mixed> The allow decision.
+	 */
+	private function allowance(ExchangeGateRequestedEvent $event): array {
 		return [
 			'decision' => self::DECISION_ALLOW,
 			'code' => '',
@@ -246,7 +288,7 @@ class ExchangeGateClient {
 			'records' => $event->getRecords(),
 		];
 
-	}//end decisionOf()
+	}//end allowance()
 
 	/**
 	 * The owning app's own refusal, with the generic code when it gave none.

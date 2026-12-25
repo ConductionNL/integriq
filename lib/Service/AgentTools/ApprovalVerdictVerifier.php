@@ -106,6 +106,10 @@ class ApprovalVerdictVerifier {
 	/**
 	 * Hermiq's published verdict key.
 	 *
+	 * Hermiq makes its key pair on first use, inside the verdict request this one just made.
+	 * This request loaded the app values before that, so the first approval on an instance read
+	 * no key and was refused. Read them once more from the database.
+	 *
 	 * @return string The raw Ed25519 public key.
 	 *
 	 * @throws AgentActionRefusedException When none is published.
@@ -115,10 +119,6 @@ class ApprovalVerdictVerifier {
 	private function publicKey(): string {
 		$publicKey = $this->storedPublicKey();
 		if ($publicKey === null) {
-			// Hermiq makes its key pair on first use, inside the verdict
-			// request this one just made. This request loaded the app values
-			// before that, so the first approval on an instance read no key
-			// and was refused. Read them once more from the database.
 			$this->appConfig->clearCache(reload: true);
 			$publicKey = $this->storedPublicKey();
 		}

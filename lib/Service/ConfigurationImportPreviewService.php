@@ -38,6 +38,8 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Service;
 
+use OCA\Integriq\Service\Call\ReadOnlyImportGuard;
+use OCA\Integriq\Service\Call\SourceGuardSchema;
 use InvalidArgumentException;
 use OCA\Integriq\Service\ConfigurationHandlers\FlowHandler;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -106,10 +108,13 @@ class ConfigurationImportPreviewService implements ConfigurationImportPreviewSer
 	 *                                          build the target environment's
 	 *                                          slug maps (read-only).
 	 * @param FlowHandler|null $flowHandler     Previews the document's flows; without it they are not previewed.
+	 * @param SourceGuardSchema|null $sourceGuardSchema Whether the stored source schema holds the read-only switch;
+	 *                                                  without it a read-only source is refused.
 	 */
 	public function __construct(
 		private readonly OrObjectService $orObjectService,
 		private readonly ?FlowHandler $flowHandler=null,
+		private readonly ?SourceGuardSchema $sourceGuardSchema=null,
 	) {
 	}//end __construct()
 
@@ -124,7 +129,8 @@ class ConfigurationImportPreviewService implements ConfigurationImportPreviewSer
 	 *                                                       flows (OpenRegister's report per flow slug) when
 	 *                                                       the document carries flows.
 	 *
-	 * @throws InvalidArgumentException When the document has no top-level `components` key (mirrors importConfiguration()).
+	 * @throws InvalidArgumentException When the document has no top-level `components` key (mirrors importConfiguration()),
+	 *                                  or sets a read-only source the stored source schema cannot hold.
 	 *
 	 * @spec openspec/specs/configuration-export-import/spec.md#scenario-preview-classifies-creates-updates-and-collisions
 	 *
@@ -133,6 +139,11 @@ class ConfigurationImportPreviewService implements ConfigurationImportPreviewSer
 	public function preview(array $oas): array {
 		if (isset($oas['components']) === false) {
 			throw new InvalidArgumentException('OAS must contain a components property');
+		}
+
+		$refusals = ReadOnlyImportGuard::refusals(document: $oas, missing: $this->sourceGuardSchema?->missingProperties());
+		if ($refusals !== []) {
+			throw new InvalidArgumentException(implode(' ', $refusals));
 		}
 
 		$components = $oas['components'];
@@ -342,6 +353,9 @@ class ConfigurationImportPreviewService implements ConfigurationImportPreviewSer
 	 *   - inside nested `configuration` arrays: keys equal to an entity
 	 *     type or ending in `<type>Id` (rule handler convention)
 	 *
+	 * Top-level source_id / target_id (mapping + rule handlers translate these against the
+	 * source slug map).
+	 *
 	 * @param array{type: string, slug: string, payload: array<string, mixed>} $entity The entity's schema, slug (for reporting) and payload.
 	 * @param array<string,array<string,string>> $slugMaps schema => slug => uuid.
 	 *
@@ -352,8 +366,6 @@ class ConfigurationImportPreviewService implements ConfigurationImportPreviewSer
 	private function findUnresolvedReferences(array $entity, array $slugMaps): array {
 		$payload = $entity['payload'];
 
-		// Top-level source_id / target_id (mapping + rule handlers translate
-		// these against the source slug map).
 		$refs = $this->unresolvedSourceFields(payload: $payload, known: $slugMaps['source']);
 		if ($entity['type'] === 'endpoint') {
 			$refs = array_merge($refs, $this->unresolvedEndpointReferences(payload: $payload, slugMaps: $slugMaps));

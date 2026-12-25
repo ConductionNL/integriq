@@ -249,12 +249,7 @@ class FetchFileNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConf
 
 		$owner = $this->flowOwner->resolve(context: $call->context, nodeId: self::NODE_ID);
 
-		return $this->flowOwner->runAs(
-			user: $owner,
-			callback: function () use ($call) {
-				return $this->fetchForEachItem(call: $call);
-			}
-		);
+		return $this->flowOwner->runAs(user: $owner, callback: function () use ($call) { return $this->fetchForEachItem(call: $call); });
 
 	}//end execute()
 
@@ -383,10 +378,7 @@ class FetchFileNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConf
 		}
 
 		return new FlowNodeException(
-			message: $this->l10n->t(
-				'Fetch-file rule "%1$s" failed: %2$s',
-				[$rule, $exception->getMessage()]
-			),
+			message: $this->l10n->t('Fetch-file rule "%1$s" failed: %2$s', [$rule, $exception->getMessage()]),
 			// Structured detail a downstream step can branch on, rather than
 			// leaving it to be parsed back out of a translated sentence.
 			details: ['kind' => 'fetch-file', 'rule' => $rule],

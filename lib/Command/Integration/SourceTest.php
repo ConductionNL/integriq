@@ -102,13 +102,7 @@ class SourceTest extends IntegrationCommand {
 		$duration = (int) round((hrtime(true) - $started) / 1000000);
 
 		$status = $test['statusCode'] ?? null;
-		$passed = (in_array(
-			$test['outcome'],
-			[SourceTestServiceInterface::OUTCOME_FAILED, SourceTestServiceInterface::OUTCOME_NO_RESPONSE, SourceTestServiceInterface::OUTCOME_REFUSED],
-			true
-		) === false
-			&& is_int($status) === true
-			&& $status < 400);
+		$passed = $this->hasPassed(test: $test, status: $status);
 
 		$this->printResult(
 			input: $input,
@@ -130,5 +124,24 @@ class SourceTest extends IntegrationCommand {
 		return self::EXIT_FAILED;
 
 	}//end execute()
+
+	/**
+	 * Whether a source test passed: a live outcome with a status below 400.
+	 *
+	 * @param array<string, mixed> $test   The test result.
+	 * @param mixed                $status The status code, when there was one.
+	 *
+	 * @return bool True when the test passed.
+	 */
+	private function hasPassed(array $test, mixed $status): bool {
+		return (in_array(
+			$test['outcome'],
+			[SourceTestServiceInterface::OUTCOME_FAILED, SourceTestServiceInterface::OUTCOME_NO_RESPONSE, SourceTestServiceInterface::OUTCOME_REFUSED],
+			true
+		) === false
+			&& is_int($status) === true
+			&& $status < 400);
+
+	}//end hasPassed()
 
 }//end class

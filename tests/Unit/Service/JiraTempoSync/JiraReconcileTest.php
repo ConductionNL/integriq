@@ -61,7 +61,7 @@ class JiraReconcileTest extends TestCase {
 			],
 			actual: $written[0]['properties']
 		);
-		self::assertSame(expected: 'project in (ABC) ORDER BY created ASC', actual: $reader->calls[1]['query']['jql']);
+		self::assertSame(expected: 'project in ("ABC") ORDER BY created ASC', actual: $reader->calls[1]['query']['jql']);
 	}//end testACaseWhoseIssueIsGoneIsMarked()
 
 	/**

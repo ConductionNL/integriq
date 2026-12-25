@@ -33,10 +33,12 @@ final class GitHubAppConnection {
 	/**
 	 * Constructor.
 	 *
-	 * @param GitHubAppConnectionCheck $check The connection test.
+	 * @param GitHubAppConnectionCheck $check      The connection test.
+	 * @param GitHubAppDisconnect      $disconnect Removes the connection.
 	 */
 	public function __construct(
 		private readonly GitHubAppConnectionCheck $check,
+		private readonly GitHubAppDisconnect $disconnect,
 	) {
 	}//end __construct()
 
@@ -53,4 +55,15 @@ final class GitHubAppConnection {
 	public function test(string $credentialId, ?ClientInterface $http=null): array {
 		return $this->check->check(credentialId: $credentialId, http: ($http ?? new Client(['timeout' => 30])));
 	}//end test()
+
+	/**
+	 * Disconnect the App (REQ-GHA-010).
+	 *
+	 * @return array{disconnected: bool, credentialRemoved: bool, brokerMessage: string, appSettingsUrl: string}
+	 *
+	 * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-an-administrator-disconnects-the-github-app-req-gha-010
+	 */
+	public function disconnect(): array {
+		return $this->disconnect->disconnect();
+	}//end disconnect()
 }//end class

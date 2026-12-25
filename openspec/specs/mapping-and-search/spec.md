@@ -160,7 +160,10 @@ registers via `RegisterMapper::findAll()`.
 
 - GIVEN a request without `inputObject` or without `mapping`
 - WHEN `test()` runs
-- THEN an `InvalidArgumentException` is thrown
+- THEN it answers HTTP 400 with the message that both `inputObject` and
+  `mapping` are required, and the mapping is not run
+
+- @e2e exclude covered by `tests/Unit/Controller/MappingsControllerTest.php::testAMissingInputOrMappingIs400` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: Test endpoint validates against a schema when requested
 

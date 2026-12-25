@@ -366,14 +366,27 @@ class ExchangeRejectionService implements ExchangeRejectionServiceInterface {
 		$data = $entry->getObject();
 		$this->requireFailed(data: $data, action: 'waive');
 
+		return $this->save(data: $this->discarded(data: $data, actor: $actor, reason: $reason), uuid: $entry->getUuid());
+
+	}//end waive()
+
+	/**
+	 * The rejection marked discarded by an actor, now, with the reason.
+	 *
+	 * @param array<string,mixed> $data   The rejection.
+	 * @param string              $actor  Who waived it.
+	 * @param string              $reason Why, not empty.
+	 *
+	 * @return array<string,mixed> The discarded rejection.
+	 */
+	private function discarded(array $data, string $actor, string $reason): array {
 		$data['status'] = self::STATUS_DISCARDED;
 		$data['discardedBy'] = $actor;
 		$data['discardedAt'] = (new DateTime())->format('c');
 		$data['discardReason'] = trim($reason);
 
-		return $this->save(data: $data, uuid: $entry->getUuid());
-
-	}//end waive()
+		return $data;
+	}//end discarded()
 
 	/**
 	 * Translate an owning app's former rejection status.

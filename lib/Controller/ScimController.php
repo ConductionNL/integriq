@@ -195,10 +195,7 @@ class ScimController extends Controller {
 		}
 
 		try {
-			$resource = $this->provisioningService->upsertUser(
-				resource: $this->request->getParams(),
-				consumerLabel: $this->consumerLabel()
-			);
+			$resource = $this->provisioningService->upsertUser(resource: $this->request->getParams(), consumerLabel: $this->consumerLabel());
 		} catch (DirectorySyncRefusalException $refusal) {
 			return $this->refusedUserWrite(refusal: $refusal);
 		}

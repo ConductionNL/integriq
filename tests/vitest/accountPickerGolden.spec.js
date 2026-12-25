@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction / Integriq Contributors
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -9,6 +9,7 @@
  * through its mixins and its own options, run against a plain context with a
  * scripted axios, and every request and state change is snapshotted.
  */
+
 import { describe, expect, it, vi } from 'vitest'
 
 const http = { calls: [], answer: null }
