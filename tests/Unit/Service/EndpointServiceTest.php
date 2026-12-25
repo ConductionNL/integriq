@@ -1222,18 +1222,9 @@ class EndpointServiceTest extends TestCase {
 		$method = new \ReflectionMethod(EndpointService::class, 'processRules');
 		$method->setAccessible(true);
 
-		$result = $method->invoke(
-			$service,
-			$endpoint,
-			$this->createMock(\OCP\IRequest::class),
-			['parameters' => [], 'headers' => [], 'path' => '/x', 'method' => 'GET', 'body' => []],
-			'before',
-			null,
-			new \OCA\Integriq\Service\Helper\FlowToken(),
-			null,
-			null,
-			false
-		);
+		$rulesRun = \OCA\Integriq\Service\EndpointRuleDispatch::forRun(endpoint: $endpoint, request: $this->createMock(\OCP\IRequest::class), timing: 'before');
+		$rulesRun->flowToken = new \OCA\Integriq\Service\Helper\FlowToken();
+		$result = $method->invoke($service, $rulesRun, ['parameters' => [], 'headers' => [], 'path' => '/x', 'method' => 'GET', 'body' => []]);
 
 		$this->assertIsArray($result);
 		$this->assertSame($savedBody, $result['body']);

@@ -1,0 +1,111 @@
+{
+  "change": "berichtenbox-client",
+  "project": "integriq",
+  "repo": "ConductionNL/integriq",
+  "base_branch": "main",
+  "tracking_issue": 5161,
+  "feature_branch": "feature/5161/berichtenbox-client",
+  "created": "2026-12-24",
+  "tasks": [
+    {
+      "id": 1,
+      "title": "0.1 Ruben decided D1 to D8 on 2026-10-07, all as recommended (design.md section 12).",
+      "status": "done"
+    },
+    {
+      "id": 2,
+      "title": "0.2 The questions Q1 to Q9 go to Logius (through the Logius business consultant), with the answers recorded in design.md. Q2 (CPA values) and Q3 (which limit wins) block task 3.",
+      "status": "pending"
+    },
+    {
+      "id": 3,
+      "title": "1.1 Vendor the Logius XSD package and the example messages under `tests/fixtures/berichtenbox/logius/`, with `SOURCE.md` (URL, download date, sha256 per file) and an XML catalog that maps the `GLOBEBatchRequestTypes.xsd`",
+      "status": "done"
+    },
+    {
+      "id": 4,
+      "title": "1.2 The fake: the ebms-core REST subset, XSD validation of every letter, results that validate against the response XSD, WUS `ValidateAbonnementen` behind a test CA, fixed test BSNs per outcome, a `fail` file for 503.",
+      "status": "done"
+    },
+    {
+      "id": 5,
+      "title": "2.1 Rewrite `BerichtenboxClient` to `checkSubscriptions`, `deliver`, `collectResults`, `transportEvents`. Remove `verifyWebhook` and `checkMailbox`. Update the mock, the refusing binding and `BerichtenboxSourceAdapter`.",
+      "status": "done"
+    },
+    {
+      "id": 6,
+      "title": "2.2 Rewrite the `adapter:berichtenbox` catalog text and `BerichtenboxProvider::getConfigSchema()`: MijnOverheid Berichtenbox, Digikoppeling ebMS and WUS, PKIoverheid, ebMS adapter. Drop OAuth, BBK 1.7 and `priority`. Add",
+      "status": "done"
+    },
+    {
+      "id": 7,
+      "title": "3.1 `BerichtenboxLetterBuilder`: one batch, one letter, GUIDs, Zulu dates, `\\r\\n`, spaced URLs, `Referentie` only when it fits, validation against the vendored XSD, refusals that name the field and the limit.",
+      "status": "done"
+    },
+    {
+      "id": 8,
+      "title": "3.2 WUS subscription check over `MtlsTransportService`: SOAP 1.1 request per the WSDL, `isBerichtSturen` per BSN, faults as refusals.",
+      "status": "done"
+    },
+    {
+      "id": 9,
+      "title": "3.3 `BerichtenboxClientHttp`: deliver through the adapter REST API, collect results and transport events, mark processed only after save.",
+      "status": "done"
+    },
+    {
+      "id": 10,
+      "title": "3.4 Binding selection in `Application.php`: flag on and complete source gives the live binding; anything missing keeps the refusing binding and names each missing value.",
+      "status": "done"
+    },
+    {
+      "id": 11,
+      "title": "3.5 Certificate: `certificateRef` resolves through `MtlsConfigResolver`; expiry, wrong passphrase and missing material fail closed; no key in logs or API responses; setup check warns 30 days before expiry.",
+      "status": "done"
+    },
+    {
+      "id": 12,
+      "title": "4.1 `BerichtenboxProvider::send()`: category to BerichtType, subscription check, build, deliver, store `batchId`, `berichtId`, `transportMessageId`; `not_subscribed` distinct from `opted-out`.",
+      "status": "done"
+    },
+    {
+      "id": 13,
+      "title": "4.2 Status job: one collect per live source, the mapping table in design.md section 6, never `read`, `DigitalPostDeliveredEvent` per change.",
+      "status": "done"
+    },
+    {
+      "id": 14,
+      "title": "4.3 `pollInbound()` returns nothing on a live source.",
+      "status": "done"
+    },
+    {
+      "id": 15,
+      "title": "5.1 dossiq to integriq to the fake: a subscribed besluit reaches `delivered`; a not-subscribed citizen is refused with `not_subscribed` and nothing is posted; an opted-out case update is refused before the subscription c",
+      "status": "done"
+    },
+    {
+      "id": 16,
+      "title": "5.2 Record every request the fake saw, and confirm every recorded letter validates against the vendored XSD.",
+      "status": "done"
+    },
+    {
+      "id": 17,
+      "title": "6.1 Run checklist \"Testen Berichtenbox MijnOverheid\" 1.4 against preproductie with two test DigiD accounts.",
+      "status": "pending"
+    },
+    {
+      "id": 18,
+      "title": "6.2 Write the test report for Logius.",
+      "status": "pending"
+    },
+    {
+      "id": 19,
+      "title": "7.1 Nextcloud's XXE guard, an external entity loader that refuses everything, also refused the vendored schema file, so every live letter was refused as `invalid_letter` while the unit suite was green. `LogiusSchema` let",
+      "status": "done"
+    },
+    {
+      "id": 20,
+      "title": "7.2 A letter whose result arrived before its transport event was polled left that event waiting at the adapter. A result now releases the event too.",
+      "status": "done"
+    }
+  ]
+}

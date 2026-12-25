@@ -416,8 +416,6 @@
 	"dispatcher.addServiceListener(OCA\\OpenRegister\\Event\\ObjectCreatedEvent, OCA\\Integriq\\EventListener\\CloudEventListener, int)",
 	"dispatcher.addServiceListener(OCA\\OpenRegister\\Event\\ObjectUpdatedEvent, OCA\\Integriq\\EventListener\\CloudEventListener, int)",
 	"dispatcher.addServiceListener(OCA\\OpenRegister\\Event\\ObjectDeletedEvent, OCA\\Integriq\\EventListener\\CloudEventListener, int)",
-	"dispatcher.addServiceListener(OCA\\OpenRegister\\Event\\ObjectUpdatedEvent, OCA\\Integriq\\EventListener\\IssueCaseWriteBackListener, int)",
-	"dispatcher.addServiceListener(OCA\\OpenRegister\\Event\\ObjectNoteAddedEvent, OCA\\Integriq\\EventListener\\IssueNoteWriteBackListener, int)",
 	"dispatcher.addServiceListener(OCA\\Integriq\\Event\\DeliveryRequestedEvent, OCA\\Integriq\\EventListener\\DeliveryRequestedListener, int)",
 	"dispatcher.addServiceListener(OCA\\Integriq\\Event\\DigitalPostSendRequestedEvent, OCA\\Integriq\\EventListener\\DigitalPostSendRequestedListener, int)",
 	"dispatcher.addServiceListener(OCA\\Integriq\\Event\\OutboundSendDecisionRequestedEvent, OCA\\Integriq\\EventListener\\OutboundSendDecisionRequestedListener, int)",

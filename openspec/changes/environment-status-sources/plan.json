@@ -1,0 +1,46 @@
+{
+  "change": "environment-status-sources",
+  "project": "integriq",
+  "repo": "ConductionNL/integriq",
+  "base_branch": "main",
+  "tracking_issue": 5170,
+  "feature_branch": "feature/5170/environment-status-sources",
+  "created": "2026-12-24",
+  "tasks": [
+    {
+      "id": 1,
+      "title": "1. `openconnector.source-probe` node delegating to the source call, down as data (REQ-ESS-001). Test: `tests/Unit/Flow/SourceProbeNodeTest.php`.",
+      "status": "done"
+    },
+    {
+      "id": 2,
+      "title": "2. `PeerCertificateReader`: certificate end of a source's host, unverified handshake (REQ-ESS-001). Test: `tests/Unit/Service/PeerCertificateReaderTest.php`.",
+      "status": "done"
+    },
+    {
+      "id": 3,
+      "title": "3. `latencyMs` on the source-call response (REQ-ESS-002). Test: `tests/Unit/Flow/SourceCallNodeTest.php`, golden `tests/fixtures/flow/source-call-outcomes.json`.",
+      "status": "done"
+    },
+    {
+      "id": 4,
+      "title": "4. Connector templates `nextcloud/nextcloud-instance.json` and `nextcloud/nextcloud-public.json` (REQ-ESS-003). Test: `npm run check:connector-templates`.",
+      "status": "done"
+    },
+    {
+      "id": 5,
+      "title": "5. Docs: the probe and the Nextcloud templates in `docs/features/flow-nodes.md`.",
+      "status": "done"
+    },
+    {
+      "id": 6,
+      "title": "6. Mappings and dormant synchronizations for S2, S3 and the self-hosted pull in `lib/Settings/register.d/environment-status-feeds.json` (REQ-ESS-004). Test: `tests/Unit/Settings/EnvironmentStatusFeedsTest.php`.",
+      "status": "done"
+    },
+    {
+      "id": 7,
+      "title": "7. Live run against a real instance once stackiq's flows are on main (human step: no agent touches the cluster or cloud.conduction.nl).",
+      "status": "pending"
+    }
+  ]
+}

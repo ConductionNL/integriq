@@ -25,6 +25,7 @@ use GuzzleHttp\Client;
 use GuzzleHttp\Psr7\Response;
 use OCA\Integriq\Outbound\Call\BodyCapturePolicy;
 use OCA\Integriq\Service\AuthenticationService;
+use OCA\Integriq\Service\Call\CallRequest;
 use OCA\Integriq\Service\BrokeredCallService;
 use OCA\Integriq\Service\CallService;
 use OCA\Integriq\Service\Security\SensitiveFieldRegistry;
@@ -412,12 +413,14 @@ class CallServiceReadOnlySourceTest extends TestCase {
 
 		$log = $service->relay(
 			source: $this->source(),
-			endpoint: '/v1/mutation',
-			method: 'PATCH',
-			config: [],
-			sink: fopen('php://memory', 'w+'),
-			onHeaders: static function (): void {
-			}
+			request: new CallRequest(
+				endpoint: '/v1/mutation',
+				method: 'PATCH',
+				config: [],
+				sink: fopen('php://memory', 'w+'),
+				onHeaders: static function (): void {
+				}
+			)
 		);
 
 		$this->assertSame(expected: 403, actual: $log->getObject()['statusCode']);

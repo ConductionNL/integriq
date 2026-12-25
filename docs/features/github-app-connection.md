@@ -230,6 +230,21 @@ Do this once a year, and at once when a key may have leaked.
 Rotate the webhook secret the same way: set a new secret in GitHub and in both
 places from step 3, then send a test delivery from the App's **Advanced** tab.
 
+## Disconnect the App
+
+Use this when you created the App on the wrong account, or when you stop
+using it.
+
+1. Open **Settings**, **Administration**, **integriq**, tab **Connections**.
+2. In the GitHub App section, click **Disconnect** and confirm.
+3. integriq forgets the App, removes its credential from the vault and
+   stops pointing the issue sync at it. If the vault keeps the credential,
+   the screen says so: remove it under the OpenRegister credentials.
+4. Click **Open the App on GitHub** and delete the App there (**Advanced**,
+   **Delete GitHub App**), or uninstall it from the repositories.
+
+After that you can create or connect a new App.
+
 ## Next step
 
 Set up the first feature that uses the connection: the
