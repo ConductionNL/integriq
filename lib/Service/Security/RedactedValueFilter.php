@@ -40,24 +40,36 @@ final class RedactedValueFilter {
 	 * @spec openspec/specs/configuration-export-import/spec.md#requirement-req-005--redact-source-credentials-from-exported-configurations
 	 */
 	public function filter(array $data): array {
-		$isList = array_is_list($data);
+		$kept = [];
 		foreach ($data as $key => $value) {
-			if ($this->isMasked(value: $value) === true) {
-				unset($data[$key]);
-				continue;
-			}
-
-			if (is_array($value) === true) {
-				$data[$key] = $this->filter(data: $value);
+			if ($this->isMasked(value: $value) === false) {
+				$kept[$key] = $this->filtered(value: $value);
 			}
 		}
 
-		if ($isList === true) {
-			return array_values($data);
+		if (array_is_list($data) === true) {
+			return array_values($kept);
 		}
 
-		return $data;
+		return $kept;
 	}//end filter()
+
+	/**
+	 * A kept value, filtered in turn when it is a nested array.
+	 *
+	 * @param mixed $value The value.
+	 *
+	 * @return mixed The value, or its filtered copy.
+	 *
+	 * @spec openspec/specs/configuration-export-import/spec.md#requirement-req-005--redact-source-credentials-from-exported-configurations
+	 */
+	private function filtered(mixed $value): mixed {
+		if (is_array($value) === true) {
+			return $this->filter(data: $value);
+		}
+
+		return $value;
+	}//end filtered()
 
 	/**
 	 * Whether a value is the redaction placeholder itself.
