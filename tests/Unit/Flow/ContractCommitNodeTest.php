@@ -338,7 +338,7 @@ class ContractCommitNodeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/flow-call-paging-and-refusals/specs/flow-sync-steps/spec.md#requirement-a-refused-item-reaches-the-contracts-last-error-req-fng-004
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-a-refused-item-reaches-the-contracts-last-error-req-fng-004
 	 */
 	public function testARejectedItemRecordsItsReasonAsTheLastError(): void {
 		$this->givenOwner();

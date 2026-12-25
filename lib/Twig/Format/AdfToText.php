@@ -27,7 +27,7 @@ namespace OCA\Integriq\Twig\Format;
  * heading, `- ` list items indented per level, fenced code, `> ` quotes and
  * `|`-separated table cells.
  *
- * @spec openspec/changes/flow-mapping-functions-and-sync-nodes/specs/flow-sync-steps/spec.md#requirement-mappings-convert-between-document-formats-req-fss-002
+ * @spec openspec/specs/flow-sync-steps/spec.md#requirement-mappings-convert-between-document-formats-req-fss-002
  */
 final class AdfToText implements FormatConverter {
 
@@ -51,7 +51,7 @@ final class AdfToText implements FormatConverter {
 	 *
 	 * @return string The format name.
 	 *
-	 * @spec openspec/changes/flow-mapping-functions-and-sync-nodes/specs/flow-sync-steps/spec.md#requirement-mappings-convert-between-document-formats-req-fss-002
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-mappings-convert-between-document-formats-req-fss-002
 	 */
 	public function sourceFormat(): string {
 		return 'adf';
@@ -62,7 +62,7 @@ final class AdfToText implements FormatConverter {
 	 *
 	 * @return string The format name.
 	 *
-	 * @spec openspec/changes/flow-mapping-functions-and-sync-nodes/specs/flow-sync-steps/spec.md#requirement-mappings-convert-between-document-formats-req-fss-002
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-mappings-convert-between-document-formats-req-fss-002
 	 */
 	public function targetFormat(): string {
 		return 'text';
@@ -75,7 +75,7 @@ final class AdfToText implements FormatConverter {
 	 *
 	 * @return string The text.
 	 *
-	 * @spec openspec/changes/flow-mapping-functions-and-sync-nodes/specs/flow-sync-steps/spec.md#requirement-mappings-convert-between-document-formats-req-fss-002
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-mappings-convert-between-document-formats-req-fss-002
 	 */
 	public function convert(mixed $value): string {
 		return trim($this->text(node: $value, depth: 0));
