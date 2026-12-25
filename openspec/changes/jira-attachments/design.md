@@ -1,0 +1,31 @@
+# Design: jira-attachments
+
+## What the engine already offers
+
+- `openconnector.fetch-file` runs one `fetch_file` rule per item, through `SynchronizationService`. A raw binary response (no `contentPath` or `filenamePath`) is streamed into a `php://temp` stream and handed to OpenRegister's `FileService` as a stream (spec `synchronization-files`, first requirement). This meets the 512 MB scenario without new code.
+- Concurrency and an in-flight byte budget are set per source in `source.configuration` (`resolveFetchConcurrency`).
+- A fetch is fire-and-forget: a green step means the fetch was dispatched, not that the file is present (`FetchFileNode` header). The reconcile pass therefore checks for the file, not for a green run.
+
+## Decisions
+
+### D1. One attachment per fetch, never the multi-file path
+
+A `fetch_file` endpoint that is a list goes through `processMultipleFilesWithCleanup`, which deletes every file of the object whose name is not in the list (`cleanupOrphanedFiles`). A case also holds files that people added in dossiq, so that path would delete their work. The sub-flow explodes the attachments and passes one endpoint per item, which takes the single-file path (`fetchFileSafely`) and never cleans up.
+
+### D2. Stored once, decided by a tag
+
+Each stored file carries the tag `jira-attachment:<attachment id>`. The sub-flow leaves out an attachment whose tag is already on a file of the case, so a second sync downloads nothing. The rule's `tags` carry the id; the author and created date go in tags as well (`jira-author:<accountId>`, `jira-created:<date>`), because a file has no other metadata slot the rule can write.
+
+Open point for the build: no flow node lists an object's files today (the node list has `object-read` and `entity-read`, neither documented to return files). If `object-read` does not return `@self.files`, the build either adds that to `object-read` (a small OpenRegister story, outside this change) or uses the contract: the `jira-issues` synchronization contract can record the stored attachment ids per issue.
+
+### D3. The endpoint
+
+The attachment's `content` field is an absolute URL on the Jira site (`/rest/api/3/attachment/content/<id>`). The rule takes the path relative to the `jira-cloud` source so the source's credentials apply; Jira answers with a redirect to its media host and a `Content-Disposition` file name, which the streaming path reads.
+
+### D4. Inline media
+
+`[media:<id>]` in Jira's wiki rendering refers to the media id, not the attachment id. The mapping that writes the description and notes looks the media id up in the issue's attachments and writes a link to the stored file. An id it cannot resolve is left as it is and counted, so a gap is visible rather than silently dropped.
+
+### D5. Volume first
+
+Task 1 measures the attachment count and size per project over the `jira-cloud` source before the backfill runs, and reports it on the story, so the cloud disk can be checked first.
