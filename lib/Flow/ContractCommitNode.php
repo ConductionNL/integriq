@@ -390,7 +390,7 @@ class ContractCommitNode implements
 	 *
 	 * @throws FlowNodeException When a payload cannot be built under `onError: stop`.
 	 *
-	 * @spec openspec/changes/flow-node-gaps/specs/flow-sync-steps/spec.md#requirement-a-dry-run-performs-the-reading-steps-and-simulates-the-writing-steps-req-fng-003
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-a-dry-run-performs-the-reading-steps-and-simulates-the-writing-steps-req-fng-003
 	 */
 	#[Override]
 	public function simulate(FlowNodeCall $call): array {

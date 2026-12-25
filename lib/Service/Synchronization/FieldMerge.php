@@ -38,7 +38,7 @@ use InvalidArgumentException;
  * on a side that has a value. The direction limits which side may be written: a
  * decision for the other side is kept as unchanged.
  *
- * @spec openspec/changes/flow-mapping-functions-and-sync-nodes/specs/flow-sync-steps/spec.md#requirement-a-three-way-field-merge-decides-which-side-wins-req-fss-006
+ * @spec openspec/specs/flow-sync-steps/spec.md#requirement-a-three-way-field-merge-decides-which-side-wins-req-fss-006
  */
 final class FieldMerge {
 
@@ -76,7 +76,7 @@ final class FieldMerge {
 	 *
 	 * @return string The hex hash.
 	 *
-	 * @spec openspec/changes/flow-mapping-functions-and-sync-nodes/specs/flow-sync-steps/spec.md#requirement-a-three-way-field-merge-decides-which-side-wins-req-fss-006
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-a-three-way-field-merge-decides-which-side-wins-req-fss-006
 	 */
 	public static function hash(mixed $value): string {
 		return hash(algo: 'sha256', data: json_encode(value: $value, flags: JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
@@ -94,7 +94,7 @@ final class FieldMerge {
 	 *
 	 * @throws InvalidArgumentException When the direction is unknown.
 	 *
-	 * @spec openspec/changes/flow-mapping-functions-and-sync-nodes/specs/flow-sync-steps/spec.md#requirement-a-three-way-field-merge-decides-which-side-wins-req-fss-006
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-a-three-way-field-merge-decides-which-side-wins-req-fss-006
 	 */
 	public function merge(array $synced, array $values, array $times, string $direction='both'): array {
 		if (in_array($direction, self::DIRECTIONS, true) === false) {
