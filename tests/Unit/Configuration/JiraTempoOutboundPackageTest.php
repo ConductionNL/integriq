@@ -143,6 +143,44 @@ final class JiraTempoOutboundPackageTest extends TestCase {
 	}//end testTitleBecomesSummary()
 
 	/**
+	 * A changed description is sent as Atlassian Document Format; an emptied one clears the issue's.
+	 *
+	 * @return void
+	 */
+	public function testDescriptionBecomesAdf(): void {
+		$case = [
+			'originSystem'     => 'jira-cloud',
+			'originIdentifier' => 'CON-42',
+			'description'      => "## Wat\n\n- **een**\n- twee",
+		];
+
+		$out    = $this->mapWith(slug: 'case-to-jira-issue-fields', input: ['case' => $case, 'changedFields' => ['description']]);
+		$strong = [['type' => 'text', 'text' => 'een', 'marks' => [['type' => 'strong']]]];
+		$this->assertSame(expected: ['description'], actual: array_keys($out['fields']['fields']));
+		$this->assertSame(
+			expected: [
+				'type'    => 'doc',
+				'version' => 1,
+				'content' => [
+					['type' => 'heading', 'attrs' => ['level' => 2], 'content' => [['type' => 'text', 'text' => 'Wat']]],
+					[
+						'type'    => 'bulletList',
+						'content' => [
+							['type' => 'listItem', 'content' => [['type' => 'paragraph', 'content' => $strong]]],
+							['type' => 'listItem', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'twee']]]]],
+						],
+					],
+				],
+			],
+			actual: $out['fields']['fields']['description']
+		);
+
+		$case['description'] = '  ';
+		$out = $this->mapWith(slug: 'case-to-jira-issue-fields', input: ['case' => $case, 'changedFields' => ['description']]);
+		$this->assertSame(expected: ['fields' => ['description' => null]], actual: $out['fields']);
+	}//end testDescriptionBecomesAdf()
+
+	/**
 	 * A status runs the project's transition, else the one for every project, else none with a reason.
 	 *
 	 * @return void

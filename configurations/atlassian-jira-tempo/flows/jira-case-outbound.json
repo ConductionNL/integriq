@@ -1,6 +1,6 @@
 {
     "app": "integriq",
-    "description": "A changed title of a case linked to a Jira issue is written to the issue's summary. Writes made by the inbound Jira flows or by this flow do not start it, so an inbound change is never echoed back. Status runs in `jira-case-transition`; description and assignee follow (integriq#5240).",
+    "description": "A changed title or description of a case linked to a Jira issue is written to the issue: the title as its summary, the description as Atlassian Document Format converted from the case's Markdown. Writes made by the inbound Jira flows or by this flow do not start it, so an inbound change is never echoed back. Status runs in `jira-case-transition`; the assignee follows (integriq#5240).",
     "edges": [
         {
             "from": "trigger",
@@ -34,7 +34,8 @@
         {
             "config": {
                 "changedFields": [
-                    "title"
+                    "title",
+                    "description"
                 ],
                 "event": "object.updated",
                 "ignoreWritesFrom": [

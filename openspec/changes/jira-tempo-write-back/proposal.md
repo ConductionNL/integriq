@@ -30,8 +30,9 @@ Decisions (Ruben, 25 Dec 2026, integriq#5240): Jira gets status, comments, title
 ### Modified
 
 - `jira-tempo-sync`: adds the write-back requirements and narrows the read-only clause.
+- `flow-sync-steps`: `convertFormat` gains `markdown` to `adf`, so a description written back to Jira keeps its structure (REQ-FSS-002).
 
 ## Impact
 
 - Package `configurations/atlassian-jira-tempo`: four flows, their mappings and a `transitions` block in the package settings.
-- No new PHP. The flows use the node types the `github-issues` package already uses (`openregister.trigger-object` with `ignoreWritesFrom`, `openconnector.contract`, `integriq.contract-merge`, `openconnector.source-call`, `openconnector.contract-commit`).
+- One new PHP converter, `MarkdownToAdf` (with its inline and table parsers) in `lib/Twig/Format/`, registered next to `AdfToMarkdown`; `FormatConverter::convert()` may now return a document as well as a string. The flows use the node types the `github-issues` package already uses (`openregister.trigger-object` with `ignoreWritesFrom`, `openconnector.contract`, `integriq.contract-merge`, `openconnector.source-call`, `openconnector.contract-commit`).

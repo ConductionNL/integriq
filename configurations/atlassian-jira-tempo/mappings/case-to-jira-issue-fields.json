@@ -3,9 +3,9 @@
         "fields": "jsonToArray",
         "target": "jsonToArray"
     },
-    "description": "The issue fields a case change writes to its Jira issue. Reads `case` (the case after the change) and `changedFields` (from the object trigger). `target` is the issue key, null when the case is not linked to Jira; `fields` is the edit request (`summary` for a changed title), null when nothing it writes changed. The description is not written yet: it needs a Markdown to Atlassian Document Format converter, so a rich Jira description is not flattened.",
+    "description": "The issue fields a case change writes to its Jira issue. Reads `case` (the case after the change) and `changedFields` (from the object trigger). `target` is the issue key, null when the case is not linked to Jira; `fields` is the edit request, null when nothing it writes changed: `summary` for a changed title, `description` for a changed description, converted from Markdown to Atlassian Document Format so headings, lists, code and marks survive (an emptied description clears the issue's).",
     "mapping": {
-        "fields": "{% set _f = changedFields ?? [] %}{% set _out = {} %}{% if 'title' in _f and ((case.title ?? '') ~ '')|trim != '' %}{% set _out = _out|merge({'summary': ((case.title ?? '') ~ '')|trim}) %}{% endif %}{{ _out|length > 0 ? {'fields': _out}|json_encode(320) : 'null' }}",
+        "fields": "{% set _f = changedFields ?? [] %}{% set _out = {} %}{% if 'title' in _f and ((case.title ?? '') ~ '')|trim != '' %}{% set _out = _out|merge({'summary': ((case.title ?? '') ~ '')|trim}) %}{% endif %}{% if 'description' in _f %}{% set _d = case.description ?? '' %}{% set _d = (_d is iterable ? '' : _d ~ '')|trim %}{% set _out = _out|merge({'description': _d != '' ? convertFormat(_d, 'markdown', 'adf') : null}) %}{% endif %}{{ _out|length > 0 ? {'fields': _out}|json_encode(320) : 'null' }}",
         "target": "{% set _key = ((case.originIdentifier ?? '') ~ '')|trim %}{% set _linked = ((case.originSystem ?? '') ~ '') == 'jira-cloud' and _key matches '~^[A-Z][A-Z0-9_]*-[1-9][0-9]*$~' %}{{ _linked ? _key|json_encode : 'null' }}"
     },
     "name": "Case change to Jira issue fields",
