@@ -65,20 +65,26 @@ The node `integriq.contract-merge` MUST compare each configured field of the sou
 A source-call step MUST call again, after a pause, when the answer is a transient provider error: a status in the effective retry policy's `retryableStatusCodes` (default 429, 502, 503 and 504). The effective policy is the called Source's `retryPolicy`, overridden per key by the step's own `retryPolicy`; without either, a call is made once, as before. The pause is the policy's backoff (`fixed` or capped `exponential`) or the answer's `Retry-After`, whichever is longer, and never more than `maxDelayMs`. A call is made at most `maxAttempts` times in all. The same retry applies to every page a paginated step reads. A non-transient error (such as a 404) is never retried. A package's optional read (such as Jira watchers) uses `onError: continue`, so one read that keeps failing never stops the item or the backfill. Its failure is recorded as the item's contract `lastError` by a contract-commit step after the read, so the next run reads the item again.
 
 #### Scenario: A 503 followed by a 200 is retried
+- @e2e exclude covered by `tests/Unit/Flow/SourceCallNodeTest.php::testATransientErrorIsRetriedUntilItSucceeds` (phpunit)
 
 - GIVEN a Source with `retryPolicy.maxAttempts` 3
 - WHEN a source-call step's call answers 503 and the next call answers 200
 - THEN the item carries the 200 answer and no error
+- @e2e exclude covered by `tests/Unit/Flow/SourceCallRetryTest.php::testA503ThenA200IsRetriedOnce` (phpunit); one retry after the backoff, the 200 answer is the result
 
 #### Scenario: A persistent error on an optional read lets the item through
+- @e2e exclude covered by `tests/Unit/Flow/SourceCallNodeTest.php::testAPersistentTransientErrorStopsAtMaxAttempts` (phpunit)
 
 - GIVEN a source-call step with `onError: continue` and a Source with `retryPolicy.maxAttempts` 3
 - WHEN every call answers 503
 - THEN the call is made 3 times and the item continues, carrying the error
+- @e2e exclude covered by `tests/Unit/Flow/SourceCallRetryTest.php::testAPersistentErrorStopsAtMaxAttemptsWithExponentialBackoff` and `tests/Unit/Flow/SourceCallRetryTest.php::testTheJiraTempoPackageRetriesAndKeepsGoingOnAnOptionalRead` (phpunit)
 
 #### Scenario: A failed optional read is recorded on the contract
+- @e2e exclude covered by `tests/Unit/Flow/ContractCommitNodeTest.php::testAFailedOptionalReadAfterTheCommitIsRecordedOnTheContract` (phpunit)
 
 - GIVEN the Jira package's issue children, whose watchers read continues on error
 - WHEN the watchers read of an issue still fails after its retries
 - THEN the issue's contract, committed by the upsert, gets the read's error as `lastError` and keeps its target
 - AND the next run does not skip the issue as unchanged
+- @e2e exclude covered by `tests/Unit/Flow/ContractCommitNodeTest.php::testAFailedOptionalReadAfterTheCommitIsRecordedOnTheContract` (phpunit)

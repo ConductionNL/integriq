@@ -278,6 +278,7 @@ A mapping MUST be its own object, referenced by id. A synchronization, an endpoi
 - GIVEN a mapping referenced by a synchronization and by a flow's apply-mapping step
 - WHEN an administrator renames one output field in the mapping
 - THEN the next synchronization run and the next flow run both write the new field name
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationContractFirstTest.php::testARenamedMappingFieldIsWrittenByTheNextRun` and `tests/Unit/Flow/ApplyMappingNodeEditedMappingTest.php::testTheNextFlowRunWritesTheRenamedField` (phpunit); the synchronization reads its sourceTargetMapping on every run and the edit makes every contract stale, and the apply-mapping step hands the reference to MappingService, which reads the stored mapping on every call, so both next runs write the renamed field
 
 ### Requirement: The unset list leaves fields out (REQ-SCB-008)
 

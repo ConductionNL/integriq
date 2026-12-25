@@ -34,7 +34,7 @@ only to a principal holding a named permission.
 - GIVEN a source without an open window
 - WHEN a call to it returns 500 with a body
 - THEN the record carries the status, the timing and the redacted headers, `bodyCaptured` is false, and neither the request body nor the response body is stored
-- @e2e exclude covered by `tests/Unit/Service/CallServiceBodyCaptureTest.php::testAFailureOutsideAWindowStoresNoBody` (phpunit); backend behaviour with no browser surface
+- e2e: `tests/e2e/call-log-no-window-no-body.spec.ts`
 
 #### Scenario: a credential never reaches the record
 - GIVEN a call whose headers carry an authorization token
@@ -269,6 +269,7 @@ the field rule of REQ-OCD-009 holds only when the generic API cannot read the ro
 - GIVEN a principal with the call-log read permission
 - WHEN they open a call in integriq
 - THEN CallLogController returns it, read through the recorder past the admin-only rule
+- @e2e exclude covered by `tests/Unit/Controller/CallLogTenantScopingTest.php::testAReaderOpensACallOfTheirOwnOrganisation` (phpunit); show() answers 200 with the call, read by CallRecorder with _rbac off (past the admin-only call_log schema) and the organisation filter on
 
 ### Requirement: Personal data is masked before a body is logged (REQ-PDM-001)
 

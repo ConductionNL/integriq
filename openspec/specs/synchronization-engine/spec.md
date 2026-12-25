@@ -867,6 +867,7 @@ impossible rather than merely reportable.
 - AND the item is reported as `invalid` with the reason logged
 - AND a subsequent run matches that contract and UPDATES the same target object
 - AND no second target object is created for that `originId`
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationContractFirstTest.php::testAFailingAfterRuleKeepsTheWrittenTargetAndItsContract` and `tests/Unit/Service/SynchronizationContractFirstTest.php::testAfterAFailingAfterRuleTheNextRunUpdatesTheSameTarget` (phpunit); a throwing after rule leaves the target written and its contract kept, the item counts invalid with the reason logged, and the next run updates the same target with no second contract
 
 #### Scenario: the happy path still writes exactly one contract row
 
