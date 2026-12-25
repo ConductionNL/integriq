@@ -55,6 +55,55 @@ function loadJsTranslations(file) {
 	}
 }
 
+/** The key build-l10n-js.js writes after the library's entries in a browser catalogue. */
+const LIBRARY_MARKER = '__nextcloud-vue-l10n__'
+
+/**
+ * The app's own entries of a browser catalogue: build-l10n-js.js merges the
+ * library's strings into en.js (marked by LIBRARY_MARKER), and those are not
+ * this app's keys, so they must not show as unused or missing in the audits.
+ * An entry the app's source also holds stays.
+ *
+ * @param {object} translations - the entries read from en.js
+ * @param {object} source - the translations of the app's own en.json
+ * @return {object} the entries without the library's own
+ */
+function withoutLibraryEntries(translations, source) {
+	if (!Object.hasOwn(translations, LIBRARY_MARKER)) {
+		return { ...translations }
+	}
+	const own = { ...translations }
+	delete own[LIBRARY_MARKER]
+	for (const key of libraryKeys(translations)) {
+		if (!Object.hasOwn(source, key)) {
+			delete own[key]
+		}
+	}
+	return own
+}
+
+/**
+ * The library's keys in a browser catalogue. Read from the library when it is
+ * installed. The CI l10n job runs without node_modules, so otherwise they are
+ * the keys written before the marker: build-l10n-js.js writes the library's
+ * entries first and the marker last of them, then the app's own.
+ *
+ * @param {object} translations - the entries read from en.js, in file order
+ * @return {string[]} the library's keys
+ */
+function libraryKeys(translations) {
+	try {
+		const { libraryEntries } = require('@conduction/nextcloud-vue/scripts/library-l10n-entries.js')
+		return Object.keys(libraryEntries('en'))
+	} catch (error) {
+		if (error.code !== 'MODULE_NOT_FOUND') {
+			throw error
+		}
+	}
+	const keys = Object.keys(translations)
+	return keys.slice(0, keys.indexOf(LIBRARY_MARKER))
+}
+
 /**
  * Load the English SOURCE catalogue: l10n/en.js completed from l10n/en.json.
  *
@@ -75,11 +124,13 @@ function loadJsTranslations(file) {
 function loadSourceCatalogue(file) {
 	const loaded = loadJsTranslations(file)
 	const jsonFile = file.replace(/\.js$/, '.json')
+	const source = jsonFile !== file && fs.existsSync(jsonFile)
+		? JSON.parse(fs.readFileSync(jsonFile, 'utf8')).translations || {}
+		: {}
+	const translations = withoutLibraryEntries(loaded.translations, source)
 	if (jsonFile === file || !fs.existsSync(jsonFile)) {
-		return loaded
+		return { ...loaded, translations }
 	}
-	const source = JSON.parse(fs.readFileSync(jsonFile, 'utf8')).translations || {}
-	const translations = { ...loaded.translations }
 	for (const key of Object.keys(source)) {
 		if (!Object.hasOwn(translations, key)) {
 			translations[key] = source[key]
