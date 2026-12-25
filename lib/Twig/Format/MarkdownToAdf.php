@@ -158,15 +158,24 @@ final class MarkdownToAdf implements FormatConverter {
 	 * @return bool True when it does.
 	 */
 	private function startsBlock(array $lines, int $pos): bool {
-		$line = $lines[$pos];
-
-		return trim($line) === ''
-			|| str_starts_with(ltrim($line), '```')
-			|| str_starts_with(ltrim($line), '>')
-			|| preg_match('/^ {0,3}#{1,6}\s/', $line) === 1
-			|| preg_match(self::LIST_ITEM, $line) === 1
+		return trim($lines[$pos]) === ''
+			|| self::opensBlock(line: $lines[$pos]) === true
 			|| $this->table->starts(lines: $lines, pos: $pos);
 	}//end startsBlock()
+
+	/**
+	 * Whether a line opens a fenced code block, a quote, a heading or a list item.
+	 *
+	 * @param string $line The line.
+	 *
+	 * @return bool
+	 */
+	private static function opensBlock(string $line): bool {
+		return str_starts_with(ltrim($line), '```')
+			|| str_starts_with(ltrim($line), '>')
+			|| preg_match('/^ {0,3}#{1,6}\s/', $line) === 1
+			|| preg_match(self::LIST_ITEM, $line) === 1;
+	}//end opensBlock()
 
 	/**
 	 * A fenced code block with its language; an unclosed fence runs to the end.
@@ -186,6 +195,18 @@ final class MarkdownToAdf implements FormatConverter {
 			$next++;
 		}
 
+		return [$this->codeBlock(language: $language, code: $code), ($next + 1)];
+	}//end code()
+
+	/**
+	 * A code block node, with its language when the fence names one.
+	 *
+	 * @param string        $language The language after the fence, or empty.
+	 * @param array<string> $code     The lines inside the fence.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private function codeBlock(string $language, array $code): array {
 		$block = ['type' => 'codeBlock'];
 		if ($language !== '') {
 			$block['attrs'] = ['language' => $language];
@@ -193,8 +214,8 @@ final class MarkdownToAdf implements FormatConverter {
 
 		$block['content'] = $this->plain(text: implode("\n", $code));
 
-		return [$block, ($next + 1)];
-	}//end code()
+		return $block;
+	}//end codeBlock()
 
 	/**
 	 * A heading, level 1 to 6.
@@ -239,39 +260,48 @@ final class MarkdownToAdf implements FormatConverter {
 	 */
 	private function listing(array $lines, int $pos): array {
 		preg_match(self::LIST_ITEM, $lines[$pos], $first);
-		$indent  = strlen($first[1]);
-		$ordered = ctype_digit($first[2][0]);
-		$items   = [];
-		$next    = $pos;
-		$count   = count($lines);
-		while ($next < $count && $this->isItemOf(line: $lines[$next], indent: $indent, ordered: $ordered) === true) {
-			[$body, $next] = $this->itemLines(lines: $lines, pos: $next, indent: $indent);
+		$kind  = ['indent' => strlen($first[1]), 'ordered' => ctype_digit($first[2][0])];
+		$items = [];
+		$next  = $pos;
+		$count = count($lines);
+		while ($next < $count && $this->isItemOf(line: $lines[$next], kind: $kind) === true) {
+			[$body, $next] = $this->itemLines(lines: $lines, item: ['pos' => $next, 'indent' => $kind['indent']]);
 			$items[]       = ['type' => 'listItem', 'content' => $this->blocks(lines: $body)];
 		}
 
-		$list = ['type' => 'bulletList', 'content' => $items];
-		if ($ordered === true) {
-			$list = ['type' => 'orderedList', 'attrs' => ['order' => (int)$first[2]], 'content' => $items];
+		return [self::listNode(first: $first, items: $items), $next];
+	}//end listing()
+
+	/**
+	 * A bullet list, or an ordered list starting at its first item's number.
+	 *
+	 * @param array<int,string>              $first The first item's LIST_ITEM match.
+	 * @param array<int,array<string,mixed>> $items The list items.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private static function listNode(array $first, array $items): array {
+		if (ctype_digit($first[2][0]) === true) {
+			return ['type' => 'orderedList', 'attrs' => ['order' => (int)$first[2]], 'content' => $items];
 		}
 
-		return [$list, $next];
-	}//end listing()
+		return ['type' => 'bulletList', 'content' => $items];
+	}//end listNode()
 
 	/**
 	 * Whether a line is another item of the same list.
 	 *
 	 * @param string $line    The line.
-	 * @param int    $indent  The list's indent.
-	 * @param bool   $ordered Whether the list is numbered.
+	 * @param array{indent: int, ordered: bool} $kind The list's indent and whether it is numbered.
 	 *
 	 * @return bool True when it is.
 	 */
-	private function isItemOf(string $line, int $indent, bool $ordered): bool {
-		if (preg_match(self::LIST_ITEM, $line, $match) !== 1 || strlen($match[1]) !== $indent) {
+	private function isItemOf(string $line, array $kind): bool {
+		if (preg_match(self::LIST_ITEM, $line, $match) !== 1 || strlen($match[1]) !== $kind['indent']) {
 			return false;
 		}
 
-		return ctype_digit($match[2][0]) === $ordered;
+		return ctype_digit($match[2][0]) === $kind['ordered'];
 	}//end isItemOf()
 
 	/**
@@ -279,18 +309,17 @@ final class MarkdownToAdf implements FormatConverter {
 	 * marker, dedented; a blank line ends it unless an indented line follows.
 	 *
 	 * @param array<int,string> $lines  The lines.
-	 * @param int               $pos    The item's marker line.
-	 * @param int               $indent The list's indent.
+	 * @param array{pos: int, indent: int} $item The item's marker line and the list's indent.
 	 *
 	 * @return array{0:array<int,string>,1:int} The body lines and the next position.
 	 */
-	private function itemLines(array $lines, int $pos, int $indent): array {
-		preg_match(self::LIST_ITEM, $lines[$pos], $match);
+	private function itemLines(array $lines, array $item): array {
+		preg_match(self::LIST_ITEM, $lines[$item['pos']], $match);
 		$body  = [$match[3]];
-		$next  = ($pos + 1);
+		$next  = ($item['pos'] + 1);
 		$count = count($lines);
-		while ($next < $count && $this->continuesItem(lines: $lines, pos: $next, indent: $indent) === true) {
-			$body[] = (string)preg_replace('/^ {1,' . ($indent + 4) . '}/', '', $lines[$next]);
+		while ($next < $count && $this->continuesItem(lines: $lines, item: ['pos' => $next, 'indent' => $item['indent']]) === true) {
+			$body[] = (string)preg_replace('/^ {1,' . ($item['indent'] + 4) . '}/', '', $lines[$next]);
 			$next++;
 		}
 
@@ -301,18 +330,17 @@ final class MarkdownToAdf implements FormatConverter {
 	 * Whether a line still belongs to the item above it.
 	 *
 	 * @param array<int,string> $lines  The lines.
-	 * @param int               $pos    The line.
-	 * @param int               $indent The list's indent.
+	 * @param array{pos: int, indent: int} $item The line and the list's indent.
 	 *
 	 * @return bool True when it does.
 	 */
-	private function continuesItem(array $lines, int $pos, int $indent): bool {
-		$line = $lines[$pos];
-		if (trim($line) === '') {
+	private function continuesItem(array $lines, array $item): bool {
+		[$pos, $indent] = [$item['pos'], $item['indent']];
+		if (trim($lines[$pos]) === '') {
 			return isset($lines[$pos + 1]) === true && $this->indentOf(line: $lines[$pos + 1]) > $indent && trim($lines[$pos + 1]) !== '';
 		}
 
-		return $this->indentOf(line: $line) > $indent;
+		return $this->indentOf(line: $lines[$pos]) > $indent;
 	}//end continuesItem()
 
 	/**
