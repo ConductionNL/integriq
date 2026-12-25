@@ -270,6 +270,28 @@ class DigitalPostServiceTest extends TestCase {
 	}//end testADigitalPostBesluitGoesOutDespiteAnOptOut()
 
 	/**
+	 * A besluit overrides the opt-out, but the provider still refuses an
+	 * unsubscribed citizen, and the override is logged.
+	 *
+	 * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#scenario-a-besluit-overrides-the-opt-out-and-still-needs-a-subscription
+	 *
+	 * @return void
+	 */
+	public function testABesluitOverridesTheOptOutAndStillNeedsASubscription(): void {
+		$refused = DigitalPostResult::refused('The citizen is not subscribed', 'not_subscribed');
+		$provider = $this->provider('berichtenbox', $refused);
+		$service = $this->service($provider, ['providerId' => 'berichtenbox']);
+		$this->optOuts()->registry()->record(['address' => '999993653', 'channel' => 'digital-post', 'state' => 'opted-out', 'scope' => 'instance']);
+		$event = $this->request(category: 'besluit', caseRef: 'Z-2026-001');
+
+		$service->handleSendRequest($event);
+
+		$this->assertSame('not_subscribed', $event->getRefusal()['code']);
+		$this->assertNotSame('opted-out', $event->getRefusal()['code']);
+		$this->assertCount(1, $this->optOuts()->log->ofKind('override'));
+	}//end testABesluitOverridesTheOptOutAndStillNeedsASubscription()
+
+	/**
 	 * A case update to someone with no opt-out carries the link in the body;
 	 * an event built without a category (dossiq today) reads as service.
 	 *

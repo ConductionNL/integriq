@@ -105,6 +105,7 @@ the instance.
 - WHEN the client is resolved
 - THEN it is the mock, and every send is reported as simulated
 - AND WHEN the flag is `1` and credentials are present, the resolved client is the live one
+- @e2e exclude covered by `tests/Unit/Adapters/AdaptersBindingsRegistrationTest.php::testAFlaggedClientFollowsItsFlag` (phpunit); the berichtenbox client factory resolves BerichtenboxClientMock for flag 0/false and BerichtenboxClientHttp for 1/TRUE, and BerichtenboxProviderTest::testAMockBackedSendSaysSimulated asserts the mock-backed send is reported as simulated
 
 #### Scenario: Flag set and credentials missing is a refusal, not a simulation
 - GIVEN the flag is `1` and no PKIoverheid certificate reference is configured

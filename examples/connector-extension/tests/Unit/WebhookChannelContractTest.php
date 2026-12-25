@@ -17,6 +17,8 @@ use OCA\IntegriqExampleChannel\Intake\WebhookChannel;
 
 /**
  * Every rule of the contract, run on this app's adapter.
+ *
+ * @spec openspec/specs/connector-extension-kit/spec.md#scenario-a-developer-starts-from-the-skeleton
  */
 final class WebhookChannelContractTest extends IntakeChannelContractTestCase {
 

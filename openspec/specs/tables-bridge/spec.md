@@ -182,7 +182,9 @@ fetch itself failed or returned a partial page set).
 - **WHEN** `deleteInvalidObjects()` runs
 - **THEN** the row corresponding to the one missing origin id is deleted via
   the Tables API
-- **AND** the corresponding `SynchronizationContract` is removed
+- **AND** the corresponding `SynchronizationContract` is unlinked: its
+  `targetId` and `targetHash` are cleared, so it no longer points at a row
+- @e2e exclude covered by `tests/Unit/Service/Tables/TablesBridgeDeletionPassTest.php::testACompleteFetchDeletesOnlyTheMissingRow` (phpunit); after a complete fetch of nine of ten, only row-10 is deleted through the Tables API and the contract of src-10 is saved with targetId and targetHash null
 
 #### Scenario: a failed or partial source fetch does not trigger row deletion
 
@@ -214,6 +216,7 @@ response is the sole authority.
 - **AND** none of the remaining 4 rows are attempted
 - **AND** no partial set of rows is left in an inconsistent contract state
   (no contract is created/updated for a write that was never attempted)
+- @e2e exclude covered by `tests/Unit/Service/Tables/TablesBridgeContractRunTest.php::testAPermissionDeniedFirstWriteAbortsTheRunWithNoContractSaved` (phpunit); the adapter's 403 propagates out of the contract step, the first row is the only write attempted and no contract is saved. The client's 401/403 to exception mapping is TablesOcsClientTest; no test yet asserts that the message names the table and the identity used.
 
 ### Requirement: Table and column discovery for the synchronization editor (REQ-007)
 
