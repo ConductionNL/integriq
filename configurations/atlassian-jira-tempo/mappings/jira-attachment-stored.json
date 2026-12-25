@@ -1,0 +1,15 @@
+{
+    "cast": {
+        "stored": "bool"
+    },
+    "description": "Whether one Jira attachment is already stored on its case. Reads `attachment` and `written` (the case as the upsert wrote it): true when a file of the case carries the tag `jira-attachment:<id>`.",
+    "mapping": {
+        "stored": "{% set _tag = 'jira-attachment:' ~ attachment.id %}{% set _hit = false %}{% for _f in (written['@self'].files ?? []) %}{% if _f is iterable and _tag in (_f.labels ?? _f.tags ?? []) %}{% set _hit = true %}{% endif %}{% endfor %}{{ _hit ? 'true' : 'false' }}"
+    },
+    "name": "Jira attachment already stored",
+    "passThrough": false,
+    "reference": "https://integriq.app/configurations/atlassian-jira-tempo/mappings/jira-attachment-stored",
+    "slug": "jira-attachment-stored",
+    "unset": [],
+    "version": "1.0.0"
+}

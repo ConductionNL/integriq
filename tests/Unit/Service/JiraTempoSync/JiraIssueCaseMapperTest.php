@@ -242,6 +242,6 @@ class JiraIssueCaseMapperTest extends TestCase {
 			],
 		];
 
-		$this->assertSame(expected: "Hallo @Jan\n- een\na | b\n[media:m1]```\nx=1\n```", actual: (new AdfText())->plain(node: $document));
+		$this->assertSame(expected: "Hallo @Jan\n- een\na | b\n[attachment: m1]```\nx=1\n```", actual: (new AdfText())->plain(node: $document));
 	}//end testAdfFlattensAsTheImporterDoes()
 }//end class

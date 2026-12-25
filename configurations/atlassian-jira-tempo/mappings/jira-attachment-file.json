@@ -1,0 +1,15 @@
+{
+    "cast": {
+        "file": "jsonToArray"
+    },
+    "description": "One Jira attachment as a file to fetch for its case. Reads `attachment` (one entry of `issue.fields.attachment`). The endpoint is the attachment's content path on the `jira-cloud` source, so the source's credentials apply. The tags carry the attachment id, its author and its date, so a stored attachment can be recognised and is never fetched twice.",
+    "mapping": {
+        "file": "{{ {'endpoint': '/rest/api/3/attachment/content/' ~ attachment.id, 'filename': (attachment.filename ?? ('attachment-' ~ attachment.id)) ~ '', 'tags': ['jira-attachment:' ~ attachment.id, 'jira-author:' ~ (attachment.author.accountId ?? 'unknown'), 'jira-created:' ~ ((attachment.created ?? '')|slice(0, 10))]}|json_encode(320) }}"
+    },
+    "name": "Jira attachment to case file",
+    "passThrough": false,
+    "reference": "https://integriq.app/configurations/atlassian-jira-tempo/mappings/jira-attachment-file",
+    "slug": "jira-attachment-file",
+    "unset": [],
+    "version": "1.0.0"
+}

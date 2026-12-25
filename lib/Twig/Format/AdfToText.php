@@ -135,10 +135,31 @@ final class AdfToText implements FormatConverter {
 			'emoji' => (string)($attrs['shortName'] ?? ''),
 			'rule' => "---\n",
 			'inlineCard', 'blockCard' => (string)($attrs['url'] ?? ''),
-			'media' => '[media:' . (string)($attrs['id'] ?? $attrs['url'] ?? 'attachment') . ']',
+			'media', 'mediaInline' => '[attachment: ' . $this->mediaName(attrs: $attrs) . ']',
 			default => null,
 		};
 	}//end leaf()
+
+	/**
+	 * The name a media node shows: alt text, else id, else url.
+	 *
+	 * Jira writes the attachment's file name as the alt text, and the file is
+	 * stored with its case under that name, so the reference names the stored
+	 * file instead of a media id that only Jira can resolve.
+	 *
+	 * @param array<string,mixed> $attrs The media attributes.
+	 *
+	 * @return string The name.
+	 */
+	private function mediaName(array $attrs): string {
+		foreach (['alt', 'id', 'url'] as $name) {
+			if (empty($attrs[$name]) === false) {
+				return (string)$attrs[$name];
+			}
+		}
+
+		return 'attachment';
+	}//end mediaName()
 
 	/**
 	 * A node drawn from its children; lists render their items one level deeper.

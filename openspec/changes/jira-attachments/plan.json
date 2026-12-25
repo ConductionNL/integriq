@@ -1,0 +1,31 @@
+{
+  "change": "jira-attachments",
+  "project": "integriq",
+  "repo": "ConductionNL/integriq",
+  "base_branch": "main",
+  "tracking_issue": 5245,
+  "feature_branch": "feature/5245/jira-attachments",
+  "created": "2026-12-25",
+  "tasks": [
+    {
+      "id": 1,
+      "title": "1. Measure the total attachment volume per project first and report it on integriq#5245 (cloud disk)",
+      "status": "pending"
+    },
+    {
+      "id": 2,
+      "title": "2. Sub-flow `jira-issue-attachments` called from `jira-issue-upsert`",
+      "status": "done"
+    },
+    {
+      "id": 3,
+      "title": "3. Rewrite `[media:<id>]` references",
+      "status": "done"
+    },
+    {
+      "id": 4,
+      "title": "4. Backfill existing cases (a reconcile pass over cases without their files)",
+      "status": "pending"
+    }
+  ]
+}
