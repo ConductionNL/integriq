@@ -154,20 +154,32 @@ final class JiraIssueCaseMapper {
 		$fields = (array)($issue['fields'] ?? []);
 		$key    = (string)($issue['key'] ?? '');
 		$case   = [
-			'@self'            => ['id' => (new JiraIds())->uuid(kind: self::CASE_KIND, ident: (string)($issue['id'] ?? '')), 'keep' => self::KEPT_ON_UPDATE],
-			'identifier'       => $key,
-			'originSystem'     => self::ORIGIN_SYSTEM,
-			'originIdentifier' => $key,
-			'title'            => self::title(fields: $fields, key: $key),
-			'description'      => (new AdfMarkdown())->markdown(node: ($fields['description'] ?? null)),
-			'caseType'         => $this->caseType,
-			'tags'             => (new JiraCaseTags())->tags(fields: $fields),
-			'properties'       => $this->properties(values: $this->values(fields: $fields, key: $key)),
+			'@self'       => ['id' => (new JiraIds())->uuid(kind: self::CASE_KIND, ident: (string)($issue['id'] ?? '')), 'keep' => self::KEPT_ON_UPDATE],
+			'identifier'  => $key,
+			'title'       => self::title(fields: $fields, key: $key),
+			'description' => (new AdfMarkdown())->markdown(node: ($fields['description'] ?? null)),
+			'caseType'    => $this->caseType,
+			'tags'        => (new JiraCaseTags())->tags(fields: $fields),
+			'properties'  => $this->properties(values: $this->values(fields: $fields, key: $key)),
 		];
 		$case  += (new JiraCaseStatus())->fields(issue: $issue, lookups: ['userMap' => $this->userMap, 'categories' => $this->categories]);
 
-		return $case + (new JiraCaseTags())->dates(fields: $fields);
+		return $case + self::origin(key: $key) + (new JiraCaseTags())->dates(fields: $fields);
 	}//end caseFor()
+
+	/**
+	 * The case's origin: the connection it came through and the issue key, so a publisher
+	 * can tell the case came from another tracker (integriq#5244).
+	 *
+	 * @param string $key The issue key.
+	 *
+	 * @return array{originSystem: string, originIdentifier: string}
+	 *
+	 * @spec openspec/changes/no-publish-from-other-tracker/specs/issue-tracker-sync/spec.md#requirement-a-case-synced-from-another-tracker-is-never-published-req-its-040
+	 */
+	private static function origin(string $key): array {
+		return ['originSystem' => self::ORIGIN_SYSTEM, 'originIdentifier' => $key];
+	}//end origin()
 
 	/**
 	 * The case title: the summary, else the key.
