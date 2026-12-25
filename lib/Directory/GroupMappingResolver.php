@@ -214,7 +214,7 @@ class GroupMappingResolver {
 			return false;
 		}
 
-		return $this->attributeMatches(($entry->getAttributes()[$attribute] ?? null), ($rule['equals'] ?? null));
+		return $this->attributeMatches(actual: ($entry->getAttributes()[$attribute] ?? null), expected: ($rule['equals'] ?? null));
 
 	}//end matches()
 
