@@ -135,6 +135,34 @@ final class JiraCaseOwnerTest extends TestCase {
 	}//end upsertNode()
 
 	/**
+	 * The owner the case write sets: OpenRegister takes the first candidate that names an existing account.
+	 *
+	 * Mirrors how the object-write step reads its `owner` list (openregister#17154):
+	 * each candidate is a `{{path}}` into the item, and a path that holds nothing
+	 * or names no account is skipped.
+	 *
+	 * @param array<string, mixed> $facts    The issue's facts.
+	 * @param array<int, string>   $accounts The existing accounts.
+	 *
+	 * @return string|null The owner, or null when no candidate names an account.
+	 */
+	private static function ownerFor(array $facts, array $accounts): ?string {
+		foreach ((array)self::upsertNode(id: 'case-write')['owner'] as $candidate) {
+			$path  = explode('.', trim((string)$candidate, '{} '));
+			$value = ['facts' => $facts];
+			foreach ($path as $segment) {
+				$value = ((array)$value)[$segment] ?? null;
+			}
+
+			if (is_string($value) === true && in_array($value, $accounts, true) === true) {
+				return $value;
+			}
+		}
+
+		return null;
+	}//end ownerFor()
+
+	/**
 	 * An assignee in the user map owns the case.
 	 *
 	 * @return void
@@ -142,8 +170,7 @@ final class JiraCaseOwnerTest extends TestCase {
 	public function testTheAssigneeOwnsTheCase(): void {
 		$facts = $this->facts(issue: self::issue(assignee: ['accountId' => 'acc-kees'], reporter: ['accountId' => 'acc-ruth']));
 
-		$this->assertSame(expected: 'kees', actual: $facts['owner']);
-		$this->assertSame(expected: 'kees', actual: $facts['behandelaar']);
+		$this->assertSame(expected: 'kees', actual: self::ownerFor(facts: $facts, accounts: ['kees', 'ruth']));
 	}//end testTheAssigneeOwnsTheCase()
 
 	/**
@@ -154,21 +181,26 @@ final class JiraCaseOwnerTest extends TestCase {
 	public function testWithoutAnAssigneeTheReporterOwnsTheCase(): void {
 		$facts = $this->facts(issue: self::issue(assignee: null, reporter: ['accountId' => 'acc-ruth']));
 
-		$this->assertSame(expected: 'ruth', actual: $facts['owner']);
-		$this->assertSame(expected: $facts['melder'], actual: $facts['owner']);
+		$this->assertSame(expected: 'ruth', actual: self::ownerFor(facts: $facts, accounts: ['kees', 'ruth']));
 	}//end testWithoutAnAssigneeTheReporterOwnsTheCase()
 
 	/**
-	 * A person outside the user map resolves to the uid made from their display name, as `behandelaar` does.
+	 * An assignee who names no existing account falls back to the reporter.
 	 *
 	 * @return void
 	 */
-	public function testAPersonOutsideTheUserMapResolvesAsBehandelaarDoes(): void {
-		$facts = $this->facts(issue: self::issue(assignee: ['accountId' => 'acc-gone', 'displayName' => 'Jan de Vries'], reporter: null));
+	public function testAnAssigneeWithoutAnAccountFallsBackToTheReporter(): void {
+		$gone  = ['accountId' => 'acc-gone', 'displayName' => 'Jan de Vries'];
+		$facts = $this->facts(issue: self::issue(assignee: $gone, reporter: ['accountId' => 'acc-ruth']));
 
-		$this->assertSame(expected: 'jan-de-vries', actual: $facts['owner']);
-		$this->assertSame(expected: $facts['behandelaar'], actual: $facts['owner']);
-	}//end testAPersonOutsideTheUserMapResolvesAsBehandelaarDoes()
+		$this->assertSame(expected: 'jan-de-vries', actual: $facts['behandelaar']);
+		$this->assertSame(expected: 'ruth', actual: self::ownerFor(facts: $facts, accounts: ['kees', 'ruth']));
+		$this->assertSame(
+			expected: 'jan-de-vries',
+			actual: self::ownerFor(facts: $facts, accounts: ['ruth', 'jan-de-vries']),
+			message: 'with a (disabled) account for the departed colleague, they keep the case'
+		);
+	}//end testAnAssigneeWithoutAnAccountFallsBackToTheReporter()
 
 	/**
 	 * A reassignment in Jira changes the owner the next write sets.
@@ -179,32 +211,32 @@ final class JiraCaseOwnerTest extends TestCase {
 		$before = $this->facts(issue: self::issue(assignee: ['accountId' => 'acc-ruth'], reporter: ['accountId' => 'acc-ruth']));
 		$after  = $this->facts(issue: self::issue(assignee: ['accountId' => 'acc-kees'], reporter: ['accountId' => 'acc-ruth']));
 
-		$this->assertSame(expected: 'ruth', actual: $before['owner']);
-		$this->assertSame(expected: 'kees', actual: $after['owner']);
+		$this->assertSame(expected: 'ruth', actual: self::ownerFor(facts: $before, accounts: ['kees', 'ruth']));
+		$this->assertSame(expected: 'kees', actual: self::ownerFor(facts: $after, accounts: ['kees', 'ruth']));
 	}//end testAReassignmentMovesTheOwner()
 
 	/**
-	 * An issue with nobody on it carries no owner, so the write keeps the one the case has.
+	 * An issue with nobody on it names no owner, so the write keeps the one the case has.
 	 *
 	 * @return void
 	 */
-	public function testAnIssueWithNobodyCarriesNoOwner(): void {
+	public function testAnIssueWithNobodyNamesNoOwner(): void {
 		$facts = $this->facts(issue: self::issue(assignee: null, reporter: null));
 
-		$this->assertArrayNotHasKey(key: 'owner', array: $facts);
-	}//end testAnIssueWithNobodyCarriesNoOwner()
+		$this->assertNull(actual: self::ownerFor(facts: $facts, accounts: ['kees', 'ruth']));
+	}//end testAnIssueWithNobodyNamesNoOwner()
 
 	/**
-	 * The case write sets the owner from the facts, on every write.
+	 * The case write passes the behandelaar, then the melder, as owner candidates.
 	 *
 	 * @return void
 	 */
-	public function testTheCaseWritePassesTheOwner(): void {
+	public function testTheCaseWritePassesTheOwnerCandidates(): void {
 		$config = self::upsertNode(id: 'case-write');
 
-		$this->assertSame(expected: '{{facts.owner}}', actual: $config['owner']);
+		$this->assertSame(expected: ['{{facts.behandelaar}}', '{{facts.melder}}'], actual: $config['owner']);
 		$this->assertSame(expected: 'upsert', actual: $config['operation']);
-	}//end testTheCaseWritePassesTheOwner()
+	}//end testTheCaseWritePassesTheOwnerCandidates()
 
 	/**
 	 * A resync rewrites every readable issue's case with its origin, so a case written before the marker gets it.

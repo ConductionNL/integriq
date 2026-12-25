@@ -155,7 +155,10 @@
                 ],
                 "operation": "upsert",
                 "output": "written",
-                "owner": "{{facts.owner}}",
+                "owner": [
+                    "{{facts.behandelaar}}",
+                    "{{facts.melder}}"
+                ],
                 "payloadFrom": "case",
                 "register": "dossiq",
                 "replace": true,

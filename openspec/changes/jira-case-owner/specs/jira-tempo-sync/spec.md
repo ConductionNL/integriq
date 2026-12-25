@@ -2,9 +2,8 @@
 
 ### Requirement: A Jira case is owned by its behandelaar (REQ-JTS-036)
 
-The Jira sync MUST set the owner of every case it writes to the issue's assignee, or to its
-reporter when the issue has no assignee, resolved to a Nextcloud uid the same way the case's
-`behandelaar` and `melder` are. A change of assignee in Jira MUST move the owner on the next write,
+The Jira sync MUST set the owner of every case it writes to its `behandelaar` (the issue's
+assignee) when that names an existing account, else to its `melder` (the reporter) when that does. A change of assignee in Jira MUST move the owner on the next write,
 also when nothing else on the case changed. An issue with neither person MUST leave the owner as
 it is.
 
@@ -16,7 +15,7 @@ it is.
 
 #### Scenario: No assignee, the melder owns it
 @e2e exclude a server-side mapping with no screen of its own; covered by PHPUnit JiraCaseOwnerTest
-- **GIVEN** an issue without an assignee
+- **GIVEN** an issue without an assignee, or with an assignee who names no existing account
 - **WHEN** `jira-issue-upsert` writes its case
 - **THEN** the case owner is the reporter's uid
 
