@@ -97,6 +97,33 @@ final class PublishCaseMapperTest extends TestCase {
 	}//end testLinkedAndUnreadyCases()
 
 	/**
+	 * A case another tracker's sync wrote is never published, even ready and approved;
+	 * a case made in the case system still is.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/no-publish-from-other-tracker/specs/issue-tracker-sync/spec.md#requirement-a-case-synced-from-another-tracker-is-never-published-req-its-040
+	 */
+	public function testACaseFromAnotherTrackerIsNeverPublished(): void {
+		$mapper = new PublishCaseMapper();
+		$values = [
+			'publishTarget'         => 'a/b',
+			'publicatieStatus'      => 'klaar',
+			'publicatieGoedgekeurd' => true,
+			'publicatieVoorstel'    => '{"title":"T","body":"B"}',
+		];
+
+		$origin = ['originSystem' => 'jira-cloud', 'originIdentifier' => 'EX-2'];
+		$synced = $mapper->candidateOf(case: self::storedCase(values: $values, extra: $origin));
+		$this->assertSame(expected: 'jira-cloud', actual: $synced->origin());
+		$this->assertSame(expected: 'synced from another tracker', actual: $synced->skipReason());
+
+		$own = $mapper->candidateOf(case: self::storedCase(values: $values, extra: ['originSystem' => '  ']));
+		$this->assertNull(actual: $own->origin());
+		$this->assertNull(actual: $own->skipReason());
+	}//end testACaseFromAnotherTrackerIsNeverPublished()
+
+	/**
 	 * A published outcome links the case and keeps its own entries.
 	 *
 	 * @return void

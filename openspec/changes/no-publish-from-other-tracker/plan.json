@@ -1,0 +1,15 @@
+{
+  "change": "no-publish-from-other-tracker",
+  "project": "integriq",
+  "repo": "ConductionNL/integriq",
+  "base_branch": "main",
+  "tracking_issue": 5244,
+  "feature_branch": "feature/5244/no-publish-from-other-tracker",
+  "created": "2026-12-25",
+  "tasks": [
+    { "id": 1, "title": "1.1 Choose the marker", "status": "done" },
+    { "id": 2, "title": "1.2 Skip in case-to-github-issue before create and approved-create", "status": "done" },
+    { "id": 3, "title": "1.3 dossiq: lock the publication fields (moved to ConductionNL/dossiq#10427)", "status": "done" },
+    { "id": 4, "title": "1.4 Tests", "status": "done" }
+  ]
+}

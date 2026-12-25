@@ -1,0 +1,13 @@
+{
+    "cast": {},
+    "description": "The status a story case moves to because its issue's status label changed (REQ-ITS-033). Reads `case` (the case as written, after the merge), `stored` (the case before this run, absent for a new case) and `settings`. `settings.labelStatuses` maps a status label (compared in lower case) to the name of a status of the case type. When the case carries the story label and its first mapped status label differs from the one the stored case carried, `statusName` is that label's status name; otherwise it is empty and the status step is skipped. Labels are the only input, so no other issue field moves the status. A label written back by the outbound sync is already on the stored case, so its echo moves nothing.",
+    "mapping": {
+        "statusName": "{% set _map = {} %}{% for _k, _v in (settings.labelStatuses ?? {}) %}{% if _v is not iterable and (_v ~ '') != '' %}{% set _map = _map|merge({((_k ~ '')|lower): (_v ~ '')}) %}{% endif %}{% endfor %}{% set _now = [] %}{% for _e in (case.properties ?? []) %}{% if (_e.name ?? null) == 'labels' %}{% set _ls = (_e.value ?? '')|json_decode %}{% for _l in (_ls is iterable ? _ls : []) %}{% if _l is not null and _l is not iterable %}{% set _now = _now|merge([(_l ~ '')|lower]) %}{% endif %}{% endfor %}{% endif %}{% endfor %}{% set _was = [] %}{% for _e in ((stored ?? {}).properties ?? []) %}{% if (_e.name ?? null) == 'labels' %}{% set _ls = (_e.value ?? '')|json_decode %}{% for _l in (_ls is iterable ? _ls : []) %}{% if _l is not null and _l is not iterable %}{% set _was = _was|merge([(_l ~ '')|lower]) %}{% endif %}{% endfor %}{% endif %}{% endfor %}{% set _story = ((settings.storyLabel ?? 'story') ~ '')|lower %}{% set _label = '' %}{% for _l in _now %}{% if _label == '' and _map[_l] is defined %}{% set _label = _l %}{% endif %}{% endfor %}{% set _old = '' %}{% for _l in _was %}{% if _old == '' and _map[_l] is defined %}{% set _old = _l %}{% endif %}{% endfor %}{{ (_story in _now and _label != '' and _label != _old) ? _map[_label] : '' }}"
+    },
+    "name": "Story status from its status label",
+    "passThrough": false,
+    "reference": "https://integriq.app/configurations/github-issues/mappings/github-story-status",
+    "slug": "github-story-status",
+    "unset": [],
+    "version": "1.0.0"
+}
