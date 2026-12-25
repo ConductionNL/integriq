@@ -226,7 +226,7 @@ class RodService implements RodServiceInterface {
 			$error = 'No matching outbound message found for kenmerk';
 		}
 
-		$this->persistInboundRetour(update: $update, berichtsoort: $berichtsoort, error: $error);
+		$this->persistInboundRetour(inbound: ($update + ['berichtsoort' => $berichtsoort, 'error' => $error]));
 
 		if ($outbound === null) {
 			$this->logger->warning(
@@ -250,34 +250,46 @@ class RodService implements RodServiceInterface {
 	/**
 	 * Persist one inbound retour as a `rod_message` record.
 	 *
-	 * @param array       $update       The translated acknowledgement.
-	 * @param string      $berichtsoort The message type of the matched outbound message, or ''.
-	 * @param string|null $error        Why no outbound message matched, or null.
+	 * @param array{accepted: bool, kenmerk: mixed, signaalcode: mixed, signaalOmschrijving: mixed, berichtsoort: string, error: string|null} $inbound
+	 *        The translated acknowledgement, the message type of the matched outbound message (or ''),
+	 *        and why no outbound message matched (or null).
 	 *
 	 * @return void
 	 */
-	private function persistInboundRetour(array $update, string $berichtsoort, ?string $error): void {
-		$status = 'rejected';
-		if ($update['accepted'] === true) {
-			$status = 'acknowledged';
-		}
-
+	private function persistInboundRetour(array $inbound): void {
 		$this->objectService->saveObject(
-			object: [
-				'direction' => 'inbound',
-				'berichtsoort' => $berichtsoort,
-				'status' => $status,
-				'ref' => null,
-				'kenmerk' => $update['kenmerk'],
-				'signaalcode' => $update['signaalcode'],
-				'signaalOmschrijving' => $update['signaalOmschrijving'],
-				'error' => $error,
-				'syncedAt' => (new DateTime())->format('c'),
-			],
+			object: $this->inboundRetourRow(inbound: $inbound),
 			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_MESSAGE),
 			_rbac: false
 		);
 	}//end persistInboundRetour()
+
+	/**
+	 * The `rod_message` row of an inbound retour.
+	 *
+	 * @param array{accepted: bool, kenmerk: mixed, signaalcode: mixed, signaalOmschrijving: mixed, berichtsoort: string, error: string|null} $inbound
+	 *        The same array as {@see self::persistInboundRetour()}.
+	 *
+	 * @return array<string, mixed> The row.
+	 */
+	private function inboundRetourRow(array $inbound): array {
+		$status = 'rejected';
+		if ($inbound['accepted'] === true) {
+			$status = 'acknowledged';
+		}
+
+		return [
+			'direction' => 'inbound',
+			'berichtsoort' => $inbound['berichtsoort'],
+			'status' => $status,
+			'ref' => null,
+			'kenmerk' => $inbound['kenmerk'],
+			'signaalcode' => $inbound['signaalcode'],
+			'signaalOmschrijving' => $inbound['signaalOmschrijving'],
+			'error' => $inbound['error'],
+			'syncedAt' => (new DateTime())->format('c'),
+		];
+	}//end inboundRetourRow()
 
 	/**
 	 * Re-attempt every `rod_message` row with `status: failed` or `pending`

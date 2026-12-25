@@ -1032,16 +1032,13 @@ class BrokeredCallService implements BrokeredCallServiceInterface {
 	 * @return Response The synthetic 403 response naming the refusal.
 	 */
 	private function refusalResponse(CredentialAccessDeniedException $exception, array $call): Response {
+		$reason = $exception->getMessage();
 		$this->logger->warning(
 			'[BrokeredCallService] credential broker refused the call',
-			[
-				'credentialId' => $call['credentialId'],
-				'sessionless' => $call['sessionless'],
-				'reason' => $exception->getMessage(),
-			]
+			['credentialId' => $call['credentialId'], 'sessionless' => $call['sessionless'], 'reason' => $reason]
 		);
 		$message = $this->buildRefusalMessage(
-			brokerReason: $exception->getMessage(),
+			brokerReason: $reason,
 			method: $call['method'],
 			sessionless: $call['sessionless']
 		);
@@ -1529,16 +1526,28 @@ class BrokeredCallService implements BrokeredCallServiceInterface {
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-credentialref-source-authentication-contract-req-sbc-001
 	 */
 	private function findCredentialsByName(string $name, string $actingUid): array {
+		$rows = $this->readCredentialRows(name: $name);
+		if ($actingUid === '') {
+			return $rows;
+		}
+
+		// Scope the match to the acting user's credentials when a session exists.
+		return array_values(array_filter($rows, fn ($row) => ($row instanceof ObjectEntity && $row->getOwner() === $actingUid)));
+	}//end findCredentialsByName()
+
+	/**
+	 * Reads every credential metadata row that carries a name.
+	 *
+	 * @param string $name The credential name to match.
+	 *
+	 * @return array<int, mixed> The matching rows, whoever owns them.
+	 *
+	 * @throws BrokeredCallConfigurationException When the lookup itself fails.
+	 */
+	private function readCredentialRows(string $name): array {
 		try {
-			$matches = $this->objectService->findAll(
-				config: [
-					'filters' => [
-						'register' => self::CREDENTIAL_REGISTER,
-						'schema' => self::CREDENTIAL_SCHEMA,
-						'name' => $name,
-					],
-				]
-			);
+			$filters = ['register' => self::CREDENTIAL_REGISTER, 'schema' => self::CREDENTIAL_SCHEMA, 'name' => $name];
+			$matches = $this->objectService->findAll(config: ['filters' => $filters]);
 		} catch (Throwable $exception) {
 			throw new BrokeredCallConfigurationException(
 				message: 'credentialRef.credentialName "' . $name . '" could not be resolved: ' . $exception->getMessage()
@@ -1546,24 +1555,9 @@ class BrokeredCallService implements BrokeredCallServiceInterface {
 		}
 
 		$rows = ($matches['results'] ?? $matches);
-		if (is_array($rows) === false) {
-			$rows = [];
-		}
 
-		// Scope the match to the acting user's credentials when a session exists.
-		if ($actingUid !== '') {
-			$rows = array_values(
-				array_filter(
-					$rows,
-					function ($row) use ($actingUid) {
-						return ($row instanceof ObjectEntity && $row->getOwner() === $actingUid);
-					}
-				)
-			);
-		}
-
-		return $rows;
-	}//end findCredentialsByName()
+		return (is_array($rows) === true) ? $rows : [];
+	}//end readCredentialRows()
 
 	/**
 	 * Loads the credential metadata object; a missing credential is a hard config error.
