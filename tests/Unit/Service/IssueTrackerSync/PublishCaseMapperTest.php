@@ -102,7 +102,7 @@ final class PublishCaseMapperTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/no-publish-from-other-tracker/specs/issue-tracker-sync/spec.md#requirement-a-case-synced-from-another-tracker-is-never-published-req-its-040
+	 * @spec openspec/specs/issue-tracker-sync/spec.md#requirement-a-case-synced-from-another-tracker-is-never-published-req-its-040
 	 */
 	public function testACaseFromAnotherTrackerIsNeverPublished(): void {
 		$mapper = new PublishCaseMapper();
