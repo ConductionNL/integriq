@@ -352,7 +352,8 @@ class MigrateInlineSecretsTest extends TestCase {
 	 * @return string
 	 */
 	private static function installedAppId(): string {
-		$info = simplexml_load_file(__DIR__ . '/../../../appinfo/info.xml');
+		// Read then parse: Nextcloud's entity loader makes simplexml_load_file() return false.
+		$info = simplexml_load_string((string)file_get_contents(__DIR__ . '/../../../appinfo/info.xml'));
 		return (string)$info->id;
 	}//end installedAppId()
 }//end class

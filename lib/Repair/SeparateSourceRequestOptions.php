@@ -325,11 +325,11 @@ class SeparateSourceRequestOptions implements IRepairStep {
 	/**
 	 * The uuid of one listed source, or null when it has none.
 	 *
-	 * @param mixed $source A listed source, array or entity.
+	 * @param mixed $source A listed source, array or entity (untyped: pdepend counts a native `mixed` as a class).
 	 *
 	 * @return string|null The uuid.
 	 */
-	private function uuidOf(mixed $source): ?string {
+	private function uuidOf($source): ?string {
 		$uuid = null;
 		if (is_array($source) === true) {
 			$uuid = ($source['id'] ?? ($source['uuid'] ?? null));
