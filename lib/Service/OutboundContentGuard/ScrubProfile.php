@@ -28,7 +28,7 @@ use InvalidArgumentException;
  * keep, the types whose value is redacted at every place it occurs once one occurrence
  * qualifies, and the person-context words that make a date personal.
  *
- * @spec openspec/changes/flow-mapping-functions-and-sync-nodes/specs/flow-sync-steps/spec.md#requirement-a-content-scrub-step-redacts-or-blocks-secrets-and-personal-data-req-fss-004
+ * @spec openspec/specs/flow-sync-steps/spec.md#requirement-a-content-scrub-step-redacts-or-blocks-secrets-and-personal-data-req-fss-004
  */
 final class ScrubProfile {
 
@@ -49,7 +49,7 @@ final class ScrubProfile {
 	 *
 	 * @throws InvalidArgumentException When a detector name is unknown.
 	 *
-	 * @spec openspec/changes/flow-mapping-functions-and-sync-nodes/specs/flow-sync-steps/spec.md#requirement-a-content-scrub-step-redacts-or-blocks-secrets-and-personal-data-req-fss-004
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-a-content-scrub-step-redacts-or-blocks-secrets-and-personal-data-req-fss-004
 	 */
 	public function __construct(
 		public readonly array $detectors=self::DETECTORS,
@@ -74,7 +74,7 @@ final class ScrubProfile {
 	 *
 	 * @throws InvalidArgumentException When a key is not a list of strings or a detector is unknown.
 	 *
-	 * @spec openspec/changes/flow-mapping-functions-and-sync-nodes/specs/flow-sync-steps/spec.md#requirement-a-content-scrub-step-redacts-or-blocks-secrets-and-personal-data-req-fss-004
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-a-content-scrub-step-redacts-or-blocks-secrets-and-personal-data-req-fss-004
 	 */
 	public static function fromConfig(array $config): self {
 		return new self(
@@ -92,7 +92,7 @@ final class ScrubProfile {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/flow-mapping-functions-and-sync-nodes/specs/flow-sync-steps/spec.md#requirement-a-content-scrub-step-redacts-or-blocks-secrets-and-personal-data-req-fss-004
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-a-content-scrub-step-redacts-or-blocks-secrets-and-personal-data-req-fss-004
 	 */
 	public function keeps(string $type): bool {
 		return $this->types === null || in_array($type, $this->types, true) === true;

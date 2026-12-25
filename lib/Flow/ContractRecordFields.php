@@ -110,7 +110,7 @@ final class ContractRecordFields {
 	 *
 	 * @return string|null The message.
 	 *
-	 * @spec openspec/changes/flow-call-paging-and-refusals/specs/flow-sync-steps/spec.md#requirement-a-refused-item-reaches-the-contracts-last-error-req-fng-004
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-a-refused-item-reaches-the-contracts-last-error-req-fng-004
 	 */
 	private function failureMessage(array $json): ?string {
 		$error = ($json[FlowNodeSupport::ERROR_KEY] ?? null);
