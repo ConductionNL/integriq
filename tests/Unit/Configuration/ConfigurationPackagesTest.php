@@ -41,7 +41,8 @@ final class ConfigurationPackagesTest extends TestCase {
 	private const ROOT = __DIR__ . '/../../../configurations/';
 
 	/**
-	 * The node types the packages may use: OpenRegister's flow nodes and integriq's.
+	 * The node types the packages may use: OpenRegister's flow nodes, integriq's, and the dossiq status step
+	 * that moves a case the github-issues package syncs (`dossiq.setStatus`, REQ-ITS-033).
 	 *
 	 * @var list<string>
 	 */
@@ -54,6 +55,7 @@ final class ConfigurationPackagesTest extends TestCase {
 		'openconnector.source-paginate', 'openconnector.source-call', 'openconnector.source-probe', 'openconnector.apply-mapping',
 		'openconnector.contract', 'openconnector.contract-commit', 'openconnector.contract-sweep',
 		'integriq.content-scrub', 'integriq.contract-merge', 'integriq.source-webhook-ensure',
+		'dossiq.setStatus',
 	];
 
 	/**
