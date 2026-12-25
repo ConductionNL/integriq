@@ -21,8 +21,8 @@ Tracking story: ConductionNL/integriq#5244.
   so no GitHub call is made, also for an approved proposal. `PublishCandidate` and
   `PublishCaseMapper` hold the same rule, and the parity test keeps them equal.
 - A case made in dossiq has no `originSystem` and publishes as before.
-- dossiq shows the publication fields of such a case read-only, with the reason (separate PR in
-  ConductionNL/dossiq).
+- dossiq showing the publication fields of such a case read-only, with the reason, is its own
+  story (ConductionNL/dossiq#10427): it needs a per-field condition in the shared form engine.
 
 ## Out of scope
 - Write-back to Jira and Tempo (integriq#5240).
