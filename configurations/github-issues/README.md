@@ -12,6 +12,7 @@ Keep GitHub issues and dossiq cases in step, in both directions. Everything here
 | Mapping | `github-issue-facts`, `github-issue-to-case` | A GitHub issue as the fields of its case. |
 | Mapping | `github-merge-sides`, `github-merge-apply` | The three fields the two-way merge compares, and the result written to the case. |
 | Mapping | `github-story-to-case` | A story issue's labels as case tags, its sections and task checklist as case properties. |
+| Mapping | `github-story-status` | The status a story case moves to when its issue's status label changes (`labelStatuses`, label to status name). |
 | Mapping | `github-comment-to-note` | A comment as a case note, with a link back. |
 | Mapping | `github-case-changes`, `case-to-github-issue-patch` | A case change as the issue patch. |
 | Mapping | `note-to-github-comment` | A public note as an issue comment. |
