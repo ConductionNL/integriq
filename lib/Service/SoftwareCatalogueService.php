@@ -219,7 +219,7 @@ class SoftwareCatalogueService implements SoftwareCatalogueServiceInterface {
 			->then($this->onViewAndModel(deferred: $deferred, id: $id))
 			->otherwise($this->rejecter(deferred: $deferred));
 		$deferred->promise()->catch(
-			function ($error) {
+			function (): void {
 			}
 		);
 
