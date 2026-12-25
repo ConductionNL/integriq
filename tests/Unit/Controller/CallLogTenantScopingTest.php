@@ -124,6 +124,40 @@ class CallLogTenantScopingTest extends TestCase {
 	}//end testOnlyTheSystemReadReachesAnotherOrganisationsCall()
 
 	/**
+	 * A reader opens a call of their own organisation: the recorder reads it as
+	 * the system past the admin-only schema rule (`_rbac` off) and keeps the
+	 * organisation filter on, and the controller answers it.
+	 *
+	 * @spec openspec/specs/outbound-call-log/spec.md
+	 *
+	 * @return void
+	 */
+	public function testAReaderOpensACallOfTheirOwnOrganisation(): void {
+		$call = new ObjectEntity();
+		$call->setUuid('call-ours');
+		$call->setObject(['target' => 'https://partner.example', 'statusCode' => 200, 'attempts' => [['statusCode' => 200]]]);
+
+		$reads   = [];
+		$objects = $this->createMock(ORObjectService::class);
+		$objects->method('find')->willReturnCallback(
+			static function ($id, $options = null, bool $_rbac = true, bool $_multitenancy = true) use ($call, &$reads): ObjectEntity {
+				$reads[] = ['id' => $id, 'rbac' => $_rbac, 'multitenancy' => $_multitenancy];
+				return $call;
+			}
+		);
+		$appConfig = $this->createMock(IAppConfig::class);
+		$appConfig->method('getValueInt')->willReturnArgument(2);
+		$this->recorder = new CallRecorder($objects, new BodyRedactor(), new BodyCapturePolicy($appConfig), new SensitiveFieldRegistry());
+
+		$response = $this->controller()->show('call-ours');
+
+		$this->assertSame(200, $response->getStatus());
+		$this->assertSame('call-ours', $response->getData()['id']);
+		$this->assertSame(200, $response->getData()['call']['statusCode']);
+		$this->assertSame([['id' => 'call-ours', 'rbac' => false, 'multitenancy' => true]], $reads);
+	}//end testAReaderOpensACallOfTheirOwnOrganisation()
+
+	/**
 	 * Showing another organisation's call answers 404.
 	 *
 	 * @return void
