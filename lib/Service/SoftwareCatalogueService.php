@@ -166,8 +166,9 @@ class SoftwareCatalogueService implements SoftwareCatalogueServiceInterface {
 				}
 			);
 
+		// Marks the rejection as handled here; the caller's own handler reads the reason.
 		$deferred->promise()->catch(
-			function ($error) {
+			static function (): void {
 			}
 		);
 
@@ -218,6 +219,7 @@ class SoftwareCatalogueService implements SoftwareCatalogueServiceInterface {
 		all([$viewPromise, $modelPromise, $nodes, $connections])
 			->then($this->onViewAndModel(deferred: $deferred, id: $id))
 			->otherwise($this->rejecter(deferred: $deferred));
+		// Marks the rejection as handled here; the caller's own handler reads the reason.
 		$deferred->promise()->catch(
 			function (): void {
 			}
