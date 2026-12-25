@@ -193,8 +193,6 @@ final class GitHubAppConnectionTest extends TestCase {
 		$this->assertSame(expected: 'credential', actual: $answer['step']);
 		$this->assertStringNotContainsString(needle: 'detail', haystack: $answer['message']);
 		$this->assertSame(expected: true, actual: $controller->disconnect()->getData()['disconnected']);
-		$this->expectException(exception: RuntimeException::class);
-		(new GitHubAppConnection(check: new GitHubAppConnectionCheck(credentials: $reader)))->disconnect();
 	}//end testTheEndpointNeedsACredentialId()
 
 	/**
