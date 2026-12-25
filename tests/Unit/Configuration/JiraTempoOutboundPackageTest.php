@@ -256,6 +256,10 @@ final class JiraTempoOutboundPackageTest extends TestCase {
 
 		$result = $this->mapWith(slug: 'case-jira-conflict', input: ['case' => $case, 'jira' => [], 'out' => $out]);
 		$this->assertSame(expected: '', actual: trim((string)($result['note'] ?? '')));
+		$status = ['target' => 'CON-42', 'request' => ['transition' => ['id' => '31']]];
+		$jira   = ['fields' => ['updated' => '2026-12-25T11:30:00.000+0100']];
+		$result = $this->mapWith(slug: 'case-jira-conflict', input: ['case' => $case + ['status' => 'Afgehandeld'], 'jira' => $jira, 'out' => $status]);
+		$this->assertStringContainsString(needle: 'status "Afgehandeld"', haystack: (string)$result['note']);
 	}//end testNewerJiraEditWins()
 
 }//end class
