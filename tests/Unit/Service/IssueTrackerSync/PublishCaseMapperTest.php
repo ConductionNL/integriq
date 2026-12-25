@@ -115,11 +115,11 @@ final class PublishCaseMapperTest extends TestCase {
 
 		$origin = ['originSystem' => 'jira-cloud', 'originIdentifier' => 'EX-2'];
 		$synced = $mapper->candidateOf(case: self::storedCase(values: $values, extra: $origin));
-		$this->assertSame(expected: 'jira-cloud', actual: $synced->origin);
+		$this->assertSame(expected: 'jira-cloud', actual: $synced->origin());
 		$this->assertSame(expected: 'synced from another tracker', actual: $synced->skipReason());
 
 		$own = $mapper->candidateOf(case: self::storedCase(values: $values, extra: ['originSystem' => '  ']));
-		$this->assertNull(actual: $own->origin);
+		$this->assertNull(actual: $own->origin());
 		$this->assertNull(actual: $own->skipReason());
 	}//end testACaseFromAnotherTrackerIsNeverPublished()
 

@@ -39,6 +39,13 @@ final class PublishCandidate {
 	public const PRIVATE_PREFIX = 'private:';
 
 	/**
+	 * The connection another tracker's sync wrote the case through; null for an own case.
+	 *
+	 * @var string|null
+	 */
+	private ?string $origin = null;
+
+	/**
 	 * A candidate.
 	 *
 	 * @param string                                       $caseId       The case's id.
@@ -51,7 +58,6 @@ final class PublishCandidate {
 	 * @param bool                                         $ready        True when the case is in the "ready to publish" status.
 	 * @param array{title: string, body: string}|null      $approved     The redacted version a reviewer approved, null when none.
 	 * @param string|null                                  $reference    The sync's external reference, null while unlinked.
-	 * @param string|null                                  $origin       Another tracker's sync connection, null for an own case.
 	 *
 	 * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
 	 */
@@ -66,9 +72,38 @@ final class PublishCandidate {
 		public readonly bool $ready,
 		public readonly ?array $approved=null,
 		public readonly ?string $reference=null,
-		public readonly ?string $origin=null,
 	) {
 	}//end __construct()
+
+	/**
+	 * This candidate, marked as written by another tracker's sync through the given connection.
+	 *
+	 * @param string|null $origin The connection, null or blank for a case made in the case system.
+	 *
+	 * @return self A copy; this candidate is unchanged.
+	 *
+	 * @spec openspec/changes/no-publish-from-other-tracker/specs/issue-tracker-sync/spec.md#requirement-a-case-synced-from-another-tracker-is-never-published-req-its-040
+	 */
+	public function withOrigin(?string $origin): self {
+		$copy         = clone $this;
+		$copy->origin = $origin;
+		if (trim((string) $origin) === '') {
+			$copy->origin = null;
+		}
+
+		return $copy;
+	}//end withOrigin()
+
+	/**
+	 * The connection another tracker's sync wrote the case through, null for an own case.
+	 *
+	 * @return string|null
+	 *
+	 * @spec openspec/changes/no-publish-from-other-tracker/specs/issue-tracker-sync/spec.md#requirement-a-case-synced-from-another-tracker-is-never-published-req-its-040
+	 */
+	public function origin(): ?string {
+		return $this->origin;
+	}//end origin()
 
 	/**
 	 * Why this case is not published, or null when it may be.
