@@ -262,4 +262,28 @@ final class JiraTempoOutboundPackageTest extends TestCase {
 		$this->assertStringContainsString(needle: 'status "Afgehandeld"', haystack: (string)$result['note']);
 	}//end testNewerJiraEditWins()
 
+	/**
+	 * A write Jira refuses takes the send step's error output to an internal note on the case,
+	 * so the failure is visible there (REQ-JTS-026).
+	 *
+	 * @return void
+	 */
+	public function testRefusedWriteLeavesANote(): void {
+		foreach (['jira-case-outbound', 'jira-case-transition', 'jira-note-outbound'] as $name) {
+			$flow  = json_decode((string)file_get_contents(self::PACKAGE . '/flows/' . $name . '.json'), true, 512, JSON_THROW_ON_ERROR);
+			$nodes = array_column($flow['nodes'], null, 'id');
+			$this->assertSame(expected: 'branch', actual: ($nodes['send']['onError'] ?? null), message: $name);
+
+			$error = array_values(
+				array_filter($flow['edges'], static fn (array $edge): bool => $edge['from'] === 'send' && ($edge['fromExit'] ?? null) === 'error')
+			);
+			$this->assertCount(expectedCount: 1, haystack: $error, message: $name);
+
+			$note = $nodes[$error[0]['to']];
+			$this->assertSame(expected: 'openregister.object-note', actual: $note['type'], message: $name);
+			$this->assertSame(expected: 'internal', actual: $note['config']['visibility'], message: $name);
+			$this->assertStringContainsString(needle: '{{error.message}}', haystack: $note['config']['message'], message: $name);
+		}
+	}//end testRefusedWriteLeavesANote()
+
 }//end class

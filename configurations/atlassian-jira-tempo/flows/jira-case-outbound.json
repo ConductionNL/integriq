@@ -1,6 +1,6 @@
 {
     "app": "integriq",
-    "description": "A changed title or description of a case linked to a Jira issue is written to the issue: the title as its summary, the description as Atlassian Document Format converted from the case's Markdown. Writes made by the inbound Jira flows or by this flow do not start it, so an inbound change is never echoed back. Before the write it reads the issue's update time: when Jira changed the issue after the case change, the newer Jira value is kept and an internal note on the case logs the case value the next sync overwrites (REQ-JTS-026). Status runs in `jira-case-transition`; the assignee follows (integriq#5240).",
+    "description": "A changed title or description of a case linked to a Jira issue is written to the issue: the title as its summary, the description as Atlassian Document Format converted from the case's Markdown. Writes made by the inbound Jira flows or by this flow do not start it, so an inbound change is never echoed back. Before the write it reads the issue's update time: when Jira changed the issue after the case change, the newer Jira value is kept and an internal note on the case logs the case value the next sync overwrites (REQ-JTS-026). Status runs in `jira-case-transition`; the assignee follows (integriq#5240). A write Jira refuses leaves an internal note on the case with Jira's reason (REQ-JTS-026).",
     "edges": [
         {
             "from": "trigger",
@@ -46,6 +46,12 @@
             "from": "newer",
             "id": "newer-kept",
             "to": "kept"
+        },
+        {
+            "from": "send",
+            "fromExit": "error",
+            "id": "send-refused",
+            "to": "refused"
         }
     ],
     "enabled": false,
@@ -180,7 +186,8 @@
             },
             "id": "send",
             "type": "openconnector.source-call",
-            "exit": true
+            "exit": true,
+            "onError": "branch"
         },
         {
             "config": {
@@ -190,6 +197,17 @@
                 "visibility": "internal"
             },
             "id": "kept",
+            "type": "openregister.object-note",
+            "exit": true
+        },
+        {
+            "config": {
+                "dedupe": "message",
+                "message": "Jira refused the title or description change to {{out.target}}, so it was not written: {{error.message}}",
+                "uuid": "{{case.uuid}}",
+                "visibility": "internal"
+            },
+            "id": "refused",
             "type": "openregister.object-note",
             "exit": true
         }

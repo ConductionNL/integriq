@@ -17,4 +17,6 @@
   - [ ] Case newer than an unsynced Jira edit: log the Jira value the write replaces. Needs the issue's update time at the last inbound sync, which the case does not keep yet.
   - [x] The same check before a status transition (`jira-case-transition`). Verify: `JiraTempoOutboundPackageTest::testNewerJiraEditWins` (status line).
 - [ ] 7. Reconcile retries failed outbound writes (REQ-JTS-026)
+  - [x] A refused write is visible: the `send` step of each Jira outbound flow has `onError: branch`, and its error output leaves an internal note on the case with Jira's reason. Verify: `JiraTempoOutboundPackageTest::testRefusedWriteLeavesANote`.
+  - [ ] The nightly reconcile retries it. A plain inbound reconcile would overwrite the unsent case change with Jira's value, so the retry needs a mark on the case that a write is pending, read by `jira-reconcile` before the inbound pass.
 - [ ] 8. Prove on cloud against one test issue and one test worklog

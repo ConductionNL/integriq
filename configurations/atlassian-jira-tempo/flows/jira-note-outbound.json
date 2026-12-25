@@ -1,6 +1,6 @@
 {
     "app": "integriq",
-    "description": "A public note on a case linked to a Jira issue is posted as a comment on that issue, with a closing line naming its cloud author. The Jira comment id is then stamped on the note (an `object-note` step that only adopts), so the inbound sync recognises the comment and does not file it a second time. Notes filed by `jira-issue-upsert`, `jira-issue-children` or `jira-webhook` do not start this flow, so an inbound comment is never echoed back.",
+    "description": "A public note on a case linked to a Jira issue is posted as a comment on that issue, with a closing line naming its cloud author. The Jira comment id is then stamped on the note (an `object-note` step that only adopts), so the inbound sync recognises the comment and does not file it a second time. Notes filed by `jira-issue-upsert`, `jira-issue-children` or `jira-webhook` do not start this flow, so an inbound comment is never echoed back. A write Jira refuses leaves an internal note on the case with Jira's reason (REQ-JTS-026).",
     "edges": [
         {
             "from": "trigger",
@@ -26,6 +26,12 @@
             "from": "send",
             "id": "send-stamp",
             "to": "stamp"
+        },
+        {
+            "from": "send",
+            "fromExit": "error",
+            "id": "send-refused",
+            "to": "refused"
         }
     ],
     "enabled": false,
@@ -105,7 +111,8 @@
                 }
             },
             "id": "send",
-            "type": "openconnector.source-call"
+            "type": "openconnector.source-call",
+            "onError": "branch"
         },
         {
             "config": {
@@ -119,6 +126,17 @@
                 "visibility": "public"
             },
             "id": "stamp",
+            "type": "openregister.object-note",
+            "exit": true
+        },
+        {
+            "config": {
+                "dedupe": "message",
+                "message": "Jira refused the public note change to {{comment.target}}, so it was not written: {{error.message}}",
+                "uuid": "{{case.uuid}}",
+                "visibility": "internal"
+            },
+            "id": "refused",
             "type": "openregister.object-note",
             "exit": true
         }
