@@ -11,9 +11,12 @@
             "flows/jira-reconcile.json",
             "flows/jira-webhook.json",
             "flows/strippenkaart-sync.json",
+            "flows/tempo-entry-created.json",
+            "flows/tempo-entry-edited.json",
             "flows/tempo-leave.json",
             "flows/tempo-reconcile.json",
             "flows/tempo-webhook.json",
+            "flows/tempo-worklog-outbound.json",
             "flows/tempo-worklog-upsert.json",
             "flows/tempo-worklogs-poll.json",
             "flows/webhooks-ensure.json"
@@ -47,8 +50,10 @@
             "mappings/tempo-time-entry-held.json",
             "mappings/tempo-time-entry-mark.json",
             "mappings/tempo-worklog-facts.json",
+            "mappings/tempo-worklog-sent-to-entry.json",
             "mappings/tempo-worklog-to-leave-row.json",
-            "mappings/tempo-worklog-to-time-entry.json"
+            "mappings/tempo-worklog-to-time-entry.json",
+            "mappings/time-entry-to-tempo-worklog.json"
         ],
         "sources": [
             "sources/jira-cloud.json",

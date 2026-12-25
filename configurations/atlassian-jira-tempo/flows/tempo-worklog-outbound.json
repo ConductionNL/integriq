@@ -1,0 +1,323 @@
+{
+    "app": "integriq",
+    "description": "A humaniq time entry on a case linked to a Jira issue is written to Tempo as a worklog when it is created or edited (REQ-JTS-024); `tempo-entry-created` and `tempo-entry-edited` start it. The worklog names the Jira account of the entry's employee as its author and ends its description with a line naming the cloud author. A new worklog's Tempo id is stamped on the entry (`sourceRef`), so the next edit updates the same worklog. Deleting an entry never deletes its worklog: a delete in Tempo stays manual. Entries written by the inbound Tempo flows, or by this flow's own stamp, do not start those two, so an inbound worklog is never echoed back. An entry without a Jira case or without a known Jira account is left alone.",
+    "edges": [
+        {
+            "from": "trigger",
+            "id": "trigger-settings",
+            "to": "settings"
+        },
+        {
+            "from": "settings",
+            "id": "settings-entry",
+            "to": "entry"
+        },
+        {
+            "from": "entry",
+            "id": "entry-case-read",
+            "to": "case-read"
+        },
+        {
+            "from": "case-read",
+            "id": "case-read-case",
+            "to": "case"
+        },
+        {
+            "from": "case",
+            "id": "case-worklog-map",
+            "to": "worklog-map"
+        },
+        {
+            "from": "worklog-map",
+            "id": "worklog-map-linked",
+            "to": "linked"
+        },
+        {
+            "from": "linked",
+            "id": "linked-issue-read",
+            "to": "issue-read"
+        },
+        {
+            "from": "issue-read",
+            "id": "issue-read-body-map",
+            "to": "body-map"
+        },
+        {
+            "from": "body-map",
+            "id": "body-map-known-route",
+            "to": "known-route"
+        },
+        {
+            "from": "known-route",
+            "id": "known-route-create",
+            "to": "create"
+        },
+        {
+            "from": "known-route",
+            "id": "known-route-update",
+            "to": "update"
+        },
+        {
+            "from": "create",
+            "id": "create-stamp-map",
+            "to": "stamp-map"
+        },
+        {
+            "from": "stamp-map",
+            "id": "stamp-map-stamp",
+            "to": "stamp"
+        },
+        {
+            "from": "issue-read",
+            "fromExit": "error",
+            "id": "issue-read-refused",
+            "to": "issue-read-refused"
+        },
+        {
+            "from": "create",
+            "fromExit": "error",
+            "id": "create-refused",
+            "to": "create-refused"
+        },
+        {
+            "from": "update",
+            "fromExit": "error",
+            "id": "update-refused",
+            "to": "update-refused"
+        }
+    ],
+    "enabled": false,
+    "name": "tempo-worklog-outbound",
+    "nodes": [
+        {
+            "config": {},
+            "id": "trigger",
+            "type": "openregister.trigger-manual"
+        },
+        {
+            "config": {
+                "mapping": "jira-tempo-settings",
+                "output": "settings"
+            },
+            "id": "settings",
+            "type": "openconnector.apply-mapping",
+            "runConstants": [
+                "settings"
+            ]
+        },
+        {
+            "config": {
+                "compute": {
+                    "entry": {
+                        "var": "json.object"
+                    }
+                }
+            },
+            "id": "entry",
+            "type": "openregister.set-fields"
+        },
+        {
+            "config": {
+                "filters": {
+                    "id": "{{entry.domainObjectRef}}"
+                },
+                "limit": 1,
+                "output": "caseFound",
+                "register": "dossiq",
+                "schema": "case"
+            },
+            "id": "case-read",
+            "type": "openregister.object-read"
+        },
+        {
+            "config": {
+                "compute": {
+                    "case": {
+                        "var": "json.caseFound.0"
+                    }
+                }
+            },
+            "id": "case",
+            "type": "openregister.set-fields"
+        },
+        {
+            "config": {
+                "mapping": "time-entry-to-tempo-worklog",
+                "output": "worklog"
+            },
+            "id": "worklog-map",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "condition": {
+                    "and": [
+                        {
+                            "!!": [
+                                {
+                                    "var": "json.worklog.issueKey"
+                                }
+                            ]
+                        },
+                        {
+                            "!!": [
+                                {
+                                    "var": "json.worklog.authorAccountId"
+                                }
+                            ]
+                        },
+                        {
+                            ">": [
+                                {
+                                    "var": "json.worklog.payload.timeSpentSeconds"
+                                },
+                                0
+                            ]
+                        }
+                    ]
+                }
+            },
+            "id": "linked",
+            "type": "openregister.filter"
+        },
+        {
+            "config": {
+                "endpoint": "/rest/api/3/issue/{{worklog.issueKey}}",
+                "method": "GET",
+                "output": "issueRef",
+                "query": {
+                    "fields": "key"
+                },
+                "source": "jira-cloud",
+                "responseMapping": {
+                    "issueRef": "$"
+                }
+            },
+            "id": "issue-read",
+            "type": "openconnector.source-call",
+            "onError": "branch"
+        },
+        {
+            "config": {
+                "mapping": "time-entry-to-tempo-worklog",
+                "output": "worklog"
+            },
+            "id": "body-map",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "rules": [
+                    {
+                        "condition": {
+                            "!": [
+                                {
+                                    "var": "json.worklog.tempoId"
+                                }
+                            ]
+                        },
+                        "output": "create"
+                    },
+                    {
+                        "condition": {
+                            "!!": [
+                                {
+                                    "var": "json.worklog.tempoId"
+                                }
+                            ]
+                        },
+                        "output": "update"
+                    }
+                ]
+            },
+            "id": "known-route",
+            "type": "openregister.route"
+        },
+        {
+            "config": {
+                "bodyFrom": "worklog.payload",
+                "endpoint": "/worklogs",
+                "method": "POST",
+                "output": "sent",
+                "source": "tempo-cloud",
+                "responseMapping": {
+                    "sent": "$"
+                }
+            },
+            "id": "create",
+            "type": "openconnector.source-call",
+            "onError": "branch"
+        },
+        {
+            "config": {
+                "bodyFrom": "worklog.payload",
+                "endpoint": "/worklogs/{{worklog.tempoId}}",
+                "method": "PUT",
+                "output": "sent",
+                "source": "tempo-cloud",
+                "responseMapping": {
+                    "sent": "$"
+                }
+            },
+            "id": "update",
+            "type": "openconnector.source-call",
+            "onError": "branch"
+        },
+        {
+            "config": {
+                "mapping": "tempo-worklog-sent-to-entry",
+                "output": "stamp"
+            },
+            "id": "stamp-map",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "match": [
+                    {
+                        "property": "@self.uuid",
+                        "value": "{{entry.uuid}}"
+                    }
+                ],
+                "operation": "update",
+                "output": "stamped",
+                "payloadFrom": "stamp",
+                "register": "humaniq",
+                "replace": false,
+                "schema": "timeEntry"
+            },
+            "id": "stamp",
+            "type": "openregister.object-write",
+            "exit": true
+        },
+        {
+            "config": {
+                "error": true,
+                "message": "Jira could not read {{worklog.issueKey}}, so no worklog was written for this time entry: {{error.message}}"
+            },
+            "id": "issue-read-refused",
+            "type": "openregister.end",
+            "exit": true
+        },
+        {
+            "config": {
+                "error": true,
+                "message": "Tempo refused the new worklog for this time entry, so it was not written: {{error.message}}"
+            },
+            "id": "create-refused",
+            "type": "openregister.end",
+            "exit": true
+        },
+        {
+            "config": {
+                "error": true,
+                "message": "Tempo refused the change to worklog {{worklog.tempoId}}, so it was not written: {{error.message}}"
+            },
+            "id": "update-refused",
+            "type": "openregister.end",
+            "exit": true
+        }
+    ],
+    "slug": "tempo-worklog-outbound",
+    "trigger": "manual"
+}
