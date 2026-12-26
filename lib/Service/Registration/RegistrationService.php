@@ -231,28 +231,47 @@ class RegistrationService {
 			$result = $run['leg']->register(target: $run['target'], mapped: $run['mapped'], handover: $run['handover'], steps: $data['steps']);
 		} catch (RegistrationRefusal $refusal) {
 			// Keep what the leg already did, so a repeat resumes after it.
-			$failed = ['state' => 'failed', 'lastError' => $refusal->toAnswer(), 'finishedAt' => self::now()];
-			if ($refusal->getSteps() !== null) {
-				$failed['steps'] = $refusal->getSteps();
-			}
-
-			$this->store->saveRecord(data: $failed + $data, uuid: $run['uuid']);
+			$this->store->saveRecord(data: self::failedWith(refusal: $refusal) + $data, uuid: $run['uuid']);
 			throw $refusal;
 		}
 
-		$this->store->saveRecord(
-			data: [
-				'state' => 'done',
-				'steps' => $result['steps'],
-				'externalReference' => $result['externalReference'],
-				'externalUrl' => $result['externalUrl'],
-				'finishedAt' => self::now(),
-			] + $data,
-			uuid: $run['uuid']
-		);
+		$this->store->saveRecord(data: self::doneWith(result: $result) + $data, uuid: $run['uuid']);
 
 		return $result;
 	}//end runLeg()
+
+	/**
+	 * The record fields of a leg that refused: failed, why, when, and the steps it already took.
+	 *
+	 * @param RegistrationRefusal $refusal The refusal.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private static function failedWith(RegistrationRefusal $refusal): array {
+		$failed = ['state' => 'failed', 'lastError' => $refusal->toAnswer(), 'finishedAt' => self::now()];
+		if ($refusal->getSteps() !== null) {
+			$failed['steps'] = $refusal->getSteps();
+		}
+
+		return $failed;
+	}//end failedWith()
+
+	/**
+	 * The record fields of a leg that finished: done, its steps and external reference, and when.
+	 *
+	 * @param array<string,mixed> $result The leg's result.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private static function doneWith(array $result): array {
+		return [
+			'state' => 'done',
+			'steps' => $result['steps'],
+			'externalReference' => $result['externalReference'],
+			'externalUrl' => $result['externalUrl'],
+			'finishedAt' => self::now(),
+		];
+	}//end doneWith()
 
 	/**
 	 * Map a hand-over for a target and stop before the first write (design D6).
