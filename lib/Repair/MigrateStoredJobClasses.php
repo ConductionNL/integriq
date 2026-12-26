@@ -460,12 +460,7 @@ class MigrateStoredJobClasses implements IRepairStep {
 			return null;
 		}
 
-		$current = ($data[self::CLASS_PROPERTY] ?? null);
-		if (is_string($current) === false || $current === '') {
-			return null;
-		}
-
-		$renamed = $this->renamedClass(class: $current);
+		$renamed = $this->renamedClassOf(data: $data);
 		if ($renamed === null) {
 			return null;
 		}
@@ -474,6 +469,22 @@ class MigrateStoredJobClasses implements IRepairStep {
 
 		return $data;
 	}//end dataWithRenamedClass()
+
+	/**
+	 * The new name of the class a stored job names, or null when it names none or one that kept its name.
+	 *
+	 * @param array<string, mixed> $data The stored job.
+	 *
+	 * @return string|null The renamed class, or null.
+	 */
+	private function renamedClassOf(array $data): ?string {
+		$current = ($data[self::CLASS_PROPERTY] ?? null);
+		if (is_string($current) === false || $current === '') {
+			return null;
+		}
+
+		return $this->renamedClass(class: $current);
+	}//end renamedClassOf()
 
 	/**
 	 * The new name of a stored class name, or null when it is left as it is.
