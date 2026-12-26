@@ -63,8 +63,6 @@ integriq's docs MUST describe creating the App in GitHub, the permissions and ev
 - **WHEN** an administrator follows it
 - **THEN** every value integriq asks for has a step that says where in GitHub it comes from
 
-## ADDED Requirements
-
 ### Requirement: An administrator creates the GitHub App with one click (REQ-GHA-005)
 The Connections tab SHALL offer **Create GitHub App**: the administrator picks the owner (an
 organisation slug or their personal account) and may edit the App name. integriq SHALL post a
