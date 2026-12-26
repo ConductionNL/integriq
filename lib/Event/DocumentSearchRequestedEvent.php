@@ -24,7 +24,7 @@
  *
  * @link https://www.integriq.nl
  *
- * @spec openspec/changes/connectors-graph-document-search/specs/document-cms-connectors/spec.md#requirement-a-sibling-app-searches-and-fetches-through-typed-commands-req-dcc-009
+ * @spec openspec/specs/document-cms-connectors/spec.md#requirement-a-sibling-app-searches-and-fetches-through-typed-commands-req-dcc-009
  */
 
 declare(strict_types=1);
@@ -37,7 +37,7 @@ namespace OCA\Integriq\Event;
  * @SuppressWarnings(PHPMD.ExcessiveParameterList) -- the ADR-041 event contract is a flat
  * readonly envelope the consumer stubs mirror verbatim.
  *
- * @spec openspec/changes/connectors-graph-document-search/specs/document-cms-connectors/spec.md#requirement-a-sibling-app-searches-and-fetches-through-typed-commands-req-dcc-009
+ * @spec openspec/specs/document-cms-connectors/spec.md#requirement-a-sibling-app-searches-and-fetches-through-typed-commands-req-dcc-009
  */
 class DocumentSearchRequestedEvent extends DocumentConnectionRequestEvent {
 
@@ -69,7 +69,7 @@ class DocumentSearchRequestedEvent extends DocumentConnectionRequestEvent {
 	 * @param int               $limit         At most this many hits.
 	 * @param array<int,string> $platforms     `microsoft-365` (or `microsoft-teams`), `nextcloud-talk`; empty for both.
 	 *
-	 * @spec openspec/changes/connectors-graph-document-search/specs/document-cms-connectors/spec.md#requirement-a-sibling-app-searches-and-fetches-through-typed-commands-req-dcc-009
+	 * @spec openspec/specs/document-cms-connectors/spec.md#requirement-a-sibling-app-searches-and-fetches-through-typed-commands-req-dcc-009
 	 * @spec openspec/specs/document-cms-connectors/spec.md#requirement-nextcloud-talk-is-a-searchable-source-as-the-requesting-person-req-dcc-011
 	 */
 	public function __construct(
@@ -91,7 +91,7 @@ class DocumentSearchRequestedEvent extends DocumentConnectionRequestEvent {
 	 *
 	 * @return string The terms.
 	 *
-	 * @spec openspec/changes/connectors-graph-document-search/specs/document-cms-connectors/spec.md#requirement-a-sibling-app-searches-and-fetches-through-typed-commands-req-dcc-009
+	 * @spec openspec/specs/document-cms-connectors/spec.md#requirement-a-sibling-app-searches-and-fetches-through-typed-commands-req-dcc-009
 	 */
 	public function getTerms(): string {
 		return $this->terms;
@@ -102,7 +102,7 @@ class DocumentSearchRequestedEvent extends DocumentConnectionRequestEvent {
 	 *
 	 * @return string|null The date.
 	 *
-	 * @spec openspec/changes/connectors-graph-document-search/specs/document-cms-connectors/spec.md#requirement-a-sibling-app-searches-and-fetches-through-typed-commands-req-dcc-009
+	 * @spec openspec/specs/document-cms-connectors/spec.md#requirement-a-sibling-app-searches-and-fetches-through-typed-commands-req-dcc-009
 	 */
 	public function getFrom(): ?string {
 		return $this->from;
@@ -113,7 +113,7 @@ class DocumentSearchRequestedEvent extends DocumentConnectionRequestEvent {
 	 *
 	 * @return string|null The date.
 	 *
-	 * @spec openspec/changes/connectors-graph-document-search/specs/document-cms-connectors/spec.md#requirement-a-sibling-app-searches-and-fetches-through-typed-commands-req-dcc-009
+	 * @spec openspec/specs/document-cms-connectors/spec.md#requirement-a-sibling-app-searches-and-fetches-through-typed-commands-req-dcc-009
 	 */
 	public function getTo(): ?string {
 		return $this->to;
@@ -124,7 +124,7 @@ class DocumentSearchRequestedEvent extends DocumentConnectionRequestEvent {
 	 *
 	 * @return array<int,string> The types.
 	 *
-	 * @spec openspec/changes/connectors-graph-document-search/specs/document-cms-connectors/spec.md#requirement-a-sibling-app-searches-and-fetches-through-typed-commands-req-dcc-009
+	 * @spec openspec/specs/document-cms-connectors/spec.md#requirement-a-sibling-app-searches-and-fetches-through-typed-commands-req-dcc-009
 	 */
 	public function getEntityTypes(): array {
 		return $this->entityTypes;
@@ -135,7 +135,7 @@ class DocumentSearchRequestedEvent extends DocumentConnectionRequestEvent {
 	 *
 	 * @return int The limit.
 	 *
-	 * @spec openspec/changes/connectors-graph-document-search/specs/document-cms-connectors/spec.md#requirement-a-sibling-app-searches-and-fetches-through-typed-commands-req-dcc-009
+	 * @spec openspec/specs/document-cms-connectors/spec.md#requirement-a-sibling-app-searches-and-fetches-through-typed-commands-req-dcc-009
 	 */
 	public function getLimit(): int {
 		return $this->limit;
