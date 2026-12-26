@@ -140,7 +140,7 @@ class NarrowEngineConfigWriteDefaults implements IRepairStep {
 		}
 
 		$narrowed = self::narrow(matrix: $matrix);
-		if ($narrowed !== [] && $this->store(matrix: $matrix, narrowed: $narrowed, output: $output) === false) {
+		if ($narrowed !== [] && $this->store(narrowing: ['matrix' => $matrix, 'narrowed' => $narrowed], output: $output) === false) {
 			return;
 		}
 
@@ -174,15 +174,15 @@ class NarrowEngineConfigWriteDefaults implements IRepairStep {
 	/**
 	 * Save the narrowed matrix and report it; false when saving failed.
 	 *
-	 * @param array<string, mixed> $matrix   The narrowed matrix.
-	 * @param string[]             $narrowed The actions that were narrowed.
-	 * @param IOutput              $output   Repair output channel.
+	 * @param array<string, mixed> $narrowing The narrowed `matrix` and the actions that were `narrowed`.
+	 * @param IOutput              $output    Repair output channel.
 	 *
 	 * @return bool
 	 */
-	private function store(array $matrix, array $narrowed, IOutput $output): bool {
+	private function store(array $narrowing, IOutput $output): bool {
+		$narrowed = $narrowing['narrowed'];
 		try {
-			$this->actionAuth->setMatrix(matrix: $matrix);
+			$this->actionAuth->setMatrix(matrix: $narrowing['matrix']);
 		} catch (JsonException $e) {
 			$output->warning('Could not narrow the engine configuration write rights: ' . $e->getMessage());
 			$this->logger->error('[integriq] engine configuration write rights not narrowed: ' . $e->getMessage());
