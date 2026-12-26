@@ -84,7 +84,8 @@ class ApplyMappingNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeC
 
 	/**
 	 * Templated mapping lookups made so far in the current run, by rendered name: the mapping, or the
-	 * failure of an item whose name resolves to none. Reset at the start of every run.
+	 * failure of an item whose name resolves to none. Reset at the start of every run, so one node
+	 * instance is not re-entrant: it must not run a second flow while a first is still running.
 	 *
 	 * @var array<string, ObjectEntity|FlowNodeException>
 	 */

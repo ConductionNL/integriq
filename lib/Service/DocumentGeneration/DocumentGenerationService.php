@@ -341,31 +341,52 @@ class DocumentGenerationService implements DocumentGenerationServiceInterface {
 	 * @return array<string,mixed> The job data, updated.
 	 */
 	private static function withOutcome(array $data, RenderOutcome $outcome): array {
-		$attempts = (array)($data['attempts'] ?? []);
+		$providerJobId = (string)($data['providerJobId'] ?? '');
+		if ($outcome->providerJobId !== '') {
+			$providerJobId = $outcome->providerJobId;
+		}
+
+		$data['attempts'] = self::attemptsWith(attempts: (array)($data['attempts'] ?? []), outcome: $outcome);
+		$data['status'] = $outcome->status;
+		$data['providerJobId'] = $providerJobId;
+		$data['fileReference'] = $outcome->fileReference;
+		$data['lastError'] = self::lastErrorOf(outcome: $outcome);
+
+		return $data;
+	}//end withOutcome()
+
+	/**
+	 * The attempts with this outcome's attempt added.
+	 *
+	 * @param array<int|string,mixed> $attempts The attempts so far.
+	 * @param RenderOutcome           $outcome  The outcome.
+	 *
+	 * @return array<int|string,mixed> The attempts.
+	 */
+	private static function attemptsWith(array $attempts, RenderOutcome $outcome): array {
 		$attempts[] = [
 			'at' => (new DateTime())->format('c'),
 			'status' => $outcome->status,
 			'detail' => $outcome->detail,
 		];
 
-		$providerJobId = (string)($data['providerJobId'] ?? '');
-		if ($outcome->providerJobId !== '') {
-			$providerJobId = $outcome->providerJobId;
-		}
+		return $attempts;
+	}//end attemptsWith()
 
-		$lastError = '';
+	/**
+	 * The last error an outcome leaves: its detail when it failed for good, else empty.
+	 *
+	 * @param RenderOutcome $outcome The outcome.
+	 *
+	 * @return string
+	 */
+	private static function lastErrorOf(RenderOutcome $outcome): string {
 		if ($outcome->isTerminal() === true && $outcome->status === 'failed') {
-			$lastError = $outcome->detail;
+			return $outcome->detail;
 		}
 
-		$data['attempts'] = $attempts;
-		$data['status'] = $outcome->status;
-		$data['providerJobId'] = $providerJobId;
-		$data['fileReference'] = $outcome->fileReference;
-		$data['lastError'] = $lastError;
-
-		return $data;
-	}//end withOutcome()
+		return '';
+	}//end lastErrorOf()
 
 	/**
 	 * The job data with its unreachableSince marker set or cleared for this status.

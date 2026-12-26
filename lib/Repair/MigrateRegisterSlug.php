@@ -207,32 +207,54 @@ class MigrateRegisterSlug implements IRepairStep {
 	 * @return bool
 	 */
 	private function rekeyOne(string $key): bool {
+		$current = $this->storedSlug(key: $key);
+		$new     = ($current === null) ? null : (self::SLUG_MAP[$current] ?? null);
+		if ($new === null) {
+			return false;
+		}
+
+		return $this->repoint(key: $key, slugs: ['old' => $current, 'new' => $new]);
+	}//end rekeyOne()
+
+	/**
+	 * The slug stored under one app-config key, or null when it cannot be read.
+	 *
+	 * @param string $key The app-config key
+	 *
+	 * @return string|null
+	 */
+	private function storedSlug(string $key): ?string {
 		try {
-			$current = $this->appConfig->getValueString(AppIdentity::APP_ID, $key, '');
+			return $this->appConfig->getValueString(AppIdentity::APP_ID, $key, '');
 		} catch (\Throwable $e) {
 			$this->logger->warning(
 				'MigrateRegisterSlug: could not read app config; leaving it alone.',
 				['key' => $key, 'exception' => $e->getMessage()]
 			);
-			return false;
+			return null;
 		}
+	}//end storedSlug()
 
-		$new = self::SLUG_MAP[$current] ?? null;
-		if ($new === null) {
-			return false;
-		}
-
+	/**
+	 * Write the new slug under one app-config key; true when it was written.
+	 *
+	 * @param string                           $key   The app-config key
+	 * @param array{old: string, new: string} $slugs The slug stored now and the one it becomes
+	 *
+	 * @return bool
+	 */
+	private function repoint(string $key, array $slugs): bool {
 		try {
-			$this->appConfig->setValueString(AppIdentity::APP_ID, $key, $new);
+			$this->appConfig->setValueString(AppIdentity::APP_ID, $key, $slugs['new']);
 			return true;
 		} catch (\Throwable $e) {
 			$this->logger->warning(
 				'MigrateRegisterSlug: could not re-point app config.',
-				['key' => $key, 'old' => $current, 'new' => $new, 'exception' => $e->getMessage()]
+				['key' => $key, 'old' => $slugs['old'], 'new' => $slugs['new'], 'exception' => $e->getMessage()]
 			);
 			return false;
 		}
-	}//end rekeyOne()
+	}//end repoint()
 
 	/**
 	 * Read the slugs currently held by the registers on both sides of the map.

@@ -75,6 +75,14 @@ class SeparateSourceRequestOptions implements IRepairStep {
 	private const MAX_SOURCES = 10000;
 
 	/**
+	 * How the step lists every source: all of the source schema, up to MAX_SOURCES.
+	 */
+	private const LIST_CONFIG = [
+		'filters' => ['register' => self::REGISTER, 'schema' => self::SCHEMA],
+		'limit'   => self::MAX_SOURCES,
+	];
+
+	/**
 	 * The IAppConfig marker set once every source was handled.
 	 *
 	 * @var string
@@ -223,7 +231,7 @@ class SeparateSourceRequestOptions implements IRepairStep {
 				return false;
 			}
 
-			$this->saveSeparated(objectService: $objectService, uuid: $uuid, migrated: $migrated);
+			$this->saveSeparated(objectService: $objectService, migrated: $migrated + ['uuid' => $uuid]);
 
 			return true;
 		} catch (Throwable $exception) {
@@ -239,31 +247,36 @@ class SeparateSourceRequestOptions implements IRepairStep {
 	/**
 	 * Save one separated source silently and log the copied keys.
 	 *
-	 * @param OrObjectService                                         $objectService OpenRegister's object service.
-	 * @param string                                                  $uuid          The source uuid.
-	 * @param array{source: array<string,mixed>, copied: string[]} $migrated      The migrated source.
+	 * @param OrObjectService                                                    $objectService OpenRegister's object service.
+	 * @param array{source: array<string,mixed>, copied: string[], uuid: string} $migrated      The migrated source and its uuid.
 	 *
 	 * @return void
 	 */
-	private function saveSeparated(OrObjectService $objectService, string $uuid, array $migrated): void {
+	private function saveSeparated(OrObjectService $objectService, array $migrated): void {
 		$object = $migrated['source'];
 		unset($object['id']);
-		$objectService->saveObject(
-			object: $object,
-			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: self::REGISTER, schema: self::SCHEMA),
-				uuid: $uuid,
-				policy: new SavePolicy(silent: true)
-			),
-			_rbac: false,
-			_multitenancy: false
-		);
+		$objectService->saveObject(object: $object, options: self::saveOptions(uuid: $migrated['uuid']), _rbac: false, _multitenancy: false);
 
 		$this->logger->info(
 			'Integriq: copied undeclared request keys of a source into configuration.request',
-			['uuid' => $uuid, 'keys' => $migrated['copied']]
+			['uuid' => $migrated['uuid'], 'keys' => $migrated['copied']]
 		);
 	}//end saveSeparated()
+
+	/**
+	 * The options of a silent save of one source.
+	 *
+	 * @param string $uuid The source uuid.
+	 *
+	 * @return ObjectSaveOptions
+	 */
+	private static function saveOptions(string $uuid): ObjectSaveOptions {
+		return new ObjectSaveOptions(
+			target: new ObjectFindTarget(register: self::REGISTER, schema: self::SCHEMA),
+			uuid: $uuid,
+			policy: new SavePolicy(silent: true)
+		);
+	}//end saveOptions()
 
 	/**
 	 * The uuid of every source, or null when they cannot be listed.
@@ -298,14 +311,7 @@ class SeparateSourceRequestOptions implements IRepairStep {
 	 */
 	private function listSources(OrObjectService $objectService): ?array {
 		try {
-			$sources = $objectService->findAll(
-				config: [
-					'filters' => ['register' => self::REGISTER, 'schema' => self::SCHEMA],
-					'limit' => self::MAX_SOURCES,
-				],
-				_rbac: false,
-				_multitenancy: false
-			);
+			$sources = $objectService->findAll(config: self::LIST_CONFIG, _rbac: false, _multitenancy: false);
 		} catch (Throwable $exception) {
 			$this->logger->warning(
 				'Integriq: could not list the sources to separate their request options',

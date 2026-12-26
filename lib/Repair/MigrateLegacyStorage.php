@@ -60,6 +60,19 @@ use Psr\Log\LoggerInterface;
 class MigrateLegacyStorage implements IRepairStep {
 
 	/**
+	 * Said when a legacy table could not be counted, so the cutover is not declared.
+	 */
+	private const MESSAGE_UNCOUNTED = 'Integriq: could not count every legacy table, so the cutover cannot be declared'
+		. ' complete. Leaving storage_migrated untouched; re-run `occ maintenance:repair` once'
+		. ' the database is reachable.';
+
+	/**
+	 * Said when no legacy table holds rows and the cutover is declared.
+	 */
+	private const MESSAGE_CUTOVER = 'Integriq: no legacy table holds rows — storage_migrated set to true.'
+		. ' Sync-contract provenance ("Synced from") is enabled.';
+
+	/**
 	 * The legacy tables, unprefixed, dependents before the rows they point at.
 	 *
 	 * Mirrors `Version2Date20260908000000::LEGACY_TABLES`. The two are pinned
@@ -162,20 +175,13 @@ class MigrateLegacyStorage implements IRepairStep {
 		// over unknown data would strand those rows outside OpenRegister with
 		// nothing left pointing at them.
 		if ($remaining === -1) {
-			$output->warning(
-				'Integriq: could not count every legacy table, so the cutover cannot be declared'
-				. ' complete. Leaving storage_migrated untouched; re-run `occ maintenance:repair` once'
-				. ' the database is reachable.'
-			);
+			$output->warning(self::MESSAGE_UNCOUNTED);
 			return true;
 		}
 
 		if ($remaining === 0) {
 			$this->appConfig->setValueString(AppIdentity::APP_ID, 'storage_migrated', 'true');
-			$output->info(
-				'Integriq: no legacy table holds rows — storage_migrated set to true.'
-				. ' Sync-contract provenance ("Synced from") is enabled.'
-			);
+			$output->info(self::MESSAGE_CUTOVER);
 			return true;
 		}
 
@@ -221,17 +227,7 @@ class MigrateLegacyStorage implements IRepairStep {
 	 */
 	private function rowCount(string $table, IOutput $output): int {
 		try {
-			if ($this->db->tableExists($table) === false) {
-				return 0;
-			}
-
-			// `fetchOne()`, not `fetchAssociative()`: the latter only
-			// reached `OCP\DB\IResult` in Nextcloud 33, and this app
-			// advertises `min-version="32"`. On 32 it raises an Error that
-			// the catch below would turn into "cannot count", which reads
-			// as a database problem rather than a missing method.
-			$qb = $this->db->getQueryBuilder();
-			$count = $qb->select($qb->func()->count('*', 'c'))->from($table)->executeQuery()->fetchOne();
+			$count = $this->countOf(table: $table);
 
 			// A COUNT always has one row, so `false` means the read
 			// produced nothing. `(int) false` is 0, which would be read
@@ -242,18 +238,46 @@ class MigrateLegacyStorage implements IRepairStep {
 				return -1;
 			}
 		} catch (\Throwable $e) {
-			$output->warning(
-				sprintf('Integriq: could not count legacy table `%s`: %s', $table, $e->getMessage())
-			);
-			$this->logger->warning(
-				sprintf('Integriq: legacy row count failed for %s', $table),
-				['exception' => $e->getMessage()]
-			);
+			$output->warning($this->countFailed(table: $table, error: $e));
 			return -1;
 		}//end try
 
 		return (int)$count;
 	}//end rowCount()
+
+	/**
+	 * The COUNT(*) of one table as the database returned it, 0 when the table does not exist.
+	 *
+	 * @param string $table The legacy table name
+	 *
+	 * @return mixed The count, or false when the read produced no row.
+	 */
+	private function countOf(string $table): mixed {
+		if ($this->db->tableExists($table) === false) {
+			return 0;
+		}
+
+		// `fetchOne()`, not `fetchAssociative()`: the latter only
+		// reached `OCP\DB\IResult` in Nextcloud 33, and this app
+		// advertises `min-version="32"`. On 32 it raises an Error that
+		// the catch in rowCount() would turn into "cannot count", which
+		// reads as a database problem rather than a missing method.
+		$qb = $this->db->getQueryBuilder();
+		return $qb->select($qb->func()->count('*', 'c'))->from($table)->executeQuery()->fetchOne();
+	}//end countOf()
+
+	/**
+	 * Log a count that failed and give the warning for the repair output.
+	 *
+	 * @param string     $table The legacy table name
+	 * @param \Throwable $error Why the count failed
+	 *
+	 * @return string The warning to show.
+	 */
+	private function countFailed(string $table, \Throwable $error): string {
+		$this->logger->warning(sprintf('Integriq: legacy row count failed for %s', $table), ['exception' => $error->getMessage()]);
+		return sprintf('Integriq: could not count legacy table `%s`: %s', $table, $error->getMessage());
+	}//end countFailed()
 
 	/**
 	 * Hand the remaining rows to the migrator, which flips the flag itself.
