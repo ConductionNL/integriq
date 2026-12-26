@@ -129,6 +129,9 @@ class FlowStepsToGraphTranslatorTest extends TestCase {
 	 * on the edges sent the token down every branch at once.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-orchestration/spec.md#scenario-branch-targets-survive-translation
+	 * @spec openspec/specs/flow-orchestration/spec.md#scenario-a-condition-after-a-call-reads-the-node-s-response
 	 */
 	public function testBranchTargetsSurviveTranslation(): void {
 		$condition = ['==' => [['var' => 'syncOutputAmended.statusCode'], 200]];
@@ -190,6 +193,8 @@ class FlowStepsToGraphTranslatorTest extends TestCase {
 	 * would be false on every run and the flow would always take the else.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-orchestration/spec.md#scenario-a-condition-the-engine-cannot-answer-is-refused
 	 */
 	public function testAConditionTheEngineCannotAnswerIsRefused(): void {
 		try {
@@ -220,6 +225,8 @@ class FlowStepsToGraphTranslatorTest extends TestCase {
 	 * A condition after a mapping reads the item's record on the engine.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-orchestration/spec.md#scenario-a-condition-after-a-mapping-reads-the-record
 	 */
 	public function testAConditionAfterAMappingReadsTheRecord(): void {
 		$graph = $this->translator->translate(
@@ -244,6 +251,8 @@ class FlowStepsToGraphTranslatorTest extends TestCase {
 	 * into a graph missing one of the two nodes.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-orchestration/spec.md#scenario-a-flow-with-duplicate-step-orders-is-refused
 	 */
 	public function testDuplicateOrdersAreRefused(): void {
 		try {
@@ -371,6 +380,8 @@ class FlowStepsToGraphTranslatorTest extends TestCase {
 	 * migrated flow has no undispatchable step.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-orchestration/spec.md#scenario-every-former-step-type-has-a-node
 	 */
 	public function testEveryLegacyTypeHasANode(): void {
 		$graph = $this->translator->translate(
