@@ -231,7 +231,7 @@ final class TempoWorklogOutboundPackageTest extends TestCase {
 	 */
 	public function testANewWorklogIdIsStampedOnTheEntry(): void {
 		$stamp = $this->map(slug: 'tempo-worklog-sent-to-entry', item: ['sent' => ['tempoWorklogId' => 8802]]);
-		$this->assertSame(expected: ['sourceRef' => '8802'], actual: $stamp);
+		$this->assertSame(expected: ['sourceRef' => '8802', 'writeRefusal' => ''], actual: $stamp);
 	}//end testANewWorklogIdIsStampedOnTheEntry()
 
 	/**
@@ -271,4 +271,88 @@ final class TempoWorklogOutboundPackageTest extends TestCase {
 			$this->assertContains(needle: 'flows/' . $slug . '.json', haystack: $shipped);
 		}
 	}//end testTheFlowIsWiredForWriteBackWithoutEcho()
+
+	/**
+	 * A refused write is marked on the entry with the reason, cut to what the property holds,
+	 * and a write that is taken clears the mark (REQ-JTS-026).
+	 *
+	 * @return void
+	 */
+	public function testARefusalIsMarkedOnTheEntry(): void {
+		$mark = $this->map(slug: 'tempo-worklog-refusal', item: ['error' => ['message' => ' HTTP 400: issueId is required ']]);
+		$this->assertSame(expected: ['writeRefusal' => 'HTTP 400: issueId is required'], actual: $mark);
+
+		$long = $this->map(slug: 'tempo-worklog-refusal', item: ['error' => ['message' => str_repeat('x', 1200)]]);
+		$this->assertSame(expected: 1000, actual: strlen($long['writeRefusal']));
+
+		$this->assertSame(expected: ['writeRefusal' => ''], actual: $this->map(slug: 'tempo-worklog-refusal', item: []));
+	}//end testARefusalIsMarkedOnTheEntry()
+
+	/**
+	 * Every refused branch of `tempo-worklog-outbound` leaves a note on the case and marks the entry
+	 * before the run fails; an update Tempo takes clears a mark (REQ-JTS-026).
+	 *
+	 * @return void
+	 */
+	public function testARefusedWriteIsNotedAndMarked(): void {
+		$flow  = self::file(path: 'flows/tempo-worklog-outbound.json');
+		$nodes = array_column($flow['nodes'], null, 'id');
+		$edges = array_map(static fn (array $edge): string => $edge['from'] . '>' . ($edge['fromExit'] ?? 'ok') . '>' . $edge['to'], $flow['edges']);
+
+		foreach (['issue-read', 'create', 'update'] as $step) {
+			$this->assertSame(expected: 'branch', actual: $nodes[$step]['onError'], message: $step);
+			$this->assertContains(needle: $step . '>error>' . $step . '-refused-note', haystack: $edges, message: $step);
+			$this->assertContains(needle: $step . '-refused-note>ok>' . $step . '-mark-map', haystack: $edges, message: $step);
+			$this->assertContains(needle: $step . '-mark-map>ok>' . $step . '-mark', haystack: $edges, message: $step);
+			$this->assertContains(needle: $step . '-mark>ok>' . $step . '-refused', haystack: $edges, message: $step);
+
+			$note = $nodes[$step . '-refused-note'];
+			$this->assertSame(expected: 'openregister.object-note', actual: $note['type']);
+			$this->assertSame(expected: '{{case.uuid}}', actual: $note['config']['uuid']);
+			$this->assertSame(expected: 'internal', actual: $note['config']['visibility']);
+			$this->assertSame(expected: $nodes[$step . '-refused']['config']['message'], actual: $note['config']['message']);
+			$this->assertTrue(condition: $nodes[$step . '-refused']['config']['error'], message: $step);
+
+			$this->assertSame(expected: 'tempo-worklog-refusal', actual: $nodes[$step . '-mark-map']['config']['mapping']);
+			$this->assertSame(expected: 'refusal', actual: $nodes[$step . '-mark']['config']['payloadFrom']);
+			$this->assertSame(expected: 'timeEntry', actual: $nodes[$step . '-mark']['config']['schema']);
+			$this->assertSame(expected: '{{entry.uuid}}', actual: $nodes[$step . '-mark']['config']['match'][0]['value']);
+		}
+
+		$this->assertContains(needle: 'update>ok>update-marked', haystack: $edges);
+		$this->assertContains(needle: 'update-marked>ok>clear-map', haystack: $edges);
+		$this->assertContains(needle: 'clear-map>ok>clear', haystack: $edges);
+		$this->assertSame(expected: ['!!' => [['var' => 'json.entry.writeRefusal']]], actual: $nodes['update-marked']['config']['condition']);
+		$this->assertSame(expected: 'refusal', actual: $nodes['clear']['config']['payloadFrom']);
+	}//end testARefusedWriteIsNotedAndMarked()
+
+	/**
+	 * The nightly `tempo-worklog-outbound-retry` runs the write-back again for every marked entry,
+	 * and one refused entry does not stop the others (REQ-JTS-026).
+	 *
+	 * @return void
+	 */
+	public function testAMarkedEntryIsRetriedAtNight(): void {
+		$retry = self::file(path: 'flows/tempo-worklog-outbound-retry.json');
+		$nodes = array_column($retry['nodes'], null, 'id');
+		$this->assertSame(expected: 'openregister.trigger-schedule', actual: $nodes['trigger']['type']);
+		$this->assertMatchesRegularExpression(pattern: '/^\d+ \d+ \* \* \*$/', string: $nodes['trigger']['config']['cron']);
+
+		$this->assertSame(expected: 'timeEntry', actual: $nodes['pages']['config']['source']['config']['schema']);
+		$body = array_column($nodes['pages']['config']['body'], null, 'id');
+		$this->assertSame(expected: ['each-entry', 'marked', 'write'], actual: array_keys($body));
+		$this->assertSame(expected: 'object', actual: $body['each-entry']['config']['as']);
+		$this->assertSame(expected: ['!!' => [['var' => 'json.object.writeRefusal']]], actual: $body['marked']['config']['condition']);
+		$this->assertSame(expected: 'tempo-worklog-outbound', actual: $body['write']['config']['flow']);
+		$this->assertSame(expected: 'continue', actual: $body['write']['onError']);
+
+		foreach (['tempo-entry-created', 'tempo-entry-edited'] as $entryFlow) {
+			$trigger = self::file(path: 'flows/' . $entryFlow . '.json')['nodes'][0];
+			$this->assertContains(needle: 'tempo-worklog-outbound-retry', haystack: $trigger['config']['ignoreWritesFrom'], message: $entryFlow);
+		}
+
+		$files = self::file(path: 'integriq-configuration.json')['files'];
+		$this->assertContains(needle: 'flows/tempo-worklog-outbound-retry.json', haystack: $files['flows']);
+		$this->assertContains(needle: 'mappings/tempo-worklog-refusal.json', haystack: $files['mappings']);
+	}//end testAMarkedEntryIsRetriedAtNight()
 }//end class

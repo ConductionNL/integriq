@@ -1,0 +1,112 @@
+{
+    "app": "integriq",
+    "description": "Nightly: a humaniq time entry whose worklog write Jira or Tempo refused carries the reason in its `writeRefusal` property (set by `tempo-worklog-outbound`), and this flow runs `tempo-worklog-outbound` for it again (REQ-JTS-026). A write Tempo takes clears the mark; a write refused again keeps it, with the reason of this night, next to the note on the case. An entry whose case or Jira account is gone stays marked, so the timesheet keeps showing it. The entries are read one page of 100 at a time; one refused entry does not stop the others.",
+    "edges": [
+        {
+            "from": "trigger",
+            "id": "trigger-settings",
+            "to": "settings"
+        },
+        {
+            "from": "settings",
+            "id": "settings-probe",
+            "to": "probe"
+        },
+        {
+            "from": "probe",
+            "id": "probe-pages",
+            "to": "pages"
+        }
+    ],
+    "enabled": false,
+    "name": "tempo-worklog-outbound-retry",
+    "nodes": [
+        {
+            "config": {
+                "cron": "15 3 * * *",
+                "runAs": ""
+            },
+            "id": "trigger",
+            "type": "openregister.trigger-schedule"
+        },
+        {
+            "config": {
+                "mapping": "jira-tempo-settings",
+                "output": "settings"
+            },
+            "id": "settings",
+            "type": "openconnector.apply-mapping",
+            "runConstants": [
+                "settings"
+            ]
+        },
+        {
+            "config": {
+                "endpoint": "/work-attributes",
+                "output": "probe",
+                "source": "tempo-cloud"
+            },
+            "id": "probe",
+            "type": "openconnector.source-probe"
+        },
+        {
+            "id": "pages",
+            "type": "openregister.iterate",
+            "exit": true,
+            "config": {
+                "source": {
+                    "id": "page-read",
+                    "type": "openregister.object-read",
+                    "config": {
+                        "register": "humaniq",
+                        "schema": "timeEntry",
+                        "limit": 100,
+                        "paged": true,
+                        "fanOut": false,
+                        "output": "entries",
+                        "filters": {}
+                    }
+                },
+                "body": [
+                    {
+                        "id": "each-entry",
+                        "type": "openregister.explode",
+                        "config": {
+                            "path": "entries",
+                            "as": "object",
+                            "keepRecord": true
+                        }
+                    },
+                    {
+                        "id": "marked",
+                        "type": "openregister.filter",
+                        "config": {
+                            "condition": {
+                                "!!": [
+                                    {
+                                        "var": "json.object.writeRefusal"
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    {
+                        "id": "write",
+                        "type": "openregister.sub-flow",
+                        "onError": "continue",
+                        "config": {
+                            "fanOut": true,
+                            "flow": "tempo-worklog-outbound",
+                            "wait": true
+                        }
+                    }
+                ],
+                "maxIterations": 2000,
+                "onLimit": "fail",
+                "paging": "index"
+            }
+        }
+    ],
+    "slug": "tempo-worklog-outbound-retry",
+    "trigger": "schedule"
+}

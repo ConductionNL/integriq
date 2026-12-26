@@ -21,7 +21,8 @@
                     "tempo-reconcile",
                     "tempo-worklog-outbound",
                     "tempo-entry-created",
-                    "tempo-entry-edited"
+                    "tempo-entry-edited",
+                    "tempo-worklog-outbound-retry"
                 ],
                 "register": "humaniq",
                 "schema": "timeEntry"
