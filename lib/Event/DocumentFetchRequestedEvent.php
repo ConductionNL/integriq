@@ -23,7 +23,7 @@
  *
  * @link https://www.integriq.nl
  *
- * @spec openspec/changes/connectors-graph-document-search/specs/document-cms-connectors/spec.md#requirement-a-sibling-app-searches-and-fetches-through-typed-commands-req-dcc-009
+ * @spec openspec/specs/document-cms-connectors/spec.md#requirement-a-sibling-app-searches-and-fetches-through-typed-commands-req-dcc-009
  */
 
 declare(strict_types=1);
@@ -33,7 +33,7 @@ namespace OCA\Integriq\Event;
 /**
  * Typed cross-app question: "give me the content behind this handle".
  *
- * @spec openspec/changes/connectors-graph-document-search/specs/document-cms-connectors/spec.md#requirement-a-sibling-app-searches-and-fetches-through-typed-commands-req-dcc-009
+ * @spec openspec/specs/document-cms-connectors/spec.md#requirement-a-sibling-app-searches-and-fetches-through-typed-commands-req-dcc-009
  */
 class DocumentFetchRequestedEvent extends DocumentConnectionRequestEvent {
 
@@ -56,7 +56,7 @@ class DocumentFetchRequestedEvent extends DocumentConnectionRequestEvent {
 	 * @param string $handle        The hit's fetch handle (`remoteId`).
 	 * @param int    $context       For a chat hit: messages to read on each side of it, 0 to MAX_CONTEXT.
 	 *
-	 * @spec openspec/changes/connectors-graph-document-search/specs/document-cms-connectors/spec.md#requirement-a-sibling-app-searches-and-fetches-through-typed-commands-req-dcc-009
+	 * @spec openspec/specs/document-cms-connectors/spec.md#requirement-a-sibling-app-searches-and-fetches-through-typed-commands-req-dcc-009
 	 * @spec openspec/specs/document-cms-connectors/spec.md#requirement-a-fetched-chat-message-comes-with-its-conversation-req-dcc-010
 	 */
 	public function __construct(
@@ -74,7 +74,7 @@ class DocumentFetchRequestedEvent extends DocumentConnectionRequestEvent {
 	 *
 	 * @return string The handle.
 	 *
-	 * @spec openspec/changes/connectors-graph-document-search/specs/document-cms-connectors/spec.md#requirement-a-sibling-app-searches-and-fetches-through-typed-commands-req-dcc-009
+	 * @spec openspec/specs/document-cms-connectors/spec.md#requirement-a-sibling-app-searches-and-fetches-through-typed-commands-req-dcc-009
 	 */
 	public function getHandle(): string {
 		return $this->handle;
