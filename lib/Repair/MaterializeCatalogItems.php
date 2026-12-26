@@ -205,10 +205,8 @@ class MaterializeCatalogItems implements IRepairStep {
 			$payload = $this->payloadFor(entry: $entry, slug: $slug, status: $status);
 
 			$upserted += $this->upsertOne(
-				orObjectService: $orObjectService,
 				payload: $payload,
-				uuid: ($existingBySlug[$slug] ?? null),
-				output: $output
+				target: ['service' => $orObjectService, 'uuid' => ($existingBySlug[$slug] ?? null), 'output' => $output]
 			);
 		}//end foreach
 
@@ -224,30 +222,40 @@ class MaterializeCatalogItems implements IRepairStep {
 	/**
 	 * Save one catalog_item payload; a failure is reported and counts as zero.
 	 *
-	 * @param mixed       $orObjectService The OpenRegister object service.
-	 * @param array       $payload         The catalog_item payload.
-	 * @param string|null $uuid            The existing uuid to update in place.
-	 * @param IOutput     $output          The repair output.
+	 * @param array $payload The catalog_item payload.
+	 * @param array $target  The OpenRegister object `service`, the existing `uuid` to update in place (or null)
+	 *                       and the repair `output`.
 	 *
 	 * @return int One when saved, zero when it failed.
 	 */
-	private function upsertOne(mixed $orObjectService, array $payload, ?string $uuid, IOutput $output): int {
+	private function upsertOne(array $payload, array $target): int {
 		try {
-			$orObjectService->saveObject(
+			$target['service']->saveObject(
 				object: $payload,
-				options: RegisterSave::options(register: 'integriq', schema: 'catalog_item', uuid: $uuid)
+				options: RegisterSave::options(register: 'integriq', schema: 'catalog_item', uuid: $target['uuid'])
 			);
 			return 1;
 		} catch (\Throwable $e) {
-			$slug = (string)($payload['slug'] ?? '');
-			$output->warning('Integriq: failed to upsert catalog_item "' . $slug . '": ' . $e->getMessage());
-			$this->logger->error(
-				'Integriq: catalog_item upsert failed',
-				['slug' => $slug, 'exception' => $e->getMessage()]
-			);
+			$this->upsertFailed(output: $target['output'], failure: ['slug' => (string)($payload['slug'] ?? ''), 'message' => $e->getMessage()]);
 			return 0;
 		}
 	}//end upsertOne()
+
+	/**
+	 * Report a catalog_item that could not be saved, on the repair output and in the log.
+	 *
+	 * @param IOutput                                $output  The repair output.
+	 * @param array{slug: string, message: string} $failure The item's slug and why it failed.
+	 *
+	 * @return void
+	 */
+	private function upsertFailed(IOutput $output, array $failure): void {
+		$output->warning('Integriq: failed to upsert catalog_item "' . $failure['slug'] . '": ' . $failure['message']);
+		$this->logger->error(
+			'Integriq: catalog_item upsert failed',
+			['slug' => $failure['slug'], 'exception' => $failure['message']]
+		);
+	}//end upsertFailed()
 
 	/**
 	 * The catalog_item payload for one collected entry.
