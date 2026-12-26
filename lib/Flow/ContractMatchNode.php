@@ -592,13 +592,7 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 
 		// The outside record's key and address, so a commit that does not
 		// read them again keeps what the contract already holds.
-		foreach (array_keys(ContractRecordFields::ORIGIN_LINK_POSITIONS) as $field) {
-			if (is_string($contract[$field] ?? null) === true && $contract[$field] !== '') {
-				$fields[$field] = $contract[$field];
-			}
-		}
-
-		return $fields;
+		return $fields + ContractRecordFields::storedOriginLink(contract: $contract);
 	}//end contractFields()
 
 	/**

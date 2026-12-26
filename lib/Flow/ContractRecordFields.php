@@ -182,40 +182,96 @@ final class ContractRecordFields {
 			$extras['fieldHashes'] = $fieldHashes;
 		}
 
-		return $extras + $this->originLink(decision: $decision, json: $json, settings: $settings);
+		return $extras + self::originLink(stored: $decision, read: self::readOriginPaths(json: $json, settings: $settings));
 	}//end extras()
 
 	/**
-	 * The origin record's key and URL: read from the configured paths, else the ones the contract already holds.
+	 * The origin-path settings of a step, trimmed, empty when not set.
 	 *
-	 * A path that resolves to nothing keeps the stored value, so a run that
-	 * cannot read the key never erases it.
+	 * @param array<string, mixed> $config The step's configuration.
 	 *
-	 * @param array<string, mixed> $decision The item's decision block.
-	 * @param array<string, mixed> $json     The item.
-	 * @param array<string, mixed> $settings The page settings (`originKeyPosition`, `originUrlPosition`).
-	 *
-	 * @return array<string, string>
+	 * @return array<string, string> `originKeyPosition` and `originUrlPosition`.
 	 *
 	 * @spec openspec/changes/contract-origin-key-url/specs/flow-sync-steps/spec.md#requirement-a-contract-keeps-the-origin-records-key-and-url-req-fss-008
 	 */
-	private function originLink(array $decision, array $json, array $settings): array {
-		$link = [];
-		foreach (self::ORIGIN_LINK_POSITIONS as $field => $setting) {
-			$value = ($decision[$field] ?? null);
-			$path = (string)($settings[$setting] ?? '');
-			if ($path !== '') {
-				$read = FlowTemplate::lookup(path: $path, json: $json);
-				if (is_scalar($read) === true && trim((string)$read) !== '') {
-					$value = $read;
-				}
-			}
+	public static function originPathSettings(array $config): array {
+		$paths = [];
+		foreach (self::ORIGIN_LINK_POSITIONS as $setting) {
+			$paths[$setting] = trim((string)($config[$setting] ?? ''));
+		}
 
-			if (is_scalar($value) === true && trim((string)$value) !== '') {
-				$link[$field] = trim((string)$value);
+		return $paths;
+	}//end originPathSettings()
+
+	/**
+	 * The origin key and URL a stored contract holds, for the decision to hand on.
+	 *
+	 * @param array<string, mixed> $contract The contract payload.
+	 *
+	 * @return array<string, string> The non-empty ones.
+	 *
+	 * @spec openspec/changes/contract-origin-key-url/specs/flow-sync-steps/spec.md#requirement-a-contract-keeps-the-origin-records-key-and-url-req-fss-008
+	 */
+	public static function storedOriginLink(array $contract): array {
+		return self::originLink(stored: $contract, read: []);
+	}//end storedOriginLink()
+
+	/**
+	 * What the configured origin paths read on an item, null where a path is unset or reads nothing.
+	 *
+	 * @param array<string, mixed> $json     The item.
+	 * @param array<string, mixed> $settings The page settings (`originKeyPosition`, `originUrlPosition`).
+	 *
+	 * @return array<string, string|null>
+	 */
+	private static function readOriginPaths(array $json, array $settings): array {
+		$read = [];
+		foreach (self::ORIGIN_LINK_POSITIONS as $field => $setting) {
+			$path = (string)($settings[$setting] ?? '');
+			$read[$field] = null;
+			if ($path !== '') {
+				$read[$field] = self::text(value: FlowTemplate::lookup(path: $path, json: $json));
+			}
+		}
+
+		return $read;
+	}//end readOriginPaths()
+
+	/**
+	 * The origin key and URL to store: what the paths read, else what the contract already holds.
+	 *
+	 * A path that reads nothing keeps the stored value, so a run that cannot
+	 * read the key never erases it.
+	 *
+	 * @param array<string, mixed>       $stored The decision, carrying the stored values.
+	 * @param array<string, string|null> $read   What the paths read.
+	 *
+	 * @return array<string, string>
+	 */
+	private static function originLink(array $stored, array $read): array {
+		$link = [];
+		foreach (array_keys(self::ORIGIN_LINK_POSITIONS) as $field) {
+			$value = ($read[$field] ?? self::text(value: ($stored[$field] ?? null)));
+			if ($value !== null) {
+				$link[$field] = $value;
 			}
 		}
 
 		return $link;
 	}//end originLink()
+
+	/**
+	 * A non-empty scalar, trimmed; null otherwise.
+	 *
+	 * @param mixed $value The value.
+	 *
+	 * @return string|null
+	 */
+	private static function text(mixed $value): ?string {
+		if (is_scalar($value) === false || trim((string)$value) === '') {
+			return null;
+		}
+
+		return trim((string)$value);
+	}//end text()
 }//end class
