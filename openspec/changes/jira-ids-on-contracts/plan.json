@@ -1,0 +1,17 @@
+{
+  "change": "jira-ids-on-contracts",
+  "project": "integriq",
+  "repo": "ConductionNL/integriq",
+  "base_branch": "main",
+  "tracking_issue": 5298,
+  "feature_branch": "feature/5298/jira-ids-on-contracts",
+  "created": "2026-12-26",
+  "tasks": [
+    {"id": 1, "title": "The issue's contract keeps the key and browse address.", "status": "done"},
+    {"id": 2, "title": "Stop writing the Jira fields on the case.", "status": "todo"},
+    {"id": 3, "title": "JiraReconcile and the case-to-Jira mappings read the key through ContractLinks.", "status": "todo"},
+    {"id": 4, "title": "Decide the comment id; jira-comment-to-note and CommentParts follow.", "status": "todo"},
+    {"id": 5, "title": "JiraCaseTypes drops the externeSleutel and issueUrl property ids.", "status": "todo"},
+    {"id": 6, "title": "Tests per scenario.", "status": "todo"}
+  ]
+}
