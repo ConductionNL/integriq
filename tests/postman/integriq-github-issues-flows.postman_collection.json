@@ -402,6 +402,56 @@
 					]
 				},
 				{
+					"name": "G.5a two statuses of the case type",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							}
+						],
+						"url": "{{base_url}}/index.php/apps/openregister/api/objects/dossiq/statusType?_limit=500"
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// The status-label scenarios (S.58-S.67) need a case type with two statuses: the first stands in",
+									"// for the one status:ready maps to, the second for status:draft. Keep the case type G.5 chose when",
+									"// it has two, else take the first one that has.",
+									"const all = pm.response.json().results || [];",
+									"const typeOf = (s) => { const t = s.caseType; return (typeof t === 'string' ? t : (t && (t.id || t.uuid))) || ''; };",
+									"const byType = {};",
+									"all.forEach((s) => { const t = typeOf(s); (byType[t] = byType[t] || []).push(s); });",
+									"let type = pm.collectionVariables.get('caseType');",
+									"if ((byType[type] || []).length < 2) { type = Object.keys(byType).find((t) => t !== '' && byType[t].length >= 2) || type; }",
+									"const statuses = (byType[type] || []).slice().sort((a, b) => (a.order || 0) - (b.order || 0));",
+									"pm.test('a case type with two statuses', () => pm.expect(statuses.length).to.be.at.least(2));",
+									"const idOf = (s) => s.id || s.uuid || (s['@self'] || {}).id;",
+									"if (statuses.length >= 2) {",
+									"  pm.collectionVariables.set('caseType', type);",
+									"  pm.collectionVariables.set('statusReadyUuid', idOf(statuses[0]));",
+									"  pm.collectionVariables.set('statusReadyName', statuses[0].name);",
+									"  pm.collectionVariables.set('statusDraftUuid', idOf(statuses[1]));",
+									"  pm.collectionVariables.set('statusDraftName', statuses[1].name);",
+									"}"
+								]
+							}
+						}
+					]
+				},
+				{
 					"name": "G.6 the settings mapping",
 					"request": {
 						"method": "GET",
@@ -466,7 +516,7 @@
 								"type": "text/javascript",
 								"exec": [
 									"const stored = JSON.parse(pm.collectionVariables.get('settingsMapping') || '{}');",
-									"const overrides = JSON.parse(pm.variables.replaceIn(\"{\\\"repositories\\\": [\\\"example/sandbox\\\"], \\\"labelCaseTypes\\\": {\\\"bug\\\": \\\"{{caseType}}\\\"}, \\\"defaultCaseType\\\": \\\"{{caseType}}\\\", \\\"userMap\\\": {\\\"octo-example\\\": \\\"{{admin_user}}\\\"}, \\\"botLogins\\\": [\\\"integriq-example[bot]\\\"]}\"));",
+									"const overrides = JSON.parse(pm.variables.replaceIn(\"{\\\"repositories\\\": [\\\"example/sandbox\\\"], \\\"labelCaseTypes\\\": {\\\"bug\\\": \\\"{{caseType}}\\\"}, \\\"defaultCaseType\\\": \\\"{{caseType}}\\\", \\\"userMap\\\": {\\\"octo-example\\\": \\\"{{admin_user}}\\\"}, \\\"botLogins\\\": [\\\"integriq-example[bot]\\\"], \\\"labelStatuses\\\": {\\\"status:ready\\\": \\\"{{statusReadyName}}\\\", \\\"status:draft\\\": \\\"{{statusDraftName}}\\\"}, \\\"statusLabels\\\": {\\\"{{statusReadyUuid}}\\\": \\\"status:ready\\\", \\\"{{statusDraftUuid}}\\\": \\\"status:draft\\\"}}\"));",
 									"Object.keys(overrides).forEach((key) => { stored[key] = JSON.stringify(overrides[key]); });",
 									"pm.request.body.raw = JSON.stringify({ mapping: stored });"
 								]
@@ -1071,6 +1121,419 @@
 								"exec": [
 									"const writes = pm.response.json().filter((r) => (r.method === 'PATCH' || r.method === 'POST') && /\\/issues\\/2[01]$/.test(r.path));",
 									"pm.test('no write to the epic or the story', () => pm.expect(writes).to.have.length(0));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "S.58 the story's case took the status its label maps to (REQ-ITS-033)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							}
+						],
+						"url": "{{base_url}}/index.php/apps/openregister/api/objects/dossiq/case?_search=example/sandbox&_limit=200"
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const cases = pm.response.json().results || [];",
+									"const byRef = (n) => cases.find((c) => (c.externalReference || '') === 'github:example/sandbox#' + n) || {};",
+									"const prop = (c, name) => ((c.properties || []).find((e) => e.name === name) || {}).value;",
+									"const list = (v) => typeof v === 'string' ? JSON.parse(v || '[]') : (v || []);",
+									"const idOf = (o) => (typeof o === 'string' ? o : (o && (o.id || o.uuid || (o['@self'] || {}).id))) || null;",
+									"const story = byRef(21);",
+									"pm.collectionVariables.set('storyCaseId', idOf(story) || '');",
+									"pm.test('status:ready gave the case its mapped status', () => pm.expect(idOf(story.status)).to.equal(pm.collectionVariables.get('statusReadyUuid')));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "S.59 Ruben sets the story's case back to draft in dossiq",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							}
+						],
+						"url": "{{orBase}}/objects/dossiq/case/{{storyCaseId}}",
+						"body": {
+							"mode": "raw",
+							"raw": "{\"status\": \"{{statusDraftUuid}}\"}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('saved', () => pm.expect(pm.response.code).to.equal(200));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "S.60 the issue got status:draft instead of status:ready (REQ-ITS-032)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							}
+						],
+						"url": "{{mock}}/__requests"
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// The outbound flow runs on the case's update event; give it a moment before reading the mock.",
+									"setTimeout(() => {}, 1500);"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const writes = pm.response.json().filter((r) => r.method === 'PATCH' && /\\/issues\\/21$/.test(r.path) && r.body && Array.isArray(r.body.labels));",
+									"const found = writes.find((r) => r.body.labels.includes('status:draft'));",
+									"const n = Number(pm.collectionVariables.get('retryS60') || 0);",
+									"if (!found && n < 10) { pm.collectionVariables.set('retryS60', n + 1); postman.setNextRequest(pm.info.requestName); return; }",
+									"pm.collectionVariables.set('retryS60', 0);",
+									"pm.test('a label write with status:draft', () => pm.expect(found, JSON.stringify(writes).slice(0, 500)).to.be.an('object'));",
+									"pm.test('status:ready was taken off, the other labels kept', () => pm.expect(found.body.labels).to.include('story').and.not.include('status:ready'));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "S.61 the case keeps the labels its issue now has",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							}
+						],
+						"url": "{{base_url}}/index.php/apps/openregister/api/objects/dossiq/case?_search=example/sandbox&_limit=200"
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const cases = pm.response.json().results || [];",
+									"const byRef = (n) => cases.find((c) => (c.externalReference || '') === 'github:example/sandbox#' + n) || {};",
+									"const prop = (c, name) => ((c.properties || []).find((e) => e.name === name) || {}).value;",
+									"const list = (v) => typeof v === 'string' ? JSON.parse(v || '[]') : (v || []);",
+									"const idOf = (o) => (typeof o === 'string' ? o : (o && (o.id || o.uuid || (o['@self'] || {}).id))) || null;",
+									"const story = byRef(21);",
+									"pm.test('the case labels say status:draft', () => pm.expect(list(prop(story, 'labels'))).to.include('status:draft').and.not.include('status:ready'));",
+									"pm.collectionVariables.set('storyProperties', JSON.stringify(story.properties || []));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "S.62 Ruben ticks the second task in dossiq",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							}
+						],
+						"url": "{{orBase}}/objects/dossiq/case/{{storyCaseId}}",
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const props = JSON.parse(pm.collectionVariables.get('storyProperties') || '[]');",
+									"props.forEach((e) => {",
+									"  if (e.name !== 'taken') { return; }",
+									"  const asText = typeof e.value === 'string';",
+									"  const tasks = (asText ? JSON.parse(e.value || '[]') : (e.value || [])).map((t) => t.text === 'Write the second synthetic task' ? Object.assign({}, t, { done: true }) : t);",
+									"  e.value = asText ? JSON.stringify(tasks) : tasks;",
+									"});",
+									"pm.request.body.raw = JSON.stringify({ properties: props });"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('saved', () => pm.expect(pm.response.code).to.equal(200));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "S.63 the tick reached the issue's checklist (REQ-ITS-032)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							}
+						],
+						"url": "{{mock}}/__requests"
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// The outbound flow runs on the case's update event; give it a moment before reading the mock.",
+									"setTimeout(() => {}, 1500);"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const writes = pm.response.json().filter((r) => r.method === 'PATCH' && /\\/issues\\/21$/.test(r.path) && r.body && typeof r.body.body === 'string');",
+									"const found = writes.find((r) => r.body.body.includes('- [x] Write the second synthetic task'));",
+									"const n = Number(pm.collectionVariables.get('retryS63') || 0);",
+									"if (!found && n < 10) { pm.collectionVariables.set('retryS63', n + 1); postman.setNextRequest(pm.info.requestName); return; }",
+									"pm.collectionVariables.set('retryS63', 0);",
+									"pm.test('the body carries the tick', () => pm.expect(found, JSON.stringify(writes).slice(0, 500)).to.be.an('object'));",
+									"pm.test('the other sections are kept', () => pm.expect(found.body.body).to.contain('## Acceptance criteria').and.contain('feature/21/synthetic-change'));",
+									"pm.collectionVariables.set('storyWrites', pm.response.json().filter((r) => (r.method === 'PATCH' || r.method === 'POST') && /\\/issues\\/21$/.test(r.path)).length);"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "S.64 the story's status label changes on GitHub",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							}
+						],
+						"url": "{{mock}}/__stories?status=status:ready&ticked=1"
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('listed', () => pm.expect(pm.response.code).to.equal(200));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "S.65 run github-issues-poll after the label change",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							}
+						],
+						"url": "{{orBase}}/flows/{{flow_github-issues-poll}}/run",
+						"body": {
+							"mode": "raw",
+							"raw": "{\"sync\": true}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('accepted', () => pm.expect([200, 201, 202]).to.include(pm.response.code));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "S.66 the case status followed the label (REQ-ITS-033)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							}
+						],
+						"url": "{{base_url}}/index.php/apps/openregister/api/objects/dossiq/case?_search=example/sandbox&_limit=200"
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const cases = pm.response.json().results || [];",
+									"const byRef = (n) => cases.find((c) => (c.externalReference || '') === 'github:example/sandbox#' + n) || {};",
+									"const prop = (c, name) => ((c.properties || []).find((e) => e.name === name) || {}).value;",
+									"const list = (v) => typeof v === 'string' ? JSON.parse(v || '[]') : (v || []);",
+									"const idOf = (o) => (typeof o === 'string' ? o : (o && (o.id || o.uuid || (o['@self'] || {}).id))) || null;",
+									"const story = byRef(21);",
+									"pm.test('status:ready moved the case to its mapped status', () => pm.expect(idOf(story.status)).to.equal(pm.collectionVariables.get('statusReadyUuid')));",
+									"pm.test('the case labels follow the issue', () => pm.expect(list(prop(story, 'labels'))).to.include('status:ready').and.not.include('status:draft'));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "S.67 the label change was not written back to GitHub (echo)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							}
+						],
+						"url": "{{mock}}/__requests"
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// The outbound flow runs on the case's update event; give it a moment before reading the mock.",
+									"setTimeout(() => {}, 1500);"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const writes = pm.response.json().filter((r) => (r.method === 'PATCH' || r.method === 'POST') && /\\/issues\\/21$/.test(r.path));",
+									"pm.test('no write after the inbound change', () => pm.expect(writes.length).to.equal(Number(pm.collectionVariables.get('storyWrites'))));"
 								]
 							}
 						}

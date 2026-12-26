@@ -295,13 +295,21 @@ class Handler(BaseHTTPRequestHandler):
         url = urlparse(self.path)
         length = int(self.headers.get("Content-Length") or 0)
         raw = self.rfile.read(length) if length > 0 else b""
-        self.record()
+        self.record(raw)
         parts = [p for p in url.path.split("/") if p]
         if len(parts) == 5 and parts[0] == "repos" and parts[3] == "issues":
             issue = next((i for i in LISTED if str(i["number"]) == parts[4]), None)
             if issue is None:
                 return self.send_json(404, {"message": "Not Found"})
-            return self.send_json(200, dict(listed_issue(parts[1], parts[2], issue), **json.loads(raw or b"{}")))
+            # Apply the write as GitHub does, so a later poll reads the issue as it now is.
+            patch = json.loads(raw or b"{}")
+            if "labels" in patch:
+                issue["labels"] = [{"name": l if isinstance(l, str) else l.get("name")} for l in patch["labels"]]
+            for key in ("title", "body", "state"):
+                if key in patch:
+                    issue[key] = patch[key]
+            issue["updated_at"] = iso(int(time.time()))
+            return self.send_json(200, listed_issue(parts[1], parts[2], issue))
         return self.send_json(404, {"message": "Not Found"})
 
     def do_DELETE(self):
@@ -332,10 +340,15 @@ class Handler(BaseHTTPRequestHandler):
             return True
         return False
 
-    def record(self):
+    def record(self, raw=b""):
+        """Log the request; a JSON body is kept, so a test can read what was written."""
+        try:
+            body = json.loads(raw) if raw else None
+        except ValueError:
+            body = None
         state["log"].append({"method": self.command, "path": self.path, "at": int(time.time()),
                              "authorization": "present" if self.headers.get("Authorization") else "absent",
-                             "apiVersion": self.headers.get("X-GitHub-Api-Version")})
+                             "apiVersion": self.headers.get("X-GitHub-Api-Version"), "body": body})
 
     def do_GET(self):
         url = urlparse(self.path)
