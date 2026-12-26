@@ -19,5 +19,6 @@
 - [ ] 7. Reconcile retries failed outbound writes (REQ-JTS-026)
   - [x] A refused write is visible: the `send` step of each Jira outbound flow has `onError: branch`, and its error output leaves an internal note on the case with Jira's reason. Verify: `JiraTempoOutboundPackageTest::testRefusedWriteLeavesANote`.
   - [x] The nightly retry sends it again. A refused write marks the case in its `jiraWritePending` property (mapping `jira-write-pending`), and the nightly flows `jira-case-outbound-retry` and `jira-case-transition-retry` resend the marked fields with the case's current value, clearing the mark only when Jira takes the write (integriq#5273). Verify: `JiraTempoOutboundPackageTest::testRefusedWriteMarksTheCase`, `JiraTempoOutboundPackageTest::testRefusedWriteIsRetriedAtNight`.
-  - [ ] The same mark and retry for `jira-note-outbound` and `tempo-worklog-outbound` (with task 4).
+  - [x] The same for public notes: a comment Jira refuses is kept on the case in its `jiraNotesPending` property (mapping `jira-note-pending`), and the nightly flow `jira-note-outbound-retry` posts the oldest one per case again, stamps the Jira comment id on the note and removes it from the mark only when Jira takes it (integriq#5273). Verify: `JiraTempoOutboundPackageTest::testRefusedNoteIsKeptOnTheCase`, `JiraTempoOutboundPackageTest::testRefusedNoteIsPostedAgainAtNight`.
+  - [ ] The same mark and retry for `tempo-worklog-outbound` (with task 4).
 - [ ] 8. Prove on cloud against one test issue and one test worklog
