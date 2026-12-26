@@ -183,6 +183,24 @@ class SynchronizationFlowGenerator implements SynchronizationFlowGeneratorInterf
 	public const KEY_SYNCED_ID = 'syncedId';
 
 	/**
+	 * The step every synchronization flow starts with: a manual trigger.
+	 */
+	private const NODE_TRIGGER = ['id' => 'trigger', 'type' => 'openregister.trigger-manual', 'config' => []];
+
+	/**
+	 * The step that turns a fetched page into one item per source record, keeping the record.
+	 */
+	private const NODE_EXPLODE = [
+		'id' => 'explode',
+		'type' => 'openregister.explode',
+		'config' => [
+			'path' => self::KEY_PAGE . '.results',
+			'as' => self::KEY_SOURCE,
+			'keepRecord' => true,
+		],
+	];
+
+	/**
 	 * The node type both value-naming steps use.
 	 *
 	 * @var string
@@ -626,24 +644,9 @@ class SynchronizationFlowGenerator implements SynchronizationFlowGeneratorInterf
 	 */
 	private function headNodesFor(string $reference): array {
 		return [
-			['id' => 'trigger', 'type' => 'openregister.trigger-manual', 'config' => []],
-			[
-				'id' => 'fetch',
-				'type' => FlowNodeIds::SOURCE_PAGINATE,
-				'config' => [
-					'synchronization' => $reference,
-					'output' => self::KEY_PAGE,
-				],
-			],
-			[
-				'id' => 'explode',
-				'type' => 'openregister.explode',
-				'config' => [
-					'path' => self::KEY_PAGE . '.results',
-					'as' => self::KEY_SOURCE,
-					'keepRecord' => true,
-				],
-			],
+			self::NODE_TRIGGER,
+			['id' => 'fetch', 'type' => FlowNodeIds::SOURCE_PAGINATE, 'config' => ['synchronization' => $reference, 'output' => self::KEY_PAGE]],
+			self::NODE_EXPLODE,
 		];
 
 	}//end headNodesFor()
