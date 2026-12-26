@@ -222,13 +222,14 @@ class EudiCredentialOfferService implements EudiCredentialOfferServiceInterface 
 
 		$row = (new EudiOfferRowFactory(signatureService: $this->signatureService))->build(
 			data: $data,
-			offer: $input + [
+			// The server's own values come first, so a key in the input can never shadow them.
+			offer: [
 				'consumerId' => $consumerId,
 				'organisationId' => $organisationId,
 				'assignment' => $this->statusListService->assignIndex($organisationId),
 				'preAuthorizedCode' => $preAuthorizedCode,
 				'expiresAt' => $expiresAt,
-			]
+			] + $input
 		);
 
 		$this->saveUnscoped(
