@@ -162,6 +162,7 @@ class XmlWebhooksConsumerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-a-signed-delivery-without-a-session-is-stored-as-the-consumers-account
+	 * @spec openspec/specs/consumer-management/spec.md#scenario-a-signed-delivery-without-a-session-is-stored-as-the-consumers-account
 	 */
 	#[DataProvider('webhooks')]
 	public function testASignedDeliveryIsStoredAsTheConnectionsAccount(string $profile, string $method, string $body, ?array $outbound, string $schema): void {
@@ -225,6 +226,7 @@ class XmlWebhooksConsumerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-a-connection-without-a-usable-account-refuses-with-503
+	 * @spec openspec/specs/consumer-management/spec.md#scenario-a-connection-without-a-usable-account-refuses-with-503
 	 */
 	#[DataProvider('webhooks')]
 	public function testAConnectionWithoutAnAccountAnswers503(string $profile, string $method, string $body, ?array $outbound, string $schema): void {
@@ -257,6 +259,8 @@ class XmlWebhooksConsumerTest extends TestCase {
 	#[DataProvider('webhooks')]
 	/**
 	 * @spec openspec/specs/uwlr-eduv-adapter/spec.md#scenario-an-unsigned-retour-is-rejected-before-processing
+	 *
+	 * @spec openspec/specs/consumer-management/spec.md#scenario-a-wrong-signature-is-refused-with-401
 	 */
 	public function testAWrongSignatureAnswers401(string $profile, string $method, string $body, ?array $outbound, string $schema): void {
 		$objectService = $this->world(profile: WebhookProfiles::$profile(), outbound: $outbound, schema: $schema);

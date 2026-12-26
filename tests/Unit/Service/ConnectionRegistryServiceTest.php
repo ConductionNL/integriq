@@ -797,6 +797,8 @@ class ConnectionRegistryServiceTest extends TestCase {
 	 * A declared residency is copied onto the linked source with basis declared-by-app.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/data-residency/spec.md#scenario-an-app-declares-a-national-endpoint
 	 */
 	public function testADeclaredResidencyIsCopiedToTheLinkedSource(): void {
 		$declaration = $this->linkBrpSource(sourceData: ['name' => 'BRP', 'location' => 'https://brp.example.invalid']);
@@ -832,6 +834,8 @@ class ConnectionRegistryServiceTest extends TestCase {
 	 * An administrator's residency is never overwritten by a declaration.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/data-residency/spec.md#scenario-an-administrators-residency-is-not-overwritten
 	 */
 	public function testAnAdminResidencyWins(): void {
 		$admin = ['country' => 'DE', 'basis' => 'set-by-admin', 'evidence' => 'contract', 'recordedBy' => 'admin'];
