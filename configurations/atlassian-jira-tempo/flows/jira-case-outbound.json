@@ -1,6 +1,6 @@
 {
     "app": "integriq",
-    "description": "A changed title or description of a case linked to a Jira issue is written to the issue: the title as its summary, the description as Atlassian Document Format converted from the case's Markdown. Writes made by the inbound Jira flows or by this flow do not start it, so an inbound change is never echoed back. Before the write it reads the issue's update time: when Jira changed the issue after the case change, the newer Jira value is kept and an internal note on the case logs the case value the next sync overwrites (REQ-JTS-026). Status runs in `jira-case-transition`; the assignee follows (integriq#5240). A write Jira refuses leaves an internal note on the case with Jira's reason (REQ-JTS-026).",
+    "description": "A changed title or description of a case linked to a Jira issue is written to the issue: the title as its summary, the description as Atlassian Document Format converted from the case's Markdown. Writes made by the inbound Jira flows or by this flow do not start it, so an inbound change is never echoed back. Before the write it reads the issue's update time: when Jira changed the issue after the case change, the newer Jira value is kept and an internal note on the case logs the case value the next sync overwrites (REQ-JTS-026). Status runs in `jira-case-transition`; the assignee follows (integriq#5240). A write Jira refuses leaves an internal note on the case with Jira's reason (REQ-JTS-026), and marks the case in its `jiraWritePending` property, so `jira-case-outbound-retry` sends it again at night (REQ-JTS-026).",
     "edges": [
         {
             "from": "trigger",
@@ -52,6 +52,21 @@
             "fromExit": "error",
             "id": "send-refused",
             "to": "refused"
+        },
+        {
+            "from": "refused",
+            "id": "refused-mark-map",
+            "to": "mark-map"
+        },
+        {
+            "from": "mark-map",
+            "id": "mark-map-changed",
+            "to": "mark-changed"
+        },
+        {
+            "from": "mark-changed",
+            "id": "mark-changed-mark",
+            "to": "mark"
         }
     ],
     "enabled": false,
@@ -68,7 +83,8 @@
                     "jira-issue-upsert",
                     "jira-issue-children",
                     "jira-webhook",
-                    "jira-case-outbound"
+                    "jira-case-outbound",
+                    "jira-case-outbound-retry"
                 ],
                 "register": "dossiq",
                 "schema": "case"
@@ -208,7 +224,48 @@
                 "visibility": "internal"
             },
             "id": "refused",
-            "type": "openregister.object-note",
+            "type": "openregister.object-note"
+        },
+        {
+            "config": {
+                "mapping": "jira-write-pending",
+                "output": "mark"
+            },
+            "id": "mark-map",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "condition": {
+                    "==": [
+                        {
+                            "var": "json.mark.changed"
+                        },
+                        true
+                    ]
+                }
+            },
+            "id": "mark-changed",
+            "type": "openregister.filter"
+        },
+        {
+            "config": {
+                "compare": "semantic",
+                "match": [
+                    {
+                        "property": "@self.uuid",
+                        "value": "{{case.uuid}}"
+                    }
+                ],
+                "operation": "update",
+                "output": "marked",
+                "payloadFrom": "mark.payload",
+                "register": "dossiq",
+                "replace": false,
+                "schema": "case"
+            },
+            "id": "mark",
+            "type": "openregister.object-write",
             "exit": true
         }
     ],
