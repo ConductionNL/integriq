@@ -38,8 +38,9 @@ class FormatConverterRegistryTest extends TestCase {
 	public function testTheBuiltInPairs(): void {
 		$registry = new FormatConverterRegistry();
 		$doc      = ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'vet', 'marks' => [['type' => 'strong']]]]]]];
+		$pairs    = ['adf>markdown', 'adf>text', 'markdown>adf'];
 
-		$this->assertSame(expected: ['adf>markdown', 'adf>text'], actual: $registry->pairs());
+		$this->assertSame(expected: $pairs, actual: $registry->pairs());
 		$this->assertSame(expected: '**vet**', actual: $registry->convert(value: $doc, from: 'adf', to: 'markdown'));
 		$this->assertSame(expected: 'vet', actual: $registry->convert(value: $doc, from: 'ADF', to: 'Text'));
 	}//end testTheBuiltInPairs()
@@ -51,9 +52,9 @@ class FormatConverterRegistryTest extends TestCase {
 	 */
 	public function testAnUnknownPairIsNamed(): void {
 		$this->expectException(InvalidArgumentException::class);
-		$this->expectExceptionMessage('cannot convert "markdown" to "adf"');
+		$this->expectExceptionMessage('cannot convert "text" to "adf"');
 
-		(new FormatConverterRegistry())->convert(value: 'x', from: 'markdown', to: 'adf');
+		(new FormatConverterRegistry())->convert(value: 'x', from: 'text', to: 'adf');
 	}//end testAnUnknownPairIsNamed()
 
 	/**
