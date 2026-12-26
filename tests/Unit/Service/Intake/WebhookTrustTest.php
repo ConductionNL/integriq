@@ -1,16 +1,14 @@
 <?php
 
 /**
- * Unit tests for WebhookTrust
+ * What a webhook source shows about its trust settings, and what an edit keeps.
  *
- * @category Tests
+ * @category Test
  * @package  OCA\Integriq\Tests\Unit\Service\Intake
  *
- * @author    Conduction B.V. <info@conduction.nl>
+ * @author    Conduction Development Team <info@conduction.nl>
  * @copyright 2026 Conduction B.V.
- * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
- *
- * @link https://www.integriq.nl
+ * @license   EUPL-1.2
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -22,59 +20,80 @@ namespace OCA\Integriq\Tests\Unit\Service\Intake;
 
 use OCA\Integriq\Service\Intake\WebhookProfile;
 use OCA\Integriq\Service\Intake\WebhookTrust;
+use OCA\Integriq\Service\WebhookSignatureServiceInterface;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Describing the stored trust of a webhook source and keeping its secret on save.
+ * Tests for WebhookTrust.
  */
-class WebhookTrustTest extends TestCase {
+final class WebhookTrustTest extends TestCase {
 
 	private function profile(): WebhookProfile {
-		return new WebhookProfile(authorizationType: 'hmac', channel: 'intake', label: 'Intake', schema: 'intake', defaultHeader: 'X-Sig', defaultScheme: 'github');
-	}
+		return new WebhookProfile(
+			authorizationType: 'webhook',
+			channel: 'intake',
+			label: 'Intake',
+			schema: 'intake',
+			defaultHeader: 'X-Profile-Signature',
+			defaultScheme: 'profile-scheme'
+		);
 
-	public function testMissingTrustFallsBackToTheProfileDefaults(): void {
-		$described = WebhookTrust::describe($this->profile(), null);
+	}//end profile()
 
-		$this->assertSame('github', $described['scheme']);
-		$this->assertSame('X-Sig', $described['header']);
-		$this->assertFalse($described['secretConfigured']);
-		$this->assertSame(300, $described['toleranceSeconds']);
-	}
+	public function testDescribeFallsBackToProfileDefaultsWhenTrustIsNotAnArray(): void {
+		$described = WebhookTrust::describe(profile: $this->profile(), trust: 'garbage');
 
-	public function testStoredValuesWinAndASecretOrCredentialRefCountsAsConfigured(): void {
-		$withSecret = WebhookTrust::describe($this->profile(), ['scheme' => 'stripe', 'header' => 'Stripe-Signature', 'secret' => 's3', 'toleranceSeconds' => '60']);
-		$this->assertSame('stripe', $withSecret['scheme']);
-		$this->assertSame('Stripe-Signature', $withSecret['header']);
-		$this->assertTrue($withSecret['secretConfigured']);
-		$this->assertSame(60, $withSecret['toleranceSeconds']);
+		self::assertSame('profile-scheme', $described['scheme']);
+		self::assertSame('X-Profile-Signature', $described['header']);
+		self::assertFalse($described['secretConfigured']);
+		self::assertSame(WebhookSignatureServiceInterface::DEFAULT_TOLERANCE_SECONDS, $described['toleranceSeconds']);
 
-		$withRef = WebhookTrust::describe($this->profile(), ['credentialRef' => 'cred-1']);
-		$this->assertTrue($withRef['secretConfigured']);
-	}
+	}//end testDescribeFallsBackToProfileDefaultsWhenTrustIsNotAnArray()
 
-	public function testDescribeNeverReturnsTheSecretItself(): void {
-		$described = WebhookTrust::describe($this->profile(), ['secret' => 'top-secret']);
+	public function testDescribeReportsASecretOrAReferenceAsConfiguredWithoutExposingIt(): void {
+		$withSecret = WebhookTrust::describe(profile: $this->profile(), trust: ['secret' => 's3cret']);
+		$withRef    = WebhookTrust::describe(profile: $this->profile(), trust: ['credentialRef' => 'cred-1']);
 
-		$this->assertStringNotContainsString('top-secret', json_encode($described));
-	}
+		self::assertTrue($withSecret['secretConfigured']);
+		self::assertTrue($withRef['secretConfigured']);
+		self::assertArrayNotHasKey('secret', $withSecret);
+		self::assertArrayNotHasKey('credentialRef', $withRef);
 
-	public function testAnEmptySecretOnSaveKeepsTheStoredOne(): void {
-		$kept = WebhookTrust::kept(['secret' => '', 'scheme' => 'github'], ['secret' => 'stored']);
+	}//end testDescribeReportsASecretOrAReferenceAsConfiguredWithoutExposingIt()
 
-		$this->assertSame('stored', $kept['secret']);
-		$this->assertSame('github', $kept['scheme']);
-	}
+	public function testDescribeUsesTheStoredSchemeHeaderAndTolerance(): void {
+		$described = WebhookTrust::describe(
+			profile: $this->profile(),
+			trust: ['scheme' => 'hmac', 'header' => 'X-Sig', 'toleranceSeconds' => '60']
+		);
 
-	public function testANewSecretReplacesTheStoredOne(): void {
-		$kept = WebhookTrust::kept(['secret' => 'fresh'], ['secret' => 'stored']);
+		self::assertSame('hmac', $described['scheme']);
+		self::assertSame('X-Sig', $described['header']);
+		self::assertSame(60, $described['toleranceSeconds']);
 
-		$this->assertSame('fresh', $kept['secret']);
-	}
+	}//end testDescribeUsesTheStoredSchemeHeaderAndTolerance()
 
-	public function testAStoredCredentialRefIsAlwaysKept(): void {
-		$kept = WebhookTrust::kept(['secret' => 'fresh'], ['credentialRef' => 'cred-1']);
+	public function testKeptKeepsTheStoredSecretWhenTheEditLeavesItBlank(): void {
+		$kept = WebhookTrust::kept(trust: ['secret' => '', 'scheme' => 'hmac'], stored: ['secret' => 'old']);
 
-		$this->assertSame('cred-1', $kept['credentialRef']);
-	}
-}
+		self::assertSame('old', $kept['secret']);
+		self::assertSame('hmac', $kept['scheme']);
+
+	}//end testKeptKeepsTheStoredSecretWhenTheEditLeavesItBlank()
+
+	public function testKeptDoesNotOverwriteANewSecret(): void {
+		$kept = WebhookTrust::kept(trust: ['secret' => 'new'], stored: ['secret' => 'old']);
+
+		self::assertSame('new', $kept['secret']);
+
+	}//end testKeptDoesNotOverwriteANewSecret()
+
+	public function testKeptCarriesTheStoredCredentialReferenceOnlyWhenOneExists(): void {
+		$with    = WebhookTrust::kept(trust: ['secret' => 'x'], stored: ['credentialRef' => 'cred-9']);
+		$without = WebhookTrust::kept(trust: ['secret' => 'x'], stored: ['credentialRef' => '']);
+
+		self::assertSame('cred-9', $with['credentialRef']);
+		self::assertArrayNotHasKey('credentialRef', $without);
+
+	}//end testKeptCarriesTheStoredCredentialReferenceOnlyWhenOneExists()
+}//end class
