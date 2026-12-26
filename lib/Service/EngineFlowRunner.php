@@ -49,13 +49,6 @@ use Throwable;
 class EngineFlowRunner implements EngineFlowRunnerInterface {
 
 	/**
-	 * OpenRegister's flow service, by name.
-	 *
-	 * @var string
-	 */
-	public const FLOW_SERVICE_CLASS = 'OCA\\OpenRegister\\Service\\Flow\\FlowService';
-
-	/**
 	 * The engine's trigger for a person pressing Run (`Flow::TRIGGER_MANUAL`).
 	 *
 	 * A manual run needs a published version; the draft exception is the
