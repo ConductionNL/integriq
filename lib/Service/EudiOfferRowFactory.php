@@ -41,40 +41,81 @@ class EudiOfferRowFactory {
 	/**
 	 * Assemble the stored row of a new credential offer.
 	 *
-	 * @param array  $data       The request body (txCode, callbackUrl, credentialConfigurationId).
-	 * @param string $consumerId The authenticated consumer's uuid.
-	 * @param array  $input      The validated format, subjectId and storedPayload.
-	 * @param array  $issuance   The organisationId, status-list assignment, plaintext code and expiry.
+	 * @param array $data  The request body (txCode, callbackUrl, credentialConfigurationId).
+	 * @param array $offer The authenticated consumer's uuid (consumerId), the validated format, subjectId and
+	 *                     storedPayload, and the organisationId, status-list assignment, plaintext code and expiry.
 	 *
 	 * @return array The offer row, holding only hashes of the secrets.
 	 *
 	 * @spec openspec/specs/eudi-wallet-credential-issuance/spec.md
- */
-	public function build(array $data, string $consumerId, array $input, array $issuance): array {
+	 */
+	public function build(array $data, array $offer): array {
+		return array_merge(
+			$this->subjectFields(data: $data, offer: $offer),
+			$this->codeFields(data: $data, offer: $offer),
+			$this->lifecycleFields(data: $data, offer: $offer)
+		);
+	}//end build()
+
+	/**
+	 * Who and what the offer is for.
+	 *
+	 * @param array $data  The request body.
+	 * @param array $offer The consumer, the validated input and the organisation.
+	 *
+	 * @return array The consumer, format, configuration, payload, subject and organisation fields.
+	 */
+	private function subjectFields(array $data, array $offer): array {
+		return [
+			'consumerId' => $offer['consumerId'],
+			'format' => $offer['format'],
+			'credentialConfigurationId' => ($data['credentialConfigurationId'] ?? (new EudiOfferInput())->defaultConfigurationId(format: $offer['format'])),
+			'credentialPayload' => $offer['storedPayload'],
+			'subjectId' => $offer['subjectId'],
+			'organisationId' => ($offer['organisationId'] ?? EudiIssuerKeyService::DEFAULT_ORGANISATION_SCOPE),
+		];
+	}//end subjectFields()
+
+	/**
+	 * The hashed codes that redeem the offer.
+	 *
+	 * @param array $data  The request body, with the optional txCode.
+	 * @param array $offer The plaintext pre-authorized code.
+	 *
+	 * @return array The pre-authorized code hash and the tx code requirement, hash and attempt count.
+	 */
+	private function codeFields(array $data, array $offer): array {
 		$txCode = ($data['txCode'] ?? null);
 		$txCodeRequired = (is_string($txCode) === true && $txCode !== '');
 
-		$callbackUrl = (new EudiOfferShape())->callbackUrlOf(data: $data);
-
 		return [
-			'consumerId' => $consumerId,
-			'format' => $input['format'],
-			'credentialConfigurationId' => ($data['credentialConfigurationId'] ?? (new EudiOfferInput())->defaultConfigurationId(format: $input['format'])),
-			'credentialPayload' => $input['storedPayload'],
-			'subjectId' => $input['subjectId'],
-			'organisationId' => ($issuance['organisationId'] ?? EudiIssuerKeyService::DEFAULT_ORGANISATION_SCOPE),
-			'preAuthorizedCodeHash' => hash('sha256', $issuance['preAuthorizedCode']),
+			'preAuthorizedCodeHash' => hash('sha256', $offer['preAuthorizedCode']),
 			'txCodeRequired' => $txCodeRequired,
 			'txCodeHash' => $this->hashOptionalSecret(value: $txCode, required: $txCodeRequired),
 			'txCodeFailedAttempts' => 0,
+		];
+	}//end codeFields()
+
+	/**
+	 * The offer's status, its revocation slot, its callback and its expiry.
+	 *
+	 * @param array $data  The request body, with the optional callbackUrl.
+	 * @param array $offer The status-list assignment and the expiry.
+	 *
+	 * @return array The status, status-list, callback and expiry fields.
+	 */
+	private function lifecycleFields(array $data, array $offer): array {
+		$callbackUrl = (new EudiOfferShape())->callbackUrlOf(data: $data);
+
+		return [
 			'status' => 'created',
-			'statusListId' => $issuance['assignment']['statusListId'],
-			'statusListIndex' => $issuance['assignment']['index'],
+			'statusListId' => $offer['assignment']['statusListId'],
+			'statusListIndex' => $offer['assignment']['index'],
 			'callbackUrl' => $callbackUrl,
 			'callbackSigningSecret' => $this->callbackSecretFor(callbackUrl: $callbackUrl),
-			'expiresAt' => $issuance['expiresAt']->format('c'),
+			'expiresAt' => $offer['expiresAt']->format('c'),
 		];
-	}//end build()
+	}//end lifecycleFields()
 
 	/**
 	 * Hash of the offer's tx code, or null when none is required.
