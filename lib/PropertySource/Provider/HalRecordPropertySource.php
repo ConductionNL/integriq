@@ -30,7 +30,7 @@ use OCA\Integriq\PropertySource\RegistrySourceGateway;
  * The Haal Centraal registries (BRK Bevragen, WOZ Bevragen) answer this way;
  * a HalRegistry names the collection and identifier field, and a subclass may add a search.
  *
- * @spec openspec/changes/brk-woz-property-sources/specs/registry-field-source/spec.md#requirement-brk-and-woz-bind-to-their-hal-registries-req-rfs-009
+ * @spec openspec/specs/registry-field-source/spec.md#requirement-brk-and-woz-bind-to-their-hal-registries-req-rfs-009
  */
 class HalRecordPropertySource implements PropertySourceProviderInterface {
 	/**
@@ -103,7 +103,7 @@ class HalRecordPropertySource implements PropertySourceProviderInterface {
 	 *
 	 * @return array<int,array<string,mixed>> Suggestions with `identifier` and `label`.
 	 *
-	 * @spec openspec/changes/brk-woz-property-sources/specs/registry-field-source/spec.md#requirement-brk-and-woz-bind-to-their-hal-registries-req-rfs-009
+	 * @spec openspec/specs/registry-field-source/spec.md#requirement-brk-and-woz-bind-to-their-hal-registries-req-rfs-009
 	 */
 	public function suggest(string $query, array $config = []): array {
 		$search = $this->searchQuery(query: trim($query));
@@ -134,7 +134,7 @@ class HalRecordPropertySource implements PropertySourceProviderInterface {
 	 *
 	 * @throws SourceUnreachableException When the registry answers no record for the identifier.
 	 *
-	 * @spec openspec/changes/brk-woz-property-sources/specs/registry-field-source/spec.md#requirement-brk-and-woz-bind-to-their-hal-registries-req-rfs-009
+	 * @spec openspec/specs/registry-field-source/spec.md#requirement-brk-and-woz-bind-to-their-hal-registries-req-rfs-009
 	 */
 	public function resolve(string $identifier, array $config = []): array {
 		$body = $this->gateway->read(
