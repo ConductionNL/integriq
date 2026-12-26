@@ -23,6 +23,8 @@ namespace OCA\Integriq\PropertySource\Provider;
 /**
  * A binding over a source that already exists, not a new client.
  *
+ * @SuppressWarnings(PHPMD.ShortMethodName) id() is named by PropertySourceProviderInterface.
+ *
  * @spec openspec/changes/brk-woz-property-sources/specs/registry-field-source/spec.md#requirement-brk-and-woz-bind-to-their-hal-registries-req-rfs-009
  */
 class WozPropertySource extends HalRecordPropertySource {

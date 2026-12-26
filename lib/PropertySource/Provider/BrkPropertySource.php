@@ -23,6 +23,8 @@ namespace OCA\Integriq\PropertySource\Provider;
 /**
  * A binding over a source that already exists, not a new client.
  *
+ * @SuppressWarnings(PHPMD.ShortMethodName) id() is named by PropertySourceProviderInterface.
+ *
  * @spec openspec/changes/brk-woz-property-sources/specs/registry-field-source/spec.md#requirement-brk-and-woz-bind-to-their-hal-registries-req-rfs-009
  */
 class BrkPropertySource extends HalRecordPropertySource {
@@ -101,11 +103,11 @@ class BrkPropertySource extends HalRecordPropertySource {
 	 */
 	protected function searchQuery(string $query): ?array {
 		// A kadastrale aanduiding: municipality code, section and parcel number, for example "ASD04 K 1234".
-		if (preg_match('/^([A-Z]{3}[0-9]{2})\s+([A-Z]{1,2})\s+([0-9]{1,5})$/', strtoupper($query), $m) !== 1) {
+		if (preg_match('/^([A-Z]{3}[0-9]{2})\s+([A-Z]{1,2})\s+([0-9]{1,5})$/', strtoupper($query), $parts) !== 1) {
 			return null;
 		}
 
-		return ['kadastraleGemeenteCode' => $m[1], 'sectie' => $m[2], 'perceelnummer' => $m[3]];
+		return ['kadastraleGemeenteCode' => $parts[1], 'sectie' => $parts[2], 'perceelnummer' => $parts[3]];
 	}//end searchQuery()
 
 	/**
