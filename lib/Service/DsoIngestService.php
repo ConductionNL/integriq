@@ -546,7 +546,10 @@ class DsoIngestService implements PortalRequestIntakeInterface {
 
 		$payload = array_merge(['verzoekId' => $requestId, 'timestamp' => (new DateTime())->format('c')], $fields);
 
-		$sent = $this->dispatch(provider: $provider, message: ['configuration' => $configuration, 'requestId' => $requestId, 'type' => $type, 'payload' => $payload]);
+		$sent = $this->dispatch(
+			provider: $provider,
+			message: ['configuration' => $configuration, 'requestId' => $requestId, 'type' => $type, 'payload' => $payload]
+		);
 		$ref = $sent['ref'];
 		$error = $sent['error'];
 		$status = 'sent';
