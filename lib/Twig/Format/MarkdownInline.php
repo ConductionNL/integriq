@@ -154,13 +154,20 @@ final class MarkdownInline {
 	/**
 	 * A link `[text](href)`: its text parsed, every node marked with the link.
 	 *
+	 * The href may hold balanced parentheses. Only an http, https or mailto
+	 * href becomes a link; any other stays text, as written.
+	 *
 	 * @param string $text The Markdown.
 	 * @param int    $pos  The position of the bracket.
 	 *
 	 * @return array{nodes:array<int,array<string,mixed>>,end:int}|null The link, or null when it is no link.
 	 */
 	private function link(string $text, int $pos): array|null {
-		if (preg_match('/\G\[([^\]]+)\]\(([^)\s]+)\)/', $text, $match, 0, $pos) !== 1) {
+		if (preg_match('/\G\[([^\]]+)\]\(((?:[^()\s]|\([^()\s]*\))+)\)/', $text, $match, 0, $pos) !== 1) {
+			return null;
+		}
+
+		if (preg_match('/^(https?:\/\/|mailto:)/i', $match[2]) !== 1) {
 			return null;
 		}
 
