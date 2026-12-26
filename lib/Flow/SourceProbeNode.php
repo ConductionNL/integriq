@@ -27,7 +27,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/environment-status-sources/specs/environment-status-sources/spec.md#requirement-req-ess-001-a-probe-reports-a-down-source-as-data-with-latency-and-certificate-end
+ * @spec openspec/specs/environment-status-sources/spec.md#requirement-req-ess-001-a-probe-reports-a-down-source-as-data-with-latency-and-certificate-end
  */
 
 declare(strict_types=1);
@@ -52,7 +52,7 @@ use UnexpectedValueException;
 /**
  * Probes a configured source once per flow item.
  *
- * @spec openspec/changes/environment-status-sources/specs/environment-status-sources/spec.md#requirement-req-ess-001-a-probe-reports-a-down-source-as-data-with-latency-and-certificate-end
+ * @spec openspec/specs/environment-status-sources/spec.md#requirement-req-ess-001-a-probe-reports-a-down-source-as-data-with-latency-and-certificate-end
  */
 class SourceProbeNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConfigForm, IFlowReadOnly {
 	use FlowNodePaletteDefaults;
@@ -109,7 +109,7 @@ class SourceProbeNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCo
 	 *
 	 * @return string The display name.
 	 *
-	 * @spec openspec/changes/environment-status-sources/specs/environment-status-sources/spec.md#requirement-req-ess-001-a-probe-reports-a-down-source-as-data-with-latency-and-certificate-end
+	 * @spec openspec/specs/environment-status-sources/spec.md#requirement-req-ess-001-a-probe-reports-a-down-source-as-data-with-latency-and-certificate-end
 	 */
 	public function getDisplayName(): string {
 		return $this->l10n->t('Probe a source');
@@ -120,7 +120,7 @@ class SourceProbeNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCo
 	 *
 	 * @return string The description.
 	 *
-	 * @spec openspec/changes/environment-status-sources/specs/environment-status-sources/spec.md#requirement-req-ess-001-a-probe-reports-a-down-source-as-data-with-latency-and-certificate-end
+	 * @spec openspec/specs/environment-status-sources/spec.md#requirement-req-ess-001-a-probe-reports-a-down-source-as-data-with-latency-and-certificate-end
 	 */
 	public function getDescription(): string {
 		return $this->l10n->t(
@@ -134,7 +134,7 @@ class SourceProbeNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCo
 	 *
 	 * @return array<int, string> The accepted top-level config keys.
 	 *
-	 * @spec openspec/changes/environment-status-sources/specs/environment-status-sources/spec.md#requirement-req-ess-001-a-probe-reports-a-down-source-as-data-with-latency-and-certificate-end
+	 * @spec openspec/specs/environment-status-sources/spec.md#requirement-req-ess-001-a-probe-reports-a-down-source-as-data-with-latency-and-certificate-end
 	 */
 	public function configKeys(): array {
 		return ['source', 'endpoint', 'output', 'concurrency', 'certificate'];
@@ -145,7 +145,7 @@ class SourceProbeNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCo
 	 *
 	 * @return array<int, array<string, mixed>> The field descriptions.
 	 *
-	 * @spec openspec/changes/environment-status-sources/specs/environment-status-sources/spec.md#requirement-req-ess-001-a-probe-reports-a-down-source-as-data-with-latency-and-certificate-end
+	 * @spec openspec/specs/environment-status-sources/spec.md#requirement-req-ess-001-a-probe-reports-a-down-source-as-data-with-latency-and-certificate-end
 	 */
 	public function configForm(): array {
 		return [
@@ -187,7 +187,7 @@ class SourceProbeNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCo
 	 *
 	 * @throws UnexpectedValueException When the configuration is unusable.
 	 *
-	 * @spec openspec/changes/environment-status-sources/specs/environment-status-sources/spec.md#requirement-req-ess-001-a-probe-reports-a-down-source-as-data-with-latency-and-certificate-end
+	 * @spec openspec/specs/environment-status-sources/spec.md#requirement-req-ess-001-a-probe-reports-a-down-source-as-data-with-latency-and-certificate-end
 	 */
 	public function validateConfig(array $config): void {
 		if (array_key_exists('certificate', $config) === true && is_bool($config['certificate']) === false) {
@@ -211,7 +211,7 @@ class SourceProbeNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCo
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) FlowTemplate::write() is the shared, pure item writer every node uses.
 	 *
-	 * @spec openspec/changes/environment-status-sources/specs/environment-status-sources/spec.md#requirement-req-ess-001-a-probe-reports-a-down-source-as-data-with-latency-and-certificate-end
+	 * @spec openspec/specs/environment-status-sources/spec.md#requirement-req-ess-001-a-probe-reports-a-down-source-as-data-with-latency-and-certificate-end
 	 */
 	public function execute(FlowNodeCall $call): array {
 		if ($call->items === []) {
@@ -277,7 +277,7 @@ class SourceProbeNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCo
 	 *
 	 * @return array The source-call configuration.
 	 *
-	 * @spec openspec/changes/environment-status-sources/specs/environment-status-sources/spec.md#requirement-req-ess-001-a-probe-reports-a-down-source-as-data-with-latency-and-certificate-end
+	 * @spec openspec/specs/environment-status-sources/spec.md#requirement-req-ess-001-a-probe-reports-a-down-source-as-data-with-latency-and-certificate-end
 	 */
 	private function callConfig(array $config): array {
 		$callConfig = [
@@ -302,7 +302,7 @@ class SourceProbeNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCo
 	 *
 	 * @return array{up: bool, status: int|null, latencyMs: int|null, body: mixed, error: string|null, source: string} The result.
 	 *
-	 * @spec openspec/changes/environment-status-sources/specs/environment-status-sources/spec.md#requirement-req-ess-001-a-probe-reports-a-down-source-as-data-with-latency-and-certificate-end
+	 * @spec openspec/specs/environment-status-sources/spec.md#requirement-req-ess-001-a-probe-reports-a-down-source-as-data-with-latency-and-certificate-end
 	 */
 	private function resultOf(array $json): array {
 		$response = ($json[self::CALL_KEY] ?? null);
@@ -337,7 +337,7 @@ class SourceProbeNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCo
 	 *
 	 * @return string The base URL.
 	 *
-	 * @spec openspec/changes/environment-status-sources/specs/environment-status-sources/spec.md#requirement-req-ess-001-a-probe-reports-a-down-source-as-data-with-latency-and-certificate-end
+	 * @spec openspec/specs/environment-status-sources/spec.md#requirement-req-ess-001-a-probe-reports-a-down-source-as-data-with-latency-and-certificate-end
 	 */
 	private function locationOf(string $reference): string {
 		try {
@@ -367,7 +367,7 @@ class SourceProbeNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCo
 	 *
 	 * @return string|null The end date, or null when none could be read.
 	 *
-	 * @spec openspec/changes/environment-status-sources/specs/environment-status-sources/spec.md#requirement-req-ess-001-a-probe-reports-a-down-source-as-data-with-latency-and-certificate-end
+	 * @spec openspec/specs/environment-status-sources/spec.md#requirement-req-ess-001-a-probe-reports-a-down-source-as-data-with-latency-and-certificate-end
 	 */
 	private function certificateEnd(string $location): ?string {
 		if ($location === '') {
