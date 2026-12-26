@@ -12775,9 +12775,9 @@
 			"built": {
 				"state": "specified",
 				"owner": "ConductionNL/integriq",
-				"plan": "openspec/changes/gateway-declared-data-feeds",
+				"plan": "openspec/changes/archive/2026-12-26-gateway-declared-data-feeds",
 				"change": "gateway-declared-data-feeds",
-				"requirement": "openspec/changes/gateway-declared-data-feeds/specs/declared-data-feeds :: A feed answers only its declared fields, page by page (REQ-DDF-002)",
+				"requirement": "openspec/changes/archive/2026-12-26-gateway-declared-data-feeds/specs/declared-data-feeds :: A feed answers only its declared fields, page by page (REQ-DDF-002)",
 				"evidence": "Not built: specified in openspec/changes/gateway-declared-data-feeds (11/11 tasks open). No row for app-declared data feeds; Task 4 has a Playwright test, so a screen changes."
 			},
 			"feature": "declared-data-feeds",
