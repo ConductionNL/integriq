@@ -140,12 +140,9 @@ class DsoAttachmentFetcher implements RequestAttachmentFetcherInterface {
 
 		[$sourceConfiguration, $sourceError] = $this->activeSourceConfiguration();
 
-		return $this->fetchTodo(
-			request: $request,
-			attachments: $attachments,
-			todo: $todo,
-			context: ['sourceConfiguration' => $sourceConfiguration, 'sourceError' => $sourceError, 'fileService' => $fileService]
-		);
+		$context = ['sourceConfiguration' => $sourceConfiguration, 'sourceError' => $sourceError, 'fileService' => $fileService];
+
+		return $this->fetchTodo(request: $request, work: ['attachments' => $attachments, 'todo' => $todo] + $context);
 	}//end fetchPending()
 
 	/**
@@ -174,31 +171,43 @@ class DsoAttachmentFetcher implements RequestAttachmentFetcherInterface {
 	/**
 	 * Download the pending entries one by one, saving the request after each.
 	 *
-	 * @param ObjectEntity                       $request     The dso_verzoek.
-	 * @param array<int, array<string, mixed>>   $attachments The request's attachment entries.
-	 * @param array<int, int>                    $todo        The indexes that still need a download.
-	 * @param array<string, mixed>               $context     The sourceConfiguration (or null), sourceError and fileService.
+	 * @param ObjectEntity         $request The dso_verzoek.
+	 * @param array<string, mixed> $work    The request's attachment entries (`attachments`), the indexes that still
+	 *                                      need a download (`todo`), and the sourceConfiguration (or null),
+	 *                                      sourceError and fileService.
 	 *
 	 * @return array<int, array<string, mixed>> The attachments afterwards.
 	 */
-	private function fetchTodo(ObjectEntity $request, array $attachments, array $todo, array $context): array {
-		foreach ($todo as $index) {
-			$entry = $this->failed(entry: (array)$attachments[$index], error: $context['sourceError'], terminal: false);
-			if ($context['sourceConfiguration'] !== null) {
-				$entry = $this->fetchOne(
-					request: $request,
-					entry: (array)$attachments[$index],
-					sourceConfiguration: $context['sourceConfiguration'],
-					fileService: $context['fileService']
-				);
-			}
-
-			$attachments[$index] = $entry;
+	private function fetchTodo(ObjectEntity $request, array $work): array {
+		$attachments = $work['attachments'];
+		foreach ($work['todo'] as $index) {
+			$attachments[$index] = $this->fetchedEntry(entry: (array)$attachments[$index], work: ['request' => $request] + $work);
 			$request = $this->saveAttachments(request: $request, attachments: $attachments);
 		}
 
 		return $attachments;
 	}//end fetchTodo()
+
+	/**
+	 * Download one pending entry, or mark it failed when there is no active source.
+	 *
+	 * @param array<string, mixed> $entry The attachment entry.
+	 * @param array<string, mixed> $work  The request, the sourceConfiguration (or null), sourceError and fileService.
+	 *
+	 * @return array<string, mixed> The entry afterwards.
+	 */
+	private function fetchedEntry(array $entry, array $work): array {
+		if ($work['sourceConfiguration'] === null) {
+			return $this->failed(entry: $entry, error: $work['sourceError'], terminal: false);
+		}
+
+		return $this->fetchOne(
+			request: $work['request'],
+			entry: $entry,
+			sourceConfiguration: $work['sourceConfiguration'],
+			fileService: $work['fileService']
+		);
+	}//end fetchedEntry()
 
 	/**
 	 * The active DSO source's configuration, read as the engine.
@@ -260,32 +269,41 @@ class DsoAttachmentFetcher implements RequestAttachmentFetcherInterface {
 		$attempts = (int)($entry['attempts'] ?? 0);
 		$lastError = '';
 		while ($attempts < self::MAX_ATTEMPTS) {
-			$attempts++;
-			$entry['attempts'] = $attempts;
+			$entry['attempts'] = ++$attempts;
 			try {
 				return $this->storeOnce(job: $job, entry: $entry);
 			} catch (PayloadTooLargeException $exception) {
-				$entry['status'] = 'too-large';
-				$entry['error'] = $exception->getMessage();
-
-				return $entry;
+				return array_merge($entry, ['status' => 'too-large', 'error' => $exception->getMessage()]);
 			} catch (Exception $exception) {
 				// Exception, not Throwable: an Error is a defect, not a flaky
 				// download, and retrying it would only hide it.
-				$lastError = $exception->getMessage();
-				$this->logger->warning(
-					'[DsoAttachmentFetcher] bijlage download attempt ' . $attempts . ' failed',
-					['name' => ($entry['name'] ?? ''), 'exception' => $lastError]
-				);
-			}//end try
-
-			if ($attempts < self::MAX_ATTEMPTS) {
-				$this->pause(seconds: (2 ** ($attempts - 1)));
+				$lastError = $this->attemptFailed(entry: $entry, exception: $exception);
 			}
-		}//end while
+		}
 
 		return $this->failed(entry: $entry, error: $lastError, terminal: false);
 	}//end downloadWithRetries()
+
+	/**
+	 * Log a failed download attempt and pause before the next one, when there is one.
+	 *
+	 * @param array<string, mixed> $entry     The attachment entry, with this attempt's number in `attempts`.
+	 * @param Exception            $exception Why the attempt failed.
+	 *
+	 * @return string The failure message.
+	 */
+	private function attemptFailed(array $entry, Exception $exception): string {
+		$attempts = (int)$entry['attempts'];
+		$this->logger->warning(
+			'[DsoAttachmentFetcher] bijlage download attempt ' . $attempts . ' failed',
+			['name' => ($entry['name'] ?? ''), 'exception' => $exception->getMessage()]
+		);
+		if ($attempts < self::MAX_ATTEMPTS) {
+			$this->pause(seconds: (2 ** ($attempts - 1)));
+		}
+
+		return $exception->getMessage();
+	}//end attemptFailed()
 
 	/**
 	 * The failed entry when the bijlage URL may not be fetched, or null when it may.
