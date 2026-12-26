@@ -44,7 +44,10 @@
         {
             "config": {
                 "output": "jiraWebhook",
-                "source": "jira-cloud"
+                "source": "jira-cloud",
+                "variables": {
+                    "projects": "{{ settings.projects }}"
+                }
             },
             "id": "jira",
             "type": "integriq.source-webhook-ensure"

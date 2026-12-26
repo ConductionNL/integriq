@@ -193,16 +193,16 @@ class SourceWebhookEnsureNode implements ICallFlowNode, IFlowNodeConfigKeys, IFl
 		}
 
 		$options = [
-			'active'    => (($call->config['active'] ?? true) !== false),
-			'dryRun'    => FlowNodeSupport::isDryRun(context: $call->context),
-			'variables' => (array) ($call->config['variables'] ?? []),
+			'active' => (($call->config['active'] ?? true) !== false),
+			'dryRun' => FlowNodeSupport::isDryRun(context: $call->context),
 		];
 
 		$output = [];
 		foreach ($call->items as $item) {
 			$json = (array) ($item['json'] ?? []);
 			$reference = FlowTemplate::renderReference(template: (string) $call->config['source'], json: $json);
-			$outcome   = ($this->ensure(reference: $reference, options: $options) + ['source' => $reference]);
+			$variables = FlowVariables::render(variables: (array) ($call->config['variables'] ?? []), json: $json);
+			$outcome   = ($this->ensure(reference: $reference, options: ($options + ['variables' => $variables])) + ['source' => $reference]);
 			$item['json'] = FlowTemplate::write(json: $json, path: $outputKey, value: $outcome);
 			$output[] = $item;
 		}

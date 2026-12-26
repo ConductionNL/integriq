@@ -176,6 +176,26 @@ class SourceWebhookEnsureNodeTest extends TestCase {
 	}//end testEachItemGetsItsOutcome()
 
 	/**
+	 * The step's variables are rendered per item: a whole placeholder hands over the list itself.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/fix-webhook-registration-paths-and-refusals/specs/source-webhooks/spec.md#scenario-the-caller-supplies-the-projects
+	 */
+	public function testTheVariablesAreRenderedPerItem(): void {
+		$source = self::source();
+		$data   = (array) $source->getObject();
+		$data['configuration']['webhook']['registration']['create']['body']['scope'] = 'project in ("{{ variables.projects|join(\'", "\') }}")';
+		$source->setObject($data);
+		$node  = $this->node(store: $this->store(source: $source));
+		$items = [['json' => ['settings' => ['projects' => ['ALPHA', 'GO']]]]];
+
+		$node->execute(new FlowNodeCall(items: $items, config: ['source' => 'source-uuid', 'variables' => ['projects' => '{{ settings.projects }}']]));
+
+		self::assertSame(expected: ['target' => 'https://cloud.example/hook', 'scope' => 'project in ("ALPHA", "GO")'], actual: $this->sent[0]['body']);
+	}//end testTheVariablesAreRenderedPerItem()
+
+	/**
 	 * A dry run sends nothing; `active: false` removes; a failure is an outcome.
 	 *
 	 * @return void
