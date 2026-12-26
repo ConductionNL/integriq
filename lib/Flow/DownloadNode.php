@@ -304,6 +304,18 @@ class DownloadNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConfi
 			throw $failure;
 		}
 
+		return self::errorState(failure: $failure, settings: $settings);
+	}//end failureState()
+
+	/**
+	 * The error state an item carries after a failed download.
+	 *
+	 * @param FlowNodeException $failure  The failure.
+	 * @param array             $settings The step settings: ruleRef, stepId.
+	 *
+	 * @return array The error state.
+	 */
+	private static function errorState(FlowNodeException $failure, array $settings): array {
 		return [
 			'step' => $settings['stepId'],
 			'node' => self::NODE_ID,
@@ -311,7 +323,7 @@ class DownloadNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConfi
 			'message' => $failure->getMessage(),
 			'rule' => $settings['ruleRef'],
 		];
-	}//end failureState()
+	}//end errorState()
 
 	/**
 	 * Load the rule the step names, check its type, and return its configuration.
