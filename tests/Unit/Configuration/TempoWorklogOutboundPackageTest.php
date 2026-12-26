@@ -98,11 +98,11 @@ final class TempoWorklogOutboundPackageTest extends TestCase {
 	 *
 	 * @return array<string, mixed>
 	 */
-	private function worklog(array $entry, ?array $case): array {
+	private function worklog(array $entry, ?array $case, ?array $contract=null): array {
 		$settings            = $this->map(slug: 'jira-tempo-settings', item: ['trigger' => true]);
 		$settings['userMap'] = ['acc-ann' => 'ann', 'acc-bob' => 'bob'];
 
-		return $this->map(slug: 'time-entry-to-tempo-worklog', item: ['entry' => $entry, 'case' => $case, 'settings' => $settings]);
+		return $this->map(slug: 'time-entry-to-tempo-worklog', item: ['entry' => $entry, 'case' => $case, 'contract' => $contract, 'settings' => $settings]);
 	}//end worklog()
 
 	/**
@@ -145,11 +145,11 @@ final class TempoWorklogOutboundPackageTest extends TestCase {
 	}//end testAnEntryOnAJiraCaseBecomesAWorklog()
 
 	/**
-	 * An entry made in cloud is booked on the account mapped to its owner, and a stored id updates.
+	 * An entry made in cloud is booked on the account mapped to its owner, and the worklog id on its contract updates.
 	 *
 	 * @return void
 	 */
-	public function testACloudEntryUsesItsOwnerAndItsStoredId(): void {
+	public function testACloudEntryUsesItsOwnerAndItsContractsWorklogId(): void {
 		$worklog = $this->worklog(
 			entry: [
 				'uuid'             => 'entry-2',
@@ -159,17 +159,17 @@ final class TempoWorklogOutboundPackageTest extends TestCase {
 				'hours'            => 2,
 				'billable'         => false,
 				'date'             => '2027-01-05',
-				'sourceRef'        => '7701',
 				'@self'            => ['owner' => 'ann'],
 			],
-			case: self::jiraCase()
+			case: self::jiraCase(),
+			contract: ['originId' => '7701', 'targetId' => 'entry-2']
 		);
 
 		$this->assertSame(expected: 'acc-ann', actual: $worklog['authorAccountId']);
 		$this->assertSame(expected: 7701, actual: $worklog['tempoId']);
 		$this->assertSame(expected: 0, actual: $worklog['payload']['billableSeconds']);
 		$this->assertSame(expected: 'Written in cloud by ann', actual: $worklog['payload']['description']);
-	}//end testACloudEntryUsesItsOwnerAndItsStoredId()
+	}//end testACloudEntryUsesItsOwnerAndItsContractsWorklogId()
 
 	/**
 	 * An entry without a Jira case, or without a known account, is not written.
@@ -225,14 +225,62 @@ final class TempoWorklogOutboundPackageTest extends TestCase {
 	}//end testTheRequestCarriesTheIssueIdAndTheAuthor()
 
 	/**
-	 * Tempo's answer for a new worklog becomes the entry's sourceRef.
+	 * Tempo's answer for a new worklog is kept on the contract, and the entry only loses its refusal mark.
 	 *
 	 * @return void
 	 */
-	public function testANewWorklogIdIsStampedOnTheEntry(): void {
+	public function testANewWorklogIdIsKeptOnTheContractNotTheEntry(): void {
 		$stamp = $this->map(slug: 'tempo-worklog-sent-to-entry', item: ['sent' => ['tempoWorklogId' => 8802]]);
-		$this->assertSame(expected: ['sourceRef' => '8802', 'writeRefusal' => ''], actual: $stamp);
-	}//end testANewWorklogIdIsStampedOnTheEntry()
+		$this->assertSame(expected: ['writeRefusal' => ''], actual: $stamp);
+
+		$nodes = array_column(self::file(path: 'flows/tempo-worklog-outbound.json')['nodes'], null, 'id');
+		$this->assertSame(expected: 'openconnector.contract', actual: $nodes['sent-contract']['type']);
+		$this->assertSame(expected: 'sent.tempoWorklogId', actual: $nodes['sent-contract']['config']['idPosition']);
+		$this->assertSame(expected: 'tempo-worklogs', actual: $nodes['sent-contract']['config']['synchronization']);
+		$this->assertSame(expected: 'openconnector.contract-commit', actual: $nodes['sent-commit']['type']);
+		$this->assertSame(expected: 'entry.uuid', actual: $nodes['sent-commit']['config']['targetIdPosition']);
+		$this->assertSame(expected: 'tempo-worklogs', actual: $nodes['sent-commit']['config']['synchronization']);
+	}//end testANewWorklogIdIsKeptOnTheContractNotTheEntry()
+
+	/**
+	 * An entry an inbound sync wrote that has no contract is one part of a split worklog: it is not written back.
+	 *
+	 * @return void
+	 */
+	public function testASplitPartWithoutAContractIsNotWrittenBack(): void {
+		$entry = [
+			'uuid'             => 'part-2',
+			'origin'           => 'migration',
+			'employeeId'       => $this->employeeOf(account: 'acc-bob'),
+			'domainObjectType' => 'dossiq:case',
+			'domainObjectRef'  => 'case-1',
+			'hours'            => 4,
+			'date'             => '2027-01-08',
+			'@self'            => ['owner' => 'ann'],
+		];
+
+		$this->assertNull(actual: $this->worklog(entry: $entry, case: self::jiraCase())['issueKey']);
+		$this->assertSame(
+			expected: 'PRJ-12',
+			actual: $this->worklog(entry: $entry, case: self::jiraCase(), contract: ['originId' => '7701', 'targetId' => 'part-2'])['issueKey']
+		);
+	}//end testASplitPartWithoutAContractIsNotWrittenBack()
+
+	/**
+	 * The contract of the entry is read before the worklog is mapped, by target and synchronization.
+	 *
+	 * @return void
+	 */
+	public function testTheEntrysContractIsReadFirst(): void {
+		$flow  = self::file(path: 'flows/tempo-worklog-outbound.json');
+		$nodes = array_column($flow['nodes'], null, 'id');
+		$edges = array_map(static fn (array $edge): string => $edge['from'] . '>' . $edge['to'], $flow['edges']);
+
+		$this->assertSame(expected: 'synchronization_contract', actual: $nodes['contract-read']['config']['schema']);
+		$this->assertSame(expected: ['synchronizationId' => 'tempo-worklogs', 'targetId' => '{{entry.uuid}}'], actual: $nodes['contract-read']['config']['filters']);
+		$this->assertContains(needle: 'entry>contract-read', haystack: $edges);
+		$this->assertContains(needle: 'contract>case-read', haystack: $edges);
+	}//end testTheEntrysContractIsReadFirst()
 
 	/**
 	 * The flow starts on create and edit only, ignores the inbound flows, and stamps only a new worklog.
@@ -264,7 +312,9 @@ final class TempoWorklogOutboundPackageTest extends TestCase {
 		$this->assertSame(expected: '/worklogs/{{worklog.tempoId}}', actual: $nodes['update']['config']['endpoint']);
 
 		$edges = array_map(static fn (array $edge): string => $edge['from'] . '>' . $edge['to'], $flow['edges']);
-		$this->assertContains(needle: 'create>stamp-map', haystack: $edges);
+		$this->assertContains(needle: 'create>sent-contract', haystack: $edges);
+		$this->assertContains(needle: 'sent-commit>stamp-map', haystack: $edges);
+		$this->assertNotContains(needle: 'create>stamp-map', haystack: $edges);
 		$this->assertNotContains(needle: 'update>stamp-map', haystack: $edges);
 		$shipped = self::file(path: 'integriq-configuration.json')['files']['flows'];
 		foreach (['tempo-worklog-outbound', 'tempo-entry-created', 'tempo-entry-edited'] as $slug) {
