@@ -1,0 +1,15 @@
+{
+  "change": "tempo-worklog-write-back",
+  "project": "integriq",
+  "repo": "ConductionNL/integriq",
+  "base_branch": "main",
+  "tracking_issue": 5271,
+  "feature_branch": "feature/5271/tempo-worklog-write-back",
+  "created": "2026-12-25",
+  "tasks": [
+    {"id": 1, "title": "1.1 Mapping from a timesheet entry to a Tempo worklog", "status": "done"},
+    {"id": 2, "title": "1.2 Flow tempo-worklog-outbound with the echo guard, storing the worklog id", "status": "done"},
+    {"id": 3, "title": "1.3 The worklog author from the user map", "status": "done"},
+    {"id": 4, "title": "1.4 Unit tests against Tempo fixtures", "status": "done"}
+  ]
+}

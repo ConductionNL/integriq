@@ -1,0 +1,21 @@
+{
+    "cast": {
+        "payload": "jsonToArray",
+        "issueKey": "jsonToArray",
+        "authorAccountId": "jsonToArray",
+        "tempoId": "jsonToArray"
+    },
+    "description": "A humaniq time entry as a Tempo worklog, the reverse of `tempo-worklog-to-time-entry`. Reads `entry` (the entry the trigger reports), `case` (its case, when it links one) and `settings`. `issueKey` is the Jira key of the entry's case, null when the entry has no case of `settings.tempo.caseObjectType` or that case is not a Jira issue. `authorAccountId` is the Jira account of the entry's employee: the `settings.userMap` account whose `uuidFor('jira:employee:' ~ account)` is the entry's `employeeId` (how an imported entry names its employee), else the account mapped to the entry's cloud owner; null when neither is known. `tempoId` is the stored Tempo worklog id (`sourceRef`), null for an entry Tempo has not seen. `payload` is the worklog request without `issueId`, which the flow reads from Jira: seconds, start date, billable seconds and a description that ends with a line naming the cloud author.",
+    "mapping": {
+        "issueKey": "{% set _key = ((case.originIdentifier ?? '') ~ '')|trim %}{{ ((entry.domainObjectType ?? '') ~ '') == settings.tempo.caseObjectType and ((case.originSystem ?? '') ~ '') == 'jira-cloud' and _key matches '~^[A-Z][A-Z0-9_]*-[1-9][0-9]*$~' ? _key|json_encode : 'null' }}",
+        "authorAccountId": "{% set _emp = ((entry.employeeId ?? '') ~ '')|trim %}{% set _owner = ((entry['@self'].owner ?? entry.owner ?? '') ~ '')|trim %}{% set _byEmp = null %}{% set _byOwner = null %}{% for _acc, _uid in (settings.userMap ?? {}) %}{% if _byEmp is null and _emp != '' and uuidFor('jira:employee:' ~ _acc, 'url') == _emp %}{% set _byEmp = _acc ~ '' %}{% endif %}{% if _byOwner is null and _owner != '' and (_uid ~ '') == _owner %}{% set _byOwner = _acc ~ '' %}{% endif %}{% endfor %}{{ (_byEmp ?? _byOwner)|json_encode }}",
+        "tempoId": "{% set _id = ((entry.sourceRef ?? '') ~ '')|trim %}{{ _id matches '~^[1-9][0-9]*$~' ? _id : 'null' }}",
+        "payload": "{% set _secs = ((entry.hours ?? 0) * 3600)|round %}{% set _who = ((entry['@self'].owner ?? entry.owner ?? '') ~ '')|trim %}{% set _d = ((entry.description ?? '') ~ '')|trim %}{% if _who != '' %}{% set _d = (_d != '' ? _d ~ '\\n\\n' : '') ~ 'Written in cloud by ' ~ _who %}{% endif %}{% if _d|length > settings.tempo.maxDescriptionChars %}{% set _d = _d|slice(0, settings.tempo.maxDescriptionChars - 6) ~ ' [...]' %}{% endif %}{{ {'timeSpentSeconds': _secs, 'billableSeconds': (entry.billable ?? false) ? _secs : 0, 'startDate': ((entry.date ?? '') ~ '')|slice(0, 10), 'description': _d}|json_encode(320) }}"
+    },
+    "name": "humaniq time entry to Tempo worklog",
+    "passThrough": false,
+    "reference": "https://integriq.app/configurations/atlassian-jira-tempo/mappings/time-entry-to-tempo-worklog",
+    "slug": "time-entry-to-tempo-worklog",
+    "unset": [],
+    "version": "1.0.0"
+}

@@ -39,7 +39,8 @@ In a dry run nothing is written, so a case the dry run would create does not exi
 | `jira-webhook`, `tempo-webhook` | On a signed delivery. A repeated delivery starts no second run. The delivery's JSON is the run's item (`issue`, `comment`, `webhookEvent`; `eventType`, `payload`); the request itself is at `context.request`. `jira-webhook` reads the issue back for `jira:issue_*` and `comment_*` events, so a Jira comment becomes exactly one synced note through `jira-issue-upsert`. Any other event ends the run without a step. The Jira webhook does not subscribe to worklogs: Tempo's own webhook carries them. |
 | `jira-reconcile`, `tempo-reconcile`, `strippenkaart-sync` | Weekly. |
 | `webhooks-ensure` | Daily, and from the source's Register webhook button. |
-| `jira-issue-upsert`, `jira-issue-children`, `jira-issue-relations`, `tempo-worklog-upsert`, `tempo-leave`, `crm-issue-upsert` | Called by the flows above. |
+| `tempo-entry-created`, `tempo-entry-edited` | When a humaniq time entry is created or edited in cloud. They call `tempo-worklog-outbound`, which writes the entry to Tempo as a worklog when its case is a Jira issue and its employee has a Jira account in the user map, and stores a new worklog's id on the entry. Writes by the inbound Tempo flows and by the write-back itself start nothing, and neither does a delete: deleting a worklog in Tempo stays manual. |
+| `jira-issue-upsert`, `jira-issue-children`, `jira-issue-relations`, `tempo-worklog-upsert`, `tempo-worklog-outbound`, `tempo-leave`, `crm-issue-upsert` | Called by the flows above. |
 
 Every flow arrives disabled.
 
