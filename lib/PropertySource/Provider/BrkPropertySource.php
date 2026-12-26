@@ -25,7 +25,7 @@ use OCA\Integriq\PropertySource\RegistrySourceGateway;
 /**
  * A binding over a source that already exists, not a new client.
  *
- * @spec openspec/changes/brk-woz-property-sources/specs/registry-field-source/spec.md#requirement-brk-and-woz-bind-to-their-hal-registries-req-rfs-009
+ * @spec openspec/specs/registry-field-source/spec.md#requirement-brk-and-woz-bind-to-their-hal-registries-req-rfs-009
  */
 class BrkPropertySource extends HalRecordPropertySource {
 	/**

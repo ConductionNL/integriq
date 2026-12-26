@@ -34,7 +34,7 @@ use Psr\Log\LoggerInterface;
 /**
  * REQ-RFS-009: BRK and WOZ resolve a record by identifier and suggest from their search.
  *
- * @spec openspec/changes/brk-woz-property-sources/specs/registry-field-source/spec.md#requirement-brk-and-woz-bind-to-their-hal-registries-req-rfs-009
+ * @spec openspec/specs/registry-field-source/spec.md#requirement-brk-and-woz-bind-to-their-hal-registries-req-rfs-009
  *
  * @covers \OCA\Integriq\PropertySource\Provider\HalRecordPropertySource
  * @covers \OCA\Integriq\PropertySource\Provider\BrkPropertySource
