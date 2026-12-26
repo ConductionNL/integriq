@@ -1,7 +1,8 @@
 {
-    "description": "The worklog Tempo answered for a new humaniq time entry, as the fields stamped back on that entry. Reads `sent` (Tempo's answer). `sourceRef` is the new Tempo worklog id, so the next edit updates that worklog and `tempo-reconcile` finds the entry.",
+    "description": "The worklog Tempo answered for a new humaniq time entry, as the fields stamped back on that entry. Reads `sent` (Tempo's answer). `sourceRef` is the new Tempo worklog id, so the next edit updates that worklog and `tempo-reconcile` finds the entry. `writeRefusal` is emptied, so a worklog the nightly retry got through no longer shows as refused.",
     "mapping": {
-        "sourceRef": "{{ ((sent.tempoWorklogId ?? '') ~ '')|trim }}"
+        "sourceRef": "{{ ((sent.tempoWorklogId ?? '') ~ '')|trim }}",
+        "writeRefusal": ""
     },
     "name": "Tempo worklog id on its time entry",
     "passThrough": false,
