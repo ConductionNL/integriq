@@ -700,7 +700,7 @@
 								"exec": [
 									"pm.test('accepted', () => pm.expect([200, 201, 202]).to.include(pm.response.code));",
 									"const run = pm.response.json(); const summary = (run.log && run.log.summary) || run.summary || {};",
-									"pm.test('as many cases as the dry run said', () => pm.expect(((summary.steps || summary)['case-write'] || {}).created || 0).to.equal(Number(pm.collectionVariables.get('dryCreated'))));"
+									"pm.test('as many cases as the dry run said', () => pm.expect((summary.outcomes || {}).created || 0).to.equal(Number(pm.collectionVariables.get('dryCreated'))));"
 								]
 							}
 						}
@@ -775,7 +775,7 @@
 								"type": "text/javascript",
 								"exec": [
 									"const run = pm.response.json(); const summary = (run.log && run.log.summary) || run.summary || {};",
-									"const counts = (summary.steps || summary)['case-write'] || {};",
+									"const counts = summary.outcomes || {};",
 									"pm.test('nothing created', () => pm.expect(counts.created || 0).to.equal(0));",
 									"pm.test('nothing updated', () => pm.expect(counts.updated || 0).to.equal(0));"
 								]
