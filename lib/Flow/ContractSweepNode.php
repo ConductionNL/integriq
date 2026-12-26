@@ -68,7 +68,6 @@ use OCP\IL10N;
 use OCP\IURLGenerator;
 use Psr\Log\LoggerInterface;
 use Throwable;
-use UnexpectedValueException;
 
 /**
  * Sweeps stale objects after a complete pass, through the guarded deletion.
@@ -237,7 +236,7 @@ class ContractSweepNode implements
 	 *
 	 * @return void
 	 *
-	 * @throws UnexpectedValueException When the configuration is unusable.
+	 * Refuses an unusable configuration through FlowNodeSupport::refuseConfig().
 	 *
 	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
@@ -248,7 +247,7 @@ class ContractSweepNode implements
 		if (array_key_exists('targetIdsPosition', $config) === true
 			&& (is_string($config['targetIdsPosition']) === false || trim($config['targetIdsPosition']) === '')
 		) {
-			throw new UnexpectedValueException($this->l10n->t('The "%1$s" field must be a non-empty dot-path when set.', ['targetIdsPosition']));
+			FlowNodeSupport::refuseConfig(message: $this->l10n->t('The "%1$s" field must be a non-empty dot-path when set.', ['targetIdsPosition']));
 		}
 
 		$this->assertSweepFlags(config: $config);
@@ -264,21 +263,17 @@ class ContractSweepNode implements
 	 *
 	 * @return void
 	 *
-	 * @throws UnexpectedValueException When either flag is unusable.
+	 * Refuses an unusable flag through FlowNodeSupport::refuseConfig().
 	 *
 	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function assertSweepFlags(array $config): void {
 		if (self::fetchCompleteUnusable(config: $config) === true) {
-			throw new UnexpectedValueException(
-				$this->l10n->t('The "fetchComplete" field must be true, false, or a non-empty dot-path.')
-			);
+			FlowNodeSupport::refuseConfig(message: $this->l10n->t('The "fetchComplete" field must be true, false, or a non-empty dot-path.'));
 		}
 
 		if (array_key_exists('force', $config) === true && is_bool($config['force']) === false) {
-			throw new UnexpectedValueException(
-				$this->l10n->t('The "force" field must be true or false.')
-			);
+			FlowNodeSupport::refuseConfig(message: $this->l10n->t('The "force" field must be true or false.'));
 		}
 
 	}//end assertSweepFlags()

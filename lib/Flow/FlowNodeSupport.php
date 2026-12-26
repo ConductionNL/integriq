@@ -235,6 +235,23 @@ final class FlowNodeSupport {
 	}//end assertOnError()
 
 	/**
+	 * Refuse a step's configuration at flow-save time with an already translated message.
+	 *
+	 * Lets a node reject its own config without depending on the exception type itself.
+	 *
+	 * @param string $message The translated rejection message.
+	 *
+	 * @return never
+	 *
+	 * @throws UnexpectedValueException Always.
+	 *
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
+	 */
+	public static function refuseConfig(string $message): never {
+		throw new UnexpectedValueException($message);
+	}//end refuseConfig()
+
+	/**
 	 * The config-form field of a page-level node's on-error policy.
 	 *
 	 * @param IL10N $l10n Translates the label and help.
