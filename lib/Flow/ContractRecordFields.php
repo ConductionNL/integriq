@@ -55,6 +55,13 @@ final class ContractRecordFields {
 	private const MERGE_FIELD_HASHES = '_merge.fieldHashes';
 
 	/**
+	 * The contract fields that link to the origin record, each with the setting naming its dot-path.
+	 *
+	 * @var array<string, string>
+	 */
+	public const ORIGIN_LINK_POSITIONS = ['originKey' => 'originKeyPosition', 'originUrl' => 'originUrlPosition'];
+
+	/**
 	 * Constructor.
 	 *
 	 * @param IL10N $l10n Translates the fallback error message.
@@ -141,7 +148,8 @@ final class ContractRecordFields {
 	 *
 	 * @param array<string, mixed> $decision The item's decision block.
 	 * @param array<string, mixed> $json     The item.
-	 * @param array<string, mixed> $settings The page settings (`notePosition`, `fieldHashesPosition`).
+	 * @param array<string, mixed> $settings The page settings (`notePosition`, `fieldHashesPosition`,
+	 *                                       `originKeyPosition`, `originUrlPosition`).
 	 *
 	 * @return array<string, mixed>
 	 *
@@ -174,6 +182,40 @@ final class ContractRecordFields {
 			$extras['fieldHashes'] = $fieldHashes;
 		}
 
-		return $extras;
+		return $extras + $this->originLink(decision: $decision, json: $json, settings: $settings);
 	}//end extras()
+
+	/**
+	 * The origin record's key and URL: read from the configured paths, else the ones the contract already holds.
+	 *
+	 * A path that resolves to nothing keeps the stored value, so a run that
+	 * cannot read the key never erases it.
+	 *
+	 * @param array<string, mixed> $decision The item's decision block.
+	 * @param array<string, mixed> $json     The item.
+	 * @param array<string, mixed> $settings The page settings (`originKeyPosition`, `originUrlPosition`).
+	 *
+	 * @return array<string, string>
+	 *
+	 * @spec openspec/changes/contract-origin-key-url/specs/flow-sync-steps/spec.md#requirement-a-contract-keeps-the-origin-records-key-and-url-req-fss-008
+	 */
+	private function originLink(array $decision, array $json, array $settings): array {
+		$link = [];
+		foreach (self::ORIGIN_LINK_POSITIONS as $field => $setting) {
+			$value = ($decision[$field] ?? null);
+			$path = (string)($settings[$setting] ?? '');
+			if ($path !== '') {
+				$read = FlowTemplate::lookup(path: $path, json: $json);
+				if (is_scalar($read) === true && trim((string)$read) !== '') {
+					$value = $read;
+				}
+			}
+
+			if (is_scalar($value) === true && trim((string)$value) !== '') {
+				$link[$field] = trim((string)$value);
+			}
+		}
+
+		return $link;
+	}//end originLink()
 }//end class

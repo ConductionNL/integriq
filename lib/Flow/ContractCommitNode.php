@@ -219,6 +219,8 @@ class ContractCommitNode implements
 			'targetHashPosition',
 			'notePosition',
 			'fieldHashesPosition',
+			'originKeyPosition',
+			'originUrlPosition',
 			'onError',
 		];
 	}//end configKeys()
@@ -244,6 +246,7 @@ class ContractCommitNode implements
 			$this->targetHashField(),
 			$this->noteField(),
 			$this->fieldHashesField(),
+			...$this->originLinkFields(),
 			FlowNodeSupport::onErrorField(l10n: $this->l10n),
 		];
 	}//end configForm()
@@ -331,6 +334,36 @@ class ContractCommitNode implements
 	}//end fieldHashesField()
 
 	/**
+	 * The dot-path fields of the origin record's key and URL stored on the contract.
+	 *
+	 * @return array<int, array<string, mixed>> The field descriptions.
+	 *
+	 * @spec openspec/changes/contract-origin-key-url/specs/flow-sync-steps/spec.md#requirement-a-contract-keeps-the-origin-records-key-and-url-req-fss-008
+	 */
+	private function originLinkFields(): array {
+		return [
+			[
+				'key' => 'originKeyPosition',
+				'label' => $this->l10n->t('Origin key path'),
+				'type' => 'text',
+				'help' => $this->l10n->t(
+					'Dot-path to the key people read for the source record on each item, for example a Jira issue key. '
+					. 'Stored on the contract as "originKey", so the written object does not need to keep it.'
+				),
+			],
+			[
+				'key' => 'originUrlPosition',
+				'label' => $this->l10n->t('Origin URL path'),
+				'type' => 'text',
+				'help' => $this->l10n->t(
+					'Dot-path to the address of the source record on each item. '
+					. 'Stored on the contract as "originUrl", so the written object does not need to keep it.'
+				),
+			],
+		];
+	}//end originLinkFields()
+
+	/**
 	 * Reject a configuration the author cannot have meant, at flow-save time.
 	 *
 	 * @param array $config The step's authored configuration.
@@ -345,7 +378,15 @@ class ContractCommitNode implements
 		FlowConfigGuard::assertNoForbiddenFields(config: $config, l10n: $this->l10n);
 		FlowNodeSupport::assertReference(config: $config, key: 'synchronization', l10n: $this->l10n);
 
-		$optionalKeys  = ['contractPosition', 'targetIdPosition', 'targetHashPosition', 'notePosition', 'fieldHashesPosition'];
+		$optionalKeys  = [
+			'contractPosition',
+			'targetIdPosition',
+			'targetHashPosition',
+			'notePosition',
+			'fieldHashesPosition',
+			'originKeyPosition',
+			'originUrlPosition',
+		];
 		$optionalPaths = array_intersect_key($config, array_flip($optionalKeys));
 		FlowConfigPaths::assertOptionalPaths(paths: $optionalPaths, l10n: $this->l10n);
 
@@ -459,7 +500,7 @@ class ContractCommitNode implements
 	 * @param FlowNodeCall $call The input items, the step's configuration and the run context.
 	 *
 	 * @return array The settings: reference, contractPosition, targetIdPosition, targetHashPosition,
-	 *               notePosition, fieldHashesPosition, onError, stepId, now.
+	 *               notePosition, fieldHashesPosition, originKeyPosition, originUrlPosition, onError, stepId, now.
 	 */
 	private function pageSettings(FlowNodeCall $call): array {
 		$config = $call->config;
@@ -471,6 +512,8 @@ class ContractCommitNode implements
 			'targetHashPosition' => trim((string)($config['targetHashPosition'] ?? '')),
 			'notePosition' => trim((string)($config['notePosition'] ?? '')),
 			'fieldHashesPosition' => trim((string)($config['fieldHashesPosition'] ?? '')),
+			'originKeyPosition' => trim((string)($config['originKeyPosition'] ?? '')),
+			'originUrlPosition' => trim((string)($config['originUrlPosition'] ?? '')),
 			'onError' => FlowNodeSupport::onErrorPolicy(config: $config, context: $call->context),
 			'stepId' => FlowNodeSupport::stepId(config: $config, context: $call->context, nodeId: self::NODE_ID),
 			'now' => (new DateTime())->format(DateTime::ATOM),
@@ -482,7 +525,8 @@ class ContractCommitNode implements
 	 *
 	 * @param array $indexed The page's items, re-indexed.
 	 * @param array $settings The page settings: reference, contractPosition, targetIdPosition, targetHashPosition,
-	 *                        notePosition, fieldHashesPosition, onError, stepId, now.
+	 *                        notePosition, fieldHashesPosition, originKeyPosition, originUrlPosition, onError, stepId,
+	 *                        now.
 	 *
 	 * @return array{payloads: array, plans: array, errorsRecorded: int} The payloads, the plans per item index
 	 *                                                                    and how many upstream failures were recorded.
