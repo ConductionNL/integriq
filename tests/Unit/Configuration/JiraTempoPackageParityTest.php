@@ -335,8 +335,11 @@ final class JiraTempoPackageParityTest extends TestCase {
 			}
 
 			$this->assertSame(array_map(static fn (array $entry): string => (string)$entry['@self']['id'], $old), array_column($new, 'uuid'));
-			// Every part carries the worklog id the paged reconcile asks Tempo by; the old mapper had none.
-			$this->assertSame(array_fill(0, count($new), (string)$worklog['tempoWorklogId']), array_map('strval', array_column($new, 'sourceRef')));
+			// No part carries a Tempo reference: the worklog id lives on the contract (integriq#5300).
+			foreach ($new as $entry) {
+				$this->assertArrayNotHasKey('sourceRef', $entry);
+			}
+
 			// Every part counts for the user the author maps to, and for nobody when the author is not mapped (integriq#5292).
 			$user = ($userMap[(string)($worklog['author']['accountId'] ?? '')] ?? null);
 			foreach ($new as $entry) {
@@ -346,7 +349,7 @@ final class JiraTempoPackageParityTest extends TestCase {
 
 			$new = array_map(
 				static function (array $entry): array {
-					unset($entry['sourceRef'], $entry['userId']);
+					unset($entry['userId']);
 					return $entry;
 				},
 				$new

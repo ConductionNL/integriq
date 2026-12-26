@@ -1,7 +1,7 @@
 {
     "app": "integriq",
     "cron": "30 3 * * 0",
-    "description": "Weekly: each migrated time entry gets `sourceStatus` `removed-in-tempo` when Tempo no longer holds its worklog, and `active` again when it returns. Nothing is deleted. The entries are read one page of 100 at a time and each page asks Tempo once, by the worklog ids the entries carry in `sourceRef`, which worklogs still exist; a run holds one page, whatever the number of entries. Entries without a `sourceRef` are left as they are until the regular sync fills it. A Tempo read that fails stops the run.",
+    "description": "Weekly: each time entry a Tempo worklog became gets `sourceStatus` `removed-in-tempo` when Tempo no longer holds its worklog, and `active` again when it returns. Nothing is deleted. The synchronization contracts of `tempo-worklogs` are read one page of 100 at a time, because the contract holds the worklog id (`originId`) and the entry it became (`targetId`); the entry holds no Tempo reference. Each page asks Tempo once, by the worklog ids, which worklogs still exist; a run holds one page, whatever the number of contracts. A contract whose entry is gone is passed over. A Tempo read that fails stops the run.",
     "edges": [
         {
             "from": "trigger",
@@ -43,14 +43,14 @@
                     "id": "page-read",
                     "type": "openregister.object-read",
                     "config": {
-                        "register": "humaniq",
-                        "schema": "timeEntry",
+                        "register": "integriq",
+                        "schema": "synchronization_contract",
                         "limit": 100,
                         "paged": true,
                         "fanOut": false,
-                        "output": "entries",
+                        "output": "contracts",
                         "filters": {
-                            "origin": "migration"
+                            "synchronizationId": "tempo-worklogs"
                         }
                     }
                 },
@@ -93,8 +93,8 @@
                         "id": "each-entry",
                         "type": "openregister.explode",
                         "config": {
-                            "path": "entries",
-                            "as": "entry",
+                            "path": "contracts",
+                            "as": "contract",
                             "keepRecord": true,
                             "keep": [
                                 "held"
