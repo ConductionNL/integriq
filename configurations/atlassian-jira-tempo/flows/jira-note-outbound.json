@@ -1,6 +1,6 @@
 {
     "app": "integriq",
-    "description": "A public note on a case linked to a Jira issue is posted as a comment on that issue, with a closing line naming its cloud author. The Jira comment id is then stamped on the note (an `object-note` step that only adopts), so the inbound sync recognises the comment and does not file it a second time. Notes filed by `jira-issue-upsert`, `jira-issue-children` or `jira-webhook` do not start this flow, so an inbound comment is never echoed back. A write Jira refuses leaves an internal note on the case with Jira's reason (REQ-JTS-026).",
+    "description": "A public note on a case linked to a Jira issue is posted as a comment on that issue, with a closing line naming its cloud author. The Jira comment id is then stamped on the note (an `object-note` step that only adopts), so the inbound sync recognises the comment and does not file it a second time. Notes filed by `jira-issue-upsert`, `jira-issue-children` or `jira-webhook` do not start this flow, so an inbound comment is never echoed back. A write Jira refuses leaves an internal note on the case with Jira's reason, and keeps the comment on the case in its `jiraNotesPending` property, so `jira-note-outbound-retry` posts it again at night (REQ-JTS-026).",
     "edges": [
         {
             "from": "trigger",
@@ -32,6 +32,21 @@
             "fromExit": "error",
             "id": "send-refused",
             "to": "refused"
+        },
+        {
+            "from": "refused",
+            "id": "refused-mark-map",
+            "to": "mark-map"
+        },
+        {
+            "from": "mark-map",
+            "id": "mark-map-changed",
+            "to": "mark-changed"
+        },
+        {
+            "from": "mark-changed",
+            "id": "mark-changed-mark",
+            "to": "mark"
         }
     ],
     "enabled": false,
@@ -44,7 +59,8 @@
                     "jira-issue-upsert",
                     "jira-issue-children",
                     "jira-webhook",
-                    "jira-note-outbound"
+                    "jira-note-outbound",
+                    "jira-note-outbound-retry"
                 ],
                 "register": "dossiq",
                 "schema": "case",
@@ -137,7 +153,48 @@
                 "visibility": "internal"
             },
             "id": "refused",
-            "type": "openregister.object-note",
+            "type": "openregister.object-note"
+        },
+        {
+            "config": {
+                "mapping": "jira-note-pending",
+                "output": "mark"
+            },
+            "id": "mark-map",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "condition": {
+                    "==": [
+                        {
+                            "var": "json.mark.changed"
+                        },
+                        true
+                    ]
+                }
+            },
+            "id": "mark-changed",
+            "type": "openregister.filter"
+        },
+        {
+            "config": {
+                "compare": "semantic",
+                "match": [
+                    {
+                        "property": "@self.uuid",
+                        "value": "{{case.uuid}}"
+                    }
+                ],
+                "operation": "update",
+                "output": "marked",
+                "payloadFrom": "mark.payload",
+                "register": "dossiq",
+                "replace": false,
+                "schema": "case"
+            },
+            "id": "mark",
+            "type": "openregister.object-write",
             "exit": true
         }
     ],
