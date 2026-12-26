@@ -268,10 +268,11 @@ final class ContractRecordFields {
 	 * @return string|null
 	 */
 	private static function text(mixed $value): ?string {
-		if (is_scalar($value) === false || trim((string)$value) === '') {
-			return null;
+		$text = null;
+		if (is_scalar($value) === true && trim((string)$value) !== '') {
+			$text = trim((string)$value);
 		}
 
-		return trim((string)$value);
+		return $text;
 	}//end text()
 }//end class
