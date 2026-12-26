@@ -1,10 +1,10 @@
 {
-  "change": "connectors-digipoort-sbr-filing",
+  "change": "gateway-declared-data-feeds",
   "project": "integriq",
   "repo": "ConductionNL/integriq",
   "base_branch": "main",
-  "tracking_issue": 5165,
-  "feature_branch": "feature/5165/connectors-digipoort-sbr-filing",
+  "tracking_issue": 5174,
+  "feature_branch": "feature/5174/gateway-declared-data-feeds",
   "created": "2026-12-24",
   "tasks": [
     {
@@ -14,7 +14,7 @@
     },
     {
       "id": 2,
-      "title": "Test (PHPUnit with recorded WUS responses, signed and unsigned)",
+      "title": "Test (PHPUnit with a fixture app declaration)",
       "status": "done"
     },
     {
@@ -24,7 +24,7 @@
     },
     {
       "id": 4,
-      "title": "Test (PHPUnit with real `ObjectEntity` instances carrying numeric ids)",
+      "title": "Test (PHPUnit; Newman collection against a dev instance with shillinq seed data)",
       "status": "done"
     },
     {
@@ -34,8 +34,8 @@
     },
     {
       "id": 6,
-      "title": "Test (PHPUnit with a scripted log provider; one preproduction delivery with a test certificate when one is available, recorded in the PR)",
-      "status": "pending"
+      "title": "Test (Newman with two consumers)",
+      "status": "done"
     },
     {
       "id": 7,
@@ -44,12 +44,12 @@
     },
     {
       "id": 8,
-      "title": "Test (Playwright for the page; PHPUnit for the catalogue entry); written, runs in nightly",
+      "title": "Test (Playwright)",
       "status": "done"
     },
     {
       "id": 9,
-      "title": "`openspec validate connectors-digipoort-sbr-filing --strict` passes",
+      "title": "`openspec validate gateway-declared-data-feeds --strict` passes",
       "status": "done"
     },
     {
@@ -59,7 +59,7 @@
     },
     {
       "id": 11,
-      "title": "The shillinq lane confirms the event names and fields against `tax-digipoort-filing`",
+      "title": "Power BI Desktop (or its OData connector) pulls `ledger-lines` from a dev instance, noted in the PR",
       "status": "done"
     }
   ]

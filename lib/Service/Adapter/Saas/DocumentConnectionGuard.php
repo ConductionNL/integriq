@@ -22,7 +22,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/connectors-graph-document-search/design.md#d3-typed-commands
+ * @spec openspec/changes/archive/2026-12-26-connectors-graph-document-search/design.md#d3-typed-commands
  */
 
 declare(strict_types=1);
@@ -35,7 +35,7 @@ use Throwable;
 /**
  * Decides whether a sibling app has a linked connection to search and fetch through.
  *
- * @spec openspec/changes/connectors-graph-document-search/design.md#d3-typed-commands
+ * @spec openspec/changes/archive/2026-12-26-connectors-graph-document-search/design.md#d3-typed-commands
  */
 class DocumentConnectionGuard implements DocumentConnectionGuardInterface {
 
@@ -68,7 +68,7 @@ class DocumentConnectionGuard implements DocumentConnectionGuardInterface {
 	 *
 	 * @return bool True when the app has a linked connection.
 	 *
-	 * @spec openspec/changes/connectors-graph-document-search/design.md#d3-typed-commands
+	 * @spec openspec/changes/archive/2026-12-26-connectors-graph-document-search/design.md#d3-typed-commands
 	 */
 	public function isLinked(string $sourceApp, string $connectionKey): bool {
 		if ($sourceApp === '') {

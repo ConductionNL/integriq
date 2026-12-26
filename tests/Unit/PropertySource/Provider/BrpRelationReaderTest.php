@@ -38,7 +38,7 @@ use Psr\Log\LoggerInterface;
  * @uses \OCA\Integriq\PropertySource\Exception\SourceUnreachableException
  * @uses \OCA\Integriq\PropertySource\Exception\MissingSourceConfigurationException
  *
- * @spec openspec/changes/brp-relations-read/specs/registry-field-source/spec.md#requirement-brp-relations-are-read-only-where-the-source-says-the-municipality-may
+ * @spec openspec/specs/registry-field-source/spec.md#requirement-brp-relations-are-read-only-where-the-source-says-the-municipality-may
  */
 class BrpRelationReaderTest extends TestCase {
 	/**
@@ -133,7 +133,7 @@ class BrpRelationReaderTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/brp-relations-read/specs/registry-field-source/spec.md#requirement-brp-relations-are-read-only-where-the-source-says-the-municipality-may
+	 * @spec openspec/specs/registry-field-source/spec.md#requirement-brp-relations-are-read-only-where-the-source-says-the-municipality-may
 	 */
 	public function testThePersonAskedForIsTakenFromAnAnswerWithSeveral(): void {
 		$result = $this->reader(configuration: ['relationFields' => true], answer: self::shipped())->read('999994001');

@@ -35,7 +35,7 @@
     {
       "id": 6,
       "title": "Test (PHPUnit with the real event classes: done in `tests/Unit/EventListener/DocumentSearchAndFetchListenerTest.php`; the live search against a Microsoft 365 developer tenant is owed, live pass)",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": 7,
