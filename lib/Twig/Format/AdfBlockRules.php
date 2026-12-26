@@ -120,7 +120,7 @@ final class AdfBlockRules {
 		}
 
 		return $nodes;
-	}//end tableText()
+	}//end joined()
 
 	/**
 	 * The inline nodes of a block: its own when it holds inline content, else those of its child blocks.
