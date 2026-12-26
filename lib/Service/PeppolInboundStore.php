@@ -44,6 +44,15 @@ use Throwable;
 class PeppolInboundStore {
 
 	/**
+	 * The filters, besides the register, that find the active Peppol source.
+	 */
+	private const ACTIVE_SOURCE = [
+		'schema' => PeppolTransmissionService::SCHEMA_SOURCE,
+		'type' => PeppolTransmissionService::SOURCE_TYPE,
+		'isEnabled' => true,
+	];
+
+	/**
 	 * Constructor.
 	 *
 	 * @param ORObjectService $objectService OR object service for the inbound records and the source.
@@ -71,26 +80,45 @@ class PeppolInboundStore {
 	 */
 	public function open(?ObjectEntity $record, array $received): ObjectEntity {
 		if ($record !== null) {
-			$data = array_merge(
-				$record->getObject(),
-				['senderPeppolId' => $received['senderPeppolId'], 'documentType' => $received['documentType']]
-			);
-			return $this->save(data: $data, uuid: $record->getUuid());
+			return $this->reopen(record: $record, received: $received);
 		}
 
-		$data = array_merge(
-			$received,
-			[
-				'receivedAt' => (new DateTime())->format('c'),
-				'status' => PeppolTransmissionService::INBOUND_FETCH_FAILED,
-				'detail' => null,
-				'fileId' => null,
-				'fileName' => null,
-			]
-		);
-		return $this->save(data: $data, uuid: null);
+		return $this->save(data: array_merge($received, self::fetchPendingFields()), uuid: null);
 
 	}//end open()
+
+	/**
+	 * Save an earlier delivery's record again with the sender and document type of this delivery.
+	 *
+	 * @param ObjectEntity         $record   The record of an earlier delivery.
+	 * @param array<string, mixed> $received The sender, document type and Access Point reference of this delivery.
+	 *
+	 * @return ObjectEntity The saved record.
+	 */
+	private function reopen(ObjectEntity $record, array $received): ObjectEntity {
+		$data = array_merge(
+			$record->getObject(),
+			['senderPeppolId' => $received['senderPeppolId'], 'documentType' => $received['documentType']]
+		);
+		return $this->save(data: $data, uuid: $record->getUuid());
+
+	}//end reopen()
+
+	/**
+	 * The fields a new inbound document record starts with: received now, fetch-failed until its file is stored.
+	 *
+	 * @return array<string, mixed> The starting fields.
+	 */
+	private static function fetchPendingFields(): array {
+		return [
+			'receivedAt' => (new DateTime())->format('c'),
+			'status' => PeppolTransmissionService::INBOUND_FETCH_FAILED,
+			'detail' => null,
+			'fileId' => null,
+			'fileName' => null,
+		];
+
+	}//end fetchPendingFields()
 
 	/**
 	 * Log a failed fetch and leave the inbound document record fetch-failed for a retry.
@@ -130,29 +158,17 @@ class PeppolInboundStore {
 	 * @spec openspec/changes/archive/2026-12-05-peppol-readable-payloads-and-scoped-consumer/specs/peppol-access-point-connector/spec.md#requirement-an-inbound-document-is-stored-where-the-receiving-app-can-read-it-req-009
 	 */
 	public function sourceConfiguration(): array {
-		$matches = $this->objectService->findAll(
-			config: [
-				'filters' => [
-					'register' => PeppolTransmissionService::REGISTER,
-					'schema' => PeppolTransmissionService::SCHEMA_SOURCE,
-					'type' => PeppolTransmissionService::SOURCE_TYPE,
-					'isEnabled' => true,
-				],
-				'limit' => 1,
-			],
-			_rbac: false
-		);
-		$results = ($matches['results'] ?? $matches);
-		if (empty($results) === true) {
+		$source = $this->firstMatch(filters: self::ACTIVE_SOURCE);
+		if ($source === null) {
 			throw new PeppolProviderException(message: 'No active Peppol source is configured; the inbound document cannot be fetched.');
 		}
 
-		$configuration = ($results[0]->getObject()['configuration'] ?? []);
-		if (is_array($configuration) === false) {
-			return [];
+		$configuration = ($source->getObject()['configuration'] ?? []);
+		if (is_array($configuration) === true) {
+			return $configuration;
 		}
 
-		return $configuration;
+		return [];
 	}//end sourceConfiguration()
 
 	/**
@@ -171,17 +187,24 @@ class PeppolInboundStore {
 			return null;
 		}
 
-		$matches = $this->objectService->findAll(
-			config: [
-				'filters' => [
-					'register' => PeppolTransmissionService::REGISTER,
-					'schema' => PeppolTransmissionService::SCHEMA_INBOUND_DOCUMENT,
-					'accessPointReference' => $accessPointReference,
-				],
-				'limit' => 1,
-			],
-			_rbac: false
+		return $this->firstMatch(
+			filters: [
+				'schema' => PeppolTransmissionService::SCHEMA_INBOUND_DOCUMENT,
+				'accessPointReference' => $accessPointReference,
+			]
 		);
+	}//end find()
+
+	/**
+	 * The first object in the Peppol register that matches the filters, read in system context.
+	 *
+	 * @param array<string, mixed> $filters The filters besides the register.
+	 *
+	 * @return ObjectEntity|null The first match, or null when nothing matches.
+	 */
+	private function firstMatch(array $filters): ?ObjectEntity {
+		$config = ['filters' => ['register' => PeppolTransmissionService::REGISTER] + $filters, 'limit' => 1];
+		$matches = $this->objectService->findAll(config: $config, _rbac: false);
 		$results = ($matches['results'] ?? $matches);
 
 		if (empty($results) === true) {
@@ -189,7 +212,7 @@ class PeppolInboundStore {
 		}
 
 		return $results[0];
-	}//end find()
+	}//end firstMatch()
 
 	/**
 	 * Create or update an inbound document record.
