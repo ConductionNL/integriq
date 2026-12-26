@@ -207,13 +207,8 @@ class MigrateRegisterSlug implements IRepairStep {
 	 * @return bool
 	 */
 	private function rekeyOne(string $key): bool {
-		try {
-			$current = $this->appConfig->getValueString(AppIdentity::APP_ID, $key, '');
-		} catch (\Throwable $e) {
-			$this->logger->warning(
-				'MigrateRegisterSlug: could not read app config; leaving it alone.',
-				['key' => $key, 'exception' => $e->getMessage()]
-			);
+		$current = $this->storedSlug(key: $key);
+		if ($current === null) {
 			return false;
 		}
 
@@ -222,17 +217,47 @@ class MigrateRegisterSlug implements IRepairStep {
 			return false;
 		}
 
+		return $this->repoint(change: ['key' => $key, 'old' => $current, 'new' => $new]);
+	}//end rekeyOne()
+
+	/**
+	 * The slug stored under one app-config key, or null when it could not be read.
+	 *
+	 * @param string $key The app-config key
+	 *
+	 * @return string|null
+	 */
+	private function storedSlug(string $key): ?string {
 		try {
-			$this->appConfig->setValueString(AppIdentity::APP_ID, $key, $new);
+			return $this->appConfig->getValueString(AppIdentity::APP_ID, $key, '');
+		} catch (\Throwable $e) {
+			$this->logger->warning(
+				'MigrateRegisterSlug: could not read app config; leaving it alone.',
+				['key' => $key, 'exception' => $e->getMessage()]
+			);
+			return null;
+		}
+	}//end storedSlug()
+
+	/**
+	 * Write the new slug under its key; false when the write failed.
+	 *
+	 * @param array{key: string, old: string, new: string} $change The key and its old and new slug
+	 *
+	 * @return bool
+	 */
+	private function repoint(array $change): bool {
+		try {
+			$this->appConfig->setValueString(AppIdentity::APP_ID, $change['key'], $change['new']);
 			return true;
 		} catch (\Throwable $e) {
 			$this->logger->warning(
 				'MigrateRegisterSlug: could not re-point app config.',
-				['key' => $key, 'old' => $current, 'new' => $new, 'exception' => $e->getMessage()]
+				[...$change, 'exception' => $e->getMessage()]
 			);
 			return false;
 		}
-	}//end rekeyOne()
+	}//end repoint()
 
 	/**
 	 * Read the slugs currently held by the registers on both sides of the map.
