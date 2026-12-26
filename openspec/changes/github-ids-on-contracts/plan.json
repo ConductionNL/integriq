@@ -1,0 +1,16 @@
+{
+  "change": "github-ids-on-contracts",
+  "project": "integriq",
+  "repo": "ConductionNL/integriq",
+  "base_branch": "main",
+  "tracking_issue": 5299,
+  "feature_branch": "feature/5299/github-ids-on-contracts",
+  "created": "2026-12-26",
+  "tasks": [
+    {"id": 1, "title": "The inbound issue's contract keeps the key and address.", "status": "done"},
+    {"id": 2, "title": "Settle the two contract directions with #5297.", "status": "todo"},
+    {"id": 3, "title": "The lookups read through ContractLinks.", "status": "todo"},
+    {"id": 4, "title": "The mappings stop writing the GitHub fields.", "status": "todo"},
+    {"id": 5, "title": "Tests per scenario.", "status": "todo"}
+  ]
+}
