@@ -6914,8 +6914,8 @@
 				"evidence": "The generic half is built (connectors-inavigator-case-types tasks 3 to 5, 29 Sep 2026): every gated synchronization stores its change set on the approval_request (lib/Service/Synchronization/ChangeSetBuilder.php, SynchronizationService::buildGateChangeSet), an accept writes only when the rerun's fingerprint matches and otherwise supersedes the request (ApprovalsController::approveSynchronizationGate, ApprovalService::markSuperseded), and src/components/Approvals/ApprovalChangeSet.vue shows created, changed and removed objects with field diffs. Missing: a case type catalogue connector to run it on (nl-zgw-catalogi, zgw-connectors-for-dossiq) and the i-Navigator import (Task 2, blocked on the interface).",
 				"change": "connectors-inavigator-case-types",
 				"requirement": [
-					"openspec/changes/connectors-inavigator-case-types/specs/synchronization-engine :: A gated run stores its change set on the approval request (REQ-INAV-003)",
-					"openspec/changes/connectors-inavigator-case-types/specs/synchronization-engine :: Accepting writes the previewed change set or asks again (REQ-INAV-004)"
+					"openspec/specs/synchronization-engine :: A gated run stores its change set on the approval request (REQ-INAV-003)",
+					"openspec/specs/synchronization-engine :: Accepting writes the previewed change set or asks again (REQ-INAV-004)"
 				]
 			},
 			"reachedOn": "Approvals > a synchronization request",
@@ -11095,9 +11095,9 @@
 			"built": {
 				"state": "specified",
 				"owner": "ConductionNL/integriq",
-				"evidence": "grep -ri 'navigator' over lib/ and src/ finds only src/modals/Subscription/SubscriptionSigningModal.vue (browser navigator API), no i-Navigator source, mapping or configuration under lib/Settings/. Specified in openspec/changes/connectors-inavigator-case-types/ (OpenSpec pass 2026-09-27).",
-				"change": "connectors-inavigator-case-types",
-				"requirement": "openspec/changes/connectors-inavigator-case-types/specs/case-type-import :: An administrator imports i-Navigator case types with all their attributes (REQ-INAV-002)"
+				"evidence": "grep -ri 'navigator' over lib/ and src/ finds only src/modals/Subscription/SubscriptionSigningModal.vue (browser navigator API), no i-Navigator source, mapping or configuration under lib/Settings/. Specified in openspec/changes/connectors-inavigator-case-type-mapping/ (OpenSpec pass 2026-09-27, split 2026-12-26).",
+				"change": "connectors-inavigator-case-type-mapping",
+				"requirement": "openspec/changes/connectors-inavigator-case-type-mapping/specs/case-type-import :: An administrator imports i-Navigator case types with all their attributes (REQ-INAV-002)"
 			},
 			"reachedOn": "nothing reaches it",
 			"note": "Gemeente Stein requirements 166838 and 166851: i-Navigator content must be importable into the ZTC with unlimited case attributes.",
