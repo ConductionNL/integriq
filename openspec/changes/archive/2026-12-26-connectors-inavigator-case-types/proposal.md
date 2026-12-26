@@ -5,6 +5,8 @@ depends_on: [zgw-connectors-for-dossiq]
 
 # Proposal: connectors-inavigator-case-types
 
+> Archived 2026-12-26 without the i-Navigator mapping (Task 2 and the case-type-import spec), which moved to `connectors-inavigator-case-type-mapping` because no checkable i-Navigator interface exists. The change set at the gate, accept or supersede, and the approval screen are on main.
+
 ## Summary
 
 A municipality keeps its case types and products in i-Navigator and wants

@@ -1,0 +1,13 @@
+{
+  "change": "connectors-inavigator-case-type-mapping",
+  "project": "integriq",
+  "repo": "ConductionNL/integriq",
+  "base_branch": "main",
+  "tracking_issue": 5391,
+  "feature_branch": "feature/5391/connectors-inavigator-case-type-mapping",
+  "created": "2026-12-26",
+  "tasks": [
+    { "id": 1, "title": "Pin the i-Navigator interface", "status": "blocked" },
+    { "id": 2, "title": "The i-Navigator template, synchronization and mapping", "status": "pending" }
+  ]
+}

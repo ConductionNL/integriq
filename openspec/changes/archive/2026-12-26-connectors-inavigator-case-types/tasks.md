@@ -21,6 +21,7 @@ Catalogi set's synchronization and mapping.
   - GIVEN a fixture with one extra attribute WHEN it runs again THEN the attribute arrives with no mapping edit
 - [ ] Implement (blocked on Task 1: no i-Navigator interface to build against)
 - [ ] Test (PHPUnit on the mapping against the fixture; `tests/e2e/inavigator-case-types.spec.ts`)
+  > 2026-12-26: moved, with the case-type-import spec, to `openspec/changes/connectors-inavigator-case-type-mapping/` (story integriq#5391) on Ruben's decision on integriq#5167. This change is archived with Tasks 1, 3, 4 and 5 done.
 
 ### Task 3: The change set at the gate
 - **spec_ref**: openspec/changes/connectors-inavigator-case-types/specs/synchronization-engine/spec.md#requirement-a-gated-run-stores-its-change-set-on-the-approval-request-req-inav-003
