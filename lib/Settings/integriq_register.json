@@ -3995,7 +3995,7 @@
         "icon": "BankTransferIn",
         "version": "1.0.0",
         "summary": "One provider payout, with the payments, refunds and chargebacks it settles",
-        "description": "A Payment Settlement is one payout of a payment provider (e.g. Mollie) to the account of a payment source, pulled once a day and reported once as an nl.conduction.payment.settlement CloudEvent. Unique per source and settlement reference. See openspec/changes/messaging-payment-command-settlements-and-point-of-sale/specs/live-payment-providers/spec.md#requirement-every-provider-settlement-is-reported-once-with-its-transactions-req-lpp-008.",
+        "description": "A Payment Settlement is one payout of a payment provider (e.g. Mollie) to the account of a payment source, pulled once a day and reported once as an nl.conduction.payment.settlement CloudEvent. Unique per source and settlement reference. See openspec/specs/live-payment-providers/spec.md#requirement-every-provider-settlement-is-reported-once-with-its-transactions-req-lpp-008.",
         "required": [
           "sourceSlug",
           "provider",
