@@ -961,7 +961,7 @@ class EudiCredentialOfferService implements EudiCredentialOfferServiceInterface 
 			$signature = $this->signatureService->sign(rawBody: $callback['rawBody'], secret: $callback['secret']);
 			$this->clientService->newClient()->post(
 				$callback['url'],
-				self::callbackRequest(rawBody: $callback['rawBody'], signature: $signature)
+				(new EudiOfferShape())->callbackRequest(rawBody: $callback['rawBody'], signature: $signature)
 			);
 		} catch (Throwable $exception) {
 			$this->logger->warning(
@@ -970,25 +970,6 @@ class EudiCredentialOfferService implements EudiCredentialOfferServiceInterface 
 			);
 		}
 	}//end postStatusCallback()
-
-	/**
-	 * The request options of a signed status callback.
-	 *
-	 * @param string $rawBody   The JSON body.
-	 * @param string $signature The body's HMAC signature.
-	 *
-	 * @return array<string, mixed> The body, the JSON and signature headers and the timeout.
-	 */
-	private static function callbackRequest(string $rawBody, string $signature): array {
-		return [
-			'body' => $rawBody,
-			'headers' => [
-				'Content-Type' => 'application/json',
-				'X-OpenConnector-Signature' => $signature,
-			],
-			'timeout' => 15,
-		];
-	}//end callbackRequest()
 
 	/**
 	 * Where an offer is saved: the offer schema, under its uuid.

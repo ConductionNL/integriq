@@ -675,7 +675,9 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 		// A record whose last write failed is retried even when the source did not change.
 		$lastError = trim((string)($contract['lastError'] ?? ''));
 
-		return (($contract['originHash'] ?? null) === $originHash && $targetId !== '' && $targetHash !== '' && $lastError === '');
+		$checks = [($contract['originHash'] ?? null) === $originHash, $targetId !== '', $targetHash !== '', $lastError === ''];
+
+		return in_array(false, $checks, true) === false;
 	}//end isUnchanged()
 
 	/**
