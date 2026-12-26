@@ -131,7 +131,7 @@ class FlowStepsToGraphTranslatorTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/flow-orchestration/spec.md#scenario-branch-targets-survive-translation
-	 * @spec openspec/specs/flow-orchestration/spec.md#scenario-a-condition-after-a-call-reads-the-node-s-response
+	 * @spec openspec/specs/flow-orchestration/spec.md#scenario-a-condition-after-a-call-reads-the-nodes-response
 	 */
 	public function testBranchTargetsSurviveTranslation(): void {
 		$condition = ['==' => [['var' => 'syncOutputAmended.statusCode'], 200]];

@@ -729,6 +729,8 @@ class OriPublicEndpointsTest extends TestCase {
 	 * unidentified caller is not throttled and the limiter is not asked.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-an-endpoint-without-the-setting-is-not-throttled
 	 */
 	public function testAnEndpointWithoutAnAnonymousLimitIsNotThrottled(): void {
 		$rateLimit = $this->createMock(InboundRateLimitService::class);

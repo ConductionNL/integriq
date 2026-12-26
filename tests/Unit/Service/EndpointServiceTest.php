@@ -663,6 +663,8 @@ class EndpointServiceTest extends TestCase {
 	 * stands (endpoint-runtime, buildiq REQ-BQTR-003 'a webhook starts the flow').
 	 *
 	 * @spec openspec/specs/endpoint-runtime/spec.md
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-an-endpoint-that-only-starts-a-flow-answers-the-run
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-endpoint-with-no-target-raises-an-error
 	 *
 	 * @return void
 	 */
@@ -1458,6 +1460,7 @@ class EndpointServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/ori-public-serving/spec.md#scenario-fetching-a-draft-meeting-by-id-404s
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-a-fetched-object-failing-the-fixed-filter-set-404s-instead-of-returning
 	 */
 	public function testADraftAnswersTheSameNotFoundAsAMissingObject(): void {
 		$response = $this->singleObjectGet(
