@@ -438,6 +438,99 @@ final class JiraTempoOutboundPackageTest extends TestCase {
 	}//end testRefusedWriteIsRetriedAtNight()
 
 	/**
+	 * A public note Jira refused as a comment is kept on the case, once, in the order Jira refused it;
+	 * a post Jira takes removes it, and the case's other properties stay as they were (REQ-JTS-026).
+	 *
+	 * @return void
+	 */
+	public function testRefusedNoteIsKeptOnTheCase(): void {
+		$case  = [
+			'uuid'             => 'c-1',
+			'originSystem'     => 'jira-cloud',
+			'originIdentifier' => 'CON-42',
+			'properties'       => [['name' => 'externeSleutel', 'value' => 'CON-42']],
+		];
+		$first = $this->map(note: ['message' => 'First note.', 'actorDisplayName' => 'Anna'], case: $case);
+		$other = $this->map(note: ['message' => 'Second note.', 'actorDisplayName' => 'Bram'], case: $case);
+		$error = ['message' => 'HTTP 400'];
+
+		$mark = $this->mapWith(slug: 'jira-note-pending', input: ['case' => $case, 'comment' => $first, 'error' => $error]);
+		$this->assertTrue(condition: $mark['changed']);
+		$this->assertSame(expected: 'c-1', actual: $mark['uuid']);
+		$this->assertSame(expected: 'CON-42', actual: $mark['target']);
+		$this->assertSame(expected: [['message' => 'First note.', 'payload' => $first['payload']]], actual: $mark['pending']);
+		$this->assertSame(expected: 'externeSleutel', actual: $mark['payload']['properties'][0]['name']);
+		$this->assertSame(expected: 'jiraNotesPending', actual: $mark['payload']['properties'][1]['name']);
+
+		// A second refused note queues behind the first; the same note refused again is not added twice.
+		$case['properties'] = $mark['payload']['properties'];
+		$mark = $this->mapWith(slug: 'jira-note-pending', input: ['case' => $case, 'comment' => $other, 'error' => $error]);
+		$case['properties'] = $mark['payload']['properties'];
+		$again = $this->mapWith(slug: 'jira-note-pending', input: ['case' => $case, 'comment' => $first, 'error' => $error]);
+		$this->assertFalse(condition: $again['changed']);
+		$this->assertSame(expected: ['First note.', 'Second note.'], actual: array_column($again['pending'], 'message'));
+
+		// Read only: the oldest comment is next.
+		$read = $this->mapWith(slug: 'jira-note-pending', input: ['case' => $case]);
+		$this->assertFalse(condition: $read['changed']);
+		$this->assertSame(expected: ['message' => 'First note.', 'payload' => $first['payload'], 'target' => 'CON-42'], actual: $read['next']);
+
+		// The first is taken: only the second stays.
+		$done = $this->mapWith(slug: 'jira-note-pending', input: ['case' => $case, 'comment' => $read['next']]);
+		$this->assertTrue(condition: $done['changed']);
+		$this->assertSame(expected: ['Second note.'], actual: array_column($done['pending'], 'message'));
+
+		// The last one taken removes the mark.
+		$case['properties'] = $done['payload']['properties'];
+		$done = $this->mapWith(slug: 'jira-note-pending', input: ['case' => $case, 'comment' => $other]);
+		$this->assertSame(expected: [], actual: $done['pending']);
+		$this->assertNull(actual: $done['next']);
+		$this->assertSame(expected: [['name' => 'externeSleutel', 'value' => 'CON-42']], actual: $done['payload']['properties']);
+	}//end testRefusedNoteIsKeptOnTheCase()
+
+	/**
+	 * The refused branch of `jira-note-outbound` keeps the comment on the case, and the nightly
+	 * `jira-note-outbound-retry` posts it again, stamps the note and clears it only when Jira takes it (REQ-JTS-026).
+	 *
+	 * @return void
+	 */
+	public function testRefusedNoteIsPostedAgainAtNight(): void {
+		$flow  = $this->flow(name: 'jira-note-outbound');
+		$nodes = array_column($flow['nodes'], null, 'id');
+		$next  = array_column($flow['edges'], 'to', 'from');
+
+		$this->assertSame(expected: 'mark-map', actual: ($next['refused'] ?? null));
+		$this->assertSame(expected: 'jira-note-pending', actual: $nodes['mark-map']['config']['mapping']);
+		$this->assertSame(expected: 'mark.payload', actual: $nodes['mark']['config']['payloadFrom']);
+		$this->assertContains(needle: 'jira-note-outbound-retry', haystack: $nodes['trigger']['config']['ignoreWritesFrom']);
+
+		// The mark is a case update: the case flows do not echo it to Jira.
+		foreach (['jira-case-outbound', 'jira-case-transition'] as $name) {
+			$case = array_column($this->flow(name: $name)['nodes'], null, 'id');
+			$this->assertContains(needle: 'jira-note-outbound', haystack: $case['trigger']['config']['ignoreWritesFrom'], message: $name);
+			$this->assertContains(needle: 'jira-note-outbound-retry', haystack: $case['trigger']['config']['ignoreWritesFrom'], message: $name);
+		}
+
+		$retry   = $this->flow(name: 'jira-note-outbound-retry');
+		$retries = array_column($retry['nodes'], null, 'id');
+		$this->assertSame(expected: 'openregister.trigger-schedule', actual: $retries['trigger']['type']);
+		$this->assertMatchesRegularExpression(pattern: '/^\d+ \d+ \* \* \*$/', string: $retries['trigger']['config']['cron']);
+
+		$body = array_column($retries['pages']['config']['body'], null, 'id');
+		$this->assertSame(expected: $nodes['send']['config']['endpoint'], actual: $body['send']['config']['endpoint']);
+		$this->assertSame(expected: 'comment.payload', actual: $body['send']['config']['bodyFrom']);
+		$this->assertSame(expected: 'continue', actual: $body['send']['onError']);
+		$this->assertSame(expected: $nodes['stamp']['config'], actual: $body['stamp']['config']);
+		$this->assertSame(expected: ['send', 'taken', 'stamp', 'clear-map', 'clear'], actual: array_slice(array_keys($body), -5));
+		$this->assertSame(expected: 'jira-note-pending', actual: $body['clear-map']['config']['mapping']);
+		$this->assertSame(expected: 'cleared.payload', actual: $body['clear']['config']['payloadFrom']);
+
+		$package = json_decode((string)file_get_contents(self::PACKAGE . '/integriq-configuration.json'), true, 512, JSON_THROW_ON_ERROR);
+		$this->assertContains(needle: 'flows/jira-note-outbound-retry.json', haystack: $package['files']['flows']);
+		$this->assertContains(needle: 'mappings/jira-note-pending.json', haystack: $package['files']['mappings']);
+	}//end testRefusedNoteIsPostedAgainAtNight()
+
+	/**
 	 * Read a package flow.
 	 *
 	 * @param string $name The flow file name without extension.

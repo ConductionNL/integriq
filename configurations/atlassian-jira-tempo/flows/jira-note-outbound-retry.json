@@ -1,0 +1,212 @@
+{
+    "app": "integriq",
+    "description": "Nightly: a case whose public note Jira refused as a comment keeps that comment in its `jiraNotesPending` property (set by `jira-note-outbound`), and this flow posts the oldest one again (REQ-JTS-026). A post Jira takes stamps the Jira comment id on the note, so the inbound sync does not file the comment a second time, and removes the comment from the mark; a post Jira refuses again keeps it for the next night, next to the note `jira-note-outbound` left on the case. One comment per case per night: the mark is read from the case as the page holds it, so clearing a second comment in the same run would write back the first. The cases are read one page of 100 at a time.",
+    "edges": [
+        {
+            "from": "trigger",
+            "id": "trigger-settings",
+            "to": "settings"
+        },
+        {
+            "from": "settings",
+            "id": "settings-probe",
+            "to": "probe"
+        },
+        {
+            "from": "probe",
+            "id": "probe-pages",
+            "to": "pages"
+        }
+    ],
+    "enabled": false,
+    "name": "jira-note-outbound-retry",
+    "nodes": [
+        {
+            "config": {
+                "cron": "55 2 * * *",
+                "runAs": ""
+            },
+            "id": "trigger",
+            "type": "openregister.trigger-schedule"
+        },
+        {
+            "config": {
+                "mapping": "jira-tempo-settings",
+                "output": "settings"
+            },
+            "id": "settings",
+            "type": "openconnector.apply-mapping",
+            "runConstants": [
+                "settings"
+            ]
+        },
+        {
+            "config": {
+                "endpoint": "/rest/api/3/myself",
+                "output": "probe",
+                "source": "jira-cloud"
+            },
+            "id": "probe",
+            "type": "openconnector.source-probe"
+        },
+        {
+            "id": "pages",
+            "type": "openregister.iterate",
+            "exit": true,
+            "config": {
+                "source": {
+                    "id": "page-read",
+                    "type": "openregister.object-read",
+                    "config": {
+                        "register": "dossiq",
+                        "schema": "case",
+                        "limit": 100,
+                        "paged": true,
+                        "fanOut": false,
+                        "output": "cases",
+                        "filters": {}
+                    }
+                },
+                "body": [
+                    {
+                        "id": "page-settings",
+                        "type": "openconnector.apply-mapping",
+                        "config": {
+                            "mapping": "jira-tempo-settings",
+                            "output": "settings"
+                        }
+                    },
+                    {
+                        "id": "each-case",
+                        "type": "openregister.explode",
+                        "config": {
+                            "path": "cases",
+                            "as": "case",
+                            "keepRecord": true,
+                            "keep": [
+                                "settings"
+                            ]
+                        }
+                    },
+                    {
+                        "id": "pending",
+                        "type": "openconnector.apply-mapping",
+                        "config": {
+                            "mapping": "jira-note-pending",
+                            "output": "mark"
+                        }
+                    },
+                    {
+                        "id": "has-pending",
+                        "type": "openregister.filter",
+                        "config": {
+                            "condition": {
+                                "and": [
+                                    {
+                                        "!!": [
+                                            {
+                                                "var": "json.mark.next"
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "!!": [
+                                            {
+                                                "var": "json.mark.target"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    {
+                        "id": "comment",
+                        "type": "openregister.set-fields",
+                        "config": {
+                            "compute": {
+                                "comment": {
+                                    "var": "json.mark.next"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "id": "send",
+                        "type": "openconnector.source-call",
+                        "onError": "continue",
+                        "config": {
+                            "bodyFrom": "comment.payload",
+                            "endpoint": "/rest/api/3/issue/{{comment.target}}/comment",
+                            "method": "POST",
+                            "output": "sent",
+                            "source": "jira-cloud",
+                            "responseMapping": {
+                                "sent": "$"
+                            }
+                        }
+                    },
+                    {
+                        "id": "taken",
+                        "type": "openregister.filter",
+                        "config": {
+                            "condition": {
+                                "!": [
+                                    {
+                                        "var": "json.__error"
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    {
+                        "id": "stamp",
+                        "type": "openregister.object-note",
+                        "config": {
+                            "adopt": "only",
+                            "adoptText": "{{comment.message}}",
+                            "dedupe": "externalId",
+                            "externalId": "{{sent.id}}",
+                            "message": "{{comment.message}}",
+                            "sourceSystem": "jira",
+                            "uuid": "{{case.uuid}}",
+                            "visibility": "public"
+                        }
+                    },
+                    {
+                        "id": "clear-map",
+                        "type": "openconnector.apply-mapping",
+                        "config": {
+                            "mapping": "jira-note-pending",
+                            "output": "cleared"
+                        }
+                    },
+                    {
+                        "id": "clear",
+                        "type": "openregister.object-write",
+                        "config": {
+                            "compare": "semantic",
+                            "match": [
+                                {
+                                    "property": "@self.uuid",
+                                    "value": "{{mark.uuid}}"
+                                }
+                            ],
+                            "operation": "update",
+                            "output": "unmarked",
+                            "payloadFrom": "cleared.payload",
+                            "register": "dossiq",
+                            "replace": false,
+                            "schema": "case"
+                        }
+                    }
+                ],
+                "maxIterations": 2000,
+                "onLimit": "fail",
+                "paging": "index"
+            }
+        }
+    ],
+    "slug": "jira-note-outbound-retry",
+    "trigger": "schedule"
+}
