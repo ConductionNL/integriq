@@ -26,7 +26,9 @@ namespace OCA\Integriq\PropertySource;
 
 use OCA\Integriq\PropertySource\Provider\BagPropertySource;
 use OCA\Integriq\PropertySource\Provider\BrpPropertySource;
+use OCA\Integriq\PropertySource\Provider\BrkPropertySource;
 use OCA\Integriq\PropertySource\Provider\KvkPropertySource;
+use OCA\Integriq\PropertySource\Provider\WozPropertySource;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
 
 /**
@@ -69,14 +71,30 @@ final class PropertySourceBindings {
 			PropertySourceRegistry::class,
 			static function ($c): PropertySourceRegistry {
 				return new PropertySourceRegistry(
-					providers: [
-						$c->get(BagPropertySource::class),
-						$c->get(BrpPropertySource::class),
-						$c->get(KvkPropertySource::class),
-					],
+					providers: self::providers(container: $c),
 					logger: $c->get('Psr\Log\LoggerInterface')
 				);
 			}
 		);
 	}//end registerPropertySourceRegistry()
+
+	/**
+	 * The bindings, in the order the registry tries them.
+	 *
+	 * @param \Psr\Container\ContainerInterface $container The service container.
+	 *
+	 * @return array<int, PropertySourceProviderInterface> The providers.
+	 */
+	private static function providers($container): array {
+		return array_map(
+			static fn (string $class) => $container->get($class),
+			[
+				BagPropertySource::class,
+				BrpPropertySource::class,
+				KvkPropertySource::class,
+				BrkPropertySource::class,
+				WozPropertySource::class,
+			]
+		);
+	}//end providers()
 }

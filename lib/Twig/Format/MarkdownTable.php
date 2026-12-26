@@ -53,7 +53,7 @@ final class MarkdownTable {
 		return str_starts_with(trim($lines[$pos]), '|') === true
 			&& isset($lines[$pos + 1]) === true
 			&& preg_match('/^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$/', $lines[$pos + 1]) === 1;
-	}//end isTable()
+	}//end starts()
 
 	/**
 	 * A pipe table: the first row as header cells, the rest as cells.
@@ -75,7 +75,7 @@ final class MarkdownTable {
 		}
 
 		return [['type' => 'table', 'content' => $rows], $next];
-	}//end table()
+	}//end read()
 
 	/**
 	 * One table row; an escaped pipe stays in its cell.
