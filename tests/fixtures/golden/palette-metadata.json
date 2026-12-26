@@ -128,6 +128,8 @@
             "targetHashPosition",
             "notePosition",
             "fieldHashesPosition",
+            "originKeyPosition",
+            "originUrlPosition",
             "onError"
         ],
         "configForm": [
@@ -168,6 +170,18 @@
                 "label": "t(Field hashes path)",
                 "type": "text",
                 "help": "t(Dot-path to the per-field hashes on each item, stored on the contract as \"fieldHashes\", the base of a three-way field merge. Defaults to \"_merge.fieldHashes\" (the contract-merge step's result), then the decision's \"fieldHashes\".)"
+            },
+            {
+                "key": "originKeyPosition",
+                "label": "t(Origin key path)",
+                "type": "text",
+                "help": "t(Dot-path to the key people read for the source record on each item, for example a Jira issue key. Stored on the contract as \"originKey\", so the written object does not need to keep it.)"
+            },
+            {
+                "key": "originUrlPosition",
+                "label": "t(Origin URL path)",
+                "type": "text",
+                "help": "t(Dot-path to the address of the source record on each item. Stored on the contract as \"originUrl\", so the written object does not need to keep it.)"
             },
             {
                 "key": "onError",
