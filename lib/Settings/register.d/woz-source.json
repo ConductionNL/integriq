@@ -1,0 +1,48 @@
+{
+  "$comment": "ADR-037 register fragment (brk-woz-property-sources). Seeds the `woz` source the WOZ property source reads. MOCK MODE: ships with `configuration.mock:true` and a canned WOZ Bevragen record, so the binding answers without a key. To go live: set `location` to your WOZ Bevragen endpoint, put its API key on `configuration.headers.X-Api-Key` and remove `configuration.mock`. The base URL is admin-owned on the source; only the identifier reaches the path, URL-encoded.",
+  "components": {
+    "objects": [
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "source",
+          "slug": "woz"
+        },
+        "name": "WOZ Bevragen",
+        "description": "WOZ Bevragen API of the municipality or its valuation office. Read by the `woz` property source (WozPropertySource) to resolve a WOZ object and its values by wozobjectnummer.",
+        "type": "api",
+        "location": "https://api.woz.example.nl/haalcentraal/api/wozbevragen/v1",
+        "auth": "apikey",
+        "pace": {
+          "maxCalls": 100,
+          "perSeconds": 60
+        },
+        "configuration": {
+          "headers": {
+            "Accept": "application/hal+json"
+          },
+          "mock": true,
+          "mockResponse": {
+            "wozobjectnummer": "036300012345",
+            "wozWaarden": [
+              {
+                "vastgesteldeWaarde": 350000,
+                "waardepeildatum": "2026-01-01"
+              }
+            ],
+            "adressen": [
+              {
+                "straatnaam": "Kerkewijk",
+                "huisnummer": 119,
+                "woonplaatsnaam": "Veenendaal"
+              }
+            ]
+          }
+        },
+        "isEnabled": true,
+        "test": false,
+        "version": "1.0.0"
+      }
+    ]
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "$comment": "ADR-037 register fragment (brk-woz-property-sources). Seeds the `brk` source the BRK property source reads. MOCK MODE: ships with `configuration.mock:true` and a canned BRK Bevragen record, so the binding answers without a Kadaster key. To go live: put your Kadaster API key on `configuration.headers.X-Api-Key` and remove `configuration.mock`. The base URL is admin-owned on the source; only the identifier reaches the path, URL-encoded.",
+  "components": {
+    "objects": [
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "source",
+          "slug": "brk"
+        },
+        "name": "Kadaster BRK Bevragen",
+        "description": "Kadaster Basisregistratie Kadaster (BRK) Bevragen API. Read by the `brk` property source (BrkPropertySource) to resolve a cadastral parcel by its identificatie.",
+        "type": "api",
+        "location": "https://api.brk.kadaster.nl/esd/bevragen/v2",
+        "auth": "apikey",
+        "pace": {
+          "maxCalls": 100,
+          "perSeconds": 60
+        },
+        "configuration": {
+          "headers": {
+            "Accept": "application/hal+json"
+          },
+          "mock": true,
+          "mockResponse": {
+            "identificatie": "76870487970000",
+            "kadastraleAanduiding": "ASD04 K 1234",
+            "type": "perceel",
+            "perceelnummerRotatie": 0
+          }
+        },
+        "isEnabled": true,
+        "test": false,
+        "version": "1.0.0"
+      }
+    ]
+  }
+}
