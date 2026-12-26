@@ -121,4 +121,81 @@ class MarkdownToAdfTest extends TestCase {
 		$this->assertSame(expected: $empty, actual: (new MarkdownToAdf())->convert(value: $empty));
 		$this->assertSame(expected: ['markdown', 'adf'], actual: [(new MarkdownToAdf())->sourceFormat(), (new MarkdownToAdf())->targetFormat()]);
 	}//end testEmptyValuesAndThePair()
+
+	/**
+	 * Every list item starts with a paragraph, an empty one when the item has no text.
+	 *
+	 * @return void
+	 */
+	public function testAnEmptyListItemStartsWithAParagraph(): void {
+		$doc = self::adf(markdown: "- 
+- tekst");
+
+		$this->assertSame(expected: ['type' => 'paragraph', 'content' => []], actual: $doc['content'][0]['content'][0]['content'][0]);
+		$this->assertSame(expected: 'paragraph', actual: $doc['content'][0]['content'][1]['content'][0]['type']);
+
+		$nested = self::adf(markdown: "- 
+  - genest");
+
+		$this->assertSame(expected: ['paragraph', 'bulletList'], actual: array_column($nested['content'][0]['content'][0]['content'], 'type'));
+	}//end testAnEmptyListItemStartsWithAParagraph()
+
+	/**
+	 * A quote holds only the blocks ADF allows there; a heading, rule or table becomes a paragraph.
+	 *
+	 * @return void
+	 */
+	public function testAQuoteHoldsOnlyAllowedBlocks(): void {
+		$doc   = self::adf(markdown: "> # Kop\n>\n> ***\n>\n> | a | b |\n> |---|---|\n> | 1 | 2 |\n>\n> tekst");
+		$quote = $doc['content'][0];
+
+		$this->assertSame(expected: 'blockquote', actual: $quote['type']);
+		$this->assertSame(expected: ['paragraph', 'paragraph', 'paragraph', 'paragraph'], actual: array_column($quote['content'], 'type'));
+		$this->assertSame(expected: [['type' => 'text', 'text' => 'Kop']], actual: $quote['content'][0]['content']);
+		$this->assertSame(expected: [['type' => 'text', 'text' => '---']], actual: $quote['content'][1]['content']);
+		$this->assertSame(
+			expected: [
+				['type' => 'text', 'text' => 'a'],
+				['type' => 'text', 'text' => ' | '],
+				['type' => 'text', 'text' => 'b'],
+				['type' => 'hardBreak'],
+				['type' => 'text', 'text' => '1'],
+				['type' => 'text', 'text' => ' | '],
+				['type' => 'text', 'text' => '2'],
+			],
+			actual: $quote['content'][2]['content']
+		);
+	}//end testAQuoteHoldsOnlyAllowedBlocks()
+
+	/**
+	 * A line of dashes after a paragraph line ends the paragraph and is a rule.
+	 *
+	 * @return void
+	 */
+	public function testARuleLineEndsTheParagraph(): void {
+		$doc = self::adf(markdown: "een regel\n---");
+
+		$this->assertSame(expected: ['paragraph', 'rule'], actual: array_column($doc['content'], 'type'));
+		$this->assertSame(expected: [['type' => 'text', 'text' => 'een regel']], actual: $doc['content'][0]['content']);
+	}//end testARuleLineEndsTheParagraph()
+
+	/**
+	 * Only an http, https or mailto href becomes a link; balanced parentheses stay in the URL.
+	 *
+	 * @return void
+	 */
+	public function testOnlySafeLinksBecomeLinks(): void {
+		$wiki = self::adf(markdown: '[wiki](https://en.wikipedia.org/wiki/Set_(mathematics))')['content'][0]['content'];
+		$href = 'https://en.wikipedia.org/wiki/Set_(mathematics)';
+		$this->assertSame(expected: [['type' => 'link', 'attrs' => ['href' => $href]]], actual: $wiki[0]['marks']);
+		$this->assertCount(expectedCount: 1, haystack: $wiki);
+
+		$mail = self::adf(markdown: '[mail](mailto:info@example.com)')['content'][0]['content'];
+		$this->assertSame(expected: 'mailto:info@example.com', actual: $mail[0]['marks'][0]['attrs']['href']);
+
+		foreach (['javascript:alert(1)', 'data:text/html,x', 'ftp://example.com/a'] as $href) {
+			$nodes = self::adf(markdown: '[klik]('.$href.')')['content'][0]['content'];
+			$this->assertSame(expected: [['type' => 'text', 'text' => '[klik]('.$href.')']], actual: $nodes, message: $href);
+		}
+	}//end testOnlySafeLinksBecomeLinks()
 }//end class
