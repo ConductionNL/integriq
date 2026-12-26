@@ -369,6 +369,44 @@
 					]
 				},
 				{
+					"name": "G.4e switch github-case-outbound on",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							}
+						],
+						"url": "{{orBase}}/flows/{{flow_github-case-outbound}}",
+						"body": {
+							"mode": "raw",
+							"raw": "{\"enabled\": true}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// The package lands its object-triggered flows switched off; an update event only starts an enabled one.",
+									"// S.59-S.63 need the case changes made in dossiq to reach GitHub.",
+									"pm.test('github-case-outbound is enabled', () => pm.expect(pm.response.code === 200 && pm.response.json().enabled === true, pm.response.text().slice(0, 300)).to.equal(true));"
+								]
+							}
+						}
+					]
+				},
+				{
 					"name": "G.5 a dossiq case type",
 					"request": {
 						"method": "GET",
