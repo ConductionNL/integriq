@@ -1,0 +1,14 @@
+{
+  "change": "contract-origin-key-url",
+  "project": "integriq",
+  "repo": "ConductionNL/integriq",
+  "base_branch": "main",
+  "tracking_issue": 5296,
+  "feature_branch": "feature/5296/contract-origin-key-url",
+  "created": "2026-12-26",
+  "tasks": [
+    {"id": 1, "title": "Add originKey and originUrl to synchronization_contract.", "status": "done"},
+    {"id": 2, "title": "originKeyPosition and originUrlPosition on contract-commit; the match step hands stored values on.", "status": "done"},
+    {"id": 3, "title": "Unit tests for every scenario.", "status": "done"}
+  ]
+}
