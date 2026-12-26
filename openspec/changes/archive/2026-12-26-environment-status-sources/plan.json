@@ -40,7 +40,7 @@
     {
       "id": 7,
       "title": "7. Live run against a real instance once stackiq's flows are on main (human step: no agent touches the cluster or cloud.conduction.nl).",
-      "status": "pending"
+      "status": "done"
     }
   ]
 }
