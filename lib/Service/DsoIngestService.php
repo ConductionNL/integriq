@@ -110,6 +110,26 @@ class DsoIngestService implements PortalRequestIntakeInterface {
 	private const OUTBOUND_TYPES = ['status', 'besluit'];
 
 	/**
+	 * The translator fields a `mapped` verzoek takes over.
+	 */
+	private const MAPPED_FIELDS = ['mappedTitle', 'mappedSummary', 'mappedChannel', 'mappedPriority', 'requester'];
+
+	/**
+	 * The translator fields of a first delivery, empty until it is mapped and routed.
+	 */
+	private const UNMAPPED_FIELDS = [
+		'mappedTitle' => '',
+		'mappedSummary' => '',
+		'mappedChannel' => '',
+		'mappedPriority' => '',
+		'requester' => [],
+		'status' => 'received',
+		'errorDetail' => null,
+		'correlationId' => '',
+		'targetCase' => [],
+	];
+
+	/**
 	 * Constructor.
 	 *
 	 * @param ORObjectService $objectService OR object service for source/verzoek/message persistence.
@@ -179,7 +199,7 @@ class DsoIngestService implements PortalRequestIntakeInterface {
 		}
 
 		return $this->enqueueAttachmentFetch(
-			request: $this->saveMapped(request: $request, mapped: $mapped, parsedRequest: $parsedRequest),
+			request: $this->saveMapped(request: $request, translation: ['mapped' => $mapped, 'parsedRequest' => $parsedRequest]),
 			actingUserId: $actingUserId
 		);
 
@@ -210,25 +230,21 @@ class DsoIngestService implements PortalRequestIntakeInterface {
 	/**
 	 * Save a translated verzoek as `mapped`.
 	 *
-	 * @param ObjectEntity         $request       The stored `received` record.
-	 * @param array<string, mixed> $mapped        The translator output.
-	 * @param array<string, mixed> $parsedRequest The parsed verzoek.
+	 * @param ObjectEntity         $request     The stored `received` record.
+	 * @param array<string, mixed> $translation The translator output (`mapped`) and the parsed verzoek (`parsedRequest`).
 	 *
 	 * @return ObjectEntity The saved record.
 	 *
 	 * @spec openspec/changes/archive/2026-07-15-dso-connector-adapter/specs/dso-connector-adapter/spec.md#requirement-dso_verzoek-lifecycle-with-per-verzoek-isolation-req-003
 	 */
-	private function saveMapped(ObjectEntity $request, array $mapped, array $parsedRequest): ObjectEntity {
+	private function saveMapped(ObjectEntity $request, array $translation): ObjectEntity {
 		$data = $request->getObject();
-		$data['mappedTitle'] = $mapped['mappedTitle'];
-		$data['mappedSummary'] = $mapped['mappedSummary'];
-		$data['mappedChannel'] = $mapped['mappedChannel'];
-		$data['mappedPriority'] = $mapped['mappedPriority'];
-		$data['requester'] = $mapped['requester'];
-		$data = array_merge(
-			$data,
-			$this->activityMapper->mapRequest(activiteiten: (array)($parsedRequest['activiteiten'] ?? []))
-		);
+		foreach (self::MAPPED_FIELDS as $field) {
+			$data[$field] = $translation['mapped'][$field];
+		}
+
+		$activities = (array)($translation['parsedRequest']['activiteiten'] ?? []);
+		$data = array_merge($data, $this->activityMapper->mapRequest(activiteiten: $activities));
 		$data['status'] = 'mapped';
 
 		return $this->objectService->saveObject(
@@ -316,25 +332,32 @@ class DsoIngestService implements PortalRequestIntakeInterface {
 	 * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/tasks.md#task-2
 	 */
 	private function receivedObject(array $parsedRequest): array {
+		return array_merge(
+			self::identityOf(parsedRequest: $parsedRequest),
+			self::UNMAPPED_FIELDS,
+			[
+				'receivedAt' => (new DateTime())->format('c'),
+				'attachments' => $this->pendingAttachments(references: ($parsedRequest['bijlagen'] ?? [])),
+			]
+		);
+	}//end receivedObject()
+
+	/**
+	 * The fields that name a verzoek, taken from the parsed delivery.
+	 *
+	 * @param array<string, mixed> $parsedRequest The parsed verzoek.
+	 *
+	 * @return array<string, mixed> The verzoek id, bronorganisatie, type, submission date and the raw request.
+	 */
+	private static function identityOf(array $parsedRequest): array {
 		return [
 			'verzoekId' => (string)($parsedRequest['verzoekId'] ?? ''),
 			'bronorganisatie' => (string)($parsedRequest['bronorganisatie'] ?? ''),
 			'type' => (string)($parsedRequest['type'] ?? ''),
 			'submissionDate' => (string)($parsedRequest['submissionDate'] ?? ''),
 			'rawRequest' => $parsedRequest,
-			'mappedTitle' => '',
-			'mappedSummary' => '',
-			'mappedChannel' => '',
-			'mappedPriority' => '',
-			'requester' => [],
-			'status' => 'received',
-			'errorDetail' => null,
-			'correlationId' => '',
-			'targetCase' => [],
-			'receivedAt' => (new DateTime())->format('c'),
-			'attachments' => $this->pendingAttachments(references: ($parsedRequest['bijlagen'] ?? [])),
 		];
-	}//end receivedObject()
+	}//end identityOf()
 
 	/**
 	 * Queue one {@see \OCA\Integriq\BackgroundJob\FetchDsoAttachmentsJob} for a request that has bijlagen.
@@ -523,7 +546,7 @@ class DsoIngestService implements PortalRequestIntakeInterface {
 
 		$payload = array_merge(['verzoekId' => $requestId, 'timestamp' => (new DateTime())->format('c')], $fields);
 
-		$sent = $this->dispatch(provider: $provider, configuration: $configuration, requestId: $requestId, type: $type, payload: $payload);
+		$sent = $this->dispatch(provider: $provider, message: ['configuration' => $configuration, 'requestId' => $requestId, 'type' => $type, 'payload' => $payload]);
 		$ref = $sent['ref'];
 		$error = $sent['error'];
 		$status = 'sent';
@@ -547,16 +570,19 @@ class DsoIngestService implements PortalRequestIntakeInterface {
 	 * Hand one outbound message to the provider, turning a transport failure into data.
 	 *
 	 * @param DsoConnectorProviderInterface $provider The outbound provider.
-	 * @param array<string, mixed> $configuration The source configuration.
-	 * @param string               $requestId     The verzoek id.
-	 * @param string               $type          The message kind.
-	 * @param array<string, mixed> $payload       The message payload.
+	 * @param array<string, mixed>          $message  The source `configuration`, the verzoek id (`requestId`),
+	 *                                                the message kind (`type`) and the message `payload`.
 	 *
 	 * @return array{ref: string, error: string|null} The provider reference, or the failure message.
 	 */
-	private function dispatch(DsoConnectorProviderInterface $provider, array $configuration, string $requestId, string $type, array $payload): array {
+	private function dispatch(DsoConnectorProviderInterface $provider, array $message): array {
 		try {
-			$ref = $provider->send(sourceConfiguration: $configuration, requestId: $requestId, type: $type, payload: $payload);
+			$ref = $provider->send(
+				sourceConfiguration: $message['configuration'],
+				requestId: $message['requestId'],
+				type: $message['type'],
+				payload: $message['payload']
+			);
 		} catch (DsoProviderException $exception) {
 			return ['ref' => '', 'error' => $exception->getMessage()];
 		}
