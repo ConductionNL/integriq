@@ -134,3 +134,5 @@ newman run tests/postman/integriq-jira-tempo-flows.postman_collection.json \
 ```
 
 The collections are generated from the packages; regenerate them when a package changes rather than editing them by hand.
+
+On a bare Nextcloud the GitHub collection also needs: PostgreSQL (the flow engine locks rows with `FOR UPDATE`, which SQLite refuses), `allow_local_remote_servers` on, and the mock's host in integriq's egress allow-list (`occ config:app:set integriq egress_allowed_hosts --value=127.0.0.1`). The package import lands its flows as drafts, so the setup publishes the flows the poll calls (G.4a-G.4d); a second run finds them published already. The dry run (G.20) is a stored test run (`POST /api/flow-runs/test` with `dryRun: true`), not the `dry-run` preview route: the preview drops the outcomes of the sub-flow inside the `pages` loop, so it would report zero cases. Section 4 (S.50-S.57) covers a story: the mock's `POST /__stories` adds an epic and its story, and the collection checks the story's case (tags, sections, task list, parent case) and that a tick on GitHub reaches it.
