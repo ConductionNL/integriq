@@ -26,7 +26,9 @@ namespace OCA\Integriq\PropertySource;
 
 use OCA\Integriq\PropertySource\Provider\BagPropertySource;
 use OCA\Integriq\PropertySource\Provider\BrpPropertySource;
+use OCA\Integriq\PropertySource\Provider\BrkPropertySource;
 use OCA\Integriq\PropertySource\Provider\KvkPropertySource;
+use OCA\Integriq\PropertySource\Provider\WozPropertySource;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
 
 /**
@@ -73,6 +75,8 @@ final class PropertySourceBindings {
 						$c->get(BagPropertySource::class),
 						$c->get(BrpPropertySource::class),
 						$c->get(KvkPropertySource::class),
+						$c->get(BrkPropertySource::class),
+						$c->get(WozPropertySource::class),
 					],
 					logger: $c->get('Psr\Log\LoggerInterface')
 				);

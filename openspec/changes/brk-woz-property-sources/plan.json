@@ -1,0 +1,15 @@
+{
+  "change": "brk-woz-property-sources",
+  "project": "integriq",
+  "repo": "ConductionNL/integriq",
+  "base_branch": "main",
+  "tracking_issue": 5310,
+  "feature_branch": "feature/5310/brk-woz-property-sources",
+  "created": "2026-12-26",
+  "tasks": [
+    {"id": 1, "title": "BRK and WOZ property sources over one HAL binding, registered after KvK.", "status": "done"},
+    {"id": 2, "title": "Seeded brk and woz sources in mock mode.", "status": "done"},
+    {"id": 3, "title": "Unit tests for every scenario.", "status": "done"},
+    {"id": 4, "title": "A degradation test through the registry.", "status": "todo"}
+  ]
+}
