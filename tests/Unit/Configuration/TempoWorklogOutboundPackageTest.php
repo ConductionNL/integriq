@@ -193,6 +193,38 @@ final class TempoWorklogOutboundPackageTest extends TestCase {
 	}//end testAnEntryWithoutAJiraCaseOrAccountIsLeftAlone()
 
 	/**
+	 * The request sent to Tempo carries the Jira issue id and the author account, which Tempo requires.
+	 *
+	 * @return void
+	 */
+	public function testTheRequestCarriesTheIssueIdAndTheAuthor(): void {
+		$worklog = $this->worklog(
+			entry: [
+				'uuid'             => 'entry-4',
+				'employeeId'       => $this->employeeOf(account: 'acc-bob'),
+				'domainObjectType' => 'dossiq:case',
+				'domainObjectRef'  => 'case-1',
+				'hours'            => 1,
+				'date'             => '2027-01-07',
+				'@self'            => ['owner' => 'ann'],
+			],
+			case: self::jiraCase()
+		);
+
+		$request = $this->map(slug: 'tempo-worklog-request', item: ['worklog' => $worklog, 'issueRef' => ['id' => '10042', 'key' => 'PRJ-12']]);
+
+		$this->assertSame(expected: 10042, actual: $request['payload']['issueId']);
+		$this->assertSame(expected: 'acc-bob', actual: $request['payload']['authorAccountId']);
+		$this->assertSame(expected: 3600, actual: $request['payload']['timeSpentSeconds']);
+		$this->assertSame(expected: '2027-01-07', actual: $request['payload']['startDate']);
+
+		$nodes = array_column(self::file(path: 'flows/tempo-worklog-outbound.json')['nodes'], null, 'id');
+		$this->assertSame(expected: 'tempo-worklog-request', actual: $nodes['body-map']['config']['mapping']);
+		$this->assertSame(expected: 'request.payload', actual: $nodes['create']['config']['bodyFrom']);
+		$this->assertSame(expected: 'request.payload', actual: $nodes['update']['config']['bodyFrom']);
+	}//end testTheRequestCarriesTheIssueIdAndTheAuthor()
+
+	/**
 	 * Tempo's answer for a new worklog becomes the entry's sourceRef.
 	 *
 	 * @return void

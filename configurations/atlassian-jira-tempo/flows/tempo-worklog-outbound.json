@@ -199,8 +199,8 @@
         },
         {
             "config": {
-                "mapping": "time-entry-to-tempo-worklog",
-                "output": "worklog"
+                "mapping": "tempo-worklog-request",
+                "output": "request"
             },
             "id": "body-map",
             "type": "openconnector.apply-mapping"
@@ -235,7 +235,7 @@
         },
         {
             "config": {
-                "bodyFrom": "worklog.payload",
+                "bodyFrom": "request.payload",
                 "endpoint": "/worklogs",
                 "method": "POST",
                 "output": "sent",
@@ -250,7 +250,7 @@
         },
         {
             "config": {
-                "bodyFrom": "worklog.payload",
+                "bodyFrom": "request.payload",
                 "endpoint": "/worklogs/{{worklog.tempoId}}",
                 "method": "PUT",
                 "output": "sent",

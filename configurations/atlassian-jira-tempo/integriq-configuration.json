@@ -50,6 +50,7 @@
             "mappings/tempo-time-entry-held.json",
             "mappings/tempo-time-entry-mark.json",
             "mappings/tempo-worklog-facts.json",
+            "mappings/tempo-worklog-request.json",
             "mappings/tempo-worklog-sent-to-entry.json",
             "mappings/tempo-worklog-to-leave-row.json",
             "mappings/tempo-worklog-to-time-entry.json",
