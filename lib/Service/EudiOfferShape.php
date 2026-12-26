@@ -100,4 +100,23 @@ class EudiOfferShape {
 			],
 		];
 	}//end credentialOfferBody()
+
+	/**
+	 * The request options of a signed status callback.
+	 *
+	 * @param string $rawBody   The JSON body.
+	 * @param string $signature The body's HMAC signature.
+	 *
+	 * @return array<string, mixed> The body, the JSON and signature headers and the timeout.
+	 */
+	public function callbackRequest(string $rawBody, string $signature): array {
+		return [
+			'body' => $rawBody,
+			'headers' => [
+				'Content-Type' => 'application/json',
+				'X-OpenConnector-Signature' => $signature,
+			],
+			'timeout' => 15,
+		];
+	}//end callbackRequest()
 }//end class
