@@ -85,7 +85,7 @@ class SourceProbeNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCo
 
 	/**
 	 * The certificate end per source reference in the current run, filled as sources are met. Reset at the start of
-	 * every run.
+	 * every run, so one node instance is not re-entrant: it must not run a second flow while a first is still running.
 	 *
 	 * @var array<string, string|null>
 	 */
