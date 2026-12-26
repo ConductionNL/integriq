@@ -23,8 +23,13 @@ namespace OCA\Integriq\Tests\Unit\PropertySource\Provider;
 use OCA\Integriq\PropertySource\Exception\SourceUnreachableException;
 use OCA\Integriq\PropertySource\Provider\BrkPropertySource;
 use OCA\Integriq\PropertySource\Provider\WozPropertySource;
+use OCA\Integriq\PropertySource\PropertySourceRegistry;
+use OCA\Integriq\PropertySource\PropertySourceResolver;
 use OCA\Integriq\PropertySource\RegistrySourceGateway;
+use OCP\ICache;
+use OCP\ICacheFactory;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 
 /**
  * REQ-RFS-009: BRK and WOZ resolve a record by identifier and suggest from their search.
@@ -36,6 +41,9 @@ use PHPUnit\Framework\TestCase;
  * @covers \OCA\Integriq\PropertySource\Provider\WozPropertySource
  * @uses   \OCA\Integriq\PropertySource\Exception\SourceUnreachableException
  * @uses   \OCA\Integriq\PropertySource\Exception\PropertySourceException
+ * @uses   \OCA\Integriq\PropertySource\PropertySourceRegistry
+ * @uses   \OCA\Integriq\PropertySource\PropertySourceResolver
+ * @uses   \OCA\Integriq\PropertySource\ResolvedValue
  */
 class HalRecordPropertySourceTest extends TestCase {
 	/**
@@ -126,4 +134,29 @@ class HalRecordPropertySourceTest extends TestCase {
 		$this->assertSame([['identifier' => '0363', 'label' => 'Kerkewijk 119 Veenendaal']], $source->suggest('0345200000012345'));
 		$this->assertSame([], $source->suggest('3904JB'));
 	}//end testWozSuggestsFromANummeraanduiding()
+
+	/**
+	 * A WOZ source that stops answering degrades, through the resolver, to the last value, labelled.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreachableWozSourceDegradesToTheLastValue(): void {
+		$last  = ['wozobjectnummer' => '036300012345', 'wozWaarden' => [['vastgesteldeWaarde' => 340000]]];
+		$store = ['woz:' . sha1('036300012345') => ['value' => $last, 'readAt' => (time() - 172800)]];
+		$cache = $this->createMock(ICache::class);
+		$cache->method('get')->willReturnCallback(static fn (string $key) => ($store[$key] ?? null));
+		$factory = $this->createMock(ICacheFactory::class);
+		$factory->method('createDistributed')->willReturn($cache);
+
+		$resolver = new PropertySourceResolver(
+			new PropertySourceRegistry([new WozPropertySource($this->gateway(['title' => 'Service unavailable']))]),
+			$factory,
+			$this->createMock(LoggerInterface::class)
+		);
+		$resolved = $resolver->resolve('woz', '036300012345');
+
+		$this->assertSame($last, $resolved->getValue());
+		$this->assertTrue($resolved->isUnreachable());
+		$this->assertFalse($resolved->isLive());
+	}//end testAnUnreachableWozSourceDegradesToTheLastValue()
 }//end class
