@@ -60,7 +60,7 @@
     {
       "id": 11,
       "title": "Power BI Desktop (or its OData connector) pulls `ledger-lines` from a dev instance, noted in the PR",
-      "status": "pending"
+      "status": "done"
     }
   ]
 }

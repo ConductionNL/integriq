@@ -917,7 +917,7 @@ class EndpointService implements EndpointServiceInterface {
 	 *
 	 * @return Response The page, or the refusal.
 	 *
-	 * @spec openspec/changes/gateway-declared-data-feeds/specs/declared-data-feeds/spec.md#requirement-a-consumer-reads-only-the-scope-it-is-bound-to-req-ddf-003
+	 * @spec openspec/specs/declared-data-feeds/spec.md#requirement-a-consumer-reads-only-the-scope-it-is-bound-to-req-ddf-003
 	 */
 	private function handleFeedRequest(ObjectEntity $endpoint, IRequest $request, bool $enforceRateLimit): Response {
 		$feed    = ($endpoint->getObject()['feed'] ?? null);
@@ -959,7 +959,7 @@ class EndpointService implements EndpointServiceInterface {
 	 *
 	 * @return FeedRequestHandler|null
 	 *
-	 * @spec openspec/changes/gateway-declared-data-feeds/specs/declared-data-feeds/spec.md#requirement-a-feed-answers-only-its-declared-fields-page-by-page-req-ddf-002
+	 * @spec openspec/specs/declared-data-feeds/spec.md#requirement-a-feed-answers-only-its-declared-fields-page-by-page-req-ddf-002
 	 */
 	private function feedRequestHandler(): ?FeedRequestHandler {
 		try {
@@ -984,7 +984,7 @@ class EndpointService implements EndpointServiceInterface {
 	 *
 	 * @return ObjectEntity|JSONResponse|null The consumer, null when the request names none, or the 401.
 	 *
-	 * @spec openspec/changes/gateway-declared-data-feeds/specs/declared-data-feeds/spec.md#requirement-a-consumer-reads-only-the-scope-it-is-bound-to-req-ddf-003
+	 * @spec openspec/specs/declared-data-feeds/spec.md#requirement-a-consumer-reads-only-the-scope-it-is-bound-to-req-ddf-003
 	 */
 	private function feedConsumer(IRequest $request): ObjectEntity|JSONResponse|null {
 		$consumer = $this->authorizationService->getResolvedConsumer();

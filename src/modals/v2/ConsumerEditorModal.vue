@@ -802,7 +802,7 @@ export default {
 		 * The line of the feed-scope text that cannot be read, or ''.
 		 *
 		 * @return {string} The line number, or ''.
-		 * @spec openspec/changes/gateway-declared-data-feeds/specs/declared-data-feeds/spec.md#requirement-a-consumer-reads-only-the-scope-it-is-bound-to-req-ddf-003
+		 * @spec openspec/specs/declared-data-feeds/spec.md#requirement-a-consumer-reads-only-the-scope-it-is-bound-to-req-ddf-003
 		 */
 		feedScopesError() {
 			return parseFeedScopes(this.draft.feedScopesText).error
@@ -812,7 +812,7 @@ export default {
 		 * What the feed-scope field means, or which line is wrong.
 		 *
 		 * @return {string} The translated text.
-		 * @spec openspec/changes/gateway-declared-data-feeds/specs/declared-data-feeds/spec.md#requirement-a-consumer-reads-only-the-scope-it-is-bound-to-req-ddf-003
+		 * @spec openspec/specs/declared-data-feeds/spec.md#requirement-a-consumer-reads-only-the-scope-it-is-bound-to-req-ddf-003
 		 */
 		feedScopesHelper() {
 			if (this.feedScopesError !== '') {
