@@ -26,7 +26,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/connectors-digipoort-sbr-filing/specs/digipoort-sbr-connector/spec.md
+ * @spec openspec/specs/digipoort-sbr-connector/spec.md
  */
 
 declare(strict_types=1);
@@ -49,7 +49,7 @@ use Throwable;
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects)
  * @SuppressWarnings(PHPMD.ExcessiveClassComplexity)
  *
- * @spec openspec/changes/connectors-digipoort-sbr-filing/specs/digipoort-sbr-connector/spec.md
+ * @spec openspec/specs/digipoort-sbr-connector/spec.md
  */
 class SbrFilingService implements SbrFilingServiceInterface {
 	/**
@@ -161,7 +161,7 @@ class SbrFilingService implements SbrFilingServiceInterface {
 	 *
 	 * @return ObjectEntity|null The filing, or null when the request lacks a required field.
 	 *
-	 * @spec openspec/changes/connectors-digipoort-sbr-filing/specs/digipoort-sbr-connector/spec.md#requirement-a-filing-request-becomes-one-delivery-req-dps-002
+	 * @spec openspec/specs/digipoort-sbr-connector/spec.md#requirement-a-filing-request-becomes-one-delivery-req-dps-002
 	 */
 	public function handleRequested(array $eventData): ?ObjectEntity {
 		foreach (self::REQUIRED_FIELDS as $field) {
@@ -216,7 +216,7 @@ class SbrFilingService implements SbrFilingServiceInterface {
 	 *
 	 * @return array{retried:int,polled:int,changed:int} What the sweep did.
 	 *
-	 * @spec openspec/changes/connectors-digipoort-sbr-filing/specs/digipoort-sbr-connector/spec.md#requirement-every-status-change-is-reported-back-req-dps-003
+	 * @spec openspec/specs/digipoort-sbr-connector/spec.md#requirement-every-status-change-is-reported-back-req-dps-003
 	 */
 	public function sweep(): array {
 		$retried = 0;
@@ -254,7 +254,7 @@ class SbrFilingService implements SbrFilingServiceInterface {
 	 *
 	 * @return integer The number of status changes reported.
 	 *
-	 * @spec openspec/changes/connectors-digipoort-sbr-filing/specs/digipoort-sbr-connector/spec.md#scenario-the-belastingdienst-rejects-a-return
+	 * @spec openspec/specs/digipoort-sbr-connector/spec.md#scenario-the-belastingdienst-rejects-a-return
 	 */
 	public function pollStatus(ObjectEntity $filing): int {
 		$data = $filing->getObject();
@@ -315,7 +315,7 @@ class SbrFilingService implements SbrFilingServiceInterface {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/connectors-digipoort-sbr-filing/specs/digipoort-sbr-connector/spec.md#requirement-a-filing-request-becomes-one-delivery-req-dps-002
+	 * @spec openspec/specs/digipoort-sbr-connector/spec.md#requirement-a-filing-request-becomes-one-delivery-req-dps-002
 	 */
 	public function aanleverkenmerk(string $objectUri, string $filingType): string {
 		return 'SBR-' . strtoupper(substr(hash('sha256', $objectUri . '|' . $filingType), 0, 16));
@@ -328,7 +328,7 @@ class SbrFilingService implements SbrFilingServiceInterface {
 	 *
 	 * @return DigipoortProviderInterface
 	 *
-	 * @spec openspec/changes/connectors-digipoort-sbr-filing/specs/digipoort-sbr-connector/spec.md#requirement-a-digipoort-source-delivers-through-a-log-or-wus-provider-req-dps-001
+	 * @spec openspec/specs/digipoort-sbr-connector/spec.md#requirement-a-digipoort-source-delivers-through-a-log-or-wus-provider-req-dps-001
 	 */
 	public function resolveProvider(array $configuration): DigipoortProviderInterface {
 		if (($configuration['provider'] ?? 'log') === 'wus') {
@@ -350,7 +350,7 @@ class SbrFilingService implements SbrFilingServiceInterface {
 	 *
 	 * @return ObjectEntity The filing as saved.
 	 *
-	 * @spec openspec/changes/connectors-digipoort-sbr-filing/specs/digipoort-sbr-connector/spec.md#requirement-a-filing-request-becomes-one-delivery-req-dps-002
+	 * @spec openspec/specs/digipoort-sbr-connector/spec.md#requirement-a-filing-request-becomes-one-delivery-req-dps-002
 	 */
 	private function attemptDelivery(ObjectEntity $filing): ObjectEntity {
 		$data = $filing->getObject();
@@ -496,7 +496,7 @@ class SbrFilingService implements SbrFilingServiceInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/connectors-digipoort-sbr-filing/specs/digipoort-sbr-connector/spec.md#requirement-every-status-change-is-reported-back-req-dps-003
+	 * @spec openspec/specs/digipoort-sbr-connector/spec.md#requirement-every-status-change-is-reported-back-req-dps-003
 	 */
 	private function emitStatus(ObjectEntity $filing): void {
 		$data = $filing->getObject();
