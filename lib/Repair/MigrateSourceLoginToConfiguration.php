@@ -334,7 +334,7 @@ class MigrateSourceLoginToConfiguration implements IRepairStep {
 				return false;
 			}
 
-			$this->saveSilently(objectService: $objectService, uuid: $uuid, migrated: $migrated);
+			$this->saveSilently(objectService: $objectService, source: ['uuid' => $uuid, 'migrated' => $migrated]);
 
 			return true;
 		} catch (Throwable $exception) {
@@ -353,12 +353,12 @@ class MigrateSourceLoginToConfiguration implements IRepairStep {
 	 * Save a migrated source silently so the write raises no lifecycle events.
 	 *
 	 * @param OrObjectService     $objectService OpenRegister's object service.
-	 * @param string              $uuid          The source uuid.
-	 * @param array<string,mixed> $migrated      The migrated source.
+	 * @param array<string,mixed> $source        The source `uuid` and the `migrated` source.
 	 *
 	 * @return void
 	 */
-	private function saveSilently(OrObjectService $objectService, string $uuid, array $migrated): void {
+	private function saveSilently(OrObjectService $objectService, array $source): void {
+		['uuid' => $uuid, 'migrated' => $migrated] = $source;
 		unset($migrated['id']);
 		$objectService->saveObject(
 			object: $migrated,

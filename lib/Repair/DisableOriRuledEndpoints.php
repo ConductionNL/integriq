@@ -149,7 +149,7 @@ class DisableOriRuledEndpoints implements IRepairStep {
 				continue;
 			}
 
-			$this->saveDisabled(objectService: $objectService, endpoint: $endpoint, data: $data);
+			$this->saveDisabled(objectService: $objectService, endpoint: ['uuid' => (string)$endpoint->getUuid(), 'data' => $data]);
 			$switchedOff++;
 		}
 
@@ -160,18 +160,18 @@ class DisableOriRuledEndpoints implements IRepairStep {
 	 * Save one endpoint with enabled switched off.
 	 *
 	 * @param object               $objectService The OpenRegister object service.
-	 * @param object               $endpoint      The endpoint entity.
-	 * @param array<string, mixed> $data          The endpoint data.
+	 * @param array<string, mixed> $endpoint      The endpoint's `uuid` and its `data`.
 	 *
 	 * @return void
 	 */
-	private function saveDisabled(object $objectService, object $endpoint, array $data): void {
+	private function saveDisabled(object $objectService, array $endpoint): void {
+		$data = $endpoint['data'];
 		$data['enabled'] = false;
 		$objectService->saveObject(
 			object: $data,
 			options: new ObjectSaveOptions(
 				target: new ObjectFindTarget(register: self::REGISTER, schema: self::SCHEMA),
-				uuid: (string)$endpoint->getUuid()
+				uuid: $endpoint['uuid']
 			),
 			_rbac: false,
 			_multitenancy: false
