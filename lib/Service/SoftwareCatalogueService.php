@@ -247,19 +247,26 @@ class SoftwareCatalogueService implements SoftwareCatalogueServiceInterface {
 				return;
 			}
 
-			// Process each node and connection in parallel using ReactPHP.
-			$promises = array_merge(array_map([$this, 'extendNode'], $nodes), array_map([$this, 'extendConnection'], $connections));
-
-			// Wait for all node processing to complete.
-			all($promises)
-				->then(
-					function (array $results) use ($view, $id, $model) {
-						$this->saveExtendedView(view: $view, model: $model, results: $results, id: $id);
-					}
-				)
+			// Extend every node and connection in parallel, then save the view once all are done.
+			$this->extendAll(nodes: $nodes, connections: $connections)
+				->then(fn (array $extended) => $this->saveExtendedView(view: $view, model: $model, results: $extended, id: $id))
 				->otherwise($this->rejecter(deferred: $deferred));
 		};
 	}//end onViewAndModel()
+
+	/**
+	 * The promise of every node and connection extended, processed in parallel with ReactPHP.
+	 *
+	 * @param array<int, mixed> $nodes       The view's nodes.
+	 * @param array<int, mixed> $connections The view's connections.
+	 *
+	 * @return PromiseInterface Resolves with the extended nodes and connections, in that order.
+	 *
+	 * @spec openspec/specs/software-catalogus-events/spec.md
+	 */
+	private function extendAll(array $nodes, array $connections): PromiseInterface {
+		return all(array_merge(array_map([$this, 'extendNode'], $nodes), array_map([$this, 'extendConnection'], $connections)));
+	}//end extendAll()
 
 	/**
 	 * The callback that rejects a deferred with the error it receives.
