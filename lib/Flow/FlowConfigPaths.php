@@ -98,12 +98,17 @@ final class FlowConfigPaths {
 			return false;
 		}
 
-		foreach ($value as $path) {
-			if (is_string($path) === false || trim($path) === '') {
-				return false;
-			}
-		}
-
-		return true;
+		return array_filter($value, static fn (mixed $path): bool => self::isPath(path: $path) === false) === [];
 	}//end isPathList()
+
+	/**
+	 * Whether a value is a non-empty string.
+	 *
+	 * @param mixed $path The value.
+	 *
+	 * @return bool
+	 */
+	private static function isPath(mixed $path): bool {
+		return is_string($path) === true && trim($path) !== '';
+	}//end isPath()
 }//end class

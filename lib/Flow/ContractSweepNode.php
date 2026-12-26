@@ -269,10 +269,7 @@ class ContractSweepNode implements
 	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function assertSweepFlags(array $config): void {
-		if (array_key_exists('fetchComplete', $config) === true
-			&& is_bool($config['fetchComplete']) === false
-			&& (is_string($config['fetchComplete']) === false || trim($config['fetchComplete']) === '')
-		) {
+		if (self::fetchCompleteUnusable(config: $config) === true) {
 			throw new UnexpectedValueException(
 				$this->l10n->t('The "fetchComplete" field must be true, false, or a non-empty dot-path.')
 			);
@@ -285,6 +282,21 @@ class ContractSweepNode implements
 		}
 
 	}//end assertSweepFlags()
+
+	/**
+	 * Whether the config sets `fetchComplete` to something other than a boolean or a non-empty dot-path.
+	 *
+	 * @param array $config The step's authored configuration.
+	 *
+	 * @return bool
+	 */
+	private static function fetchCompleteUnusable(array $config): bool {
+		if (array_key_exists('fetchComplete', $config) === false || is_bool($config['fetchComplete']) === true) {
+			return false;
+		}
+
+		return is_string($config['fetchComplete']) === false || trim($config['fetchComplete']) === '';
+	}//end fetchCompleteUnusable()
 
 	/**
 	 * Sweep the synchronization's stale objects and emit ONE summary item.
