@@ -201,12 +201,168 @@
 								"exec": [
 									"pm.test('flows listed', () => pm.expect(pm.response.code).to.equal(200));",
 									"const body = pm.response.json(); const flows = body.results || body;",
-									"const wanted = [\"github-issues-poll\", \"github-issue-inbound\", \"github-case-outbound\", \"github-note-outbound\"];",
+									"const wanted = [\"github-issues-poll\", \"github-issue-inbound\", \"github-case-outbound\", \"github-note-outbound\", \"github-case-publish\"];",
 									"wanted.forEach((name) => {",
 									"  const flow = flows.find((f) => f.name === name && (f.app || '') === 'integriq');",
 									"  pm.test(name + ' was imported', () => pm.expect(flow, name).to.be.an('object'));",
 									"  if (flow) { pm.collectionVariables.set('flow_' + name, flow.uuid || flow.id); }",
 									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "G.4a publish github-issue-inbound",
+					"request": {
+						"method": "POST",
+						"url": "{{orBase}}/flows/{{flow_github-issue-inbound}}/publish",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// A package import lands its flows as drafts; a run only calls a published flow.",
+									"// A second run of the collection finds it published already (409, reason not-a-draft).",
+									"const body = pm.response.json();",
+									"pm.test('github-issue-inbound is published', () => pm.expect(pm.response.code === 200 || (pm.response.code === 409 && body.reason === 'not-a-draft'), JSON.stringify(body).slice(0, 300)).to.equal(true));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "G.4b publish github-case-outbound",
+					"request": {
+						"method": "POST",
+						"url": "{{orBase}}/flows/{{flow_github-case-outbound}}/publish",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// A package import lands its flows as drafts; a run only calls a published flow.",
+									"// A second run of the collection finds it published already (409, reason not-a-draft).",
+									"const body = pm.response.json();",
+									"pm.test('github-case-outbound is published', () => pm.expect(pm.response.code === 200 || (pm.response.code === 409 && body.reason === 'not-a-draft'), JSON.stringify(body).slice(0, 300)).to.equal(true));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "G.4c publish github-note-outbound",
+					"request": {
+						"method": "POST",
+						"url": "{{orBase}}/flows/{{flow_github-note-outbound}}/publish",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// A package import lands its flows as drafts; a run only calls a published flow.",
+									"// A second run of the collection finds it published already (409, reason not-a-draft).",
+									"const body = pm.response.json();",
+									"pm.test('github-note-outbound is published', () => pm.expect(pm.response.code === 200 || (pm.response.code === 409 && body.reason === 'not-a-draft'), JSON.stringify(body).slice(0, 300)).to.equal(true));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "G.4d publish github-case-publish",
+					"request": {
+						"method": "POST",
+						"url": "{{orBase}}/flows/{{flow_github-case-publish}}/publish",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// A package import lands its flows as drafts; a run only calls a published flow.",
+									"// A second run of the collection finds it published already (409, reason not-a-draft).",
+									"const body = pm.response.json();",
+									"pm.test('github-case-publish is published', () => pm.expect(pm.response.code === 200 || (pm.response.code === 409 && body.reason === 'not-a-draft'), JSON.stringify(body).slice(0, 300)).to.equal(true));"
 								]
 							}
 						}
@@ -455,7 +611,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{}"
+							"raw": "{\"payload\": {}}"
 						}
 					},
 					"event": [
