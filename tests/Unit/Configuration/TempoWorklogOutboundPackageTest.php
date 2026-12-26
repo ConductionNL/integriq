@@ -32,7 +32,7 @@ use PHPUnit\Framework\TestCase;
  * and edited entries start it, a delete does not, the inbound Tempo flows' writes are
  * ignored, and only a new worklog stamps its id on the entry.
  *
- * @spec openspec/changes/tempo-worklog-write-back/specs/jira-tempo-sync/spec.md
+ * @spec openspec/specs/jira-tempo-sync/spec.md
  */
 final class TempoWorklogOutboundPackageTest extends TestCase {
 
