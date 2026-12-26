@@ -62,13 +62,25 @@ Every outbound flow MUST ignore writes made by `jira-issue-upsert`, `jira-webhoo
 
 ### Requirement: The latest change wins and a refused write is retried (REQ-JTS-026)
 
-When a field changed in dossiq and in Jira between two syncs, the side with the newer update time MUST win, and the overwritten value MUST be logged on the case. When Jira or Tempo refuses an outbound write, the case MUST show the failure and the nightly reconcile MUST retry the write.
+When a field changed in dossiq and in Jira between two syncs, the side with the newer update time MUST win, and the overwritten value MUST be logged on the case. Before each outbound write the flow MUST read the issue's current `fields.updated` and the fields the write touches, and compare that time with the case's update time. When Jira is newer, the write MUST be skipped and an internal note MUST log the case value the next sync overwrites. When the case is newer, the write MUST go ahead and an internal note MUST log each Jira value it replaced that differs from the case's; a write that replaces nothing different MUST leave no note. A case or issue without an update time MUST count as the case being newer. When Jira or Tempo refuses an outbound write, the case MUST show the failure and the nightly reconcile MUST retry the write.
 
 #### Scenario: The latest change wins
 @e2e exclude a background flow; covered by Newman against Jira fixtures
 - **GIVEN** a field changed in dossiq and in Jira between two syncs
 - **WHEN** the next sync or outbound write meets the conflict
 - **THEN** the side with the newer update time wins, and the overwritten value is logged on the case
+
+#### Scenario: A newer Jira edit is kept
+@e2e exclude a background flow; covered by Newman against Jira fixtures
+- **GIVEN** a case linked to a Jira issue, and the issue changed in Jira after the case changed
+- **WHEN** the outbound write reads the issue's update time
+- **THEN** the write is skipped, and an internal note on the case logs the case value the next sync overwrites
+
+#### Scenario: A newer case change replaces the Jira value and logs it
+@e2e exclude a background flow; covered by Newman against Jira fixtures
+- **GIVEN** a case linked to a Jira issue, whose title, description or status in Jira differs from the case's and changed before the case did
+- **WHEN** the outbound write runs
+- **THEN** the case's value is written to Jira, and an internal note on the case logs the Jira value it replaced
 
 #### Scenario: A refused write is visible and retried
 @e2e exclude a background flow; covered by Newman against Jira fixtures
