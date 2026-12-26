@@ -223,7 +223,7 @@ class SeparateSourceRequestOptions implements IRepairStep {
 				return false;
 			}
 
-			$this->saveSeparated(objectService: $objectService, uuid: $uuid, migrated: $migrated);
+			$this->saveSeparated(objectService: $objectService, separated: ['uuid' => $uuid, ...$migrated]);
 
 			return true;
 		} catch (Throwable $exception) {
@@ -239,31 +239,41 @@ class SeparateSourceRequestOptions implements IRepairStep {
 	/**
 	 * Save one separated source silently and log the copied keys.
 	 *
-	 * @param OrObjectService                                         $objectService OpenRegister's object service.
-	 * @param string                                                  $uuid          The source uuid.
-	 * @param array{source: array<string,mixed>, copied: string[]} $migrated      The migrated source.
+	 * @param OrObjectService                                                          $objectService OpenRegister's object service.
+	 * @param array{uuid: string, source: array<string,mixed>, copied: string[]} $separated     The source uuid and the migrated source.
 	 *
 	 * @return void
 	 */
-	private function saveSeparated(OrObjectService $objectService, string $uuid, array $migrated): void {
-		$object = $migrated['source'];
+	private function saveSeparated(OrObjectService $objectService, array $separated): void {
+		$object = $separated['source'];
 		unset($object['id']);
 		$objectService->saveObject(
 			object: $object,
 			options: new ObjectSaveOptions(
 				target: new ObjectFindTarget(register: self::REGISTER, schema: self::SCHEMA),
-				uuid: $uuid,
+				uuid: $separated['uuid'],
 				policy: new SavePolicy(silent: true)
 			),
 			_rbac: false,
 			_multitenancy: false
 		);
 
+		$this->logCopied(separated: $separated);
+	}//end saveSeparated()
+
+	/**
+	 * Log the request keys copied into configuration.request.
+	 *
+	 * @param array{uuid: string, source: array<string,mixed>, copied: string[]} $separated The source uuid and the migrated source.
+	 *
+	 * @return void
+	 */
+	private function logCopied(array $separated): void {
 		$this->logger->info(
 			'Integriq: copied undeclared request keys of a source into configuration.request',
-			['uuid' => $uuid, 'keys' => $migrated['copied']]
+			['uuid' => $separated['uuid'], 'keys' => $separated['copied']]
 		);
-	}//end saveSeparated()
+	}//end logCopied()
 
 	/**
 	 * The uuid of every source, or null when they cannot be listed.
@@ -298,14 +308,7 @@ class SeparateSourceRequestOptions implements IRepairStep {
 	 */
 	private function listSources(OrObjectService $objectService): ?array {
 		try {
-			$sources = $objectService->findAll(
-				config: [
-					'filters' => ['register' => self::REGISTER, 'schema' => self::SCHEMA],
-					'limit' => self::MAX_SOURCES,
-				],
-				_rbac: false,
-				_multitenancy: false
-			);
+			return $this->resultsOf(sources: $this->findSources(objectService: $objectService));
 		} catch (Throwable $exception) {
 			$this->logger->warning(
 				'Integriq: could not list the sources to separate their request options',
@@ -314,13 +317,40 @@ class SeparateSourceRequestOptions implements IRepairStep {
 
 			return null;
 		}
+	}//end listSources()
 
+	/**
+	 * Ask OpenRegister for every source, up to the cap.
+	 *
+	 * @param OrObjectService $objectService OpenRegister's object service.
+	 *
+	 * @return array<int|string, mixed> What OpenRegister answered.
+	 */
+	private function findSources(OrObjectService $objectService): array {
+		return $objectService->findAll(
+			config: [
+				'filters' => ['register' => self::REGISTER, 'schema' => self::SCHEMA],
+				'limit' => self::MAX_SOURCES,
+			],
+			_rbac: false,
+			_multitenancy: false
+		);
+	}//end findSources()
+
+	/**
+	 * The listed sources out of an answer that may wrap them in `results`.
+	 *
+	 * @param array<int|string, mixed> $sources What OpenRegister answered.
+	 *
+	 * @return array<int|string, mixed> The listed sources.
+	 */
+	private function resultsOf(array $sources): array {
 		if (is_array($sources['results'] ?? null) === true) {
 			return $sources['results'];
 		}
 
 		return $sources;
-	}//end listSources()
+	}//end resultsOf()
 
 	/**
 	 * The uuid of one listed source, or null when it has none.
