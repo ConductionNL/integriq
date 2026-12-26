@@ -1,6 +1,6 @@
 {
     "app": "integriq",
-    "description": "A change to the title, description, status or labels of a linked case is written to its issue. A status maps to an issue state through `statusMap`; a status without one leaves the state alone. Writes made by `github-issue-inbound` do not start this flow, so an inbound change is never echoed back.",
+    "description": "A change to the title, description, status or labels of a linked case is written to its issue. A status maps to an issue state through `statusMap`; a status without one leaves the state alone. A status that `statusLabels` maps to a label swaps a story issue's status label, and the case keeps the labels its issue now has. A tick changed in a story case's task list is written into the issue's checklist. Writes made by `github-issue-inbound` do not start this flow, so an inbound change is never echoed back, nor are this flow's own label writes.",
     "edges": [
         {
             "from": "trigger",
@@ -51,6 +51,16 @@
             "from": "send",
             "id": "send-commit",
             "to": "commit"
+        },
+        {
+            "from": "commit",
+            "id": "commit-labels-changed",
+            "to": "labels-changed"
+        },
+        {
+            "from": "labels-changed",
+            "id": "labels-changed-labels-write",
+            "to": "labels-write"
         }
     ],
     "enabled": false,
@@ -66,7 +76,8 @@
                 ],
                 "event": "object.updated",
                 "ignoreWritesFrom": [
-                    "github-issue-inbound"
+                    "github-issue-inbound",
+                    "github-case-outbound"
                 ],
                 "register": "dossiq",
                 "schema": "case"
@@ -196,7 +207,39 @@
                 "targetIdPosition": "case.uuid"
             },
             "id": "commit",
-            "type": "openconnector.contract-commit",
+            "type": "openconnector.contract-commit"
+        },
+        {
+            "config": {
+                "condition": {
+                    "!!": [
+                        {
+                            "var": "json.changes.labelWrite"
+                        }
+                    ]
+                }
+            },
+            "id": "labels-changed",
+            "type": "openregister.filter"
+        },
+        {
+            "config": {
+                "compare": "semantic",
+                "match": [
+                    {
+                        "property": "externalReference",
+                        "value": "{{case.externalReference}}"
+                    }
+                ],
+                "operation": "upsert",
+                "output": "labelsWritten",
+                "payloadFrom": "changes.labelWrite",
+                "register": "dossiq",
+                "replace": false,
+                "schema": "case"
+            },
+            "id": "labels-write",
+            "type": "openregister.object-write",
             "exit": true
         }
     ],

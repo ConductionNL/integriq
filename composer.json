@@ -92,14 +92,14 @@
         "react/event-loop": "^1.5",
         "react/promise": "^3.2",
         "symfony/console": "^7.4",
-        "symfony/css-selector": "^7.2",
+        "symfony/css-selector": "^8.2",
         "symfony/dom-crawler": "^7.2",
         "symfony/expression-language": "^6.4",
         "symfony/http-foundation": "^7.4.13",
         "symfony/http-kernel": "^6.4",
-        "symfony/options-resolver": "^7.0",
+        "symfony/options-resolver": "^8.2",
         "symfony/uid": "^6.4",
-        "symfony/var-exporter": "^7.2.5",
+        "symfony/var-exporter": "^8.2.2",
         "symfony/yaml": "^6.4.40",
         "twig/twig": "^3.31.1",
         "web-token/jwt-library": "^4.2.1"
@@ -132,7 +132,7 @@
         "optimize-autoloader": true,
         "sort-packages": true,
         "platform": {
-            "php": "8.4.28"
+            "php": "8.4.29"
         }
     },
     "extra": {

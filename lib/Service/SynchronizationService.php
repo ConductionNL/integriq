@@ -470,7 +470,6 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	public const EXTEND_BEFORE_CONDITIONS_FETCH_OBJECT = 'extendInputFetchObjectBeforeConditions';
 	public const FILE_TAG_TYPE = 'files';
 	public const VALID_MUTATION_TYPES = ['create', 'update', 'delete'];
-	public const DEFAULT_MAX_PAGES = 50;
 
 	/**
 	 * The most origin ids `{{ retryOriginIds }}` lists when the synchronization sets no `retryOriginIdsLimit`.
@@ -9461,7 +9460,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @return mixed The watermark, or null.
 	 *
-	 * @spec openspec/changes/flow-node-gaps/specs/flow-sync-steps/spec.md#requirement-one-synchronization-reads-many-scopes-each-with-its-own-cursor-req-fng-002
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-one-synchronization-reads-many-scopes-each-with-its-own-cursor-req-fng-002
 	 */
 	private function readWatermark(ApiFetch $fetch): mixed {
 		if ($fetch->readCursor !== null) {
@@ -9524,7 +9523,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/flow-node-gaps/specs/flow-sync-steps/spec.md#requirement-one-synchronization-reads-many-scopes-each-with-its-own-cursor-req-fng-002
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-one-synchronization-reads-many-scopes-each-with-its-own-cursor-req-fng-002
 	 */
 	private function renderApiFetchQuery(ApiFetch $fetch): void {
 		if (is_array($fetch->query) === false || empty($fetch->query) === true) {

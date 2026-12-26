@@ -26,7 +26,10 @@ use InvalidArgumentException;
 use OCA\Integriq\Service\AppRegistration\OwnerCheck;
 use OCA\Integriq\Service\GitHubApp\GitHubAppConnection;
 use OCA\Integriq\Service\GitHubApp\GitHubAppConnectionCheck;
+use OCA\Integriq\Service\GitHubApp\GitHubAppConnectionFacts;
 use OCA\Integriq\Service\GitHubApp\GitHubAppCredentialReader;
+use OCA\Integriq\Service\GitHubApp\GitHubAppCredentialStore;
+use OCA\Integriq\Service\GitHubApp\GitHubAppDisconnect;
 use OCA\Integriq\Service\GitHubApp\GitHubAppManifest;
 use OCA\Integriq\Service\GitHubApp\GitHubAppManifestFlow;
 use OCA\Integriq\Service\GitHubApp\GitHubAppManifestNonce;
@@ -366,7 +369,14 @@ final class GitHubAppManifestFlowTest extends TestCase {
 			config: $this->config(),
 			container: $container,
 			nonces: $this->nonce(),
-			connection: new GitHubAppConnection(check: new GitHubAppConnectionCheck(credentials: new GitHubAppCredentialReader(container: $container))),
+			connection: new GitHubAppConnection(
+				check: new GitHubAppConnectionCheck(credentials: new GitHubAppCredentialReader(container: $container)),
+				disconnect: new GitHubAppDisconnect(
+					facts: new GitHubAppConnectionFacts(config: $this->config()),
+					store: new GitHubAppCredentialStore(container: $container),
+					config: $this->config()
+				)
+			),
 			owners: ($this->owners ?? $this->createMock(OwnerCheck::class)),
 			http: $http
 		));

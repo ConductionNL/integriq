@@ -62,3 +62,4 @@ extend the contract test cases and pass in integriq's CI.
 - GIVEN a developer who copies `examples/connector-extension/` and renames it
 - WHEN they run its tests
 - THEN the contract tests run against the sample adapter and pass, and the guide names each file they change
+- @e2e exclude covered by `examples/connector-extension/tests/Unit/WebhookChannelContractTest.php` and `RegisterConnectorExtensionsTest.php` run with `vendor/bin/phpunit -c examples/connector-extension/phpunit.xml` (phpunit, 6 tests green); `docs/developers/connector-kit.md` names every file of the skeleton (info.xml, composer.json, Application, listener, adapter, tests, bootstrap, phpunit.xml)

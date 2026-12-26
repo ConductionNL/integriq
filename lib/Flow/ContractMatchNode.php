@@ -566,8 +566,9 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 	 *
 	 * @param array $contract The contract payload.
 	 *
-	 * @return array<string, mixed> The contract uuid, target id and merge base, when set.
+	 * @return array<string, mixed> The contract uuid, target id, merge base and origin key and URL, when set.
 	 *
+	 * @spec openspec/changes/contract-origin-key-url/specs/flow-sync-steps/spec.md#requirement-a-contract-keeps-the-origin-records-key-and-url-req-fss-008
 	 * @spec openspec/changes/source-sync-generics/specs/flow-sync-steps/spec.md#requirement-a-contract-records-the-last-error-and-a-field-merge-base-req-fss-005
 	 */
 	private function contractFields(array $contract): array
@@ -589,7 +590,9 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 			$fields['fieldHashes'] = $fieldHashes;
 		}
 
-		return $fields;
+		// The outside record's key and address, so a commit that does not
+		// read them again keeps what the contract already holds.
+		return $fields + ContractRecordFields::storedOriginLink(contract: $contract);
 	}//end contractFields()
 
 	/**
