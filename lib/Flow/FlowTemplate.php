@@ -161,27 +161,6 @@ final class FlowTemplate {
 	}//end renderReference()
 
 	/**
-	 * Render a step's template variables against one item.
-	 *
-	 * Each value renders as `renderValue` does, so a whole placeholder such as
-	 * `{{ settings.projects }}` hands over the list itself. Like a reference,
-	 * the item may be named as `json` too. A variable that resolves to nothing
-	 * (null) is left out, so a value the caller merges these over stays.
-	 *
-	 * @param array $variables The authored variables.
-	 * @param array $json      The current item's record.
-	 *
-	 * @return array<array-key, mixed> The rendered variables, without the null ones.
-	 *
-	 * @spec openspec/changes/fix-webhook-registration-paths-and-refusals/specs/source-webhooks/spec.md#scenario-the-caller-supplies-the-projects
-	 */
-	public static function renderVariables(array $variables, array $json): array {
-		$rendered = (array) self::renderValue(value: $variables, json: ($json + ['json' => $json]));
-
-		return array_filter(array: $rendered, callback: static fn (mixed $value): bool => $value !== null);
-	}//end renderVariables()
-
-	/**
 	 * Render a value, preserving the resolved type for a whole-placeholder.
 	 *
 	 * @param mixed $value The authored value (string, array, or scalar).

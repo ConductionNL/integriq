@@ -201,7 +201,7 @@ class SourceWebhookEnsureNode implements ICallFlowNode, IFlowNodeConfigKeys, IFl
 		foreach ($call->items as $item) {
 			$json = (array) ($item['json'] ?? []);
 			$reference = FlowTemplate::renderReference(template: (string) $call->config['source'], json: $json);
-			$variables = FlowTemplate::renderVariables(variables: (array) ($call->config['variables'] ?? []), json: $json);
+			$variables = FlowVariables::render(variables: (array) ($call->config['variables'] ?? []), json: $json);
 			$outcome   = ($this->ensure(reference: $reference, options: ($options + ['variables' => $variables])) + ['source' => $reference]);
 			$item['json'] = FlowTemplate::write(json: $json, path: $outputKey, value: $outcome);
 			$output[] = $item;

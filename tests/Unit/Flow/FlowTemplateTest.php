@@ -205,27 +205,4 @@ class FlowTemplateTest extends TestCase {
 
 	}//end testRenderReferenceKeepsARecordsOwnJsonField()
 
-	/**
-	 * Variables keep the type of a whole placeholder, and one that resolves to nothing is left out.
-	 *
-	 * @return void
-	 *
-	 * @spec openspec/changes/fix-webhook-registration-paths-and-refusals/specs/source-webhooks/spec.md#scenario-the-caller-supplies-the-projects
-	 */
-	public function testRenderVariablesKeepsListsAndDropsWhatResolvesToNothing(): void {
-		$variables = ['projects' => '{{ settings.projects }}', 'scope' => 'all', 'zone' => '{{ json.settings.timeZone }}'];
-
-		$this->assertSame(
-			expected: ['projects' => ['ALPHA', 'GO'], 'scope' => 'all', 'zone' => 'Europe/Amsterdam'],
-			actual: FlowTemplate::renderVariables(
-				variables: $variables,
-				json: ['settings' => ['projects' => ['ALPHA', 'GO'], 'timeZone' => 'Europe/Amsterdam']]
-			)
-		);
-		$this->assertSame(
-			expected: ['scope' => 'all'],
-			actual: FlowTemplate::renderVariables(variables: $variables, json: ['settings' => []])
-		);
-	}//end testRenderVariablesKeepsListsAndDropsWhatResolvesToNothing()
-
 }//end class
