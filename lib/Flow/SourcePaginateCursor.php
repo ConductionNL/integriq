@@ -15,7 +15,7 @@
  *
  * @link https://www.integriq.nl
  *
- * @spec openspec/changes/flow-node-gaps/specs/flow-sync-steps/spec.md#requirement-a-flow-advances-the-incremental-cursor-only-after-a-successful-run-req-fng-001
+ * @spec openspec/specs/flow-sync-steps/spec.md#requirement-a-flow-advances-the-incremental-cursor-only-after-a-successful-run-req-fng-001
  */
 
 declare(strict_types=1);
@@ -73,7 +73,7 @@ final class SourcePaginateCursor {
 	 *
 	 * @throws FlowNodeException When a record has no cursor field value.
 	 *
-	 * @spec openspec/changes/flow-node-gaps/specs/flow-sync-steps/spec.md#requirement-a-flow-advances-the-incremental-cursor-only-after-a-successful-run-req-fng-001
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-a-flow-advances-the-incremental-cursor-only-after-a-successful-run-req-fng-001
 	 */
 	public function proposeRead(SourcePaginateRead $read, array $synchronization, array $sourced): ?array {
 		if ($this->proposes(read: $read, synchronization: $synchronization) === false) {
@@ -121,7 +121,7 @@ final class SourcePaginateCursor {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/flow-node-gaps/specs/flow-sync-steps/spec.md#requirement-a-flow-advances-the-incremental-cursor-only-after-a-successful-run-req-fng-001
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-a-flow-advances-the-incremental-cursor-only-after-a-successful-run-req-fng-001
 	 */
 	public function hold(SourcePaginateRead $read): void {
 		try {

@@ -69,7 +69,7 @@ final class PublishCaseMapper {
 	/**
 	 * The candidate a stored case makes.
 	 *
-	 * @param array<string, mixed>                                  $case  The case object (id, title, description, externalReference, properties).
+	 * @param array<string, mixed>                                  $case  The case object (id, title, description, references, properties).
 	 * @param list<array{author: string, at: string, text: string}> $notes The case's public notes, oldest first.
 	 *
 	 * @return PublishCandidate
@@ -79,7 +79,7 @@ final class PublishCaseMapper {
 	public function candidateOf(array $case, array $notes=[]): PublishCandidate {
 		$values = self::values(properties: ($case['properties'] ?? []));
 
-		return new PublishCandidate(
+		return (new PublishCandidate(
 			caseId: (string) ($case['id'] ?? ''),
 			externalKey: (string) ($values['externeSleutel'] ?? ''),
 			title: (string) ($case['title'] ?? ''),
@@ -90,7 +90,7 @@ final class PublishCaseMapper {
 			ready: (($values['publicatieStatus'] ?? null) === self::READY),
 			approved: self::approved(values: $values),
 			reference: self::text(value: ($case[IssueCaseMapper::REFERENCE_PROPERTY] ?? null)),
-		);
+		))->withOrigin(origin: self::text(value: ($case['originSystem'] ?? null)));
 	}//end candidateOf()
 
 	/**

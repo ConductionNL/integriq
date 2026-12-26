@@ -137,7 +137,7 @@ final class FlowNodeSupport {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/flow-node-gaps/specs/flow-sync-steps/spec.md#requirement-a-dry-run-performs-the-reading-steps-and-simulates-the-writing-steps-req-fng-003
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-a-dry-run-performs-the-reading-steps-and-simulates-the-writing-steps-req-fng-003
 	 */
 	public static function isDryRun(array $context): bool {
 		return (new FlowRunMode())->isDryRun(context: $context);
@@ -150,7 +150,7 @@ final class FlowNodeSupport {
 	 *
 	 * @return string The run uuid, or ''.
 	 *
-	 * @spec openspec/changes/flow-node-gaps/specs/flow-sync-steps/spec.md#requirement-a-flow-advances-the-incremental-cursor-only-after-a-successful-run-req-fng-001
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-a-flow-advances-the-incremental-cursor-only-after-a-successful-run-req-fng-001
 	 */
 	public static function runUuid(array $context): string {
 		return trim((string)($context[self::RUN_CONTEXT_KEY] ?? ($context['runUuid'] ?? '')));
@@ -383,23 +383,33 @@ final class FlowNodeSupport {
 	 *
 	 * @return array{reason: string}|null The refusal.
 	 *
-	 * @spec openspec/changes/flow-call-paging-and-refusals/specs/flow-sync-steps/spec.md#requirement-a-refused-item-reaches-the-contracts-last-error-req-fng-004
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-a-refused-item-reaches-the-contracts-last-error-req-fng-004
 	 */
 	public static function rejectionOf(mixed $mapped): ?array {
 		if (is_array($mapped) === false || array_key_exists(self::REJECTED_KEY, $mapped) === false) {
 			return null;
 		}
 
-		$rejected = $mapped[self::REJECTED_KEY];
+		return ['reason' => trim(self::reasonText(rejected: $mapped[self::REJECTED_KEY]))];
+	}//end rejectionOf()
+
+	/**
+	 * The reason text of a refusal: its `reason` when it is a list, else itself, empty when not a scalar.
+	 *
+	 * @param mixed $rejected The value under the rejected key.
+	 *
+	 * @return string
+	 */
+	private static function reasonText(mixed $rejected): string {
 		$reason = $rejected;
 		if (is_array($rejected) === true) {
 			$reason = ($rejected['reason'] ?? '');
 		}
 
 		if (is_scalar($reason) === false) {
-			$reason = '';
+			return '';
 		}
 
-		return ['reason' => trim((string)$reason)];
-	}//end rejectionOf()
+		return (string)$reason;
+	}//end reasonText()
 }//end class

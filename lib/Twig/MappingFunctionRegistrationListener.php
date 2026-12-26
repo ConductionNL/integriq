@@ -133,7 +133,7 @@ class MappingFunctionRegistrationListener implements IEventListener {
 	 *
 	 * @return list<TwigFunction> The functions.
 	 *
-	 * @spec openspec/changes/flow-mapping-functions-and-sync-nodes/specs/flow-sync-steps/spec.md#requirement-mappings-split-text-and-quantities-req-fss-003
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-mappings-split-text-and-quantities-req-fss-003
 	 */
 	public static function transformFunctions(): array {
 		$runtime   = new MappingTransformRuntime();

@@ -513,7 +513,7 @@ class SourcePaginateNodeTest extends TestCase {
 			$cursor = new FlowPageCursor(current: $current);
 			$report = new FlowStepReport();
 			$out = $this->node->execute(new FlowNodeCall(
-				[['json' => ['iteration' => ['index' => count($passes)]]], ['json' => ['second item' => true]]],
+				[['json' => ['iteration' => ['index' => count($passes)]]]],
 				['synchronization' => 'demo-sync', 'output' => 'page'],
 				$this->context() + [FlowPageCursor::CONTEXT_KEY => $cursor, FlowStepReport::CONTEXT_KEY => $report]
 			));
@@ -522,7 +522,7 @@ class SourcePaginateNodeTest extends TestCase {
 		} while ($cursor->hasNext() === true && count($passes) < 5);
 
 		$this->assertCount(2, $passes, 'two pages, two passes');
-		$this->assertSame([null, ['page' => 2, 'token' => 't-2']], $this->synchronizationService->cursors, 'one page read per pass, never for the second item');
+		$this->assertSame(expected: [null, ['page' => 2, 'token' => 't-2']], actual: $this->synchronizationService->cursors, message: 'one page per pass');
 		$this->assertCount(1, $passes[0]['items']);
 		$this->assertSame(2, $passes[0]['items'][0]['json']['page']['count']);
 		$this->assertFalse($passes[0]['items'][0]['json']['page']['fetchInfo']['complete'], 'an unfinished read is never complete');
@@ -532,6 +532,103 @@ class SourcePaginateNodeTest extends TestCase {
 		$this->assertSame(['Source page 2'], array_column($passes[1]['substeps'], 'name'));
 
 	}//end testInACursorLoopItReadsOnePagePerPass()
+
+	/**
+	 * In a cursor loop the input items are read one after the other, one page per pass, each with its own cursor key.
+	 *
+	 * The loop's cursor names the item and its page, so a slice that ends between
+	 * two pages of the second repository goes on at that page.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/source-paginate-page-at-a-time/specs/flow-sync-steps/spec.md#requirement-source-paginate-reads-one-page-per-pass-of-a-cursor-loop-req-spp-002
+	 */
+	public function testInACursorLoopTheItemsAreReadOneAfterTheOther(): void {
+		$this->givenOwner();
+		$this->givenIncremental();
+		$this->synchronizationService->pages = [
+			['objects' => [['id' => 'a', 'updated' => '2026-12-01T00:00:00Z']], 'next' => ['page' => 2]],
+			['objects' => [['id' => 'b', 'updated' => '2026-12-02T00:00:00Z']], 'page' => 2],
+			['objects' => []],
+			['objects' => [['id' => 'c', 'updated' => '2026-12-03T00:00:00Z']]],
+		];
+		$items = [['json' => ['repository' => 'acme/one']], ['json' => ['repository' => 'acme/two']], ['json' => ['repository' => 'acme/three']]];
+
+		$current = null;
+		$passes = [];
+		do {
+			$cursor = new FlowPageCursor(current: $current);
+			$out = $this->node->execute(
+				new FlowNodeCall(
+					items: $items,
+					config: ['synchronization' => 'demo-sync', 'output' => 'page', 'cursorKey' => '{{ repository }}'],
+					context: ($this->runContext() + [FlowPageCursor::CONTEXT_KEY => $cursor])
+				)
+			);
+			$passes[] = array_map(static fn (array $item): string => $item['json']['repository'], $out);
+			$current = $cursor->nextCursor();
+		} while ($cursor->hasNext() === true && count($passes) < 10);
+
+		$keys = array_map(static fn (array $p): string => $p['read']->key, $this->ledger->proposals);
+		$complete = array_map(static fn (array $p): bool => $p['read']->complete, $this->ledger->proposals);
+		$this->assertSame(expected: [['acme/one'], ['acme/one'], ['acme/two'], ['acme/three']], actual: $passes, message: 'next item after a last page');
+		$this->assertSame(expected: [null, ['page' => 2], null, null], actual: $this->synchronizationService->cursors, message: 'each item from page 1');
+		$this->assertSame(expected: ['acme/one', 'acme/one', 'acme/two', 'acme/three'], actual: $keys);
+		$this->assertSame(expected: [false, true, true, true], actual: $complete, message: 'each item\'s last page completes that item\'s read');
+
+	}//end testInACursorLoopTheItemsAreReadOneAfterTheOther()
+
+	/**
+	 * In a cursor loop over several items, the loop's cursor names the item and its page.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/source-paginate-page-at-a-time/specs/flow-sync-steps/spec.md#requirement-source-paginate-reads-one-page-per-pass-of-a-cursor-loop-req-spp-002
+	 */
+	public function testInACursorLoopOverSeveralItemsTheCursorNamesTheItemAndItsPage(): void {
+		$this->givenOwner();
+		$this->synchronizationService->pages = [
+			['objects' => $this->objects(count: 1), 'next' => ['page' => 3, 'token' => 't-3']],
+		];
+		$cursor = new FlowPageCursor(current: ['item' => 1, 'page' => ['page' => 2, 'token' => 't-2']]);
+
+		$out = $this->node->execute(new FlowNodeCall(
+			[['json' => ['repository' => 'acme/one']], ['json' => ['repository' => 'acme/two']]],
+			['synchronization' => 'demo-sync', 'output' => 'page'],
+			$this->context() + [FlowPageCursor::CONTEXT_KEY => $cursor]
+		));
+
+		$this->assertSame(expected: [['page' => 2, 'token' => 't-2']], actual: $this->synchronizationService->cursors, message: 'resumes at its page');
+		$this->assertSame(expected: 'acme/two', actual: $out[0]['json']['repository']);
+		$this->assertSame(expected: ['item' => 1, 'page' => ['page' => 3, 'token' => 't-3']], actual: $cursor->nextCursor());
+
+	}//end testInACursorLoopOverSeveralItemsTheCursorNamesTheItemAndItsPage()
+
+	/**
+	 * In a cursor loop over several items, a failed read under `continue` moves on to the next item.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/source-paginate-page-at-a-time/specs/flow-sync-steps/spec.md#requirement-source-paginate-reads-one-page-per-pass-of-a-cursor-loop-req-spp-002
+	 */
+	public function testInACursorLoopAFailedItemUnderContinueMovesOnToTheNext(): void {
+		$this->givenOwner();
+		$this->synchronizationService->pages = [
+			['failed' => true, 'status' => 500, 'complete' => false, 'failureReason' => 'page_fetch_failed'],
+		];
+		$cursor = new FlowPageCursor(current: null);
+
+		$out = $this->node->execute(new FlowNodeCall(
+			[['json' => ['repository' => 'acme/one']], ['json' => ['repository' => 'acme/two']]],
+			['synchronization' => 'demo-sync', 'onError' => 'continue'],
+			$this->context() + [FlowPageCursor::CONTEXT_KEY => $cursor]
+		));
+
+		$this->assertCount(expectedCount: 1, haystack: $out);
+		$this->assertArrayHasKey(key: FlowNodeSupport::ERROR_KEY, array: $out[0]['json']);
+		$this->assertSame(expected: ['item' => 1, 'page' => null], actual: $cursor->nextCursor());
+
+	}//end testInACursorLoopAFailedItemUnderContinueMovesOnToTheNext()
 
 	/**
 	 * In a cursor loop a failed page ends the loop and fails the step under `stop`.
@@ -860,7 +957,7 @@ class SourcePaginateNodeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/flow-node-gaps/specs/flow-sync-steps/spec.md#requirement-a-flow-advances-the-incremental-cursor-only-after-a-successful-run-req-fng-001
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-a-flow-advances-the-incremental-cursor-only-after-a-successful-run-req-fng-001
 	 */
 	public function testACompleteReadProposesTheHighestCursorForItsRun(): void {
 		$this->givenOwner();
@@ -887,7 +984,7 @@ class SourcePaginateNodeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/flow-node-gaps/specs/flow-sync-steps/spec.md#requirement-a-flow-advances-the-incremental-cursor-only-after-a-successful-run-req-fng-001
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-a-flow-advances-the-incremental-cursor-only-after-a-successful-run-req-fng-001
 	 */
 	public function testAnIncompleteReadHoldsTheCursor(): void {
 		$this->givenOwner();
@@ -948,7 +1045,7 @@ class SourcePaginateNodeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/flow-node-gaps/specs/flow-sync-steps/spec.md#requirement-a-flow-advances-the-incremental-cursor-only-after-a-successful-run-req-fng-001
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-a-flow-advances-the-incremental-cursor-only-after-a-successful-run-req-fng-001
 	 */
 	public function testADryRunNeverProposesACursor(): void {
 		$this->givenOwner();
@@ -1006,7 +1103,7 @@ class SourcePaginateNodeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/flow-node-gaps/specs/flow-sync-steps/spec.md#requirement-a-flow-advances-the-incremental-cursor-only-after-a-successful-run-req-fng-001
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-a-flow-advances-the-incremental-cursor-only-after-a-successful-run-req-fng-001
 	 */
 	public function testInACursorLoopEveryPageProposesAndTheLastCompletes(): void {
 		$this->givenOwner();
@@ -1037,7 +1134,7 @@ class SourcePaginateNodeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/flow-node-gaps/specs/flow-sync-steps/spec.md#requirement-one-synchronization-reads-many-scopes-each-with-its-own-cursor-req-fng-002
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-one-synchronization-reads-many-scopes-each-with-its-own-cursor-req-fng-002
 	 */
 	public function testOneSynchronizationReadsManyRepositoriesEachWithItsOwnCursor(): void {
 		$this->givenOwner();

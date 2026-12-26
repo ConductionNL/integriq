@@ -29,7 +29,7 @@ use InvalidArgumentException;
  * `markdown` and `adf` to `text`; another format joins by registering its
  * converter. Format names compare case-insensitively.
  *
- * @spec openspec/changes/flow-mapping-functions-and-sync-nodes/specs/flow-sync-steps/spec.md#requirement-mappings-convert-between-document-formats-req-fss-002
+ * @spec openspec/specs/flow-sync-steps/spec.md#requirement-mappings-convert-between-document-formats-req-fss-002
  */
 final class FormatConverterRegistry {
 
@@ -45,10 +45,10 @@ final class FormatConverterRegistry {
 	 *
 	 * @param list<FormatConverter>|null $converters The converters; null for the built-in set.
 	 *
-	 * @spec openspec/changes/flow-mapping-functions-and-sync-nodes/specs/flow-sync-steps/spec.md#requirement-mappings-convert-between-document-formats-req-fss-002
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-mappings-convert-between-document-formats-req-fss-002
 	 */
 	public function __construct(?array $converters = null) {
-		foreach (($converters ?? [new AdfToMarkdown(), new AdfToText()]) as $converter) {
+		foreach (($converters ?? [new AdfToMarkdown(), new AdfToText(), new MarkdownToAdf()]) as $converter) {
 			$this->register(converter: $converter);
 		}
 	}//end __construct()
@@ -60,7 +60,7 @@ final class FormatConverterRegistry {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/flow-mapping-functions-and-sync-nodes/specs/flow-sync-steps/spec.md#requirement-mappings-convert-between-document-formats-req-fss-002
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-mappings-convert-between-document-formats-req-fss-002
 	 */
 	public function register(FormatConverter $converter): void {
 		$this->converters[self::pair(from: $converter->sourceFormat(), to: $converter->targetFormat())] = $converter;
@@ -71,7 +71,7 @@ final class FormatConverterRegistry {
 	 *
 	 * @return list<string> The pairs.
 	 *
-	 * @spec openspec/changes/flow-mapping-functions-and-sync-nodes/specs/flow-sync-steps/spec.md#requirement-mappings-convert-between-document-formats-req-fss-002
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-mappings-convert-between-document-formats-req-fss-002
 	 */
 	public function pairs(): array {
 		return array_keys($this->converters);
@@ -90,7 +90,7 @@ final class FormatConverterRegistry {
 	 *
 	 * @throws InvalidArgumentException When no converter handles the pair.
 	 *
-	 * @spec openspec/changes/flow-mapping-functions-and-sync-nodes/specs/flow-sync-steps/spec.md#requirement-mappings-convert-between-document-formats-req-fss-002
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-mappings-convert-between-document-formats-req-fss-002
 	 */
 	public function convert(mixed $value, string $from, string $to): mixed {
 		$pair = self::pair(from: $from, to: $to);

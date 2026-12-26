@@ -23,6 +23,7 @@
             "mappings/github-merge-sides.json",
             "mappings/github-publish-outcome.json",
             "mappings/github-review-outcome.json",
+            "mappings/github-story-status.json",
             "mappings/github-story-to-case.json",
             "mappings/note-to-github-comment.json"
         ],

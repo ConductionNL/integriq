@@ -15,7 +15,7 @@
  *
  * @link https://www.integriq.nl
  *
- * @spec openspec/changes/flow-call-paging-and-refusals/specs/flow-sync-steps/spec.md#requirement-a-source-call-reads-every-page-of-its-answer-req-fng-003
+ * @spec openspec/specs/flow-sync-steps/spec.md#requirement-a-source-call-reads-every-page-of-its-answer-req-fng-003
  */
 
 declare(strict_types=1);
@@ -78,7 +78,7 @@ final class SourceCallPager {
 	 *
 	 * @throws UnexpectedValueException When the block is unusable.
 	 *
-	 * @spec openspec/changes/flow-call-paging-and-refusals/specs/flow-sync-steps/spec.md#requirement-a-source-call-reads-every-page-of-its-answer-req-fng-003
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-a-source-call-reads-every-page-of-its-answer-req-fng-003
 	 */
 	public static function assertConfig(mixed $paginate, IL10N $l10n): void {
 		if (is_array($paginate) === false || in_array(($paginate['mode'] ?? null), self::MODES, true) === false) {
@@ -87,12 +87,26 @@ final class SourceCallPager {
 			);
 		}
 
+		self::assertSizes(paginate: $paginate, l10n: $l10n);
+	}//end assertConfig()
+
+	/**
+	 * Refuse a `maxPages` or `pageSize` that is not a whole number of at least 1.
+	 *
+	 * @param array<string, mixed> $paginate The step's `paginate` block.
+	 * @param IL10N                $l10n     Translations.
+	 *
+	 * @return void
+	 *
+	 * @throws UnexpectedValueException When a size is unusable.
+	 */
+	private static function assertSizes(array $paginate, IL10N $l10n): void {
 		foreach (['maxPages', 'pageSize'] as $key) {
 			if (array_key_exists($key, $paginate) === true && (is_int($paginate[$key]) === false || $paginate[$key] < 1)) {
 				throw new UnexpectedValueException($l10n->t('The paginate "%1$s" must be a whole number of at least 1.', [$key]));
 			}
 		}
-	}//end assertConfig()
+	}//end assertSizes()
 
 	/**
 	 * Follow the pages after the first and join their entries into the first page's body.
@@ -106,7 +120,7 @@ final class SourceCallPager {
 	 *
 	 * @throws FlowNodeException When a next page fails.
 	 *
-	 * @spec openspec/changes/flow-call-paging-and-refusals/specs/flow-sync-steps/spec.md#requirement-a-source-call-reads-every-page-of-its-answer-req-fng-003
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-a-source-call-reads-every-page-of-its-answer-req-fng-003
 	 */
 	public function follow(array $paginate, array $first, array $request, Closure $fetch): array {
 		$maxPages = (int)($paginate['maxPages'] ?? self::DEFAULT_MAX_PAGES);

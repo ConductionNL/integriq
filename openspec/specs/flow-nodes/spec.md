@@ -47,6 +47,7 @@ through `IL10N`, so Dutch and English are both available (ADR-007).
 - THEN the palette contains a node with id `openconnector.source-call`
 - AND the palette contains a node with id `openconnector.synchronization-run`
 - AND each carries a non-empty display name, description and icon URL
+- @e2e exclude covered by `tests/Unit/Flow/FlowNodeListenerTest.php::testEveryNodeAppearsInThePalette` (phpunit); the listener answering `RegisterFlowNodesEvent` registers openconnector.source-call and openconnector.synchronization-run among its 25 nodes, each with a non-empty display name, description and icon
 
 #### Scenario: Integriq boots without OpenRegister's flow engine
 @e2e exclude a boot-time rule (Application::register() skips the flow-node listener when RegisterFlowNodesEvent is absent) with no screen of its own; asserted by PHPUnit

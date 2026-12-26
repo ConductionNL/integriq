@@ -91,19 +91,24 @@ final class FlowConfigPaths {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/flow-mapping-functions-and-sync-nodes/specs/flow-sync-steps/spec.md#requirement-a-content-scrub-step-redacts-or-blocks-secrets-and-personal-data-req-fss-004
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-a-content-scrub-step-redacts-or-blocks-secrets-and-personal-data-req-fss-004
 	 */
 	public static function isPathList(mixed $value): bool {
 		if (is_array($value) === false || $value === [] || array_is_list($value) === false) {
 			return false;
 		}
 
-		foreach ($value as $path) {
-			if (is_string($path) === false || trim($path) === '') {
-				return false;
-			}
-		}
-
-		return true;
+		return array_filter($value, static fn (mixed $path): bool => self::isPath(path: $path) === false) === [];
 	}//end isPathList()
+
+	/**
+	 * Whether a value is a non-empty string.
+	 *
+	 * @param mixed $path The value.
+	 *
+	 * @return bool
+	 */
+	private static function isPath(mixed $path): bool {
+		return is_string($path) === true && trim($path) !== '';
+	}//end isPath()
 }//end class

@@ -170,55 +170,114 @@ class SmsDispatchService implements SmsDispatchServiceInterface {
 		unset($options['sourceSlug']);
 
 		$source = $this->resolveSource(sourceSlug: $sourceSlug);
-		$sourceData = $source->getObject();
 		$configuration = self::configurationOf(source: $source);
+		$send = $this->gatedSend(
+			send: [
+				'address' => $this->normaliseRecipient(to: $to, configuration: $configuration),
+				'body' => $body,
+				'options' => $options,
+				'sourceApp' => $sourceApp,
+				'objectUri' => $objectUri,
+			]
+		);
 
-		$e164 = $this->normaliseRecipient(to: $to, configuration: $configuration);
+		return $this->deliver(
+			send: $send,
+			context: ['configuration' => $configuration, 'sourceSlug' => (string)($source->getObject()['slug'] ?? ($sourceSlug ?? ''))]
+		);
+	}//end sendMessage()
 
-		$caseRef = (string)($options['caseRef'] ?? '');
-		$gateOptions = ['caseRef' => $caseRef, 'sourceApp' => ($sourceApp ?? 'integriq'), 'correlationId' => ($objectUri ?? '')];
+	/**
+	 * Hand a gated send to the source's provider: log row, queued record, attempt, settled log row.
+	 *
+	 * @param array<string,mixed> $send    The gated send: address, body, options, gateOptions and decision.
+	 * @param array<string,mixed> $context The source's configuration and the sourceSlug.
+	 *
+	 * @return ObjectEntity The message after the send attempt.
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-messaging-sms-providers-and-notifynl-mail/specs/notifynl-sms-channel/spec.md#requirement-a-caller-picks-the-sms-source-and-the-form-picks-the-provider-req-smsp-003
+	 */
+	private function deliver(array $send, array $context): ObjectEntity {
+		$configuration = $context['configuration'];
+		$provider = $this->resolveProvider(configuration: $configuration);
+		$opened = $this->openSend(
+			send: $send,
+			record: ['sourceApp' => ($send['sourceApp'] ?? ''), 'provider' => $provider->getProviderId(), 'sourceSlug' => $context['sourceSlug']]
+		);
+
+		$sent = $this->attemptSend(
+			message: $opened['message'],
+			provider: $provider,
+			configuration: $configuration,
+			send: ['to' => $send['address'], 'body' => $send['body'], 'options' => $send['options']]
+		);
+		$this->settleLogRow(sent: $sent, logRow: $opened['logRow'], address: $send['address']);
+
+		return $sent;
+	}//end deliver()
+
+	/**
+	 * Ask the opt-out list, then compose the body and options the provider gets.
+	 *
+	 * @param array<string,mixed> $send The E.164 address, the caller's body and options (without sourceSlug),
+	 *                                  the calling app and the object uri.
+	 *
+	 * @return array<string,mixed> The same send with the composed body and options, the gate options
+	 *                             (caseRef, sourceApp, correlationId) and the gate decision.
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-messaging-sms-providers-and-notifynl-mail/specs/notifynl-sms-channel/spec.md#requirement-a-caller-picks-the-sms-source-and-the-form-picks-the-provider-req-smsp-003
+	 */
+	private function gatedSend(array $send): array {
+		$options = $send['options'];
+		$gateOptions = [
+			'caseRef' => (string)($options['caseRef'] ?? ''),
+			'sourceApp' => ($send['sourceApp'] ?? 'integriq'),
+			'correlationId' => ($send['objectUri'] ?? ''),
+		];
 		$decision = $this->askOptOutList(
-			address: $e164,
+			address: $send['address'],
 			category: (string)($options['category'] ?? 'service'),
 			gateOptions: $gateOptions
 		);
 
-		$composed = $this->gate->compose(body: $body, decision: $decision, channel: 'sms', caseRef: $caseRef);
-		$body = $composed['body'];
+		$composed = $this->gate->compose(body: $send['body'], decision: $decision, channel: 'sms', caseRef: $gateOptions['caseRef']);
 		$options = self::withUnsubscribeText(options: $options, decision: $decision);
-
 		unset($options['category'], $options['caseRef']);
 
-		$provider = $this->resolveProvider(configuration: $configuration);
+		return array_merge($send, ['body' => $composed['body'], 'options' => $options, 'gateOptions' => $gateOptions, 'decision' => $decision]);
+	}//end gatedSend()
 
+	/**
+	 * Open the outbound log row and save the queued `sms_message` record.
+	 *
+	 * @param array<string,mixed>  $send   The gated send: address, body, options, gateOptions and decision.
+	 * @param array<string,string> $record The message's sourceApp, provider and sourceSlug.
+	 *
+	 * @return array{logRow:string|null,message:ObjectEntity} The log row's uuid and the queued message.
+	 *
+	 * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-every-integriq-sender-asks-the-opt-out-list-before-it-sends-req-ooa-001
+	 */
+	private function openSend(array $send, array $record): array {
+		$gateOptions = $send['gateOptions'];
 		$logRow = $this->gate->open(
 			channel: 'sms',
 			subjectRef: $gateOptions['correlationId'],
-			send: ['subject' => '', 'body' => $body, 'address' => $e164, 'decision' => $decision],
+			send: ['subject' => '', 'body' => $send['body'], 'address' => $send['address'], 'decision' => $send['decision']],
 			options: $gateOptions
 		);
-
 		$message = $this->queueMessage(
-			record: [
-				'sourceApp' => ($sourceApp ?? ''),
-				'objectUri' => $gateOptions['correlationId'],
-				'recipientMsisdn' => $e164,
-				'templateId' => (string)($options['templateId'] ?? ''),
-				'provider' => $provider->getProviderId(),
-				'sourceSlug' => (string)($sourceData['slug'] ?? ($sourceSlug ?? '')),
-			]
+			record: array_merge(
+				$record,
+				[
+					'objectUri' => $gateOptions['correlationId'],
+					'recipientMsisdn' => $send['address'],
+					'templateId' => (string)($send['options']['templateId'] ?? ''),
+				]
+			)
 		);
 
-		$sent = $this->attemptSend(
-			message: $message,
-			provider: $provider,
-			configuration: $configuration,
-			send: ['to' => $e164, 'body' => $body, 'options' => $options]
-		);
-		$this->settleLogRow(sent: $sent, logRow: $logRow, address: $e164);
-
-		return $sent;
-	}//end sendMessage()
+		return ['logRow' => $logRow, 'message' => $message];
+	}//end openSend()
 
 	/**
 	 * Ask the opt-out list whether the send may go out, recording and refusing it when not.

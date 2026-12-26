@@ -23,6 +23,13 @@ namespace OCA\Integriq\Service;
  */
 interface EngineFlowRunnerInterface {
 	/**
+	 * OpenRegister's flow service, by name.
+	 *
+	 * @var string
+	 */
+	public const FLOW_SERVICE_CLASS = 'OCA\\OpenRegister\\Service\\Flow\\FlowService';
+
+	/**
 	 * Run a flow as the signed-in user, inline, and answer the finished run with its HTTP status.
 	 *
 	 * An id OpenRegister's engine does not know answers 404; an OpenRegister

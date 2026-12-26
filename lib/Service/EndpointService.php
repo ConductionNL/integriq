@@ -1172,7 +1172,8 @@ class EndpointService implements EndpointServiceInterface {
 			return;
 		}
 
-		$status = $this->traceStatus(response: $response, error: $error);
+		$error ??= $this->failedRuleError(trace: $trace, response: $response);
+		$status   = $this->traceStatus(response: $response, error: $error);
 
 		try {
 			$this->executionTraceService->persist(trace: $trace, status: $status, error: $error, resume: $resume);
@@ -1184,6 +1185,59 @@ class EndpointService implements EndpointServiceInterface {
 		}
 
 	}//end finalizeTrace()
+
+	/**
+	 * The error of the rule that ended a request with a 5xx, read from its `error` step.
+	 *
+	 * A throwing rule is caught in the pipeline, which answers the 500 itself, so
+	 * no exception reaches finalizeTrace(). The rule's `error` step holds the same
+	 * endpoint, rule, rule type and message the log line names (execution-trace
+	 * REQ-004, rule-pipeline REQ-RULE-001).
+	 *
+	 * @param ExecutionTraceContext $trace    The trace of the request.
+	 * @param Response|null         $response The final response.
+	 *
+	 * @return array{message: string, ruleType: string|null, ruleName: string|null, endpoint: string|null}|null
+	 *
+	 * @spec openspec/specs/execution-trace/spec.md#scenario-an-uncaught-rule-exception-still-produces-a-completed-trace
+	 */
+	private function failedRuleError(ExecutionTraceContext $trace, ?Response $response): ?array {
+		if ($response === null || $response->getStatus() < 500) {
+			return null;
+		}
+
+		foreach (array_reverse($trace->getSteps()) as $step) {
+			$error = self::ruleStepError(step: $step);
+			if ($error !== null) {
+				return $error;
+			}
+		}
+
+		return null;
+	}//end failedRuleError()
+
+	/**
+	 * The error object of a failed rule's `error` step, or null for any other step.
+	 *
+	 * @param array<string, mixed> $step One trace step.
+	 *
+	 * @return array{message: string, ruleType: string|null, ruleName: string|null, endpoint: string|null}|null
+	 *
+	 * @spec openspec/specs/execution-trace/spec.md#scenario-an-uncaught-rule-exception-still-produces-a-completed-trace
+	 */
+	private static function ruleStepError(array $step): ?array {
+		$output = ($step['output'] ?? []);
+		if (($step['type'] ?? '') !== 'rule' || ($step['status'] ?? '') !== 'error' || isset($output['message']) === false) {
+			return null;
+		}
+
+		return [
+			'message' => (string) $output['message'],
+			'ruleType' => ($output['ruleType'] ?? null),
+			'ruleName' => ($output['rule'] ?? null),
+			'endpoint' => ($output['endpoint'] ?? null),
+		];
+	}//end ruleStepError()
 
 	/**
 	 * Maps the outcome of an execution to the status stored on its trace.

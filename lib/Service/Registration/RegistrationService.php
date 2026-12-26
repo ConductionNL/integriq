@@ -170,14 +170,8 @@ class RegistrationService {
 			);
 		}
 
-		$leg = ($this->legs[(string)($target['kind'] ?? '')] ?? null);
-		if ($leg === null) {
-			throw new RegistrationRefusal(
-				reason: RegistrationRefusal::SOURCE_UNAVAILABLE,
-				retryable: false,
-				message: 'Registering at a target of kind ' . (string)($target['kind'] ?? '') . ' is not available yet.'
-			);
-		}
+		$this->refuseWithoutLeg(target: $target);
+		$leg = $this->legs[(string)($target['kind'] ?? '')];
 
 		$mapped = $this->mapped(target: $target, handover: $handover);
 		$data   = [
@@ -190,9 +184,51 @@ class RegistrationService {
 		];
 		$uuid   = $this->store->saveRecord(data: $data, uuid: ($record['uuid'] ?? null));
 
+		// The leg reads files as the calling app, so the caller's id wins over anything the hand-over says.
+		$result = $this->runLeg(
+			run: ['leg' => $leg, 'target' => $target, 'mapped' => $mapped, 'handover' => ['app' => $app] + $handover, 'uuid' => $uuid],
+			data: $data
+		);
+
+		return self::answer(externalReference: $result['externalReference'], externalUrl: $result['externalUrl']);
+	}//end registerOrRefuse()
+
+	/**
+	 * Refuse a target whose kind no leg registers at yet.
+	 *
+	 * @param array<string,mixed> $target The usable target.
+	 *
+	 * @return void
+	 *
+	 * @throws RegistrationRefusal When no leg registers at this kind yet.
+	 *
+	 * @spec openspec/specs/submission-registration/spec.md#requirement-a-submission-is-registered-once-req-sreg-003
+	 */
+	private function refuseWithoutLeg(array $target): void {
+		if (isset($this->legs[(string)($target['kind'] ?? '')]) === false) {
+			throw new RegistrationRefusal(
+				reason: RegistrationRefusal::SOURCE_UNAVAILABLE,
+				retryable: false,
+				message: 'Registering at a target of kind ' . (string)($target['kind'] ?? '') . ' is not available yet.'
+			);
+		}
+	}//end refuseWithoutLeg()
+
+	/**
+	 * Run the leg and record the outcome: done with its result, or failed with the steps it already took.
+	 *
+	 * @param array<string,mixed> $run  The leg, target, mapped hand-over, hand-over and the record's uuid.
+	 * @param array<string,mixed> $data The started record.
+	 *
+	 * @return array<string,mixed> The leg's result: steps, externalReference and externalUrl.
+	 *
+	 * @throws RegistrationRefusal When the leg refuses.
+	 *
+	 * @spec openspec/specs/submission-registration/spec.md#requirement-a-submission-is-registered-once-req-sreg-003
+	 */
+	private function runLeg(array $run, array $data): array {
 		try {
-			// The leg reads files as the calling app, so the caller's id wins over anything the hand-over says.
-			$result = $leg->register(target: $target, mapped: $mapped, handover: ['app' => $app] + $handover, steps: $data['steps']);
+			$result = $run['leg']->register(target: $run['target'], mapped: $run['mapped'], handover: $run['handover'], steps: $data['steps']);
 		} catch (RegistrationRefusal $refusal) {
 			// Keep what the leg already did, so a repeat resumes after it.
 			$failed = ['state' => 'failed', 'lastError' => $refusal->toAnswer(), 'finishedAt' => self::now()];
@@ -200,7 +236,7 @@ class RegistrationService {
 				$failed['steps'] = $refusal->getSteps();
 			}
 
-			$this->store->saveRecord(data: $failed + $data, uuid: $uuid);
+			$this->store->saveRecord(data: $failed + $data, uuid: $run['uuid']);
 			throw $refusal;
 		}
 
@@ -212,11 +248,11 @@ class RegistrationService {
 				'externalUrl' => $result['externalUrl'],
 				'finishedAt' => self::now(),
 			] + $data,
-			uuid: $uuid
+			uuid: $run['uuid']
 		);
 
-		return self::answer(externalReference: $result['externalReference'], externalUrl: $result['externalUrl']);
-	}//end registerOrRefuse()
+		return $result;
+	}//end runLeg()
 
 	/**
 	 * Map a hand-over for a target and stop before the first write (design D6).
