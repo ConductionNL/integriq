@@ -21,7 +21,7 @@
  *
  * @link https://www.integriq.nl
  *
- * @spec openspec/changes/gateway-declared-data-feeds/specs/declared-data-feeds/spec.md#requirement-a-feed-answers-only-its-declared-fields-page-by-page-req-ddf-002
+ * @spec openspec/specs/declared-data-feeds/spec.md#requirement-a-feed-answers-only-its-declared-fields-page-by-page-req-ddf-002
  */
 
 declare(strict_types=1);
@@ -36,7 +36,7 @@ use OCP\AppFramework\Http\JSONResponse;
 /**
  * Serves one feed request; the endpoint pipeline authenticates the consumer first.
  *
- * @spec openspec/changes/gateway-declared-data-feeds/specs/declared-data-feeds/spec.md#requirement-a-feed-answers-only-its-declared-fields-page-by-page-req-ddf-002
+ * @spec openspec/specs/declared-data-feeds/spec.md#requirement-a-feed-answers-only-its-declared-fields-page-by-page-req-ddf-002
  */
 class FeedRequestHandler {
 
@@ -60,7 +60,7 @@ class FeedRequestHandler {
 	 *
 	 * @return array<int, string> The values; empty when the consumer has no binding.
 	 *
-	 * @spec openspec/changes/gateway-declared-data-feeds/specs/declared-data-feeds/spec.md#requirement-a-consumer-reads-only-the-scope-it-is-bound-to-req-ddf-003
+	 * @spec openspec/specs/declared-data-feeds/spec.md#requirement-a-consumer-reads-only-the-scope-it-is-bound-to-req-ddf-003
 	 */
 	public function boundScope(array $feed, ObjectEntity $consumer): array {
 		$bound = $this->boundValues(feed: $feed, consumer: $consumer);
@@ -112,7 +112,7 @@ class FeedRequestHandler {
 	 *
 	 * @return JSONResponse|null 401 without a consumer, 403 outside the scope, else null.
 	 *
-	 * @spec openspec/changes/gateway-declared-data-feeds/specs/declared-data-feeds/spec.md#requirement-a-consumer-reads-only-the-scope-it-is-bound-to-req-ddf-003
+	 * @spec openspec/specs/declared-data-feeds/spec.md#requirement-a-consumer-reads-only-the-scope-it-is-bound-to-req-ddf-003
 	 */
 	public function scopeRefusal(array $feed, ?ObjectEntity $consumer, array $query): ?JSONResponse {
 		if ($consumer === null) {
@@ -146,7 +146,7 @@ class FeedRequestHandler {
 	 *
 	 * @return JSONResponse `{"value": [...], "@odata.nextLink": "..."}`, or 400 naming what is not supported.
 	 *
-	 * @spec openspec/changes/gateway-declared-data-feeds/specs/declared-data-feeds/spec.md#requirement-a-feed-answers-only-its-declared-fields-page-by-page-req-ddf-002
+	 * @spec openspec/specs/declared-data-feeds/spec.md#requirement-a-feed-answers-only-its-declared-fields-page-by-page-req-ddf-002
 	 */
 	public function answer(array $feed, array $bound, array $query, string $baseUrl): JSONResponse {
 		$options = $this->queryOptions->parse(feed: $feed, query: $query);

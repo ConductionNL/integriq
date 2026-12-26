@@ -12747,9 +12747,9 @@
 			"built": {
 				"state": "specified",
 				"owner": "ConductionNL/integriq",
-				"plan": "openspec/changes/connectors-digipoort-sbr-filing",
+				"plan": "openspec/changes/archive/2026-12-26-connectors-digipoort-sbr-filing",
 				"change": "connectors-digipoort-sbr-filing",
-				"requirement": "openspec/changes/connectors-digipoort-sbr-filing/specs/digipoort-sbr-connector :: A filing request becomes one delivery (REQ-DPS-002)",
+				"requirement": "openspec/changes/archive/2026-12-26-connectors-digipoort-sbr-filing/specs/digipoort-sbr-connector :: A filing request becomes one delivery (REQ-DPS-002)",
 				"evidence": "Not built: specified in openspec/changes/connectors-digipoort-sbr-filing (11/11 tasks open). No Digipoort/SBR row; adds a filings log page."
 			},
 			"feature": "digipoort-sbr-connector",
@@ -12775,9 +12775,9 @@
 			"built": {
 				"state": "specified",
 				"owner": "ConductionNL/integriq",
-				"plan": "openspec/changes/gateway-declared-data-feeds",
+				"plan": "openspec/changes/archive/2026-12-26-gateway-declared-data-feeds",
 				"change": "gateway-declared-data-feeds",
-				"requirement": "openspec/changes/gateway-declared-data-feeds/specs/declared-data-feeds :: A feed answers only its declared fields, page by page (REQ-DDF-002)",
+				"requirement": "openspec/changes/archive/2026-12-26-gateway-declared-data-feeds/specs/declared-data-feeds :: A feed answers only its declared fields, page by page (REQ-DDF-002)",
 				"evidence": "Not built: specified in openspec/changes/gateway-declared-data-feeds (11/11 tasks open). No row for app-declared data feeds; Task 4 has a Playwright test, so a screen changes."
 			},
 			"feature": "declared-data-feeds",
@@ -13076,9 +13076,9 @@
 			"built": {
 				"state": "building",
 				"owner": "ConductionNL/integriq",
-				"plan": "openspec/changes/connectors-graph-document-search",
+				"plan": "openspec/changes/archive/2026-12-26-connectors-graph-document-search",
 				"change": "connectors-graph-document-search",
-				"requirement": "openspec/changes/connectors-graph-document-search/specs/document-cms-connectors :: A Microsoft 365 source answers a document search across files, mail and chat (REQ-DCC-008)",
+				"requirement": "openspec/changes/archive/2026-12-26-connectors-graph-document-search/specs/document-cms-connectors :: A Microsoft 365 source answers a document search across files, mail and chat (REQ-DCC-008)",
 				"evidence": "Partly built; con-sharepoint covers taking SharePoint documents; search across M365 has no row. Search and fetch events exist; mail and chat wait on sources-per-user-oauth."
 			},
 			"feature": "document-cms-connectors",
