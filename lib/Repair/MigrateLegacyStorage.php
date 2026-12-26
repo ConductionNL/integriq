@@ -227,10 +227,6 @@ class MigrateLegacyStorage implements IRepairStep {
 	 */
 	private function rowCount(string $table, IOutput $output): int {
 		try {
-			if ($this->db->tableExists($table) === false) {
-				return 0;
-			}
-
 			$count = $this->countOf(table: $table);
 
 			// A COUNT always has one row, so `false` means the read
@@ -250,13 +246,17 @@ class MigrateLegacyStorage implements IRepairStep {
 	}//end rowCount()
 
 	/**
-	 * The COUNT(*) of one existing table, as the database returned it.
+	 * The COUNT(*) of one table as the database returned it, 0 when the table does not exist.
 	 *
 	 * @param string $table The legacy table name
 	 *
 	 * @return mixed The count, or false when the read produced no row.
 	 */
 	private function countOf(string $table): mixed {
+		if ($this->db->tableExists($table) === false) {
+			return 0;
+		}
+
 		// `fetchOne()`, not `fetchAssociative()`: the latter only
 		// reached `OCP\DB\IResult` in Nextcloud 33, and this app
 		// advertises `min-version="32"`. On 32 it raises an Error that
