@@ -76,7 +76,7 @@ class RegistrySourceGatewayTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/brp-relations-read/specs/registry-field-source/spec.md#requirement-brp-relations-are-read-only-where-the-source-says-the-municipality-may
+	 * @spec openspec/specs/registry-field-source/spec.md#requirement-brp-relations-are-read-only-where-the-source-says-the-municipality-may
 	 */
 	public function testASourceInMockModeAnswersItsShippedResponseWithoutACall(): void {
 		foreach ([['personen' => [['burgerservicenummer' => '999990019']]], '{"personen":[{"burgerservicenummer":"999990019"}]}'] as $shipped) {
@@ -99,7 +99,7 @@ class RegistrySourceGatewayTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/brp-relations-read/specs/registry-field-source/spec.md#requirement-brp-relations-are-read-only-where-the-source-says-the-municipality-may
+	 * @spec openspec/specs/registry-field-source/spec.md#requirement-brp-relations-are-read-only-where-the-source-says-the-municipality-may
 	 */
 	public function testASourceInMockModeWithoutAnAnswerIsUnreachable(): void {
 		$gateway = $this->mockGateway(configuration: ['mock' => 'true']);
