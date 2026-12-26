@@ -142,32 +142,58 @@ class ScriptRuleGuardListener implements IEventListener {
 	 */
 	private function limitRefusal(array $configuration): ?array {
 		$ceilings = $this->scriptRule->ceilings();
-		$timeoutMs = (int)($configuration['timeoutMs'] ?? ScriptRule::DEFAULT_TIMEOUT_MS);
-		$memoryMb = (int)($configuration['memoryMb'] ?? ScriptRule::DEFAULT_MEMORY_MB);
-		if ($timeoutMs > $ceilings['timeoutMs']) {
+		$limits = [
+			'timeoutMs' => (int)($configuration['timeoutMs'] ?? ScriptRule::DEFAULT_TIMEOUT_MS),
+			'memoryMb' => (int)($configuration['memoryMb'] ?? ScriptRule::DEFAULT_MEMORY_MB),
+		];
+
+		return ($this->ceilingRefusal(limit: $limits, max: $ceilings) ?? $this->floorRefusal(limits: $limits, ceilings: $ceilings));
+	}//end limitRefusal()
+
+	/**
+	 * Why a time or memory limit above this instance's ceiling cannot be stored, or null when both fit.
+	 *
+	 * @param array{timeoutMs: int, memoryMb: int} $limit The rule's limits.
+	 * @param array{timeoutMs: int, memoryMb: int} $max   This instance's ceilings.
+	 *
+	 * @return array{code: string, message: string}|null The refusal.
+	 */
+	private function ceilingRefusal(array $limit, array $max): ?array {
+		if ($limit['timeoutMs'] > $max['timeoutMs']) {
 			return [
 				'code' => 'script_limit_above_ceiling',
-				'message' => $this->l10n->t('The time limit of %1$s ms is above this instance\'s ceiling of %2$s ms.', [$timeoutMs, $ceilings['timeoutMs']]),
+				'message' => $this->l10n->t('The time limit of %1$s ms is above this instance\'s ceiling of %2$s ms.', [$limit['timeoutMs'], $max['timeoutMs']]),
 			];
 		}
 
-		if ($memoryMb > $ceilings['memoryMb']) {
+		if ($limit['memoryMb'] > $max['memoryMb']) {
 			return [
 				'code' => 'script_limit_above_ceiling',
-				'message' => $this->l10n->t('The memory limit of %1$s MB is above this instance\'s ceiling of %2$s MB.', [$memoryMb, $ceilings['memoryMb']]),
-			];
-		}
-
-		$refusal = $this->scriptRule->refusalWithin(limits: ['timeoutMs' => $timeoutMs, 'memoryMb' => $memoryMb], ceilings: $ceilings);
-		if ($refusal !== null) {
-			return [
-				'code' => 'script_limit_too_low',
-				'message' => $this->l10n->t('A script needs a time limit of at least 1 ms and a memory limit of at least 8 MB.'),
+				'message' => $this->l10n->t('The memory limit of %1$s MB is above this instance\'s ceiling of %2$s MB.', [$limit['memoryMb'], $max['memoryMb']]),
 			];
 		}
 
 		return null;
-	}//end limitRefusal()
+	}//end ceilingRefusal()
+
+	/**
+	 * Why a time or memory limit below the script runtime's floor cannot be stored, or null when both are high enough.
+	 *
+	 * @param array{timeoutMs: int, memoryMb: int} $limits   The rule's limits.
+	 * @param array{timeoutMs: int, memoryMb: int} $ceilings This instance's ceilings.
+	 *
+	 * @return array{code: string, message: string}|null The refusal.
+	 */
+	private function floorRefusal(array $limits, array $ceilings): ?array {
+		if ($this->scriptRule->refusalWithin(limits: $limits, ceilings: $ceilings) === null) {
+			return null;
+		}
+
+		return [
+			'code' => 'script_limit_too_low',
+			'message' => $this->l10n->t('A script needs a time limit of at least 1 ms and a memory limit of at least 8 MB.'),
+		];
+	}//end floorRefusal()
 
 	/**
 	 * The object being saved.
