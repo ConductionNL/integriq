@@ -260,8 +260,7 @@ class ContractCommitNode implements
 			...$this->pathFields(),
 			$this->targetHashField(),
 			$this->noteField(),
-			$this->fieldHashesField(),
-			...$this->originLinkFields(),
+			...$this->trailingPathFields(),
 			FlowNodeSupport::onErrorField(l10n: $this->l10n),
 		];
 	}//end configForm()
@@ -349,15 +348,15 @@ class ContractCommitNode implements
 	}//end fieldHashesField()
 
 	/**
-	 * The dot-path fields of the origin record's key and URL stored on the contract.
+	 * The dot-path fields after the note: the field hashes, and the origin record's key and URL.
 	 *
 	 * @return array<int, array<string, mixed>> The field descriptions.
 	 *
 	 * @spec openspec/changes/contract-origin-key-url/specs/flow-sync-steps/spec.md#requirement-a-contract-keeps-the-origin-records-key-and-url-req-fss-008
 	 */
-	private function originLinkFields(): array {
-		return [$this->originKeyField(), $this->originUrlField()];
-	}//end originLinkFields()
+	private function trailingPathFields(): array {
+		return [$this->fieldHashesField(), $this->originKeyField(), $this->originUrlField()];
+	}//end trailingPathFields()
 
 	/**
 	 * The dot-path field of the origin record's key.
