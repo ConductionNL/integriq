@@ -222,9 +222,8 @@ class EudiCredentialOfferService implements EudiCredentialOfferServiceInterface 
 
 		$row = (new EudiOfferRowFactory(signatureService: $this->signatureService))->build(
 			data: $data,
-			consumerId: $consumerId,
-			input: $input,
-			issuance: [
+			offer: $input + [
+				'consumerId' => $consumerId,
 				'organisationId' => $organisationId,
 				'assignment' => $this->statusListService->assignIndex($organisationId),
 				'preAuthorizedCode' => $preAuthorizedCode,
@@ -883,8 +882,26 @@ class EudiCredentialOfferService implements EudiCredentialOfferServiceInterface 
 	 * @throws EudiIssuanceException 404 when the offer does not exist, 403 when the consumer does not own it.
 	 */
 	private function findOwnedOffer(string $offerUuid, string $consumerId): ObjectEntity {
+		$entity = $this->findOffer(offerUuid: $offerUuid);
+		if (($entity->getObject()['consumerId'] ?? null) !== $consumerId) {
+			throw new EudiIssuanceException(message: 'You do not own this credential offer', httpStatus: 403, errorCode: 'forbidden');
+		}
+
+		return $entity;
+	}//end findOwnedOffer()
+
+	/**
+	 * Find an offer by uuid, whoever owns it.
+	 *
+	 * @param string $offerUuid The offer uuid.
+	 *
+	 * @return ObjectEntity
+	 *
+	 * @throws EudiIssuanceException 404 when the offer does not exist.
+	 */
+	private function findOffer(string $offerUuid): ObjectEntity {
 		try {
-			$entity = $this->orObjectService->find(
+			return $this->orObjectService->find(
 				id: $offerUuid,
 				options: new ObjectFindOptions(register: 'integriq', schema: 'eudi_credential_offer'),
 				_rbac: false,
@@ -893,13 +910,7 @@ class EudiCredentialOfferService implements EudiCredentialOfferServiceInterface 
 		} catch (DoesNotExistException $exception) {
 			throw new EudiIssuanceException(message: 'Credential offer not found', httpStatus: 404, errorCode: 'not_found');
 		}
-
-		if (($entity->getObject()['consumerId'] ?? null) !== $consumerId) {
-			throw new EudiIssuanceException(message: 'You do not own this credential offer', httpStatus: 403, errorCode: 'forbidden');
-		}
-
-		return $entity;
-	}//end findOwnedOffer()
+	}//end findOffer()
 
 	/**
 	 * Fire an HMAC-signed status callback to the offer's configured
@@ -933,32 +944,24 @@ class EudiCredentialOfferService implements EudiCredentialOfferServiceInterface 
 			JSON_UNESCAPED_SLASHES
 		);
 
-		$this->postStatusCallback(callbackUrl: (string)$callbackUrl, rawBody: (string)$rawBody, secret: (string)$secret);
+		$this->postStatusCallback(callback: ['url' => (string)$callbackUrl, 'rawBody' => (string)$rawBody, 'secret' => (string)$secret]);
 	}//end fireStatusCallback()
 
 	/**
 	 * Deliver one signed status callback; a failure is logged, never thrown.
 	 *
-	 * @param string $callbackUrl The offer's callback URL.
-	 * @param string $rawBody     The JSON body to sign and post.
-	 * @param string $secret      The offer's callback signing secret.
+	 * @param array{url: string, rawBody: string, secret: string} $callback The offer's callback URL, the JSON
+	 *                                                                     body to sign and post, and the offer's
+	 *                                                                     callback signing secret.
 	 *
 	 * @return void
 	 */
-	private function postStatusCallback(string $callbackUrl, string $rawBody, string $secret): void {
+	private function postStatusCallback(array $callback): void {
 		try {
-			$signature = $this->signatureService->sign(rawBody: $rawBody, secret: $secret);
-			$client = $this->clientService->newClient();
-			$client->post(
-				$callbackUrl,
-				[
-					'body' => $rawBody,
-					'headers' => [
-						'Content-Type' => 'application/json',
-						'X-OpenConnector-Signature' => $signature,
-					],
-					'timeout' => 15,
-				]
+			$signature = $this->signatureService->sign(rawBody: $callback['rawBody'], secret: $callback['secret']);
+			$this->clientService->newClient()->post(
+				$callback['url'],
+				self::callbackRequest(rawBody: $callback['rawBody'], signature: $signature)
 			);
 		} catch (Throwable $exception) {
 			$this->logger->warning(
@@ -967,6 +970,25 @@ class EudiCredentialOfferService implements EudiCredentialOfferServiceInterface 
 			);
 		}
 	}//end postStatusCallback()
+
+	/**
+	 * The request options of a signed status callback.
+	 *
+	 * @param string $rawBody   The JSON body.
+	 * @param string $signature The body's HMAC signature.
+	 *
+	 * @return array<string, mixed> The body, the JSON and signature headers and the timeout.
+	 */
+	private static function callbackRequest(string $rawBody, string $signature): array {
+		return [
+			'body' => $rawBody,
+			'headers' => [
+				'Content-Type' => 'application/json',
+				'X-OpenConnector-Signature' => $signature,
+			],
+			'timeout' => 15,
+		];
+	}//end callbackRequest()
 
 	/**
 	 * Where an offer is saved: the offer schema, under its uuid.
