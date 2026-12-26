@@ -263,6 +263,83 @@ final class JiraTempoOutboundPackageTest extends TestCase {
 	}//end testNewerJiraEditWins()
 
 	/**
+	 * A case change newer than the Jira edit lets the write go ahead and logs each Jira value it replaces;
+	 * a Jira value equal to the case's, or a newer Jira edit, leaves `replaced` empty (REQ-JTS-026).
+	 *
+	 * @return void
+	 */
+	public function testNewerCaseChangeLogsTheReplacedJiraValue(): void {
+		$case = [
+			'originSystem'     => 'jira-cloud',
+			'originIdentifier' => 'CON-42',
+			'title'            => 'Case title',
+			'description'      => 'New text',
+			'@self'            => ['updated' => '2026-12-25T10:00:00+00:00'],
+		];
+		$out  = $this->mapWith(slug: 'case-to-jira-issue-fields', input: ['case' => $case, 'changedFields' => ['title', 'description']]);
+		$adf  = [
+			'type'    => 'doc',
+			'version' => 1,
+			'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Old text']]]],
+		];
+
+		$jira   = ['fields' => ['updated' => '2026-12-25T10:30:00.000+0100', 'summary' => 'Jira title', 'description' => $adf]];
+		$result = $this->mapWith(slug: 'case-jira-conflict', input: ['case' => $case, 'jira' => $jira, 'out' => $out]);
+		$this->assertSame(expected: '', actual: trim((string)($result['note'] ?? '')));
+		$replaced = (string)$result['replaced'];
+		$this->assertStringContainsString(needle: 'replaced the Jira title "Jira title" and description "Old text" of CON-42', haystack: $replaced);
+		$this->assertStringContainsString(needle: 'which Jira last changed at 2026-12-25 09:30 UTC', haystack: $replaced);
+
+		$jira   = ['fields' => ['updated' => '2026-12-25T10:30:00.000+0100', 'summary' => 'Case title', 'description' => $adf]];
+		$result = $this->mapWith(slug: 'case-jira-conflict', input: ['case' => $case, 'jira' => $jira, 'out' => $out]);
+		$this->assertStringNotContainsString(needle: 'title', haystack: (string)$result['replaced']);
+		$this->assertStringContainsString(needle: 'description "Old text"', haystack: (string)$result['replaced']);
+
+		$jira   = ['fields' => ['updated' => '2026-12-25T10:30:00.000+0100', 'summary' => 'Case title', 'description' => null]];
+		$result = $this->mapWith(slug: 'case-jira-conflict', input: ['case' => ['description' => ''] + $case, 'jira' => $jira, 'out' => $out]);
+		$this->assertSame(expected: '', actual: trim((string)($result['replaced'] ?? '')));
+
+		$jira   = ['fields' => ['updated' => '2026-12-25T11:30:00.000+0100', 'summary' => 'Jira title']];
+		$result = $this->mapWith(slug: 'case-jira-conflict', input: ['case' => $case, 'jira' => $jira, 'out' => $out]);
+		$this->assertNotSame(expected: '', actual: trim((string)$result['note']));
+		$this->assertSame(expected: '', actual: trim((string)($result['replaced'] ?? '')));
+
+		$status = ['target' => 'CON-42', 'request' => ['transition' => ['id' => '31']]];
+		$jira   = ['fields' => ['updated' => '2026-12-25T10:30:00.000+0100', 'status' => ['name' => 'In Progress']]];
+		$result = $this->mapWith(slug: 'case-jira-conflict', input: ['case' => $case + ['status' => 'Afgehandeld'], 'jira' => $jira, 'out' => $status]);
+		$this->assertStringContainsString(needle: 'replaced the Jira status "In Progress" of CON-42', haystack: (string)$result['replaced']);
+	}//end testNewerCaseChangeLogsTheReplacedJiraValue()
+
+	/**
+	 * After a successful write, a non-empty `replaced` reaches an internal note on the case, and the
+	 * issue read before the write asks Jira for the fields that write touches (REQ-JTS-026).
+	 *
+	 * @return void
+	 */
+	public function testReplacedValueIsNotedAfterTheWrite(): void {
+		$fields = ['jira-case-outbound' => 'updated,summary,description', 'jira-case-transition' => 'updated,status'];
+		foreach ($fields as $name => $query) {
+			$flow  = json_decode((string)file_get_contents(self::PACKAGE . '/flows/' . $name . '.json'), true, 512, JSON_THROW_ON_ERROR);
+			$nodes = array_column($flow['nodes'], null, 'id');
+			$this->assertSame(expected: $query, actual: $nodes['current']['config']['query']['fields'], message: $name);
+
+			$next = array_values(
+				array_filter($flow['edges'], static fn (array $edge): bool => $edge['from'] === 'send' && isset($edge['fromExit']) === false)
+			);
+			$this->assertCount(expectedCount: 1, haystack: $next, message: $name);
+			$filter = $nodes[$next[0]['to']];
+			$this->assertSame(expected: 'openregister.filter', actual: $filter['type'], message: $name);
+			$this->assertSame(expected: ['!!' => [['var' => 'json.conflict.replaced']]], actual: $filter['config']['condition'], message: $name);
+
+			$note = array_values(array_filter($flow['edges'], static fn (array $edge): bool => $edge['from'] === $filter['id']));
+			$this->assertCount(expectedCount: 1, haystack: $note, message: $name);
+			$this->assertSame(expected: 'openregister.object-note', actual: $nodes[$note[0]['to']]['type'], message: $name);
+			$this->assertSame(expected: 'internal', actual: $nodes[$note[0]['to']]['config']['visibility'], message: $name);
+			$this->assertSame(expected: '{{conflict.replaced}}', actual: $nodes[$note[0]['to']]['config']['message'], message: $name);
+		}
+	}//end testReplacedValueIsNotedAfterTheWrite()
+
+	/**
 	 * A write Jira refuses takes the send step's error output to an internal note on the case,
 	 * so the failure is visible there (REQ-JTS-026).
 	 *

@@ -12,9 +12,9 @@
 - [ ] 5. Echo guard on every outbound flow, as in `github-case-outbound` (REQ-JTS-025)
   - [x] The three Jira flows ignore `jira-issue-upsert`, `jira-issue-children`, `jira-webhook` and themselves. Verify: `JiraTempoOutboundPackageTest::testOutboundFlowsIgnoreInboundWrites`.
   - [ ] `tempo-worklog-outbound` ignores `tempo-worklog-upsert` and `tempo-webhook` (with task 4).
-- [ ] 6. Conflict rule (latest update time wins) and its log line on the case (REQ-JTS-026)
+- [x] 6. Conflict rule (latest update time wins) and its log line on the case (REQ-JTS-026)
   - [x] Jira newer than the case change: `jira-case-outbound` reads the issue's `fields.updated` before the write; when Jira changed the issue after the case change, the write is skipped and an internal note logs the case value the next sync overwrites (mapping `case-jira-conflict`). Verify: `JiraTempoOutboundPackageTest::testNewerJiraEditWins`.
-  - [ ] Case newer than an unsynced Jira edit: log the Jira value the write replaces. Needs the issue's update time at the last inbound sync, which the case does not keep yet.
+  - [x] Case newer than the Jira edit: the write goes ahead and an internal note logs each Jira value it replaced (title, description as Markdown, status) that differs from the case's (`case-jira-conflict` key `replaced`, step `replaced` in both flows). The comparison reads the issue's live `fields.updated` just before the write, so the `jira-issues` contract does not need to store the update time of the last inbound sync (integriq#5272). Verify: `JiraTempoOutboundPackageTest::testNewerCaseChangeLogsTheReplacedJiraValue`, `testReplacedValueIsNotedAfterTheWrite`.
   - [x] The same check before a status transition (`jira-case-transition`). Verify: `JiraTempoOutboundPackageTest::testNewerJiraEditWins` (status line).
 - [ ] 7. Reconcile retries failed outbound writes (REQ-JTS-026)
   - [x] A refused write is visible: the `send` step of each Jira outbound flow has `onError: branch`, and its error output leaves an internal note on the case with Jira's reason. Verify: `JiraTempoOutboundPackageTest::testRefusedWriteLeavesANote`.

@@ -1,6 +1,6 @@
 {
     "app": "integriq",
-    "description": "A status change of a case linked to a Jira issue runs the Jira transition `settings.transitions` maps that status to. A status without a mapped transition leaves the issue alone and records why as an internal note on the case. When Jira changed the issue after the case's status change, the transition is skipped and an internal note logs the status the next sync overwrites (REQ-JTS-026). Writes made by the inbound Jira flows or by this flow do not start it. A write Jira refuses leaves an internal note on the case with Jira's reason (REQ-JTS-026).",
+    "description": "A status change of a case linked to a Jira issue runs the Jira transition `settings.transitions` maps that status to. A status without a mapped transition leaves the issue alone and records why as an internal note on the case. When Jira changed the issue after the case's status change, the transition is skipped and an internal note logs the status the next sync overwrites (REQ-JTS-026). When the case change wins, the write goes ahead and an internal note logs each Jira value it replaced (REQ-JTS-026). Writes made by the inbound Jira flows or by this flow do not start it. A write Jira refuses leaves an internal note on the case with Jira's reason (REQ-JTS-026).",
     "edges": [
         {
             "from": "trigger",
@@ -56,6 +56,16 @@
             "from": "mapped",
             "id": "mapped-missing",
             "to": "missing"
+        },
+        {
+            "from": "send",
+            "id": "send-replaced-any",
+            "to": "replaced-any"
+        },
+        {
+            "from": "replaced-any",
+            "id": "replaced-any-replaced",
+            "to": "replaced"
         },
         {
             "from": "send",
@@ -133,7 +143,7 @@
                 "endpoint": "/rest/api/3/issue/{{out.target}}",
                 "method": "GET",
                 "query": {
-                    "fields": "updated"
+                    "fields": "updated,status"
                 },
                 "output": "jira",
                 "source": "jira-cloud",
@@ -203,8 +213,31 @@
             },
             "id": "send",
             "type": "openconnector.source-call",
-            "exit": true,
             "onError": "branch"
+        },
+        {
+            "config": {
+                "condition": {
+                    "!!": [
+                        {
+                            "var": "json.conflict.replaced"
+                        }
+                    ]
+                }
+            },
+            "id": "replaced-any",
+            "type": "openregister.filter"
+        },
+        {
+            "config": {
+                "dedupe": "message",
+                "message": "{{conflict.replaced}}",
+                "uuid": "{{case.uuid}}",
+                "visibility": "internal"
+            },
+            "id": "replaced",
+            "type": "openregister.object-note",
+            "exit": true
         },
         {
             "config": {
