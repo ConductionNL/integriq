@@ -116,17 +116,29 @@ class DsoActivityMappingGuardListener implements IEventListener {
 			];
 		}
 
-		if ($this->isDuplicate(row: $row, uuid: $uuid) === true) {
-			return [
-				'code' => 'dso_activity_imow_id_taken',
-				'message' => $this->l10n->t('Another active row already maps imow-id %s. Edit that row, or deactivate it first.', [trim((string)$row['imowId'])]),
-				'status' => 409,
-			];
-		}
-
-		return null;
+		return $this->duplicateProblem(row: $row, uuid: $uuid);
 
 	}//end problemWith()
+
+	/**
+	 * The refusal for a row whose imowId another active row already maps, if it does.
+	 *
+	 * @param array<string, mixed> $row  The row as it will be saved.
+	 * @param string               $uuid The row's own uuid, ignored when looking for a duplicate.
+	 *
+	 * @return array{code: string, message: string, status: int}|null The refusal, null when the imowId is free.
+	 */
+	private function duplicateProblem(array $row, string $uuid): ?array {
+		if ($this->isDuplicate(row: $row, uuid: $uuid) === false) {
+			return null;
+		}
+
+		return [
+			'code' => 'dso_activity_imow_id_taken',
+			'message' => $this->l10n->t('Another active row already maps imow-id %s. Edit that row, or deactivate it first.', [trim((string)$row['imowId'])]),
+			'status' => 409,
+		];
+	}//end duplicateProblem()
 
 	/**
 	 * Whether a row names an imowId or an activityId.
