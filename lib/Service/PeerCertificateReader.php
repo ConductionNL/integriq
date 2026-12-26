@@ -19,7 +19,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/environment-status-sources/specs/environment-status-sources/spec.md#requirement-req-ess-001-a-probe-reports-a-down-source-as-data-with-latency-and-certificate-end
+ * @spec openspec/specs/environment-status-sources/spec.md#requirement-req-ess-001-a-probe-reports-a-down-source-as-data-with-latency-and-certificate-end
  */
 
 declare(strict_types=1);
@@ -39,7 +39,7 @@ use OpenSSLCertificate;
  * after the handshake. Only https locations are read, and only the host and
  * port of the location the caller passes, which is a source's own base URL.
  *
- * @spec openspec/changes/environment-status-sources/specs/environment-status-sources/spec.md#requirement-req-ess-001-a-probe-reports-a-down-source-as-data-with-latency-and-certificate-end
+ * @spec openspec/specs/environment-status-sources/spec.md#requirement-req-ess-001-a-probe-reports-a-down-source-as-data-with-latency-and-certificate-end
  */
 class PeerCertificateReader {
 
@@ -58,7 +58,7 @@ class PeerCertificateReader {
 	 *
 	 * @return DateTimeImmutable|null The end date in UTC, or null when the location is not https or no certificate could be read.
 	 *
-	 * @spec openspec/changes/environment-status-sources/specs/environment-status-sources/spec.md#requirement-req-ess-001-a-probe-reports-a-down-source-as-data-with-latency-and-certificate-end
+	 * @spec openspec/specs/environment-status-sources/spec.md#requirement-req-ess-001-a-probe-reports-a-down-source-as-data-with-latency-and-certificate-end
 	 */
 	public function notAfter(string $location, float $timeoutSeconds=5.0): ?DateTimeImmutable {
 		$parts = parse_url($location);
@@ -89,7 +89,7 @@ class PeerCertificateReader {
 	 *
 	 * @return DateTimeImmutable|null The end date in UTC, or null when it does not parse.
 	 *
-	 * @spec openspec/changes/environment-status-sources/specs/environment-status-sources/spec.md#requirement-req-ess-001-a-probe-reports-a-down-source-as-data-with-latency-and-certificate-end
+	 * @spec openspec/specs/environment-status-sources/spec.md#requirement-req-ess-001-a-probe-reports-a-down-source-as-data-with-latency-and-certificate-end
 	 */
 	public static function endOf(OpenSSLCertificate|string $certificate): ?DateTimeImmutable {
 		$parsed = openssl_x509_parse($certificate);
@@ -110,7 +110,7 @@ class PeerCertificateReader {
 	 *
 	 * @return OpenSSLCertificate|null The certificate, or null when the handshake failed.
 	 *
-	 * @spec openspec/changes/environment-status-sources/specs/environment-status-sources/spec.md#requirement-req-ess-001-a-probe-reports-a-down-source-as-data-with-latency-and-certificate-end
+	 * @spec openspec/specs/environment-status-sources/spec.md#requirement-req-ess-001-a-probe-reports-a-down-source-as-data-with-latency-and-certificate-end
 	 */
 	protected function fetchPeerCertificate(string $host, int $port, float $timeoutSeconds): ?OpenSSLCertificate {
 		$context = stream_context_create(
