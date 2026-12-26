@@ -24,7 +24,12 @@
         },
         {
             "from": "year-read",
-            "id": "year-read-year-each",
+            "id": "year-read-year-settings",
+            "to": "year-settings"
+        },
+        {
+            "from": "year-settings",
+            "id": "year-settings-year-each",
             "to": "year-each"
         },
         {
@@ -34,8 +39,8 @@
         },
         {
             "from": "tidy",
-            "id": "tidy-year-settings",
-            "to": "year-settings"
+            "id": "tidy-year-row",
+            "to": "year-row"
         },
         {
             "from": "year-row",
@@ -56,11 +61,6 @@
             "from": "request-map",
             "id": "request-map-request-write",
             "to": "request-write"
-        },
-        {
-            "from": "year-settings",
-            "id": "year-settings-year-row",
-            "to": "year-row"
         },
         {
             "from": "flatten",
@@ -161,7 +161,9 @@
         {
             "config": {
                 "as": "worklog",
-                "keepRecord": true,
+                "keep": [
+                    "leaveRow"
+                ],
                 "path": "year.results"
             },
             "id": "year-each",
