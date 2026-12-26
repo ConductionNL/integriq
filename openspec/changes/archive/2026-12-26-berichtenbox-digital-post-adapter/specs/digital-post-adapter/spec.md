@@ -1,6 +1,6 @@
 # digital-post-adapter Specification
 
-**Status**: proposed
+**Status**: archived (2026-12-26)
 **Scope**: integriq
 **OpenSpec changes**:
 - berichtenbox-digital-post-adapter
