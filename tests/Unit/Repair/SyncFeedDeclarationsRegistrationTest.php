@@ -56,7 +56,9 @@ class SyncFeedDeclarationsRegistrationTest extends TestCase {
 	 */
 	#[DataProvider('hooks')]
 	public function testTheFeedSyncRunsAfterTheRegisterImport(string $hook): void {
-		$info = simplexml_load_file(filename: __DIR__ . '/../../../appinfo/info.xml');
+		// Parsed from a string: Nextcloud's test bootstrap denies the external
+		// entity loader, which makes simplexml_load_file() answer false.
+		$info = simplexml_load_string(data: (string)file_get_contents(filename: __DIR__ . '/../../../appinfo/info.xml'));
 		$this->assertNotFalse(condition: $info);
 		$steps = array_map(callback: 'strval', array: iterator_to_array(iterator: $info->{'repair-steps'}->{$hook}->step, preserve_keys: false));
 
