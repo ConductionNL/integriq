@@ -200,10 +200,8 @@ class SmsDispatchService implements SmsDispatchServiceInterface {
 	private function deliver(array $send, array $context): ObjectEntity {
 		$configuration = $context['configuration'];
 		$provider = $this->resolveProvider(configuration: $configuration);
-		$opened = $this->openSend(
-			send: $send,
-			record: ['sourceApp' => ($send['sourceApp'] ?? ''), 'provider' => $provider->getProviderId(), 'sourceSlug' => $context['sourceSlug']]
-		);
+		$record = ['sourceApp' => ($send['sourceApp'] ?? ''), 'provider' => $provider->getProviderId(), 'sourceSlug' => $context['sourceSlug']];
+		$opened = $this->openSend(send: $send, record: $record);
 
 		$sent = $this->attemptSend(
 			message: $opened['message'],
@@ -229,11 +227,7 @@ class SmsDispatchService implements SmsDispatchServiceInterface {
 	 */
 	private function gatedSend(array $send): array {
 		$options = $send['options'];
-		$gateOptions = [
-			'caseRef' => (string)($options['caseRef'] ?? ''),
-			'sourceApp' => ($send['sourceApp'] ?? 'integriq'),
-			'correlationId' => ($send['objectUri'] ?? ''),
-		];
+		$gateOptions = self::gateOptionsOf(send: $send);
 		$decision = $this->askOptOutList(
 			address: $send['address'],
 			category: (string)($options['category'] ?? 'service'),
@@ -246,6 +240,21 @@ class SmsDispatchService implements SmsDispatchServiceInterface {
 
 		return array_merge($send, ['body' => $composed['body'], 'options' => $options, 'gateOptions' => $gateOptions, 'decision' => $decision]);
 	}//end gatedSend()
+
+	/**
+	 * The options the opt-out gate records for a send: the case reference, the calling app and the object uri.
+	 *
+	 * @param array<string,mixed> $send The send: options, sourceApp and objectUri.
+	 *
+	 * @return array{caseRef:string,sourceApp:mixed,correlationId:mixed} The gate options.
+	 */
+	private static function gateOptionsOf(array $send): array {
+		return [
+			'caseRef' => (string)($send['options']['caseRef'] ?? ''),
+			'sourceApp' => ($send['sourceApp'] ?? 'integriq'),
+			'correlationId' => ($send['objectUri'] ?? ''),
+		];
+	}//end gateOptionsOf()
 
 	/**
 	 * Open the outbound log row and save the queued `sms_message` record.
@@ -265,19 +274,29 @@ class SmsDispatchService implements SmsDispatchServiceInterface {
 			send: ['subject' => '', 'body' => $send['body'], 'address' => $send['address'], 'decision' => $send['decision']],
 			options: $gateOptions
 		);
-		$message = $this->queueMessage(
-			record: array_merge(
-				$record,
-				[
-					'objectUri' => $gateOptions['correlationId'],
-					'recipientMsisdn' => $send['address'],
-					'templateId' => (string)($send['options']['templateId'] ?? ''),
-				]
-			)
-		);
+		$message = $this->queueMessage(record: self::queuedRecord(send: $send, record: $record));
 
 		return ['logRow' => $logRow, 'message' => $message];
 	}//end openSend()
+
+	/**
+	 * The queued `sms_message` record for a gated send.
+	 *
+	 * @param array<string,mixed>  $send   The gated send: address, options and gateOptions.
+	 * @param array<string,string> $record The message's sourceApp, provider and sourceSlug.
+	 *
+	 * @return array<string,mixed> The record to save.
+	 */
+	private static function queuedRecord(array $send, array $record): array {
+		return array_merge(
+			$record,
+			[
+				'objectUri' => $send['gateOptions']['correlationId'],
+				'recipientMsisdn' => $send['address'],
+				'templateId' => (string)($send['options']['templateId'] ?? ''),
+			]
+		);
+	}//end queuedRecord()
 
 	/**
 	 * Ask the opt-out list whether the send may go out, recording and refusing it when not.

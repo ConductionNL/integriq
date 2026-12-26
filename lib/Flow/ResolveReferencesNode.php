@@ -244,7 +244,7 @@ class ResolveReferencesNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlow
 
 		$out = [];
 		foreach (array_values($call->items) as $index => $item) {
-			$json = $this->rewriteItem(json: (array)($item['json'] ?? []), index: $index, settings: $settings);
+			$json = $this->rewriteItem(json: (array)($item['json'] ?? []), settings: ['index' => $index] + $settings);
 			$out[] = FlowItems::item(json: $json, binary: (array)($item['binary'] ?? []), fromItemIndex: $index);
 		}
 
@@ -255,57 +255,83 @@ class ResolveReferencesNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlow
 	 * Rewrite the references of one item's record, recording a failure on the item under `continue`.
 	 *
 	 * @param array $json     The item's record.
-	 * @param integer $index    The item's index in the page.
-	 * @param array $settings The step settings: position, references, replaceId, onError, stepId.
+	 * @param array $settings The step settings: index (the item's index in the page), position, references,
+	 *                        replaceId, onError, stepId.
 	 *
 	 * @return array The resulting record.
 	 *
 	 * @throws FlowNodeException When the rewrite fails and the policy is `stop`.
 	 */
-	private function rewriteItem(array $json, int $index, array $settings): array {
+	private function rewriteItem(array $json, array $settings): array {
 		$object = FlowTemplate::lookup(path: $settings['position'], json: $json);
 		if (is_array($object) === false) {
 			return $json;
 		}
 
 		try {
-			$rewritten = $this->syncService->replaceRelatedOriginIds(
-				object: $object,
-				config: $settings['references'],
-				replaceIdWithTargetId: $settings['replaceId']
-			);
-
+			$rewritten = $this->rewritten(object: $object, settings: $settings);
 			return FlowTemplate::write(json: $json, path: $settings['position'], value: $rewritten);
 		} catch (Throwable $exception) {
-			$message = $this->l10n->t('The references could not be resolved: %1$s', [$exception->getMessage()]);
-			$this->logger->error(
-				'[openconnector.resolve-references] ' . $message,
-				['file' => __FILE__, 'line' => __LINE__, 'step' => $settings['stepId'], 'item' => $index]
-			);
-
-			if ($settings['onError'] === 'stop') {
-				throw new FlowNodeException(message: $message, details: ['kind' => 'references'], previous: $exception);
-			}
-
-			return $this->withError(json: $json, stepId: $settings['stepId'], message: $message);
-		}//end try
+			return $this->failedItem(json: $json, failure: ['settings' => $settings, 'exception' => $exception]);
+		}
 	}//end rewriteItem()
+
+	/**
+	 * The object with its related origin ids replaced by target ids.
+	 *
+	 * @param array $object   The object found at the step's position.
+	 * @param array $settings The step settings: references, replaceId.
+	 *
+	 * @return array The rewritten object.
+	 */
+	private function rewritten(array $object, array $settings): array {
+		return $this->syncService->replaceRelatedOriginIds(
+			object: $object,
+			config: $settings['references'],
+			replaceIdWithTargetId: $settings['replaceId']
+		);
+	}//end rewritten()
+
+	/**
+	 * Log a failed rewrite and record it on the item, or stop the run when the policy is `stop`.
+	 *
+	 * @param array $json    The item's record.
+	 * @param array $failure The step settings (`settings`) and the caught `exception`.
+	 *
+	 * @return array The record carrying explicit error state.
+	 *
+	 * @throws FlowNodeException When the policy is `stop`.
+	 */
+	private function failedItem(array $json, array $failure): array {
+		$settings  = $failure['settings'];
+		$exception = $failure['exception'];
+		$message   = $this->l10n->t('The references could not be resolved: %1$s', [$exception->getMessage()]);
+		$this->logger->error(
+			'[openconnector.resolve-references] ' . $message,
+			['file' => __FILE__, 'line' => __LINE__, 'step' => $settings['stepId'], 'item' => $settings['index']]
+		);
+
+		if ($settings['onError'] === 'stop') {
+			throw new FlowNodeException(message: $message, details: ['kind' => 'references'], previous: $exception);
+		}
+
+		return $this->withError(json: $json, error: ['step' => $settings['stepId'], 'message' => $message]);
+	}//end failedItem()
 
 	/**
 	 * The record with the failure recorded under the error key.
 	 *
-	 * @param array  $json    The item's record.
-	 * @param string $stepId  The step id.
-	 * @param string $message The failure message.
+	 * @param array $json  The item's record.
+	 * @param array $error The step id (`step`) and the failure `message`.
 	 *
 	 * @return array The record carrying explicit error state.
 	 */
-	private function withError(array $json, string $stepId, string $message): array {
+	private function withError(array $json, array $error): array {
 		$json[FlowNodeSupport::ERROR_KEY] = [
-			'step' => $stepId,
+			'step' => $error['step'],
 			'node' => self::NODE_ID,
 			'kind' => 'references',
-			'message' => $message,
+			'message' => $error['message'],
 		];
 
 		return $json;
