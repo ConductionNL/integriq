@@ -180,7 +180,7 @@ abstract class RuleItemNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlow
 
 		$outputList = [];
 		foreach (array_values($call->items) as $index => $item) {
-			$json         = $this->itemJson(json: (array)($item['json'] ?? []), index: $index, run: $run);
+			$json         = $this->itemJson(json: (array)($item['json'] ?? []), run: ['index' => $index] + $run);
 			$outputList[] = FlowItems::item(json: $json, binary: (array)($item['binary'] ?? []), fromItemIndex: $index);
 		}
 
@@ -238,9 +238,8 @@ abstract class RuleItemNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlow
 	/**
 	 * Run the rule on one item's JSON; a failure is marked on the item unless the policy is `stop`.
 	 *
-	 * @param array $json  The item's JSON.
-	 * @param int   $index The item's index.
-	 * @param array $run   The run: ruleRef, ruleConfig, config, onError and stepId.
+	 * @param array $json The item's JSON.
+	 * @param array $run  The run: the item's index, ruleRef, ruleConfig, config, onError and stepId.
 	 *
 	 * @return array The output JSON.
 	 *
@@ -248,14 +247,14 @@ abstract class RuleItemNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlow
 	 *
 	 * @spec openspec/specs/rule-pipeline/spec.md
 	 */
-	private function itemJson(array $json, int $index, array $run): array {
+	private function itemJson(array $json, array $run): array {
 		try {
 			return $this->runOne(json: $json, ruleConfig: $run['ruleConfig'], config: $run['config']);
 		} catch (Throwable $exception) {
 			$failure = $this->asNodeFailure(exception: $exception, ruleRef: $run['ruleRef']);
 		}
 
-		$context = ['step' => $run['stepId'], 'rule' => $run['ruleRef'], 'item' => $index];
+		$context = ['step' => $run['stepId'], 'rule' => $run['ruleRef'], 'item' => $run['index']];
 		$this->logger->error('[' . $this->getId() . '] ' . $failure->getMessage(), $context);
 
 		if ($run['onError'] === 'stop') {
