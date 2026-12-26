@@ -59,7 +59,7 @@ final class GitHubAppApiTest extends TestCase {
 	private function tokens(): GitHubAppTokenProvider {
 		$http = $this->createMock(originalClassName: ClientInterface::class);
 		$http->method('request')->willReturn(
-			new Response(201, [], (string) json_encode(['token' => 'inst-token', 'expires_at' => gmdate('Y-m-d\TH:i:s\Z', time() + 3600)]))
+			new Response(201, [], (string)json_encode(['token' => 'inst-token', 'expires_at' => gmdate('Y-m-d\TH:i:s\Z', time() + 3600)]))
 		);
 
 		return new GitHubAppTokenProvider(
@@ -71,13 +71,13 @@ final class GitHubAppApiTest extends TestCase {
 	/**
 	 * An HTTP client that answers every request with the given status and body and records the request.
 	 *
-	 * @param int                 $status The status.
-	 * @param string              $body   The body.
-	 * @param array<string,mixed> $seen   Filled with method, url and options of the last request.
+	 * @param int $status The status.
+	 * @param string $body The body.
+	 * @param array<string,mixed> $seen Filled with method, url and options of the last request.
 	 *
 	 * @return ClientInterface
 	 */
-	private function http(int $status, string $body, array &$seen=[]): ClientInterface {
+	private function http(int $status, string $body, array &$seen = []): ClientInterface {
 		$http = $this->createMock(originalClassName: ClientInterface::class);
 		$http->method('request')->willReturnCallback(
 			static function (string $method, string $url, array $options) use ($status, $body, &$seen): Response {
@@ -96,7 +96,7 @@ final class GitHubAppApiTest extends TestCase {
 	 */
 	public function testAsAppSendsTheAppJwtAndDecodesTheObject(): void {
 		$seen = [];
-		$api  = new GitHubAppApi(http: $this->http(status: 200, body: '{"id":77,"slug":"integriq"}', seen: $seen), tokens: $this->tokens());
+		$api = new GitHubAppApi(http: $this->http(status: 200, body: '{"id":77,"slug":"integriq"}', seen: $seen), tokens: $this->tokens());
 
 		$this->assertSame(expected: ['id' => 77, 'slug' => 'integriq'], actual: $api->asApp(path: '/app'));
 		$this->assertSame(expected: 'GET', actual: $seen['method']);
@@ -119,7 +119,7 @@ final class GitHubAppApiTest extends TestCase {
 	 */
 	public function testAsInstallationSendsTheInstallationToken(): void {
 		$seen = [];
-		$api  = new GitHubAppApi(http: $this->http(status: 200, body: '{"total_count":2}', seen: $seen), tokens: $this->tokens());
+		$api = new GitHubAppApi(http: $this->http(status: 200, body: '{"total_count":2}', seen: $seen), tokens: $this->tokens());
 
 		$this->assertSame(expected: ['total_count' => 2], actual: $api->asInstallation(path: '/installation/repositories'));
 		$this->assertSame(expected: 'https://api.github.com/installation/repositories', actual: $seen['url']);

@@ -39,12 +39,12 @@ final class GeneratedFlowOutputTest extends TestCase {
 	/**
 	 * A host command that generates the given flow or throws the given error.
 	 *
-	 * @param array<string, mixed> $flow  The flow generateFlow() returns.
-	 * @param Throwable|null       $error What generateFlow() throws instead, if anything.
+	 * @param array<string, mixed> $flow The flow generateFlow() returns.
+	 * @param Throwable|null $error What generateFlow() throws instead, if anything.
 	 *
 	 * @return CommandTester
 	 */
-	private function tester(array $flow, ?Throwable $error=null): CommandTester {
+	private function tester(array $flow, ?Throwable $error = null): CommandTester {
 		$command = new class($flow, $error) extends Command {
 			use GeneratedFlowOutput;
 
@@ -53,10 +53,13 @@ final class GeneratedFlowOutputTest extends TestCase {
 			/**
 			 * Constructor.
 			 *
-			 * @param array<string, mixed> $flow  The flow to return.
-			 * @param Throwable|null       $error The error to throw.
+			 * @param array<string, mixed> $flow The flow to return.
+			 * @param Throwable|null $error The error to throw.
 			 */
-			public function __construct(private array $flow, private ?Throwable $error) {
+			public function __construct(
+				private array $flow,
+				private ?Throwable $error,
+			) {
 				parent::__construct(name: 'integriq:test-to-flow');
 			}
 
@@ -109,7 +112,7 @@ final class GeneratedFlowOutputTest extends TestCase {
 	 * @return void
 	 */
 	public function testJsonOutputIsTheDocumentAlone(): void {
-		$flow   = ['name' => 'Sync orders', 'nodes' => [['id' => 'n1']]];
+		$flow = ['name' => 'Sync orders', 'nodes' => [['id' => 'n1']]];
 		$tester = $this->tester(flow: $flow);
 
 		$this->assertSame(expected: Command::SUCCESS, actual: $tester->execute(['--json' => true]));
@@ -128,7 +131,7 @@ final class GeneratedFlowOutputTest extends TestCase {
 			message: 'Job 5 cannot become a flow.',
 			reasons: ['It has no target', 'Its schedule is empty']
 		);
-		$tester  = $this->tester(flow: [], error: $refusal);
+		$tester = $this->tester(flow: [], error: $refusal);
 
 		$this->assertSame(expected: Command::FAILURE, actual: $tester->execute([]));
 		$display = $tester->getDisplay();
