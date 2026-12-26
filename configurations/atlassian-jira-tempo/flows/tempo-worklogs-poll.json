@@ -145,7 +145,7 @@
                 ],
                 "paging": "cursor",
                 "collect": false,
-                "passesPerRun": 20,
+                "passesPerRun": 5,
                 "maxSecondsPerRun": 600,
                 "maxIterations": 100000,
                 "onLimit": "fail"
