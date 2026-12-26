@@ -20,79 +20,29 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\PropertySource\Provider;
 
+use OCA\Integriq\PropertySource\RegistrySourceGateway;
+
 /**
  * A binding over a source that already exists, not a new client.
- *
- * @SuppressWarnings(PHPMD.ShortMethodName) id() is named by PropertySourceProviderInterface.
  *
  * @spec openspec/changes/brk-woz-property-sources/specs/registry-field-source/spec.md#requirement-brk-and-woz-bind-to-their-hal-registries-req-rfs-009
  */
 class WozPropertySource extends HalRecordPropertySource {
 	/**
-	 * Provider id a schema property names.
-	 */
-	public const ID = 'woz';
-
-	/**
-	 * Slug of the seeded source this binding reads through.
-	 */
-	public const SOURCE_SLUG = 'woz';
-
-	/**
-	 * Staleness budget in seconds.
-	 */
-	public const STALENESS_BUDGET = 86400;
-
-	/**
-	 * The provider id.
+	 * The label of a record in a suggestion.
 	 *
-	 * @return string Provider id.
-	 */
-	public function id(): string {
-		return self::ID;
-	}//end id()
-
-	/**
-	 * What this binding keys on and how fresh it keeps a value.
+	 * @param array<string,mixed> $record The record.
 	 *
-	 * @return array{id:string,label:string,identifier:string,stalenessBudget:int,listShaped:bool}
+	 * @return string The label.
 	 */
-	public function describe(): array {
-		return [
-			'id' => self::ID,
-			'label' => 'WOZ object',
-			'identifier' => 'wozobjectnummer',
-			'stalenessBudget' => self::STALENESS_BUDGET,
-			'listShaped' => false,
-		];
-	}//end describe()
+	protected function labelOf(array $record): string {
+		$address = $record['adressen'][0] ?? null;
+		if (is_array($address) === true && isset($address['straatnaam'], $address['huisnummer']) === true) {
+			return trim($address['straatnaam'] . ' ' . $address['huisnummer'] . ' ' . (string)($address['woonplaatsnaam'] ?? ''));
+		}
 
-	/**
-	 * The seeded source slug.
-	 *
-	 * @return string The slug.
-	 */
-	protected function sourceSlug(): string {
-		return self::SOURCE_SLUG;
-	}//end sourceSlug()
-
-	/**
-	 * The registry's collection path.
-	 *
-	 * @return string The path.
-	 */
-	protected function collection(): string {
-		return '/wozobjecten';
-	}//end collection()
-
-	/**
-	 * The field that holds a record's identifier.
-	 *
-	 * @return string The field.
-	 */
-	protected function identifierField(): string {
-		return 'wozobjectnummer';
-	}//end identifierField()
+		return (string)($record['wozobjectnummer'] ?? '');
+	}//end labelOf()
 
 	/**
 	 * The search a type-ahead query becomes, or null when it cannot be searched.
@@ -111,18 +61,17 @@ class WozPropertySource extends HalRecordPropertySource {
 	}//end searchQuery()
 
 	/**
-	 * The label of a record in a suggestion.
+	 * Constructor.
 	 *
-	 * @param array<string,mixed> $record The record.
-	 *
-	 * @return string The label.
+	 * @param RegistrySourceGateway $gateway The one way to reach a source.
 	 */
-	protected function labelOf(array $record): string {
-		$address = $record['adressen'][0] ?? null;
-		if (is_array($address) === true && isset($address['straatnaam'], $address['huisnummer']) === true) {
-			return trim($address['straatnaam'] . ' ' . $address['huisnummer'] . ' ' . (string)($address['woonplaatsnaam'] ?? ''));
-		}
+	public function __construct(RegistrySourceGateway $gateway) {
+		$registry = new HalRegistry(providerId: self::ID, label: 'WOZ object', collection: '/wozobjecten', identifierField: 'wozobjectnummer');
+		parent::__construct(gateway: $gateway, registry: $registry);
+	}//end __construct()
 
-		return (string)($record['wozobjectnummer'] ?? '');
-	}//end labelOf()
+	/**
+	 * Provider id a schema property names, and the slug of its seeded source.
+	 */
+	public const ID = 'woz';
 }//end class

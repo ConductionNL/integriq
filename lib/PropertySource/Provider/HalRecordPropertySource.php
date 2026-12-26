@@ -28,57 +28,72 @@ use OCA\Integriq\PropertySource\RegistrySourceGateway;
  * Reads `<collection>/<identifier>` for a record and searches `<collection>` for suggestions.
  *
  * The Haal Centraal registries (BRK Bevragen, WOZ Bevragen) answer this way;
- * a subclass names the collection, the identifier field and its search.
+ * a HalRegistry names the collection and identifier field, and a subclass may add a search.
  *
  * @spec openspec/changes/brk-woz-property-sources/specs/registry-field-source/spec.md#requirement-brk-and-woz-bind-to-their-hal-registries-req-rfs-009
  */
-abstract class HalRecordPropertySource implements PropertySourceProviderInterface {
+class HalRecordPropertySource implements PropertySourceProviderInterface {
 	/**
 	 * Constructor.
 	 *
-	 * @param RegistrySourceGateway $gateway The one way to reach a source.
+	 * @param RegistrySourceGateway $gateway  The one way to reach a source.
+	 * @param HalRegistry           $registry The registry this binding reads: id, slug, collection and identifier field.
 	 */
-	public function __construct(private readonly RegistrySourceGateway $gateway) {
+	public function __construct(
+		private readonly RegistrySourceGateway $gateway,
+		private readonly HalRegistry $registry,
+	) {
 	}//end __construct()
 
 	/**
-	 * The slug of the seeded source this binding reads through.
+	 * The provider id.
 	 *
-	 * @return string The source slug.
+	 * @return string Provider id.
+	 *
+	 * @SuppressWarnings(PHPMD.ShortMethodName) id() is named by PropertySourceProviderInterface.
 	 */
-	abstract protected function sourceSlug(): string;
+	public function id(): string {
+		return $this->registry->providerId;
+	}//end id()
 
 	/**
-	 * The registry's collection path, for example `/wozobjecten`.
+	 * What this binding keys on and how fresh it keeps a value.
 	 *
-	 * @return string The collection path.
+	 * @return array{id:string,label:string,identifier:string,stalenessBudget:int,listShaped:bool}
 	 */
-	abstract protected function collection(): string;
-
-	/**
-	 * The field of a record that holds its identifier.
-	 *
-	 * @return string The identifier field.
-	 */
-	abstract protected function identifierField(): string;
+	public function describe(): array {
+		return [
+			'id' => $this->registry->providerId,
+			'label' => $this->registry->label,
+			'identifier' => $this->registry->identifierField,
+			'stalenessBudget' => HalRegistry::STALENESS_BUDGET,
+			'listShaped' => false,
+		];
+	}//end describe()
 
 	/**
 	 * The search query a type-ahead query becomes, or null when the registry cannot search it.
 	 *
 	 * @param string $query The partial query.
 	 *
-	 * @return array<string,string>|null The query parameters.
+	 * @return array<string,string>|null The query parameters; this default searches nothing.
+	 *
+	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) A subclass that can search reads it.
 	 */
-	abstract protected function searchQuery(string $query): ?array;
+	protected function searchQuery(string $query): ?array {
+		return null;
+	}//end searchQuery()
 
 	/**
 	 * The label of a record in a suggestion.
 	 *
 	 * @param array<string,mixed> $record The record.
 	 *
-	 * @return string The label.
+	 * @return string The label; this default is the identifier.
 	 */
-	abstract protected function labelOf(array $record): string;
+	protected function labelOf(array $record): string {
+		return (string)($record[$this->registry->identifierField] ?? '');
+	}//end labelOf()
 
 	/**
 	 * Type-ahead over the registry's search.
@@ -96,11 +111,11 @@ abstract class HalRecordPropertySource implements PropertySourceProviderInterfac
 			return [];
 		}
 
-		$body = $this->gateway->read($this->id(), $this->slugOf(config: $config), $this->collection(), $search);
+		$body = $this->gateway->read($this->id(), $this->slugOf(config: $config), $this->registry->collection, $search);
 
 		$out = [];
 		foreach ($this->embeddedRecords(body: $body) as $record) {
-			$identifier = (string)($record[$this->identifierField()] ?? '');
+			$identifier = (string)($record[$this->registry->identifierField] ?? '');
 			if ($identifier !== '') {
 				$out[] = ['identifier' => $identifier, 'label' => $this->labelOf(record: $record)];
 			}
@@ -125,10 +140,10 @@ abstract class HalRecordPropertySource implements PropertySourceProviderInterfac
 		$body = $this->gateway->read(
 			$this->id(),
 			$this->slugOf(config: $config),
-			$this->collection() . '/' . rawurlencode($identifier)
+			$this->registry->collection . '/' . rawurlencode($identifier)
 		);
 
-		if ((string)($body[$this->identifierField()] ?? '') !== $identifier) {
+		if ((string)($body[$this->registry->identifierField] ?? '') !== $identifier) {
 			throw new SourceUnreachableException(
 				providerId: $this->id(),
 				message: sprintf('The %s registry returned no record for "%s".', $this->id(), $identifier)
@@ -151,7 +166,7 @@ abstract class HalRecordPropertySource implements PropertySourceProviderInterfac
 			return $declared;
 		}
 
-		return $this->sourceSlug();
+		return $this->registry->providerId;
 	}//end slugOf()
 
 	/**
@@ -162,7 +177,7 @@ abstract class HalRecordPropertySource implements PropertySourceProviderInterfac
 	 * @return array<int,array<string,mixed>> The records that are objects.
 	 */
 	private function embeddedRecords(array $body): array {
-		$key  = ltrim($this->collection(), '/');
+		$key  = ltrim($this->registry->collection, '/');
 		$rows = $body['_embedded'][$key] ?? [];
 		if (is_array($rows) === false) {
 			return [];

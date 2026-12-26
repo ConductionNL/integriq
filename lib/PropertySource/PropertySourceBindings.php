@@ -71,16 +71,30 @@ final class PropertySourceBindings {
 			PropertySourceRegistry::class,
 			static function ($c): PropertySourceRegistry {
 				return new PropertySourceRegistry(
-					providers: [
-						$c->get(BagPropertySource::class),
-						$c->get(BrpPropertySource::class),
-						$c->get(KvkPropertySource::class),
-						$c->get(BrkPropertySource::class),
-						$c->get(WozPropertySource::class),
-					],
+					providers: self::providers(container: $c),
 					logger: $c->get('Psr\Log\LoggerInterface')
 				);
 			}
 		);
 	}//end registerPropertySourceRegistry()
+
+	/**
+	 * The bindings, in the order the registry tries them.
+	 *
+	 * @param \Psr\Container\ContainerInterface $container The service container.
+	 *
+	 * @return array<int, PropertySourceProviderInterface> The providers.
+	 */
+	private static function providers($container): array {
+		return array_map(
+			static fn (string $class) => $container->get($class),
+			[
+				BagPropertySource::class,
+				BrpPropertySource::class,
+				KvkPropertySource::class,
+				BrkPropertySource::class,
+				WozPropertySource::class,
+			]
+		);
+	}//end providers()
 }

@@ -39,6 +39,7 @@ use Psr\Log\LoggerInterface;
  * @covers \OCA\Integriq\PropertySource\Provider\HalRecordPropertySource
  * @covers \OCA\Integriq\PropertySource\Provider\BrkPropertySource
  * @covers \OCA\Integriq\PropertySource\Provider\WozPropertySource
+ * @uses   \OCA\Integriq\PropertySource\Provider\HalRegistry
  * @uses   \OCA\Integriq\PropertySource\Exception\SourceUnreachableException
  * @uses   \OCA\Integriq\PropertySource\Exception\PropertySourceException
  * @uses   \OCA\Integriq\PropertySource\PropertySourceRegistry
