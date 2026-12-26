@@ -390,16 +390,26 @@ final class FlowNodeSupport {
 			return null;
 		}
 
-		$rejected = $mapped[self::REJECTED_KEY];
+		return ['reason' => trim(self::reasonText(rejected: $mapped[self::REJECTED_KEY]))];
+	}//end rejectionOf()
+
+	/**
+	 * The reason text of a refusal: its `reason` when it is a list, else itself, empty when not a scalar.
+	 *
+	 * @param mixed $rejected The value under the rejected key.
+	 *
+	 * @return string
+	 */
+	private static function reasonText(mixed $rejected): string {
 		$reason = $rejected;
 		if (is_array($rejected) === true) {
 			$reason = ($rejected['reason'] ?? '');
 		}
 
 		if (is_scalar($reason) === false) {
-			$reason = '';
+			return '';
 		}
 
-		return ['reason' => trim((string)$reason)];
-	}//end rejectionOf()
+		return (string)$reason;
+	}//end reasonText()
 }//end class
