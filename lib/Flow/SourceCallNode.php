@@ -1029,7 +1029,7 @@ class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 	 *
 	 * @return int|null The duration, or null when the call log holds none.
 	 *
-	 * @spec openspec/changes/environment-status-sources/specs/environment-status-sources/spec.md#requirement-req-ess-002-a-source-call-reports-how-long-it-took
+	 * @spec openspec/specs/environment-status-sources/spec.md#requirement-req-ess-002-a-source-call-reports-how-long-it-took
 	 */
 	private static function latencyOf(array $response): ?int {
 		if (is_numeric($response['responseTime'] ?? null) === false) {
