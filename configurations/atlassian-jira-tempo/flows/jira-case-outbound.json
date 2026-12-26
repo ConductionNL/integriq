@@ -94,7 +94,9 @@
                     "jira-issue-children",
                     "jira-webhook",
                     "jira-case-outbound",
-                    "jira-case-outbound-retry"
+                    "jira-case-outbound-retry",
+                    "jira-note-outbound",
+                    "jira-note-outbound-retry"
                 ],
                 "register": "dossiq",
                 "schema": "case"
