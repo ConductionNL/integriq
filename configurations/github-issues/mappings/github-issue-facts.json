@@ -8,18 +8,20 @@
     "mapping": {
         "caseType": "{% set _kept = (stored.caseType ?? '') %}{% if _kept is not iterable and (_kept ~ '') != '' %}{{ _kept }}{% else %}{% set _labels = [] %}{% for _it in (issue.labels ?? []) %}{% set _nm = (_it is iterable) ? ((_it['name'] ?? '') ~ '') : (_it is null ? '' : (_it ~ '')) %}{% if _nm != '' %}{% set _labels = _labels|merge([_nm]) %}{% endif %}{% endfor %}{% set _found = null %}{% for _l in _labels %}{% if _found is null and (settings.labelCaseTypes[_l|lower] ?? null) is not null %}{% set _found = settings.labelCaseTypes[_l|lower] %}{% endif %}{% endfor %}{{ _found ?? settings.defaultCaseType }}{% endif %}",
         "inScope": "{% set _repo = (repositoryName ?? '') ~ '' %}{% if _repo == '' %}{% set _repo = ((issue.repository_url ?? '') ~ '')|split('/repos/')|last %}{% endif %}{{ (_repo|lower in settings.repositories) ? 'true' : 'false' }}",
+        "key": "{% set _repo = (repositoryName ?? '') ~ '' %}{% if _repo == '' %}{% set _repo = ((issue.repository_url ?? '') ~ '')|split('/repos/')|last %}{% endif %}{{ (_repo != '' and (issue.number ?? null) is not null) ? (_repo ~ '#' ~ ((issue.number ?? 0) + 0)) : '' }}",
         "parentLookup": "{% set _p = (issue.parent_issue_url ?? '') ~ '' %}{{ _p != '' ? (settings.adapter ~ ':' ~ (_p|split('/repos/')|last|replace({'/issues/': '#'}))|lower) : (settings.adapter ~ ':no-parent') }}",
         "parentReference": "{% set _p = (issue.parent_issue_url ?? '') ~ '' %}{% if _p != '' %}{{ settings.adapter ~ ':' ~ (_p|split('/repos/')|last|replace({'/issues/': '#'}))|lower }}{% endif %}",
         "pullRequest": "{{ (issue.pull_request ?? null) is not null ? 'true' : 'false' }}",
         "reference": "{% set _repo = (repositoryName ?? '') ~ '' %}{% if _repo == '' %}{% set _repo = ((issue.repository_url ?? '') ~ '')|split('/repos/')|last %}{% endif %}{{ settings.adapter ~ ':' ~ _repo|lower ~ '#' ~ ((issue.number ?? 0) + 0) }}",
         "repository": "{% set _repo = (repositoryName ?? '') ~ '' %}{% if _repo == '' %}{% set _repo = ((issue.repository_url ?? '') ~ '')|split('/repos/')|last %}{% endif %}{{ _repo }}",
         "unmapped": "{% set _logins = [] %}{% for _it in (issue.assignees ?? []) %}{% set _nm = (_it is iterable) ? ((_it['login'] ?? '') ~ '') : (_it is null ? '' : (_it ~ '')) %}{% if _nm != '' %}{% set _logins = _logins|merge([_nm]) %}{% endif %}{% endfor %}{% set _out = [] %}{% for _l in _logins %}{% if (settings.userMap[_l|lower] ?? null) is null %}{% set _out = _out|merge([_l]) %}{% endif %}{% endfor %}{{ _out|json_encode }}",
-        "updatedAt": "{{ issue.updated_at ?? '' }}"
+        "updatedAt": "{{ issue.updated_at ?? '' }}",
+        "url": "{{ (issue.html_url ?? '') ~ '' }}"
     },
     "name": "GitHub issue facts",
     "passThrough": false,
     "reference": "https://integriq.app/configurations/github-issues/mappings/github-issue-facts",
     "slug": "github-issue-facts",
     "unset": [],
-    "version": "1.0.0"
+    "version": "1.1.0"
 }
