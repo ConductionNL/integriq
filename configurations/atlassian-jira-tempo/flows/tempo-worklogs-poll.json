@@ -20,7 +20,12 @@
         },
         {
             "from": "guard",
-            "id": "guard-pages",
+            "id": "guard-slice",
+            "to": "slice"
+        },
+        {
+            "from": "slice",
+            "id": "slice-pages",
             "to": "pages"
         },
         {
@@ -105,6 +110,20 @@
         },
         {
             "config": {
+                "compute": {
+                    "pagesPerSlice": {
+                        "var": [
+                            "json.settings.pollPagesPerSlice",
+                            5
+                        ]
+                    }
+                }
+            },
+            "id": "slice",
+            "type": "openregister.set-fields"
+        },
+        {
+            "config": {
                 "source": {
                     "config": {
                         "output": "page",
@@ -145,7 +164,7 @@
                 ],
                 "paging": "cursor",
                 "collect": false,
-                "passesPerRun": 5,
+                "passesPerRun": "{{ pagesPerSlice }}",
                 "maxSecondsPerRun": 600,
                 "maxIterations": 100000,
                 "onLimit": "fail"

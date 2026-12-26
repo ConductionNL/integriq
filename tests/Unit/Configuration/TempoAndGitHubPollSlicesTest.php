@@ -27,6 +27,13 @@ use PHPUnit\Framework\TestCase;
 class TempoAndGitHubPollSlicesTest extends TestCase {
 
 	/**
+	 * The expression that reads the slice size from the settings, 5 when they leave it out.
+	 *
+	 * @var array
+	 */
+	private const SLICE_SIZE = ['var' => ['json.settings.pollPagesPerSlice', 5]];
+
+	/**
 	 * The Tempo poll reads the worklogs one page at a time, upserts each and recomputes the page's leave.
 	 *
 	 * Each worklog carries only itself: the settings reach the children as a run
@@ -51,7 +58,13 @@ class TempoAndGitHubPollSlicesTest extends TestCase {
 		$this->assertTrue(condition: $body['upsert']['config']['fanOut']);
 		$this->assertTrue(condition: $body['upsert']['config']['keepItems']);
 		$this->assertSame(expected: 'tempo-leave', actual: $body['leave']['config']['flow']);
-		$this->assertSame(expected: ['guard>pages', 'pages>now', 'now>polled'], actual: array_slice(self::edges(flow: $flow), 3));
+		$this->assertSame(expected: ['guard>slice', 'slice>pages', 'pages>now', 'now>polled'], actual: array_slice(self::edges(flow: $flow), 3));
+		$this->assertSame(
+			expected: ['pagesPerSlice' => self::SLICE_SIZE],
+			actual: $nodes['slice']['config']['compute'],
+			message: 'the slice size is a setting, 5 when the mapping leaves it out'
+		);
+		self::assertTheSettingShipsFive(mapping: 'atlassian-jira-tempo/mappings/jira-tempo-settings.json');
 		$this->assertTrue(condition: $nodes['polled']['exit'], message: 'the poll cursor is set after the last slice');
 	}//end testTheTempoPollReadsOnePageAtATime()
 
@@ -76,6 +89,17 @@ class TempoAndGitHubPollSlicesTest extends TestCase {
 		$this->assertSame(expected: 'github-issues', actual: $read['config']['synchronization']);
 		$this->assertSame(expected: '{{ repositoryName }}', actual: $read['config']['cursorKey']);
 		$this->assertSame(expected: ['issues', 'issues-only', 'inbound'], actual: array_keys($body));
+		$this->assertSame(
+			expected: self::SLICE_SIZE,
+			actual: $nodes['scope']['config']['compute']['pagesPerSlice'],
+			message: 'the slice size is a setting, 5 when the mapping leaves it out'
+		);
+		$this->assertSame(
+			expected: ['settings', 'pagesPerSlice'],
+			actual: $nodes['repositories']['config']['keep'],
+			message: 'every repository carries the slice size into the repeat step'
+		);
+		self::assertTheSettingShipsFive(mapping: 'github-issues/mappings/github-issues-settings.json');
 		$this->assertSame(expected: ['repositoryName'], actual: $body['issues']['config']['keep'], message: 'an issue carries itself and its repository');
 		$this->assertSame(expected: 'github-issue-inbound', actual: $body['inbound']['config']['flow']);
 		$this->assertTrue(condition: $body['inbound']['config']['fanOut']);
@@ -140,11 +164,33 @@ class TempoAndGitHubPollSlicesTest extends TestCase {
 		self::assertSame(expected: 'openregister.iterate', actual: $step['type']);
 		self::assertSame(expected: 'cursor', actual: $step['config']['paging']);
 		self::assertFalse(condition: $step['config']['collect']);
-		self::assertGreaterThan(expected: 0, actual: $step['config']['passesPerRun']);
-		self::assertLessThanOrEqual(expected: 5, actual: $step['config']['passesPerRun'], message: 'a slice must fit 512 MB on a full production instance');
+		self::assertSame(
+			expected: '{{ pagesPerSlice }}',
+			actual: $step['config']['passesPerRun'],
+			message: 'the slice size comes from the settings, not the flow'
+		);
 		self::assertLessThanOrEqual(expected: 900, actual: $step['config']['maxSecondsPerRun']);
 		self::assertGreaterThanOrEqual(expected: 10000, actual: $step['config']['maxIterations']);
 	}//end assertSlicedPaging()
+
+	/**
+	 * The settings mapping ships `pollPagesPerSlice` as 5.
+	 *
+	 * A slice of 5 pages fits 512 MB on a full production instance.
+	 *
+	 * @param string $mapping The mapping's path under `configurations/`.
+	 *
+	 * @return void
+	 */
+	private static function assertTheSettingShipsFive(string $mapping): void {
+		$document = self::flow(path: $mapping);
+		self::assertSame(
+			expected: '5',
+			actual: $document['mapping']['pollPagesPerSlice'],
+			message: 'a slice must fit 512 MB on a full production instance'
+		);
+		self::assertSame(expected: 'jsonToArray', actual: $document['cast']['pollPagesPerSlice'], message: 'the setting reaches the flow as a number');
+	}//end assertTheSettingShipsFive()
 
 	/**
 	 * A flow's edges as `from>to`.
@@ -158,7 +204,7 @@ class TempoAndGitHubPollSlicesTest extends TestCase {
 	}//end edges()
 
 	/**
-	 * A package flow document.
+	 * A package flow or mapping document.
 	 *
 	 * @param string $path The path under `configurations/`.
 	 *
