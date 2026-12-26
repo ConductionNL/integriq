@@ -591,10 +591,10 @@
 			"name": "1. Dry run",
 			"item": [
 				{
-					"name": "G.20 dry run of github-issues-poll",
+					"name": "G.20 stored dry run of github-issues-poll",
 					"request": {
 						"method": "POST",
-						"url": "{{orBase}}/flows/{{flow_github-issues-poll}}/dry-run",
+						"url": "{{orBase}}/flow-runs/test",
 						"header": [
 							{
 								"key": "Content-Type",
@@ -611,7 +611,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\"payload\": {}}"
+							"raw": "{\"flowId\": \"{{flow_github-issues-poll}}\", \"dryRun\": true}"
 						}
 					},
 					"event": [
@@ -623,7 +623,7 @@
 									"pm.test('accepted', () => pm.expect(pm.response.code).to.equal(200));",
 									"const run = pm.response.json(); const summary = (run.log && run.log.summary) || run.summary || {};",
 									"pm.test('the run is a dry run', () => pm.expect(run.mode || (run.log || {}).mode).to.equal('dry-run'));",
-									"pm.collectionVariables.set('dryCreated', ((summary.steps || summary)['case-write'] || {}).created || 0);",
+									"pm.collectionVariables.set('dryCreated', (summary.outcomes || {}).created || 0);",
 									"pm.test('the open issues would become cases', () => pm.expect(Number(pm.collectionVariables.get('dryCreated'))).to.be.above(0));"
 								]
 							}
