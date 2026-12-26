@@ -2,7 +2,7 @@
 
 ## ADDED Requirements
 
-### Requirement: A core object's outside links are read from its contracts
+### Requirement: The outside links of a core object are read from its contracts
 
 Integriq MUST answer, for a core object a caller may read, one entry per synchronization
 contract that targets it, carrying the synchronization's name, the source system,

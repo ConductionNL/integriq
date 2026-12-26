@@ -34,7 +34,7 @@ use Psr\Log\LoggerInterface;
 /**
  * 404 for an object outside the caller's rights, the links (possibly empty) otherwise.
  *
- * @spec openspec/changes/contract-links-read/specs/contract-links/spec.md#requirement-a-core-object-s-outside-links-are-read-from-its-contracts
+ * @spec openspec/changes/contract-links-read/specs/contract-links/spec.md#requirement-the-outside-links-of-a-core-object-are-read-from-its-contracts
  */
 final class ContractLinksControllerTest extends TestCase {
 

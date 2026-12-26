@@ -28,7 +28,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * One entry per contract with the synchronization's name and source; an empty list for an unlinked object.
  *
- * @spec openspec/changes/contract-links-read/specs/contract-links/spec.md#requirement-a-core-object-s-outside-links-are-read-from-its-contracts
+ * @spec openspec/changes/contract-links-read/specs/contract-links/spec.md#requirement-the-outside-links-of-a-core-object-are-read-from-its-contracts
  */
 final class ContractLinksTest extends TestCase {
 

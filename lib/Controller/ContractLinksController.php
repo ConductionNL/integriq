@@ -15,7 +15,7 @@
  *
  * @link https://github.com/ConductionNL/integriq
  *
- * @spec openspec/changes/contract-links-read/specs/contract-links/spec.md#requirement-a-core-object-s-outside-links-are-read-from-its-contracts
+ * @spec openspec/changes/contract-links-read/specs/contract-links/spec.md#requirement-the-outside-links-of-a-core-object-are-read-from-its-contracts
  */
 
 declare(strict_types=1);
@@ -39,7 +39,7 @@ use Throwable;
 /**
  * Answers only for an object the caller may read: the read is checked first, under OpenRegister's rights.
  *
- * @spec openspec/changes/contract-links-read/specs/contract-links/spec.md#requirement-a-core-object-s-outside-links-are-read-from-its-contracts
+ * @spec openspec/changes/contract-links-read/specs/contract-links/spec.md#requirement-the-outside-links-of-a-core-object-are-read-from-its-contracts
  */
 class ContractLinksController extends Controller {
 
@@ -71,14 +71,17 @@ class ContractLinksController extends Controller {
 	 *
 	 * @return JSONResponse The links (an empty list for an unlinked object), 404 for an object the caller cannot read.
 	 *
-	 * @spec openspec/changes/contract-links-read/specs/contract-links/spec.md#requirement-a-core-object-s-outside-links-are-read-from-its-contracts
+	 * @spec openspec/changes/contract-links-read/specs/contract-links/spec.md#requirement-the-outside-links-of-a-core-object-are-read-from-its-contracts
 	 */
 	#[NoAdminRequired]
 	#[UserRateLimit(limit: 120, period: 60)]
 	public function show(string $uuid): JSONResponse {
 		$uuid = trim($uuid);
+		$object = null;
 		try {
-			$object = ($uuid === '' ? null : $this->objectService->find(id: $uuid, _rbac: true, _multitenancy: true));
+			if ($uuid !== '') {
+				$object = $this->objectService->find(id: $uuid, _rbac: true, _multitenancy: true);
+			}
 		} catch (DoesNotExistException | NotAuthorizedException) {
 			// A miss and a refused read look the same to the caller: the object does not exist for them.
 			$object = null;

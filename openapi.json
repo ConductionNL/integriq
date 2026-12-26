@@ -296,6 +296,10 @@
             "description": "Answers only for a record the caller may read: the read is checked first, under OpenRegister's rights"
         },
         {
+            "name": "contract-links",
+            "description": "Answers only for an object the caller may read: the read is checked first, under OpenRegister's rights"
+        },
+        {
             "name": "regression-suites",
             "description": "Runs the stored test cases of a mapping or synchronization, behind the action `regression-suite.run`"
         },
@@ -2264,6 +2268,104 @@
                         }
                     }
                 ]
+            }
+        },
+        "/contracts/links/{uuid}": {
+            "get": {
+                "operationId": "contract-links-show",
+                "summary": "The outside links of one core object",
+                "description": "The outside links of one core object: per synchronization contract that targets it, the synchronization's name, its source, originId, originKey and originUrl. The caller must be able to read the object; a per-user rate limit of 120 requests a minute applies.",
+                "tags": [
+                    "contract-links"
+                ],
+                "parameters": [
+                    {
+                        "name": "uuid",
+                        "in": "path",
+                        "required": true,
+                        "description": "The core object's uuid.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The links, an empty list for an unlinked object.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "results"
+                                    ],
+                                    "properties": {
+                                        "results": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "synchronization": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string",
+                                                                "nullable": true
+                                                            },
+                                                            "name": {
+                                                                "type": "string",
+                                                                "nullable": true
+                                                            }
+                                                        }
+                                                    },
+                                                    "source": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string",
+                                                                "nullable": true
+                                                            },
+                                                            "name": {
+                                                                "type": "string",
+                                                                "nullable": true
+                                                            }
+                                                        }
+                                                    },
+                                                    "originId": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                    },
+                                                    "originKey": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                    },
+                                                    "originUrl": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem401"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Problem404"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Problem429"
+                    }
+                }
             }
         },
         "/connection-monitor": {

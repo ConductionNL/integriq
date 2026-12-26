@@ -15,7 +15,7 @@
  *
  * @link https://github.com/ConductionNL/integriq
  *
- * @spec openspec/changes/contract-links-read/specs/contract-links/spec.md#requirement-a-core-object-s-outside-links-are-read-from-its-contracts
+ * @spec openspec/changes/contract-links-read/specs/contract-links/spec.md#requirement-the-outside-links-of-a-core-object-are-read-from-its-contracts
  */
 
 declare(strict_types=1);
@@ -33,7 +33,7 @@ use Throwable;
  * without storing it. This read does not check the caller's rights on the object:
  * a controller does that first.
  *
- * @spec openspec/changes/contract-links-read/specs/contract-links/spec.md#requirement-a-core-object-s-outside-links-are-read-from-its-contracts
+ * @spec openspec/changes/contract-links-read/specs/contract-links/spec.md#requirement-the-outside-links-of-a-core-object-are-read-from-its-contracts
  */
 class ContractLinks {
 
@@ -62,10 +62,11 @@ class ContractLinks {
 	 *
 	 * @param string $targetId The core object's uuid.
 	 *
-	 * @return list<array{synchronization: array{id: string|null, name: string|null}, source: array{id: string|null, name: string|null}, originId: string|null, originKey: string|null, originUrl: string|null}>
-	 *         The links; an empty list for an object no contract targets.
+	 * @return list<array<string, mixed>> Per contract: `synchronization` and `source` (each `id` and `name`),
+	 *                                    `originId`, `originKey` and `originUrl`; an empty list for an object
+	 *                                    no contract targets.
 	 *
-	 * @spec openspec/changes/contract-links-read/specs/contract-links/spec.md#requirement-a-core-object-s-outside-links-are-read-from-its-contracts
+	 * @spec openspec/changes/contract-links-read/specs/contract-links/spec.md#requirement-the-outside-links-of-a-core-object-are-read-from-its-contracts
 	 */
 	public function forTarget(string $targetId): array {
 		if (trim($targetId) === '') {
@@ -86,11 +87,11 @@ class ContractLinks {
 
 			$links[] = [
 				'synchronization' => [
-					'id' => ($synchronizations[$syncId]?->getUuid() ?? ($syncId !== '' ? $syncId : null)),
+					'id' => ($synchronizations[$syncId]?->getUuid() ?? $this->text(value: $syncId)),
 					'name' => $this->text(value: ($syncData['name'] ?? null)),
 				],
 				'source' => [
-					'id' => ($sources[$sourceId]?->getUuid() ?? ($sourceId !== '' ? $sourceId : null)),
+					'id' => ($sources[$sourceId]?->getUuid() ?? $this->text(value: $sourceId)),
 					'name' => $this->text(value: ($sourceData['name'] ?? null)),
 				],
 				'originId' => $this->text(value: ($data['originId'] ?? null)),
@@ -157,6 +158,10 @@ class ContractLinks {
 		}
 
 		$text = (string)$value;
-		return ($text === '' ? null : $text);
+		if ($text === '') {
+			return null;
+		}
+
+		return $text;
 	}//end text()
 }//end class
