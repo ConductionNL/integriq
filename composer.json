@@ -94,7 +94,7 @@
         "symfony/console": "^7.4",
         "symfony/css-selector": "^8.2",
         "symfony/dom-crawler": "^7.2",
-        "symfony/expression-language": "^6.4",
+        "symfony/expression-language": "^8.2",
         "symfony/http-foundation": "^7.4.13",
         "symfony/http-kernel": "^6.4",
         "symfony/options-resolver": "^8.2",
