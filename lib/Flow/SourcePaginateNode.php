@@ -390,8 +390,8 @@ class SourcePaginateNode implements
 	 * Read the source once per input item and emit that read's pages.
 	 *
 	 * Inside a repeat step that pages by cursor, one page is read per pass,
-	 * for the first input item only: the cursor belongs to the loop, not to
-	 * an item.
+	 * and the input items are read one after the other
+	 * ({@see SourcePaginateItemCursor}).
 	 *
 	 * A `FlowSuspension` raised by the rate-limit path is deliberately NOT
 	 * caught here: only `FlowNodeException` is. A suspension is neither a
@@ -410,13 +410,16 @@ class SourcePaginateNode implements
 	 * @spec openspec/changes/source-paginate-page-at-a-time/specs/flow-sync-steps/spec.md#requirement-source-paginate-reads-one-page-per-pass-of-a-cursor-loop-req-spp-002
 	 */
 	private function paginateForEachItem(FlowNodeCall $call): array {
-		$read = $this->readFor(call: $call);
-		$onError = FlowNodeSupport::onErrorPolicy(config: $call->config, context: $call->context);
-
 		$items = array_values($call->items);
-		if ($read->cursor !== null) {
-			$items = array_slice($items, 0, 1);
+		$itemCursor = null;
+		$loop = $this->loopCursor(context: $call->context);
+		if ($loop !== null) {
+			$itemCursor = new SourcePaginateItemCursor(loop: $loop, itemCount: count($items));
+			$items = $itemCursor->itemOfThisPass(items: $items);
 		}
+
+		$read = $this->readFor(call: $call, cursor: $itemCursor?->page());
+		$onError = FlowNodeSupport::onErrorPolicy(config: $call->config, context: $call->context);
 
 		$emitted = [];
 		$totals = ['objects' => 0, 'pages' => 0, 'sourcePages' => 0, 'errors' => 0];
@@ -438,6 +441,7 @@ class SourcePaginateNode implements
 			}//end try
 		}//end foreach
 
+		$itemCursor?->answer();
 		$this->reportFetch(context: $call->context, totals: $totals);
 
 		return $emitted;
@@ -468,11 +472,12 @@ class SourcePaginateNode implements
 	/**
 	 * The read of one paginate step: the source reference, the paging limits, the step id and the loop cursor.
 	 *
-	 * @param FlowNodeCall $call The step's configuration and run context.
+	 * @param FlowNodeCall        $call   The step's configuration and run context.
+	 * @param FlowPageCursor|null $cursor The page cursor of this pass in a cursor loop, else null.
 	 *
 	 * @return SourcePaginateRead The read.
 	 */
-	private function readFor(FlowNodeCall $call): SourcePaginateRead {
+	private function readFor(FlowNodeCall $call, ?FlowPageCursor $cursor): SourcePaginateRead {
 		$config = $call->config;
 
 		return new SourcePaginateRead(
@@ -482,7 +487,7 @@ class SourcePaginateNode implements
 			outputKey: trim((string)($config['output'] ?? '')),
 			stepId: FlowNodeSupport::stepId(config: $config, context: $call->context, nodeId: self::NODE_ID),
 			context: $call->context,
-			cursor: $this->loopCursor(context: $call->context)
+			cursor: $cursor
 		);
 
 	}//end readFor()
@@ -625,7 +630,7 @@ class SourcePaginateNode implements
 	 *
 	 * @return SourceReadScope The scope.
 	 *
-	 * @spec openspec/changes/flow-node-gaps/specs/flow-sync-steps/spec.md#requirement-one-synchronization-reads-many-scopes-each-with-its-own-cursor-req-fng-002
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-one-synchronization-reads-many-scopes-each-with-its-own-cursor-req-fng-002
 	 */
 	private function scopeFor(array $config, array $item): SourceReadScope {
 		$json = (array)($item['json'] ?? []);

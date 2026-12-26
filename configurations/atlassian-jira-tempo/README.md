@@ -19,6 +19,12 @@ Sync Jira issues to dossiq cases and Tempo worklogs to humaniq. Everything here 
 
 The polls and the webhooks call the same sub-flows, so both write the same. Ids are deterministic: a case gets `uuidFor('jira:case:<issue id>', 'url')`, the uuid the Python importer gave it, so a case it loaded is updated rather than created twice. Its stored identifier is kept.
 
+## Who owns a case
+
+A case is owned by its `behandelaar` (the issue's assignee). When there is none, or it names no existing account, the case is owned by its `melder` (the reporter, or the creator). Both are the uids the case already carries: from the user map in `jira-tempo-settings`, and otherwise made from the Jira display name, so someone without an active account needs a (disabled) account with that uid. The case write passes both to OpenRegister's `owner` option as a list, and OpenRegister takes the first that names an existing account. When the assignee changes in Jira, the next write moves the case to the new owner, also when nothing else on the case changed. When neither names an account, the owner stays as it is (on a new case, the account the flow runs as) and the item reports `ownerUnresolved`.
+
+The flow's `runAs` account must be allowed to assign each case it moves: an administrator, or an account the case's authorization admits to `assign`. A case it may not hand over fails with the reason and is not written. Every owner change is an `ownership_handover` entry in the case's audit trail, written by that account. Needs OpenRegister with the `owner` option of the object-write step (openregister#17154); an older OpenRegister refuses the `jira-issue-upsert` flow on import.
+
 ## Flows
 
 | Flow | Runs |
@@ -27,11 +33,14 @@ The polls and the webhooks call the same sub-flows, so both write the same. Ids 
 
 `jira-issues-poll` reads the issues one page at a time and runs in slices, so a backfill of any size fits in a 512 MB PHP process and no request has to finish it. A repeat step reads a page and hands each of its issues to `jira-issue-upsert`; after 10 pages or 600 seconds the run pauses and OpenRegister's flow worker goes on with it in a new process, from the page it reached. When every case is written, a second pass reads the same issues again, with only their parent and links, and sets the relations, so a parent or a linked issue on a later page is found. The cursor moves only when the whole run completes: a run that fails or is cancelled reads the same issues again next time. While a run is paused its row in the run list shows its progress (pages done, the page cursor, slices used), and it can be cancelled (`POST /api/flow-runs/{uuid}/cancel`). The scheduled poll does not start while its previous run is paused; the webhooks and the reconciles run beside it and do not touch its cursor.
 
+`tempo-worklogs-poll` runs the same way. A repeat step reads a page of worklogs, hands each worklog to `tempo-worklog-upsert` and the page's worklogs to `tempo-leave`, and pauses after 20 pages (1,000 worklogs) or 600 seconds. A worklog carries only itself; the settings reach the sub-flows as a run constant. `tempo-leave` now runs once per page instead of once per run: a person whose leave appears on several pages has that year read back and written again for each of them, with the same result. The poll's own `polledAt` and the `tempo-worklogs` cursor move only when the last slice completes.
+
 In a dry run nothing is written, so a case the dry run would create does not exist for the relations pass. The run's summary says so under `counts`: `relationsOfUnstoredCases` (issues whose own case would only be created by the real run, so their relations are not set in the dry run) and `relationsUnresolved` (a parent or link whose case is not stored, in a real run an issue outside the synchronized projects).
 | `jira-webhook`, `tempo-webhook` | On a signed delivery. A repeated delivery starts no second run. The delivery's JSON is the run's item (`issue`, `comment`, `webhookEvent`; `eventType`, `payload`); the request itself is at `context.request`. `jira-webhook` reads the issue back for `jira:issue_*` and `comment_*` events, so a Jira comment becomes exactly one synced note through `jira-issue-upsert`. Any other event ends the run without a step. The Jira webhook does not subscribe to worklogs: Tempo's own webhook carries them. |
 | `jira-reconcile`, `tempo-reconcile`, `strippenkaart-sync` | Weekly. |
 | `webhooks-ensure` | Daily, and from the source's Register webhook button. |
-| `jira-issue-upsert`, `jira-issue-children`, `jira-issue-relations`, `tempo-worklog-upsert`, `tempo-leave`, `crm-issue-upsert` | Called by the flows above. |
+| `tempo-entry-created`, `tempo-entry-edited` | When a humaniq time entry is created or edited in cloud. They call `tempo-worklog-outbound`, which writes the entry to Tempo as a worklog when its case is a Jira issue and its employee has a Jira account in the user map, and stores a new worklog's id on the entry. Writes by the inbound Tempo flows and by the write-back itself start nothing, and neither does a delete: deleting a worklog in Tempo stays manual. |
+| `jira-issue-upsert`, `jira-issue-children`, `jira-issue-relations`, `tempo-worklog-upsert`, `tempo-worklog-outbound`, `tempo-leave`, `crm-issue-upsert` | Called by the flows above. |
 
 Every flow arrives disabled.
 
@@ -48,6 +57,8 @@ Every flow arrives disabled.
 8. Comments become synced notes (OpenRegister's [synced notes](https://github.com/ConductionNL/openregister/blob/main/docs/features/synced-notes.md)). Each note carries its Jira comment id (`<id>#<n>` for a part of a long comment), and a comment already copied is skipped on that id. A note an earlier load wrote without an id, with the same text, is adopted: it gets the id, and its text and author stay as they are. When the case holds two or more such notes the step leaves them alone and reports them as `ambiguous` in the run, so you can tidy them by hand. A Jira author without an account is written as an external author under their Jira name; no account is created. Needs OpenRegister with synced notes.
 9. Enable the flows. Run `webhooks-ensure` once to register the Jira webhook and the Tempo subscriptions, then set `webhooksActive` to `true`.
 10. Upgrading a package from before 22 Dec 2026? `tempo-reconcile` asks Tempo by the worklog id each time entry carries in `sourceRef`, and entries written earlier have none: the reconcile leaves them alone. Fill it once by re-reading every worklog: set `backfillFrom` on the `tempo-worklogs` synchronization to the date of the oldest worklog and clear its stored cursor, then run `tempo-worklogs-poll`. Each write only adds `sourceRef`, which humaniq accepts also on an approved timesheet.
+
+11. Upgrading from a package before 26 Dec 2026? Cases written earlier are owned by the sync account and may lack `originSystem`, the marker that keeps a Jira case off GitHub. One resync corrects owner, melder, behandelaar and origin together: clear the stored cursor of the `jira-issues` synchronization and run `jira-issues-poll` (with `webhooksActive` set, the poll skips itself while the last poll is less than a day old, so clear `webhooksActive` for that run and set it again afterwards). Every issue goes through `jira-issue-upsert` again. Before you enable the GitHub flows, check that no case with a `jira-issues` contract is left without `originSystem`.
 
 ## Test it
 

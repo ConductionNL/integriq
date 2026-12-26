@@ -1,7 +1,7 @@
 {
     "app": "integriq",
     "cron": "*/15 * * * *",
-    "description": "Every 15 minutes: read the issues changed since the cursor and hand each to `github-issue-inbound`. The safety net under the webhook, and the first backfill.",
+    "description": "Every 15 minutes: read the issues changed since each repository's cursor, one page at a time and one repository after the other, and hand each issue to `github-issue-inbound`. The read runs in slices of at most 10 pages or 600 seconds: the run pauses after a slice and the flow worker goes on with it in a new process, so a backfill of any size holds one page at a time. Each repository's cursor moves only when the whole run completes. The safety net under the webhook, and the first backfill.",
     "edges": [
         {
             "from": "trigger",
@@ -14,34 +14,14 @@
             "to": "scope"
         },
         {
-            "from": "repositories",
-            "id": "repositories-read",
-            "to": "read"
-        },
-        {
-            "from": "read",
-            "id": "read-issues",
-            "to": "issues"
-        },
-        {
-            "from": "issues",
-            "id": "issues-tidy",
-            "to": "tidy"
-        },
-        {
-            "from": "tidy",
-            "id": "tidy-issues-only",
-            "to": "issues-only"
-        },
-        {
-            "from": "issues-only",
-            "id": "issues-only-inbound",
-            "to": "inbound"
-        },
-        {
             "from": "scope",
             "id": "scope-repositories",
             "to": "repositories"
+        },
+        {
+            "from": "repositories",
+            "id": "repositories-pages",
+            "to": "pages"
         }
     ],
     "enabled": false,
@@ -90,56 +70,63 @@
         },
         {
             "config": {
-                "cursorKey": "{{ repositoryName }}",
-                "output": "page",
-                "synchronization": "github-issues",
-                "variables": {
-                    "repository": "{{ repositoryName }}",
-                    "backfillClosed": "{{ settings.backfillClosed }}"
-                }
-            },
-            "id": "read",
-            "type": "openconnector.source-paginate"
-        },
-        {
-            "config": {
-                "as": "issue",
-                "keepRecord": true,
-                "path": "page.results"
-            },
-            "id": "issues",
-            "type": "openregister.explode"
-        },
-        {
-            "config": {
-                "remove": [
-                    "page"
-                ]
-            },
-            "id": "tidy",
-            "type": "openregister.set-fields"
-        },
-        {
-            "config": {
-                "condition": {
-                    "!": [
-                        {
-                            "var": "json.issue.pull_request"
+                "source": {
+                    "config": {
+                        "cursorKey": "{{ repositoryName }}",
+                        "output": "page",
+                        "synchronization": "github-issues",
+                        "variables": {
+                            "repository": "{{ repositoryName }}",
+                            "backfillClosed": "{{ settings.backfillClosed }}"
                         }
-                    ]
-                }
+                    },
+                    "id": "read",
+                    "type": "openconnector.source-paginate"
+                },
+                "body": [
+                    {
+                        "config": {
+                            "as": "issue",
+                            "keep": [
+                                "repositoryName"
+                            ],
+                            "path": "page.results"
+                        },
+                        "id": "issues",
+                        "type": "openregister.explode"
+                    },
+                    {
+                        "config": {
+                            "condition": {
+                                "!": [
+                                    {
+                                        "var": "json.issue.pull_request"
+                                    }
+                                ]
+                            }
+                        },
+                        "id": "issues-only",
+                        "type": "openregister.filter"
+                    },
+                    {
+                        "config": {
+                            "fanOut": true,
+                            "flow": "github-issue-inbound",
+                            "wait": true
+                        },
+                        "id": "inbound",
+                        "type": "openregister.sub-flow"
+                    }
+                ],
+                "paging": "cursor",
+                "collect": false,
+                "passesPerRun": 10,
+                "maxSecondsPerRun": 600,
+                "maxIterations": 100000,
+                "onLimit": "fail"
             },
-            "id": "issues-only",
-            "type": "openregister.filter"
-        },
-        {
-            "config": {
-                "fanOut": true,
-                "flow": "github-issue-inbound",
-                "wait": true
-            },
-            "id": "inbound",
-            "type": "openregister.sub-flow",
+            "id": "pages",
+            "type": "openregister.iterate",
             "exit": true
         }
     ],

@@ -190,15 +190,16 @@ final class PackageSyncFindingsTest extends TestCase {
 	}//end testEachPartOfALongCommentHasItsOwnSourceId()
 
 	/**
-	 * Both note steps keep the comment as a synced note: dedupe on the Jira comment id,
+	 * The note step keeps the comment as a synced note: dedupe on the Jira comment id,
 	 * adopt the note an earlier load wrote with the same text (stamping it, text and author
 	 * untouched) or cut off (matched on `adoptText`, then rewritten to part 1), and file an
-	 * unknown author as an external author.
+	 * unknown author as an external author. Embedded and fetched comments meet at one join
+	 * step before it, so the steps exist once.
 	 *
 	 * @return void
 	 */
 	public function testTheNoteStepsDedupeOnTheCommentIdAndAdoptLoadedNotes(): void {
-		foreach (['note-embedded', 'note-fetched'] as $id) {
+		foreach (['note'] as $id) {
 			$config = self::node(flow: 'atlassian-jira-tempo/flows/jira-issue-children.json', id: $id)['config'];
 
 			self::assertSame('externalId', $config['dedupe'], $id);
@@ -212,7 +213,7 @@ final class PackageSyncFindingsTest extends TestCase {
 			self::assertSame('jira', $config['sourceSystem'], $id);
 		}
 
-		foreach (['note-parts-embedded', 'note-parts-fetched'] as $id) {
+		foreach (['note-parts'] as $id) {
 			$config = self::node(flow: 'atlassian-jira-tempo/flows/jira-issue-children.json', id: $id)['config'];
 			self::assertSame(['note.parts', 'part'], [$config['path'], $config['as']], $id);
 		}
@@ -259,7 +260,7 @@ final class PackageSyncFindingsTest extends TestCase {
 		$jira = 'atlassian-jira-tempo/flows/';
 
 		return [
-			'time entry' => [$jira.'tempo-worklog-upsert.json', 'entry-write', 'tempo-worklog-to-time-entry', ['sourceStatus', 'approvalState', 'timesheetId', 'userId', 'breakMinutes', 'overtime'], ['sourceStatus']],
+			'time entry' => [$jira.'tempo-worklog-upsert.json', 'entry-write', 'tempo-worklog-to-time-entry', ['sourceStatus', 'approvalState', 'timesheetId', 'breakMinutes', 'overtime'], ['sourceStatus']],
 			'case'       => [$jira.'jira-issue-upsert.json', 'case-write', 'jira-issue-to-case', ['parentCase', 'assignee', 'handler'], ['identifier', 'parentCase', 'blockingCases', 'associatedCases']],
 			'lead'       => [$jira.'crm-issue-upsert.json', 'lead-write', null, [], []],
 			'ticket'     => [$jira.'crm-issue-upsert.json', 'ticket-write', null, [], ['agreement']],
@@ -292,6 +293,19 @@ final class PackageSyncFindingsTest extends TestCase {
 			self::assertSame([], array_values(array_diff(array_intersect($owned, $written), $frozen)), $id.' writes a field the app owns');
 		}
 	}//end testAReplaceWriteKeepsTheFieldsTheAppOwns()
+
+	/**
+	 * A synced worklog counts for its worker: the mapping writes `userId` from the user map,
+	 * as null for an author outside it, and casts it so an empty value is stored as null.
+	 *
+	 * @return void
+	 */
+	public function testAWorklogEntryCarriesTheUserTheAuthorMapsTo(): void {
+		$mapping = self::json(path: 'atlassian-jira-tempo/mappings/tempo-worklog-to-time-entry.json');
+
+		self::assertStringContainsString('settings.userMap[_a]', $mapping['mapping']['userId']);
+		self::assertSame('setNullIfValue==', $mapping['cast']['userId']);
+	}//end testAWorklogEntryCarriesTheUserTheAuthorMapsTo()
 
 	/**
 	 * The leave request write keeps humaniq's approval fields by name.
@@ -434,7 +448,7 @@ final class PackageSyncFindingsTest extends TestCase {
 	 */
 	public function testGitHubBackfillsClosedIssuesByDefault(): void {
 		$settings = $this->engine->executeMapping(self::json(path: 'github-issues/mappings/github-issues-settings.json'), ['trigger' => true]);
-		$read     = self::node(flow: 'github-issues/flows/github-issues-poll.json', id: 'read')['config'];
+		$read     = self::node(flow: 'github-issues/flows/github-issues-poll.json', id: 'pages')['config']['source']['config'];
 
 		self::assertTrue($settings['backfillClosed']);
 		self::assertSame('{{ settings.backfillClosed }}', $read['variables']['backfillClosed'], 'step variables are placeholders, not Twig');

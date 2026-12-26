@@ -1,0 +1,47 @@
+{
+    "app": "integriq",
+    "description": "A humaniq time entry that is created in cloud starts `tempo-worklog-outbound`, which writes it to Tempo as a worklog. Writes by the inbound Tempo flows and by the write-back itself do not start it, so an inbound worklog is never echoed back. A deleted entry starts nothing: a delete in Tempo stays manual.",
+    "edges": [
+        {
+            "from": "trigger",
+            "id": "trigger-write",
+            "to": "write"
+        }
+    ],
+    "enabled": false,
+    "name": "tempo-entry-created",
+    "nodes": [
+        {
+            "config": {
+                "event": "object.created",
+                "ignoreWritesFrom": [
+                    "tempo-worklog-upsert",
+                    "tempo-webhook",
+                    "tempo-worklogs-poll",
+                    "tempo-reconcile",
+                    "tempo-worklog-outbound",
+                    "tempo-entry-created",
+                    "tempo-entry-edited"
+                ],
+                "register": "humaniq",
+                "schema": "timeEntry"
+            },
+            "id": "trigger",
+            "type": "openregister.trigger-object"
+        },
+        {
+            "config": {
+                "fanOut": false,
+                "flow": "tempo-worklog-outbound",
+                "wait": true
+            },
+            "id": "write",
+            "type": "openregister.sub-flow",
+            "exit": true
+        }
+    ],
+    "slug": "tempo-entry-created",
+    "trigger": "object",
+    "triggerRegister": "humaniq",
+    "triggerSchema": "timeEntry"
+}

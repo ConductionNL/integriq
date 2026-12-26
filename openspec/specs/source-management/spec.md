@@ -140,6 +140,7 @@ company lookup, person lookup, and SMS/WhatsApp dispatch out of the box.
   removes `configuration.mock`
 - **THEN** the leaf performs the real upstream call against the production
   `location` with no other change required
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationMockSourceFetchTest.php::testRemovingTheMockFlagRestoresTheRealCall` and `tests/Unit/Service/SynchronizationMockSourceFetchTest.php::testALiveSourceStillCallsOut` (phpunit); with `configuration.mock` removed or off, the fetch calls the source through CallService and reads the upstream answer, even when the old `mockResponse` is still there
 
 ### Requirement: Pre-built BRP HaalCentraal source seed
 
@@ -170,8 +171,10 @@ materialised idempotently by `@self.slug` via OpenRegister's `ImportHandler`.
 - GIVEN OpenRegister is installed and enabled
 - WHEN `occ app:enable integriq` (or an upgrade) runs `InitializeRegister`
 - THEN a `source` object with `@self.slug = "brp-haalcentraal"` (location
-  `https://api.haalcentraal.nl/brp/v2.0`) exists in register `openconnector`,
-  schema `source`, with `auth = "oauth"` and `isEnabled = false`
+  `https://api.haalcentraal.nl/brp/v2.0`) exists in register `integriq`,
+  schema `source`, with `auth = "oauth"`, and it is enabled only in mock mode
+  (`configuration.mock = true` with a `mockResponse`), never against the live API
+- @e2e exclude covered by `tests/Unit/Settings/SeededSourcesMaterialiseTest.php::testTheBrpHaalCentraalSourceMaterialisesOnce` (phpunit); the descriptor InitializeRegister imports (integriq_register.json plus every register.d fragment, merged in its order) holds one brp-haalcentraal source in register integriq at the HaalCentraal v2.0 URL with oauth, enabled only with its mock fixture
 
 #### Scenario: seed ships OAuth2 + mTLS config without secrets
 
@@ -188,6 +191,7 @@ materialised idempotently by `@self.slug` via OpenRegister's `ImportHandler`.
 - GIVEN the `brp-haalcentraal` source already exists from a prior install
 - WHEN `InitializeRegister` runs again
 - THEN no duplicate `brp-haalcentraal` source is created (matched by `@self.slug`)
+- @e2e exclude covered by `tests/Unit/Settings/SeededSourcesMaterialiseTest.php::testTheBrpHaalCentraalSourceMaterialisesOnce` and `tests/Unit/Settings/SeededSourcesMaterialiseTest.php::testNoSeededSourceSlugIsDeclaredTwice` (phpunit); the imported descriptor carries brp-haalcentraal exactly once by @self.slug, the key OpenRegister's import matches on, so a second run updates it instead of adding one
 
 #### Scenario: OR BRP lookup no longer reports source-missing
 
@@ -225,14 +229,16 @@ OpenRegister's `ImportHandler`.
 - THEN a `source` object with `@self.slug = "kvk"` (location
   `https://api.kvk.nl/api/v2`) and a `source` object with
   `@self.slug = "opencorporates"` (location
-  `https://api.opencorporates.com/v0.4`) exist in register `openconnector`,
-  schema `source`, each with `auth = "apikey"` and `isEnabled = false`
+  `https://api.opencorporates.com/v0.4`) exist in register `integriq`,
+  schema `source`, each with `auth = "apikey"`, enabled only in mock mode
+- @e2e exclude covered by `tests/Unit/Settings/SeededSourcesMaterialiseTest.php::testTheKvkAndOpencorporatesSourcesMaterialiseOnce` (phpunit); one kvk and one opencorporates source in register integriq at their production URLs with apikey, enabled only with their mock fixtures
 
 #### Scenario: KvK and OpenCorporates seed re-import is idempotent
 
 - GIVEN the `kvk` and `opencorporates` sources already exist from a prior install
 - WHEN `InitializeRegister` runs again
 - THEN no duplicate `kvk` or `opencorporates` source is created (matched by `@self.slug`)
+- @e2e exclude covered by `tests/Unit/Settings/SeededSourcesMaterialiseTest.php::testTheKvkAndOpencorporatesSourcesMaterialiseOnce` and `tests/Unit/Settings/SeededSourcesMaterialiseTest.php::testNoSeededSourceSlugIsDeclaredTwice` (phpunit); each is carried once by @self.slug in the imported descriptor
 
 #### Scenario: OR company lookup no longer reports source-missing
 
@@ -275,14 +281,16 @@ body/recipient travels in the POST body — so there is no SSRF surface.
 - WHEN `occ app:enable integriq` (or an upgrade) runs `InitializeRegister`
 - THEN `source` objects with `@self.slug` of `cmcom-sms`, `messagebird-sms`,
   `twilio-sms`, `whatsapp-cloud-api`, and `whatsapp-bsp` exist in register
-  `openconnector`, schema `source`, each with `auth = "apikey"` and
-  `isEnabled = false`
+  `integriq`, schema `source`, each with `auth = "apikey"`, enabled only in
+  mock mode
+- @e2e exclude covered by `tests/Unit/Settings/SeededSourcesMaterialiseTest.php::testTheMessagingSourcesMaterialiseOnce` (phpunit); the five messaging sources each once in register integriq with apikey, enabled only with their mock fixtures
 
 #### Scenario: Messaging seed re-import is idempotent
 
 - GIVEN the five messaging sources already exist from a prior install
 - WHEN `InitializeRegister` runs again
 - THEN no duplicate messaging source is created (matched by `@self.slug`)
+- @e2e exclude covered by `tests/Unit/Settings/SeededSourcesMaterialiseTest.php::testTheMessagingSourcesMaterialiseOnce` and `tests/Unit/Settings/SeededSourcesMaterialiseTest.php::testNoSeededSourceSlugIsDeclaredTwice` (phpunit); each messaging source is carried once by @self.slug in the imported descriptor
 
 #### Scenario: OR messaging dispatch no longer reports source-missing
 
@@ -314,14 +322,16 @@ idempotently by `@self.slug` via OpenRegister's `ImportHandler`.
 - GIVEN OpenRegister is installed and enabled
 - WHEN `occ app:enable integriq` (or an upgrade) runs `InitializeRegister`
 - THEN a `source` object with `@self.slug = "xwiki"` exists in register
-  `openconnector`, schema `source`, with `auth = "none"`, `isEnabled = false`,
+  `integriq`, schema `source`, with `auth = "none"`, `isEnabled = false`,
   and a non-empty `location`
+- @e2e exclude covered by `tests/Unit/Settings/SeededSourcesMaterialiseTest.php::testTheXwikiSourceMaterialisesOnceAndDormant` (phpunit); one xwiki source in register integriq, auth none, isEnabled false, a non-empty location
 
 #### Scenario: xWiki seed re-import is idempotent
 
 - GIVEN the `xwiki` source already exists from a prior install
 - WHEN `InitializeRegister` runs again
 - THEN no duplicate `xwiki` source is created (matched by `@self.slug`)
+- @e2e exclude covered by `tests/Unit/Settings/SeededSourcesMaterialiseTest.php::testTheXwikiSourceMaterialisesOnceAndDormant` and `tests/Unit/Settings/SeededSourcesMaterialiseTest.php::testNoSeededSourceSlugIsDeclaredTwice` (phpunit); xwiki is carried once by @self.slug in the imported descriptor
 
 #### Scenario: OR xWiki search no longer reports source-missing
 
@@ -363,6 +373,7 @@ whose `configuration.mock` is absent or false MUST be fetched as before.
 - **THEN** the fetch is complete and empty, not failed
 - **AND** the synchronization's disappearance policy applies to the record
 - @e2e source-owned-records::an-employee-who-left-the-directory-is-ended-not-erased
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationMockSourceFetchTest.php::testAnEmptyCannedAnswerIsAnEmptyPageNotAFailure` and `tests/Unit/Service/SynchronizationContractFirstTest.php::testAMockSourceThatStopsCarryingARecordAppliesTheDisappearancePolicy` (phpunit); a mock source answers from its canned body without a call, an answer that lost a record is a complete fetch with no failure reason, and the run's disappearance pass retires the record it no longer carries
 
 #### Scenario: a live source is still called
 

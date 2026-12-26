@@ -23,13 +23,14 @@
         "tempo": "jsonToArray",
         "timeZone": "jsonToArray",
         "trackerStatus": "jsonToArray",
+        "transitions": "jsonToArray",
         "tshirtSizes": "jsonToArray",
         "types": "jsonToArray",
         "userMap": "jsonToArray",
         "watchers": "jsonToArray",
         "webhooksActive": "jsonToArray"
     },
-    "description": "The values of one organisation's Jira and Tempo: site, projects, time zone, user map, case types and statuses, custom field ids and Tempo accounts. Applied at the start of every flow under `settings`. The package ships it with generic defaults only; an organisation overlay replaces this mapping as a whole (same slug).",
+    "description": "The values of one organisation's Jira and Tempo: site, projects, time zone, user map, case types and statuses, custom field ids and Tempo accounts. Applied at the start of every flow under `settings`. The package ships it with generic defaults only; an organisation overlay replaces this mapping as a whole (same slug). `transitions` maps a case status to the id of the Jira transition that reaches it, per project key, with `*` for every project: `{\"*\": {\"<status>\": \"<transition id>\"}, \"CON\": {...}}`; `jira-case-transition` reads it.",
     "mapping": {
         "caseType": "\"\"",
         "caseTypes": "\"single\"",
@@ -54,6 +55,7 @@
         "tempo": "{\"accountAttribute\": \"\", \"caseObjectType\": \"dossiq:case\", \"leaveAccounts\": {}, \"leaveGapDays\": 3, \"leaveReasonLabels\": {}, \"maxDescriptionChars\": 2000, \"maxHoursPerBooking\": 24, \"wbsoAttribute\": \"\", \"leaveAccountIssues\": {}}",
         "timeZone": "\"Europe/Amsterdam\"",
         "trackerStatus": "{\"done\": \"gesloten\", \"indeterminate\": \"in behandeling\", \"new\": \"open\"}",
+        "transitions": "{\"*\": {}}",
         "tshirtSizes": "[\"XS\", \"S\", \"M\", \"L\", \"XL\"]",
         "types": "{\"Bug\": \"bug\", \"Epic\": \"wens\", \"Story\": \"wens\"}",
         "userMap": "{}",
