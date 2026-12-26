@@ -106,7 +106,7 @@ class DsoConnectionNotifier implements INotifier {
 		$reason = (string)($notification->getSubjectParameters()['reason'] ?? '');
 		$channel = (string)($notification->getSubjectParameters()['channel'] ?? DsoConnectionUnavailableException::CHANNEL_DSO);
 
-		$subject = $this->subjectFor(l: $l, channel: $channel, reason: $reason);
+		$subject = $this->subjectFor(l: $l, alert: ['channel' => $channel, 'reason' => $reason]);
 
 		return $this->finish(notification: $notification, subject: $subject);
 	}//end prepare()
@@ -114,15 +114,15 @@ class DsoConnectionNotifier implements INotifier {
 	/**
 	 * The text of an alert for a channel and reason.
 	 *
-	 * @param IL10N  $l       The localisation.
-	 * @param string $channel The channel the alert is about.
-	 * @param string $reason  The reason.
+	 * @param IL10N                                    $l     The localisation.
+	 * @param array{channel: string, reason: string} $alert The channel the alert is about and the reason.
 	 *
 	 * @return string The parsed subject.
 	 *
 	 * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/tasks.md#task-2
 	 */
-	private function subjectFor(IL10N $l, string $channel, string $reason): string {
+	private function subjectFor(IL10N $l, array $alert): string {
+		['channel' => $channel, 'reason' => $reason] = $alert;
 		if ($channel === DsoConnectionUnavailableException::CHANNEL_OPEN_FORMULIEREN) {
 			return $this->openFormulierenSubject(l: $l, reason: $reason);
 		}

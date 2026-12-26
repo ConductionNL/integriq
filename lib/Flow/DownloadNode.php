@@ -252,7 +252,7 @@ class DownloadNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConfi
 
 		$outputList = [];
 		foreach (array_values($call->items) as $index => $item) {
-			$outputList[] = $this->downloadItem(item: $item, index: $index, settings: $settings);
+			$outputList[] = $this->downloadItem(item: $item, settings: ['index' => $index] + $settings);
 		}
 
 		return $outputList;
@@ -263,42 +263,67 @@ class DownloadNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConfi
 	 * Download one item's file into its binary slot, or record why it failed.
 	 *
 	 * @param array $item     The input item.
-	 * @param int    $index    The item's index in the page.
-	 * @param array $settings The step settings: ruleRef, ruleConfig, idPath, property, onError, stepId.
+	 * @param array $settings The step settings: index (the item's index in the page), ruleRef, ruleConfig, idPath,
+	 *                        property, onError, stepId.
 	 *
 	 * @return array The output item.
 	 *
 	 * @throws FlowNodeException When the download fails and onError is `stop`.
 	 */
-	private function downloadItem(array $item, int $index, array $settings): array {
+	private function downloadItem(array $item, array $settings): array {
 		$json = (array)($item['json'] ?? []);
 		$binary = (array)($item['binary'] ?? []);
 
 		try {
 			$binary[$settings['property']] = $this->downloadOne(json: $json, ruleConfig: $settings['ruleConfig'], idPath: $settings['idPath']);
 		} catch (Throwable $exception) {
-			$failure = $this->asNodeFailure(exception: $exception, ruleRef: $settings['ruleRef']);
+			$json[FlowNodeSupport::ERROR_KEY] = $this->failureState(exception: $exception, settings: $settings);
+		}
 
-			$this->logger->error(
-				'[openconnector.download] ' . $failure->getMessage(),
-				['step' => $settings['stepId'], 'rule' => $settings['ruleRef'], 'item' => $index]
-			);
-
-			if ($settings['onError'] === 'stop') {
-				throw $failure;
-			}
-
-			$json[FlowNodeSupport::ERROR_KEY] = [
-				'step' => $settings['stepId'],
-				'node' => self::NODE_ID,
-				'kind' => 'download',
-				'message' => $failure->getMessage(),
-				'rule' => $settings['ruleRef'],
-			];
-		}//end try
-
-		return FlowItems::item(json: $json, binary: $binary, fromItemIndex: $index);
+		return FlowItems::item(json: $json, binary: $binary, fromItemIndex: $settings['index']);
 	}//end downloadItem()
+
+	/**
+	 * Log a failed download and return the error state the item carries.
+	 *
+	 * @param Throwable $exception The failure.
+	 * @param array     $settings  The step settings: index, ruleRef, onError, stepId.
+	 *
+	 * @return array The error state.
+	 *
+	 * @throws FlowNodeException When onError is `stop`.
+	 */
+	private function failureState(Throwable $exception, array $settings): array {
+		$failure = $this->asNodeFailure(exception: $exception, ruleRef: $settings['ruleRef']);
+		$this->logger->error(
+			'[openconnector.download] ' . $failure->getMessage(),
+			['step' => $settings['stepId'], 'rule' => $settings['ruleRef'], 'item' => $settings['index']]
+		);
+
+		if ($settings['onError'] === 'stop') {
+			throw $failure;
+		}
+
+		return self::errorState(failure: $failure, settings: $settings);
+	}//end failureState()
+
+	/**
+	 * The error state an item carries after a failed download.
+	 *
+	 * @param FlowNodeException $failure  The failure.
+	 * @param array             $settings The step settings: ruleRef, stepId.
+	 *
+	 * @return array The error state.
+	 */
+	private static function errorState(FlowNodeException $failure, array $settings): array {
+		return [
+			'step' => $settings['stepId'],
+			'node' => self::NODE_ID,
+			'kind' => 'download',
+			'message' => $failure->getMessage(),
+			'rule' => $settings['ruleRef'],
+		];
+	}//end errorState()
 
 	/**
 	 * Load the rule the step names, check its type, and return its configuration.
