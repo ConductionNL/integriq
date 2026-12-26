@@ -214,14 +214,24 @@ class GroupMappingResolver {
 			return false;
 		}
 
-		$expected = ($rule['equals'] ?? null);
-		$actual = ($entry->getAttributes()[$attribute] ?? null);
+		return $this->attributeMatches(actual: ($entry->getAttributes()[$attribute] ?? null), expected: ($rule['equals'] ?? null));
 
+	}//end matches()
+
+	/**
+	 * Whether an attribute value satisfies the expected value, or merely exists when none is expected.
+	 *
+	 * @param mixed $actual   The attribute value on the entry.
+	 * @param mixed $expected The value the rule requires, null for any non-empty value.
+	 *
+	 * @return boolean True when it satisfies the rule.
+	 */
+	private function attributeMatches(mixed $actual, mixed $expected): bool {
 		if ($expected === null) {
 			return $actual !== null && $actual !== '';
 		}
 
 		return is_scalar($actual) === true && (string)$actual === (string)$expected;
 
-	}//end matches()
+	}//end attributeMatches()
 }//end class

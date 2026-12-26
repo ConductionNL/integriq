@@ -89,20 +89,30 @@ class SyncConnectionDeclarations implements IRepairStep {
 			return;
 		}
 
+		$output->info(self::describe(summary: $summary));
+	}//end run()
+
+	/**
+	 * One line describing a sync summary.
+	 *
+	 * @param array<string, mixed> $summary The sync summary.
+	 *
+	 * @return string
+	 */
+	private static function describe(array $summary): string {
 		$skipped = 'none';
 		if ($summary['skipped'] !== []) {
 			$skipped = implode(', ', $summary['skipped']);
 		}
 
-		$output->info(
-			sprintf(
-				'Integriq: connection rows created %d, updated %d, deleted %d, unchanged %d; skipped files: %s',
-				$summary['created'],
-				$summary['updated'],
-				$summary['deleted'],
-				$summary['unchanged'],
-				$skipped
-			)
+		return sprintf(
+			'Integriq: connection rows created %d, updated %d, deleted %d, unchanged %d; skipped files: %s',
+			$summary['created'],
+			$summary['updated'],
+			$summary['deleted'],
+			$summary['unchanged'],
+			$skipped
 		);
-	}//end run()
+	}//end describe()
+
 }//end class

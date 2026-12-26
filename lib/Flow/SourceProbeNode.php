@@ -84,6 +84,14 @@ class SourceProbeNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCo
 	private const CALL_KEY = '__sourceProbeCall';
 
 	/**
+	 * The certificate end per source reference in the current run, filled as sources are met. Reset at the start of
+	 * every run, so one node instance is not re-entrant: it must not run a second flow while a first is still running.
+	 *
+	 * @var array<string, string|null>
+	 */
+	private array $certificateEnds = [];
+
+	/**
 	 * Constructor.
 	 *
 	 * @param SourceCallNode            $sourceCallNode The governed call this probe delegates to.
@@ -220,55 +228,106 @@ class SourceProbeNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCo
 
 		$this->validateConfig(config: $call->config);
 
-		$context = $call->context;
-		$context['step']['onError'] = 'continue';
-		$context['stepOnError'] = 'continue';
-
 		$called = $this->sourceCallNode->execute(
 			new FlowNodeCall(
 				items: $call->items,
 				config: $this->callConfig(config: $call->config),
-				context: $context
+				context: $this->continueContext(context: $call->context)
 			)
 		);
 
-		$checkedAt = $this->timeFactory->getDateTime()->format(DATE_ATOM);
-		$outputKey = trim((string)($call->config['output'] ?? ''));
-		if ($outputKey === '') {
-			$outputKey = self::DEFAULT_OUTPUT_KEY;
-		}
-
-		$readCertificate = (($call->config['certificate'] ?? true) !== false);
-		$certificateEnds = [];
+		$settings = [
+			'outputKey' => self::outputKey(config: $call->config),
+			'checkedAt' => $this->timeFactory->getDateTime()->format(DATE_ATOM),
+			'readCertificate' => (($call->config['certificate'] ?? true) !== false),
+		];
+		$this->certificateEnds = [];
 
 		$output = [];
 		foreach ($called as $item) {
-			$json = (array)($item['json'] ?? []);
-			$result = $this->resultOf(json: $json);
-			unset($json[self::CALL_KEY]);
-			if ($result['up'] === false) {
-				unset($json[FlowNodeSupport::ERROR_KEY]);
-			}
-
-			$reference = (string)$result['source'];
-			unset($result['source']);
-			$result['certificateValidUntil'] = null;
-			if ($readCertificate === true && $reference !== '') {
-				if (array_key_exists($reference, $certificateEnds) === false) {
-					$certificateEnds[$reference] = $this->certificateEnd(location: $this->locationOf(reference: $reference));
-				}
-
-				$result['certificateValidUntil'] = $certificateEnds[$reference];
-			}
-
-			$result['checkedAt'] = $checkedAt;
-			$item['json'] = FlowTemplate::write(json: $json, path: $outputKey, value: $result);
-			$output[] = $item;
+			$output[] = $this->probedItem(item: $item, settings: $settings);
 		}
 
 		return $output;
 
 	}//end execute()
+
+	/**
+	 * Turn one called item into its probe result item.
+	 *
+	 * @param array $item     The item the source call returned.
+	 * @param array $settings The step settings: outputKey, checkedAt, readCertificate.
+	 *
+	 * @return array The item carrying its probe result.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) FlowTemplate::write() is the shared, pure item writer every node uses.
+	 */
+	private function probedItem(array $item, array $settings): array {
+		$json = (array)($item['json'] ?? []);
+		$result = $this->resultOf(json: $json);
+		unset($json[self::CALL_KEY]);
+		if ($result['up'] === false) {
+			unset($json[FlowNodeSupport::ERROR_KEY]);
+		}
+
+		$reference = (string)$result['source'];
+		unset($result['source']);
+		$result['certificateValidUntil'] = $this->certificateValidUntil(reference: $reference, settings: $settings);
+		$result['checkedAt'] = $settings['checkedAt'];
+		$item['json'] = FlowTemplate::write(json: $json, path: $settings['outputKey'], value: $result);
+
+		return $item;
+	}//end probedItem()
+
+	/**
+	 * The end of the source's certificate, read once per source in a run, or null when it is not read.
+	 *
+	 * @param string $reference The source reference, or empty.
+	 * @param array  $settings  The step settings: readCertificate.
+	 *
+	 * @return string|null The certificate end, or null.
+	 */
+	private function certificateValidUntil(string $reference, array $settings): ?string {
+		if ($settings['readCertificate'] !== true || $reference === '') {
+			return null;
+		}
+
+		if (array_key_exists($reference, $this->certificateEnds) === false) {
+			$this->certificateEnds[$reference] = $this->certificateEnd(location: $this->locationOf(reference: $reference));
+		}
+
+		return $this->certificateEnds[$reference];
+	}//end certificateValidUntil()
+
+	/**
+	 * The dot-path the probe result is written to: the configured `output`, else the default.
+	 *
+	 * @param array $config The step configuration.
+	 *
+	 * @return string The output path.
+	 */
+	private static function outputKey(array $config): string {
+		$outputKey = trim((string)($config['output'] ?? ''));
+		if ($outputKey === '') {
+			return self::DEFAULT_OUTPUT_KEY;
+		}
+
+		return $outputKey;
+	}//end outputKey()
+
+	/**
+	 * The run context with the step's error policy forced to continue.
+	 *
+	 * @param array $context The run context.
+	 *
+	 * @return array The context, so a down source is reported as data.
+	 */
+	private function continueContext(array $context): array {
+		$context['step']['onError'] = 'continue';
+		$context['stepOnError'] = 'continue';
+
+		return $context;
+	}//end continueContext()
 
 	/**
 	 * The configuration of the delegated source call.

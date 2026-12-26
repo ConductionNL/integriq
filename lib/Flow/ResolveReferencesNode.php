@@ -63,6 +63,9 @@ use UnexpectedValueException;
  *
  * @spec openspec/specs/synchronization-engine/spec.md#requirement-embedded-origin-references-are-resolved-to-target-ids-in-a-generated-flow
  *
+ * @SuppressWarnings(PHPMD.CouplingBetweenObjects) The count is the engine
+ * vocabulary itself: the three node interfaces plus FlowItems and the
+ * shared guards, the same fan-in every sibling node carries.
  * @SuppressWarnings(PHPMD.StaticAccess) FlowConfigGuard, FlowNodeSupport
  * and FlowTemplate are the shared static helpers every Integriq node
  * validates and templates through, and FlowItems is OpenRegister's static
@@ -230,49 +233,107 @@ class ResolveReferencesNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlow
 	 * @throws FlowNodeException When a rewrite fails and the policy is `stop`.
 	 */
 	private function rewriteEachItem(FlowNodeCall $call): array {
-		$config     = $call->config;
-		$position   = trim((string)$config['position']);
-		$references = (array)$config['references'];
-		$replaceId  = (($config['replaceId'] ?? false) === true);
-		$onError    = FlowNodeSupport::onErrorPolicy(config: $config, context: $call->context);
-		$stepId     = FlowNodeSupport::stepId(config: $config, context: $call->context, nodeId: self::NODE_ID);
+		$config = $call->config;
+		$settings = [
+			'position' => trim((string)$config['position']),
+			'references' => (array)$config['references'],
+			'replaceId' => (($config['replaceId'] ?? false) === true),
+			'onError' => FlowNodeSupport::onErrorPolicy(config: $config, context: $call->context),
+			'stepId' => FlowNodeSupport::stepId(config: $config, context: $call->context, nodeId: self::NODE_ID),
+		];
 
 		$out = [];
 		foreach (array_values($call->items) as $index => $item) {
-			$json   = (array)($item['json'] ?? []);
-			$object = FlowTemplate::lookup(path: $position, json: $json);
-
-			if (is_array($object) === true) {
-				try {
-					$rewritten = $this->syncService->replaceRelatedOriginIds(
-						object: $object,
-						config: $references,
-						replaceIdWithTargetId: $replaceId
-					);
-					$json = FlowTemplate::write(json: $json, path: $position, value: $rewritten);
-				} catch (Throwable $exception) {
-					$message = $this->l10n->t('The references could not be resolved: %1$s', [$exception->getMessage()]);
-					$this->logger->error(
-						'[openconnector.resolve-references] ' . $message,
-						['file' => __FILE__, 'line' => __LINE__, 'step' => $stepId, 'item' => $index]
-					);
-
-					if ($onError === 'stop') {
-						throw new FlowNodeException(message: $message, details: ['kind' => 'references'], previous: $exception);
-					}
-
-					$json[FlowNodeSupport::ERROR_KEY] = [
-						'step' => $stepId,
-						'node' => self::NODE_ID,
-						'kind' => 'references',
-						'message' => $message,
-					];
-				}//end try
-			}//end if
-
+			$json = $this->rewriteItem(json: (array)($item['json'] ?? []), settings: ['index' => $index] + $settings);
 			$out[] = FlowItems::item(json: $json, binary: (array)($item['binary'] ?? []), fromItemIndex: $index);
-		}//end foreach
+		}
 
 		return $out;
 	}//end rewriteEachItem()
+
+	/**
+	 * Rewrite the references of one item's record, recording a failure on the item under `continue`.
+	 *
+	 * @param array $json     The item's record.
+	 * @param array $settings The step settings: index (the item's index in the page), position, references,
+	 *                        replaceId, onError, stepId.
+	 *
+	 * @return array The resulting record.
+	 *
+	 * @throws FlowNodeException When the rewrite fails and the policy is `stop`.
+	 */
+	private function rewriteItem(array $json, array $settings): array {
+		$object = FlowTemplate::lookup(path: $settings['position'], json: $json);
+		if (is_array($object) === false) {
+			return $json;
+		}
+
+		try {
+			$rewritten = $this->rewritten(object: $object, settings: $settings);
+			return FlowTemplate::write(json: $json, path: $settings['position'], value: $rewritten);
+		} catch (Throwable $exception) {
+			return $this->failedItem(json: $json, failure: ['settings' => $settings, 'exception' => $exception]);
+		}
+	}//end rewriteItem()
+
+	/**
+	 * The object with its related origin ids replaced by target ids.
+	 *
+	 * @param array $object   The object found at the step's position.
+	 * @param array $settings The step settings: references, replaceId.
+	 *
+	 * @return array The rewritten object.
+	 */
+	private function rewritten(array $object, array $settings): array {
+		return $this->syncService->replaceRelatedOriginIds(
+			object: $object,
+			config: $settings['references'],
+			replaceIdWithTargetId: $settings['replaceId']
+		);
+	}//end rewritten()
+
+	/**
+	 * Log a failed rewrite and record it on the item, or stop the run when the policy is `stop`.
+	 *
+	 * @param array $json    The item's record.
+	 * @param array $failure The step settings (`settings`) and the caught `exception`.
+	 *
+	 * @return array The record carrying explicit error state.
+	 *
+	 * @throws FlowNodeException When the policy is `stop`.
+	 */
+	private function failedItem(array $json, array $failure): array {
+		$settings  = $failure['settings'];
+		$exception = $failure['exception'];
+		$message   = $this->l10n->t('The references could not be resolved: %1$s', [$exception->getMessage()]);
+		$this->logger->error(
+			'[openconnector.resolve-references] ' . $message,
+			['file' => __FILE__, 'line' => __LINE__, 'step' => $settings['stepId'], 'item' => $settings['index']]
+		);
+
+		if ($settings['onError'] === 'stop') {
+			throw new FlowNodeException(message: $message, details: ['kind' => 'references'], previous: $exception);
+		}
+
+		return $this->withError(json: $json, error: ['step' => $settings['stepId'], 'message' => $message]);
+	}//end failedItem()
+
+	/**
+	 * The record with the failure recorded under the error key.
+	 *
+	 * @param array $json  The item's record.
+	 * @param array $error The step id (`step`) and the failure `message`.
+	 *
+	 * @return array The record carrying explicit error state.
+	 */
+	private function withError(array $json, array $error): array {
+		$json[FlowNodeSupport::ERROR_KEY] = [
+			'step' => $error['step'],
+			'node' => self::NODE_ID,
+			'kind' => 'references',
+			'message' => $error['message'],
+		];
+
+		return $json;
+	}//end withError()
 }//end class

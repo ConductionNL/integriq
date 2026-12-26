@@ -241,53 +241,89 @@ class DownloadNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConfi
 		// A missing or wrongly-typed rule fails the step whatever onError says.
 		$ruleConfig = $this->resolveRuleConfig(ruleRef: $ruleRef);
 
-		$idPath = trim((string)($call->config['objectIdPath'] ?? ''));
-		if ($idPath === '') {
-			$idPath = self::DEFAULT_OBJECT_ID_PATH;
-		}
-
-		$property = trim((string)($call->config['binaryProperty'] ?? ''));
-		if ($property === '') {
-			$property = self::DEFAULT_BINARY_PROPERTY;
-		}
-
-		$onError = FlowNodeSupport::onErrorPolicy(config: $call->config, context: $call->context);
-		$stepId = FlowNodeSupport::stepId(config: $call->config, context: $call->context, nodeId: self::NODE_ID);
+		$settings = [
+			'ruleRef' => $ruleRef,
+			'ruleConfig' => $ruleConfig,
+			'idPath' => FlowConfigPaths::pathOrDefault(value: ($call->config['objectIdPath'] ?? null), default: self::DEFAULT_OBJECT_ID_PATH),
+			'property' => FlowConfigPaths::pathOrDefault(value: ($call->config['binaryProperty'] ?? null), default: self::DEFAULT_BINARY_PROPERTY),
+			'onError' => FlowNodeSupport::onErrorPolicy(config: $call->config, context: $call->context),
+			'stepId' => FlowNodeSupport::stepId(config: $call->config, context: $call->context, nodeId: self::NODE_ID),
+		];
 
 		$outputList = [];
 		foreach (array_values($call->items) as $index => $item) {
-			$json = (array)($item['json'] ?? []);
-			$binary = (array)($item['binary'] ?? []);
-
-			try {
-				$binary[$property] = $this->downloadOne(json: $json, ruleConfig: $ruleConfig, idPath: $idPath);
-			} catch (Throwable $exception) {
-				$failure = $this->asNodeFailure(exception: $exception, ruleRef: $ruleRef);
-
-				$this->logger->error(
-					'[openconnector.download] ' . $failure->getMessage(),
-					['step' => $stepId, 'rule' => $ruleRef, 'item' => $index]
-				);
-
-				if ($onError === 'stop') {
-					throw $failure;
-				}
-
-				$json[FlowNodeSupport::ERROR_KEY] = [
-					'step' => $stepId,
-					'node' => self::NODE_ID,
-					'kind' => 'download',
-					'message' => $failure->getMessage(),
-					'rule' => $ruleRef,
-				];
-			}//end try
-
-			$outputList[] = FlowItems::item(json: $json, binary: $binary, fromItemIndex: $index);
-		}//end foreach
+			$outputList[] = $this->downloadItem(item: $item, settings: ['index' => $index] + $settings);
+		}
 
 		return $outputList;
 
 	}//end execute()
+
+	/**
+	 * Download one item's file into its binary slot, or record why it failed.
+	 *
+	 * @param array $item     The input item.
+	 * @param array $settings The step settings: index (the item's index in the page), ruleRef, ruleConfig, idPath,
+	 *                        property, onError, stepId.
+	 *
+	 * @return array The output item.
+	 *
+	 * @throws FlowNodeException When the download fails and onError is `stop`.
+	 */
+	private function downloadItem(array $item, array $settings): array {
+		$json = (array)($item['json'] ?? []);
+		$binary = (array)($item['binary'] ?? []);
+
+		try {
+			$binary[$settings['property']] = $this->downloadOne(json: $json, ruleConfig: $settings['ruleConfig'], idPath: $settings['idPath']);
+		} catch (Throwable $exception) {
+			$json[FlowNodeSupport::ERROR_KEY] = $this->failureState(exception: $exception, settings: $settings);
+		}
+
+		return FlowItems::item(json: $json, binary: $binary, fromItemIndex: $settings['index']);
+	}//end downloadItem()
+
+	/**
+	 * Log a failed download and return the error state the item carries.
+	 *
+	 * @param Throwable $exception The failure.
+	 * @param array     $settings  The step settings: index, ruleRef, onError, stepId.
+	 *
+	 * @return array The error state.
+	 *
+	 * @throws FlowNodeException When onError is `stop`.
+	 */
+	private function failureState(Throwable $exception, array $settings): array {
+		$failure = $this->asNodeFailure(exception: $exception, ruleRef: $settings['ruleRef']);
+		$this->logger->error(
+			'[openconnector.download] ' . $failure->getMessage(),
+			['step' => $settings['stepId'], 'rule' => $settings['ruleRef'], 'item' => $settings['index']]
+		);
+
+		if ($settings['onError'] === 'stop') {
+			throw $failure;
+		}
+
+		return self::errorState(failure: $failure, settings: $settings);
+	}//end failureState()
+
+	/**
+	 * The error state an item carries after a failed download.
+	 *
+	 * @param FlowNodeException $failure  The failure.
+	 * @param array             $settings The step settings: ruleRef, stepId.
+	 *
+	 * @return array The error state.
+	 */
+	private static function errorState(FlowNodeException $failure, array $settings): array {
+		return [
+			'step' => $settings['stepId'],
+			'node' => self::NODE_ID,
+			'kind' => 'download',
+			'message' => $failure->getMessage(),
+			'rule' => $settings['ruleRef'],
+		];
+	}//end errorState()
 
 	/**
 	 * Load the rule the step names, check its type, and return its configuration.
@@ -344,21 +380,7 @@ class DownloadNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConfi
 	 * @spec openspec/specs/rule-pipeline/spec.md
 	 */
 	private function downloadOne(array $json, array $ruleConfig, string $idPath): array {
-		$raw = FlowTemplate::lookup(path: $idPath, json: $json);
-		$objectId = '';
-		if (is_scalar($raw) === true) {
-			$objectId = trim((string)$raw);
-		}
-
-		if ($objectId === '') {
-			throw new Exception($this->l10n->t('The record has no object id at "%1$s".', [$idPath]));
-		}
-
-		$object = $this->objects->find(id: $objectId);
-		if ($object instanceof ObjectEntity === false) {
-			throw new Exception($this->l10n->t('Object "%1$s" was not found.', [$objectId]));
-		}
-
+		$object = $this->objectOf(json: $json, idPath: $idPath);
 		$file = $this->downloadFile->find(
 			object: $object,
 			config: $ruleConfig,
@@ -375,6 +397,35 @@ class DownloadNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConfi
 		];
 
 	}//end downloadOne()
+
+	/**
+	 * Find the object a record names.
+	 *
+	 * @param array  $json   The record.
+	 * @param string $idPath Dot-path to the object's id.
+	 *
+	 * @return ObjectEntity The object.
+	 *
+	 * @throws Exception When the record names no object or the object is not there.
+	 */
+	private function objectOf(array $json, string $idPath): ObjectEntity {
+		$raw = FlowTemplate::lookup(path: $idPath, json: $json);
+		$objectId = '';
+		if (is_scalar($raw) === true) {
+			$objectId = trim((string)$raw);
+		}
+
+		if ($objectId === '') {
+			throw new Exception($this->l10n->t('The record has no object id at "%1$s".', [$idPath]));
+		}
+
+		$object = $this->objects->find(id: $objectId);
+		if ($object instanceof ObjectEntity === false) {
+			throw new Exception($this->l10n->t('Object "%1$s" was not found.', [$objectId]));
+		}
+
+		return $object;
+	}//end objectOf()
 
 	/**
 	 * Wrap a failure so the run log names the rule that produced it.

@@ -106,22 +106,51 @@ class DsoConnectionNotifier implements INotifier {
 		$reason = (string)($notification->getSubjectParameters()['reason'] ?? '');
 		$channel = (string)($notification->getSubjectParameters()['channel'] ?? DsoConnectionUnavailableException::CHANNEL_DSO);
 
+		$subject = $this->subjectFor(l: $l, alert: ['channel' => $channel, 'reason' => $reason]);
+
+		return $this->finish(notification: $notification, subject: $subject);
+	}//end prepare()
+
+	/**
+	 * The text of an alert for a channel and reason.
+	 *
+	 * @param IL10N                                    $l     The localisation.
+	 * @param array{channel: string, reason: string} $alert The channel the alert is about and the reason.
+	 *
+	 * @return string The parsed subject.
+	 *
+	 * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/tasks.md#task-2
+	 */
+	private function subjectFor(IL10N $l, array $alert): string {
+		['channel' => $channel, 'reason' => $reason] = $alert;
 		if ($channel === DsoConnectionUnavailableException::CHANNEL_OPEN_FORMULIEREN) {
-			$subject = $this->openFormulierenSubject(l: $l, reason: $reason);
-			return $this->finish(notification: $notification, subject: $subject);
+			return $this->openFormulierenSubject(l: $l, reason: $reason);
 		}
 
 		if ($channel === DsoConnectionUnavailableException::CHANNEL_DIGITAL_POST) {
-			return $this->finish(notification: $notification, subject: $this->digitalPostSubject(l: $l, reason: $reason));
+			return $this->digitalPostSubject(l: $l, reason: $reason);
 		}
 
 		$webhook = $this->webhookProfiles->forChannel(channel: $channel);
 		if ($webhook !== null) {
-			$subject = $this->webhookSubject(l: $l, label: $webhook->label, reason: $reason);
-			return $this->finish(notification: $notification, subject: $subject);
+			return $this->webhookSubject(l: $l, label: $webhook->label, reason: $reason);
 		}
 
-		$subject = match ($reason) {
+		return $this->dsoSubject(l: $l, reason: $reason);
+	}//end subjectFor()
+
+	/**
+	 * The text of a DSO-LV connection alert.
+	 *
+	 * @param IL10N  $l      The localisation.
+	 * @param string $reason The reason.
+	 *
+	 * @return string The parsed subject.
+	 *
+	 * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/tasks.md#task-2
+	 */
+	private function dsoSubject(IL10N $l, string $reason): string {
+		return match ($reason) {
 			'no_connection', 'ambiguous_connection' => $l->t('DSO-LV pushes are refused: no DSO connection is configured.'),
 			'no_account', 'account_unknown', 'account_disabled' => $l->t('DSO-LV pushes are refused: the DSO connection has no usable account.'),
 			'account_lacks_rights', 'rights_unverifiable' => $l->t('DSO-LV pushes are refused: the DSO connection account cannot store verzoeken.'),
@@ -132,9 +161,7 @@ class DsoConnectionNotifier implements INotifier {
 			PortalConnectionAlertsInterface::REASON_CHOOSE_ACCOUNT => $l->t('Choose the account the DSO intake acts as.'),
 			default => $l->t('The DSO connection needs attention.'),
 		};
-
-		return $this->finish(notification: $notification, subject: $subject);
-	}//end prepare()
+	}//end dsoSubject()
 
 	/**
 	 * The text of an Open Formulieren connection alert.

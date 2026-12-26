@@ -83,6 +83,15 @@ class ApplyMappingNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeC
 	private const PALETTE_ICON = ['integriq', 'flow-synchronization-run.svg'];
 
 	/**
+	 * Templated mapping lookups made so far in the current run, by rendered name: the mapping, or the
+	 * failure of an item whose name resolves to none. Reset at the start of every run, so one node
+	 * instance is not re-entrant: it must not run a second flow while a first is still running.
+	 *
+	 * @var array<string, ObjectEntity|FlowNodeException>
+	 */
+	private array $resolvedMappings = [];
+
+	/**
 	 * Constructor.
 	 *
 	 * @param MappingServiceInterface $mappingService The existing transformation engine.
@@ -304,22 +313,10 @@ class ApplyMappingNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeC
 	 */
 	private function failureState(Throwable $exception, string $reference, array $where): array {
 		$stepId = (string)$where['step'];
-		$index = (int)$where['item'];
-		$onError = (string)$where['onError'];
 		$failure = $this->asNodeFailure(exception: $exception, reference: $reference);
+		$this->logFailure(failure: $failure, where: $where + ['mapping' => $reference]);
 
-		$this->logger->error(
-			'[openconnector.apply-mapping] ' . $failure->getMessage(),
-			[
-				'file' => __FILE__,
-				'line' => __LINE__,
-				'step' => $stepId,
-				'mapping' => $reference,
-				'item' => $index,
-			]
-		);
-
-		if ($onError === 'stop') {
+		if ((string)$where['onError'] === 'stop') {
 			throw $failure;
 		}
 
@@ -331,6 +328,27 @@ class ApplyMappingNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeC
 			'mapping' => $reference,
 		];
 	}//end failureState()
+
+	/**
+	 * Log one failed item.
+	 *
+	 * @param FlowNodeException $failure The wrapped failure.
+	 * @param array             $where   The step id (`step`), item index (`item`) and mapping reference (`mapping`).
+	 *
+	 * @return void
+	 */
+	private function logFailure(FlowNodeException $failure, array $where): void {
+		$this->logger->error(
+			'[openconnector.apply-mapping] ' . $failure->getMessage(),
+			[
+				'file' => __FILE__,
+				'line' => __LINE__,
+				'step' => (string)$where['step'],
+				'mapping' => (string)$where['mapping'],
+				'item' => (int)$where['item'],
+			]
+		);
+	}//end logFailure()
 
 	/**
 	 * Map every item in the page, serially and in input order.
@@ -347,59 +365,100 @@ class ApplyMappingNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeC
 	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function mapEachItem(FlowNodeCall $call): array {
-		$items = $call->items;
 		$config = $call->config;
-		$context = $call->context;
 		$reference = trim((string)$config['mapping']);
-		$inputPath = trim((string)($config['input'] ?? ''));
-		$outputKey = trim((string)($config['output'] ?? ''));
-		$step = [
-			'input' => $inputPath,
-			'ownership' => trim((string)($config['ownership'] ?? '')),
-			'exists' => trim((string)($config['exists'] ?? '')),
+		$settings = [
+			'reference' => $reference,
+			'templated' => FlowTemplate::hasPlaceholder(value: $reference),
+			'step' => [
+				'input' => trim((string)($config['input'] ?? '')),
+				'ownership' => trim((string)($config['ownership'] ?? '')),
+				'exists' => trim((string)($config['exists'] ?? '')),
+			],
+			'outputKey' => trim((string)($config['output'] ?? '')),
+			'onError' => FlowNodeSupport::onErrorPolicy(config: $config, context: $call->context),
+			'stepId' => FlowNodeSupport::stepId(config: $config, context: $call->context, nodeId: self::NODE_ID),
 		];
-		$onError = FlowNodeSupport::onErrorPolicy(config: $config, context: $context);
-		$stepId = FlowNodeSupport::stepId(config: $config, context: $context, nodeId: self::NODE_ID);
 
-		$templated = FlowTemplate::hasPlaceholder(value: $reference);
-		$resolved = [];
-
+		$this->resolvedMappings = [];
 		$outputList = [];
-		foreach (array_values($items) as $index => $item) {
-			$json = (array)($item['json'] ?? []);
-			$itemReference = $reference;
-
-			try {
-				$mapping = null;
-				if ($templated === true) {
-					$itemReference = FlowTemplate::renderReference(template: $reference, json: $json);
-					$mapping = $this->templatedMapping(name: $itemReference, resolved: $resolved);
-				}
-
-				$mapped = $this->mapOne(json: $json, reference: $itemReference, step: $step, resolved: $mapping);
-				$json = $this->applyResult(
-					json: $json,
-					mapped: $mapped,
-					outputKey: $outputKey,
-					where: ['mapping' => $itemReference, 'step' => $stepId]
-				);
-			} catch (Throwable $exception) {
-				$json[FlowNodeSupport::ERROR_KEY] = $this->failureState(
-					exception: $exception,
-					reference: $itemReference,
-					where: ['step' => $stepId, 'item' => $index, 'onError' => $onError]
-				);
-			}//end try
-
-			$outputList[] = FlowItems::item(
-				json: $json,
-				binary: (array)($item['binary'] ?? []),
-				fromItemIndex: $index
-			);
-		}//end foreach
+		foreach (array_values($call->items) as $index => $item) {
+			$outputList[] = $this->mapItem(item: $item, settings: ['index' => $index] + $settings);
+		}
 
 		return $outputList;
 	}//end mapEachItem()
+
+	/**
+	 * Map one item, recording a failure on the item instead of aborting the page.
+	 *
+	 * @param array $item     The input item.
+	 * @param array $settings The step settings: index (the item's index in the page), reference, templated,
+	 *                        step, outputKey, onError, stepId.
+	 *
+	 * @return array The output item.
+	 *
+	 * @throws FlowNodeException When the mapping fails and the policy is `stop`.
+	 */
+	private function mapItem(array $item, array $settings): array {
+		$json = (array)($item['json'] ?? []);
+		$itemReference = $settings['reference'];
+
+		try {
+			$itemReference = $this->itemReference(json: $json, settings: $settings);
+			$json = $this->mappedJson(json: $json, settings: ['reference' => $itemReference] + $settings);
+		} catch (Throwable $exception) {
+			$json[FlowNodeSupport::ERROR_KEY] = $this->failureState(
+				exception: $exception,
+				reference: $itemReference,
+				where: ['step' => $settings['stepId'], 'item' => $settings['index'], 'onError' => $settings['onError']]
+			);
+		}
+
+		return FlowItems::item(json: $json, binary: (array)($item['binary'] ?? []), fromItemIndex: $settings['index']);
+	}//end mapItem()
+
+	/**
+	 * The mapping reference for one item: the authored one, or a templated one rendered against the item.
+	 *
+	 * @param array $json     The item's record.
+	 * @param array $settings The step settings: reference, templated.
+	 *
+	 * @return string The item's mapping reference.
+	 */
+	private function itemReference(array $json, array $settings): string {
+		if ($settings['templated'] !== true) {
+			return $settings['reference'];
+		}
+
+		return FlowTemplate::renderReference(template: $settings['reference'], json: $json);
+	}//end itemReference()
+
+	/**
+	 * Map one item's record and place the result on it.
+	 *
+	 * @param array $json     The item's record.
+	 * @param array $settings The step settings, with `reference` already rendered for this item.
+	 *
+	 * @return array The resulting record.
+	 *
+	 * @throws FlowNodeException When the mapping fails.
+	 */
+	private function mappedJson(array $json, array $settings): array {
+		$mapping = null;
+		if ($settings['templated'] === true) {
+			$mapping = $this->templatedMapping(name: $settings['reference']);
+		}
+
+		$mapped = $this->mapOne(json: $json, reference: $settings['reference'], step: $settings['step'], resolved: $mapping);
+
+		return $this->applyResult(
+			json: $json,
+			mapped: $mapped,
+			outputKey: $settings['outputKey'],
+			where: ['mapping' => $settings['reference'], 'step' => $settings['stepId']]
+		);
+	}//end mappedJson()
 
 	/**
 	 * Place a mapped result onto its item's record.
@@ -462,29 +521,58 @@ class ApplyMappingNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeC
 		array $step,
 		?ObjectEntity $resolved=null
 	): array {
-		$inputPath = $step['input'];
 		$ownershipMode = $step['ownership'];
-		$existsPath = $step['exists'];
-		$input = $json;
-		if ($inputPath !== '') {
-			$value = FlowTemplate::lookup(path: $inputPath, json: $json);
-			if (is_array($value) === false) {
-				throw new FlowNodeException(
-					message: $this->l10n->t(
-						'The "input" path "%1$s" did not resolve to an object on this item; nothing was mapped.',
-						[$inputPath]
-					),
-					details: ['kind' => 'mapping', 'input' => $inputPath, 'mapping' => $reference]
-				);
-			}
-
-			$input = $value;
-		}
+		$input = $this->inputOf(json: $json, source: ['input' => $step['input'], 'mapping' => $reference]);
 
 		if ($ownershipMode === '') {
 			return $this->mappingService->executeMapping(mapping: ($resolved ?? $reference), input: $input);
 		}
 
+		return $this->mapOwned(json: $json, owned: ['input' => $input, 'reference' => $reference, 'step' => $step, 'resolved' => $resolved]);
+	}//end mapOne()
+
+	/**
+	 * Map with an ownership mode: narrow the result to the writing side's fields for an existing record.
+	 *
+	 * @param array $json  The item's record.
+	 * @param array $owned The mapping `input`, the authored mapping `reference`, the `step`'s trimmed
+	 *                     `ownership` and `exists`, and the mapping already `resolved` for a templated
+	 *                     reference (an ObjectEntity, or null).
+	 *
+	 * @return array The mapped result.
+	 *
+	 * @throws FlowNodeException When the mapping is missing or declares no owner for a field.
+	 */
+	private function mapOwned(array $json, array $owned): array {
+		$reference = $owned['reference'];
+		$mappingObject = $this->ownedMapping(reference: $reference, resolved: $owned['resolved']);
+		$definition = (array)$mappingObject->getObject();
+		$ownership = MappingOwnership::ownersOf(definition: $definition, reference: $reference, l10n: $this->l10n);
+		$mapped = $this->mappingService->executeMapping(mapping: $mappingObject, input: $owned['input']);
+
+		$existing = '';
+		if ($owned['step']['exists'] !== '') {
+			$existing = FlowTemplate::lookup(path: $owned['step']['exists'], json: $json);
+		}
+
+		if (MappingOwnership::isEmpty(value: $existing) === true) {
+			return $mapped;
+		}
+
+		return MappingOwnership::keepWriterFields(mapped: $mapped, ownership: $ownership, mode: $owned['step']['ownership']);
+	}//end mapOwned()
+
+	/**
+	 * The mapping object an ownership mode reads: the one already resolved, else the one the reference names.
+	 *
+	 * @param string            $reference The authored mapping reference.
+	 * @param ObjectEntity|null $resolved  The mapping already resolved for a templated reference, or null.
+	 *
+	 * @return ObjectEntity The mapping.
+	 *
+	 * @throws FlowNodeException When the mapping cannot be found.
+	 */
+	private function ownedMapping(string $reference, ?ObjectEntity $resolved): ObjectEntity {
 		$mappingObject = ($resolved ?? $this->mappingService->findMapping(reference: $reference));
 		if ($mappingObject === null) {
 			throw new FlowNodeException(
@@ -493,28 +581,57 @@ class ApplyMappingNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeC
 			);
 		}
 
-		$definition = (array)$mappingObject->getObject();
-		$ownership = MappingOwnership::ownersOf(definition: $definition, reference: $reference, l10n: $this->l10n);
-		$mapped = $this->mappingService->executeMapping(mapping: $mappingObject, input: $input);
+		return $mappingObject;
+	}//end ownedMapping()
 
-		$existing = '';
-		if ($existsPath !== '') {
-			$existing = FlowTemplate::lookup(path: $existsPath, json: $json);
+	/**
+	 * The part of the record the mapping reads.
+	 *
+	 * @param array $json   The item's record.
+	 * @param array $source The dot-path to the `input` (empty for the whole record) and the authored `mapping`
+	 *                      reference, for the failure details.
+	 *
+	 * @return array The mapping input.
+	 *
+	 * @throws FlowNodeException When the input path resolves to no object.
+	 */
+	private function inputOf(array $json, array $source): array {
+		if ($source['input'] === '') {
+			return $json;
 		}
 
-		if (MappingOwnership::isEmpty(value: $existing) === true) {
-			return $mapped;
+		$value = FlowTemplate::lookup(path: $source['input'], json: $json);
+		if (is_array($value) === false) {
+			throw $this->noInputObject(source: $source);
 		}
 
-		return MappingOwnership::keepWriterFields(mapped: $mapped, ownership: $ownership, mode: $ownershipMode);
-	}//end mapOne()
+		return $value;
+	}//end inputOf()
+
+	/**
+	 * The failure for an input path that resolves to no object on the item.
+	 *
+	 * @param array $source The dot-path to the `input` and the authored `mapping` reference.
+	 *
+	 * @return FlowNodeException The failure.
+	 */
+	private function noInputObject(array $source): FlowNodeException {
+		return new FlowNodeException(
+			message: $this->l10n->t(
+				'The "input" path "%1$s" did not resolve to an object on this item; nothing was mapped.',
+				[$source['input']]
+			),
+			details: ['kind' => 'mapping', 'input' => $source['input'], 'mapping' => $source['mapping']]
+		);
+	}//end noInputObject()
 
 	/**
 	 * The mapping a templated reference names for one item, looked up once
 	 * per distinct name in the run.
 	 *
-	 * @param string                                         $name     The rendered mapping name.
-	 * @param array<string, ObjectEntity|FlowNodeException> $resolved Lookups made so far in this run, by name.
+	 * Lookups made so far in this run are kept in `resolvedMappings`, by name.
+	 *
+	 * @param string $name The rendered mapping name.
 	 *
 	 * @return ObjectEntity The mapping.
 	 *
@@ -522,16 +639,16 @@ class ApplyMappingNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeC
 	 *
 	 * @spec openspec/specs/job-board-connectors/spec.md#requirement-a-flow-step-can-pick-its-source-and-mapping-per-item-req-jbc-001
 	 */
-	private function templatedMapping(string $name, array &$resolved): ObjectEntity {
-		if (array_key_exists($name, $resolved) === false) {
-			$resolved[$name] = $this->resolveItemMapping(name: $name);
+	private function templatedMapping(string $name): ObjectEntity {
+		if (array_key_exists($name, $this->resolvedMappings) === false) {
+			$this->resolvedMappings[$name] = $this->resolveItemMapping(name: $name);
 		}
 
-		if ($resolved[$name] instanceof FlowNodeException) {
-			throw $resolved[$name];
+		if ($this->resolvedMappings[$name] instanceof FlowNodeException) {
+			throw $this->resolvedMappings[$name];
 		}
 
-		return $resolved[$name];
+		return $this->resolvedMappings[$name];
 	}//end templatedMapping()
 
 	/**

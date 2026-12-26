@@ -97,16 +97,23 @@ class ApiProductPublishGuardListener implements IEventListener {
 			return;
 		}
 
+		$this->refuseOpenErrors(event: $event, product: $product);
+
+	}//end handle()
+
+	/**
+	 * Refuse the write when the product has open design errors or the check cannot run.
+	 *
+	 * @param ObjectCreatingEvent|ObjectUpdatingEvent $event   The creating or updating event.
+	 * @param ObjectEntity                            $product The product being made active.
+	 *
+	 * @return void
+	 */
+	private function refuseOpenErrors(ObjectCreatingEvent|ObjectUpdatingEvent $event, ObjectEntity $product): void {
 		try {
 			$blocking = $this->check->blockingFindings(product: $product);
 		} catch (Throwable $e) {
-			$this->logger->warning('[integriq] API product not made active: the design check could not run', ['errorClass' => get_class($e)]);
-			$this->refuse(
-				event: $event,
-				code: 'api_design_check_unavailable',
-				message: $this->l10n->t('The API product cannot be made active: its description could not be checked.'),
-				findings: []
-			);
+			$this->refuseUnchecked(event: $event, error: $e);
 			return;
 		}
 
@@ -114,6 +121,36 @@ class ApiProductPublishGuardListener implements IEventListener {
 			return;
 		}
 
+		$this->refuseBlocking(event: $event, blocking: $blocking);
+	}//end refuseOpenErrors()
+
+	/**
+	 * Refuse the write because the design check could not run.
+	 *
+	 * @param ObjectCreatingEvent|ObjectUpdatingEvent $event The creating or updating event.
+	 * @param Throwable                               $error Why the check could not run.
+	 *
+	 * @return void
+	 */
+	private function refuseUnchecked(ObjectCreatingEvent|ObjectUpdatingEvent $event, Throwable $error): void {
+		$this->logger->warning('[integriq] API product not made active: the design check could not run', ['errorClass' => get_class($error)]);
+		$this->refuse(
+			event: $event,
+			code: 'api_design_check_unavailable',
+			message: $this->l10n->t('The API product cannot be made active: its description could not be checked.'),
+			findings: []
+		);
+	}//end refuseUnchecked()
+
+	/**
+	 * Refuse the write because design rule errors are open.
+	 *
+	 * @param ObjectCreatingEvent|ObjectUpdatingEvent $event    The creating or updating event.
+	 * @param array                                   $blocking The open design rule errors.
+	 *
+	 * @return void
+	 */
+	private function refuseBlocking(ObjectCreatingEvent|ObjectUpdatingEvent $event, array $blocking): void {
 		$this->refuse(
 			event: $event,
 			code: 'api_design_open_errors',
@@ -124,8 +161,7 @@ class ApiProductPublishGuardListener implements IEventListener {
 			),
 			findings: $blocking
 		);
-
-	}//end handle()
+	}//end refuseBlocking()
 
 	/**
 	 * The product an event writes and the version it replaces.

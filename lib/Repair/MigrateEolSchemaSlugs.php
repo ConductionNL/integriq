@@ -322,27 +322,37 @@ class MigrateEolSchemaSlugs implements IRepairStep {
 			$newRef = self::REGISTER_SLUG . '/' . $new;
 
 			foreach (['source_id', 'target_id'] as $column) {
-				try {
-					$repointed += $this->db->executeStatement(
-						'UPDATE `*PREFIX*' . $table . '` SET ' . $column . ' = ? WHERE ' . $column . ' = ?',
-						[$newRef, $oldRef]
-					);
-				} catch (Exception $e) {
-					$this->logger->warning(
-						'MigrateEolSchemaSlugs: could not re-point a stored reference.',
-						[
-							'table' => $table,
-							'column' => $column,
-							'old' => $oldRef,
-							'exception' => $e->getMessage(),
-						]
-					);
-				}
+				$repointed += $this->repointColumn(table: $table, repoint: ['column' => $column, 'old' => $oldRef, 'new' => $newRef]);
 			}
 		}
 
 		return $repointed;
 	}//end repointStoredReferences()
+
+	/**
+	 * Re-point one column of the synchronization table from the old reference to the new one.
+	 *
+	 * @param string                                       $table   The synchronization table, without prefix.
+	 * @param array{column: string, old: string, new: string} $repoint The column holding the reference, the
+	 *                                                                 reference to replace and the one to write.
+	 *
+	 * @return int Number of stored values rewritten.
+	 */
+	private function repointColumn(string $table, array $repoint): int {
+		$column = $repoint['column'];
+		try {
+			return $this->db->executeStatement(
+				'UPDATE `*PREFIX*' . $table . '` SET ' . $column . ' = ? WHERE ' . $column . ' = ?',
+				[$repoint['new'], $repoint['old']]
+			);
+		} catch (Exception $e) {
+			$this->logger->warning(
+				'MigrateEolSchemaSlugs: could not re-point a stored reference.',
+				['table' => $table, 'column' => $column, 'old' => $repoint['old'], 'exception' => $e->getMessage()]
+			);
+			return 0;
+		}
+	}//end repointColumn()
 
 	/**
 	 * Resolve the physical table holding this app's synchronization objects.

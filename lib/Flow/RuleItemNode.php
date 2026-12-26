@@ -176,7 +176,53 @@ abstract class RuleItemNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlow
 
 		$this->validateConfig(config: $call->config);
 
+		$run = $this->runOf(call: $call);
+
+		$outputList = [];
+		foreach (array_values($call->items) as $index => $item) {
+			$json         = $this->itemJson(json: (array)($item['json'] ?? []), run: ['index' => $index] + $run);
+			$outputList[] = FlowItems::item(json: $json, binary: (array)($item['binary'] ?? []), fromItemIndex: $index);
+		}
+
+		return $outputList;
+
+	}//end execute()
+
+	/**
+	 * What every item of this call runs with: the rule, its configuration, the error policy and the step id.
+	 *
+	 * @param FlowNodeCall $call The node call.
+	 *
+	 * @return array The run: ruleRef, ruleConfig, config, onError and stepId.
+	 *
+	 * @throws FlowNodeException When the rule cannot be resolved or has no required configuration.
+	 *
+	 * @spec openspec/specs/rule-pipeline/spec.md
+	 */
+	private function runOf(FlowNodeCall $call): array {
 		$ruleRef = trim((string)$call->config['rule']);
+
+		return [
+			'ruleRef'    => $ruleRef,
+			'ruleConfig' => $this->resolveRuleConfig(ruleRef: $ruleRef),
+			'config'     => $call->config,
+			'onError'    => FlowNodeSupport::onErrorPolicy(config: $call->config, context: $call->context),
+			'stepId'     => FlowNodeSupport::stepId(config: $call->config, context: $call->context, nodeId: $this->getId()),
+		];
+	}//end runOf()
+
+	/**
+	 * Resolve the rule and return its configuration for this node's kind.
+	 *
+	 * @param string $ruleRef The rule reference from the node configuration.
+	 *
+	 * @return array The rule's configuration under this node's configuration key.
+	 *
+	 * @throws FlowNodeException When the rule cannot be resolved or has no required configuration.
+	 *
+	 * @spec openspec/specs/rule-pipeline/spec.md
+	 */
+	private function resolveRuleConfig(string $ruleRef): array {
 		$this->rule = $this->rules->find(ruleRef: $ruleRef, type: $this->ruleType(), kind: $this->kind());
 		$ruleConfig = (array)($this->rule->getObject()['configuration'][$this->configurationKey()] ?? []);
 		if ($ruleConfig === [] && $this->requiresConfiguration() === true) {
@@ -186,46 +232,59 @@ abstract class RuleItemNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlow
 			);
 		}
 
-		$onError = FlowNodeSupport::onErrorPolicy(config: $call->config, context: $call->context);
-		$stepId = FlowNodeSupport::stepId(config: $call->config, context: $call->context, nodeId: $this->getId());
+		return $ruleConfig;
+	}//end resolveRuleConfig()
 
-		$outputList = [];
-		foreach (array_values($call->items) as $index => $item) {
-			$json = (array)($item['json'] ?? []);
+	/**
+	 * Run the rule on one item's JSON; a failure is marked on the item unless the policy is `stop`.
+	 *
+	 * @param array $json The item's JSON.
+	 * @param array $run  The run: the item's index, ruleRef, ruleConfig, config, onError and stepId.
+	 *
+	 * @return array The output JSON.
+	 *
+	 * @throws FlowNodeException When the item fails under `stop`.
+	 *
+	 * @spec openspec/specs/rule-pipeline/spec.md
+	 */
+	private function itemJson(array $json, array $run): array {
+		try {
+			return $this->runOne(json: $json, ruleConfig: $run['ruleConfig'], config: $run['config']);
+		} catch (Throwable $exception) {
+			$failure = $this->asNodeFailure(exception: $exception, ruleRef: $run['ruleRef']);
+		}
 
-			try {
-				$json = $this->runOne(json: $json, ruleConfig: $ruleConfig, config: $call->config);
-			} catch (Throwable $exception) {
-				$failure = $this->asNodeFailure(exception: $exception, ruleRef: $ruleRef);
+		$context = ['step' => $run['stepId'], 'rule' => $run['ruleRef'], 'item' => $run['index']];
+		$this->logger->error('[' . $this->getId() . '] ' . $failure->getMessage(), $context);
 
-				$this->logger->error(
-					'[' . $this->getId() . '] ' . $failure->getMessage(),
-					['step' => $stepId, 'rule' => $ruleRef, 'item' => $index]
-				);
+		if ($run['onError'] === 'stop') {
+			throw $failure;
+		}
 
-				if ($onError === 'stop') {
-					throw $failure;
-				}
+		$json[FlowNodeSupport::ERROR_KEY] = $this->errorEntry(message: $failure->getMessage(), run: $run);
 
-				$json[FlowNodeSupport::ERROR_KEY] = [
-					'step' => $stepId,
-					'node' => $this->getId(),
-					'kind' => $this->kind(),
-					'message' => $failure->getMessage(),
-					'rule' => $ruleRef,
-				];
-			}//end try
+		return $json;
+	}//end itemJson()
 
-			$outputList[] = FlowItems::item(
-				json: $json,
-				binary: (array)($item['binary'] ?? []),
-				fromItemIndex: $index
-			);
-		}//end foreach
-
-		return $outputList;
-
-	}//end execute()
+	/**
+	 * The error entry a failed item carries under the error key.
+	 *
+	 * @param string $message The failure message.
+	 * @param array  $run     The run: ruleRef and stepId are read.
+	 *
+	 * @return array The error entry.
+	 *
+	 * @spec openspec/specs/rule-pipeline/spec.md
+	 */
+	private function errorEntry(string $message, array $run): array {
+		return [
+			'step' => $run['stepId'],
+			'node' => $this->getId(),
+			'kind' => $this->kind(),
+			'message' => $message,
+			'rule' => $run['ruleRef'],
+		];
+	}//end errorEntry()
 
 	/**
 	 * Where the rule keeps its configuration: under its type unless the rule says otherwise.
