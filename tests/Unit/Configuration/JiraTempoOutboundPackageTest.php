@@ -363,4 +363,91 @@ final class JiraTempoOutboundPackageTest extends TestCase {
 		}
 	}//end testRefusedWriteLeavesANote()
 
+	/**
+	 * A refused write marks the case with the fields still to send; a write Jira takes clears them,
+	 * and the case's other properties stay as they were (REQ-JTS-026).
+	 *
+	 * @return void
+	 */
+	public function testRefusedWriteMarksTheCase(): void {
+		$case = ['uuid' => 'c-1', 'properties' => [['name' => 'externeSleutel', 'value' => 'CON-42']]];
+		$out  = ['target' => 'CON-42', 'fields' => ['fields' => ['summary' => 'New title']]];
+
+		$mark = $this->mapWith(slug: 'jira-write-pending', input: ['case' => $case, 'out' => $out, 'error' => ['message' => 'HTTP 400']]);
+		$this->assertSame(expected: ['title'], actual: $mark['pending']);
+		$this->assertTrue(condition: $mark['changed']);
+		$this->assertSame(expected: 'c-1', actual: $mark['uuid']);
+		$this->assertSame(
+			expected: [['name' => 'externeSleutel', 'value' => 'CON-42'], ['name' => 'jiraWritePending', 'value' => 'title']],
+			actual: $mark['payload']['properties']
+		);
+
+		// A refused status on the same case adds to the mark.
+		$case['properties'] = $mark['payload']['properties'];
+		$status             = ['target' => 'CON-42', 'request' => ['transition' => ['id' => '31']]];
+		$mark = $this->mapWith(slug: 'jira-write-pending', input: ['case' => $case, 'out' => $status, 'error' => ['message' => 'HTTP 409']]);
+		$this->assertSame(expected: ['title', 'status'], actual: $mark['pending']);
+
+		// Read only: no write was tried.
+		$case['properties'] = $mark['payload']['properties'];
+		$read = $this->mapWith(slug: 'jira-write-pending', input: ['case' => $case]);
+		$this->assertSame(expected: ['title', 'status'], actual: $read['pending']);
+		$this->assertFalse(condition: $read['changed']);
+
+		// The retried title is taken: only status stays pending.
+		$done = $this->mapWith(slug: 'jira-write-pending', input: ['case' => $case, 'out' => $out]);
+		$this->assertSame(expected: ['status'], actual: $done['pending']);
+		$this->assertSame(expected: 'status', actual: $done['payload']['properties'][1]['value']);
+
+		// The last pending field taken removes the mark.
+		$case['properties'] = $done['payload']['properties'];
+		$done = $this->mapWith(slug: 'jira-write-pending', input: ['case' => $case, 'out' => $status]);
+		$this->assertSame(expected: [], actual: $done['pending']);
+		$this->assertSame(expected: [['name' => 'externeSleutel', 'value' => 'CON-42']], actual: $done['payload']['properties']);
+	}//end testRefusedWriteMarksTheCase()
+
+	/**
+	 * The refused branch of each Jira case flow writes the mark, and a nightly retry flow per flow
+	 * resends the marked fields and clears them only when Jira takes the write (REQ-JTS-026).
+	 *
+	 * @return void
+	 */
+	public function testRefusedWriteIsRetriedAtNight(): void {
+		foreach (['jira-case-outbound', 'jira-case-transition'] as $name) {
+			$flow  = $this->flow(name: $name);
+			$nodes = array_column($flow['nodes'], null, 'id');
+			$next  = array_column($flow['edges'], 'to', 'from');
+
+			$this->assertSame(expected: 'mark-map', actual: ($next['refused'] ?? null), message: $name);
+			$this->assertSame(expected: 'jira-write-pending', actual: $nodes['mark-map']['config']['mapping'], message: $name);
+			$this->assertSame(expected: 'mark.payload', actual: $nodes['mark']['config']['payloadFrom'], message: $name);
+			$this->assertContains(needle: $name . '-retry', haystack: $nodes['trigger']['config']['ignoreWritesFrom'], message: $name);
+
+			$retry   = $this->flow(name: $name . '-retry');
+			$retries = array_column($retry['nodes'], null, 'id');
+			$this->assertSame(expected: 'openregister.trigger-schedule', actual: $retries['trigger']['type'], message: $name);
+			$this->assertMatchesRegularExpression(pattern: '/^\d+ \d+ \* \* \*$/', string: $retries['trigger']['config']['cron'], message: $name);
+
+			$body = array_column($retries['pages']['config']['body'], null, 'id');
+			$ids  = array_keys($body);
+			$this->assertSame(expected: $nodes['send']['config']['endpoint'], actual: $body['send']['config']['endpoint'], message: $name);
+			$this->assertSame(expected: 'continue', actual: $body['send']['onError'], message: $name);
+			$this->assertSame(expected: ['send', 'taken', 'clear-map', 'clear'], actual: array_slice($ids, -4), message: $name);
+			$this->assertSame(expected: 'cleared.payload', actual: $body['clear']['config']['payloadFrom'], message: $name);
+		}
+	}//end testRefusedWriteIsRetriedAtNight()
+
+	/**
+	 * Read a package flow.
+	 *
+	 * @param string $name The flow file name without extension.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function flow(string $name): array {
+		$path = self::PACKAGE . '/flows/' . $name . '.json';
+
+		return json_decode((string)file_get_contents($path), true, 512, JSON_THROW_ON_ERROR);
+	}//end flow()
+
 }//end class
