@@ -107,14 +107,26 @@ class ExchangeJobRequestedListener implements IEventListener {
 				continue;
 			}
 
-			try {
-				$this->rejections->migrate(job: $created, rejection: $row);
-			} catch (Throwable $exception) {
-				$this->logger->warning(
-					'[integriq] a migrated rejection of exchange job ' . $created->getUuid() . ' was not stored: '
-					. $exception->getMessage()
-				);
-			}
+			$this->migrateRejection(created: $created, row: $row);
 		}
 	}//end migrateRejections()
+
+	/**
+	 * Store one migrated rejection row; a row that cannot be stored is logged and skipped.
+	 *
+	 * @param mixed                $created The job that was taken.
+	 * @param array<string, mixed> $row     The rejection row.
+	 *
+	 * @return void
+	 */
+	private function migrateRejection(mixed $created, array $row): void {
+		try {
+			$this->rejections->migrate(job: $created, rejection: $row);
+		} catch (Throwable $exception) {
+			$this->logger->warning(
+				'[integriq] a migrated rejection of exchange job ' . $created->getUuid() . ' was not stored: '
+				. $exception->getMessage()
+			);
+		}
+	}//end migrateRejection()
 }//end class
