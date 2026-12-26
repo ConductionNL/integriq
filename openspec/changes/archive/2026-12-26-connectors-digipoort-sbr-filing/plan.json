@@ -35,7 +35,7 @@
     {
       "id": 6,
       "title": "Test (PHPUnit with a scripted log provider; one preproduction delivery with a test certificate when one is available, recorded in the PR)",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": 7,

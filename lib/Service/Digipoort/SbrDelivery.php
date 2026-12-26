@@ -19,7 +19,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/connectors-digipoort-sbr-filing/specs/digipoort-sbr-connector/spec.md#requirement-a-filing-request-becomes-one-delivery-req-dps-002
+ * @spec openspec/specs/digipoort-sbr-connector/spec.md#requirement-a-filing-request-becomes-one-delivery-req-dps-002
  */
 
 declare(strict_types=1);
@@ -29,7 +29,7 @@ namespace OCA\Integriq\Service\Digipoort;
 /**
  * An XBRL instance and the envelope values Digipoort needs to accept it.
  *
- * @spec openspec/changes/connectors-digipoort-sbr-filing/specs/digipoort-sbr-connector/spec.md#requirement-a-filing-request-becomes-one-delivery-req-dps-002
+ * @spec openspec/specs/digipoort-sbr-connector/spec.md#requirement-a-filing-request-becomes-one-delivery-req-dps-002
  */
 final class SbrDelivery {
 	/**
@@ -42,7 +42,7 @@ final class SbrDelivery {
 	 * @param string $instance        The XBRL instance.
 	 * @param string $fileName        The file name the instance is delivered under.
 	 *
-	 * @spec openspec/changes/connectors-digipoort-sbr-filing/specs/digipoort-sbr-connector/spec.md#requirement-a-filing-request-becomes-one-delivery-req-dps-002
+	 * @spec openspec/specs/digipoort-sbr-connector/spec.md#requirement-a-filing-request-becomes-one-delivery-req-dps-002
 	 */
 	public function __construct(
 		public readonly string $berichtsoort,

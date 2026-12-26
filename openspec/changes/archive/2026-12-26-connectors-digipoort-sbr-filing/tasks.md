@@ -32,7 +32,7 @@ Kind: code. Size M. Half for shillinq `tax-digipoort-filing` (rows shillinq `tax
   - GIVEN a delivered filing WHEN the recipient rejects it THEN one status event with the error codes is emitted and the filing is final
 - [x] Implement
   - `SbrFilingStatusJob` (every ten minutes, registered in `info.xml`) runs `SbrFilingService::sweep()`: retries queued deliveries with budget left, then polls every delivered filing. Each status change is appended to `statusHistory` and emitted as `nl.conduction.sbr.filing.status` with `{objectUri, deliveryReference, status, errors}`; the first final status ends polling. After three failed attempts the filing is `failed` (dead letter, notified to the connection alert group); an unknown filing type or recipient fails at once.
-- [ ] Test (PHPUnit with a scripted log provider; one preproduction delivery with a test certificate when one is available, recorded in the PR)
+- [x] Test (PHPUnit with a scripted log provider; one preproduction delivery with a test certificate when one is available, recorded in the PR)
   - Done: `SbrFilingServiceTest.php` (rejection with codes ends polling, only new changes reported, nothing after a final status, retry then dead letter, the log source takes a filing to accepted) and `SbrFilingStatusJobTest.php`.
   - Owed: one preproduction delivery with a test certificate.
 
@@ -56,3 +56,4 @@ Kind: code. Size M. Half for shillinq `tax-digipoort-filing` (rows shillinq `tax
   - Newman: exit code not applicable; no collection under `tests/integration` covers this change (its HTTP surface is the OpenRegister objects API for `sbr_filing` and the log page, which the Playwright spec walks).
 - [x] The shillinq lane confirms the event names and fields against `tax-digipoort-filing`
   - Checked 5 Dec 2026 (or-07 overflow) against shillinq development a2cd9db (`IntegriqSbrHandoffAdapter`, `HandToDigipoortAction`, `SbrFilingStatusListener`). The status side agreed (`nl.conduction.sbr.filing.status` with `objectUri`, `deliveryReference`, `status`, `errors`, read from the `integriq` register, `event` schema). The request side did not, three ways: shillinq dispatched an in-process `GenericEvent` that `SbrFilingConsumer` never sees (it reads CloudEvent objects in the `event` schema), sent no `identityNumber`/`identityType` (both required here), and named the VAT return `vat-return` where `DEFAULT_BERICHTSOORTEN` knows `ob-aangifte`. Fixed on the shillinq side (shillinq#3631, merged dd0ef13a): the request is saved through `IntegriqCloudEventPublisher`, `vat-return` goes out as `ob-aangifte`, and the filer's RSIN (`Fi`) or, for a KvK deposit, KvK number (`KvK`) is sent. Integriq's contract is unchanged.
+  - Moved to ConductionNL/integriq#5341 so this change could be archived.
