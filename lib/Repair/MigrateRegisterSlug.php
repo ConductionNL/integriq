@@ -208,7 +208,11 @@ class MigrateRegisterSlug implements IRepairStep {
 	 */
 	private function rekeyOne(string $key): bool {
 		$current = $this->storedSlug(key: $key);
-		$new     = ($current === null) ? null : (self::SLUG_MAP[$current] ?? null);
+		if ($current === null) {
+			return false;
+		}
+
+		$new = (self::SLUG_MAP[$current] ?? null);
 		if ($new === null) {
 			return false;
 		}
