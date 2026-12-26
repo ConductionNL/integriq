@@ -177,13 +177,7 @@ class AuthenticationConfigRemover implements AuthenticationConfigRemoverInterfac
 	 * @spec openspec/specs/source-credential-custody/spec.md#requirement-authentication-config-removal
 	 */
 	private function summary(array $audit, array $sources): array {
-		$counts = array_fill_keys(
-			[self::OUTCOME_REMOVED, self::OUTCOME_SKIPPED, self::OUTCOME_BLOCKED, self::OUTCOME_FAILED],
-			0
-		);
-		foreach ($sources as $outcome) {
-			$counts[$outcome['outcome']]++;
-		}
+		$counts = self::outcomeCounts(sources: $sources);
 
 		return [
 			'field' => AuthenticationConfigAuditor::FIELD,
@@ -195,6 +189,25 @@ class AuthenticationConfigRemover implements AuthenticationConfigRemoverInterfac
 			'sources' => $sources,
 		];
 	}//end summary()
+
+	/**
+	 * How many sources ended in each outcome.
+	 *
+	 * @param list<array<string, mixed>> $sources The per-source outcomes.
+	 *
+	 * @return array<string, int> The count per outcome.
+	 */
+	private static function outcomeCounts(array $sources): array {
+		$counts = array_fill_keys(
+			[self::OUTCOME_REMOVED, self::OUTCOME_SKIPPED, self::OUTCOME_BLOCKED, self::OUTCOME_FAILED],
+			0
+		);
+		foreach ($sources as $outcome) {
+			$counts[$outcome['outcome']]++;
+		}
+
+		return $counts;
+	}//end outcomeCounts()
 
 	/**
 	 * Decide and apply the removal for ONE audited source.
@@ -253,8 +266,17 @@ class AuthenticationConfigRemover implements AuthenticationConfigRemoverInterfac
 			];
 		}
 
-		$state = $record['state'] ?? '';
+		return self::stateRefusal(state: ($record['state'] ?? ''));
+	}//end refusal()
 
+	/**
+	 * Why a source in this audited state must not be written.
+	 *
+	 * @param mixed $state The audited state of the field.
+	 *
+	 * @return array{outcome: string, reason: string}|null The refusal, or null when the state allows a write.
+	 */
+	private static function stateRefusal(mixed $state): ?array {
 		// Unknown state (raw read failed) — fail closed, never blind-write.
 		if ($state === AuthenticationConfigAuditor::STATE_UNREADABLE) {
 			return ['outcome' => self::OUTCOME_FAILED, 'reason' => 'raw read failed'];
@@ -266,7 +288,7 @@ class AuthenticationConfigRemover implements AuthenticationConfigRemoverInterfac
 		}
 
 		return null;
-	}//end refusal()
+	}//end stateRefusal()
 
 	/**
 	 * Re-read one source raw and save it with `authenticationConfig` set to null.
@@ -284,31 +306,56 @@ class AuthenticationConfigRemover implements AuthenticationConfigRemoverInterfac
 				return 'raw read failed';
 			}
 
-			// NULL, not unset: OpenRegister's saveObject is PUT-semantic and merges,
-			// so an omitted key could silently retain the old plaintext. An explicit
-			// null is the only shape that deterministically clears the field.
-			$data[AuthenticationConfigAuditor::FIELD] = null;
-
-			$this->objectService->saveObject(
-				object: $data,
-				options: $this->sourceSaveOptions(uuid: $uuid),
-				_rbac: false,
-				// Unscoped: a repair step removing legacy authentication config, run as the system.
-				_multitenancy: false
-			);
+			$this->saveCleared(uuid: $uuid, data: $data);
 		} catch (Throwable $e) {
-			// Isolation: the value is still persisted intact, the batch carries on.
-			// Secret-free: uuid + exception CLASS only, never the message (an upstream
-			// driver may interpolate the offending row into it).
-			$this->logger->warning(
-				'[integriq] authenticationConfig removal: source left untouched',
-				['uuid' => $uuid, 'errorClass' => get_class($e)]
-			);
-			return 'save failed';
-		}//end try
+			return $this->leftUntouched(uuid: $uuid, error: $e);
+		}
 
 		return null;
 	}//end clearField()
+
+	/**
+	 * Log a source whose save failed and give the failure reason.
+	 *
+	 * Isolation: the value is still persisted intact, the batch carries on.
+	 * Secret-free: uuid + exception CLASS only, never the message (an upstream
+	 * driver may interpolate the offending row into it).
+	 *
+	 * @param string    $uuid  The source uuid.
+	 * @param Throwable $error The save failure.
+	 *
+	 * @return string The failure reason.
+	 */
+	private function leftUntouched(string $uuid, Throwable $error): string {
+		$this->logger->warning(
+			'[integriq] authenticationConfig removal: source left untouched',
+			['uuid' => $uuid, 'errorClass' => get_class($error)]
+		);
+		return 'save failed';
+	}//end leftUntouched()
+
+	/**
+	 * Save a source's raw body with the field set to null.
+	 *
+	 * @param string               $uuid The source uuid.
+	 * @param array<string, mixed> $data The source's raw body.
+	 *
+	 * @return void
+	 */
+	private function saveCleared(string $uuid, array $data): void {
+		// NULL, not unset: OpenRegister's saveObject is PUT-semantic and merges,
+		// so an omitted key could silently retain the old plaintext. An explicit
+		// null is the only shape that deterministically clears the field.
+		$data[AuthenticationConfigAuditor::FIELD] = null;
+
+		$this->objectService->saveObject(
+			object: $data,
+			options: $this->sourceSaveOptions(uuid: $uuid),
+			_rbac: false,
+			// Unscoped: a repair step removing legacy authentication config, run as the system.
+			_multitenancy: false
+		);
+	}//end saveCleared()
 
 	/**
 	 * Read a source's raw ENTITY — secrets intact.
