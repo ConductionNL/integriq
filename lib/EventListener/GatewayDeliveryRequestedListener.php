@@ -102,24 +102,46 @@ class GatewayDeliveryRequestedListener implements IEventListener {
 	 * @return mixed The delivery, or null for an unknown gateway.
 	 */
 	private function send(GatewayDeliveryRequestedEvent $event): mixed {
-		$request = $event->getRequest();
-		$config = $event->getConfig();
 		return match ($event->getGatewayId()) {
 			'corv' => $this->message(event: $event, gateway: $this->corv),
 			'ggk' => $this->message(event: $event, gateway: $this->ggk),
-			PropertyRestrictionGatewayInterface::ID => $this->wkpb->register(
-				propertyReference: (string)($request['propertyReference'] ?? ''),
-				restriction: (array)($request['restriction'] ?? []),
-				config: $config
-			),
-			PublicationGatewayInterface::ID => $this->publication->publish(
-				reference: (array)($request['reference'] ?? []),
-				instruction: (array)($request['instruction'] ?? []),
-				config: $config
-			),
+			PropertyRestrictionGatewayInterface::ID => $this->registerRestriction(event: $event),
+			PublicationGatewayInterface::ID => $this->publish(event: $event),
 			default => null,
 		};
 	}//end send()
+
+	/**
+	 * Register a property restriction through the WKPB gateway.
+	 *
+	 * @param GatewayDeliveryRequestedEvent $event The request: propertyReference and restriction.
+	 *
+	 * @return mixed The delivery.
+	 */
+	private function registerRestriction(GatewayDeliveryRequestedEvent $event): mixed {
+		$request = $event->getRequest();
+		return $this->wkpb->register(
+			propertyReference: (string)($request['propertyReference'] ?? ''),
+			restriction: (array)($request['restriction'] ?? []),
+			config: $event->getConfig()
+		);
+	}//end registerRestriction()
+
+	/**
+	 * Publish through the publication gateway.
+	 *
+	 * @param GatewayDeliveryRequestedEvent $event The request: reference and instruction.
+	 *
+	 * @return mixed The delivery.
+	 */
+	private function publish(GatewayDeliveryRequestedEvent $event): mixed {
+		$request = $event->getRequest();
+		return $this->publication->publish(
+			reference: (array)($request['reference'] ?? []),
+			instruction: (array)($request['instruction'] ?? []),
+			config: $event->getConfig()
+		);
+	}//end publish()
 
 	/**
 	 * Send a CORV or GGK message, refusing a request without a message type.
