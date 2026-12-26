@@ -627,26 +627,45 @@ class SynchronizationFlowGenerator implements SynchronizationFlowGeneratorInterf
 	private function headNodesFor(string $reference): array {
 		return [
 			['id' => 'trigger', 'type' => 'openregister.trigger-manual', 'config' => []],
-			[
-				'id' => 'fetch',
-				'type' => FlowNodeIds::SOURCE_PAGINATE,
-				'config' => [
-					'synchronization' => $reference,
-					'output' => self::KEY_PAGE,
-				],
-			],
-			[
-				'id' => 'explode',
-				'type' => 'openregister.explode',
-				'config' => [
-					'path' => self::KEY_PAGE . '.results',
-					'as' => self::KEY_SOURCE,
-					'keepRecord' => true,
-				],
+			$this->fetchNodeFor(reference: $reference),
+			$this->explodeNode(),
+		];
+	}//end headNodesFor()
+
+	/**
+	 * The step that fetches a page of the source.
+	 *
+	 * @param string $reference The reference the step names the synchronization by.
+	 *
+	 * @return array<string, mixed> The node.
+	 */
+	private function fetchNodeFor(string $reference): array {
+		return [
+			'id' => 'fetch',
+			'type' => FlowNodeIds::SOURCE_PAGINATE,
+			'config' => [
+				'synchronization' => $reference,
+				'output' => self::KEY_PAGE,
 			],
 		];
+	}//end fetchNodeFor()
 
-	}//end headNodesFor()
+	/**
+	 * The step that explodes a fetched page into its items.
+	 *
+	 * @return array<string, mixed> The node.
+	 */
+	private function explodeNode(): array {
+		return [
+			'id' => 'explode',
+			'type' => 'openregister.explode',
+			'config' => [
+				'path' => self::KEY_PAGE . '.results',
+				'as' => self::KEY_SOURCE,
+				'keepRecord' => true,
+			],
+		];
+	}//end explodeNode()
 
 	/**
 	 * The steps from the contract decision through to the end.

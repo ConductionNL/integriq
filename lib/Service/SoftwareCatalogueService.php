@@ -247,19 +247,37 @@ class SoftwareCatalogueService implements SoftwareCatalogueServiceInterface {
 				return;
 			}
 
-			// Process each node and connection in parallel using ReactPHP.
-			$promises = array_merge(array_map([$this, 'extendNode'], $nodes), array_map([$this, 'extendConnection'], $connections));
-
-			// Wait for all node processing to complete.
-			all($promises)
-				->then(
-					function (array $results) use ($view, $id, $model) {
-						$this->saveExtendedView(view: $view, model: $model, results: $results, id: $id);
-					}
-				)
+			all($this->extensionPromises(nodes: $nodes, connections: $connections))
+				->then($this->saveCallback(resolved: ['view' => $view, 'model' => $model], id: $id))
 				->otherwise($this->rejecter(deferred: $deferred));
 		};
 	}//end onViewAndModel()
+
+	/**
+	 * Every node and connection extended in parallel using ReactPHP.
+	 *
+	 * @param array $nodes       The nodes of the view.
+	 * @param array $connections The connections of the view.
+	 *
+	 * @return array The promises, one per node and connection.
+	 */
+	private function extensionPromises(array $nodes, array $connections): array {
+		return array_merge(array_map([$this, 'extendNode'], $nodes), array_map([$this, 'extendConnection'], $connections));
+	}//end extensionPromises()
+
+	/**
+	 * The callback that saves the extended view once every node and connection resolved.
+	 *
+	 * @param array       $resolved The resolved `view` and `model`.
+	 * @param string|null $id       The uuid of the already stored view, or null for a new one.
+	 *
+	 * @return callable The callback for the extended results.
+	 */
+	private function saveCallback(array $resolved, ?string $id): callable {
+		return function (array $results) use ($resolved, $id) {
+			$this->saveExtendedView(view: $resolved['view'], model: $resolved['model'], results: $results, id: $id);
+		};
+	}//end saveCallback()
 
 	/**
 	 * The callback that rejects a deferred with the error it receives.

@@ -231,28 +231,49 @@ class RegistrationService {
 			$result = $run['leg']->register(target: $run['target'], mapped: $run['mapped'], handover: $run['handover'], steps: $data['steps']);
 		} catch (RegistrationRefusal $refusal) {
 			// Keep what the leg already did, so a repeat resumes after it.
-			$failed = ['state' => 'failed', 'lastError' => $refusal->toAnswer(), 'finishedAt' => self::now()];
-			if ($refusal->getSteps() !== null) {
-				$failed['steps'] = $refusal->getSteps();
-			}
-
-			$this->store->saveRecord(data: $failed + $data, uuid: $run['uuid']);
+			$this->store->saveRecord(data: self::failedRecord(data: $data, refusal: $refusal), uuid: $run['uuid']);
 			throw $refusal;
 		}
 
-		$this->store->saveRecord(
-			data: [
-				'state' => 'done',
-				'steps' => $result['steps'],
-				'externalReference' => $result['externalReference'],
-				'externalUrl' => $result['externalUrl'],
-				'finishedAt' => self::now(),
-			] + $data,
-			uuid: $run['uuid']
-		);
+		$this->store->saveRecord(data: self::doneRecord(data: $data, result: $result), uuid: $run['uuid']);
 
 		return $result;
 	}//end runLeg()
+
+	/**
+	 * The record of a run the leg refused, keeping the steps the leg already did.
+	 *
+	 * @param array<string,mixed> $data    The record so far.
+	 * @param RegistrationRefusal $refusal What the leg refused with.
+	 *
+	 * @return array<string,mixed> The record to save.
+	 */
+	private static function failedRecord(array $data, RegistrationRefusal $refusal): array {
+		$failed = ['state' => 'failed', 'lastError' => $refusal->toAnswer(), 'finishedAt' => self::now()];
+		if ($refusal->getSteps() !== null) {
+			$failed['steps'] = $refusal->getSteps();
+		}
+
+		return $failed + $data;
+	}//end failedRecord()
+
+	/**
+	 * The record of a run the leg finished.
+	 *
+	 * @param array<string,mixed> $data   The record so far.
+	 * @param array<string,mixed> $result What the leg answered.
+	 *
+	 * @return array<string,mixed> The record to save.
+	 */
+	private static function doneRecord(array $data, array $result): array {
+		return [
+			'state' => 'done',
+			'steps' => $result['steps'],
+			'externalReference' => $result['externalReference'],
+			'externalUrl' => $result['externalUrl'],
+			'finishedAt' => self::now(),
+		] + $data;
+	}//end doneRecord()
 
 	/**
 	 * Map a hand-over for a target and stop before the first write (design D6).

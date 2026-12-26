@@ -341,6 +341,24 @@ class DocumentGenerationService implements DocumentGenerationServiceInterface {
 	 * @return array<string,mixed> The job data, updated.
 	 */
 	private static function withOutcome(array $data, RenderOutcome $outcome): array {
+		$data['attempts'] = self::attemptsWith(data: $data, outcome: $outcome);
+		$data['status'] = $outcome->status;
+		$data['providerJobId'] = self::providerJobIdOf(data: $data, outcome: $outcome);
+		$data['fileReference'] = $outcome->fileReference;
+		$data['lastError'] = self::lastErrorOf(outcome: $outcome);
+
+		return $data;
+	}//end withOutcome()
+
+	/**
+	 * The job's attempts with this outcome's attempt added.
+	 *
+	 * @param array<string,mixed> $data    The job data.
+	 * @param RenderOutcome       $outcome The outcome.
+	 *
+	 * @return array<int|string,mixed> The attempts.
+	 */
+	private static function attemptsWith(array $data, RenderOutcome $outcome): array {
 		$attempts = (array)($data['attempts'] ?? []);
 		$attempts[] = [
 			'at' => (new DateTime())->format('c'),
@@ -348,24 +366,39 @@ class DocumentGenerationService implements DocumentGenerationServiceInterface {
 			'detail' => $outcome->detail,
 		];
 
-		$providerJobId = (string)($data['providerJobId'] ?? '');
+		return $attempts;
+	}//end attemptsWith()
+
+	/**
+	 * The provider job id: the outcome's when it names one, else the one the job already holds.
+	 *
+	 * @param array<string,mixed> $data    The job data.
+	 * @param RenderOutcome       $outcome The outcome.
+	 *
+	 * @return string The provider job id.
+	 */
+	private static function providerJobIdOf(array $data, RenderOutcome $outcome): string {
 		if ($outcome->providerJobId !== '') {
-			$providerJobId = $outcome->providerJobId;
+			return $outcome->providerJobId;
 		}
 
-		$lastError = '';
+		return (string)($data['providerJobId'] ?? '');
+	}//end providerJobIdOf()
+
+	/**
+	 * The last error: the detail of a terminal failure, else empty.
+	 *
+	 * @param RenderOutcome $outcome The outcome.
+	 *
+	 * @return string The last error.
+	 */
+	private static function lastErrorOf(RenderOutcome $outcome): string {
 		if ($outcome->isTerminal() === true && $outcome->status === 'failed') {
-			$lastError = $outcome->detail;
+			return $outcome->detail;
 		}
 
-		$data['attempts'] = $attempts;
-		$data['status'] = $outcome->status;
-		$data['providerJobId'] = $providerJobId;
-		$data['fileReference'] = $outcome->fileReference;
-		$data['lastError'] = $lastError;
-
-		return $data;
-	}//end withOutcome()
+		return '';
+	}//end lastErrorOf()
 
 	/**
 	 * The job data with its unreachableSince marker set or cleared for this status.
