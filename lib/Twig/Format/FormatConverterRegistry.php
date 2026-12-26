@@ -48,7 +48,7 @@ final class FormatConverterRegistry {
 	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-mappings-convert-between-document-formats-req-fss-002
 	 */
 	public function __construct(?array $converters = null) {
-		foreach (($converters ?? [new AdfToMarkdown(), new AdfToText()]) as $converter) {
+		foreach (($converters ?? [new AdfToMarkdown(), new AdfToText(), new MarkdownToAdf()]) as $converter) {
 			$this->register(converter: $converter);
 		}
 	}//end __construct()
