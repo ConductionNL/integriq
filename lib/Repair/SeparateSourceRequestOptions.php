@@ -308,34 +308,36 @@ class SeparateSourceRequestOptions implements IRepairStep {
 	 */
 	private function listSources(OrObjectService $objectService): ?array {
 		try {
-			return $this->resultsOf(sources: $this->findSources(objectService: $objectService));
-		} catch (Throwable $exception) {
-			$this->logger->warning(
-				'Integriq: could not list the sources to separate their request options',
-				['exceptionClass' => get_class($exception)]
+			$sources = $objectService->findAll(
+				config: [
+					'filters' => ['register' => self::REGISTER, 'schema' => self::SCHEMA],
+					'limit' => self::MAX_SOURCES,
+				],
+				_rbac: false,
+				_multitenancy: false
 			);
-
-			return null;
+		} catch (Throwable $exception) {
+			return $this->listFailed(exception: $exception);
 		}
+
+		return $this->resultsOf(sources: $sources);
 	}//end listSources()
 
 	/**
-	 * Ask OpenRegister for every source, up to the cap.
+	 * Log that the sources could not be listed, and answer none.
 	 *
-	 * @param OrObjectService $objectService OpenRegister's object service.
+	 * @param Throwable $exception What the listing raised.
 	 *
-	 * @return array<int|string, mixed> What OpenRegister answered.
+	 * @return array<int|string, mixed>|null Always null.
 	 */
-	private function findSources(OrObjectService $objectService): array {
-		return $objectService->findAll(
-			config: [
-				'filters' => ['register' => self::REGISTER, 'schema' => self::SCHEMA],
-				'limit' => self::MAX_SOURCES,
-			],
-			_rbac: false,
-			_multitenancy: false
+	private function listFailed(Throwable $exception): ?array {
+		$this->logger->warning(
+			'Integriq: could not list the sources to separate their request options',
+			['exceptionClass' => get_class($exception)]
 		);
-	}//end findSources()
+
+		return null;
+	}//end listFailed()
 
 	/**
 	 * The listed sources out of an answer that may wrap them in `results`.
