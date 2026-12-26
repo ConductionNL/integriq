@@ -13076,9 +13076,9 @@
 			"built": {
 				"state": "building",
 				"owner": "ConductionNL/integriq",
-				"plan": "openspec/changes/connectors-graph-document-search",
+				"plan": "openspec/changes/archive/2026-12-26-connectors-graph-document-search",
 				"change": "connectors-graph-document-search",
-				"requirement": "openspec/changes/connectors-graph-document-search/specs/document-cms-connectors :: A Microsoft 365 source answers a document search across files, mail and chat (REQ-DCC-008)",
+				"requirement": "openspec/changes/archive/2026-12-26-connectors-graph-document-search/specs/document-cms-connectors :: A Microsoft 365 source answers a document search across files, mail and chat (REQ-DCC-008)",
 				"evidence": "Partly built; con-sharepoint covers taking SharePoint documents; search across M365 has no row. Search and fetch events exist; mail and chat wait on sources-per-user-oauth."
 			},
 			"feature": "document-cms-connectors",
