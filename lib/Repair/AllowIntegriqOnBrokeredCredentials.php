@@ -165,20 +165,32 @@ class AllowIntegriqOnBrokeredCredentials implements IRepairStep {
 		$offset  = 0;
 		do {
 			$rows = $this->page(objectService: $objectService, offset: $offset);
-
-			foreach ($rows as $credential) {
-				$update = $this->updated(credential: $credential);
-				if ($update !== null) {
-					$pending[$update['uuid']] = $update['data'];
-				}
-			}
-
+			$pending = $this->withUpdates(pending: $pending, rows: $rows);
 			$offset += self::PAGE_SIZE;
 			$fullPage = (count($rows) === self::PAGE_SIZE);
 		} while ($fullPage === true);
 
 		return $pending;
 	}//end pendingUpdates()
+
+	/**
+	 * Add the update of every credential on one page that needs one.
+	 *
+	 * @param array<string, array<string, mixed>> $pending The updates found so far, by uuid.
+	 * @param array                               $rows    The credentials on the page.
+	 *
+	 * @return array<string, array<string, mixed>> The updates, by uuid.
+	 */
+	private function withUpdates(array $pending, array $rows): array {
+		foreach ($rows as $credential) {
+			$update = $this->updated(credential: $credential);
+			if ($update !== null) {
+				$pending[$update['uuid']] = $update['data'];
+			}
+		}
+
+		return $pending;
+	}//end withUpdates()
 
 	/**
 	 * One page of credentials.
@@ -189,15 +201,12 @@ class AllowIntegriqOnBrokeredCredentials implements IRepairStep {
 	 * @return array<int|string, mixed> The rows.
 	 */
 	private function page(object $objectService, int $offset): array {
-		$found = $objectService->findAll(
-			config: [
-				'filters' => ['register' => self::REGISTER, 'schema' => self::SCHEMA],
-				'limit' => self::PAGE_SIZE,
-				'offset' => $offset,
-			],
-			_rbac: false,
-			_multitenancy: false
-		);
+		$config = [
+			'filters' => ['register' => self::REGISTER, 'schema' => self::SCHEMA],
+			'limit' => self::PAGE_SIZE,
+			'offset' => $offset,
+		];
+		$found = $objectService->findAll(config: $config, _rbac: false, _multitenancy: false);
 		$rows  = ($found['results'] ?? $found);
 		if (is_array($rows) === false) {
 			return [];
