@@ -1,0 +1,274 @@
+<?php
+
+/**
+ * @category Test
+ * @package  OCA\Integriq\Tests\Unit\Configuration
+ *
+ * @author    Conduction Development Team <info@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ *
+ * @version GIT: <git_id>
+ *
+ * @link https://www.Integriq.nl
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ */
+
+declare(strict_types=1);
+
+namespace OCA\Integriq\Tests\Unit\Configuration;
+
+use OCA\Integriq\Service\MappingService;
+use OCA\Integriq\Tests\Support\OpenRegisterMappingEngine;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * The Tempo worklog write-back of `configurations/atlassian-jira-tempo`, on synthetic data.
+ *
+ * Pins the mapping from a humaniq time entry to a Tempo worklog (issue, author, seconds,
+ * description naming the cloud author, the stored Tempo id) and the flow wiring: created
+ * and edited entries start it, a delete does not, the inbound Tempo flows' writes are
+ * ignored, and only a new worklog stamps its id on the entry.
+ *
+ * @spec openspec/changes/tempo-worklog-write-back/specs/jira-tempo-sync/spec.md
+ */
+final class TempoWorklogOutboundPackageTest extends TestCase {
+
+	private const PACKAGE = __DIR__ . '/../../../configurations/atlassian-jira-tempo';
+
+	/**
+	 * The engine, built once per test.
+	 *
+	 * @var MappingService
+	 */
+	private MappingService $engine;
+
+	/**
+	 * Build the engine.
+	 *
+	 * @return void
+	 */
+	protected function setUp(): void {
+		parent::setUp();
+		$this->engine = OpenRegisterMappingEngine::mappingService(test: $this, accounts: ['mapped' => 'mapped']);
+	}//end setUp()
+
+	/**
+	 * A package file, decoded.
+	 *
+	 * @param string $path The path inside the package.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function file(string $path): array {
+		return json_decode((string)file_get_contents(self::PACKAGE . '/' . $path), true, 512, JSON_THROW_ON_ERROR);
+	}//end file()
+
+	/**
+	 * Run a package mapping.
+	 *
+	 * @param string               $slug The mapping slug.
+	 * @param array<string, mixed> $item The item.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function map(string $slug, array $item): array {
+		return $this->engine->executeMapping(self::file(path: 'mappings/' . $slug . '.json'), $item);
+	}//end map()
+
+	/**
+	 * The employee uuid an imported entry carries for a Jira account.
+	 *
+	 * @param string $account The Jira account id.
+	 *
+	 * @return string
+	 */
+	private function employeeOf(string $account): string {
+		$mapping = ['mapping' => ['id' => "{{ uuidFor('jira:employee:" . $account . "', 'url') }}"], 'passThrough' => false];
+		return (string)$this->engine->executeMapping($mapping, [])['id'];
+	}//end employeeOf()
+
+	/**
+	 * The worklog mapping for an entry, with a synthetic organisation's user map.
+	 *
+	 * @param array<string, mixed>      $entry The time entry.
+	 * @param array<string, mixed>|null $case  The entry's case.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function worklog(array $entry, ?array $case): array {
+		$settings            = $this->map(slug: 'jira-tempo-settings', item: ['trigger' => true]);
+		$settings['userMap'] = ['acc-ann' => 'ann', 'acc-bob' => 'bob'];
+
+		return $this->map(slug: 'time-entry-to-tempo-worklog', item: ['entry' => $entry, 'case' => $case, 'settings' => $settings]);
+	}//end worklog()
+
+	/**
+	 * A case linked to Jira issue PRJ-12.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function jiraCase(): array {
+		return ['uuid' => 'case-1', 'originSystem' => 'jira-cloud', 'originIdentifier' => 'PRJ-12'];
+	}//end jiraCase()
+
+	/**
+	 * An entry on a Jira case becomes a worklog naming the employee's Jira account.
+	 *
+	 * @return void
+	 */
+	public function testAnEntryOnAJiraCaseBecomesAWorklog(): void {
+		$worklog = $this->worklog(
+			entry: [
+				'uuid'             => 'entry-1',
+				'employeeId'       => $this->employeeOf(account: 'acc-bob'),
+				'domainObjectType' => 'dossiq:case',
+				'domainObjectRef'  => 'case-1',
+				'hours'            => 1.5,
+				'billable'         => true,
+				'date'             => '2027-01-04',
+				'description'      => 'Fixed the import',
+				'@self'            => ['owner' => 'ann'],
+			],
+			case: self::jiraCase()
+		);
+
+		$this->assertSame(expected: 'PRJ-12', actual: $worklog['issueKey']);
+		$this->assertSame(expected: 'acc-bob', actual: $worklog['authorAccountId']);
+		$this->assertNull(actual: $worklog['tempoId']);
+		$this->assertSame(expected: 5400, actual: $worklog['payload']['timeSpentSeconds']);
+		$this->assertSame(expected: 5400, actual: $worklog['payload']['billableSeconds']);
+		$this->assertSame(expected: '2027-01-04', actual: $worklog['payload']['startDate']);
+		$this->assertSame(expected: "Fixed the import\n\nWritten in cloud by ann", actual: $worklog['payload']['description']);
+	}//end testAnEntryOnAJiraCaseBecomesAWorklog()
+
+	/**
+	 * An entry made in cloud is booked on the account mapped to its owner, and a stored id updates.
+	 *
+	 * @return void
+	 */
+	public function testACloudEntryUsesItsOwnerAndItsStoredId(): void {
+		$worklog = $this->worklog(
+			entry: [
+				'uuid'             => 'entry-2',
+				'employeeId'       => 'some-humaniq-employee',
+				'domainObjectType' => 'dossiq:case',
+				'domainObjectRef'  => 'case-1',
+				'hours'            => 2,
+				'billable'         => false,
+				'date'             => '2027-01-05',
+				'sourceRef'        => '7701',
+				'@self'            => ['owner' => 'ann'],
+			],
+			case: self::jiraCase()
+		);
+
+		$this->assertSame(expected: 'acc-ann', actual: $worklog['authorAccountId']);
+		$this->assertSame(expected: 7701, actual: $worklog['tempoId']);
+		$this->assertSame(expected: 0, actual: $worklog['payload']['billableSeconds']);
+		$this->assertSame(expected: 'Written in cloud by ann', actual: $worklog['payload']['description']);
+	}//end testACloudEntryUsesItsOwnerAndItsStoredId()
+
+	/**
+	 * An entry without a Jira case, or without a known account, is not written.
+	 *
+	 * @return void
+	 */
+	public function testAnEntryWithoutAJiraCaseOrAccountIsLeftAlone(): void {
+		$entry = [
+			'uuid'             => 'entry-3',
+			'domainObjectType' => 'dossiq:case',
+			'domainObjectRef'  => 'case-2',
+			'hours'            => 1,
+			'date'             => '2027-01-06',
+			'@self'            => ['owner' => 'nobody'],
+		];
+
+		$github = ['uuid' => 'case-2', 'originSystem' => 'github', 'originIdentifier' => 'x#1'];
+		$this->assertNull(actual: $this->worklog(entry: $entry, case: $github)['issueKey']);
+		$this->assertNull(actual: $this->worklog(entry: [...$entry, 'domainObjectType' => 'other:thing'], case: self::jiraCase())['issueKey']);
+		$this->assertNull(actual: $this->worklog(entry: $entry, case: self::jiraCase())['authorAccountId']);
+	}//end testAnEntryWithoutAJiraCaseOrAccountIsLeftAlone()
+
+	/**
+	 * The request sent to Tempo carries the Jira issue id and the author account, which Tempo requires.
+	 *
+	 * @return void
+	 */
+	public function testTheRequestCarriesTheIssueIdAndTheAuthor(): void {
+		$worklog = $this->worklog(
+			entry: [
+				'uuid'             => 'entry-4',
+				'employeeId'       => $this->employeeOf(account: 'acc-bob'),
+				'domainObjectType' => 'dossiq:case',
+				'domainObjectRef'  => 'case-1',
+				'hours'            => 1,
+				'date'             => '2027-01-07',
+				'@self'            => ['owner' => 'ann'],
+			],
+			case: self::jiraCase()
+		);
+
+		$request = $this->map(slug: 'tempo-worklog-request', item: ['worklog' => $worklog, 'issueRef' => ['id' => '10042', 'key' => 'PRJ-12']]);
+
+		$this->assertSame(expected: 10042, actual: $request['payload']['issueId']);
+		$this->assertSame(expected: 'acc-bob', actual: $request['payload']['authorAccountId']);
+		$this->assertSame(expected: 3600, actual: $request['payload']['timeSpentSeconds']);
+		$this->assertSame(expected: '2027-01-07', actual: $request['payload']['startDate']);
+
+		$nodes = array_column(self::file(path: 'flows/tempo-worklog-outbound.json')['nodes'], null, 'id');
+		$this->assertSame(expected: 'tempo-worklog-request', actual: $nodes['body-map']['config']['mapping']);
+		$this->assertSame(expected: 'request.payload', actual: $nodes['create']['config']['bodyFrom']);
+		$this->assertSame(expected: 'request.payload', actual: $nodes['update']['config']['bodyFrom']);
+	}//end testTheRequestCarriesTheIssueIdAndTheAuthor()
+
+	/**
+	 * Tempo's answer for a new worklog becomes the entry's sourceRef.
+	 *
+	 * @return void
+	 */
+	public function testANewWorklogIdIsStampedOnTheEntry(): void {
+		$stamp = $this->map(slug: 'tempo-worklog-sent-to-entry', item: ['sent' => ['tempoWorklogId' => 8802]]);
+		$this->assertSame(expected: ['sourceRef' => '8802'], actual: $stamp);
+	}//end testANewWorklogIdIsStampedOnTheEntry()
+
+	/**
+	 * The flow starts on create and edit only, ignores the inbound flows, and stamps only a new worklog.
+	 *
+	 * @return void
+	 */
+	public function testTheFlowIsWiredForWriteBackWithoutEcho(): void {
+		$flow  = self::file(path: 'flows/tempo-worklog-outbound.json');
+		$nodes = array_column($flow['nodes'], null, 'id');
+
+		$events = [];
+		foreach (['tempo-entry-created', 'tempo-entry-edited'] as $entryFlow) {
+			$start   = self::file(path: 'flows/' . $entryFlow . '.json');
+			$trigger = $start['nodes'][0];
+			$this->assertSame(expected: 'openregister.trigger-object', actual: $trigger['type']);
+			$this->assertSame(expected: 'timeEntry', actual: $trigger['config']['schema']);
+			foreach (['tempo-worklog-upsert', 'tempo-webhook', 'tempo-worklog-outbound', $entryFlow] as $writer) {
+				$this->assertContains(needle: $writer, haystack: $trigger['config']['ignoreWritesFrom']);
+			}
+
+			$this->assertSame(expected: 'tempo-worklog-outbound', actual: $start['nodes'][1]['config']['flow']);
+			$events[] = $trigger['config']['event'];
+		}
+
+		$this->assertSame(expected: ['object.created', 'object.updated'], actual: $events);
+
+		$this->assertSame(expected: 'POST', actual: $nodes['create']['config']['method']);
+		$this->assertSame(expected: 'PUT', actual: $nodes['update']['config']['method']);
+		$this->assertSame(expected: '/worklogs/{{worklog.tempoId}}', actual: $nodes['update']['config']['endpoint']);
+
+		$edges = array_map(static fn (array $edge): string => $edge['from'] . '>' . $edge['to'], $flow['edges']);
+		$this->assertContains(needle: 'create>stamp-map', haystack: $edges);
+		$this->assertNotContains(needle: 'update>stamp-map', haystack: $edges);
+		$shipped = self::file(path: 'integriq-configuration.json')['files']['flows'];
+		foreach (['tempo-worklog-outbound', 'tempo-entry-created', 'tempo-entry-edited'] as $slug) {
+			$this->assertContains(needle: 'flows/' . $slug . '.json', haystack: $shipped);
+		}
+	}//end testTheFlowIsWiredForWriteBackWithoutEcho()
+}//end class

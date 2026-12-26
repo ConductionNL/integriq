@@ -1,0 +1,12 @@
+{
+    "description": "The worklog Tempo answered for a new humaniq time entry, as the fields stamped back on that entry. Reads `sent` (Tempo's answer). `sourceRef` is the new Tempo worklog id, so the next edit updates that worklog and `tempo-reconcile` finds the entry.",
+    "mapping": {
+        "sourceRef": "{{ ((sent.tempoWorklogId ?? '') ~ '')|trim }}"
+    },
+    "name": "Tempo worklog id on its time entry",
+    "passThrough": false,
+    "reference": "https://integriq.app/configurations/atlassian-jira-tempo/mappings/tempo-worklog-sent-to-entry",
+    "slug": "tempo-worklog-sent-to-entry",
+    "unset": [],
+    "version": "1.0.0"
+}

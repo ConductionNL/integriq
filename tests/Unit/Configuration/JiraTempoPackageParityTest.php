@@ -311,7 +311,9 @@ final class JiraTempoPackageParityTest extends TestCase {
 
 		$worklogs   = $fixture['worklogs'];
 		$worklogs[] = ['tempoWorklogId' => 5999, 'issue' => ['id' => $fixture['issues'][0]['id']], 'author' => ['accountId' => 'acc-1'], 'timeSpentSeconds' => 200000, 'billableSeconds' => 0, 'startDate' => '2026-12-15', 'description' => str_repeat('lang ', 500)];
-		$settings   = $this->settings('single', []);
+		// One author is mapped to a Nextcloud user, so both the mapped and the unmapped author are covered.
+		$userMap    = ['acc-1' => 'ruth'];
+		$settings   = $this->settings('single', $userMap);
 		$settings['tempo']['leaveAccounts'] = ['VERLOF' => 'holiday'];
 		foreach ($worklogs as $worklog) {
 			$old  = (new TempoWorklogMapper(issueKeys: array_map('strval', $issueKeys), caseIndex: $caseIndex))->entries(worklog: $worklog);
@@ -335,9 +337,16 @@ final class JiraTempoPackageParityTest extends TestCase {
 			$this->assertSame(array_map(static fn (array $entry): string => (string)$entry['@self']['id'], $old), array_column($new, 'uuid'));
 			// Every part carries the worklog id the paged reconcile asks Tempo by; the old mapper had none.
 			$this->assertSame(array_fill(0, count($new), (string)$worklog['tempoWorklogId']), array_map('strval', array_column($new, 'sourceRef')));
+			// Every part counts for the user the author maps to, and for nobody when the author is not mapped (integriq#5292).
+			$user = ($userMap[(string)($worklog['author']['accountId'] ?? '')] ?? null);
+			foreach ($new as $entry) {
+				$this->assertArrayHasKey('userId', $entry);
+				$this->assertSame($user, $entry['userId'], (string)$worklog['tempoWorklogId']);
+			}
+
 			$new = array_map(
 				static function (array $entry): array {
-					unset($entry['sourceRef']);
+					unset($entry['sourceRef'], $entry['userId']);
 					return $entry;
 				},
 				$new
