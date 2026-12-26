@@ -389,7 +389,7 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 			}
 
 			if ($secured !== null) {
-				$outputList[] = $this->outputItem(item: $item, index: $index, secured: $secured, outputKey: $settings['outputKey']);
+				$outputList[] = $this->outputItem(item: $item, placed: ['index' => $index, 'secured' => $secured, 'outputKey' => $settings['outputKey']]);
 			}
 		}
 
@@ -399,18 +399,17 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 	/**
 	 * Build the output item carrying the secured decision.
 	 *
-	 * @param array  $item      The input item.
-	 * @param int    $index     The item's index in the page.
-	 * @param array  $secured   The secured decision block.
-	 * @param string $outputKey The path the decision is written to.
+	 * @param array $item   The input item.
+	 * @param array $placed The item's `index` in the page, the `secured` decision block and the `outputKey`
+	 *                      path the decision is written to.
 	 *
 	 * @return array The output item.
 	 */
-	private function outputItem(array $item, int $index, array $secured, string $outputKey): array {
+	private function outputItem(array $item, array $placed): array {
 		return FlowItems::item(
-			json: FlowTemplate::write(json: (array)($item['json'] ?? []), path: $outputKey, value: $secured),
+			json: FlowTemplate::write(json: (array)($item['json'] ?? []), path: $placed['outputKey'], value: $placed['secured']),
 			binary: (array)($item['binary'] ?? []),
-			fromItemIndex: $index
+			fromItemIndex: $placed['index']
 		);
 	}//end outputItem()
 
@@ -498,7 +497,7 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 			unset($filters['synchronizationId']);
 		}
 
-		$matches = $this->findContracts(filters: $filters, reference: $reference, stepId: $stepId);
+		$matches = $this->findContracts(filters: $filters, step: ['reference' => $reference, 'stepId' => $stepId]);
 
 		$index = [];
 		foreach ($matches as $match) {
@@ -517,38 +516,45 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 	/**
 	 * Run the bulk contract query, turning any failure into a node exception.
 	 *
-	 * @param array  $filters   The contract filters.
-	 * @param string $reference The authored synchronization reference.
-	 * @param string $stepId    The step id, for the failure log.
+	 * @param array $filters The contract filters.
+	 * @param array $step    The authored synchronization `reference` and the `stepId`, for the failure log.
 	 *
 	 * @return array The matching contract objects.
 	 *
 	 * @throws FlowNodeException When the lookup fails.
 	 */
-	private function findContracts(array $filters, string $reference, string $stepId): array {
+	private function findContracts(array $filters, array $step): array {
 		try {
 			return $this->synchronizationContractService->findAllObjects($filters);
 		} catch (Throwable $exception) {
-			$this->logger->error(
-				'[openconnector.contract] The bulk contract lookup failed.',
-				[
-					'file' => __FILE__,
-					'line' => __LINE__,
-					'step' => $stepId,
-					'synchronization' => $reference,
-				]
-			);
-
-			throw new FlowNodeException(
-				message: $this->l10n->t(
-					'The contract lookup for synchronization "%1$s" failed: %2$s. No decisions were stamped.',
-					[$reference, $exception->getMessage()]
-				),
-				details: ['kind' => 'contract', 'synchronization' => $reference],
-				previous: $exception
-			);
-		}//end try
+			throw $this->lookupFailure(exception: $exception, step: $step);
+		}
 	}//end findContracts()
+
+	/**
+	 * Log a failed bulk contract lookup and build the node exception that stops the page.
+	 *
+	 * @param Throwable $exception The lookup failure.
+	 * @param array     $step      The authored synchronization `reference` and the `stepId`.
+	 *
+	 * @return FlowNodeException The exception to throw.
+	 */
+	private function lookupFailure(Throwable $exception, array $step): FlowNodeException {
+		$reference = $step['reference'];
+		$this->logger->error(
+			'[openconnector.contract] The bulk contract lookup failed.',
+			['file' => __FILE__, 'line' => __LINE__, 'step' => $step['stepId'], 'synchronization' => $reference]
+		);
+
+		return new FlowNodeException(
+			message: $this->l10n->t(
+				'The contract lookup for synchronization "%1$s" failed: %2$s. No decisions were stamped.',
+				[$reference, $exception->getMessage()]
+			),
+			details: ['kind' => 'contract', 'synchronization' => $reference],
+			previous: $exception
+		);
+	}//end lookupFailure()
 
 	/**
 	 * Decide one item against its contract, and build the decision block.
@@ -573,7 +579,7 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 		?ObjectEntity $hashMapping=null,
 		?ObjectEntity $targetMapping=null
 	): array {
-		$originHash = $this->originHashOf(json: $json, hashPosition: $hashPosition, hashMapping: $hashMapping);
+		$originHash = $this->originHashOf(json: $json, hashing: ['position' => $hashPosition, 'mapping' => $hashMapping]);
 
 		$decision = [
 			'outcome' => 'create',
@@ -598,19 +604,19 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 	/**
 	 * Hash the part of an item that feeds the change check.
 	 *
-	 * @param array             $json         The item's record.
-	 * @param string            $hashPosition Dot-path feeding the hash, or empty for the whole record.
-	 * @param ObjectEntity|null $hashMapping  The mapping run before the hash, or null.
+	 * @param array $json    The item's record.
+	 * @param array $hashing The dot-path feeding the hash (`position`, empty for the whole record) and the
+	 *                       `mapping` run before the hash (an ObjectEntity, or null).
 	 *
 	 * @return string The origin hash.
 	 */
-	private function originHashOf(array $json, string $hashPosition, ?ObjectEntity $hashMapping): string {
+	private function originHashOf(array $json, array $hashing): string {
 		$hashInput = $json;
-		if ($hashPosition !== '') {
-			$hashInput = FlowTemplate::lookup(path: $hashPosition, json: $json);
+		if ($hashing['position'] !== '') {
+			$hashInput = FlowTemplate::lookup(path: $hashing['position'], json: $json);
 		}
 
-		$hashInput = $this->mappings->hashInput(value: $hashInput, hashMapping: $hashMapping);
+		$hashInput = $this->mappings->hashInput(value: $hashInput, hashMapping: $hashing['mapping']);
 
 		return md5(serialize($this->sortNested(value: $hashInput)));
 	}//end originHashOf()
@@ -669,7 +675,9 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 		// A record whose last write failed is retried even when the source did not change.
 		$lastError = trim((string)($contract['lastError'] ?? ''));
 
-		return (($contract['originHash'] ?? null) === $originHash && $targetId !== '' && $targetHash !== '' && $lastError === '');
+		$checks = [($contract['originHash'] ?? null) === $originHash, $targetId !== '', $targetHash !== '', $lastError === ''];
+
+		return in_array(false, $checks, true) === false;
 	}//end isUnchanged()
 
 	/**

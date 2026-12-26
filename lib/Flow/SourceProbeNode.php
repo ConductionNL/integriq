@@ -84,6 +84,14 @@ class SourceProbeNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCo
 	private const CALL_KEY = '__sourceProbeCall';
 
 	/**
+	 * The certificate end per source reference in the current run, filled as sources are met. Reset at the start of
+	 * every run.
+	 *
+	 * @var array<string, string|null>
+	 */
+	private array $certificateEnds = [];
+
+	/**
 	 * Constructor.
 	 *
 	 * @param SourceCallNode            $sourceCallNode The governed call this probe delegates to.
@@ -233,11 +241,11 @@ class SourceProbeNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCo
 			'checkedAt' => $this->timeFactory->getDateTime()->format(DATE_ATOM),
 			'readCertificate' => (($call->config['certificate'] ?? true) !== false),
 		];
-		$certificateEnds = [];
+		$this->certificateEnds = [];
 
 		$output = [];
 		foreach ($called as $item) {
-			$output[] = $this->probedItem(item: $item, settings: $settings, certificateEnds: $certificateEnds);
+			$output[] = $this->probedItem(item: $item, settings: $settings);
 		}
 
 		return $output;
@@ -247,15 +255,14 @@ class SourceProbeNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCo
 	/**
 	 * Turn one called item into its probe result item.
 	 *
-	 * @param array $item            The item the source call returned.
-	 * @param array $settings        The step settings: outputKey, checkedAt, readCertificate.
-	 * @param array $certificateEnds The certificate end per source reference, filled as sources are met.
+	 * @param array $item     The item the source call returned.
+	 * @param array $settings The step settings: outputKey, checkedAt, readCertificate.
 	 *
 	 * @return array The item carrying its probe result.
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) FlowTemplate::write() is the shared, pure item writer every node uses.
 	 */
-	private function probedItem(array $item, array $settings, array &$certificateEnds): array {
+	private function probedItem(array $item, array $settings): array {
 		$json = (array)($item['json'] ?? []);
 		$result = $this->resultOf(json: $json);
 		unset($json[self::CALL_KEY]);
@@ -265,20 +272,32 @@ class SourceProbeNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCo
 
 		$reference = (string)$result['source'];
 		unset($result['source']);
-		$result['certificateValidUntil'] = null;
-		if ($settings['readCertificate'] === true && $reference !== '') {
-			if (array_key_exists($reference, $certificateEnds) === false) {
-				$certificateEnds[$reference] = $this->certificateEnd(location: $this->locationOf(reference: $reference));
-			}
-
-			$result['certificateValidUntil'] = $certificateEnds[$reference];
-		}
-
+		$result['certificateValidUntil'] = $this->certificateValidUntil(reference: $reference, settings: $settings);
 		$result['checkedAt'] = $settings['checkedAt'];
 		$item['json'] = FlowTemplate::write(json: $json, path: $settings['outputKey'], value: $result);
 
 		return $item;
 	}//end probedItem()
+
+	/**
+	 * The end of the source's certificate, read once per source in a run, or null when it is not read.
+	 *
+	 * @param string $reference The source reference, or empty.
+	 * @param array  $settings  The step settings: readCertificate.
+	 *
+	 * @return string|null The certificate end, or null.
+	 */
+	private function certificateValidUntil(string $reference, array $settings): ?string {
+		if ($settings['readCertificate'] !== true || $reference === '') {
+			return null;
+		}
+
+		if (array_key_exists($reference, $this->certificateEnds) === false) {
+			$this->certificateEnds[$reference] = $this->certificateEnd(location: $this->locationOf(reference: $reference));
+		}
+
+		return $this->certificateEnds[$reference];
+	}//end certificateValidUntil()
 
 	/**
 	 * The dot-path the probe result is written to: the configured `output`, else the default.
