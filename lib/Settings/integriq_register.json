@@ -2270,7 +2270,7 @@
         "slug": "synchronization_contract",
         "title": "SynchronizationContract",
         "icon": "FileDocumentOutline",
-        "version": "1.3.0",
+        "version": "1.4.0",
         "summary": "Per-object sync state between an origin and target",
         "description": "A SynchronizationContract is one row per (Synchronization × origin object), recording the per-object identity mapping and last-sync state. The third leg of the Source/Sync/Contract triad: see local ADR-005.",
         "required": [],
@@ -2309,6 +2309,20 @@
             "type": "string",
             "description": "Hash of the origin-side object payload at last sync",
             "title": "Origin Hash"
+          },
+          "originKey": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 255,
+            "description": "The key people read for the origin record in its own system, for example a Jira issue key such as CX-123. Kept here so the target object never stores it.",
+            "title": "Origin key"
+          },
+          "originUrl": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 2048,
+            "description": "The address of the origin record in its own system, for an \"Open in\" link. Kept here so the target object never stores it.",
+            "title": "Origin URL"
           },
           "sourceLastChanged": {
             "type": "string",
