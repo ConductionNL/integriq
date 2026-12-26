@@ -1,0 +1,247 @@
+{
+    "app": "integriq",
+    "description": "A status change of a case linked to a Jira issue runs the Jira transition `settings.transitions` maps that status to. A status without a mapped transition leaves the issue alone and records why as an internal note on the case. When Jira changed the issue after the case's status change, the transition is skipped and an internal note logs the status the next sync overwrites (REQ-JTS-026). Writes made by the inbound Jira flows or by this flow do not start it. A write Jira refuses leaves an internal note on the case with Jira's reason (REQ-JTS-026).",
+    "edges": [
+        {
+            "from": "trigger",
+            "id": "trigger-settings",
+            "to": "settings"
+        },
+        {
+            "from": "settings",
+            "id": "settings-case",
+            "to": "case"
+        },
+        {
+            "from": "case",
+            "id": "case-transition-map",
+            "to": "transition-map"
+        },
+        {
+            "from": "transition-map",
+            "id": "transition-map-linked",
+            "to": "linked"
+        },
+        {
+            "from": "linked",
+            "id": "linked-current",
+            "to": "current"
+        },
+        {
+            "from": "current",
+            "id": "current-conflict-map",
+            "to": "conflict-map"
+        },
+        {
+            "from": "conflict-map",
+            "id": "conflict-map-newer",
+            "to": "newer"
+        },
+        {
+            "from": "newer",
+            "id": "newer-mapped",
+            "to": "mapped"
+        },
+        {
+            "from": "newer",
+            "id": "newer-kept",
+            "to": "kept"
+        },
+        {
+            "from": "mapped",
+            "id": "mapped-send",
+            "to": "send"
+        },
+        {
+            "from": "mapped",
+            "id": "mapped-missing",
+            "to": "missing"
+        },
+        {
+            "from": "send",
+            "fromExit": "error",
+            "id": "send-refused",
+            "to": "refused"
+        }
+    ],
+    "enabled": false,
+    "name": "jira-case-transition",
+    "nodes": [
+        {
+            "config": {
+                "changedFields": [
+                    "status"
+                ],
+                "event": "object.updated",
+                "ignoreWritesFrom": [
+                    "jira-issue-upsert",
+                    "jira-issue-children",
+                    "jira-webhook",
+                    "jira-case-transition"
+                ],
+                "register": "dossiq",
+                "schema": "case"
+            },
+            "id": "trigger",
+            "type": "openregister.trigger-object"
+        },
+        {
+            "config": {
+                "mapping": "jira-tempo-settings",
+                "output": "settings"
+            },
+            "id": "settings",
+            "type": "openconnector.apply-mapping",
+            "runConstants": [
+                "settings"
+            ]
+        },
+        {
+            "config": {
+                "compute": {
+                    "case": {
+                        "var": "json.object"
+                    }
+                }
+            },
+            "id": "case",
+            "type": "openregister.set-fields"
+        },
+        {
+            "config": {
+                "mapping": "case-to-jira-transition",
+                "output": "out"
+            },
+            "id": "transition-map",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "condition": {
+                    "!!": [
+                        {
+                            "var": "json.out.target"
+                        }
+                    ]
+                }
+            },
+            "id": "linked",
+            "type": "openregister.filter"
+        },
+        {
+            "config": {
+                "endpoint": "/rest/api/3/issue/{{out.target}}",
+                "method": "GET",
+                "query": {
+                    "fields": "updated"
+                },
+                "output": "jira",
+                "source": "jira-cloud",
+                "responseMapping": {
+                    "jira": "$"
+                }
+            },
+            "id": "current",
+            "type": "openconnector.source-call"
+        },
+        {
+            "config": {
+                "mapping": "case-jira-conflict",
+                "output": "conflict"
+            },
+            "id": "conflict-map",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "rules": [
+                    {
+                        "condition": {
+                            "!!": [
+                                {
+                                    "var": "json.conflict.note"
+                                }
+                            ]
+                        },
+                        "output": "kept"
+                    }
+                ],
+                "default": "mapped"
+            },
+            "id": "newer",
+            "type": "openregister.route"
+        },
+        {
+            "config": {
+                "rules": [
+                    {
+                        "condition": {
+                            "!!": [
+                                {
+                                    "var": "json.out.request"
+                                }
+                            ]
+                        },
+                        "output": "send"
+                    }
+                ],
+                "default": "missing"
+            },
+            "id": "mapped",
+            "type": "openregister.route"
+        },
+        {
+            "config": {
+                "bodyFrom": "out.request",
+                "endpoint": "/rest/api/3/issue/{{out.target}}/transitions",
+                "method": "POST",
+                "output": "sent",
+                "source": "jira-cloud",
+                "responseMapping": {
+                    "sent": "$"
+                }
+            },
+            "id": "send",
+            "type": "openconnector.source-call",
+            "exit": true,
+            "onError": "branch"
+        },
+        {
+            "config": {
+                "dedupe": "message",
+                "message": "{{out.missing}}",
+                "uuid": "{{case.uuid}}",
+                "visibility": "internal"
+            },
+            "id": "missing",
+            "type": "openregister.object-note",
+            "exit": true
+        },
+        {
+            "config": {
+                "dedupe": "message",
+                "message": "{{conflict.note}}",
+                "uuid": "{{case.uuid}}",
+                "visibility": "internal"
+            },
+            "id": "kept",
+            "type": "openregister.object-note",
+            "exit": true
+        },
+        {
+            "config": {
+                "dedupe": "message",
+                "message": "Jira refused the status change to {{out.target}}, so it was not written: {{error.message}}",
+                "uuid": "{{case.uuid}}",
+                "visibility": "internal"
+            },
+            "id": "refused",
+            "type": "openregister.object-note",
+            "exit": true
+        }
+    ],
+    "slug": "jira-case-transition",
+    "trigger": "object",
+    "triggerRegister": "dossiq",
+    "triggerSchema": "case"
+}

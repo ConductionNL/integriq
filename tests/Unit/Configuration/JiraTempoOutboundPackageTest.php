@@ -1,0 +1,289 @@
+<?php
+
+/**
+ * The outbound mappings of the atlassian-jira-tempo package: note, fields and transition.
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
+ * @category Tests
+ * @package  OCA\Integriq\Tests\Unit\Configuration
+ *
+ * @author    Conduction Development Team <dev@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ *
+ * @link https://integriq.app
+ */
+
+declare(strict_types=1);
+
+namespace OCA\Integriq\Tests\Unit\Configuration;
+
+use OCA\Integriq\Service\MappingService;
+use OCA\Integriq\Tests\Support\OpenRegisterMappingEngine;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * A change on a Jira-linked case becomes the matching Jira request; any other case gives no target.
+ *
+ * @spec openspec/changes/jira-tempo-write-back/specs/jira-tempo-sync/spec.md#requirement-a-public-note-becomes-a-jira-comment-req-jts-023
+ * @spec openspec/changes/jira-tempo-write-back/specs/jira-tempo-sync/spec.md#requirement-a-case-change-is-written-to-its-jira-issue-req-jts-022
+ */
+final class JiraTempoOutboundPackageTest extends TestCase {
+
+	private const PACKAGE = __DIR__ . '/../../../configurations/atlassian-jira-tempo';
+
+	/**
+	 * The engine.
+	 *
+	 * @var MappingService
+	 */
+	private MappingService $engine;
+
+	/**
+	 * Build the engine.
+	 *
+	 * @return void
+	 */
+	protected function setUp(): void {
+		parent::setUp();
+		$this->engine = OpenRegisterMappingEngine::mappingService(test: $this);
+	}//end setUp()
+
+	/**
+	 * Run the mapping on a note and a case.
+	 *
+	 * @param array<string, mixed> $note The note the trigger reports.
+	 * @param array<string, mixed> $case The case.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function map(array $note, array $case): array {
+		return $this->mapWith(slug: 'note-to-jira-comment', input: ['note' => $note, 'case' => $case]);
+	}//end map()
+
+	/**
+	 * Run a package mapping by slug.
+	 *
+	 * @param string               $slug  The mapping slug.
+	 * @param array<string, mixed> $input The mapping input.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function mapWith(string $slug, array $input): array {
+		$path    = self::PACKAGE . '/mappings/' . $slug . '.json';
+		$mapping = json_decode((string)file_get_contents($path), true, 512, JSON_THROW_ON_ERROR);
+
+		return $this->engine->executeMapping($mapping, $input);
+	}//end mapWith()
+
+	/**
+	 * A note on a Jira-linked case is a comment request with one paragraph per block and the author line.
+	 *
+	 * @return void
+	 */
+	public function testNoteBecomesCommentRequest(): void {
+		$out = $this->map(
+			note: ['message' => "  First block.\n\nSecond block. \n", 'actorDisplayName' => 'Anna de Vries'],
+			case: ['originSystem' => 'jira-cloud', 'originIdentifier' => 'CON-42']
+		);
+
+		$this->assertSame(expected: 'CON-42', actual: $out['target']);
+		$this->assertSame(expected: "First block.\n\nSecond block.", actual: $out['message']);
+		$this->assertSame(expected: 'Anna de Vries', actual: $out['author']);
+		$this->assertSame(
+			expected: [
+				'body' => [
+					'version' => 1,
+					'type'    => 'doc',
+					'content' => [
+						['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'First block.']]],
+						['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Second block.']]],
+						['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Written in cloud by Anna de Vries', 'marks' => [['type' => 'em']]]]],
+					],
+				],
+			],
+			actual: $out['payload']
+		);
+	}//end testNoteBecomesCommentRequest()
+
+	/**
+	 * A case that is not linked to a Jira issue gives no target, so the flow posts nothing.
+	 *
+	 * @return void
+	 */
+	public function testUnlinkedCaseHasNoTarget(): void {
+		$cases = [
+			'github case'  => ['originSystem' => 'github', 'originIdentifier' => 'CON-42'],
+			'no key'       => ['originSystem' => 'jira-cloud', 'originIdentifier' => ''],
+			'not a key'    => ['originSystem' => 'jira-cloud', 'originIdentifier' => 'con 42'],
+			'no origin'    => [],
+		];
+		foreach ($cases as $name => $case) {
+			$out = $this->map(note: ['message' => 'hello'], case: $case);
+			$this->assertNull(actual: $out['target'], message: $name);
+		}
+	}//end testUnlinkedCaseHasNoTarget()
+
+	/**
+	 * A changed title becomes the issue summary; an unchanged title writes nothing.
+	 *
+	 * @return void
+	 */
+	public function testTitleBecomesSummary(): void {
+		$case = ['originSystem' => 'jira-cloud', 'originIdentifier' => 'CON-42', 'title' => ' New title '];
+
+		$out = $this->mapWith(slug: 'case-to-jira-issue-fields', input: ['case' => $case, 'changedFields' => ['title']]);
+		$this->assertSame(expected: 'CON-42', actual: $out['target']);
+		$this->assertSame(expected: ['fields' => ['summary' => 'New title']], actual: $out['fields']);
+
+		$out = $this->mapWith(slug: 'case-to-jira-issue-fields', input: ['case' => $case, 'changedFields' => ['status']]);
+		$this->assertNull(actual: $out['fields']);
+	}//end testTitleBecomesSummary()
+
+	/**
+	 * Every outbound flow ignores the writes of the inbound Jira flows and its own,
+	 * so an inbound change is never echoed back (REQ-JTS-025).
+	 *
+	 * @return void
+	 */
+	public function testOutboundFlowsIgnoreInboundWrites(): void {
+		$inbound = ['jira-issue-upsert', 'jira-issue-children', 'jira-webhook'];
+		foreach (['jira-case-outbound', 'jira-case-transition', 'jira-note-outbound'] as $name) {
+			$flow    = json_decode((string)file_get_contents(self::PACKAGE . '/flows/' . $name . '.json'), true, 512, JSON_THROW_ON_ERROR);
+			$trigger = array_values(array_filter($flow['nodes'], static fn (array $node): bool => $node['type'] === 'openregister.trigger-object'));
+			$ignored = ($trigger[0]['config']['ignoreWritesFrom'] ?? []);
+
+			$this->assertSame(expected: [], actual: array_values(array_diff([...$inbound, $name], $ignored)), message: $name);
+		}
+	}//end testOutboundFlowsIgnoreInboundWrites()
+
+	/**
+	 * A changed description is sent as Atlassian Document Format; an emptied one clears the issue's.
+	 *
+	 * @return void
+	 */
+	public function testDescriptionBecomesAdf(): void {
+		$case = [
+			'originSystem'     => 'jira-cloud',
+			'originIdentifier' => 'CON-42',
+			'description'      => "## Wat\n\n- **een**\n- twee",
+		];
+
+		$out    = $this->mapWith(slug: 'case-to-jira-issue-fields', input: ['case' => $case, 'changedFields' => ['description']]);
+		$strong = [['type' => 'text', 'text' => 'een', 'marks' => [['type' => 'strong']]]];
+		$this->assertSame(expected: ['description'], actual: array_keys($out['fields']['fields']));
+		$this->assertSame(
+			expected: [
+				'type'    => 'doc',
+				'version' => 1,
+				'content' => [
+					['type' => 'heading', 'attrs' => ['level' => 2], 'content' => [['type' => 'text', 'text' => 'Wat']]],
+					[
+						'type'    => 'bulletList',
+						'content' => [
+							['type' => 'listItem', 'content' => [['type' => 'paragraph', 'content' => $strong]]],
+							['type' => 'listItem', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'twee']]]]],
+						],
+					],
+				],
+			],
+			actual: $out['fields']['fields']['description']
+		);
+
+		$case['description'] = '  ';
+		$out = $this->mapWith(slug: 'case-to-jira-issue-fields', input: ['case' => $case, 'changedFields' => ['description']]);
+		$this->assertSame(expected: ['fields' => ['description' => null]], actual: $out['fields']);
+	}//end testDescriptionBecomesAdf()
+
+	/**
+	 * A status runs the project's transition, else the one for every project, else none with a reason.
+	 *
+	 * @return void
+	 */
+	public function testStatusRunsTheMappedTransition(): void {
+		$settings = ['transitions' => ['*' => ['Afgehandeld' => '31'], 'CON' => ['In behandeling' => '21']]];
+		$case     = ['originSystem' => 'jira-cloud', 'originIdentifier' => 'CON-42'];
+
+		foreach (['In behandeling' => '21', 'Afgehandeld' => '31'] as $status => $id) {
+			$out = $this->mapWith(
+				slug: 'case-to-jira-transition',
+				input: ['case' => $case + ['status' => $status], 'changedFields' => ['status'], 'settings' => $settings]
+			);
+			$this->assertSame(expected: 'CON-42', actual: $out['target'], message: $status);
+			$this->assertSame(expected: ['transition' => ['id' => $id]], actual: $out['request'], message: $status);
+			$this->assertSame(expected: '', actual: $out['missing'], message: $status);
+		}
+
+		$out = $this->mapWith(
+			slug: 'case-to-jira-transition',
+			input: ['case' => $case + ['status' => 'Nieuw'], 'changedFields' => ['status'], 'settings' => $settings]
+		);
+		$this->assertNull(actual: $out['request']);
+		$this->assertStringContainsString(needle: 'Nieuw', haystack: $out['missing']);
+
+		$out = $this->mapWith(
+			slug: 'case-to-jira-transition',
+			input: ['case' => $case + ['status' => 'Afgehandeld'], 'changedFields' => ['title'], 'settings' => $settings]
+		);
+		$this->assertNull(actual: $out['target']);
+	}//end testStatusRunsTheMappedTransition()
+
+	/**
+	 * A Jira edit newer than the case change keeps Jira's value and logs the case value it overwrites;
+	 * an older Jira edit, or a missing update time, lets the write go ahead (REQ-JTS-026).
+	 *
+	 * @return void
+	 */
+	public function testNewerJiraEditWins(): void {
+		$case = [
+			'originSystem'     => 'jira-cloud',
+			'originIdentifier' => 'CON-42',
+			'title'            => 'Case title',
+			'@self'            => ['updated' => '2026-12-25T10:00:00+00:00'],
+		];
+		$out  = $this->mapWith(slug: 'case-to-jira-issue-fields', input: ['case' => $case, 'changedFields' => ['title']]);
+
+		$jira   = ['fields' => ['updated' => '2026-12-25T11:30:00.000+0100']];
+		$result = $this->mapWith(slug: 'case-jira-conflict', input: ['case' => $case, 'jira' => $jira, 'out' => $out]);
+		$this->assertStringContainsString(needle: 'Jira changed CON-42 at 2026-12-25 10:30 UTC', haystack: (string)$result['note']);
+		$this->assertStringContainsString(needle: 'title "Case title"', haystack: (string)$result['note']);
+
+		$jira   = ['fields' => ['updated' => '2026-12-25T10:30:00.000+0100']];
+		$result = $this->mapWith(slug: 'case-jira-conflict', input: ['case' => $case, 'jira' => $jira, 'out' => $out]);
+		$this->assertSame(expected: '', actual: trim((string)($result['note'] ?? '')));
+
+		$result = $this->mapWith(slug: 'case-jira-conflict', input: ['case' => $case, 'jira' => [], 'out' => $out]);
+		$this->assertSame(expected: '', actual: trim((string)($result['note'] ?? '')));
+		$status = ['target' => 'CON-42', 'request' => ['transition' => ['id' => '31']]];
+		$jira   = ['fields' => ['updated' => '2026-12-25T11:30:00.000+0100']];
+		$result = $this->mapWith(slug: 'case-jira-conflict', input: ['case' => $case + ['status' => 'Afgehandeld'], 'jira' => $jira, 'out' => $status]);
+		$this->assertStringContainsString(needle: 'status "Afgehandeld"', haystack: (string)$result['note']);
+	}//end testNewerJiraEditWins()
+
+	/**
+	 * A write Jira refuses takes the send step's error output to an internal note on the case,
+	 * so the failure is visible there (REQ-JTS-026).
+	 *
+	 * @return void
+	 */
+	public function testRefusedWriteLeavesANote(): void {
+		foreach (['jira-case-outbound', 'jira-case-transition', 'jira-note-outbound'] as $name) {
+			$flow  = json_decode((string)file_get_contents(self::PACKAGE . '/flows/' . $name . '.json'), true, 512, JSON_THROW_ON_ERROR);
+			$nodes = array_column($flow['nodes'], null, 'id');
+			$this->assertSame(expected: 'branch', actual: ($nodes['send']['onError'] ?? null), message: $name);
+
+			$error = array_values(
+				array_filter($flow['edges'], static fn (array $edge): bool => $edge['from'] === 'send' && ($edge['fromExit'] ?? null) === 'error')
+			);
+			$this->assertCount(expectedCount: 1, haystack: $error, message: $name);
+
+			$note = $nodes[$error[0]['to']];
+			$this->assertSame(expected: 'openregister.object-note', actual: $note['type'], message: $name);
+			$this->assertSame(expected: 'internal', actual: $note['config']['visibility'], message: $name);
+			$this->assertStringContainsString(needle: '{{error.message}}', haystack: $note['config']['message'], message: $name);
+		}
+	}//end testRefusedWriteLeavesANote()
+
+}//end class
