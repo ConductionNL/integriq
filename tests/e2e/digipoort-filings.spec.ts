@@ -15,7 +15,7 @@
  * the status polling and the refusals) are covered by PHPUnit with a
  * scripted log provider and are deliberately not restated.
  *
- * @spec openspec/changes/connectors-digipoort-sbr-filing/specs/digipoort-sbr-connector/spec.md#requirement-an-administrator-sees-every-filing-and-its-status-req-dps-004
+ * @spec openspec/specs/digipoort-sbr-connector/spec.md#requirement-an-administrator-sees-every-filing-and-its-status-req-dps-004
  */
 
 import type { APIRequestContext } from '@playwright/test'

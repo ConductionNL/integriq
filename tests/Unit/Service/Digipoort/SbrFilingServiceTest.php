@@ -10,7 +10,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/connectors-digipoort-sbr-filing/tasks.md#task-2-the-filing-consumer-and-record
+ * @spec openspec/changes/archive/2026-12-26-connectors-digipoort-sbr-filing/tasks.md#task-2-the-filing-consumer-and-record
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -166,7 +166,7 @@ class SbrFilingServiceTest extends TestCase {
 	/**
 	 * The same request again delivers nothing and stores nothing new.
 	 *
-	 * @spec openspec/changes/connectors-digipoort-sbr-filing/specs/digipoort-sbr-connector/spec.md#scenario-the-same-request-arrives-twice
+	 * @spec openspec/specs/digipoort-sbr-connector/spec.md#scenario-the-same-request-arrives-twice
 	 *
 	 * @return void
 	 */
