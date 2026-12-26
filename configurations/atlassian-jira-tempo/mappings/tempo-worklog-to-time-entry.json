@@ -8,9 +8,10 @@
         "employeeId": "setNullIfValue==",
         "hours": "float",
         "projectId": "setNullIfValue==",
-        "sourceRef": "setNullIfValue=="
+        "sourceRef": "setNullIfValue==",
+        "userId": "setNullIfValue=="
     },
-    "description": "One part of a Tempo worklog as a humaniq time entry, written as a plain object. Reads `worklog`, `wfacts` (from `tempo-worklog-facts`), `part` ({index, hours}), `caseUuid` and `caseExists`. The first part keeps the worklog's uuid; later parts get `jira:worklog-part:<uuid>#<n>`. `sourceRef` is the Tempo worklog id (every part carries it), so `tempo-reconcile` can ask Tempo per page of entries. `sourceStatus` is written as `active` on every write, so a new entry never depends on a schema default; the flow freezes a stored value.",
+    "description": "One part of a Tempo worklog as a humaniq time entry, written as a plain object. Reads `worklog`, `wfacts` (from `tempo-worklog-facts`), `part` ({index, hours}), `caseUuid` and `caseExists`. The first part keeps the worklog's uuid; later parts get `jira:worklog-part:<uuid>#<n>`. `sourceRef` is the Tempo worklog id (every part carries it), so `tempo-reconcile` can ask Tempo per page of entries. `userId` is the Nextcloud uid the Jira account maps to in `settings.userMap`, so the worker's hours count for them in Launchpad and humaniq; an author outside the map gives null. `sourceStatus` is written as `active` on every write, so a new entry never depends on a schema default; the flow freezes a stored value.",
     "mapping": {
         "allocationKey": "{% set _acc = '' %}{% for _v in (worklog.attributes['values'] ?? []) %}{% if _v is iterable and (_v.key ?? null) == settings.tempo.accountAttribute %}{% set _acc = _v.value ?? '' %}{% endif %}{% endfor %}{{ _acc }}",
         "billable": "{{ (worklog.billableSeconds ?? false) ? 'true' : 'false' }}",
@@ -24,6 +25,7 @@
         "projectId": "{% set _k = wfacts.issueKey %}{% if _k != '' and '-' in _k %}{% set _parts = _k|split('-') %}{{ uuidFor('jira:project:' ~ (_parts|slice(0, (_parts|length) - 1)|join('-')), 'url') }}{% endif %}",
         "sourceRef": "{{ worklog.tempoWorklogId ?? '' }}",
         "sourceStatus": "active",
+        "userId": "{% set _a = worklog.author.accountId ?? '' %}{% if _a != '' %}{{ settings.userMap[_a] ?? '' }}{% endif %}",
         "uuid": "{% if part.index == 0 %}{{ wfacts.entryUuid }}{% else %}{{ uuidFor('jira:worklog-part:' ~ wfacts.entryUuid ~ '#' ~ part.index, 'url') }}{% endif %}"
     },
     "name": "Tempo worklog to humaniq time entry",
@@ -31,5 +33,5 @@
     "reference": "https://integriq.app/configurations/atlassian-jira-tempo/mappings/tempo-worklog-to-time-entry",
     "slug": "tempo-worklog-to-time-entry",
     "unset": [],
-    "version": "1.1.0"
+    "version": "1.2.0"
 }
