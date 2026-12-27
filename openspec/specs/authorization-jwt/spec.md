@@ -383,19 +383,19 @@ Integriq SHALL name, in the administration overview, every consumer (register `i
 - GIVEN the consumer "Zaaksysteem" acts as the enabled user "zs-bot"
 - WHEN the administrator opens the administration overview
 - THEN the check "Integriq: API consumers" passes
-- @e2e exclude a setup check has no integriq page; asserted on ConsumerUserCheck in PHPUnit
+- @e2e exclude covered by `tests/Unit/SetupCheck/ConsumerUserCheckTest.php::testEveryConsumerWithAnEnabledUserPasses` (phpunit); a setup check has no integriq page
 
 #### Scenario: A consumer without a usable user is named
 - GIVEN a consumer "Zonder" with no user and a consumer "Uit" whose user is disabled
 - WHEN the administrator opens the administration overview
 - THEN the check warns, naming "Zonder" and "Uit", and says to link an enabled user to each
-- @e2e exclude a setup check has no integriq page; asserted on ConsumerUserCheck in PHPUnit
+- @e2e exclude covered by `tests/Unit/SetupCheck/ConsumerUserCheckTest.php::testEachConsumerWithoutAUsableUserIsNamed` (phpunit); a setup check has no integriq page
 
 #### Scenario: OpenRegister cannot be asked for the consumers
 - GIVEN the consumers cannot be read
 - WHEN the check runs
 - THEN it warns that the consumers could not be read, never passes
-- @e2e exclude a setup check has no integriq page; asserted on ConsumerUserCheck in PHPUnit
+- @e2e exclude covered by `tests/Unit/SetupCheck/ConsumerUserCheckTest.php::testConsumersThatCannotBeReadWarn` (phpunit); a setup check has no integriq page
 
 
 ### Requirement: An anonymous protocol path acts with the app's authority (REQ-010)
@@ -428,16 +428,16 @@ Integriq SHALL name, in the administration overview, every endpoint published wi
 - GIVEN the public endpoint "Raadsinformatie" serves a schema with `read: ["public"]`, and "ORI" serves a schema without a rule in a register with `read: ["authenticated", "public"]`
 - WHEN the administrator opens the administration overview
 - THEN the check "Integriq: public endpoints" passes
-- @e2e exclude a setup check has no integriq page; asserted on PublicEndpointSchemaCheck in PHPUnit
+- @e2e exclude covered by `tests/Unit/SetupCheck/PublicEndpointSchemaCheckTest.php::testAPublicEndpointOnASchemaWithAPublicReadRulePasses` and `::testTheRegistersReadRuleCountsWhenTheSchemaHasNone` (phpunit); a setup check has no integriq page
 
 #### Scenario: A public endpoint on a schema without a read rule is named
 - GIVEN the public endpoint "Open" serves a schema without authorization in a register without authorization
 - WHEN the administrator opens the administration overview
 - THEN the check warns, naming "Open", and says to give the schema or its register a read rule for the group public
-- @e2e exclude a setup check has no integriq page; asserted on PublicEndpointSchemaCheck in PHPUnit
+- @e2e exclude covered by `tests/Unit/SetupCheck/PublicEndpointSchemaCheckTest.php::testEachPublicEndpointThatReadsUnderTheDefaultIsNamed` (phpunit); a setup check has no integriq page
 
 #### Scenario: OpenRegister cannot be asked for the endpoints
 - GIVEN the endpoints cannot be read
 - WHEN the check runs
 - THEN it warns that the endpoints could not be read, never passes
-- @e2e exclude a setup check has no integriq page; asserted on PublicEndpointSchemaCheck in PHPUnit
+- @e2e exclude covered by `tests/Unit/SetupCheck/PublicEndpointSchemaCheckTest.php::testEndpointsThatCannotBeReadWarn` (phpunit); a setup check has no integriq page
