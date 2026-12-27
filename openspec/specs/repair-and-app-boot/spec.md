@@ -41,15 +41,15 @@ fails the upgrade.
 - **AND** `lib/Settings/integriq_register.json` exists on disk
 - **WHEN** `InitializeRegister::run(...)` runs as part of `occ app:enable integriq`
 - **THEN** OR's `ConfigurationService::importFromApp` is called with
-  `appId='openconnector'`, `data=<parsed descriptor>`, `version=<installed_version
-  app-config>`
-- **AND** an `$output->info('register descriptor imported …')` message is emitted
+  `appId='integriq'`, `data=<parsed descriptor with the register.d fragments merged in>`,
+  `version=<installed_version app-config plus the fragment signature>`
+- **AND** an `$output->info('Integriq: register descriptor imported …')` message is emitted
 
 #### Scenario: install without OR succeeds with a warning
 
 - **GIVEN** openregister is NOT enabled at the time integriq installs
 - **WHEN** `InitializeRegister::run(...)` runs
-- **THEN** the method emits `$output->warning('OpenRegister is not installed or enabled…')`
+- **THEN** the method emits `$output->warning('Integriq: could not resolve OR ConfigurationService: …')`
 - **AND** the method returns without throwing
 - **AND** the integriq install completes
 

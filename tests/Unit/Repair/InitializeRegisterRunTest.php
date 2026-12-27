@@ -105,6 +105,8 @@ final class InitializeRegisterRunTest extends TestCase {
 	 * A successful import hands the merged descriptor and the fragment-tagged version over.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/repair-and-app-boot/spec.md#scenario-install-with-or-present-imports-the-register
 	 */
 	public function testImportsMergedDescriptorWithFragmentTaggedVersion(): void {
 		$captured = [];
@@ -173,6 +175,8 @@ final class InitializeRegisterRunTest extends TestCase {
 	 * An unresolvable ConfigurationService warns, logs an error and imports nothing.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/repair-and-app-boot/spec.md#scenario-install-without-or-succeeds-with-a-warning
 	 */
 	public function testUnresolvableServiceWarnsAndStops(): void {
 		$output = $this->createMock(IOutput::class);
