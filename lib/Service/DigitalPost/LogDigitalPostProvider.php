@@ -136,7 +136,7 @@ class LogDigitalPostProvider implements DigitalPostProviderInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#scenario-a-result-is-not-lost-when-saving-fails
+	 * @spec openspec/specs/digital-post-adapter/spec.md#scenario-a-result-is-not-lost-when-saving-fails
 	 */
 	public function statusRecorded(string $providerReference, array $config): void {
 		unset($providerReference, $config);

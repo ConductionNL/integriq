@@ -230,7 +230,7 @@ class DigitalPostServiceTest extends TestCase {
 	 * A recipient opted out at instance scope is refused for a case update
 	 * before the Berichtenbox provider (and so its subscription check) is reached.
 	 *
-	 * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#scenario-an-opted-out-case-update-is-refused-before-the-subscription-check
+	 * @spec openspec/specs/digital-post-adapter/spec.md#scenario-an-opted-out-case-update-is-refused-before-the-subscription-check
 	 *
 	 * @return void
 	 */
@@ -273,7 +273,7 @@ class DigitalPostServiceTest extends TestCase {
 	 * A besluit overrides the opt-out, but the provider still refuses an
 	 * unsubscribed citizen, and the override is logged.
 	 *
-	 * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#scenario-a-besluit-overrides-the-opt-out-and-still-needs-a-subscription
+	 * @spec openspec/specs/digital-post-adapter/spec.md#scenario-a-besluit-overrides-the-opt-out-and-still-needs-a-subscription
 	 *
 	 * @return void
 	 */
@@ -481,7 +481,7 @@ class DigitalPostServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-opt-out-and-category-rules-run-first-and-do-not-change-req-dpa-014
+	 * @spec openspec/specs/digital-post-adapter/spec.md#requirement-opt-out-and-category-rules-run-first-and-do-not-change-req-dpa-014
 	 */
 	public function testAProviderRefusalCodeReachesTheSendingApp(): void {
 		$service = $this->service(
@@ -501,7 +501,7 @@ class DigitalPostServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#scenario-a-result-is-not-lost-when-saving-fails
+	 * @spec openspec/specs/digital-post-adapter/spec.md#scenario-a-result-is-not-lost-when-saving-fails
 	 */
 	public function testAStatusIsAcknowledgedOnlyOnceStored(): void {
 		$acknowledged = [];

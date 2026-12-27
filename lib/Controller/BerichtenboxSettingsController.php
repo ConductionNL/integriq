@@ -44,7 +44,7 @@ use Throwable;
  * controller finds the source, saves it as the administrator (RBAC on) and
  * answers what the settings page may see.
  *
- * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-the-transport-certificate-is-held-encrypted-and-named-by-reference-req-dpa-004
+ * @spec openspec/specs/digital-post-adapter/spec.md#requirement-the-transport-certificate-is-held-encrypted-and-named-by-reference-req-dpa-004
  */
 class BerichtenboxSettingsController extends Controller {
 	/**
@@ -80,7 +80,7 @@ class BerichtenboxSettingsController extends Controller {
 	 *
 	 * @return JSONResponse `{source: {...}, live: bool}`, or 404.
 	 *
-	 * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#scenario-a-send-names-a-certificate-reference-not-a-key
+	 * @spec openspec/specs/digital-post-adapter/spec.md#scenario-a-send-names-a-certificate-reference-not-a-key
 	 */
 	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
 	public function getConfig(string $slug): JSONResponse {
@@ -101,7 +101,7 @@ class BerichtenboxSettingsController extends Controller {
 	 *
 	 * @return JSONResponse The saved source, or 400 with field errors.
 	 *
-	 * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-the-transport-certificate-is-held-encrypted-and-named-by-reference-req-dpa-004
+	 * @spec openspec/specs/digital-post-adapter/spec.md#requirement-the-transport-certificate-is-held-encrypted-and-named-by-reference-req-dpa-004
 	 */
 	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
 	public function setConfig(string $slug): JSONResponse {

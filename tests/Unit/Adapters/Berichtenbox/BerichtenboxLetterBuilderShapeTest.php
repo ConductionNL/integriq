@@ -28,7 +28,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * REQ-DPA-010: the whole document, element by element, with fixed ids and time.
  *
- * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-the-letter-is-built-to-the-official-schema-and-its-limits-req-dpa-010
+ * @spec openspec/specs/digital-post-adapter/spec.md#requirement-the-letter-is-built-to-the-official-schema-and-its-limits-req-dpa-010
  */
 class BerichtenboxLetterBuilderShapeTest extends TestCase {
 

@@ -31,7 +31,7 @@ use DOMDocument;
  * the previous loader back afterwards. Anything else, a URL or a path outside
  * that directory, still resolves to nothing.
  *
- * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-the-letter-is-built-to-the-official-schema-and-its-limits-req-dpa-010
+ * @spec openspec/specs/digital-post-adapter/spec.md#requirement-the-letter-is-built-to-the-official-schema-and-its-limits-req-dpa-010
  */
 final class LogiusSchema {
 	/**
