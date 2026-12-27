@@ -92,6 +92,8 @@ class RestCardfeedProviderTest extends TestCase {
 	 * A source with no credentialRef fails closed before any dispatch, with an
 	 * actionable message and NO plaintext fallback — REQ-005.
 	 *
+	 * @spec openspec/specs/corporate-card-feed/spec.md#scenario-absent-api-key-fails-closed-with-no-plaintext-fallback
+	 *
 	 * @return void
 	 */
 	public function testListCardsWithoutCredentialRefFailsClosed(): void {
