@@ -26,6 +26,11 @@
       "id": 4,
       "title": "4. Backfill existing cases (a reconcile pass over cases without their files)",
       "status": "pending"
+    },
+    {
+      "id": 5,
+      "title": "5. Keep the Jira attachment id on a `jira-attachments` contract, not on the file, and retry a download that saved no file (`requireSaved`)",
+      "status": "done"
     }
   ]
 }

@@ -7,12 +7,19 @@ Every attachment of a synced Jira issue SHALL be stored as a file of the issue's
 #### Scenario: An attachment is stored with its case
 - GIVEN a Jira issue with attachments
 - WHEN the issue sync writes its case
-- THEN each attachment is downloaded through the `jira-cloud` source and stored as a file of the case in Nextcloud, with its Jira attachment id, file name, author and date
+- THEN each attachment is downloaded through the `jira-cloud` source and stored as a file of the case in Nextcloud under its Jira file name
+- AND a contract on the `jira-attachments` synchronization links its Jira attachment id to the case and keeps its file name, address, author and date
+- AND neither the case nor the file holds a Jira id
 
 #### Scenario: An attachment is stored once
 - GIVEN an attachment already stored
 - WHEN the issue is synced again
 - THEN the file is not downloaded or written again
+
+#### Scenario: A failed download is tried again
+- GIVEN an attachment whose download saved no file
+- WHEN the issue is synced again
+- THEN the attachment is fetched again, because its contract records the error instead of being committed
 
 #### Scenario: Inline media survive Jira
 - GIVEN a description or comment with an inline image or file (an ADF media node)

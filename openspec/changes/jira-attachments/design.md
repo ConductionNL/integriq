@@ -12,11 +12,13 @@
 
 A `fetch_file` endpoint that is a list goes through `processMultipleFilesWithCleanup`, which deletes every file of the object whose name is not in the list (`cleanupOrphanedFiles`). A case also holds files that people added in dossiq, so that path would delete their work. The sub-flow explodes the attachments and passes one endpoint per item, which takes the single-file path (`fetchFileSafely`) and never cleans up.
 
-### D2. Stored once, decided by a tag
+### D2. Stored once, decided by a contract
 
-Each stored file carries the tag `jira-attachment:<attachment id>`. The sub-flow leaves out an attachment whose tag is already on a file of the case, so a second sync downloads nothing. The rule's `tags` carry the id; the author and created date go in tags as well (`jira-author:<accountId>`, `jira-created:<date>`), because a file has no other metadata slot the rule can write.
+The Jira attachment id is an external id, and Conduction core objects hold none: it belongs on the integriq contract, not on the case or its file. So every attachment gets a contract on the `jira-attachments` synchronization, matched by the attachment id. `contract-commit` writes the case uuid as `targetId`, the file name as `originKey`, the Jira address as `originUrl` and who added it when as `note` (mapping `jira-attachment-contract`). The file itself carries its Jira file name and the plain tag `jira-attachment`, nothing else.
 
-Open point for the build: no flow node is documented to list an object's files. `object-read` returns the object array, whose `@self` carries `files` (`ObjectEntity::ownershipArray`), but whether that list holds the files' tags has to be checked on a running stack first. If it does, a filter on the exploded attachments against `@self.files` is enough. If it does not, the build either asks OpenRegister for that (a small OpenRegister story, outside this change) or records the stored attachment ids on the `jira-issues` synchronization contract.
+The origin hash is taken over the attachment id alone (a Jira attachment never changes), so a committed contract decides `skip` on every later sync and the attachment is not fetched again. Reading `@self.files` of the case, the earlier plan, is no longer needed.
+
+A `fetch_file` rule swallows a file's failure so its siblings go on, so a green fetch step does not prove a file arrived. The fetch step therefore sets `requireSaved`: it reads the service's file tally around each fetch and fails the item when no file was saved. `contract-commit` then records that error on the contract (`lastError`) instead of committing it, and the next sync fetches the attachment again. `requireSaved` needs a source that fetches inline; `jira-cloud` sets no `fileFetchMode`, so it does.
 
 ### D3. The endpoint
 

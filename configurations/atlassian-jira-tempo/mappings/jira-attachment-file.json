@@ -2,9 +2,9 @@
     "cast": {
         "file": "jsonToArray"
     },
-    "description": "One Jira attachment as a file to fetch for its case. Reads `attachment` (one entry of `issue.fields.attachment`). The endpoint is the attachment's content path on the `jira-cloud` source, so the source's credentials apply. The tags carry the attachment id, its author and its date, so a stored attachment can be recognised and is never fetched twice.",
+    "description": "One Jira attachment as a file to fetch for its case. Reads `attachment` (one entry of `issue.fields.attachment`). The endpoint is the attachment's content path on the `jira-cloud` source, so the source's credentials apply. The file carries its Jira file name and the plain tag `jira-attachment`, never a Jira id: the attachment id, author and date are kept on the `jira-attachments` contract.",
     "mapping": {
-        "file": "{{ {'endpoint': '/rest/api/3/attachment/content/' ~ attachment.id, 'filename': (attachment.filename ?? ('attachment-' ~ attachment.id)) ~ '', 'tags': ['jira-attachment:' ~ attachment.id, 'jira-author:' ~ (attachment.author.accountId ?? 'unknown'), 'jira-created:' ~ ((attachment.created ?? '')|slice(0, 10))]}|json_encode(320) }}"
+        "file": "{{ {'endpoint': '/rest/api/3/attachment/content/' ~ attachment.id, 'filename': (attachment.filename ?? ('attachment-' ~ attachment.id)) ~ '', 'tags': ['jira-attachment']}|json_encode(320) }}"
     },
     "name": "Jira attachment to case file",
     "passThrough": false,

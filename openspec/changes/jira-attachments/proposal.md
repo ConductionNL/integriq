@@ -17,6 +17,8 @@ Jira is being stopped and the cloud migration is also the backup (Ruben, 25 Dec 
 
 - A rule `jira-attachment-file` of type `fetch_file` in the package, on the `jira-cloud` source. It streams one attachment into the case's folder through the existing `fetch_file` path, which writes the body to a disk-backed temporary stream and never holds the file in a PHP string.
 - A sub-flow `jira-issue-attachments`, called from `jira-issue-upsert` after the case is written. It explodes `issue.fields.attachment`, leaves out attachments already stored, and runs the rule once per attachment.
+- A synchronization `jira-attachments` whose contracts link each Jira attachment id to its case, with the file name, address, author and date. The external id lives on the integriq contract, never on the case or the file.
+- The `openconnector.fetch-file` step gets an opt-in `requireSaved`: a fetch that saved no file fails its item, so the contract records the error instead of being committed.
 - Inline `[media:<id>]` references in the case description and in notes are rewritten to the stored file.
 - A reconcile pass stores the files of cases written before this change.
 
@@ -24,7 +26,7 @@ Jira is being stopped and the cloud migration is also the backup (Ruben, 25 Dec 
 
 - Attachments of the HR project: the issue sync already leaves that project out, so its attachments are never read.
 - Writing attachments back to Jira.
-- Provider code. Where the flow engine lacks a capability, the gap is named in design.md and becomes its own story.
+- Provider code. Where the flow engine lacks a capability, the gap is named in design.md; `requireSaved` is the one engine addition, generic to every fetch-file step.
 
 ## Impact
 

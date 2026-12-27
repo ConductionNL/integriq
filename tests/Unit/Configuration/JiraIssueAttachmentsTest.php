@@ -63,7 +63,7 @@ class JiraIssueAttachmentsTest extends TestCase {
 
 		$this->assertSame('openregister.explode', $nodes['each']['type']);
 		$this->assertSame('issue.fields.attachment', $nodes['each']['config']['path']);
-		$this->assertSame(['facts', 'written'], $nodes['each']['config']['keep']);
+		$this->assertSame(['facts'], $nodes['each']['config']['keep']);
 		$this->assertSame('openconnector.fetch-file', $nodes['fetch']['type']);
 		$this->assertSame('jira-attachment-file', $nodes['fetch']['config']['rule']);
 		$this->assertSame('facts.caseUuid', $nodes['fetch']['config']['objectIdPath']);
@@ -73,33 +73,76 @@ class JiraIssueAttachmentsTest extends TestCase {
 		$this->assertSame('fetch_file', $rule['type']);
 		$this->assertSame('jira-cloud', $fetch['source']);
 		$this->assertSame('fetch.file', $fetch['filePath']);
-		$this->assertTrue($fetch['useLabelsAsTags']);
 		$this->assertFalse($fetch['setPlaceholder']);
 		$this->assertArrayNotHasKey('contentPath', $fetch, 'a content path would read the body into memory');
 		$this->assertArrayNotHasKey('filenamePath', $fetch, 'a file name path would read the body into memory');
 
 		$mapping = self::json(path: 'mappings/jira-attachment-file.json');
 		$this->assertStringContainsString("'endpoint': '/rest/api/3/attachment/content/' ~ attachment.id", $mapping['mapping']['file']);
-		$this->assertStringContainsString("'jira-attachment:' ~ attachment.id", $mapping['mapping']['file']);
 	}//end testEveryAttachmentIsFetchedAloneSoFilesPeopleAddedStay()
 
 	/**
-	 * An attachment already on the case is filtered out before the fetch.
+	 * The file holds no Jira id: the attachment id, author and date are kept on the contract.
 	 *
 	 * @return void
 	 */
-	public function testAStoredAttachmentIsNotFetchedAgain(): void {
+	public function testTheJiraIdsLiveOnTheContractNotOnTheFile(): void {
+		$file = self::json(path: 'mappings/jira-attachment-file.json')['mapping']['file'];
+		$this->assertStringContainsString("'tags': ['jira-attachment']", $file);
+		$this->assertStringNotContainsString('accountId', $file);
+		$this->assertStringNotContainsString("'jira-attachment:'", $file);
+
+		$nodes = array_column(self::json(path: 'flows/jira-issue-attachments.json')['nodes'], null, 'id');
+		$this->assertSame('openconnector.contract', $nodes['contract']['type']);
+		$this->assertSame('jira-attachments', $nodes['contract']['config']['synchronization']);
+		$this->assertSame('attachment.id', $nodes['contract']['config']['idPosition']);
+		$this->assertSame('attachment.id', $nodes['contract']['config']['hashPosition'], 'an attachment never changes, so only its id is hashed');
+
+		$commit = $nodes['commit'];
+		$this->assertSame('openconnector.contract-commit', $commit['type']);
+		$this->assertSame('jira-attachments', $commit['config']['synchronization']);
+		$this->assertSame('attachmentContract', $commit['config']['contractPosition']);
+		$this->assertSame('facts.caseUuid', $commit['config']['targetIdPosition']);
+		$this->assertSame('fetch', $commit['config']['targetHashPosition'], 'without a target hash a contract never decides skip');
+		$this->assertSame('attachment.filename', $commit['config']['originKeyPosition']);
+		$this->assertSame('attachment.content', $commit['config']['originUrlPosition']);
+		$this->assertSame('stored.note', $commit['config']['notePosition']);
+
+		$note = self::json(path: 'mappings/jira-attachment-contract.json')['mapping']['note'];
+		$this->assertStringContainsString('attachment.author.accountId', $note);
+		$this->assertStringContainsString('attachment.created', $note);
+
+		$sync = self::json(path: 'synchronizations/jira-attachments.json');
+		$this->assertSame('jira-cloud', $sync['sourceId']);
+		$this->assertStringContainsString('variables.projects', $sync['sourceConfig']['query']['jql'], 'the backfill read keeps the HR project out the same way the issue sync does');
+	}//end testTheJiraIdsLiveOnTheContractNotOnTheFile()
+
+	/**
+	 * A committed attachment is filtered out before the fetch, and a fetch that saved nothing reaches the commit as an error.
+	 *
+	 * @return void
+	 */
+	public function testAStoredAttachmentIsNotFetchedAgainAndAFailedOneIsRetried(): void {
 		$flow  = self::json(path: 'flows/jira-issue-attachments.json');
 		$order = array_map(static fn (array $edge): string => $edge['from'] . '>' . $edge['to'], $flow['edges']);
 
-		$this->assertContains('stored-map>not-stored', $order);
-		$this->assertContains('not-stored>fetch', $order);
+		$this->assertSame(
+			['trigger>attachments-enabled', 'attachments-enabled>each', 'each>contract', 'contract>not-stored', 'not-stored>file-map', 'file-map>note-map', 'note-map>fetch', 'fetch>commit'],
+			$order
+		);
 		$nodes = array_column($flow['nodes'], null, 'id');
-		$this->assertSame('jira-attachment-stored', $nodes['stored-map']['config']['mapping']);
-	}//end testAStoredAttachmentIsNotFetchedAgain()
+		$this->assertSame(
+			['in' => [['var' => 'json.attachmentContract.outcome'], ['create', 'update']]],
+			$nodes['not-stored']['config']['condition'],
+			'a skip decision means the file is already stored'
+		);
+		$this->assertTrue($nodes['fetch']['config']['requireSaved'], 'a fetch that saved no file must not be committed');
+		$this->assertSame('continue', $nodes['fetch']['onError'], 'one failed attachment does not stop the others');
+		$this->assertTrue($nodes['commit']['exit'] ?? false);
+	}//end testAStoredAttachmentIsNotFetchedAgainAndAFailedOneIsRetried()
 
 	/**
-	 * The package lists the new flow, mappings and rule, so an install brings them.
+	 * The package lists the new flow, mappings, rule and synchronization, so an install brings them.
 	 *
 	 * @return void
 	 */
@@ -108,7 +151,8 @@ class JiraIssueAttachmentsTest extends TestCase {
 
 		$this->assertContains('flows/jira-issue-attachments.json', $files['flows']);
 		$this->assertContains('mappings/jira-attachment-file.json', $files['mappings']);
-		$this->assertContains('mappings/jira-attachment-stored.json', $files['mappings']);
+		$this->assertContains('mappings/jira-attachment-contract.json', $files['mappings']);
+		$this->assertContains('synchronizations/jira-attachments.json', $files['synchronizations']);
 		$this->assertSame(['rules/jira-attachment-file.json'], $files['rules']);
 		foreach ($files as $list) {
 			foreach ($list as $file) {

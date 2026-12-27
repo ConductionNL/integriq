@@ -1,6 +1,6 @@
 {
     "app": "integriq",
-    "description": "The attachments of one issue, each stored as a file of the case. One fetch per attachment, through the jira-attachment-file rule on the jira-cloud source, streamed to disk and never held in memory. An attachment whose tag `jira-attachment:<id>` is already on a file of the case is not fetched again. Files people added to the case are never touched, because no fetch here takes the list path that cleans up. A fetch that fails is recorded on its item and the next attachment goes on.",
+    "description": "The attachments of one issue, each stored as a file of the case. Every attachment has a contract on the `jira-attachments` synchronization that links its Jira id to the case and keeps its file name, address, author and date; the case and the file hold no Jira id. An attachment whose contract is committed is skipped, so a second sync downloads nothing. The rest are fetched one at a time through the jira-attachment-file rule on the jira-cloud source, streamed to disk and never held in memory. Files people added to the case are never touched, because no fetch here takes the list path that cleans up. A fetch that saved no file records its error on the contract instead of committing it, so the next run tries that attachment again.",
     "edges": [
         {
             "from": "trigger",
@@ -14,23 +14,33 @@
         },
         {
             "from": "each",
-            "id": "each-file-map",
-            "to": "file-map"
+            "id": "each-contract",
+            "to": "contract"
         },
         {
-            "from": "file-map",
-            "id": "file-map-stored-map",
-            "to": "stored-map"
-        },
-        {
-            "from": "stored-map",
-            "id": "stored-map-not-stored",
+            "from": "contract",
+            "id": "contract-not-stored",
             "to": "not-stored"
         },
         {
             "from": "not-stored",
-            "id": "not-stored-fetch",
+            "id": "not-stored-file-map",
+            "to": "file-map"
+        },
+        {
+            "from": "file-map",
+            "id": "file-map-note-map",
+            "to": "note-map"
+        },
+        {
+            "from": "note-map",
+            "id": "note-map-fetch",
             "to": "fetch"
+        },
+        {
+            "from": "fetch",
+            "id": "fetch-commit",
+            "to": "commit"
         }
     ],
     "enabled": false,
@@ -59,14 +69,40 @@
             "config": {
                 "as": "attachment",
                 "keep": [
-                    "facts",
-                    "written"
+                    "facts"
                 ],
                 "keepRecord": false,
                 "path": "issue.fields.attachment"
             },
             "id": "each",
             "type": "openregister.explode"
+        },
+        {
+            "config": {
+                "hashPosition": "attachment.id",
+                "idPosition": "attachment.id",
+                "output": "attachmentContract",
+                "synchronization": "jira-attachments"
+            },
+            "id": "contract",
+            "type": "openconnector.contract"
+        },
+        {
+            "config": {
+                "condition": {
+                    "in": [
+                        {
+                            "var": "json.attachmentContract.outcome"
+                        },
+                        [
+                            "create",
+                            "update"
+                        ]
+                    ]
+                }
+            },
+            "id": "not-stored",
+            "type": "openregister.filter"
         },
         {
             "config": {
@@ -78,35 +114,36 @@
         },
         {
             "config": {
-                "mapping": "jira-attachment-stored",
+                "mapping": "jira-attachment-contract",
                 "output": "stored"
             },
-            "id": "stored-map",
+            "id": "note-map",
             "type": "openconnector.apply-mapping"
         },
         {
             "config": {
-                "condition": {
-                    "!=": [
-                        {
-                            "var": "json.stored.stored"
-                        },
-                        true
-                    ]
-                }
-            },
-            "id": "not-stored",
-            "type": "openregister.filter"
-        },
-        {
-            "config": {
                 "objectIdPath": "facts.caseUuid",
-                "rule": "jira-attachment-file"
+                "requireSaved": true,
+                "rule": "jira-attachment-file",
+                "synchronization": "jira-attachments"
             },
             "id": "fetch",
             "type": "openconnector.fetch-file",
-            "exit": true,
             "onError": "continue"
+        },
+        {
+            "config": {
+                "contractPosition": "attachmentContract",
+                "notePosition": "stored.note",
+                "originKeyPosition": "attachment.filename",
+                "originUrlPosition": "attachment.content",
+                "synchronization": "jira-attachments",
+                "targetHashPosition": "fetch",
+                "targetIdPosition": "facts.caseUuid"
+            },
+            "id": "commit",
+            "type": "openconnector.contract-commit",
+            "exit": true
         }
     ],
     "slug": "jira-issue-attachments",
