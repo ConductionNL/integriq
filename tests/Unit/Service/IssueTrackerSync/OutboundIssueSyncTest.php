@@ -102,6 +102,8 @@ final class OutboundIssueSyncTest extends TestCase {
 	 * Scenario "Closing the case closes the issue as completed".
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/issue-tracker-sync/spec.md#scenario-closing-the-case-closes-the-issue-as-completed
 	 */
 	public function testClosingTheCaseClosesTheIssueAsCompleted(): void {
 		$sync = new OutboundIssueSync(logger: $this->createMock(originalClassName: LoggerInterface::class), state: $this->syncState());
