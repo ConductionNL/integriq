@@ -553,9 +553,9 @@ class SoftwareCatalogueServiceTest extends TestCase {
 		$property->setValue($service, $relations);
 		$method = new \ReflectionMethod(SoftwareCatalogueService::class, 'findRelationsForElement');
 
-		$this->assertSame([$relations[0], $relations[1]], $method->invoke($service, ['identifier' => 'e1']));
-		$this->assertSame([$relations[2]], $method->invoke($service, ['identifier' => 'e2']));
-		$this->assertSame([], $method->invoke($service, ['identifier' => 'e3']));
+		$this->assertSame(expected: [$relations[0], $relations[1]], actual: $method->invoke($service, ['identifier' => 'e1']));
+		$this->assertSame(expected: [$relations[2]], actual: $method->invoke($service, ['identifier' => 'e2']));
+		$this->assertSame(expected: [], actual: $method->invoke($service, ['identifier' => 'e3']));
 	}//end testAnElementsRelationsAreThoseNamingItAsSourceOrTarget()
 
 }//end class
