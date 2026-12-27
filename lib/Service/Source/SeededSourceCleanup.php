@@ -116,33 +116,30 @@ class SeededSourceCleanup {
 		$slugs  = $this->seeded->slugs();
 		$rule   = new SeededSourceCleanupRule(seededSlugs: $slugs, references: $this->references(objects: $objects));
 		foreach ($this->seededSources(objects: $objects, slugs: $slugs) as $source) {
-			$report = $this->judge(objects: $objects, rule: $rule, source: $source, report: $report);
+			$reason = $rule->keepReason(source: $source, wasCalled: $this->wasCalled(objects: $objects, source: $source));
+			[$list, $entry] = $this->entry(source: $source, reason: $reason);
+			$report[$list][] = $entry;
 		}
 
 		return $report;
 	}//end judgeAll()
 
 	/**
-	 * Add one source to the report, as a candidate or as kept with its reason.
+	 * Where one source goes in the report: kept with its reason, or a candidate.
 	 *
-	 * @param OrObjectService         $objects OpenRegister's object service.
-	 * @param SeededSourceCleanupRule $rule    The rule.
-	 * @param array<string,mixed>     $source  The source.
-	 * @param array<string,mixed>     $report  The report so far.
+	 * @param array<string,mixed> $source The source.
+	 * @param string|null         $reason Why it stays, or null when it may be removed.
 	 *
-	 * @return array<string,mixed> The report.
+	 * @return array{0: string, 1: array<string,string>} The report list and the entry.
 	 */
-	private function judge(OrObjectService $objects, SeededSourceCleanupRule $rule, array $source, array $report): array {
-		$slug   = (string)($source['slug'] ?? '');
-		$reason = $rule->keepReason(source: $source, wasCalled: $this->wasCalled(objects: $objects, source: $source));
+	private function entry(array $source, ?string $reason): array {
+		$slug = (string)($source['slug'] ?? '');
 		if ($reason !== null) {
-			$report['kept'][] = ['slug' => $slug, 'reason' => $reason];
-			return $report;
+			return ['kept', ['slug' => $slug, 'reason' => $reason]];
 		}
 
-		$report['candidates'][] = ['uuid' => $this->uuid(source: $source), 'slug' => $slug, 'name' => (string)($source['name'] ?? '')];
-		return $report;
-	}//end judge()
+		return ['candidates', ['uuid' => $this->uuid(source: $source), 'slug' => $slug, 'name' => (string)($source['name'] ?? '')]];
+	}//end entry()
 
 	/**
 	 * Delete every candidate, logging each removal and each failure.
@@ -196,7 +193,7 @@ class SeededSourceCleanup {
 	 */
 	private function seededSources(OrObjectService $objects, array $slugs): array {
 		$seeded = [];
-		foreach ($this->listAll(objects: $objects, schema: 'source', filters: []) as $source) {
+		foreach ($this->listAll(objects: $objects, query: ['schema' => 'source']) as $source) {
 			if (in_array(needle: ($source['slug'] ?? null), haystack: $slugs, strict: true) === true) {
 				$seeded[] = $source;
 			}
@@ -217,7 +214,7 @@ class SeededSourceCleanup {
 	private function references(OrObjectService $objects): array {
 		$values = [];
 		foreach (self::REFERRING_SCHEMAS as $schema) {
-			foreach ($this->listAll(objects: $objects, schema: $schema, filters: []) as $object) {
+			foreach ($this->listAll(objects: $objects, query: ['schema' => $schema]) as $object) {
 				$values = self::scalars(object: $object, values: $values);
 			}
 		}
@@ -259,7 +256,7 @@ class SeededSourceCleanup {
 		foreach ($ids as $id) {
 			foreach (['sourceId', 'source'] as $field) {
 				try {
-					if ($this->listAll(objects: $objects, schema: 'call_log', filters: [$field => $id], limit: 1) !== []) {
+					if ($this->listAll(objects: $objects, query: ['schema' => 'call_log', 'filters' => [$field => $id], 'limit' => 1]) !== []) {
 						return true;
 					}
 				} catch (Throwable) {
@@ -274,15 +271,14 @@ class SeededSourceCleanup {
 	/**
 	 * The objects of one schema in integriq's register, as arrays.
 	 *
-	 * @param OrObjectService      $objects OpenRegister's object service.
-	 * @param string               $schema  The schema slug.
-	 * @param array<string,string> $filters Property filters.
-	 * @param int                  $limit   The most objects to read.
+	 * @param OrObjectService                                                $objects OpenRegister's object service.
+	 * @param array{schema: string, filters?: array<string,string>, limit?: int} $query   The schema slug, property filters and the most to read.
 	 *
 	 * @return list<array<string,mixed>>
 	 */
-	private function listAll(OrObjectService $objects, string $schema, array $filters, int $limit = self::LIMIT): array {
-		$config = ['filters' => array_merge(['register' => self::REGISTER, 'schema' => $schema], $filters), 'limit' => $limit];
+	private function listAll(OrObjectService $objects, array $query): array {
+		$filters = array_merge(['register' => self::REGISTER, 'schema' => $query['schema']], ($query['filters'] ?? []));
+		$config  = ['filters' => $filters, 'limit' => ($query['limit'] ?? self::LIMIT)];
 		$found  = $objects->findAll(config: $config, _rbac: false, _multitenancy: false);
 		if (is_array($found['results'] ?? null) === true) {
 			$found = $found['results'];

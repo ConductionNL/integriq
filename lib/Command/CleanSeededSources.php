@@ -79,9 +79,10 @@ class CleanSeededSources extends Command {
 			return Command::FAILURE;
 		}
 
-		$this->listRows(output: $output, report: $report + ['dryRun' => $dryRun]);
+		$report['dryRun'] = $dryRun;
+		$this->listRows(output: $output, report: $report);
 
-		return $this->summary(output: $output, report: $report, dryRun: $dryRun);
+		return $this->summary(output: $output, report: $report);
 	}//end execute()
 
 	/**
@@ -111,15 +112,14 @@ class CleanSeededSources extends Command {
 	 * Print the totals and choose the exit code.
 	 *
 	 * @param OutputInterface     $output The output.
-	 * @param array<string,mixed> $report The clean-up report.
-	 * @param bool                $dryRun Whether nothing was removed on purpose.
+	 * @param array<string,mixed> $report The clean-up report, with `dryRun`: whether nothing was removed on purpose.
 	 *
 	 * @return int
 	 *
 	 * @spec openspec/changes/connector-templates-not-sources/specs/connector-templates-not-sources/spec.md#requirement-untouched-seeded-sources-are-cleaned-up-req-cts-003
 	 */
-	private function summary(OutputInterface $output, array $report, bool $dryRun): int {
-		if ($dryRun === true) {
+	private function summary(OutputInterface $output, array $report): int {
+		if ($report['dryRun'] === true) {
 			$output->writeln(sprintf('Dry run: %d source(s) would be removed, %d kept.', count($report['candidates']), count($report['kept'])));
 			return Command::SUCCESS;
 		}
