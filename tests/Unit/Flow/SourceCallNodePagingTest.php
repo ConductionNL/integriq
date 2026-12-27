@@ -121,6 +121,8 @@ class SourceCallNodePagingTest extends TestCase {
 	 * Offset paging: startAt moves on by the comments read until the announced total.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-sync-steps/spec.md#scenario-offset-paging
 	 */
 	public function testOffsetPagingReadsUntilTheTotal(): void {
 		$this->pages = [
@@ -145,6 +147,8 @@ class SourceCallNodePagingTest extends TestCase {
 	 * Body-token paging: the token of each answer is sent for the next page until the last page.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-sync-steps/spec.md#scenario-body-token-paging
 	 */
 	public function testBodyTokenPagingFollowsTheToken(): void {
 		$this->pages = [
@@ -167,6 +171,8 @@ class SourceCallNodePagingTest extends TestCase {
 	 * Link-header paging: rel="next" is followed on the same source, the list at the body root joined.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-sync-steps/spec.md#scenario-link-header-paging
 	 */
 	public function testLinkHeaderPagingFollowsNextOnTheSameSource(): void {
 		$this->pages = [

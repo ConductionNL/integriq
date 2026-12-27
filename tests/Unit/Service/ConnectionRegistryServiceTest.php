@@ -301,6 +301,8 @@ class ConnectionRegistryServiceTest extends TestCase {
 	 * An invalid file is skipped whole, and the error names app and path.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/connection-registry/spec.md#scenario-an-invalid-file-is-skipped-whole
 	 */
 	public function testInvalidFileIsSkippedWhole(): void {
 		$declaration = $this->dossiqDeclaration();
@@ -415,6 +417,8 @@ class ConnectionRegistryServiceTest extends TestCase {
 	 * A report reaches the row as lastReport and the row is resolved.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/connection-registry/spec.md#scenario-a-report-reaches-the-row
 	 */
 	public function testReportReachesTheRow(): void {
 		$service = $this->makeService(appPaths: ['dossiq' => $this->appDir(declaration: $this->dossiqDeclaration())]);
@@ -437,6 +441,8 @@ class ConnectionRegistryServiceTest extends TestCase {
 	 * A report for an undeclared key is refused with a warning and changes nothing.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/connection-registry/spec.md#scenario-an-unknown-key-is-refused-without-an-exception
 	 */
 	public function testReportForUnknownKeyIsRefused(): void {
 		$logger = $this->createMock(originalClassName: LoggerInterface::class);
