@@ -242,6 +242,7 @@ class EventServiceNotificatiesActionTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/notificaties-api-connector/spec.md#requirement-a-publish-action-missing-kanaal-is-a-configuration-error-not-a-transient-failure-req-006
+	 * @spec openspec/specs/notificaties-api-connector/spec.md#scenario-a-notificaties-action-with-no-kanaal-fails-once-does-not-enter-the-retry-loop
 	 */
 	public function testActionKindNotificatiesMissingKanaalIsConfigError(): void {
 		$event = $this->wireSubscription(['kind' => 'notificaties', 'sourceId' => 'source-1']);
