@@ -87,6 +87,8 @@ class SubscriptionProviderTest extends TestCase {
 	 * carries the source's error text.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/registry-subscription-connector/spec.md#scenario-the-source-refuses-the-volgindicatie
 	 */
 	public function testTheSourceRefusesTheVolgindicatie(): void {
 		$provider = new BrpVolgindicatieProvider(

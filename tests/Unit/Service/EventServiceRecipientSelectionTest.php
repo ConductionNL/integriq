@@ -127,6 +127,7 @@ class EventServiceRecipientSelectionTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/message-recipient-selection/spec.md#requirement-a-suppression-carries-a-reason-and-is-refused-without-one-req-mrs-003
+	 * @spec openspec/specs/message-recipient-selection/spec.md#scenario-a-suppression-without-a-reason-stops-the-send
 	 */
 	public function testASuppressionWithoutAReasonWritesNothing(): void {
 		$decision = $this->decision();

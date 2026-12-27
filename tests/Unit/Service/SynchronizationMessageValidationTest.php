@@ -360,6 +360,8 @@ class SynchronizationMessageValidationTest extends TestCase {
 	 * Mode refuse on the target: the invalid body is not sent and the item is dead-lettered.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/message-schema-validation/spec.md#scenario-an-invalid-outbound-body-is-not-sent
 	 */
 	public function testAnInvalidTargetBodyIsNotSentAndIsDeadLettered(): void {
 		$service = $this->service(objects: $this->tenPeople());

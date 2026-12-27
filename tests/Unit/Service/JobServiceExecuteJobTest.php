@@ -250,6 +250,8 @@ class JobServiceExecuteJobTest extends TestCase {
 	 * Test that the action receives the job arguments plus the trace and job id.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/job-management/spec.md#scenario-a-job-configured-with-flowaction-runs-the-referenced-flow
 	 */
 	public function testActionReceivesArgumentsWithTraceAndJobId(): void {
 		$this->actionOutcome = ['level' => 'SUCCESS'];
@@ -325,6 +327,9 @@ class JobServiceExecuteJobTest extends TestCase {
 	 * Test that the result level, message and stack trace end up in the log.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/job-management/spec.md#scenario-a-job-configured-with-flowaction-runs-the-referenced-flow
+	 * @spec openspec/specs/job-management/spec.md#scenario-a-failing-flow-run-is-reflected-as-an-error-level-job-log
 	 */
 	public function testResultLevelMessageAndStackTraceAreLogged(): void {
 		$this->actionOutcome = ['level' => 'WARNING', 'message' => 'careful', 'stackTrace' => ['one', 'two']];
@@ -441,8 +446,9 @@ class JobServiceExecuteJobTest extends TestCase {
 	 * Test that a force run logs the force-run note, keeps the timeline and ignores disabled.
 	 *
 	 * @return void
-	 * @spec openspec/specs/job-scheduling/spec.md#scenario-forcerun-bypasses-both-isenabled-and-nextrun
 	 *
+	 * @spec openspec/specs/job-scheduling/spec.md#scenario-forcerun-bypasses-both-isenabled-and-nextrun
+	 * @spec openspec/specs/job-management/spec.md#scenario-forced-test-run-executes-the-flow-regardless-of-schedule
 	 */
 	public function testForceRunKeepsTimelineAndNotesTheForceRun(): void {
 		$this->actionOutcome = ['stackTrace' => ['step']];

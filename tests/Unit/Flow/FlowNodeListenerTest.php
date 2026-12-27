@@ -329,6 +329,7 @@ class FlowNodeListenerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/flow-nodes/spec.md#scenario-nodes-appear-in-the-flow-palette
+	 * @spec openspec/specs/flow-orchestration/spec.md#scenario-every-former-step-type-has-a-node
 	 */
 	public function testEveryNodeAppearsInThePalette(): void {
 		$registry = new FlowNodeRegistry($this->createMock(IEventDispatcher::class), new NullLogger());

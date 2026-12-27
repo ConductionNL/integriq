@@ -193,6 +193,8 @@ class MessageRecorderTest extends TestCase {
 	 * A send that never reached a transport is still a record.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-message-log/spec.md#scenario-a-send-that-never-left-is-still-recorded
 	 */
 	public function testASendThatNeverLeftIsStillRecorded(): void {
 		$this->start();
@@ -212,6 +214,8 @@ class MessageRecorderTest extends TestCase {
 	 * Accepted by a transport is not delivered: silence stays `not reported`.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-message-log/spec.md#scenario-silence-is-not-delivery
 	 */
 	public function testSilenceIsNotDelivery(): void {
 		$this->start('sms');
@@ -228,6 +232,8 @@ class MessageRecorderTest extends TestCase {
 	 * A channel that cannot report a read says so, rather than reporting none.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-message-log/spec.md#scenario-a-channel-without-read-receipts-says-so
 	 */
 	public function testAChannelWithoutReadReceiptsSaysSo(): void {
 		$this->start('sms');
@@ -241,6 +247,8 @@ class MessageRecorderTest extends TestCase {
 	 * A reporting channel records the receipt it actually got.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-message-log/spec.md#scenario-a-channel-that-reports-delivery-says-so
 	 */
 	public function testAReportedDeliveryIsRecorded(): void {
 		$this->start('sms');
@@ -299,6 +307,8 @@ class MessageRecorderTest extends TestCase {
 	 * A failure for one recipient leaves the others where they were.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-message-log/spec.md#scenario-an-unsendable-external-address-fails-visibly
 	 */
 	public function testAFailedExternalAddressLeavesTheOthersAlone(): void {
 		$this->start();
@@ -330,6 +340,8 @@ class MessageRecorderTest extends TestCase {
 	 * A credential in the render context never reaches storage.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-message-log/spec.md#scenario-secrets-never-reach-the-stored-body
 	 */
 	public function testSecretsAreRedactedBeforeTheWrite(): void {
 		$this->recorder->start(
