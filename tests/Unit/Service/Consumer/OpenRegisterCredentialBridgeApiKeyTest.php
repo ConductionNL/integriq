@@ -170,6 +170,8 @@ class OpenRegisterCredentialBridgeApiKeyTest extends TestCase {
 	/**
 	 * A wrong API key is rejected even when a valid consumer key exists.
 	 *
+	 * @spec openspec/specs/authorization-jwt/spec.md#scenario-an-unknown-key-is-rejected
+	 *
 	 * @return void
 	 *
 	 * @spec openspec/specs/consumer-management/spec.md#scenario-a-wrong-api-key-is-rejected
@@ -225,6 +227,8 @@ class OpenRegisterCredentialBridgeApiKeyTest extends TestCase {
 	/**
 	 * The pre-existing rule-inline key path still authenticates a NC user and
 	 * short-circuits before any consumer lookup.
+	 *
+	 * @spec openspec/specs/authorization-jwt/spec.md#scenario-a-configured-api-key-sets-the-session-user
 	 *
 	 * @return void
 	 */
@@ -293,6 +297,33 @@ class OpenRegisterCredentialBridgeApiKeyTest extends TestCase {
 		$this->expectException(AuthenticationException::class);
 		$service->authorizeApiKey(header: 'SUPER-SECRET-INBOUND-KEY-1', keys: []);
 	}//end testStrippedRuleKeysRefuseInboundApiKey()
+
+	/**
+	 * A key mapped to a user Nextcloud no longer has is refused and sets no session user.
+	 *
+	 * @spec openspec/specs/authorization-jwt/spec.md#scenario-a-known-key-mapped-to-a-deleted-user-is-rejected
+	 *
+	 * @return void
+	 */
+	public function testKnownKeyMappedToDeletedUserIsRejected(): void {
+		$this->orObjectService->method('findAll')->willReturn(['results' => []]);
+		$this->userManager->expects($this->once())
+			->method('get')
+			->with('zoe-deleted')
+			->willReturn(null);
+		$this->userSession->expects($this->never())->method('setVolatileActiveUser');
+
+		$service = $this->makeService();
+
+		try {
+			$service->authorizeApiKey(header: 'key-zoe', keys: ['key-zoe' => 'zoe-deleted']);
+			$this->fail('Expected AuthenticationException for a key mapped to a deleted user');
+		} catch (AuthenticationException $e) {
+			$this->assertSame('Invalid API key', $e->getMessage());
+		}
+
+		$this->assertNull($service->getResolvedConsumer());
+	}//end testKnownKeyMappedToDeletedUserIsRejected()
 
 	/**
 	 * A matching consumer without a backing userId is still authenticated.
