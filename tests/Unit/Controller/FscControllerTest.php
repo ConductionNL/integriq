@@ -162,6 +162,7 @@ class FscControllerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-07-15-fsc-connectivity/specs/fsc-connectivity/spec.md#scenario-listing-services-when-unconfigured-returns-an-empty-list-not-an-error
+	 * @spec openspec/specs/fsc-connectivity/spec.md#scenario-listing-services-when-unconfigured-returns-an-empty-list-not-an-error
 	 */
 	public function testListServicesReturnsEmptyListWhenUnconfigured(): void {
 		$this->callService->method('listResolvableServices')->willReturn([]);
@@ -214,6 +215,7 @@ class FscControllerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-07-15-fsc-connectivity/specs/fsc-connectivity/spec.md#scenario-a-valid-call-request-returns-ref-statuscode-and-body
+	 * @spec openspec/specs/fsc-connectivity/spec.md#scenario-a-valid-call-request-returns-ref-statuscode-and-body
 	 */
 	public function testCallReturnsResult(): void {
 		$this->request->method('getParams')->willReturn(['organisation' => 'org-a', 'service' => 'svc-a']);
@@ -235,6 +237,7 @@ class FscControllerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-07-15-fsc-connectivity/specs/fsc-connectivity/spec.md#scenario-a-call-request-for-an-unknown-organisation-or-service-returns-404
+	 * @spec openspec/specs/fsc-connectivity/spec.md#scenario-a-call-request-for-an-unknown-organisation-or-service-returns-404
 	 */
 	public function testCallMapsDirectoryExceptionTo404(): void {
 		$this->request->method('getParams')->willReturn(['organisation' => 'org-x', 'service' => 'svc-a']);
@@ -256,6 +259,7 @@ class FscControllerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-07-15-fsc-connectivity/specs/fsc-connectivity/spec.md#scenario-a-call-request-with-no-active-source-returns-not_configured
+	 * @spec openspec/specs/fsc-connectivity/spec.md#scenario-a-call-request-with-no-active-source-returns-not-configured
 	 */
 	public function testCallReportsNotConfiguredCleanly(): void {
 		$this->request->method('getParams')->willReturn(['organisation' => 'org-a', 'service' => 'svc-a']);

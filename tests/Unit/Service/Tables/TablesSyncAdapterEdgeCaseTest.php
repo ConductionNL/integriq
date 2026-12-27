@@ -146,6 +146,8 @@ class TablesSyncAdapterEdgeCaseTest extends TestCase {
 	 * The editor's table picker gets the client's table list unchanged.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/tables-bridge/spec.md#scenario-table-list-reflects-the-configured-identitys-access
 	 */
 	public function testListTablesForEditorReturnsClientTables(): void {
 		$source = $this->source('source-uuid-1', 1);
@@ -160,6 +162,8 @@ class TablesSyncAdapterEdgeCaseTest extends TestCase {
 	 * The editor's column list is fetched once per source and table.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/tables-bridge/spec.md#scenario-column-list-includes-type-metadata-for-the-mapping-helper
 	 */
 	public function testListColumnsForEditorIsCachedPerSourceAndTable(): void {
 		$source = $this->source('source-uuid-1', 1);

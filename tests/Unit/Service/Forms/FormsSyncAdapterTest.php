@@ -96,6 +96,8 @@ class FormsSyncAdapterTest extends TestCase {
 	 * both the discovery endpoints (409) and a configured run (REQ-001).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/nextcloud-forms-connector/spec.md#scenario-an-outbound-mapping-subscription-fails-cleanly-when-forms-is-disabled
 	 */
 	public function testAssertEnabledThrowsWhenDisabled(): void {
 		$this->appManager->method('isEnabledForUser')->willReturn(false);
@@ -112,6 +114,8 @@ class FormsSyncAdapterTest extends TestCase {
 	 * page returns fewer submissions than requested (REQ-002).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/nextcloud-forms-connector/spec.md#scenario-submissions-are-read-and-mapped-as-sync-input
 	 */
 	public function testFetchAllSubmissionsStopsOnShortPage(): void {
 		$this->client->method('listSubmissions')->willReturnCallback(

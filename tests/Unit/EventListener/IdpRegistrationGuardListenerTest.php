@@ -122,6 +122,7 @@ class IdpRegistrationGuardListenerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-yivi-is-a-provider-on-the-broker-reached-as-an-oidc-registration-req-yivi-001
+	 * @spec openspec/specs/idp-broker-yivi/spec.md#scenario-yivi-over-saml-is-refused
 	 */
 	public function testAYiviRegistrationOverSamlIsRefused(): void {
 		$saml = $this->entity(data: ['provider' => 'yivi', 'kind' => 'saml-sp']);

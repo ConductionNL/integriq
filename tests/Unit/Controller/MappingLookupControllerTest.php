@@ -122,6 +122,8 @@ class MappingLookupControllerTest extends TestCase {
 	 * A non-administrator gets 403 and the list is unchanged; signed out is 401.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/mapping-and-search/spec.md#scenario-a-non-administrator-cannot-change-the-allowlist
 	 */
 	public function testANonAdministratorCannotChangeTheList(): void {
 		self::assertSame(403, $this->controller(uid: 'medewerker', admin: false, params: ['schema' => 'codelijsten/gemeenten'])->add()->getStatus());
