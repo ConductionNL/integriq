@@ -173,6 +173,10 @@ final class GitHubAppConnectionTest extends TestCase {
 	/**
 	 * The admin endpoint refuses a request without a credential id and answers the test otherwise.
 	 *
+	 * Scenario "The Connections tab names the failing step": an id that names no connection fails at step credential.
+	 *
+	 * @spec openspec/specs/github-app-connection/spec.md#scenario-the-connections-tab-names-the-failing-step
+	 *
 	 * @return void
 	 */
 	public function testTheEndpointNeedsACredentialId(): void {
