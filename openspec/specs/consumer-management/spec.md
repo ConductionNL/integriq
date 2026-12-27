@@ -258,6 +258,8 @@ subject to this requirement.
 
 #### Scenario: the scope gate runs before the rate limiter
 
+@e2e exclude A server-side gate on inbound requests, not a browser journey. `EndpointServiceConsumerScopeTest::testScopeGateIsReachedFromTheDispatchPath` (phpunit) gives a consumer both an `ips` allowlist and a `rateLimit`, sends an unlisted source through the dispatch path, expects HTTP 403 and asserts the rate limiter is never called, so no budget is spent.
+
 - **GIVEN** a consumer with a configured allowlist and a configured `rateLimit`
 - **WHEN** a request arrives from an unlisted source
 - **THEN** the response is HTTP 403 and the request SHALL NOT be counted against
