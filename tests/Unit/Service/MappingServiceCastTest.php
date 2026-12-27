@@ -130,6 +130,9 @@ class MappingServiceCastTest extends TestCase {
 	 * @param mixed  $expected The value after the cast.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/mapping-and-search/spec.md#scenario-boolean-cast-normalises-truthy-strings
+	 * @spec openspec/specs/mapping-and-search/spec.md#scenario-unknown-cast-leaves-the-value-unchanged
 	 */
 	#[DataProvider('valueCastProvider')]
 	public function testValueCast(mixed $input, string $cast, mixed $expected): void {
@@ -161,6 +164,8 @@ class MappingServiceCastTest extends TestCase {
 	 * @param string $cast  The cast to apply.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/mapping-and-search/spec.md#scenario-unsetifvalue-removes-a-matching-key
 	 */
 	#[DataProvider('deletingCastProvider')]
 	public function testDeletingCast(mixed $input, string $cast): void {
