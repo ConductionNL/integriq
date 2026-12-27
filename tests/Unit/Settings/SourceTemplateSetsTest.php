@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Contract tests for the bookkeeping and company data source templates.
+ * Contract tests for the bookkeeping, company data and mobility source templates.
  *
  * @category Test
  * @package  OCA\Integriq\Tests\Unit\Settings
@@ -31,12 +31,13 @@ use ReflectionClassConstant;
 use ReflectionMethod;
 
 /**
- * Mollie, the PSD2 bank aggregator and OpenCorporates are templates: each
+ * Mollie, the PSD2 bank aggregator, OpenCorporates, the two route planners
+ * and RDW open data are templates: each
  * validates against the real source schema, ships disabled without a
  * credential, sits in the catalogue in its category, and is no longer seeded
  * by the register.
  */
-class BookkeepingAndCompanySourceTemplatesTest extends TestCase {
+class SourceTemplateSetsTest extends TestCase {
 
 	/**
 	 * Template slug to its set folder and Store category.
@@ -45,9 +46,12 @@ class BookkeepingAndCompanySourceTemplatesTest extends TestCase {
 	 */
 	public static function templates(): array {
 		return [
-			'mollie-payments'      => ['mollie-payments', 'bookkeeping', 'Payments'],
-			'psd2-bank-aggregator' => ['psd2-bank-aggregator', 'bookkeeping', 'Bank'],
-			'opencorporates'       => ['opencorporates', 'company', 'Company data'],
+			'mollie-payments'                => ['mollie-payments', 'bookkeeping', 'Payments'],
+			'psd2-bank-aggregator'           => ['psd2-bank-aggregator', 'bookkeeping', 'Bank'],
+			'opencorporates'                 => ['opencorporates', 'company', 'Company data'],
+			'route-planner-openrouteservice' => ['route-planner-openrouteservice', 'mobility', 'Geo / Maps'],
+			'route-planner-tomtom'           => ['route-planner-tomtom', 'mobility', 'Geo / Maps'],
+			'rdw-open-data'                  => ['rdw-open-data', 'mobility', 'Government registers'],
 		];
 	}//end templates()
 
@@ -169,6 +173,28 @@ class BookkeepingAndCompanySourceTemplatesTest extends TestCase {
 			$this->assertSame(expected: $source['location'], actual: $source['configuration']['baseUrl']);
 		}
 	}//end testTheBookkeepingTemplatesHoldOnlyABrokerReference()
+
+	/**
+	 * The route planners carry the provider shape RouteDistanceService reads and
+	 * name their API key by a broker reference; RDW open data needs no key.
+	 *
+	 * @return void
+	 */
+	public function testTheMobilityTemplatesCarryTheirProviderAndKeyReference(): void {
+		$planners = [
+			'route-planner-openrouteservice' => ['openrouteservice', 'openrouteservice'],
+			'route-planner-tomtom'           => ['tomtom', 'tomtom-routing'],
+		];
+		foreach ($planners as $slug => [$provider, $name]) {
+			$configuration = self::template(slug: $slug, set: 'mobility')['source']['configuration'];
+			$this->assertSame(expected: $provider, actual: $configuration['routeProvider']);
+			$this->assertSame(expected: ['credentialRef' => ['credentialName' => $name]], actual: $configuration['authentication']);
+		}
+
+		$rdw = self::template(slug: 'rdw-open-data', set: 'mobility')['source'];
+		$this->assertSame(expected: 'none', actual: $rdw['auth']);
+		$this->assertArrayNotHasKey(key: 'authentication', array: $rdw['configuration']);
+	}//end testTheMobilityTemplatesCarryTheirProviderAndKeyReference()
 
 	/**
 	 * OpenCorporates answers from its mock fixture until mock mode is turned off.

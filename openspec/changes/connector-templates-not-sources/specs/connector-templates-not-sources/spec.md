@@ -133,7 +133,7 @@ and its mock fixture. The register import SHALL NOT create it.
 - WHEN it is read from the template library
 - THEN its source validates against the `source` schema, ships disabled,
   answers from its mock fixture, and the Store lists it under Company data
-- @e2e exclude covered by `tests/Unit/Settings/BookkeepingAndCompanySourceTemplatesTest.php` (phpunit) and `npm run check:connector-templates`
+- @e2e exclude covered by `tests/Unit/Settings/SourceTemplateSetsTest.php` (phpunit) and `npm run check:connector-templates`
 
 #### Scenario: OR company lookup finds an instantiated OpenCorporates source
 

@@ -242,10 +242,10 @@ class CatalogRegistryServiceTest extends TestCase {
 	public function testRouteAndVehicleTemplatesAreListedInTheirCategories(): void {
 		$bySlug = array_column($this->makeService()->collect(), null, 'slug');
 
-		$this->assertSame('Government registers', $bySlug['source-template:rdw-open-data']['category']);
-		$this->assertSame('Geo / Maps', $bySlug['source-template:route-planner-openrouteservice']['category']);
-		$this->assertSame('Geo / Maps', $bySlug['source-template:route-planner-tomtom']['category']);
-		$this->assertSame('route-planner-tomtom', $bySlug['source-template:route-planner-tomtom']['sourceTemplateSlug']);
+		$this->assertSame('Government registers', $bySlug['template:rdw-open-data']['category']);
+		$this->assertSame('Geo / Maps', $bySlug['template:route-planner-openrouteservice']['category']);
+		$this->assertSame('Geo / Maps', $bySlug['template:route-planner-tomtom']['category']);
+		$this->assertSame('route-planner-tomtom', $bySlug['template:route-planner-tomtom']['sourceTemplateSlug']);
 	}//end testRouteAndVehicleTemplatesAreListedInTheirCategories()
 
 	/**
