@@ -225,7 +225,9 @@ class PeppolInboundStore {
 	 *
 	 * @return ObjectEntity The saved record.
 	 *
-	 * @spec openspec/changes/archive/2026-12-05-peppol-readable-payloads-and-scoped-consumer/specs/peppol-access-point-connector/spec.md#requirement-an-inbound-document-is-stored-where-the-receiving-app-can-read-it-req-009
+	 * Behaviour: peppol-access-point-connector REQ-009, an inbound document is stored where the receiving app can read it.
+	 *
+	 * @spec exclude Not a CRUD pass-through (ADR-022): it pins the inbound document register and schema and writes in system context.
 	 */
 	public function save(array $data, ?string $uuid): ObjectEntity {
 		return $this->objectService->saveObject(
