@@ -449,8 +449,11 @@ class CardfeedSyncServiceTest extends TestCase {
 	public function testSyncAllSkipsDisabledAccount(): void {
 		$account = $this->activeAccount(['lifecycleState' => 'disabled']);
 		$this->objectService->method('findAll')->willReturn(['results' => [$account], 'total' => 1]);
+		$this->objectService->method('find')->willReturn($this->sourceEntity());
 		$this->captureSaves();
 
+		// The source resolves and the provider would answer, so only the lifecycle guard keeps the call away.
+		$this->logProvider->method('listTransactions')->willReturn([['transactionId' => 'CTX-1']]);
 		$this->logProvider->expects($this->never())->method('listTransactions');
 
 		$batches = $this->service->syncAll();
