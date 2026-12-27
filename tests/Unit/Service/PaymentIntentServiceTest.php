@@ -139,6 +139,8 @@ class PaymentIntentServiceTest extends TestCase {
 	 * createPayment persists a payment_intent and returns the checkout envelope — REQ-LPP-001.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/live-payment-providers/spec.md#scenario-a-valid-request-returns-a-checkout-url
 	 */
 	public function testCreatePaymentHappyPathPersistsAndReturnsCheckoutEnvelope(): void {
 		$source = $this->entity(['slug' => 'payment-sandbox', 'type' => 'payment', 'configuration' => ['provider' => 'log']]);
@@ -309,6 +311,8 @@ class PaymentIntentServiceTest extends TestCase {
 	 * shaped for PaymentReconciliationService::reconcile() — REQ-LPP-004.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/live-payment-providers/spec.md#scenario-a-captured-payment-emits-a-status-event-shillinq-s-reconciliation-can-consume
 	 */
 	public function testHandleWebhookCapturedStatusEmitsShapedEvent(): void {
 		$record = $this->entity(
@@ -359,6 +363,8 @@ class PaymentIntentServiceTest extends TestCase {
 	 * the persisted native status, no event — REQ-LPP-004.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/live-payment-providers/spec.md#scenario-an-unmapped-status-is-a-no-op
 	 */
 	public function testHandleWebhookUnmappedStatusIsNoopNoEvent(): void {
 		$record = $this->entity(
@@ -396,6 +402,8 @@ class PaymentIntentServiceTest extends TestCase {
 	 * applied does not emit a second event (idempotency guard) — REQ-LPP-005.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/live-payment-providers/spec.md#scenario-a-replayed-webhook-for-an-already-captured-payment-does-not-double-reconcile
 	 */
 	public function testHandleWebhookReplayForAlreadyCapturedOutcomeDoesNotDoubleEmit(): void {
 		$record = $this->entity(
