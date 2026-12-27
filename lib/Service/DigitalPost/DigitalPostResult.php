@@ -25,7 +25,7 @@ namespace OCA\Integriq\Service\DigitalPost;
  * third state, and in particular there is no "simulated delivered" that an
  * operator could mistake for a letter that arrived.
  *
- * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md#requirement-a-send-is-a-typed-command-with-a-tracked-message-req-dpa-002
+ * @spec openspec/specs/digital-post-adapter/spec.md#requirement-a-send-is-a-typed-command-with-a-tracked-message-req-dpa-002
  */
 final class DigitalPostResult implements DigitalPostResultInterface {
 	/**
@@ -91,7 +91,7 @@ final class DigitalPostResult implements DigitalPostResultInterface {
 	 *
 	 * @return self An accepted result.
 	 *
-	 * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-the-live-binding-speaks-the-interface-logius-publishes-req-dpa-008
+	 * @spec openspec/specs/digital-post-adapter/spec.md#requirement-the-live-binding-speaks-the-interface-logius-publishes-req-dpa-008
 	 */
 	public static function accepted(string $status, ?string $providerReference = null, bool $simulated = false, array $extra = []): self {
 		return new self($status, $providerReference, '', $simulated, '', $extra);
@@ -107,7 +107,7 @@ final class DigitalPostResult implements DigitalPostResultInterface {
 	 *
 	 * @return self A failed result.
 	 *
-	 * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-opt-out-and-category-rules-run-first-and-do-not-change-req-dpa-014
+	 * @spec openspec/specs/digital-post-adapter/spec.md#requirement-opt-out-and-category-rules-run-first-and-do-not-change-req-dpa-014
 	 */
 	public static function refused(string $error, string $code = '', ?string $providerReference = null, array $extra = []): self {
 		return new self(self::STATUS_FAILED, $providerReference, $error, false, $code, $extra);
@@ -172,7 +172,7 @@ final class DigitalPostResult implements DigitalPostResultInterface {
 	 *
 	 * @return array<string,mixed> Serialisable result.
 	 *
-	 * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-the-live-binding-speaks-the-interface-logius-publishes-req-dpa-008
+	 * @spec openspec/specs/digital-post-adapter/spec.md#requirement-the-live-binding-speaks-the-interface-logius-publishes-req-dpa-008
 	 */
 	public function toArray(): array {
 		return array_merge(

@@ -116,7 +116,7 @@ interface Microsoft365AdapterInterface {
 	 *
 	 * @return bool True when one is.
 	 *
-	 * @spec openspec/changes/connectors-graph-document-search/specs/document-cms-connectors/spec.md#requirement-a-sibling-app-searches-and-fetches-through-typed-commands-req-dcc-009
+	 * @spec openspec/specs/document-cms-connectors/spec.md#requirement-a-sibling-app-searches-and-fetches-through-typed-commands-req-dcc-009
 	 */
 	public function isConnected(): bool;
 
@@ -140,7 +140,7 @@ interface Microsoft365AdapterInterface {
 	 *
 	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) $userId selects the delegated grant once sources-per-user-oauth lands.
 	 *
-	 * @spec openspec/changes/connectors-graph-document-search/specs/document-cms-connectors/spec.md#requirement-a-microsoft-365-source-answers-a-document-search-across-files-mail-and-chat-req-dcc-008
+	 * @spec openspec/specs/document-cms-connectors/spec.md#requirement-a-microsoft-365-source-answers-a-document-search-across-files-mail-and-chat-req-dcc-008
 	 */
 	public function search(string $terms, ?string $from, ?string $to, array $entityTypes, int $limit, string $userId): array;
 
@@ -155,7 +155,7 @@ interface Microsoft365AdapterInterface {
 	 *
 	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) $userId selects the delegated grant once sources-per-user-oauth lands.
 	 *
-	 * @spec openspec/changes/connectors-graph-document-search/specs/document-cms-connectors/spec.md#requirement-a-sibling-app-searches-and-fetches-through-typed-commands-req-dcc-009
+	 * @spec openspec/specs/document-cms-connectors/spec.md#requirement-a-sibling-app-searches-and-fetches-through-typed-commands-req-dcc-009
 	 */
 	public function fetch(string $handle, string $userId): ?array;
 

@@ -42,7 +42,7 @@
         "defaultTrackerStatus": "\"open\"",
         "defaultType": "\"taak\"",
         "fields": "{\"acceptance\": [], \"boardMeeting\": \"\", \"estimate\": [], \"firstResponse\": \"\", \"sprint\": \"\", \"tshirt\": \"\", \"wontFix\": \"\"}",
-        "pollPagesPerSlice": "5",
+        "pollPagesPerSlice": "2",
         "priorities": "{\"High\": \"hoog\", \"Highest\": \"kritiek\", \"Low\": \"laag\", \"Lowest\": \"laag\", \"Medium\": \"normaal\"}",
         "profiles": "{}",
         "projects": "[]",

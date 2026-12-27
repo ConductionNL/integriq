@@ -4,6 +4,7 @@
         "flows": [
             "flows/crm-issue-upsert.json",
             "flows/crm-poll.json",
+            "flows/jira-case-assignee.json",
             "flows/jira-case-outbound-retry.json",
             "flows/jira-case-outbound.json",
             "flows/jira-case-transition-retry.json",
@@ -30,6 +31,7 @@
         ],
         "mappings": [
             "mappings/case-jira-conflict.json",
+            "mappings/case-to-jira-assignee.json",
             "mappings/case-to-jira-issue-fields.json",
             "mappings/case-to-jira-transition.json",
             "mappings/crm-assignee.json",

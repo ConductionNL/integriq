@@ -161,7 +161,7 @@ class ExchangeJobRunner implements ExchangeJobRunnerInterface {
 	 *
 	 * @return array{level: string, message: string} The job_log entry.
 	 *
-	 * @spec openspec/changes/class-roster-import-target/specs/exchange-jobs/spec.md#requirement-a-class-roster-import-job-reads-the-schools-classes-from-the-oneroster-source-its-scope-names
+	 * @spec openspec/specs/exchange-jobs/spec.md#requirement-a-class-roster-import-job-reads-the-schools-classes-from-the-oneroster-source-its-scope-names
 	 */
 	private function askAndDispatch(ExchangeJobRun $run, string $jobId): array {
 		$this->markRunning(run: $run, jobId: $jobId);

@@ -1,7 +1,7 @@
 {
     "app": "integriq",
     "cron": "*/15 * * * *",
-    "description": "Every 15 minutes: read the Tempo worklogs updated since the cursor one page at a time, hand each worklog to `tempo-worklog-upsert` and the page's worklogs to `tempo-leave`, which recomputes the leave of the people whose leave changed. The read runs in slices of at most 20 pages or 600 seconds: the run pauses after a slice and the flow worker goes on with it in a new process, so a backfill of any size holds one page at a time. The cursor moves only when the whole run completes. Skipped while the Tempo webhooks are registered and the last poll is less than a day old.",
+    "description": "Every 15 minutes: read the Tempo worklogs updated since the cursor one page at a time, hand each worklog to `tempo-worklog-upsert` and the page's worklogs to `tempo-leave`, which recomputes the leave of the people whose leave changed. The read runs in slices of at most `pollPagesPerSlice` pages (2 by default) or 600 seconds: the run pauses after a slice and the flow worker goes on with it in a new process, so a backfill of any size holds one page at a time. The cursor moves only when the whole run completes. Skipped while the Tempo webhooks are registered and the last poll is less than a day old.",
     "edges": [
         {
             "from": "trigger",
@@ -114,7 +114,7 @@
                     "pagesPerSlice": {
                         "var": [
                             "json.settings.pollPagesPerSlice",
-                            5
+                            2
                         ]
                     }
                 }
@@ -165,6 +165,7 @@
                 "paging": "cursor",
                 "collect": false,
                 "passesPerRun": "{{ pagesPerSlice }}",
+                "replaySafe": true,
                 "maxSecondsPerRun": 600,
                 "maxIterations": 100000,
                 "onLimit": "fail"

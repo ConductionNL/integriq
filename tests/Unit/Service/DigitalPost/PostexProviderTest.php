@@ -32,7 +32,7 @@ use PHPUnit\Framework\TestCase;
  * @uses   \OCA\Integriq\Service\DigitalPost\DigitalPostResult
  * @uses   \OCA\Integriq\Gateway\GatewayDelivery
  *
- * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md#requirement-one-provider-seam-with-log-berichtenbox-and-postex-bindings-req-dpa-001
+ * @spec openspec/specs/digital-post-adapter/spec.md#requirement-one-provider-seam-with-log-berichtenbox-and-postex-bindings-req-dpa-001
  */
 class PostexProviderTest extends TestCase {
 

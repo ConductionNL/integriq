@@ -257,14 +257,18 @@ export default {
 	white-space: nowrap;
 }
 
+/* Nextcloud's success colour is a pale tint in light mode and a dark one in
+   dark mode, so its paired text colour is the only ink that keeps AA on it.
+   The dormant pill uses the main text colour: maxcontrast on the darker
+   background is 3.8 to 3.9:1. */
 .oc-catalog-card__badge--available {
 	background-color: var(--color-success);
-	color: var(--color-primary-element-text);
+	color: var(--color-success-text);
 }
 
 .oc-catalog-card__badge--dormant {
-	background-color: var(--color-background-darker);
-	color: var(--color-text-maxcontrast);
+	background-color: var(--color-background-dark);
+	color: var(--color-main-text);
 }
 
 .oc-catalog-card__desc {

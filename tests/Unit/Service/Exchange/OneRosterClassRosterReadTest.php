@@ -15,7 +15,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/class-roster-import-target/specs/exchange-jobs/spec.md#requirement-a-class-roster-import-job-reads-the-schools-classes-from-the-oneroster-source-its-scope-names
+ * @spec openspec/specs/exchange-jobs/spec.md#requirement-a-class-roster-import-job-reads-the-schools-classes-from-the-oneroster-source-its-scope-names
  */
 
 declare(strict_types=1);
@@ -73,7 +73,7 @@ final class OneRosterClassRosterReadTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/class-roster-import-target/specs/exchange-jobs/spec.md#scenario-the-job-reads-its-source-and-hands-the-classes-to-learniq
+	 * @spec openspec/specs/exchange-jobs/spec.md#scenario-the-job-reads-its-source-and-hands-the-classes-to-learniq
 	 */
 	public function testTheCollectionsBecomeOneRecordPerClass(): void {
 		$records = $this->read(
@@ -126,7 +126,7 @@ final class OneRosterClassRosterReadTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/class-roster-import-target/specs/exchange-jobs/spec.md#scenario-a-school-with-more-classes-than-one-page
+	 * @spec openspec/specs/exchange-jobs/spec.md#scenario-a-school-with-more-classes-than-one-page
 	 */
 	public function testALongCollectionIsReadPageByPage(): void {
 		$classes = [];
@@ -150,7 +150,7 @@ final class OneRosterClassRosterReadTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/class-roster-import-target/specs/exchange-jobs/spec.md#scenario-a-job-without-a-source-or-with-a-failing-source-hands-nothing-over
+	 * @spec openspec/specs/exchange-jobs/spec.md#scenario-a-job-without-a-source-or-with-a-failing-source-hands-nothing-over
 	 */
 	public function testAnAnswerWithoutTheCollectionStopsTheRead(): void {
 		$this->expectException(exception: SupplierCallException::class);
@@ -165,7 +165,7 @@ final class OneRosterClassRosterReadTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/class-roster-import-target/specs/exchange-jobs/spec.md#scenario-a-school-with-more-classes-than-one-page
+	 * @spec openspec/specs/exchange-jobs/spec.md#scenario-a-school-with-more-classes-than-one-page
 	 */
 	public function testAReadWithoutEndStopsAtThePageLimit(): void {
 		$calls = $this->createMock(originalClassName: SupplierSourceCall::class);
