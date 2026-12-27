@@ -101,6 +101,8 @@ class UpstreamSelectorTest extends TestCase {
 	 * Weights 95 and 5 over 10,000 picks split within one percent of the weights.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-a-new-release-gets-five-percent-of-the-traffic
 	 */
 	public function testWeightsSplitTheTrafficWithinOnePercent(): void {
 		$selector = self::seeded();

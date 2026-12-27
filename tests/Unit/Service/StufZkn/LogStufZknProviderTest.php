@@ -44,6 +44,8 @@ class LogStufZknProviderTest extends TestCase {
 	 * send() returns a synthetic MOCK-STUFZKN-<n> reference and never touches its arguments.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/stuf-zkn-bridge/spec.md#scenario-the-log-provider-sends-nothing-over-the-network-and-returns-a-synthetic-ref
 	 */
 	public function testSendReturnsSyntheticReference(): void {
 		$provider = new LogStufZknProvider();

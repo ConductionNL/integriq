@@ -167,6 +167,8 @@ final class SourcesControllerConnectionTestTest extends TestCase {
 	 * A failed test answers 502 with the reason, a test without a response 502 saying so.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/source-management/spec.md#scenario-unreachable-source-returns-a-descriptive-error
 	 */
 	public function testFailedOutcomesAnswer502(): void {
 		$this->objects->method('find')->willReturn(ObjectServiceMockBuilder::objectEntity($this, [], 'src-1'));

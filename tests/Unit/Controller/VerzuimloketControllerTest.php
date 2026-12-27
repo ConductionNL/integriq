@@ -165,6 +165,8 @@ class VerzuimloketControllerTest extends TestCase {
 	 * A valid push request returns the service's result verbatim.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/verzuimloket-adapter/spec.md#scenario-a-valid-push-request-returns-a-ref-and-status
 	 */
 	public function testBerichtenReturnsResult(): void {
 		$this->request->method('getParams')->willReturn(['meldingType' => 'eerste-melding', 'kenmerk' => 'k1', 'payload' => []]);

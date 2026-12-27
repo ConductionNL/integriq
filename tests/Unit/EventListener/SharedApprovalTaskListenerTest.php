@@ -140,6 +140,8 @@ class SharedApprovalTaskListenerTest extends TestCase {
 	 * run resumes through the decision service, attributed to that member.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/hitl-on-shared-tasks/spec.md#scenario-an-approval-in-the-shared-inbox-resumes-the-run
 	 */
 	public function testAnApprovalInTheSharedInboxResumesTheRun(): void {
 		$this->approvals->method('isAuthorizedApprover')->willReturn(true);

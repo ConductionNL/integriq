@@ -188,6 +188,8 @@ class CallServicePersonalDataMaskingTest extends TestCase {
 	 * The StUF call is logged with the BSN and surname masked; the partner got both.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-call-log/spec.md#scenario-a-stuf-call-with-a-bsn-is-logged-without-it
 	 */
 	public function testAStufCallIsLoggedWithoutItsBsnAndSurname(): void {
 		$service = $this->service(new Response(200, ['Content-Type' => 'text/xml'], '<ZKN:Bv03Bericht/>'));
