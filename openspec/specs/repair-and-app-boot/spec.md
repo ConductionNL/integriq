@@ -49,7 +49,7 @@ fails the upgrade.
 
 - **GIVEN** openregister is NOT enabled at the time integriq installs
 - **WHEN** `InitializeRegister::run(...)` runs
-- **THEN** the method emits `$output->warning('Integriq: could not resolve OR ConfigurationService: …')`
+- **THEN** the method emits `$output->warning('Integriq: OpenRegister is not installed or enabled. Skipping register initialization.')`
 - **AND** the method returns without throwing
 - **AND** the integriq install completes
 

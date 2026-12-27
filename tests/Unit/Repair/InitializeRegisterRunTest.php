@@ -175,8 +175,6 @@ final class InitializeRegisterRunTest extends TestCase {
 	 * An unresolvable ConfigurationService warns, logs an error and imports nothing.
 	 *
 	 * @return void
-	 *
-	 * @spec openspec/specs/repair-and-app-boot/spec.md#scenario-install-without-or-succeeds-with-a-warning
 	 */
 	public function testUnresolvableServiceWarnsAndStops(): void {
 		$output = $this->createMock(IOutput::class);
