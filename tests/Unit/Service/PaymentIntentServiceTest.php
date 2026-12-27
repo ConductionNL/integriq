@@ -312,7 +312,7 @@ class PaymentIntentServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/live-payment-providers/spec.md#scenario-a-captured-payment-emits-a-status-event-shillinq-s-reconciliation-can-consume
+	 * @spec openspec/specs/live-payment-providers/spec.md#scenario-a-captured-payment-emits-a-status-event-shillinqs-reconciliation-can-consume
 	 */
 	public function testHandleWebhookCapturedStatusEmitsShapedEvent(): void {
 		$record = $this->entity(
