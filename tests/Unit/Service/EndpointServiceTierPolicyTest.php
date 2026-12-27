@@ -627,6 +627,34 @@ class EndpointServiceTierPolicyTest extends TestCase {
 	}//end testRecordInboundCallLogPersistsRowWithProductAndEndpoint()
 
 	/**
+	 * REQ-EP-009 — a product-scoped request that fails with HTTP 500 is logged
+	 * with the same product/endpoint linkage, so it counts toward the product's
+	 * error rate.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-an-errored-product-scoped-request-is-logged-too
+	 */
+	public function testRecordInboundCallLogRecordsAnErroredRequest(): void {
+		$endpoint = ObjectServiceMockBuilder::objectEntity($this, [], 'endpoint-uuid-1');
+		$product = ObjectServiceMockBuilder::objectEntity($this, [], 'product-uuid-1');
+		$captured = null;
+		$this->orObjectService->expects($this->once())->method('saveObject')->willReturnCallback(
+			function (array $object) use (&$captured) {
+				$captured = $object;
+				return ObjectServiceMockBuilder::objectEntity($this, $object, 'call-log-2');
+			}
+		);
+
+		$this->service->recordInboundCallLog(endpoint: $endpoint, product: $product, statusCode: 500, durationMs: 7.0);
+
+		$this->assertSame('inbound', $captured['direction']);
+		$this->assertSame(500, $captured['statusCode']);
+		$this->assertSame('product-uuid-1', $captured['product']);
+		$this->assertSame('endpoint-uuid-1', $captured['endpoint']);
+	}//end testRecordInboundCallLogRecordsAnErroredRequest()
+
+	/**
 	 * REQ-APGU-001: the inbound call_log row names the consumer the request
 	 * authenticated as, so the analytics can split per consumer; without a
 	 * resolved consumer the row carries no consumer at all.

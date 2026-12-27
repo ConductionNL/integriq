@@ -465,12 +465,14 @@ MUST NOT block or alter the response (same pattern as
 - GIVEN an endpoint that belongs to an `api_product`
 - WHEN a request to it completes with HTTP 200 in 42ms
 - THEN a `call_log` row is persisted with `direction: inbound`, `statusCode: 200`, `product: <uuid>`, `endpoint: <uuid>`, and `responseTime: 42`
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTierPolicyTest.php::testRecordInboundCallLogPersistsRowWithProductAndEndpoint` (phpunit); a 200 in 42.4ms is saved as an inbound row with the product and endpoint uuids and responseTime 42; backend behaviour with no browser surface
 
 #### Scenario: an errored product-scoped request is logged too
 
 - GIVEN an endpoint that belongs to an `api_product`
 - WHEN a request to it fails with HTTP 500
 - THEN a `call_log` row is persisted with `direction: inbound`, `statusCode: 500`, and the product/endpoint linkage, so it counts toward that product's error rate
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTierPolicyTest.php::testRecordInboundCallLogRecordsAnErroredRequest` (phpunit); a 500 is saved as an inbound row with the product and endpoint linkage; backend behaviour with no browser surface
 
 #### Scenario: a non-product endpoint's successful requests are still not logged
 
@@ -483,6 +485,7 @@ MUST NOT block or alter the response (same pattern as
 - GIVEN the `call_log` write raises an exception (e.g. OpenRegister temporarily unavailable)
 - WHEN a product-scoped request otherwise succeeds
 - THEN the response is still returned successfully and the logging failure is recorded only in the application log
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTierPolicyTest.php::testRecordInboundCallLogFailureNeverThrows` (phpunit); a failing save does not throw out of recordInboundCallLog; backend behaviour with no browser surface
 
 ### Requirement: An endpoint's output mapping reshapes its answer (REQ-GTP-001)
 
