@@ -79,6 +79,8 @@ class AvgBsnPolicyRuleTest extends TestCase {
 	 * A BSN failing the 11-proef checksum is rejected before any storage.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-invalid-bsn-check-digit-rejected
 	 */
 	public function testInvalidBsnIsRejected(): void {
 		$subject = new AvgBsnPolicyRule();

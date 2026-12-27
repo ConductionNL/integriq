@@ -255,6 +255,8 @@ class UpstreamRouterTest extends TestCase {
 	 * The routing is written with the call log record; the append-only record is never updated.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-a-new-release-gets-five-percent-of-the-traffic
 	 */
 	public function testTheRoutingIsWrittenWithTheCallLogNeverOntoIt(): void {
 		$this->source(uuid: 'a');
@@ -269,6 +271,8 @@ class UpstreamRouterTest extends TestCase {
 	 * A GET that got a 503 is tried once on the other target, which the call log names with reason retry.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-one-server-fails-and-callers-do-not-notice
 	 */
 	public function testAnIdempotentCallIsRetriedOnceOnAnotherTarget(): void {
 		$this->source(uuid: 'a', answer: 503);
@@ -325,6 +329,8 @@ class UpstreamRouterTest extends TestCase {
 	 * A request matching a rule goes to that rule's target, and the call log gives the rule.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-archive-requests-go-to-the-archive-system
 	 */
 	public function testARuleRoutesTheRequestAndIsTheReason(): void {
 		$this->source(uuid: 'zaken-oud');

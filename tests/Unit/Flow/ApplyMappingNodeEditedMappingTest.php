@@ -56,6 +56,8 @@ class ApplyMappingNodeEditedMappingTest extends TestCase {
 	 * A renamed output field reaches the next flow run.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/mapping-and-search/spec.md#scenario-a-synchronization-and-a-flow-share-a-mapping
 	 */
 	public function testTheNextFlowRunWritesTheRenamedField(): void {
 		$objects = ObjectServiceMockBuilder::make($this);

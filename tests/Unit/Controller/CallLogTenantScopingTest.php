@@ -129,6 +129,7 @@ class CallLogTenantScopingTest extends TestCase {
 	 * organisation filter on, and the controller answers it.
 	 *
 	 * @spec openspec/specs/outbound-call-log/spec.md
+	 * @spec openspec/specs/outbound-call-log/spec.md#scenario-the-call-log-pages-keep-working
 	 *
 	 * @return void
 	 */
@@ -161,6 +162,8 @@ class CallLogTenantScopingTest extends TestCase {
 	 * Showing another organisation's call answers 404.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/tenant-scoping/spec.md#scenario-logs-and-events-stay-within-the-organisation
 	 */
 	public function testShowingAnotherOrganisationsCallIs404(): void {
 		$response = $this->controller()->show('call-theirs');

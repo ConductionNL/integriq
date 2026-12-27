@@ -85,6 +85,8 @@ class EduVExportEnvelopeTranslatorTest extends TestCase {
 	 * A missing eckId never reaches the envelope.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/uwlr-eduv-adapter/spec.md#scenario-a-missing-eckid-never-reaches-the-envelope
 	 */
 	public function testMissingEckIdNeverReachesTheEnvelope(): void {
 		$this->expectException(UwlrEduVTranslationException::class);
