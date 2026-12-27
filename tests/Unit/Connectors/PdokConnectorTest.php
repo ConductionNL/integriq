@@ -87,6 +87,8 @@ class PdokConnectorTest extends TestCase {
 	/**
 	 * `normalize` maps every documented PDOK field to the canonical shape on a full address.
 	 *
+	 * @spec openspec/specs/pdok-adapter/spec.md#scenario-wkt-centroide_ll-is-parsed-into-a-geojson-point
+	 *
 	 * @return void
 	 */
 	public function testNormalizeFullAddress(): void {
@@ -112,6 +114,8 @@ class PdokConnectorTest extends TestCase {
 
 	/**
 	 * Woonplaats-only fixture maps optional fields to null (never absent).
+	 *
+	 * @spec openspec/specs/pdok-adapter/spec.md#scenario-missing-upstream-fields-are-null-not-absent
 	 *
 	 * @return void
 	 */
@@ -152,6 +156,8 @@ class PdokConnectorTest extends TestCase {
 	/**
 	 * Cache hit on `suggest` skips the HTTP call entirely.
 	 *
+	 * @spec openspec/specs/pdok-adapter/spec.md#scenario-repeated-lookup-is-served-from-apcu-within-ttl
+	 *
 	 * @return void
 	 */
 	public function testSuggestCacheHitSkipsUpstream(): void {
@@ -166,6 +172,8 @@ class PdokConnectorTest extends TestCase {
 
 	/**
 	 * Open circuit returns the stale-flagged envelope without calling upstream.
+	 *
+	 * @spec openspec/specs/pdok-adapter/spec.md#scenario-circuit-state-persists-across-php-requests-via-apcu
 	 *
 	 * @return void
 	 */
