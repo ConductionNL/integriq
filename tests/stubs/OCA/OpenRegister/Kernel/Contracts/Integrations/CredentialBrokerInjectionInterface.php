@@ -14,7 +14,7 @@
  *
  * @link https://www.OpenRegister.nl
  *
- * @spec openspec/specs/credential-broker/spec.md
+ * @spec exclude Stub of an OpenRegister contract; its spec (credential-broker) lives in OpenRegister.
  */
 
 declare(strict_types=1);
@@ -42,7 +42,7 @@ interface CredentialBrokerInjectionInterface {
 	 *
 	 * @throws \OCA\OpenRegister\Service\Credential\CredentialAccessDeniedException When a guard refuses the caller.
 	 *
-	 * @spec openspec/specs/credential-broker/spec.md
+	 * @spec exclude Stub of an OpenRegister contract; its spec (credential-broker) lives in OpenRegister.
 	 */
 	public function resolveInjectable(
 		string $credentialId,
@@ -61,7 +61,7 @@ interface CredentialBrokerInjectionInterface {
 	 *
 	 * @throws \OCA\OpenRegister\Service\Credential\CredentialAccessDeniedException When a guard or the write refuses.
 	 *
-	 * @spec openspec/specs/credential-broker/spec.md#requirement-an-allowed-app-rewrites-an-inject-only-secret-in-place
+	 * @spec exclude Stub of an OpenRegister contract; its spec (credential-broker) lives in OpenRegister.
 	 */
 	public function rewriteInjectable(InjectableSecretRequest $request, #[\SensitiveParameter] string $secret): void;
 }//end interface

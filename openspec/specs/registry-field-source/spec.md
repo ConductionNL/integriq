@@ -199,3 +199,89 @@ not 16 digits, or whose type code does not match the asked type, SHALL NOT be se
 - **WHEN** the object in their canned answer is read
 - **THEN** the answer SHALL say it was found and that it is simulated
 - @e2e exclude covered by `tests/Unit/PropertySource/Provider/BagObjectReaderTest.php::testShippedMockVerblijfsobjectIsFoundAndMarkedSimulated` (phpunit); found true and simulated true
+
+### Requirement: BRP relations are read only where the source says the municipality may
+
+The app SHALL offer one read of a person's partner, parents and children from the BRP, by
+burgerservicenummer. The read SHALL run only when the BRP source carries
+`configuration.relationFields` with the boolean value true; in every other case it SHALL NOT call
+the registry. It SHALL ask for `partners.burgerservicenummer`, `ouders.burgerservicenummer` and
+`kinderen.burgerservicenummer` and for no other field. It SHALL answer whether the question was
+answered, the reason when it was not, and each relation as a relation name (`partner`, `parent`,
+`child`) with a burgerservicenummer. A question that was not answered SHALL NOT be reported as a
+person without relations. The call SHALL be written to the call log as one record without any
+body, naming the source, the asking user, the moment and the outcome (decision 229); that record
+SHALL hold no burgerservicenummer and no part of the question or the answer. The call SHALL NOT be
+written to the property value cache, and no burgerservicenummer and no part of the answer SHALL be
+written to the application log. The `brp` property source binding SHALL leave relation fields out of its own question.
+
+#### Scenario: The relations of the seeded person are read
+
+- **GIVEN** the seeded `brp-haalcentraal` source with `configuration.relationFields` true
+- **WHEN** the relations of the person in its shipped answer are read
+- **THEN** the question SHALL be a RaadpleegMetBurgerservicenummer post to `/personen` with the three relation fields only
+- **AND** the answer SHALL hold that person's partner, parents and child, each with a burgerservicenummer
+- @e2e exclude covered by `tests/Unit/PropertySource/Provider/BrpRelationReaderTest.php::testTheRelationsOfTheShippedPersonAreRead` (phpunit); the question and the answer are asserted
+
+#### Scenario: A source without the setting is not asked
+
+- **GIVEN** a BRP source without `configuration.relationFields`, or with any value other than true
+- **WHEN** the relations of a person are read
+- **THEN** the registry SHALL NOT be called
+- **AND** the answer SHALL say the read is not available, with the reason `relations-not-enabled`
+- @e2e exclude covered by `tests/Unit/PropertySource/Provider/BrpRelationReaderTest.php::testASourceWithoutTheSettingIsNotAsked` (phpunit); no call is made and the reason is `relations-not-enabled`
+
+#### Scenario: A registry that does not answer is not an empty family
+
+- **GIVEN** a BRP source with the setting on
+- **WHEN** the registry refuses, fails or answers without the person
+- **THEN** the answer SHALL say the read is not available
+- **AND** it SHALL hold no relations
+- @e2e exclude covered by `tests/Unit/PropertySource/Provider/BrpRelationReaderTest.php::testARegistryThatDoesNotAnswerIsNotAvailable` (phpunit); a refusal, a failure and an envelope without the person all read as not available
+
+#### Scenario: The read leaves a record of who asked, without bodies
+
+- **GIVEN** a BRP source with the setting on and an open investigation window
+- **WHEN** a user reads the relations of a person, answered or refused
+- **THEN** the call log SHALL hold one record naming that user, the source and the status
+- **AND** the stored record, read as one string, SHALL hold no burgerservicenummer and no part of the question or the answer
+- @e2e exclude covered by `tests/Unit/PropertySource/Provider/BrpRelationReadCallLogTest.php::testAnAnsweredReadLeavesARecordWithoutBodies` and `::testARefusedReadLeavesARecordWithoutBodies` (phpunit)
+
+#### Scenario: Nothing personal is logged
+
+- **WHEN** the relations of a person are read, with any outcome
+- **THEN** the application log SHALL hold the source and the outcome
+- **AND** it SHALL hold no burgerservicenummer and no part of the registry's answer
+- @e2e exclude covered by `tests/Unit/PropertySource/Provider/BrpRelationReaderTest.php::testNeitherANumberNorTheAnswerIsLogged` (phpunit)
+
+#### Scenario: A property cannot ask for relations
+
+- **WHEN** a schema property on the `brp` binding declares `partners`, `ouders` or `kinderen` fields
+- **THEN** the binding SHALL leave those fields out of its question
+- @e2e exclude covered by `tests/Unit/PropertySource/Provider/BrpPropertySourceTest.php::testTheReadAsksForThePropertysFields` (phpunit); the "relations dropped" and "only relations" cases
+
+
+### Requirement: BRK and WOZ bind to their HAL registries (REQ-RFS-009)
+
+integriq MUST offer the property sources `brk` and `woz`, each reading through a seeded source of the same slug, or the source a binding declares. A resolve MUST read `<collection>/<identifier>` (`/kadastraalonroerendezaken` keyed on `identificatie`, `/wozobjecten` keyed on `wozobjectnummer`) and MUST refuse an answer whose identifier differs as unreachable, so the registry degrades to the last value (REQ-RFS-005). A suggestion MUST search the collection only for a query the registry can search (a kadastrale aanduiding for BRK, a BAG nummeraanduiding for WOZ) and MUST ask nothing otherwise.
+
+#### Scenario: A BRK parcel resolves through integriq
+
+- GIVEN the seeded `brk` source
+- WHEN a field bound to `brk` resolves the parcel `76870487970000`
+- THEN integriq reads `/kadastraalonroerendezaken/76870487970000` on that source and answers the parcel
+- @e2e exclude covered by `tests/Unit/PropertySource/Provider/HalRecordPropertySourceTest.php::testABrkParcelResolvesThroughTheSeededSource` (phpunit)
+
+#### Scenario: A WOZ object resolves through integriq
+
+- GIVEN a field bound to `woz` that declares the source `woz-test`
+- WHEN it resolves the WOZ object `036300012345`
+- THEN integriq reads `/wozobjecten/036300012345` on `woz-test` and answers the object with its values
+- @e2e exclude covered by `tests/Unit/PropertySource/Provider/HalRecordPropertySourceTest.php::testAWozObjectResolvesWithItsValues` (phpunit)
+
+#### Scenario: An unreachable BRK or WOZ source degrades
+
+- GIVEN the registry answers without the asked record
+- WHEN a field resolves
+- THEN the binding reports the source unreachable, and the registry returns the last value labelled stale
+- @e2e exclude covered by `tests/Unit/PropertySource/Provider/HalRecordPropertySourceTest.php::testAnAnswerWithoutTheRecordIsUnreachable` and `::testAnUnreachableWozSourceDegradesToTheLastValue` (phpunit)

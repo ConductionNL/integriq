@@ -25,7 +25,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Service\Lti;
 
-use OCA\Integriq\Service\SynchronizationContractService;
+use OCA\Integriq\Service\SynchronizationContractServiceInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Service\ObjectService;
 use Psr\Log\LoggerInterface;
@@ -55,12 +55,12 @@ class LtiCustomParameterReader {
 	/**
 	 * Constructor.
 	 *
-	 * @param SynchronizationContractService $contracts     The contract store.
-	 * @param ObjectService                  $objectService OpenRegister, for the synchronization.
-	 * @param LoggerInterface                $logger        Logs an unreadable store.
+	 * @param SynchronizationContractServiceInterface $contracts     The contract store.
+	 * @param ObjectService                           $objectService OpenRegister, for the synchronization.
+	 * @param LoggerInterface                         $logger        Logs an unreadable store.
 	 */
 	public function __construct(
-		private readonly SynchronizationContractService $contracts,
+		private readonly SynchronizationContractServiceInterface $contracts,
 		private readonly ObjectService $objectService,
 		private readonly LoggerInterface $logger,
 	) {

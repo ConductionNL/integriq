@@ -45,7 +45,7 @@ interface DocumentConnectionGuardInterface {
 	 *
 	 * @return bool True when the app has a linked connection.
 	 *
-	 * @spec openspec/changes/connectors-graph-document-search/design.md#d3-typed-commands
+	 * @spec openspec/changes/archive/2026-12-26-connectors-graph-document-search/design.md#d3-typed-commands
 	 */
 	public function isLinked(string $sourceApp, string $connectionKey): bool;
 }

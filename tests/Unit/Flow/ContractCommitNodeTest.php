@@ -132,7 +132,17 @@ class ContractCommitNodeTest extends TestCase {
 	 */
 	public function testConfigVocabularyIsPinned(): void {
 		$this->assertSame(
-			['synchronization', 'contractPosition', 'targetIdPosition', 'targetHashPosition', 'notePosition', 'fieldHashesPosition', 'onError'],
+			[
+				'synchronization',
+				'contractPosition',
+				'targetIdPosition',
+				'targetHashPosition',
+				'notePosition',
+				'fieldHashesPosition',
+				'originKeyPosition',
+				'originUrlPosition',
+				'onError',
+			],
 			$this->node->configKeys()
 		);
 
@@ -453,6 +463,111 @@ class ContractCommitNodeTest extends TestCase {
 		));
 		$this->assertSame($merged, $batches[0][0]['fieldHashes']);
 	}//end testNoteAndFieldHashesAreStored()
+
+	/**
+	 * The origin record's key and URL are read from the configured paths onto the contract.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/contract-origin-key-url/specs/flow-sync-steps/spec.md#requirement-a-contract-keeps-the-origin-records-key-and-url-req-fss-008
+	 */
+	public function testOriginKeyAndUrlAreReadFromTheirPaths(): void {
+		$batches = $this->commitCapturing(
+			[['json' => ['uuid' => 'obj-1', 'issue' => ['key' => ' CX-123 ', 'url' => 'https://jira.example/browse/CX-123'], 'contract' => ['outcome' => 'create', 'originId' => '10001', 'originHash' => 'h', 'contractUuid' => 'c-1']]]],
+			['synchronization' => 'jira-issues', 'originKeyPosition' => 'issue.key', 'originUrlPosition' => 'issue.url']
+		);
+
+		$this->assertSame('CX-123', $batches[0][0]['originKey']);
+		$this->assertSame('https://jira.example/browse/CX-123', $batches[0][0]['originUrl']);
+		$this->assertSame('10001', $batches[0][0]['originId']);
+	}//end testOriginKeyAndUrlAreReadFromTheirPaths()
+
+	/**
+	 * A path that reads nothing keeps the key and URL the contract already holds.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/contract-origin-key-url/specs/flow-sync-steps/spec.md#requirement-a-contract-keeps-the-origin-records-key-and-url-req-fss-008
+	 */
+	public function testAStoredOriginKeyAndUrlAreKept(): void {
+		$stored = ['outcome' => 'update', 'originId' => '10001', 'originHash' => 'h', 'contractUuid' => 'c-1', 'originKey' => 'CX-123', 'originUrl' => 'https://jira.example/browse/CX-123'];
+
+		$withEmptyPath = $this->commitCapturing(
+			[['json' => ['uuid' => 'obj-1', 'issue' => ['key' => ''], 'contract' => $stored]]],
+			['synchronization' => 'jira-issues', 'originKeyPosition' => 'issue.key', 'originUrlPosition' => 'issue.missing']
+		);
+		$this->assertSame('CX-123', $withEmptyPath[0][0]['originKey']);
+		$this->assertSame('https://jira.example/browse/CX-123', $withEmptyPath[0][0]['originUrl']);
+	}//end testAStoredOriginKeyAndUrlAreKept()
+
+	/**
+	 * A step without the new options keeps the key and URL the contract already holds.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/contract-origin-key-url/specs/flow-sync-steps/spec.md#requirement-a-contract-keeps-the-origin-records-key-and-url-req-fss-008
+	 */
+	public function testAStepWithoutTheOptionsKeepsTheStoredKeyAndUrl(): void {
+		$stored = ['outcome' => 'update', 'originId' => '10001', 'originHash' => 'h', 'contractUuid' => 'c-1', 'originKey' => 'CX-123', 'originUrl' => 'https://jira.example/browse/CX-123'];
+
+		$withoutPaths = $this->commitCapturing(
+			[['json' => ['uuid' => 'obj-1', 'contract' => $stored]]],
+			['synchronization' => 'jira-issues']
+		);
+		$this->assertSame('CX-123', $withoutPaths[0][0]['originKey']);
+		$this->assertSame('https://jira.example/browse/CX-123', $withoutPaths[0][0]['originUrl']);
+	}//end testAStepWithoutTheOptionsKeepsTheStoredKeyAndUrl()
+
+	/**
+	 * A step without the new options, on a contract without a key or URL, writes neither.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/contract-origin-key-url/specs/flow-sync-steps/spec.md#requirement-a-contract-keeps-the-origin-records-key-and-url-req-fss-008
+	 */
+	public function testNoOriginLinkWithoutPathsOrStoredValues(): void {
+		$batches = $this->commitCapturing(
+			[['json' => ['uuid' => 'obj-1', 'contract' => ['outcome' => 'create', 'originId' => 'o-1', 'originHash' => 'h', 'contractUuid' => 'c-1']]]],
+			['synchronization' => 'demo-sync']
+		);
+
+		$this->assertArrayNotHasKey('originKey', $batches[0][0]);
+		$this->assertArrayNotHasKey('originUrl', $batches[0][0]);
+	}//end testNoOriginLinkWithoutPathsOrStoredValues()
+
+	/**
+	 * A blank origin key path is refused, like the other paths.
+	 *
+	 * @return void
+	 */
+	public function testABlankOriginKeyPathIsRefused(): void {
+		$this->expectException(\UnexpectedValueException::class);
+		$this->node->validateConfig(config: ['synchronization' => 'demo-sync', 'originKeyPosition' => ' ']);
+	}//end testABlankOriginKeyPathIsRefused()
+
+	/**
+	 * Run the node on the items and return the batches it handed to the bulk upsert.
+	 *
+	 * @param array<int, array<string, mixed>> $items  The input items.
+	 * @param array<string, mixed>             $config The step's configuration.
+	 *
+	 * @return array<int, array<int, array<string, mixed>>> The batches, in call order.
+	 */
+	private function commitCapturing(array $items, array $config): array {
+		$this->givenOwner();
+
+		$batches = [];
+		$this->contractService->method('persistBulk')->willReturnCallback(
+			static function (array $contracts) use (&$batches): array {
+				$batches[] = $contracts;
+				return $contracts;
+			}
+		);
+
+		$this->node->execute(new FlowNodeCall($items, $config, $this->context()));
+
+		return $batches;
+	}//end commitCapturing()
 
 	/**
 	 * A blank note or field-hashes path is refused, like the other paths.

@@ -260,7 +260,7 @@ final class PackageSyncFindingsTest extends TestCase {
 		$jira = 'atlassian-jira-tempo/flows/';
 
 		return [
-			'time entry' => [$jira.'tempo-worklog-upsert.json', 'entry-write', 'tempo-worklog-to-time-entry', ['sourceStatus', 'approvalState', 'timesheetId', 'userId', 'breakMinutes', 'overtime'], ['sourceStatus']],
+			'time entry' => [$jira.'tempo-worklog-upsert.json', 'entry-write', 'tempo-worklog-to-time-entry', ['sourceStatus', 'approvalState', 'timesheetId', 'breakMinutes', 'overtime'], ['sourceStatus']],
 			'case'       => [$jira.'jira-issue-upsert.json', 'case-write', 'jira-issue-to-case', ['parentCase', 'assignee', 'handler'], ['identifier', 'parentCase', 'blockingCases', 'associatedCases']],
 			'lead'       => [$jira.'crm-issue-upsert.json', 'lead-write', null, [], []],
 			'ticket'     => [$jira.'crm-issue-upsert.json', 'ticket-write', null, [], ['agreement']],
@@ -293,6 +293,19 @@ final class PackageSyncFindingsTest extends TestCase {
 			self::assertSame([], array_values(array_diff(array_intersect($owned, $written), $frozen)), $id.' writes a field the app owns');
 		}
 	}//end testAReplaceWriteKeepsTheFieldsTheAppOwns()
+
+	/**
+	 * A synced worklog counts for its worker: the mapping writes `userId` from the user map,
+	 * as null for an author outside it, and casts it so an empty value is stored as null.
+	 *
+	 * @return void
+	 */
+	public function testAWorklogEntryCarriesTheUserTheAuthorMapsTo(): void {
+		$mapping = self::json(path: 'atlassian-jira-tempo/mappings/tempo-worklog-to-time-entry.json');
+
+		self::assertStringContainsString('settings.userMap[_a]', $mapping['mapping']['userId']);
+		self::assertSame('setNullIfValue==', $mapping['cast']['userId']);
+	}//end testAWorklogEntryCarriesTheUserTheAuthorMapsTo()
 
 	/**
 	 * The leave request write keeps humaniq's approval fields by name.
