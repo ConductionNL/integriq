@@ -100,6 +100,8 @@ class MolliePaymentProviderTest extends TestCase {
 	 * A source with no credentialRef fails closed before any dispatch — REQ-LPP-006.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/live-payment-providers/spec.md#scenario-absent-key-material-fails-closed-with-no-plaintext-fallback
 	 */
 	public function testCreatePaymentWithoutCredentialRefFailsClosed(): void {
 		$this->brokeredCallService->method('hasCredentialRef')->willReturn(false);
