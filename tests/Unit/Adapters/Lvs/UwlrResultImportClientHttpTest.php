@@ -67,6 +67,32 @@ class UwlrResultImportClientHttpTest extends TestCase {
 	}//end testABatchIsMappedOntoTheImportContract()
 
 	/**
+	 * A Cito source with the live flag on maps the batch Cito returns onto the import contract.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/lvs-result-import/spec.md#scenario-cito-results-arrive-for-a-group
+	 */
+	public function testCitoResultsArriveForAGroup(): void {
+		$recorded = $this->recorded(path: 'lvs/fixture-uwlr-result-batch.json');
+		$recorded['supplierId'] = 'lvs-cito-dult';
+		$client   = new UwlrResultImportClientHttp(calls: $this->supplierCall(slugs: ['lvs-cito-dult'], status: 200, body: (string)json_encode($recorded)));
+		$adapter  = new UwlrResultImportSourceAdapter(
+			uwlrClient: $client,
+			config: $this->createMock(IAppConfig::class),
+			logger: $this->createMock(LoggerInterface::class)
+		);
+
+		$payload = $adapter->importResults(supplierId: 'lvs-cito-dult');
+
+		$this->assertCount(expectedCount: 3, haystack: $payload);
+		$this->assertSame(expected: 'lvs-cito-dult', actual: $payload[0]['supplierId']);
+		$this->assertSame(expected: 'leerling-mock-0001', actual: $payload[0]['pupilReference']);
+		$this->assertSame(expected: 78, actual: $payload[0]['proficiencyScore']);
+		$this->assertSame(expected: ['lvs-cito-dult', '/uwlr/results', 'GET'], actual: array_slice($this->calls[0], 0, 3));
+	}//end testCitoResultsArriveForAGroup()
+
+	/**
 	 * A refused credential stops the batch: nothing is returned.
 	 *
 	 * @return void

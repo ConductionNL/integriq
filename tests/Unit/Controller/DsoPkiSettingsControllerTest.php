@@ -286,6 +286,8 @@ class DsoPkiSettingsControllerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-12-intake-handler-group-notice/specs/intake-access/spec.md#scenario-an-empty-handler-group-is-announced
+	 * @spec openspec/specs/intake-access/spec.md#scenario-an-empty-handler-group-is-announced
+	 * @spec openspec/specs/intake-access/spec.md#scenario-the-warning-goes-away-once-a-handler-joins
 	 */
 	public function testGetReportsWhetherTheHandlerGroupIsEmpty(): void {
 		$this->addDsoConsumer(userId: 'dso-intake');
