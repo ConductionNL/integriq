@@ -41,7 +41,7 @@ use Psr\Http\Message\ResponseInterface;
  * client certificate comes from integriq's mTLS transport, decrypted for this
  * one call and removed afterwards.
  *
- * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-the-subscription-is-checked-before-every-send-req-dpa-009
+ * @spec openspec/specs/digital-post-adapter/spec.md#requirement-the-subscription-is-checked-before-every-send-req-dpa-009
  */
 class BerichtenboxValidatieClient {
 	public const SOAP_ACTION = 'http://schemas.rdw.nl/GEB/BerichtenboxValidatieService/2009/01/IBerichtenboxValidatieService/ValidateAbonnementen';

@@ -15,6 +15,13 @@ The Berichtenbox binding MUST NOT sign letters or SOAP requests, because the Log
 - THEN the TLS client certificate is resolved through the mTLS transport
 - AND no certificate or key appears in the call arguments, the log or the source API response
 
+#### Scenario: An unavailable broker fails closed
+- GIVEN the mTLS transport cannot supply the certificate named by `certificateRef` (missing or unreadable material)
+- WHEN a send runs
+- THEN the send fails with that reason
+- AND no message reaches `sent`
+- @e2e exclude covered by `tests/Unit/Adapters/Berichtenbox/BerichtenboxTransportClientsTest.php::testAnUnusableCertificateFailsClosed` (phpunit); a source without usable certificate material refuses with CODE_NOT_CONFIGURED saying the PKIoverheid certificate cannot be used, and the mTLS transport is never called
+
 #### Scenario: An expired certificate fails closed
 - GIVEN a live Berichtenbox source whose certificate has expired
 - WHEN a letter is sent
@@ -38,7 +45,7 @@ The `berichtenbox` binding MUST be implemented over the existing `lib/Adapters/B
 - THEN it calls the existing `BerichtenboxClient` contract
 - AND no second Berichtenbox client class exists in the repo
 
-#### Scenario: The catalog entry names the product and what it needs
+#### Scenario: The catalog entry names the product and its credentials
 - GIVEN an operator reads the connector catalog
 - WHEN they open the Berichtenbox descriptor
 - THEN it names MijnOverheid Berichtenbox, Digikoppeling ebMS and WUS, the PKIoverheid certificate and the ebMS adapter
