@@ -248,6 +248,8 @@ class LtiIdentityLinkServiceTest extends TestCase {
 	 * reported unlinked; no Nextcloud user is created.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/lti-platform/spec.md#scenario-an-unlinked-subject-under-manuallinkonly-is-reported-unlinked-never-guessed
 	 */
 	public function testUnlinkedSubjectUnderManualLinkOnlyReportsUnlinkedNoUserCreated(): void {
 		$this->seedPlatform('plat-1', ['identityPolicy' => 'manualLinkOnly']);
@@ -314,6 +316,8 @@ class LtiIdentityLinkServiceTest extends TestCase {
 	 * `provisioningMethod: auto`.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/lti-platform/spec.md#scenario-a-first-seen-subject-under-autoprovisionasrole-is-provisioned-into-the-configured-group
 	 */
 	public function testFirstSeenSubjectUnderAutoProvisionProvisionsUserIntoConfiguredGroup(): void {
 		$this->seedPlatform(
@@ -387,6 +391,8 @@ class LtiIdentityLinkServiceTest extends TestCase {
 	 * REQ-LTI-012 scenario 3.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/lti-platform/spec.md#scenario-the-same-subject-from-two-different-platforms-never-collides
 	 */
 	public function testSameSubjectFromTwoDifferentPlatformsNeverCollides(): void {
 		$this->seedPlatform(
