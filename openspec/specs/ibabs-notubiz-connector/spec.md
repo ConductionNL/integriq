@@ -28,6 +28,8 @@ The connector MUST establish authenticated connections to the iBabs REST API usi
 - **WHEN** the iBabs API key expires or is revoked and the next API call returns HTTP 401
 - **THEN** the CallLog records the failure, the Source status is updated to "error", and a Nextcloud notification is sent to the administrator
 
+- @e2e exclude covered in part by `tests/Unit/Service/IBabsConnectorServiceTest.php::testPushProposalWithAnExpiredKeyAnswersInvalidKey` (phpunit): a 401 on the upload answers failure, no vergaderstuk id and the message 'Invalid API key'; the Source status update and the administrator notification have no code or test yet
+
 ### Requirement: Collegevoorstel Push to iBabs (REQ-RIS-002)
 
 The connector MUST push a collegevoorstel (advies document plus bijlagen) from Procest to iBabs as a vergaderstuk. The push extracts the voorstel document from Nextcloud Files, converts to PDF if needed via Docudesk, and uploads it to iBabs with metadata (onderwerp, portefeuillehouder, zaaktype).
