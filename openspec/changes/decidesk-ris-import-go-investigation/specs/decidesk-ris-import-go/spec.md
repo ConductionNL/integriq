@@ -7,8 +7,7 @@ status: ready
 ## Purpose
 
 Integriq SHALL import the meetings of GemeenteOplossingen (GO) councils into
-decidesk's OpenRegister objects, and the motions and votes of councils that
-publish them, through one OpenBesluitvorming source, the successor of Open
+decidesk's OpenRegister objects, and the motions of councils that publish them, through one OpenBesluitvorming source, the successor of Open
 Raadsinformatie (ORI).
 
 **Cross-references**: `decidesk-ris-import-bundle`, `configurations/decidesk-ris-import/`.
@@ -22,7 +21,7 @@ Raadsinformatie (ORI).
 The bundle SHALL ship one keyless OpenBesluitvorming source whose only
 per-council setting is the council's source key, and synchronizations that read
 meetings and motions from its bulk export, keeping only upserts of their own
-entity type, and agenda items and votes from one meeting or motion.
+entity type, and agenda items from one meeting.
 
 #### Scenario: GO councils are read through one OpenBesluitvorming source
 
@@ -34,8 +33,8 @@ entity type, and agenda items and votes from one meeting or motion.
 
 ### Requirement: The mappings SHALL produce decidesk shapes from OpenBesluitvorming records
 
-Every OpenBesluitvorming mapping SHALL produce a decidesk Meeting, AgendaItem,
-Decision (`decisionType: motion`) or Vote, and every synchronization SHALL use
+Every OpenBesluitvorming mapping SHALL produce a decidesk Meeting, AgendaItem or
+Decision (`decisionType: motion`), and every synchronization SHALL use
 `targetType: register/schema` with a `decidesk/<schema>` target.
 
 #### Scenario: A GO meeting becomes a decidesk meeting
@@ -46,13 +45,13 @@ Decision (`decisionType: motion`) or Vote, and every synchronization SHALL use
 - **AND** a meeting with status `cancelled` gets the lifecycle `cancelled`, any other the lifecycle `scheduled`
 - @e2e exclude configuration bundle with no route or screen; verified in DecideskRisImportBundleTest
 
-#### Scenario: A motion and its votes become a Decision and Votes
+#### Scenario: A motion becomes a Decision
 
-- **GIVEN** a motion record with a normalised `result` and a published `votes` array
-- **WHEN** the motion and vote mappings run
+- **GIVEN** a motion record with a normalised `result`
+- **WHEN** the motion mapping runs
 - **THEN** `aangenomen` becomes outcome `adopted` and `verworpen` outcome `rejected`, `ingetrokken` gives lifecycle `withdrawn`, `aangehouden` lifecycle `deliberating`, and anything else lifecycle `decided`
-- **AND** each vote `voor` becomes a Vote `for` and each `tegen` a Vote `against`, read from the motion's `motion.votes`
-- @e2e exclude configuration bundle with no route or screen; the mappings are rendered against recorded OpenBesluitvorming records in DecideskRisImportBundleTest
+- **AND** no Vote is written from OpenBesluitvorming: a vote row has no date and no motion, while decidesk's Vote requires `castAt` and belongs to a Decision. A synchronization's mapping sees only the row, so the vote import is built as a flow in integriq#5582
+- @e2e exclude configuration bundle with no route or screen; the motion mapping is rendered against recorded OpenBesluitvorming records in DecideskRisImportBundleTest
 
 ### Requirement: The direct GO source SHALL stay a placeholder
 

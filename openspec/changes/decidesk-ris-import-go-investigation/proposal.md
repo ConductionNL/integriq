@@ -42,19 +42,23 @@ replacement ORI's own documentation names.
 
 - A source `openbesluitvorming-v1.json`: keyless, disabled, with one placeholder,
   the council's source key.
-- Four mappings onto decidesk's Meeting, AgendaItem, Decision
-  (`decisionType: motion`) and Vote, written against the documented record format
+- Three mappings onto decidesk's Meeting, AgendaItem and Decision
+  (`decisionType: motion`), written against the documented record format
   and live sample records.
-- Four synchronizations with `targetType: register/schema` and a
+- Three synchronizations with `targetType: register/schema` and a
   `decidesk/<schema>` target: meetings and motions from the bulk export
-  (`format: jsonl`), agenda items and votes from one meeting or motion.
+  (`format: jsonl`), agenda items from one meeting.
 - `go-ris-v1.json` stays disabled as the placeholder for a direct GO connector,
   and its description now records the API the investigation found.
 
 ## Out of scope
 
+- Individual votes: a vote row has no date and no motion, which decidesk's Vote
+  requires, and a synchronization's mapping sees only the row. Built as a flow in
+  integriq#5582.
+
 - A direct GO connector with GO-specific mappings: OpenBesluitvorming already
   reads the same GO API daily.
 - Following the export's `X-Next-Cursor` response header: the sync engine pages by
   page number, offset, body token or `Link` header, not by a cursor header, so one
-  run reads one page of at most 1,000 records. Follow-up story in integriq.
+  run reads one page of at most 1,000 records. Follow-up story integriq#5562.

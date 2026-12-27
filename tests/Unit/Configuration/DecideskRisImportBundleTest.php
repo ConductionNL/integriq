@@ -114,8 +114,8 @@ class DecideskRisImportBundleTest extends TestCase {
 	}//end testADecisionMappingMakesAMotionAndMapsTheOutcome()
 
 	/**
-	 * Twelve mappings: iBabs, Notubiz and OpenBesluitvorming for each of the
-	 * four object types, in the key shape of the other bundles' mappings.
+	 * Eleven mappings: iBabs and Notubiz for each of the four object types, and
+	 * OpenBesluitvorming for all but Vote, in the key shape of the other bundles' mappings.
 	 *
 	 * @return void
 	 *
@@ -123,7 +123,7 @@ class DecideskRisImportBundleTest extends TestCase {
 	 */
 	public function testEachObjectTypeHasAnIbabsAndANotubizMapping(): void {
 		$files = glob(self::BUNDLE . '/mappings/*.json');
-		$this->assertCount(12, $files);
+		$this->assertCount(11, $files);
 
 		$pairs = [];
 		foreach ($files as $file) {
@@ -135,7 +135,12 @@ class DecideskRisImportBundleTest extends TestCase {
 		$this->assertSame(['AgendaItem', 'Decision', 'Meeting', 'Vote'], array_keys($pairs));
 		foreach ($pairs as $type => $systems) {
 			sort($systems);
-			$this->assertSame(['Notubiz', 'OpenBesluitvorming', 'iBabs'], $systems, $type);
+			$expected = ['Notubiz', 'OpenBesluitvorming', 'iBabs'];
+			if ($type === 'Vote') {
+				$expected = ['Notubiz', 'iBabs'];
+			}
+
+			$this->assertSame($expected, $systems, $type);
 		}
 
 		$reference = glob(__DIR__ . '/../../../configurations/xxllnc-zoekendpoint-woo/mappings/*.json')[0];
@@ -165,7 +170,7 @@ class DecideskRisImportBundleTest extends TestCase {
 		}
 
 		$files = glob(self::BUNDLE . '/synchronizations/*.json');
-		$this->assertCount(12, $files);
+		$this->assertCount(11, $files);
 		foreach ($files as $file) {
 			$sync = json_decode((string)file_get_contents($file), true);
 			$this->assertSame('register/schema', $sync['targetType'], basename($file));
@@ -286,7 +291,7 @@ class DecideskRisImportBundleTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/decidesk-ris-import-go-investigation/specs/decidesk-ris-import-go/spec.md#scenario-a-motion-and-its-votes-become-a-decision-and-votes
+	 * @spec openspec/changes/decidesk-ris-import-go-investigation/specs/decidesk-ris-import-go/spec.md#scenario-a-motion-becomes-a-decision
 	 */
 	public function testAMotionRecordSetsOutcomeAndLifecycle(): void {
 		$mapping = $this->json('mappings/Mapping-OpenBesluitvorming Motion to Decision-v0.0.1.json')['mapping'];
@@ -312,27 +317,20 @@ class DecideskRisImportBundleTest extends TestCase {
 	}//end testAMotionRecordSetsOutcomeAndLifecycle()
 
 	/**
-	 * Each published vote becomes a Vote: voor is for, tegen is against, and
-	 * the synchronization reads them from the motion's own votes array.
+	 * No vote is imported from OpenBesluitvorming: its vote rows have no date and
+	 * no motion, which decidesk's Vote requires, so that import is a flow (integriq#5582).
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/decidesk-ris-import-go-investigation/specs/decidesk-ris-import-go/spec.md#scenario-a-motion-and-its-votes-become-a-decision-and-votes
+	 * @spec openspec/changes/decidesk-ris-import-go-investigation/specs/decidesk-ris-import-go/spec.md#scenario-a-motion-becomes-a-decision
 	 */
-	public function testAPublishedVoteBecomesAVote(): void {
-		$mapping = $this->json('mappings/Mapping-OpenBesluitvorming Vote to Vote-v0.0.1.json')['mapping'];
-		$value   = (new Environment(new ArrayLoader()))->createTemplate($mapping['value']);
+	public function testNoVoteIsImportedFromOpenBesluitvorming(): void {
+		$this->assertSame([], glob(self::BUNDLE . '/mappings/Mapping-OpenBesluitvorming * to Vote-v*.json'));
+		foreach (glob(self::BUNDLE . '/synchronizations/openbesluitvorming-*.json') as $file) {
+			$this->assertNotSame('decidesk/vote', $this->json('synchronizations/' . basename($file))['targetId'], basename($file));
+		}
 
-		$this->assertSame('for', $value->render(['values' => ['option' => 'voor']]));
-		$this->assertSame('against', $value->render(['values' => ['option' => 'tegen']]));
-		$this->assertSame('', $value->render(['values' => ['option' => 'onbekend']]));
-
-		$sync = $this->json('synchronizations/openbesluitvorming-votes-to-decidesk-votes.json');
-		$this->assertSame('/api/entities/{{motionId}}', $sync['sourceConfig']['endpoint']);
-		$this->assertSame('motion.votes', $sync['sourceConfig']['resultsPosition']);
-		$this->assertSame('voter', $sync['sourceConfig']['idPosition']);
-
-	}//end testAPublishedVoteBecomesAVote()
+	}//end testNoVoteIsImportedFromOpenBesluitvorming()
 
 	/**
 	 * No mapping or synchronization is named after GemeenteOplossingen: the

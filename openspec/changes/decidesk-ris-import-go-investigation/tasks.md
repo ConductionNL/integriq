@@ -17,7 +17,7 @@
 
 - [x] 2.1 Add a GO Source under `configurations/decidesk-ris-import/` with empty credential placeholders (ADR-003).
   > `sources/go-ris-v1.json` stays the disabled placeholder; its description now records the API found in section 1.
-- [x] 2.2 Add OpenBesluitvorming mappings → decidesk Meeting/AgendaItem/Decision/Vote.
+- [x] 2.2 Add OpenBesluitvorming mappings → decidesk Meeting/AgendaItem/Decision (votes: integriq#5582).
 - [x] 2.3 Add OpenBesluitvorming synchronizations with `targetType: register/schema` → `decidesk/<schema>`, and the keyless source `sources/openbesluitvorming-v1.json`.
 - [x] 2.4 Extend `DecideskRisImportBundleTest` with the new source, the export conditions and the mappings rendered against recorded records.
 - [x] 2.5 Update the bundle README.
