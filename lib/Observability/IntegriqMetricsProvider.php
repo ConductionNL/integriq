@@ -66,9 +66,11 @@ class IntegriqMetricsProvider implements IMetricsProvider {
 	 * The single-label grouped counters and gauges, keyed by metric name
 	 * (unprefixed), in emission order: the Prometheus type, the HELP text,
 	 * the OR schema title to read objects from, the object property to group
-	 * by, the label key to emit and the label value of the zero placeholder.
+	 * by, the label key to emit, the label value of the zero placeholder and
+	 * the value an object with an empty property is counted under (an empty
+	 * string: such objects are not counted).
 	 *
-	 * @var array<string, array{type: string, help: string, schemaTitle: string, field: string, label: string, placeholder: string}>
+	 * @var array<string, array{type: string, help: string, schemaTitle: string, field: string, label: string, placeholder: string, default: string}>
 	 */
 	private const GROUPED_COUNT_METRICS = [
 		'sources_total' => [
@@ -78,6 +80,7 @@ class IntegriqMetricsProvider implements IMetricsProvider {
 			'field' => 'type',
 			'label' => 'type',
 			'placeholder' => 'rest',
+			'default' => 'rest',
 		],
 		'calls_total' => [
 			'type' => 'counter',
@@ -86,6 +89,7 @@ class IntegriqMetricsProvider implements IMetricsProvider {
 			'field' => 'statusCode',
 			'label' => 'status',
 			'placeholder' => '200',
+			'default' => '',
 		],
 		'synchronization_runs_total' => [
 			'type' => 'counter',
@@ -94,6 +98,7 @@ class IntegriqMetricsProvider implements IMetricsProvider {
 			'field' => 'result',
 			'label' => 'status',
 			'placeholder' => 'success',
+			'default' => '',
 		],
 	];
 
@@ -715,19 +720,25 @@ class IntegriqMetricsProvider implements IMetricsProvider {
 	}//end readGroupedRows()
 
 	/**
-	 * Count the rows per non-empty value of one property, in first-seen order.
+	 * Count the rows per value of one property, in first-seen order. A row whose
+	 * value is empty is counted under the default, or skipped when there is none.
 	 *
-	 * @param array<int, array<string, mixed>> $rows  The objects' own fields.
-	 * @param string                           $field The property to group by.
+	 * @param array<int, array<string, mixed>> $rows    The objects' own fields.
+	 * @param string                           $field   The property to group by.
+	 * @param string                           $default The value an empty property counts under, '' to skip such rows.
 	 *
 	 * @return array<string|int, int> Row count per property value.
 	 *
 	 * @spec openspec/specs/prometheus-metrics/spec.md#requirement-sources-gauge-by-type-req-prom-004
 	 */
-	private function countByField(array $rows, string $field): array {
+	private function countByField(array $rows, string $field, string $default=''): array {
 		$counts = [];
 		foreach ($rows as $row) {
 			$value = (string)($row[$field] ?? '');
+			if ($value === '') {
+				$value = $default;
+			}
+
 			if ($value === '') {
 				continue;
 			}
@@ -773,7 +784,7 @@ class IntegriqMetricsProvider implements IMetricsProvider {
 	 */
 	private function groupedCountSample(string $name): MetricSample {
 		$metric = self::GROUPED_COUNT_METRICS[$name];
-		$counts = $this->countByField(rows: $this->readGroupedRows(name: $name), field: $metric['field']);
+		$counts = $this->countByField(rows: $this->readGroupedRows(name: $name), field: $metric['field'], default: $metric['default']);
 
 		// Spec: with no rows the family MUST still expose one zero-valued
 		// series rather than disappear entirely.
