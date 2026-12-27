@@ -192,6 +192,8 @@ class CallServiceBodyCaptureTest extends TestCase {
 	 * A 500 from a source without a window stores neither body; the rest stays.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-call-log/spec.md#scenario-a-failure-outside-a-window-keeps-no-body
 	 */
 	public function testAFailureOutsideAWindowStoresNoBody(): void {
 		$service = $this->service(new Response(500, ['Content-Type' => 'text/plain'], 'zaaktype onbekend voor 999993653'));
@@ -251,6 +253,8 @@ class CallServiceBodyCaptureTest extends TestCase {
 	 * A window that ended a minute ago stores nothing.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-call-log/spec.md#scenario-the-window-switches-itself-off
 	 */
 	public function testACallAfterTheWindowEndsStoresNoBody(): void {
 		$service = $this->service(new Response(200, [], '{"uuid":"z1"}'));
@@ -412,6 +416,7 @@ class CallServiceBodyCaptureTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/outbound-call-log/spec.md#requirement-code-may-keep-bodies-only-for-listed-public-data-callers-req-ocd-010
+	 *
 	 * @spec openspec/specs/outbound-call-log/spec.md#scenario-a-new-caller-cannot-switch-body-logging-on-in-code
 	 */
 	public function testOnlyListedCallersPassLogBody(): void {
