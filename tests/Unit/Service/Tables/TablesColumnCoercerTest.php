@@ -51,6 +51,8 @@ class TablesColumnCoercerTest extends TestCase {
 	 * A `number` column rounds to `numberDecimals` (REQ-003 scenario).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/tables-bridge/spec.md#scenario-number-column-coercion
 	 */
 	public function testNumberRoundsToDecimals(): void {
 		$column = ['title' => 'Amount', 'type' => 'number', 'subtype' => null, 'constraints' => ['numberDecimals' => 2]];

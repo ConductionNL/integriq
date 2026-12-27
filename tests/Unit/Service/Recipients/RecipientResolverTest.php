@@ -106,6 +106,8 @@ class RecipientResolverTest extends TestCase {
 	 * The transport gets standing minus suppressed, plus added.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/message-recipient-selection/spec.md#scenario-the-transport-receives-the-resolved-list
 	 */
 	public function testTheTransportReceivesTheResolvedList(): void {
 		$decision = $this->resolver->resolve(
@@ -127,6 +129,8 @@ class RecipientResolverTest extends TestCase {
 	 * somebody chasing a provider about a message nobody sent.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/message-recipient-selection/spec.md#scenario-a-suppressed-recipient-has-no-delivery-state
 	 */
 	public function testASuppressedRecipientHasNoDeliveryState(): void {
 		$decision = $this->resolver->resolve(
@@ -204,6 +208,8 @@ class RecipientResolverTest extends TestCase {
 	 * marked is protected; an unmarked one may be suppressed with a reason.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/message-recipient-selection/spec.md#scenario-an-unmarked-recipient-may-be-suppressed
 	 */
 	public function testAnUnmarkedRecipientMayBeSuppressed(): void {
 		$decision = $this->resolver->resolve(

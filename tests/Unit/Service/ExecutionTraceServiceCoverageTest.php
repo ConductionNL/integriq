@@ -146,6 +146,8 @@ class ExecutionTraceServiceCoverageTest extends TestCase {
 	 * The approval-resume continuation is logged and saved under the same traceId.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/execution-trace/spec.md#scenario-an-approval-suspended-executions-resume-appends-to-the-same-trace
 	 */
 	public function testAResumeContinuationIsLoggedAndSavedUnderTheSameId(): void {
 		$trace = new ExecutionTraceContext(entryPoint: 'endpoint', entryPointId: 'ep-1', traceId: 'trace-2');

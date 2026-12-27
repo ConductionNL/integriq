@@ -59,6 +59,8 @@ class PropertySourceRegistryTest extends TestCase {
 	 * A declared provider answers a resolve.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/registry-field-source/spec.md#scenario-a-declared-provider-answers-a-resolve
 	 */
 	public function testDeclaredProviderIsReturnedById(): void {
 		$bag = $this->provider('bag');
