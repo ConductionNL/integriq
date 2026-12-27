@@ -181,7 +181,7 @@ final class IssueSyncConfig {
 	 */
 	private function initialiseStatusMaps(array $values): void {
 		$this->statusMap        = self::states(value: ($values['statusMap'] ?? []));
-		$this->inboundStatusMap = self::inboundStates(value: ($values['inboundStatusMap'] ?? []));
+		$this->inboundStatusMap = (new InboundStatusMapParser())->parse(value: ($values['inboundStatusMap'] ?? []));
 	}//end initialiseStatusMaps()
 
 	/**
@@ -297,55 +297,6 @@ final class IssueSyncConfig {
 
 		return ($map['state:'.strtolower((string) ($issue['state'] ?? ''))] ?? null);
 	}//end statusFor()
-
-	/**
-	 * The inbound status map: per case type, `label:<name>` and `state:<open|closed>` keys onto a status name.
-	 *
-	 * @param mixed $value The configured map.
-	 *
-	 * @return array<string, array<string, string>>
-	 */
-	private static function inboundStates(mixed $value): array {
-		$result = [];
-		foreach ((array) $value as $caseType => $map) {
-			$entries = self::inboundEntries(map: $map);
-			if (is_string($caseType) === true && $caseType !== '' && $entries !== []) {
-				$result[$caseType] = $entries;
-			}
-		}
-
-		return $result;
-	}//end inboundStates()
-
-	/**
-	 * The valid entries of one case type's inbound map, keys in lower case and statuses trimmed.
-	 *
-	 * @param mixed $map The case type's configured map.
-	 *
-	 * @return array<string, string>
-	 */
-	private static function inboundEntries(mixed $map): array {
-		$entries = [];
-		foreach ((array) $map as $key => $status) {
-			$key = strtolower((string) $key);
-			if (self::isInboundKey(key: $key) === true && is_string($status) === true && trim($status) !== '') {
-				$entries[$key] = trim($status);
-			}
-		}
-
-		return $entries;
-	}//end inboundEntries()
-
-	/**
-	 * Whether a key of the inbound map names a label or one of the two issue states.
-	 *
-	 * @param string $key The lower-cased key.
-	 *
-	 * @return boolean
-	 */
-	private static function isInboundKey(string $key): bool {
-		return str_starts_with($key, 'label:') === true || in_array($key, ['state:open', 'state:closed'], true) === true;
-	}//end isInboundKey()
 
 	/**
 	 * Whether a repository is in scope. Matching ignores case, as GitHub does.
