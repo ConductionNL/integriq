@@ -208,11 +208,15 @@ subject to this requirement.
 
 #### Scenario: a source IP outside a configured allowlist is forbidden
 
+@e2e exclude A server-side gate on inbound requests, not a browser journey. `ConsumerScopeServiceTest::testIpOutsideConfiguredAllowlistIsRejected` (phpunit) rejects an address that matches no entry, and `EndpointServiceConsumerScopeTest::testUnlistedSourceIsForbiddenByTheRuntime` (phpunit) shows a rejection becoming HTTP 403 with `source_not_allowed`. That the endpoint target does not run is not asserted separately.
+
 - **GIVEN** a consumer with `ips` configured
 - **WHEN** a request arrives from an IP matching no entry
 - **THEN** the response is HTTP 403 and the endpoint target does not run
 
 #### Scenario: unlisted domain is forbidden
+
+@e2e exclude A server-side gate on inbound requests, not a browser journey. `ConsumerScopeServiceTest::testDomainOutsideConfiguredAllowlistIsRejected` (phpunit) rejects a client whose confirmed hostname is not listed; the 403 itself is shown for the IP case by `EndpointServiceConsumerScopeTest::testUnlistedSourceIsForbiddenByTheRuntime`, which uses the same gate.
 
 - **GIVEN** a consumer with allowed `domains` configured
 - **WHEN** a request originates from an unlisted domain
@@ -220,11 +224,15 @@ subject to this requirement.
 
 #### Scenario: a consumer with no allowlist is unrestricted
 
+@e2e exclude A server-side gate on inbound requests, not a browser journey. `ConsumerScopeServiceTest::testConsumerWithoutAllowlistIsUnrestricted` (phpunit) lets a consumer with neither `ips` nor `domains` through.
+
 - **GIVEN** a consumer with neither `ips` nor `domains` configured
 - **WHEN** a request arrives from any source
 - **THEN** the request SHALL NOT be rejected on source-scope grounds
 
 #### Scenario: an empty-but-configured allowlist does not allow everything
+
+@e2e exclude A server-side gate on inbound requests, not a browser journey. `ConsumerScopeServiceTest::testEmptyButPresentAllowlistDoesNotAllowAll` (phpunit) rejects a consumer whose list is present but empty, and `testMalformedAllowlistEntriesAreIgnoredNotAllowAll` does the same for entries that are not usable.
 
 - **GIVEN** a consumer whose `ips` (or `domains`) is present but empty
 - **WHEN** a request arrives from any source
@@ -232,12 +240,16 @@ subject to this requirement.
 
 #### Scenario: a forged forwarded header cannot satisfy the allowlist
 
+@e2e exclude A server-side gate on inbound requests, not a browser journey. `ConsumerScopeServiceTest::testForwardedHeaderCannotSpoofTheAllowlist` (phpunit) reads the address only from `getRemoteAddress()` and rejects an unlisted one that carries a forged `X-Forwarded-For`. Which proxies Nextcloud trusts is core's setting and is not driven here.
+
 - **GIVEN** a consumer with `ips` configured
 - **WHEN** a request arrives from an unlisted address carrying an
   `X-Forwarded-For` naming an allowed address, from an untrusted proxy
 - **THEN** the response is HTTP 403
 
 #### Scenario: reverse DNS that does not forward-confirm cannot satisfy domains
+
+@e2e exclude A server-side gate on inbound requests, not a browser journey. `ConsumerScopeServiceTest::testUnconfirmedReverseDnsIsRejected` (phpunit) rejects a client whose reverse name is not confirmed by a forward lookup. The lookups themselves are faked there.
 
 - **GIVEN** a consumer with `domains` configured
 - **WHEN** a request arrives from an IP whose PTR claims a listed hostname, but
