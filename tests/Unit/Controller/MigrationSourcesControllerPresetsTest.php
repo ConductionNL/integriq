@@ -38,6 +38,9 @@ use PHPUnit\Framework\TestCase;
 class MigrationSourcesControllerPresetsTest extends TestCase {
 	/**
 	 * @return void
+	 *
+	 * @spec openspec/specs/migration-mapping-presets/spec.md#scenario-registry-lists-all-four-seeded-presets
+	 * @spec openspec/specs/migration-mapping-presets/spec.md#scenario-an-authenticated-user-lists-the-available-presets
 	 */
 	public function testPresetsListsFourSeededPresetsForAnAuthenticatedNonAdmin(): void {
 		$registry = new MigrationSourceRegistry([]);

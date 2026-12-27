@@ -492,6 +492,8 @@ class EndoflifeDateSyncTest extends TestCase {
 	 * eol_cycle objects or contracts.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/endoflife-date-source/spec.md#scenario-re-running-the-same-sync-produces-no-duplicate-objects
 	 */
 	public function testRepeatedSyncIsIdempotent(): void {
 		$this->endpointFixtures['/python.json'] = [

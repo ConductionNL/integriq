@@ -186,6 +186,8 @@ class OsoServiceTest extends TestCase {
 	 * A successful export persists a sent record with its ref.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/oso-adapter/spec.md#scenario-a-successful-export-persists-a-sent-record-with-its-ref
 	 */
 	public function testSuccessfulExportPersistsSentRecord(): void {
 		$this->sources[] = $this->sourceEntity();
@@ -227,6 +229,8 @@ class OsoServiceTest extends TestCase {
 	 * carrying the categories as sent, the attachment references and the draft profile.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/oso-adapter/spec.md#scenario-a-complete-inbound-dossier-dispatches-osodossierreceivedevent
 	 */
 	public function testReceiveImportPersistsAndDispatches(): void {
 		$xml = file_get_contents(__DIR__ . '/../../fixtures/oso/import-complete.xml');

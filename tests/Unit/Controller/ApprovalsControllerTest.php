@@ -245,6 +245,8 @@ class ApprovalsControllerTest extends TestCase {
 	 * the request — REQ-003.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/approval-workflow/spec.md#scenario-approval-resumes-the-pipeline-with-the-original-context-and-completes
 	 */
 	public function testApproveEndpointHappyPathResumesAndCompletes(): void {
 		$request = $this->entity(['status' => 'pending', 'approverGroup' => 'woo-approvers', 'endpointId' => 'ep-1', 'resumeOrder' => 20, 'snapshot' => []]);
@@ -274,6 +276,8 @@ class ApprovalsControllerTest extends TestCase {
 	 * that runner is gone, so the run cannot resume.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-orchestration/spec.md#scenario-a-run-the-retired-runner-paused-cannot-be-approved
 	 */
 	public function testApproveRetiredFlowRunIsGone(): void {
 		$request = $this->entity(['status' => 'pending', 'approverGroup' => 'woo-approvers', 'flowRunId' => 'flow-run-1', 'resumeStepOrder' => 30, 'snapshot' => []]);

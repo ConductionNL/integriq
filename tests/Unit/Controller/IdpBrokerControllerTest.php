@@ -249,6 +249,7 @@ class IdpBrokerControllerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/digid-eherkenning-auth-adapter/spec.md#requirement-a-login-starts-at-integriq-with-a-signed-single-use-state-req-idp-001
+	 * @spec openspec/specs/digid-eherkenning-auth-adapter/spec.md#scenario-a-return-address-that-is-not-registered
 	 */
 	public function testARefusedStartShowsTheErrorPageAndRedirectsNowhere(): void {
 		$service = $this->createMock(IdpLoginService::class);
@@ -271,6 +272,7 @@ class IdpBrokerControllerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/digid-eherkenning-auth-adapter/spec.md#requirement-a-login-starts-at-integriq-with-a-signed-single-use-state-req-idp-001
+	 * @spec openspec/specs/digid-eherkenning-auth-adapter/spec.md#scenario-a-resident-starts-a-digid-login-from-the-portal
 	 */
 	public function testAnAcceptedStartRedirectsToTheIdentityProvider(): void {
 		$params = [

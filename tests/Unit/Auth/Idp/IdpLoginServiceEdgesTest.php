@@ -356,6 +356,8 @@ class IdpLoginServiceEdgesTest extends TestCase {
 	 * audience check: the audience is this organisation's registration.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/idp-broker-configuration/spec.md#scenario-two-organisations-log-in-through-their-own-registrations
 	 */
 	public function testAnAssertionForAnotherOrganisationsEntityIdIsRefused(): void {
 		$this->registrationOverrides = ['spEntityId' => 'urn:nl:gemeente-x:sp'];
@@ -417,6 +419,8 @@ class IdpLoginServiceEdgesTest extends TestCase {
 	 * BSN is in no log line.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/idp-broker-configuration/spec.md#scenario-a-polymorphic-registration-refuses-a-plain-bsn
 	 */
 	public function testAPlainBsnInPolymorphicModeIsRefusedAndNeverLogged(): void {
 		$this->registrationOverrides = ['pseudonymisation' => 'polymorphic'];

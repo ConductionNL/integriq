@@ -172,6 +172,8 @@ class SynchronizationOutcomeWriteBackTest extends TestCase {
 	 * A delivery the case system accepts carries written_back and the document's url, saved silently.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/case-system-document-delivery/spec.md#scenario-a-delivery-reaches-the-case-system
 	 */
 	public function testAnAcceptedDeliveryIsMarkedWrittenBackWithTheDocumentUrl(): void {
 		$contract = $this->push();
@@ -196,6 +198,8 @@ class SynchronizationOutcomeWriteBackTest extends TestCase {
 	 * leaves the contract without a target id, so the next run tries again.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/case-system-document-delivery/spec.md#scenario-the-case-system-keeps-refusing
 	 */
 	public function testARefusedDeliveryIsMarkedFailedOnceWithTheCaseSystemsMessage(): void {
 		$this->answer     = 400;
