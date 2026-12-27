@@ -48,3 +48,48 @@ A repair step MUST remove a source seeded by an earlier register import only whe
 - **GIVEN** an instance with untouched seeded sources
 - **WHEN** an administrator runs the clean-up command with its dry-run option
 - **THEN** it lists those sources and every one of them still exists afterwards
+
+## MODIFIED Requirements
+
+### Requirement: Pre-built outbound-messaging source seeds
+
+Integriq SHALL ship five messaging connector templates in
+`lib/Settings/connector-templates/messaging/`: `cmcom-sms`, `messagebird-sms`,
+`twilio-sms`, `whatsapp-cloud-api` and `whatsapp-bsp`. The register import
+SHALL NOT create a source from them. Each template SHALL carry the slug the
+OpenRegister outbound-messaging dispatch leaf and pipelinq's SMS and WhatsApp
+clients look up, the production REST base URL as `location`, `auth: "apikey"`,
+`isEnabled: false`, and a mock fixture (`configuration.mock: true` and a
+`configuration.mockResponse` whose message id contains `MOCK`). No template
+SHALL carry a credential: Twilio's HTTP Basic pair is named by
+`configuration.authentication.credentialRef` and held in the credential broker.
+No end-user input SHALL reach the request base URL, so there is no SSRF
+surface.
+
+#### Scenario: The messaging templates ship and are not seeded
+
+- GIVEN a fresh install of integriq
+- WHEN `InitializeRegister` runs
+- THEN no source with slug `cmcom-sms`, `messagebird-sms`, `twilio-sms`,
+  `whatsapp-cloud-api` or `whatsapp-bsp` is created
+- AND the Store lists the five templates under Messaging
+- @e2e exclude covered by `tests/Unit/Settings/MessagingSourceTemplatesTest.php::testTheRegisterDoesNotSeedIt` and `::testTemplateIsListedUnderMessaging` (phpunit); the merged register carries none of the five slugs and the catalogue lists each under Messaging
+
+#### Scenario: A messaging template is sound
+
+- GIVEN one of the five messaging templates
+- WHEN it is read from the template library
+- THEN its source validates against the `source` schema, ships disabled with
+  `auth = "apikey"`, answers from its mock fixture, and carries no credential
+- @e2e exclude covered by `tests/Unit/Settings/MessagingSourceTemplatesTest.php` (phpunit) and `npm run check:connector-templates`
+
+#### Scenario: OR messaging dispatch finds an instantiated source
+
+- GIVEN an administrator chose Instantiate on the CM.com SMS card
+- WHEN the OpenRegister outbound-messaging dispatch leaf resolves `cmcom-sms`
+  for a send
+- THEN the resolution succeeds and the send is answered from the mock fixture
+  until the administrator turns mock mode off
+- AND on an install where nobody instantiated it, the dispatch reports the
+  source as missing instead of sending
+- @e2e exclude Cross-app backend behaviour, verified against the OR dispatch endpoint, not a browser flow.

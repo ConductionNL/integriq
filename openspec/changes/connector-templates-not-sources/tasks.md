@@ -9,4 +9,6 @@
 - [ ] 5. Playwright for the fresh-install and Instantiate scenarios; `composer check:strict` and `npm run lint` once before the last PR.
 - [ ] 6. Prove on cloud.conduction.nl (human step) and link the evidence on hydra#872.
 
-Progress on task 1: the `language` set (DeepL and LibreTranslate) is moved, 27 sources-only fragments to go.
+Progress on task 1: the `language` set (DeepL and LibreTranslate) and the `messaging` set (CM.com, MessageBird, Twilio, WhatsApp Cloud API, WhatsApp BSP) are moved, 22 sources-only fragments to go.
+
+Progress on task 2b: the outbound-messaging requirement is modified in this change's spec delta, and its tests moved from `SeededSourcesMaterialiseTest` and `SourceMockModeSeedTest` to `MessagingSourceTemplatesTest`. BRP, KvK and OpenCorporates, and xWiki follow with their sets.
