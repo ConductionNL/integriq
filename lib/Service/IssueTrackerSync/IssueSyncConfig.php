@@ -169,20 +169,22 @@ final class IssueSyncConfig {
 		$this->credentialId        = self::text(value: ($values['credentialId'] ?? null));
 		$this->backfillClosed      = (($values['backfillClosed'] ?? false) === true);
 		$this->privateOwner        = self::text(value: ($values['privateOwner'] ?? null));
-		$this->initialiseStatusMaps(values: $values);
+		[$this->statusMap, $this->inboundStatusMap] = self::statusMaps(values: $values);
 	}//end __construct()
 
 	/**
-	 * Set both status maps: outbound (case status to issue state) and inbound (issue to case status).
+	 * Both status maps: outbound (case status to issue state) and inbound (issue to case status).
 	 *
 	 * @param array<string, mixed> $values The constructor's fields.
 	 *
-	 * @return void
+	 * @return array{0: array<string, array{state: string, state_reason?: string}>, 1: array<string, array<string, string>>}
 	 */
-	private function initialiseStatusMaps(array $values): void {
-		$this->statusMap        = self::states(value: ($values['statusMap'] ?? []));
-		$this->inboundStatusMap = (new InboundStatusMapParser())->parse(value: ($values['inboundStatusMap'] ?? []));
-	}//end initialiseStatusMaps()
+	private static function statusMaps(array $values): array {
+		return [
+			self::states(value: ($values['statusMap'] ?? [])),
+			(new InboundStatusMapParser())->parse(value: ($values['inboundStatusMap'] ?? [])),
+		];
+	}//end statusMaps()
 
 	/**
 	 * Read the configuration from its stored JSON. A missing or broken value is an empty scope,
