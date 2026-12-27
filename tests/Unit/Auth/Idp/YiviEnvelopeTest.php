@@ -377,6 +377,7 @@ class YiviEnvelopeTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-a-yivi-envelope-carries-only-the-disclosed-attributes-req-yivi-003
+	 * @spec openspec/specs/idp-broker-yivi/spec.md#scenario-the-resident-shares-less-than-asked
 	 */
 	public function testTheResidentSharesLessThanAsked(): void {
 		foreach ([['fullname' => 'Sanne de Vries'], ['fullname' => 'Sanne de Vries', 'email' => '  '], ['fullname' => 'S', 'email' => ['x']]] as $claims) {

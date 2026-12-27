@@ -154,6 +154,7 @@ XML;
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-07-16-stuf-zkn-bridge/specs/stuf-zkn-bridge/spec.md#scenario-a-complete-zaklk01-toevoeging-translates-to-a-normalised-zaak-representation
+	 * @spec openspec/specs/stuf-zkn-bridge/spec.md#scenario-a-complete-zaklk01-toevoeging-translates-to-a-normalised-zaak-representation
 	 */
 	public function testCompleteZakLk01ToevoegingTranslatesToNormalisedZaak(): void {
 		$result = $this->translator->translate($this->zakLk01(processingKind: 'T'));
@@ -178,6 +179,8 @@ XML;
 	 * The zaaktype element older integriq bridges wrote is still read when there is no isVan (#2705).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/stuf-zkn-bridge/spec.md#scenario-a-legacy-zaaktype-element-is-still-read
 	 */
 	public function testALegacyZaaktypeElementIsStillRead(): void {
 		$legacy = preg_replace(
@@ -198,6 +201,8 @@ XML;
 	 * related zaak identificatie.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/stuf-zkn-bridge/spec.md#scenario-a-complete-edclk01-translates-to-a-normalised-document-representation
 	 */
 	public function testCompleteEdcLk01TranslatesToNormalisedDocument(): void {
 		$result = $this->translator->translate($this->edcLk01());
@@ -218,6 +223,8 @@ XML;
 	 * @param string $processingKind The verwerkingssoort code under test.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/stuf-zkn-bridge/spec.md#scenario-each-recognised-verwerkingssoort-t-w-i-v-is-accepted
 	 *
 	 * @dataProvider verwerkingssoortProvider
 	 */
@@ -259,6 +266,7 @@ XML;
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-07-16-stuf-zkn-bridge/specs/stuf-zkn-bridge/spec.md#scenario-a-novalue-nil-field-is-read-as-null-never-an-empty-string-literal
+	 * @spec openspec/specs/stuf-zkn-bridge/spec.md#scenario-a-novalue-nil-field-is-read-as-null-never-an-empty-string-literal
 	 */
 	public function testNoValueNilFieldReadsAsNull(): void {
 		$result = $this->translator->translate($this->zakLk01());
@@ -285,6 +293,7 @@ XML;
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-07-16-stuf-zkn-bridge/specs/stuf-zkn-bridge/spec.md#scenario-a-missing-referentienummer-or-identificatie-never-reaches-an-or-mapping--literal-leak-guard
+	 * @spec openspec/specs/stuf-zkn-bridge/spec.md#scenario-a-missing-referentienummer-or-identificatie-never-reaches-an-or-mapping-literal-leak-guard
 	 */
 	public function testMissingReferentienummerThrows(): void {
 		$this->expectException(StufZknTranslationException::class);
@@ -376,6 +385,7 @@ XML;
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-07-16-stuf-zkn-bridge/specs/stuf-zkn-bridge/spec.md#scenario-an-xxe-payload-in-an-inbound-envelope-is-rejected-or-left-unexpanded
+	 * @spec openspec/specs/stuf-zkn-bridge/spec.md#scenario-an-xxe-payload-in-an-inbound-envelope-is-rejected-or-left-unexpanded
 	 */
 	public function testXxePayloadIsRejectedOrNeverResolved(): void {
 		$xxe = '<?xml version="1.0"?>'

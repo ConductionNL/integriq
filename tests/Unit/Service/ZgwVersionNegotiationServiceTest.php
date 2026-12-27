@@ -57,6 +57,8 @@ class ZgwVersionNegotiationServiceTest extends TestCase {
 
 	/**
 	 * @return void
+	 *
+	 * @spec openspec/specs/zgw-version-translation/spec.md#scenario-no-version-signal-at-all-is-a-full-passthrough
 	 */
 	public function testNoVersionSignalDefaultsToCanonical(): void {
 		$this->request->method('getHeader')->willReturn('');
@@ -68,6 +70,8 @@ class ZgwVersionNegotiationServiceTest extends TestCase {
 
 	/**
 	 * @return void
+	 *
+	 * @spec openspec/specs/zgw-version-translation/spec.md#scenario-an-explicit-body-field-takes-precedence-over-headers
 	 */
 	public function testExplicitValueTakesPrecedenceOverHeaders(): void {
 		$this->request->method('getHeader')->willReturn('1.0');
@@ -136,6 +140,8 @@ class ZgwVersionNegotiationServiceTest extends TestCase {
 
 	/**
 	 * @return void
+	 *
+	 * @spec openspec/specs/zgw-version-translation/spec.md#scenario-the-next-generation-placeholder-version-is-recognised-but-not-implemented
 	 */
 	public function testAssertImplementedVersionRejectsNextGenPlaceholder(): void {
 		$this->expectException(ZgwVersionNotImplementedException::class);
@@ -153,6 +159,8 @@ class ZgwVersionNegotiationServiceTest extends TestCase {
 
 	/**
 	 * @return void
+	 *
+	 * @spec openspec/specs/zgw-version-translation/spec.md#scenario-an-unresolvable-expand-hint-is-stripped-not-silently-honoured
 	 */
 	public function testStripUnsupportedExpandHintRemovesExpandKey(): void {
 		$stripped = $this->service->stripUnsupportedExpandHint(

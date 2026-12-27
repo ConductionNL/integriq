@@ -165,6 +165,8 @@ class OsoControllerTest extends TestCase {
 	 * A valid export request returns the service's result verbatim.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/oso-adapter/spec.md#scenario-a-valid-export-request-returns-a-ref-and-status
 	 */
 	public function testExportReturnsResult(): void {
 		$this->request->method('getParams')->willReturn(['kenmerk' => 'k1', 'payload' => []]);

@@ -270,6 +270,7 @@ class SchemaAuthorizationRatchetTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/mail-intake/spec.md#requirement-a-message-is-not-readable-by-everyone-who-can-log-in-req-mail-010
+	 * @spec openspec/specs/mail-intake/spec.md#scenario-a-schema-added-later-is-not-silently-open
 	 */
 	public function testNoNewSchemaShipsWorldReadable(): void {
 		$open = $this->split()['open'];
