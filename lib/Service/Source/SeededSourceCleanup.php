@@ -89,27 +89,38 @@ class SeededSourceCleanup {
 	 * @spec openspec/changes/connector-templates-not-sources/specs/connector-templates-not-sources/spec.md#requirement-untouched-seeded-sources-are-cleaned-up-req-cts-003
 	 */
 	public function run(bool $apply): array {
-		$report = ['complete' => false, 'candidates' => [], 'kept' => [], 'removed' => 0, 'failed' => 0];
 		try {
 			$objects = $this->container->get(OrObjectService::class);
-			$slugs   = $this->seeded->slugs();
-			$sources = $this->seededSources(objects: $objects, slugs: $slugs);
-			$rule    = new SeededSourceCleanupRule(seededSlugs: $slugs, references: $this->references(objects: $objects));
-			foreach ($sources as $source) {
-				$report = $this->judge(objects: $objects, rule: $rule, source: $source, report: $report);
-			}
+			$report  = $this->judgeAll(objects: $objects);
 		} catch (Throwable $exception) {
 			$this->logger->warning('[integriq] seeded source clean-up stopped, nothing removed: ' . $exception->getMessage());
 			return ['complete' => false, 'candidates' => [], 'kept' => [], 'removed' => 0, 'failed' => 0];
 		}
 
-		$report['complete'] = true;
 		if ($apply === true) {
 			$report = $this->remove(objects: $objects, report: $report);
 		}
 
 		return $report;
 	}//end run()
+
+	/**
+	 * Judge every seeded source: the complete report of candidates and kept sources, nothing removed yet.
+	 *
+	 * @param OrObjectService $objects OpenRegister's object service.
+	 *
+	 * @return array<string,mixed> The report.
+	 */
+	private function judgeAll(OrObjectService $objects): array {
+		$report = ['complete' => true, 'candidates' => [], 'kept' => [], 'removed' => 0, 'failed' => 0];
+		$slugs  = $this->seeded->slugs();
+		$rule   = new SeededSourceCleanupRule(seededSlugs: $slugs, references: $this->references(objects: $objects));
+		foreach ($this->seededSources(objects: $objects, slugs: $slugs) as $source) {
+			$report = $this->judge(objects: $objects, rule: $rule, source: $source, report: $report);
+		}
+
+		return $report;
+	}//end judgeAll()
 
 	/**
 	 * Add one source to the report, as a candidate or as kept with its reason.
@@ -143,25 +154,37 @@ class SeededSourceCleanup {
 	 */
 	private function remove(OrObjectService $objects, array $report): array {
 		foreach ($report['candidates'] as $candidate) {
-			try {
-				$objects->deleteObject(
-					deletion: new ObjectDeletion(
-						uuid: $candidate['uuid'],
-						target: new ObjectFindTarget(register: self::REGISTER, schema: 'source')
-					),
-					_rbac: false,
-					_multitenancy: false
-				);
+			if ($this->removeOne(objects: $objects, candidate: $candidate) === true) {
 				$report['removed']++;
-				$this->logger->info('[integriq] removed untouched seeded source ' . $candidate['slug'] . ' (' . $candidate['uuid'] . ')');
-			} catch (Throwable $exception) {
-				$report['failed']++;
-				$this->logger->warning('[integriq] could not remove seeded source ' . $candidate['slug'] . ': ' . $exception->getMessage());
+				continue;
 			}
+
+			$report['failed']++;
 		}
 
 		return $report;
 	}//end remove()
+
+	/**
+	 * Delete one candidate and log the outcome.
+	 *
+	 * @param OrObjectService                                 $objects   OpenRegister's object service.
+	 * @param array{uuid: string, slug: string, name: string} $candidate The candidate.
+	 *
+	 * @return bool True when it was removed.
+	 */
+	private function removeOne(OrObjectService $objects, array $candidate): bool {
+		$target = new ObjectFindTarget(register: self::REGISTER, schema: 'source');
+		try {
+			$objects->deleteObject(deletion: new ObjectDeletion(uuid: $candidate['uuid'], target: $target), _rbac: false, _multitenancy: false);
+		} catch (Throwable $exception) {
+			$this->logger->warning('[integriq] could not remove seeded source ' . $candidate['slug'] . ': ' . $exception->getMessage());
+			return false;
+		}
+
+		$this->logger->info('[integriq] removed untouched seeded source ' . $candidate['slug'] . ' (' . $candidate['uuid'] . ')');
+		return true;
+	}//end removeOne()
 
 	/**
 	 * The sources whose slug a fragment once seeded.
@@ -195,19 +218,33 @@ class SeededSourceCleanup {
 		$values = [];
 		foreach (self::REFERRING_SCHEMAS as $schema) {
 			foreach ($this->listAll(objects: $objects, schema: $schema, filters: []) as $object) {
-				array_walk_recursive(
-					$object,
-					static function ($value) use (&$values): void {
-						if (is_scalar($value) === true) {
-							$values[(string)$value] = true;
-						}
-					}
-				);
+				$values = self::scalars(object: $object, values: $values);
 			}
 		}
 
 		return array_map(callback: 'strval', array: array_keys($values));
 	}//end references()
+
+	/**
+	 * Add every scalar value of an object, at any depth, as a key of the set.
+	 *
+	 * @param array<string,mixed> $object The object.
+	 * @param array<string,true>  $values The set so far.
+	 *
+	 * @return array<string,true> The set.
+	 */
+	private static function scalars(array $object, array $values): array {
+		array_walk_recursive(
+			$object,
+			static function ($value) use (&$values): void {
+				if (is_scalar($value) === true) {
+					$values[(string)$value] = true;
+				}
+			}
+		);
+
+		return $values;
+	}//end scalars()
 
 	/**
 	 * Whether the call log holds at least one call to the source; a lookup that fails counts as called.
@@ -245,18 +282,23 @@ class SeededSourceCleanup {
 	 * @return list<array<string,mixed>>
 	 */
 	private function listAll(OrObjectService $objects, string $schema, array $filters, int $limit = self::LIMIT): array {
-		$found = $objects->findAll(
-			config: [
-				'filters' => array_merge(['register' => self::REGISTER, 'schema' => $schema], $filters),
-				'limit' => $limit,
-			],
-			_rbac: false,
-			_multitenancy: false
-		);
+		$config = ['filters' => array_merge(['register' => self::REGISTER, 'schema' => $schema], $filters), 'limit' => $limit];
+		$found  = $objects->findAll(config: $config, _rbac: false, _multitenancy: false);
 		if (is_array($found['results'] ?? null) === true) {
 			$found = $found['results'];
 		}
 
+		return self::rows(found: $found);
+	}//end listAll()
+
+	/**
+	 * The found objects as arrays; anything else is dropped.
+	 *
+	 * @param array<int|string,mixed> $found What findAll answered.
+	 *
+	 * @return list<array<string,mixed>>
+	 */
+	private static function rows(array $found): array {
 		$rows = [];
 		foreach ($found as $object) {
 			if ($object instanceof ObjectEntity) {
@@ -269,7 +311,7 @@ class SeededSourceCleanup {
 		}
 
 		return $rows;
-	}//end listAll()
+	}//end rows()
 
 	/**
 	 * The source's uuid, from its own field or its `@self` block.

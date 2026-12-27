@@ -247,18 +247,7 @@ class DemoDataService implements DemoDataServiceInterface {
 	 * @spec openspec/changes/connector-templates-not-sources/specs/connector-templates-not-sources/spec.md#requirement-demo-sources-come-only-with-demo-data-req-cts-002
 	 */
 	private function importDemoSources(): void {
-		$path = $this->appManager->getAppPath(AppIdentity::APP_ID) . self::DEMO_SOURCES;
-		if (is_file($path) === false) {
-			return;
-		}
-
-		$decoded = json_decode((string)file_get_contents($path), true);
-		$sources = array_values(
-			array_filter(
-				(array)($decoded['components']['objects'] ?? []),
-				static fn (mixed $object): bool => is_array($object) === true && (($object['@self']['schema'] ?? '') === 'source')
-			)
-		);
+		$sources = $this->demoSources();
 		if ($sources === []) {
 			return;
 		}
@@ -273,6 +262,27 @@ class DemoDataService implements DemoDataServiceInterface {
 			]
 		);
 	}//end importDemoSources()
+
+	/**
+	 * The `source` objects of the shipped demo sources file; none when it is missing.
+	 *
+	 * @return list<array<string,mixed>>
+	 */
+	private function demoSources(): array {
+		$path = $this->appManager->getAppPath(AppIdentity::APP_ID) . self::DEMO_SOURCES;
+		if (is_file($path) === false) {
+			return [];
+		}
+
+		$decoded = json_decode((string)file_get_contents($path), true);
+
+		return array_values(
+			array_filter(
+				(array)($decoded['components']['objects'] ?? []),
+				static fn (mixed $object): bool => is_array($object) === true && (($object['@self']['schema'] ?? '') === 'source')
+			)
+		);
+	}//end demoSources()
 
 	/**
 	 * The shipped demo dataset, decoded.

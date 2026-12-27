@@ -79,21 +79,33 @@ class CleanSeededSources extends Command {
 			return Command::FAILURE;
 		}
 
+		$this->listRows(output: $output, report: $report + ['dryRun' => $dryRun]);
+
+		return $this->summary(output: $output, report: $report, dryRun: $dryRun);
+	}//end execute()
+
+	/**
+	 * Print one line per kept source, with its reason, and one per candidate.
+	 *
+	 * @param OutputInterface     $output The output.
+	 * @param array<string,mixed> $report The clean-up report, with `dryRun`.
+	 *
+	 * @return void
+	 */
+	private function listRows(OutputInterface $output, array $report): void {
 		foreach ($report['kept'] as $kept) {
 			$output->writeln(sprintf('keep    %s (%s)', $kept['slug'], $kept['reason']));
 		}
 
 		$verb = 'remove ';
-		if ($dryRun === true) {
+		if ($report['dryRun'] === true) {
 			$verb = 'would remove';
 		}
 
 		foreach ($report['candidates'] as $candidate) {
 			$output->writeln(sprintf('%s %s (%s)', $verb, $candidate['slug'], $candidate['name']));
 		}
-
-		return $this->summary(output: $output, report: $report, dryRun: $dryRun);
-	}//end execute()
+	}//end listRows()
 
 	/**
 	 * Print the totals and choose the exit code.
