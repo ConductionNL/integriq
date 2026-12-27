@@ -715,6 +715,54 @@ class DsoIngestServiceTest extends TestCase {
 	}//end testADeelzakenRuleSplitsAndWithoutRulesEveryRowDecides()
 
 	/**
+	 * Two mapped activities whose rows both say deelzaken, with no rule for the
+	 * pair, give the verzoek the deelzaken strategy, and each mapped entry
+	 * keeps its own case type with that case type's department, which the
+	 * handoff routes each deelzaak by. Two rows that both say gecombineerd give
+	 * the gecombineerd strategy with both activities in the one verzoek.
+	 *
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#requirement-samenloop-handling-req-dso-011
+	 */
+	public function testRowsThatAgreeDecideTheStrategyAndKeepEachDepartment(): void {
+		$row = static fn (string $id, string $strategy): array => [
+			'imowId' => 'nl.imow-gm0000.activiteit.' . $id,
+			'activityName' => 'Demo: ' . $id,
+			'caseTypes' => [['reference' => 'DEMO-' . $id, 'title' => 'Demo zaaktype ' . $id, 'department' => 'Demo: afdeling ' . $id]],
+			'samenloopStrategy' => $strategy,
+			'samenloopRules' => [],
+		];
+		$this->addMappingRow('row-split-a', $row('SplitA', 'deelzaken'));
+		$this->addMappingRow('row-split-b', $row('SplitB', 'deelzaken'));
+		$this->addMappingRow('row-join-a', $row('JoinA', 'gecombineerd'));
+		$this->addMappingRow('row-join-b', $row('JoinB', 'gecombineerd'));
+		$service = $this->buildService();
+		$ingest = fn (string $verzoekId, array $ids): array => $service->ingest(
+			parsedRequest: $this->parsed(
+				$verzoekId,
+				array_map(static fn (string $id): array => ['imowId' => 'nl.imow-gm0000.activiteit.' . $id], $ids)
+			)
+		)->getObject();
+
+		$split = $ingest('dso-agree-1', ['SplitA', 'SplitB']);
+		$this->assertSame('deelzaken', $split['samenloopStrategy']);
+		$this->assertSame(
+			[
+				[['reference' => 'DEMO-SplitA', 'title' => 'Demo zaaktype SplitA', 'department' => 'Demo: afdeling SplitA']],
+				[['reference' => 'DEMO-SplitB', 'title' => 'Demo zaaktype SplitB', 'department' => 'Demo: afdeling SplitB']],
+			],
+			array_column($split['mappedActivities'], 'caseTypes')
+		);
+		$this->assertSame(['DEMO-SplitA', 'DEMO-SplitB'], $split['mappedCaseTypes']);
+
+		$joined = $ingest('dso-agree-2', ['JoinA', 'JoinB']);
+		$this->assertSame('gecombineerd', $joined['samenloopStrategy']);
+		$this->assertSame(['DEMO-JoinA', 'DEMO-JoinB'], $joined['mappedCaseTypes']);
+		$this->assertCount(2, array_filter($joined['mappedActivities'], static fn (array $entry): bool => ($entry['mapped'] ?? false) === true));
+		$this->assertFalse($joined['activityUnmapped'] ?? false);
+
+	}//end testRowsThatAgreeDecideTheStrategyAndKeepEachDepartment()
+
+	/**
 	 * A row an administrator changes is used for the next verzoek, and the
 	 * table is read once per verzoek.
 	 *

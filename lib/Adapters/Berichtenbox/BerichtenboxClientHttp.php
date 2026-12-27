@@ -35,7 +35,7 @@ use Psr\Log\LoggerInterface;
  * Results and events are read once per source per run and kept for that run,
  * so a status poll over many letters makes one round trip, not one per letter.
  *
- * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-the-live-binding-speaks-the-interface-logius-publishes-req-dpa-008
+ * @spec openspec/specs/digital-post-adapter/spec.md#requirement-the-live-binding-speaks-the-interface-logius-publishes-req-dpa-008
  */
 class BerichtenboxClientHttp extends BerichtenboxClient {
 	/**

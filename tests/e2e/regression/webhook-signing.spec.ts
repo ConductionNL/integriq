@@ -33,16 +33,16 @@
  * operator-facing surfaces render and are reachable. The annotations document
  * that mapping.
  *
- * @e2e webhook-signing::a-configured-subscription-receives-a-verifiable-signature
- * @e2e webhook-signing::an-unconfigured-subscription-is-delivered-unsigned
+ * (service layer, not run here) webhook-signing::a-configured-subscription-receives-a-verifiable-signature
+ * (service layer, not run here) webhook-signing::an-unconfigured-subscription-is-delivered-unsigned
  * @e2e webhook-signing::retry-attempts-are-signed-with-a-fresh-timestamp
  * @e2e webhook-signing::the-secret-is-shown-exactly-once
  * @e2e webhook-signing::configuration-export-never-leaks-signing-secrets
- * @e2e webhook-signing::rotation-keeps-old-secret-receivers-working-through-the-grace-window
- * @e2e webhook-signing::a-correctly-signed-inbound-webhook-passes-the-gate
- * @e2e webhook-signing::a-tampered-body-is-rejected-before-side-effects
- * @e2e webhook-signing::a-replayed-request-outside-the-tolerance-window-is-rejected
- * @e2e webhook-signing::github-style-senders-verify-without-a-timestamp
+ * (service layer, not run here) webhook-signing::rotation-keeps-old-secret-receivers-working-through-the-grace-window
+ * (service layer, not run here) webhook-signing::a-correctly-signed-inbound-webhook-passes-the-gate
+ * (service layer, not run here) webhook-signing::a-tampered-body-is-rejected-before-side-effects
+ * (service layer, not run here) webhook-signing::a-replayed-request-outside-the-tolerance-window-is-rejected
+ * (service layer, not run here) webhook-signing::github-style-senders-verify-without-a-timestamp
  * @e2e webhook-signing::admin-generates-a-secret-and-sees-it-once
  * @e2e webhook-signing::rule-editor-offers-the-webhooksignature-type
  *

@@ -160,8 +160,9 @@ class TablesBridgeDeletionPassTest extends TestCase {
 	/**
 	 * After a complete fetch that returns nine of ten, only the missing row is
 	 * deleted through the Tables API and its contract is unlinked (targetId and
-	 * targetHash cleared). The scenario's last line says the contract is removed;
-	 * the engine keeps it, unlinked, so this test is not linked to it.
+	 * targetHash cleared), the way deleteInvalidObjects() treats every target type.
+	 *
+	 * @spec openspec/specs/tables-bridge/spec.md#scenario-absent-from-source-rows-are-deleted-after-a-complete-successful-fetch
 	 *
 	 * @return void
 	 */

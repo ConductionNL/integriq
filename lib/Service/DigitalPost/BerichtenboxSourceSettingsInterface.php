@@ -41,7 +41,7 @@ interface BerichtenboxSourceSettingsInterface {
 	 *
 	 * @throws BerichtenboxSettingsRefusal When a setting is wrong; nothing is applied then.
 	 *
-	 * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-the-transport-certificate-is-held-encrypted-and-named-by-reference-req-dpa-004
+	 * @spec openspec/specs/digital-post-adapter/spec.md#requirement-the-transport-certificate-is-held-encrypted-and-named-by-reference-req-dpa-004
 	 */
 	public function apply(array $data, array $params): array;
 
@@ -50,7 +50,7 @@ interface BerichtenboxSourceSettingsInterface {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-the-live-binding-speaks-the-interface-logius-publishes-req-dpa-008
+	 * @spec openspec/specs/digital-post-adapter/spec.md#requirement-the-live-binding-speaks-the-interface-logius-publishes-req-dpa-008
 	 */
 	public function live(): bool;
 
@@ -61,7 +61,7 @@ interface BerichtenboxSourceSettingsInterface {
 	 *
 	 * @return array<string,mixed>
 	 *
-	 * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#scenario-a-send-names-a-certificate-reference-not-a-key
+	 * @spec openspec/specs/digital-post-adapter/spec.md#scenario-a-send-names-a-certificate-reference-not-a-key
 	 */
 	public function describe(array $data): array;
 }

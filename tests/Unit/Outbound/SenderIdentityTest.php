@@ -292,6 +292,10 @@ class SenderIdentityTest extends TestCase {
 
 		$this->assertSame(SenderIdentityService::QUOTING_NONE, $composed['quotingLevel']);
 		$this->assertStringNotContainsString('>', $composed['body']);
+		foreach (['eerste bericht', 'tweede bericht', 'derde bericht'] as $earlier) {
+			$this->assertStringNotContainsString($earlier, $composed['body'], 'no earlier message is quoted');
+		}
+
 		$this->assertStringContainsString('Team Bezwaar', $composed['body']);
 
 	}//end testQuotingNoneQuotesNothing()

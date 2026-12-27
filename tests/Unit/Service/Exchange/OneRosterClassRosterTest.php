@@ -15,7 +15,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/class-roster-import-target/specs/exchange-jobs/spec.md#requirement-an-import-job-may-hand-a-schools-classes-to-learniq-as-class-roster-records
+ * @spec openspec/specs/exchange-jobs/spec.md#requirement-an-import-job-may-hand-a-schools-classes-to-learniq-as-class-roster-records
  */
 
 declare(strict_types=1);

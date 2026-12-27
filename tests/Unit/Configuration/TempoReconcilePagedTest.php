@@ -25,7 +25,7 @@ use OCA\Integriq\Tests\Support\OpenRegisterMappingEngine;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The Tempo reconcile holds one page of time entries at a time, whatever the number of entries.
+ * The Tempo reconcile holds one page of synchronization contracts at a time, whatever the number of entries.
  *
  * @spec openspec/changes/integrations-as-flow-configuration/tasks.md
  */
@@ -82,21 +82,24 @@ final class TempoReconcilePagedTest extends TestCase {
 	}//end testNothingReadsTheWholeSet()
 
 	/**
-	 * The migrated entries are read a page of at most 100 per pass.
+	 * The `tempo-worklogs` contracts are read a page of at most 100 per pass.
 	 *
 	 * @return void
 	 */
-	public function testEntriesAreReadOnePageAPass(): void {
+	public function testContractsAreReadOnePageAPass(): void {
 		$source = $this->pages()['config']['source'];
 
 		$this->assertSame('openregister.object-read', $source['type']);
 		$this->assertTrue($source['config']['paged']);
 		$this->assertFalse($source['config']['fanOut']);
 		$this->assertLessThanOrEqual(100, $source['config']['limit']);
-		$this->assertSame(['origin' => 'migration'], $source['config']['filters']);
+		$this->assertSame('integriq', $source['config']['register']);
+		$this->assertSame('synchronization_contract', $source['config']['schema']);
+		$this->assertSame('contracts', $source['config']['output']);
+		$this->assertSame(['synchronizationId' => 'tempo-worklogs'], $source['config']['filters']);
 		$this->assertSame('index', $this->pages()['config']['paging']);
 		$this->assertSame('fail', $this->pages()['config']['onLimit']);
-	}//end testEntriesAreReadOnePageAPass()
+	}//end testContractsAreReadOnePageAPass()
 
 	/**
 	 * Each page asks Tempo once, by worklog id, stops the run on a failed ask, and skips a page with nothing to ask.
@@ -134,28 +137,30 @@ final class TempoReconcilePagedTest extends TestCase {
 	}//end testOnlyChangedEntriesAreMarked()
 
 	/**
-	 * The import writes the worklog id every entry is asked about by.
+	 * The import writes no Tempo reference on the entry: the contract holds the worklog id.
 	 *
 	 * @return void
 	 */
-	public function testTheImportWritesTheWorklogId(): void {
+	public function testTheImportWritesNoTempoReference(): void {
 		$mapping = $this->package('mappings/tempo-worklog-to-time-entry.json');
 
-		$this->assertSame("{{ worklog.tempoWorklogId ?? '' }}", $mapping['mapping']['sourceRef']);
-	}//end testTheImportWritesTheWorklogId()
+		$this->assertArrayNotHasKey('sourceRef', $mapping['mapping']);
+		$this->assertArrayNotHasKey('sourceRef', $mapping['cast']);
+	}//end testTheImportWritesNoTempoReference()
 
 	/**
-	 * 50,000 synthetic entries: bounded passes of one page, gone ones marked, present ones untouched.
+	 * 50,000 synthetic contracts: bounded passes of one page, gone ones marked, held ones marked active.
 	 *
-	 * Every seventh worklog is gone from Tempo; every eleventh entry was marked gone before and is
-	 * held again; every thirteenth entry has no worklog id yet. The repeat step is played as the
-	 * engine plays it: the read at `pass * limit`, the page ask, one Tempo answer, then each entry.
+	 * Every seventh worklog is gone from Tempo; every thirteenth contract has no worklog id. The
+	 * repeat step is played as the engine plays it: the read at `pass * limit`, the page ask, one
+	 * Tempo answer, then each contract; the write compares semantically, so an entry that already
+	 * holds its status is not written.
 	 *
 	 * @return void
 	 */
-	public function testFiftyThousandEntriesAreReconciledAPageAtATime(): void {
+	public function testFiftyThousandContractsAreReconciledAPageAtATime(): void {
 		$service = OpenRegisterMappingEngine::mappingService($this);
-		$entries = $this->syntheticEntries(count: 50000);
+		$entries = $this->syntheticContracts(count: 50000);
 		$limit   = $this->pages()['config']['source']['config']['limit'];
 		$tally   = ['passes' => 0, 'asks' => 0, 'largest' => 0, 'written' => []];
 
@@ -174,7 +179,7 @@ final class TempoReconcilePagedTest extends TestCase {
 		$this->assertSame(100, $tally['largest']);
 		$this->assertSame(500, $tally['asks']);
 		$this->assertSame($this->expectedWrites(entries: $entries), $tally['written']);
-	}//end testFiftyThousandEntriesAreReconciledAPageAtATime()
+	}//end testFiftyThousandContractsAreReconciledAPageAtATime()
 
 	/**
 	 * One pass of the repeat step: ask Tempo about the page, then decide per entry.
@@ -186,7 +191,7 @@ final class TempoReconcilePagedTest extends TestCase {
 	 * @return void
 	 */
 	private function reconcilePage(MappingService $service, array $page, array &$tally): void {
-		$ask = $service->executeMapping($this->recipe(slug: 'tempo-reconcile-page-ask'), ['entries' => $page]);
+		$ask = $service->executeMapping($this->recipe(slug: 'tempo-reconcile-page-ask'), ['contracts' => $page]);
 		if ($ask['refCount'] <= 0) {
 			return;
 		}
@@ -195,7 +200,7 @@ final class TempoReconcilePagedTest extends TestCase {
 		$this->assertLessThanOrEqual(100, count($ask['ask']['tempoWorklogIds']));
 		$held = ['body' => $this->tempoAnswer(ids: $ask['ask']['tempoWorklogIds'])];
 		foreach ($page as $entry) {
-			$check = $service->executeMapping($this->recipe(slug: 'tempo-time-entry-held'), ['entry' => $entry, 'held' => $held]);
+			$check = $service->executeMapping($this->recipe(slug: 'tempo-time-entry-held'), ['contract' => $entry, 'held' => $held]);
 			if ($check['changed'] === true) {
 				$mark = $service->executeMapping($this->recipe(slug: 'tempo-time-entry-mark'), ['check' => $check]);
 				$tally['written'][$check['entryUuid']] = $mark;
@@ -233,40 +238,37 @@ final class TempoReconcilePagedTest extends TestCase {
 	}//end tempoAnswer()
 
 	/**
-	 * Synthetic stored time entries.
+	 * Synthetic synchronization contracts of `tempo-worklogs`.
 	 *
 	 * @param int $count How many.
 	 *
-	 * @return array The entries.
+	 * @return array The contracts.
 	 */
-	private function syntheticEntries(int $count): array {
-		$entries = [];
+	private function syntheticContracts(int $count): array {
+		$contracts = [];
 		for ($id = 1; $id <= $count; $id++) {
-			$entries[] = [
-				'uuid'         => sprintf('00000000-0000-4000-8000-%012d', $id),
-				'origin'       => 'migration',
-				'hours'        => 1.5,
-				'sourceRef'    => $id % 13 === 0 ? null : (string)$id,
-				'sourceStatus' => $id % 11 === 0 ? 'removed-in-tempo' : 'active',
+			$contracts[] = [
+				'synchronizationId' => 'tempo-worklogs',
+				'originId'          => $id % 13 === 0 ? '' : (string)$id,
+				'targetId'          => sprintf('00000000-0000-4000-8000-%012d', $id),
 			];
 		}
 
-		return $entries;
-	}//end syntheticEntries()
+		return $contracts;
+	}//end syntheticContracts()
 
 	/**
 	 * The writes the reconcile must make, and no others.
 	 *
-	 * @param array $entries The stored entries.
+	 * @param array $entries The contracts.
 	 *
 	 * @return array<string, array> The patch per entry uuid.
 	 */
 	private function expectedWrites(array $entries): array {
 		$writes = [];
 		foreach ($entries as $entry) {
-			$status = (int)$entry['sourceRef'] % 7 === 0 ? 'removed-in-tempo' : 'active';
-			if ($entry['sourceRef'] !== null && $status !== $entry['sourceStatus']) {
-				$writes[$entry['uuid']] = ['sourceStatus' => $status];
+			if ($entry['originId'] !== '') {
+				$writes[$entry['targetId']] = ['sourceStatus' => (int)$entry['originId'] % 7 === 0 ? 'removed-in-tempo' : 'active'];
 			}
 		}
 

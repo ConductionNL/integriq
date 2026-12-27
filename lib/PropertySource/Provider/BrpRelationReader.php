@@ -45,7 +45,7 @@ use Psr\Log\LoggerInterface;
  * The answer is a plain array, so an app that reaches this class by name at
  * runtime needs none of integriq's types.
  *
- * @spec openspec/changes/brp-relations-read/specs/registry-field-source/spec.md#requirement-brp-relations-are-read-only-where-the-source-says-the-municipality-may
+ * @spec openspec/specs/registry-field-source/spec.md#requirement-brp-relations-are-read-only-where-the-source-says-the-municipality-may
  */
 class BrpRelationReader {
 	/**
@@ -112,7 +112,7 @@ class BrpRelationReader {
 	 *
 	 * @return array{available:bool,reason:string,relations:array<int,array{relation:string,burgerservicenummer:string}>}
 	 *
-	 * @spec openspec/changes/brp-relations-read/specs/registry-field-source/spec.md#requirement-brp-relations-are-read-only-where-the-source-says-the-municipality-may
+	 * @spec openspec/specs/registry-field-source/spec.md#requirement-brp-relations-are-read-only-where-the-source-says-the-municipality-may
 	 */
 	public function read(string $burgerservicenummer, array $config = []): array {
 		$sourceSlug = (string)($config['source'] ?? BrpPropertySource::SOURCE_SLUG);
@@ -172,7 +172,7 @@ class BrpRelationReader {
 	 *
 	 * @return array<string,mixed>|null The person, or null when the answer holds none.
 	 *
-	 * @spec openspec/changes/brp-relations-read/specs/registry-field-source/spec.md#requirement-brp-relations-are-read-only-where-the-source-says-the-municipality-may
+	 * @spec openspec/specs/registry-field-source/spec.md#requirement-brp-relations-are-read-only-where-the-source-says-the-municipality-may
 	 */
 	private static function personAsked(array $personen, string $burgerservicenummer): ?array {
 		$people = array_values(array_filter($personen, 'is_array'));

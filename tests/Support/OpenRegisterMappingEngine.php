@@ -103,6 +103,7 @@ final class OpenRegisterMappingEngine {
 	 * @param SynchronizationContractService|null $synchronizationContractService Behind the contract id lookups.
 	 * @param MappingLookup|null                  $lookup                         Behind `lookup` / `lookupAll`; null refuses them.
 	 * @param array<string, string>               $accounts                       Behind `resolveUser`: id, email or display name => account id.
+	 * @param array<string, string>               $emails                         Behind `userEmail`: account id => e-mail address.
 	 *
 	 * @return MappingService The service.
 	 */
@@ -115,6 +116,7 @@ final class OpenRegisterMappingEngine {
 		?SynchronizationContractService $synchronizationContractService = null,
 		?MappingLookup $lookup = null,
 		array $accounts = [],
+		array $emails = [],
 	): MappingService {
 		self::requireEngine();
 
@@ -126,7 +128,7 @@ final class OpenRegisterMappingEngine {
 
 		$service    = null;
 		$dispatcher = self::dispatcher(
-			contribute: static function (RegisterMappingFunctionsEvent $event) use (&$service, $callService, $fileService, $objectService, $synchronizationContractService, $lookup, $accounts): void {
+			contribute: static function (RegisterMappingFunctionsEvent $event) use (&$service, $callService, $fileService, $objectService, $synchronizationContractService, $lookup, $accounts, $emails): void {
 				$runtime = new MappingRuntime(
 					mappingService: $service,
 					callService: $callService,
@@ -147,6 +149,7 @@ final class OpenRegisterMappingEngine {
 				}
 
 				$event->registerFunction(self::resolveUser(accounts: $accounts));
+				$event->registerFunction(self::userEmail(emails: $emails));
 			}
 		);
 
@@ -161,6 +164,20 @@ final class OpenRegisterMappingEngine {
 
 		return $service;
 	}//end mappingService()
+
+	/**
+	 * OpenRegister's `userEmail`, over a fixed address list instead of the user manager.
+	 *
+	 * @param array<string, string> $emails Account id => e-mail address.
+	 *
+	 * @return TwigFunction The function.
+	 */
+	private static function userEmail(array $emails): TwigFunction {
+		return new TwigFunction(
+			name: 'userEmail',
+			callable: static fn (mixed $id): ?string => ($emails[(string) $id] ?? null)
+		);
+	}//end userEmail()
 
 	/**
 	 * OpenRegister's `resolveUser`, over a fixed account list instead of the user manager.

@@ -30,11 +30,10 @@ class JiraIssueChildrenKeepTest extends TestCase {
 	 * What each split keeps: the case it writes to, and after the mapping the note it posts.
 	 */
 	private const KEEP = [
-		'embedded'            => ['facts'],
-		'fetched'             => ['facts'],
-		'note-parts-embedded' => ['facts', 'note'],
-		'note-parts-fetched'  => ['facts', 'note'],
-		'follower-each'       => ['facts'],
+		'embedded'      => ['facts'],
+		'fetched'       => ['facts'],
+		'note-parts'    => ['facts', 'note'],
+		'follower-each' => ['facts'],
 	];
 
 	/**
@@ -75,9 +74,8 @@ class JiraIssueChildrenKeepTest extends TestCase {
 	public function testTheStepsAfterTheSplitsReadOnlyWhatIsKept(): void {
 		$nodes = array_column(self::flow()['nodes'], null, 'id');
 		$reads = [
-			'note-embedded' => ['facts', 'note', 'part'],
-			'note-fetched'  => ['facts', 'note', 'part'],
-			'follow'        => ['facts'],
+			'note'   => ['facts', 'note', 'part'],
+			'follow' => ['facts'],
 		];
 
 		foreach ($reads as $id => $allowed) {

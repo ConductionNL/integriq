@@ -312,6 +312,8 @@ final class GitHubIssuesPackageParityTest extends TestCase {
 			'no target'         => [$values(['publicatieStatus' => 'klaar']), []],
 			'archived'          => [$values(['publishTarget' => 'Archive', 'publicatieStatus' => 'klaar']), []],
 			'linked'            => [$values(['publishTarget' => 'example-org/example-repo', 'publicatieStatus' => 'klaar'], ['externalReference' => 'github:x/y#1']), []],
+			'other tracker'     => [$values(['publishTarget' => 'example-org/example-repo', 'publicatieStatus' => 'klaar', 'externeSleutel' => 'EX-2'], ['originSystem' => 'jira-cloud', 'originIdentifier' => 'EX-2']), []],
+			'other tracker, approved' => [$values(['publishTarget' => 'example-org/example-repo', 'publicatieStatus' => 'klaar', 'publicatieGoedgekeurd' => true, 'publicatieVoorstel' => '{"title":"T2","body":"B2"}'], ['originSystem' => 'jira-cloud']), []],
 			'bad target'        => [$values(['publishTarget' => 'not a repo', 'publicatieStatus' => 'klaar']), []],
 			'out of scope'      => [$values(['publishTarget' => 'other-org/repo', 'publicatieStatus' => 'klaar']), []],
 			'approved proposal' => [$values(['publishTarget' => 'example-org/example-repo', 'publicatieStatus' => 'klaar', 'publicatieGoedgekeurd' => true, 'publicatieVoorstel' => '{"title":"T2","body":"B2"}']), []],

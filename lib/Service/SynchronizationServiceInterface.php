@@ -66,6 +66,12 @@ interface SynchronizationServiceInterface extends SynchronizationLookupInterface
 	public const DESTRUCTION_NO_CONTRACT = 'no_contract';
 
 	/**
+	 * Safety cap on the pages one synchronization reads when its source
+	 * configuration sets no `maxPages`.
+	 */
+	public const DEFAULT_MAX_PAGES = 50;
+
+	/**
 	 * Minimum number of existing contracts a synchronization must have before
 	 * the deletion-ratio guard is evaluated at all.
 	 *

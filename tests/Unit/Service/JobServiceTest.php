@@ -229,6 +229,47 @@ class JobServiceTest extends TestCase {
 	}//end testRunReturnsEmptyArrayWhenNoJobsDue()
 
 	/**
+	 * The scheduler tick asks OpenRegister for enabled jobs only, so a job with
+	 * `isEnabled: false` is never executed on a tick and no job_log is written
+	 * for it. The store mock honours the `isEnabled` filter the way
+	 * OpenRegister does.
+	 *
+	 * @spec openspec/specs/job-management/spec.md#scenario-disabled-job-is-skipped-by-the-scheduler
+	 *
+	 * @return void
+	 */
+	public function testTheSchedulerTickSkipsADisabledJobAndWritesNoJobLog(): void {
+		$past = (new \DateTime('-1 hour'))->format('c');
+		$disabled = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['isEnabled' => false, 'name' => 'disabled-job', 'jobClass' => 'OCA\\Integriq\\Service\\Job\\SynchronizationAction', 'nextRun' => $past],
+			'job-disabled'
+		);
+
+		$filtersAsked = [];
+		$this->objectService->method('findAll')->willReturnCallback(
+			function (...$args) use ($disabled, &$filtersAsked): array {
+				$filters = (($args['config'] ?? $args[0])['filters'] ?? []);
+				$filtersAsked[] = $filters;
+				$jobs = array_values(array_filter(
+					[$disabled],
+					fn (ObjectEntity $job): bool => array_key_exists('isEnabled', $filters) === false
+						|| ($job->getObject()['isEnabled'] ?? true) === $filters['isEnabled']
+				));
+				return ['results' => $jobs, 'total' => count($jobs)];
+			}
+		);
+		$this->objectService->expects($this->never())->method('saveObject');
+		$this->container->expects($this->never())->method('get');
+
+		$results = $this->service->run();
+
+		$this->assertSame([], $results);
+		$this->assertSame(true, $filtersAsked[0]['isEnabled'] ?? null, 'the tick asks for enabled jobs only');
+
+	}//end testTheSchedulerTickSkipsADisabledJobAndWritesNoJobLog()
+
+	/**
 	 * #1005 regression test — a throwing job MUST NOT abort the cron pass.
 	 *
 	 * Two due jobs in a single run() pass: the first throws RuntimeException

@@ -54,6 +54,7 @@ entry.
 - **GIVEN** a job with `isEnabled: false`
 - **WHEN** the scheduler tick runs
 - **THEN** the job is not executed and no `job_log` is written
+- @e2e exclude covered by `tests/Unit/Service/JobServiceTest.php::testTheSchedulerTickSkipsADisabledJobAndWritesNoJobLog` (phpunit); the tick asks OpenRegister for `isEnabled: true` jobs only, so a disabled job is never executed and no job_log or other object is saved
 
 #### Scenario: scheduled job runs and persists a job_log
 

@@ -90,8 +90,9 @@ reimplement the logic of the service it calls.
 - **GIVEN** a `flow` whose `steps[]` array lists the order-30 step before
   the order-10 step (out-of-position insertion)
 - **WHEN** `FlowRunnerService::run($flow)` is called
-- **THEN** execution still proceeds order 10 then order 30 (sorted by the
+- **THEN** execution still proceeds order 10 then order 30 (the translated graph chains the nodes by the
   `order` field, independent of array position)
+- @e2e exclude covered by `tests/Unit/Service/FlowStepsToGraphTranslatorTest.php::testLinearFlowChainsInOrder` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Step context is threaded via the reused FlowToken (REQ-002)
 
@@ -180,15 +181,16 @@ branch target is a configuration error, not a runtime step failure.
   `{ "mode": "unknown" }`, with `defaultNextStepOrder: 30`
 - **WHEN** the runner reaches the order-20 branch step
 - **THEN** execution proceeds to the order-30 step
+- @e2e exclude covered by `tests/Unit/Service/FlowStepsToGraphTranslatorTest.php::testBranchTargetsSurviveTranslation` (phpunit); the translated switch has a `default` exit pointing at the default step, the engine routes on it
 
 #### Scenario: an unresolvable branch target fails the run
 
 - **GIVEN** a `branch` step whose only `branches[].nextStepOrder` is `99`
   and no step with `order: 99` exists in the flow
 - **WHEN** that branch matches and is selected
-- **THEN** the flow run fails with a fatal error
-- **AND** `flow_run`'s status is recorded as `failed`, regardless of any
-  step's configured `onError` policy
+- **THEN** the flow is refused when it is translated to a graph (`EntityNotMigratableException`), so it never runs
+- **AND** the refusal does not depend on any step's configured `onError` policy
+- @e2e exclude covered by `tests/Unit/Service/FlowStepsToGraphTranslatorTest.php::testDanglingBranchTargetIsRefused` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: `approval` step suspends and resumes the flow run (REQ-005)
 

@@ -57,8 +57,8 @@ the current phase MUST be skipped (logged at info level) without mutating the
 data envelope. When a rule's processing returns a `JSONResponse` or
 `DataDownloadResponse`, pipeline execution MUST short-circuit and that response
 MUST be returned immediately. Any exception thrown while applying a rule MUST be
-caught and surfaced as an HTTP 500 `JSONResponse` whose body carries the
-endpoint name, rule name, rule type, and error message.
+caught and surfaced as an HTTP 500 `JSONResponse` (body `Rule processing failed`; the log and the trace step carry the
+endpoint name, rule name, rule type, and error message).
 
 
 #### Scenario: rules execute in ascending order
@@ -87,8 +87,8 @@ endpoint name, rule name, rule type, and error message.
 
 - **GIVEN** a rule whose processing throws an exception
 - **WHEN** the pipeline applies it
-- **THEN** the response is HTTP 500 with a body containing the endpoint name,
-  rule name, rule type, and the exception message, and no further rules run.
+- **THEN** the response is HTTP 500 with the body `Rule processing failed`, the log and the trace step carry the endpoint name, rule name, rule type and the exception message, and no further rules run.
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceRuleFailureTest.php::testAThrowingRuleAnswers500AndStopsThePipeline` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: returned response short-circuits the pipeline
 
@@ -658,6 +658,7 @@ A run that loops past its time limit, allocates past its memory limit, returns m
 - WHEN a request reaches the endpoint
 - THEN the request fails within about 200 ms plus the runner hop
 - AND the answer says the code ran longer than 200 ms
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceScriptRuleTest.php::testAFailedRunLeavesAFailedCallLogRow` (phpunit); the runner hop is faked, the limit itself is enforced by flow-code-runner
 
 #### Scenario: a script reaches for the network
 - GIVEN a `script` rule whose source calls `fetch`

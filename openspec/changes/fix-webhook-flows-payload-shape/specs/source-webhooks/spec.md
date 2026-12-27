@@ -16,8 +16,10 @@ A shipped webhook flow MUST read the delivery's JSON at the root of the run's it
 - GIVEN a `worklog_updated` or `issuelink_created` delivery
 - WHEN `jira-webhook` runs
 - THEN the run completes with no step after the route and no request to Jira
+- @e2e exclude covered by `tests/Unit/Configuration/WebhookFlowPayloadTest.php::testJiraEventsAreRoutedOnTheDelivery` (phpunit); a worklog or link delivery routes to no step
 
 #### Scenario: GitHub's event header routes the delivery
 - GIVEN an `issue_comment` delivery with header `X-GitHub-Event: issue_comment`
 - WHEN `github-webhook` runs
 - THEN the comment is mapped to a note keyed by the comment id
+- @e2e exclude covered by `tests/Unit/Configuration/WebhookFlowPayloadTest.php::testGitHubEventsAreRoutedOnTheHeader`; `tests/Unit/Configuration/WebhookFlowPayloadTest.php::testAGitHubCommentMapsToOneNote` (phpunit); the header routes the delivery and the comment maps to a note keyed by its id
