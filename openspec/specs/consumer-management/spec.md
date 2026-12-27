@@ -512,6 +512,7 @@ retired rather than left unreachable at rest.
 - WHEN the operator edits only its description and saves
 - THEN the payload OMITS `authorizationConfiguration`
 - AND the stored key still authenticates inbound calls afterwards
+- @e2e exclude covered by `tests/vitest/consumerDraft.spec.js::OMITS the credential when it was not touched` (vitest) and `tests/Unit/Service/Consumer/OpenRegisterCredentialBridgeApiKeyTest.php::testValidConsumerApiKeyAuthenticatesAndResolvesConsumer` (phpunit); the payload leaves the credential out, so OpenRegister's preserve rule keeps the stored key, and that stored key authenticates
 
 #### Scenario: the credential field opens empty on edit
 
@@ -519,6 +520,7 @@ retired rather than left unreachable at rest.
 - WHEN the operator opens it for editing
 - THEN the credential editor is empty, and its help text states that this is the write-only
   boundary rather than a missing value
+- @e2e exclude covered by `tests/vitest/editorModalsGolden.spec.js::opens the credential empty on edit and hides it for a type without one` (vitest) and `tests/vitest/consumerDraft.spec.js::never seeds the write-only credential` (vitest); the editor opens with an empty credential and the help text says it always opens empty
 
 #### Scenario: clearing the credential is explicit
 
@@ -534,6 +536,7 @@ retired rather than left unreachable at rest.
 - THEN the credential editor is no longer shown
 - AND the payload carries `authorizationConfiguration: null`, so the key is not left stored and
   unreachable
+- @e2e exclude covered by `tests/vitest/editorModalsGolden.spec.js::opens the credential empty on edit and hides it for a type without one` (vitest) and `tests/vitest/consumerDraft.spec.js::nulls the credential for an authorization type that carries none` (vitest); type `none` hides the editor and buildConsumerPayload sends the null
 
 #### Scenario: invalid credential JSON blocks the save
 
@@ -541,6 +544,7 @@ retired rather than left unreachable at rest.
 - WHEN the operator attempts to save
 - THEN the save is refused with an inline parse error, rather than persisting a value the engine
   cannot read
+- @e2e exclude covered by `tests/vitest/editorModalsGolden.spec.js::refuses to save a credential that is not a JSON object, with an inline error` (vitest); broken JSON and a list both set the inline error, disable Save and never reach confirm
 
 ### Requirement: A signed webhook acts as its consumer's account (REQ-CM-020)
 
