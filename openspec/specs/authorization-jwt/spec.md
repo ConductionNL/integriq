@@ -403,13 +403,13 @@ Integriq SHALL name, in the administration overview, every consumer (register `i
 A route that answers a caller without a Nextcloud user, and authenticates that caller through its own protocol (a ZGW notification's abonnement token, an EUDI wallet's pre-authorized code or access token, an EUDI consumer key, an endpoint an administrator published as `isPublic`), SHALL read and write integriq's own protocol state in OpenRegister with the app's authority (`_rbac: false`), not as the anonymous caller. Such a path SHALL keep working when OpenRegister requires a signed-in caller for a schema without its own rule (openregister change `rbac-default-authenticated`). A signed webhook keeps running as its connection's account (REQ-CM-020), and a credentialed call keeps acting as its consumer's user (REQ-006); neither changes here.
 
 #### Scenario: A ZGW notification arrives for an abonnement
-@e2e exclude a background delivery (a ZGW notification callback finds its abonnement with the app's authority) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered in part by `tests/Unit/Security/AnonymousProtocolPathsActWithAppAuthorityTest.php::testTheOpenRegisterCallDoesNotDependOnAnAnonymousCaller` (phpunit), data set "ZGW callback finds its abonnement": the lookup passes `_rbac: false`; the callback itself is not driven, and the change is not exercised against an OpenRegister that refuses anonymous callers
 - GIVEN an abonnement on the schema `notificaties_abonnement`, which has no authorization rule
 - WHEN the notification service calls back with the abonnement's token and no Nextcloud user
 - THEN integriq finds the abonnement with the app's authority and handles the notification
 
 #### Scenario: A wallet collects a credential
-@e2e exclude an external system (an EUDI wallet's offer, token and credential writes run with the app's authority) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered in part by `tests/Unit/Security/AnonymousProtocolPathsActWithAppAuthorityTest.php::testTheOpenRegisterCallDoesNotDependOnAnAnonymousCaller` (phpunit), the "wallet ..." and "status list ..." data sets: every offer, session and status-list write goes through the helper that passes `_rbac: false`; the wallet exchange itself is not driven
 - GIVEN an offer and an issuance session on `eudi_credential_offer` and `eudi_issuance_session`, which have no authorization rule
 - WHEN a wallet resolves the offer, exchanges its code and collects the credential, with no Nextcloud user
 - THEN each write of the offer, the session and the status list runs with the app's authority
