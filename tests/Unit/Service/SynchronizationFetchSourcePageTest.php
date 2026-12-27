@@ -445,7 +445,7 @@ class SynchronizationFetchSourcePageTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/source-paginate-page-at-a-time/specs/flow-sync-steps/spec.md#requirement-every-source-page-failure-is-reported-req-009
+	 * @spec openspec/changes/source-paginate-page-at-a-time/specs/flow-sync-steps/spec.md#requirement-a-synchronization-reads-one-page-from-a-cursor-req-spp-001
 	 */
 	public function testARefusedTokenWithoutAHighestValueStillFails(): void {
 		$this->pages = [

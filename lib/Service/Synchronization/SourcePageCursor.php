@@ -48,7 +48,6 @@ final class SourcePageCursor {
 	 * @param string|null $token            The page token, or null.
 	 * @param int|null    $lastPage         The announced page count, or null.
 	 * @param mixed       $watermark        The incremental cursor of the read, or null.
-	 * @param string|null $resumeFrom       The highest cursor value read so far, or null.
 	 *
 	 * @spec openspec/changes/source-paginate-page-at-a-time/specs/flow-sync-steps/spec.md#requirement-a-synchronization-reads-one-page-from-a-cursor-req-spp-001
 	 */
@@ -59,9 +58,49 @@ final class SourcePageCursor {
 		public readonly ?string $token=null,
 		public readonly ?int $lastPage=null,
 		public readonly mixed $watermark=null,
-		public readonly ?string $resumeFrom=null,
 	) {
 	}//end __construct()
+
+	/**
+	 * The highest cursor value read so far, set through {@see self::withResumeFrom()}.
+	 *
+	 * @var string|null
+	 */
+	private ?string $resumeFrom = null;
+
+	/**
+	 * The highest `cursorField` value read so far, or null.
+	 *
+	 * @return string|null
+	 *
+	 * @spec openspec/changes/page-token-refused-resume/specs/flow-sync-steps/spec.md#requirement-a-refused-page-token-resumes-the-read-by-date-req-spp-010
+	 */
+	public function resumeFrom(): ?string {
+		return $this->resumeFrom;
+	}//end resumeFrom()
+
+	/**
+	 * This position with the highest cursor value read so far.
+	 *
+	 * @param string|null $resumeFrom The value, or null for none.
+	 *
+	 * @return self A copy carrying the value.
+	 *
+	 * @spec openspec/changes/page-token-refused-resume/specs/flow-sync-steps/spec.md#requirement-a-refused-page-token-resumes-the-read-by-date-req-spp-010
+	 */
+	public function withResumeFrom(?string $resumeFrom): self {
+		$copy = new self(
+			page: $this->page,
+			endpoint: $this->endpoint,
+			usesNextEndpoint: $this->usesNextEndpoint,
+			token: $this->token,
+			lastPage: $this->lastPage,
+			watermark: $this->watermark
+		);
+		$copy->resumeFrom = $resumeFrom;
+
+		return $copy;
+	}//end withResumeFrom()
 
 	/**
 	 * Read a cursor from its JSON form; null or an empty array is the first page.
@@ -77,15 +116,16 @@ final class SourcePageCursor {
 			return null;
 		}
 
-		return new self(
+		$at = new self(
 			page: max(1, (int)($cursor['page'] ?? 1)),
 			endpoint: self::text(value: ($cursor['endpoint'] ?? null)),
 			usesNextEndpoint: self::flag(value: ($cursor['usesNextEndpoint'] ?? null)),
 			token: self::text(value: ($cursor['token'] ?? null)),
 			lastPage: self::count(value: ($cursor['lastPage'] ?? null)),
-			watermark: ($cursor['watermark'] ?? null),
-			resumeFrom: self::text(value: ($cursor['resumeFrom'] ?? null))
+			watermark: ($cursor['watermark'] ?? null)
 		);
+
+		return $at->withResumeFrom(resumeFrom: self::text(value: ($cursor['resumeFrom'] ?? null)));
 	}//end fromArray()
 
 	/**

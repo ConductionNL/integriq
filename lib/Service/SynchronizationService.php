@@ -9305,11 +9305,11 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @return SourcePageCursor|null The first page of the new window, or null.
 	 */
 	private function restartCursorAfterRefusedToken(?SourcePageCursor $at, array $answer): ?SourcePageCursor {
-		if ($answer['failed'] !== true || (int)($answer['status'] ?? 0) !== 400 || $at?->token === null || $at->resumeFrom === null) {
+		if ($answer['failed'] !== true || (int)($answer['status'] ?? 0) !== 400 || $at?->token === null || $at->resumeFrom() === null) {
 			return null;
 		}
 
-		return new SourcePageCursor(page: 1, watermark: $at->resumeFrom, resumeFrom: $at->resumeFrom);
+		return (new SourcePageCursor(page: 1, watermark: $at->resumeFrom()))->withResumeFrom(resumeFrom: $at->resumeFrom());
 	}//end restartCursorAfterRefusedToken()
 
 	/**
@@ -9357,11 +9357,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @return void
 	 */
 	private function positionApiFetch(ApiFetch $fetch, ?SourcePageCursor $at): void {
-		$restarted = false;
-		if ($at !== null && $at->page === 1 && $at->token === null && $at->endpoint === null) {
-			$restarted = (PageNavigation::mode(sourceConfig: $fetch->sourceConfig) === PageNavigation::MODE_BODY_TOKEN);
-		}
-		if ($at === null || $restarted === true) {
+		if ($at === null || $this->isTokenRestart(fetch: $fetch, at: $at) === true) {
 			// The flow carries the position, so a page cursor stored by an interrupted full read is not resumed.
 			$fetch->currentPage = 1;
 			return;
@@ -9390,6 +9386,22 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			currentPage: $at->page
 		);
 	}//end positionApiFetch()
+
+	/**
+	 * Whether a cursor is the first page of a body-token read that restarted without its token.
+	 *
+	 * @param ApiFetch         $fetch The prepared fetch.
+	 * @param SourcePageCursor $at    The cursor.
+	 *
+	 * @return bool
+	 */
+	private function isTokenRestart(ApiFetch $fetch, SourcePageCursor $at): bool {
+		if ($at->page !== 1 || $at->token !== null || $at->endpoint !== null) {
+			return false;
+		}
+
+		return PageNavigation::mode(sourceConfig: $fetch->sourceConfig) === PageNavigation::MODE_BODY_TOKEN;
+	}//end isTokenRestart()
 
 	/**
 	 * The answer for one page read: its objects and, unless it was the last, the cursor of the next page.
@@ -9475,15 +9487,14 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			$endpoint = (string)$nextInfo['endpoint'];
 		}
 
-		return new SourcePageCursor(
+		return (new SourcePageCursor(
 			page: (int)$nextInfo['page'],
 			endpoint: $endpoint,
 			usesNextEndpoint: $nextInfo['usesNextEndpoint'],
 			token: $token,
 			lastPage: $this->lastPageFromLink,
-			watermark: $this->readWatermark(fetch: $fetch),
-			resumeFrom: $this->highestCursorValue(fetch: $fetch, at: $at, pageData: $pageData)
-		);
+			watermark: $this->readWatermark(fetch: $fetch)
+		))->withResumeFrom(resumeFrom: $this->highestCursorValue(fetch: $fetch, at: $at, pageData: $pageData));
 	}//end nextSourcePageCursor()
 
 	/**
@@ -9496,7 +9507,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @return string|null The value, or null when the source declares no `cursorField` or a record lacks it.
 	 */
 	private function highestCursorValue(ApiFetch $fetch, ?SourcePageCursor $at, array $pageData): ?string {
-		$known = $at?->resumeFrom;
+		$known = $at?->resumeFrom();
 		try {
 			$page = IncrementalCursor::highWatermark(sourceConfig: $fetch->sourceConfig, records: (array)($pageData['objects'] ?? []));
 		} catch (UnexpectedValueException) {
