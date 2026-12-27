@@ -45,6 +45,8 @@ class CatalogiTokenServiceTest extends TestCase {
 	 * A client without catalogi.lezen gets 403 and the types are never read.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/zgw-catalogi-facade/spec.md#scenario-a-client-without-the-scope-reads-nothing
 	 */
 	public function testAMissingScopeIsRefusedBeforeAnyRead(): void {
 		$handler = new InformatieobjecttypeEndpointHandler(

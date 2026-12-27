@@ -129,6 +129,8 @@ class ExchangeGateClientTest extends TestCase {
 	 * A disabled owning app is never asked.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/exchange-jobs/spec.md#scenario-the-owning-app-is-absent
 	 */
 	public function testTheOwningAppIsAbsent(): void {
 		$asked = false;
@@ -150,6 +152,8 @@ class ExchangeGateClientTest extends TestCase {
 	 * Nobody answers.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/exchange-jobs/spec.md#scenario-nobody-answers-the-gate
 	 */
 	public function testNobodyAnswersTheGate(): void {
 		$decision = $this->client(null)->ask('job-1', self::JOB);
@@ -163,6 +167,8 @@ class ExchangeGateClientTest extends TestCase {
 	 * The listener throws; the exception stays inside the gate.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/exchange-jobs/spec.md#scenario-the-gate-listener-throws
 	 */
 	public function testTheGateListenerThrows(): void {
 		$client = $this->client(
