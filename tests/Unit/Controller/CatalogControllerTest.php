@@ -158,6 +158,8 @@ class CatalogControllerTest extends TestCase {
 	 * catalog.instantiate is rejected with 403 BEFORE any write.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/connector-catalog/spec.md#scenario-a-user-without-the-catalog-instantiate-action-permission-cannot-enable-or-instantiate
 	 */
 	public function testInstantiateDeniedForUnmappedNonAdmin(): void {
 		$this->orObjectService->expects($this->never())->method('saveObject');
