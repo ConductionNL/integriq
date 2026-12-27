@@ -34,7 +34,7 @@ use Throwable;
  *
  * @template-implements IEventListener<DigitalPostSendRequestedEvent>
  *
- * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md#requirement-a-send-is-a-typed-command-with-a-tracked-message-req-dpa-002
+ * @spec openspec/specs/digital-post-adapter/spec.md#requirement-a-send-is-a-typed-command-with-a-tracked-message-req-dpa-002
  */
 class DigitalPostSendRequestedListener implements IEventListener {
 	/**
