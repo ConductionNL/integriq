@@ -150,7 +150,7 @@ final class JiraTempoOutboundPackageTest extends TestCase {
 	 */
 	public function testOutboundFlowsIgnoreInboundWrites(): void {
 		$inbound = ['jira-issue-upsert', 'jira-issue-children', 'jira-webhook'];
-		foreach (['jira-case-outbound', 'jira-case-transition', 'jira-note-outbound'] as $name) {
+		foreach (['jira-case-outbound', 'jira-case-transition', 'jira-case-assignee', 'jira-note-outbound'] as $name) {
 			$flow    = json_decode((string)file_get_contents(self::PACKAGE . '/flows/' . $name . '.json'), true, 512, JSON_THROW_ON_ERROR);
 			$trigger = array_values(array_filter($flow['nodes'], static fn (array $node): bool => $node['type'] === 'openregister.trigger-object'));
 			$ignored = ($trigger[0]['config']['ignoreWritesFrom'] ?? []);
@@ -158,6 +158,51 @@ final class JiraTempoOutboundPackageTest extends TestCase {
 			$this->assertSame(expected: [], actual: array_values(array_diff([...$inbound, $name], $ignored)), message: $name);
 		}
 	}//end testOutboundFlowsIgnoreInboundWrites()
+
+	/**
+	 * A linked case's `behandelaar` account becomes the e-mail address Jira's user search needs;
+	 * an unlinked case, or one without an assignee, writes nothing (REQ-JTS-022).
+	 *
+	 * @return void
+	 */
+	public function testAssigneeIsLookedUpByEmail(): void {
+		$linked = ['originSystem' => 'jira-cloud', 'originIdentifier' => 'CON-42'];
+		$props  = [['name' => 'behandelaar', 'value' => 'anna'], ['name' => 'type', 'value' => 'issue']];
+
+		$out = $this->mapWith(slug: 'case-to-jira-assignee', input: ['case' => $linked + ['properties' => $props]]);
+		$this->assertSame(expected: 'CON-42', actual: $out['target']);
+		$this->assertSame(expected: 'anna', actual: $out['user']);
+
+		$out = $this->mapWith(slug: 'case-to-jira-assignee', input: ['case' => $linked + ['properties' => [['name' => 'type', 'value' => 'issue']]]]);
+		$this->assertSame(expected: '', actual: $out['user']);
+		$this->assertSame(expected: '', actual: $out['email']);
+
+		$out = $this->mapWith(slug: 'case-to-jira-assignee', input: ['case' => ['originSystem' => 'github', 'originIdentifier' => 'CON-42', 'properties' => $props]]);
+		$this->assertNull(actual: $out['target']);
+	}//end testAssigneeIsLookedUpByEmail()
+
+	/**
+	 * The assignee flow finds the Jira account by e-mail, sets it on the issue, and records an
+	 * unmatched user or a missing e-mail address as a note instead of failing (REQ-JTS-022).
+	 *
+	 * @return void
+	 */
+	public function testAssigneeFlowWritesOrRecordsTheUnmatchedUser(): void {
+		$flow  = $this->flow(name: 'jira-case-assignee');
+		$nodes = array_column($flow['nodes'], null, 'id');
+		$edges = array_map(static fn (array $edge): string => $edge['from'] . '>' . $edge['to'] . ($edge['fromExit'] ?? ''), $flow['edges']);
+
+		$this->assertSame(expected: '/rest/api/3/user/search', actual: $nodes['find']['config']['endpoint']);
+		$this->assertSame(expected: '{{out.email}}', actual: $nodes['find']['config']['query']['query']);
+		$this->assertSame(expected: '/rest/api/3/issue/{{out.target}}/assignee', actual: $nodes['send']['config']['endpoint']);
+		$this->assertSame(expected: 'PUT', actual: $nodes['send']['config']['method']);
+		$this->assertSame(expected: ['request' => ['accountId' => ['var' => 'json.found.0.accountId']]], actual: ['request' => $nodes['request']['config']['compute']['request']]);
+		$this->assertContains(needle: 'matched>unmatched', haystack: $edges);
+		$this->assertContains(needle: 'has-email>no-email', haystack: $edges);
+		$this->assertContains(needle: 'send>refusederror', haystack: $edges);
+		$this->assertStringContainsString(needle: 'No Jira account has the e-mail address', haystack: $nodes['unmatched']['config']['message']);
+		$this->assertSame(expected: 'internal', actual: $nodes['unmatched']['config']['visibility']);
+	}//end testAssigneeFlowWritesOrRecordsTheUnmatchedUser()
 
 	/**
 	 * A changed description is sent as Atlassian Document Format; an emptied one clears the issue's.
