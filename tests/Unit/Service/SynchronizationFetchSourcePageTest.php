@@ -414,7 +414,12 @@ class SynchronizationFetchSourcePageTest extends TestCase {
 	 */
 	public function testARefusedPageTokenRestartsTheReadFromTheLastUpdated(): void {
 		$this->pages = [
-			['body' => ['items' => [['id' => 1, 'updated' => '2026-12-01T10:00:00Z'], ['id' => 2, 'updated' => '2026-12-02T10:00:00Z']], 'nextPageToken' => 't-2']],
+			[
+				'body' => [
+					'items' => [['id' => 1, 'updated' => '2026-12-01T10:00:00Z'], ['id' => 2, 'updated' => '2026-12-02T10:00:00Z']],
+					'nextPageToken' => 't-2',
+				],
+			],
 			['status' => 400, 'body' => ['error' => 'token expired']],
 			['body' => ['items' => [['id' => 2, 'updated' => '2026-12-02T10:00:00Z'], ['id' => 3, 'updated' => '2026-12-03T10:00:00Z']]]],
 		];
@@ -425,14 +430,14 @@ class SynchronizationFetchSourcePageTest extends TestCase {
 
 		$answers = $this->walk(synchronization: $synchronization);
 
-		$this->assertCount(3, $this->calls);
-		$this->assertCount(2, $answers);
-		$this->assertFalse($answers[1]['failed']);
-		$this->assertSame([2, 3], array_column($answers[1]['objects'], 'id'));
-		$this->assertNull($answers[1]['next']);
-		$this->assertArrayNotHasKey('nextPageToken', $this->calls[2]['config']['query']);
-		$this->assertSame('2026-12-02T09:59:00+00:00', $this->calls[2]['config']['query']['since']);
-		$this->assertNotSame($this->calls[0]['config']['query']['since'], $this->calls[2]['config']['query']['since']);
+		$this->assertCount(expectedCount: 3, haystack: $this->calls);
+		$this->assertCount(expectedCount: 2, haystack: $answers);
+		$this->assertFalse(condition: $answers[1]['failed']);
+		$this->assertSame(expected: [2, 3], actual: array_column($answers[1]['objects'], 'id'));
+		$this->assertNull(actual: $answers[1]['next']);
+		$this->assertArrayNotHasKey(key: 'nextPageToken', array: $this->calls[2]['config']['query']);
+		$this->assertSame(expected: '2026-12-02T09:59:00+00:00', actual: $this->calls[2]['config']['query']['since']);
+		$this->assertNotSame(expected: $this->calls[0]['config']['query']['since'], actual: $this->calls[2]['config']['query']['since']);
 	}//end testARefusedPageTokenRestartsTheReadFromTheLastUpdated()
 
 	/**
@@ -450,9 +455,9 @@ class SynchronizationFetchSourcePageTest extends TestCase {
 
 		$answers = $this->walk(synchronization: $this->synchronization(sourceConfig: ['paginationMode' => 'bodyToken']));
 
-		$this->assertCount(2, $this->calls);
-		$this->assertTrue($answers[1]['failed']);
-		$this->assertSame(400, $answers[1]['status']);
+		$this->assertCount(expectedCount: 2, haystack: $this->calls);
+		$this->assertTrue(condition: $answers[1]['failed']);
+		$this->assertSame(expected: 400, actual: $answers[1]['status']);
 	}//end testARefusedTokenWithoutAHighestValueStillFails()
 
 	/**
@@ -467,7 +472,7 @@ class SynchronizationFetchSourcePageTest extends TestCase {
 
 		$answers = $this->walk(synchronization: $this->synchronization(sourceConfig: ['paginationMode' => 'linkHeader']));
 
-		$this->assertCount(1, $answers);
+		$this->assertCount(expectedCount: 1, haystack: $answers);
 		$this->assertNull($answers[0]['next']);
 		$this->assertFalse($answers[0]['complete']);
 		$this->assertSame('next_link_off_origin', $answers[0]['failureReason']);
