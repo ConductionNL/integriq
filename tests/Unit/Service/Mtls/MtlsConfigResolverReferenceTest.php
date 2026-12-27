@@ -74,6 +74,8 @@ class MtlsConfigResolverReferenceTest extends TestCase {
 	 * A referenced certificate and key resolve through the broker into a validated bundle.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/mtls-client-certificate-transport/spec.md#scenario-a-referenced-certificate-resolves-at-call-time
 	 */
 	public function testReferencedCertificateAndKeyResolveAtCallTime(): void {
 		$material = $this->generateCertificateAndKey();
@@ -131,6 +133,8 @@ class MtlsConfigResolverReferenceTest extends TestCase {
 	 * A reference to a deleted secret fails closed with a stable code.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/mtls-client-certificate-transport/spec.md#scenario-a-reference-that-does-not-resolve-fails-closed
 	 */
 	public function testReferenceThatDoesNotResolveFailsClosed(): void {
 		$material = $this->generateCertificateAndKey();

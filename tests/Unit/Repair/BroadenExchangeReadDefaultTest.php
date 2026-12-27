@@ -120,6 +120,8 @@ final class BroadenExchangeReadDefaultTest extends TestCase {
 	 * The untouched default is broadened; every other entry is kept.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/action-authorization/spec.md#scenario-untouched-default-is-broadened
 	 */
 	public function testUntouchedDefaultIsBroadened(): void {
 		$this->givenMatrix(['exchange.read' => ['admin'], 'exchange.waive' => ['admin'], 'job.run' => ['admin', 'ops']]);
@@ -137,6 +139,8 @@ final class BroadenExchangeReadDefaultTest extends TestCase {
 	 * An absent entry reads as the admin fallback, so it gets the new default.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/action-authorization/spec.md#scenario-absent-entry-is-added
 	 */
 	public function testAbsentEntryIsAdded(): void {
 		$this->givenMatrix(['job.run' => ['admin']]);
@@ -150,6 +154,8 @@ final class BroadenExchangeReadDefaultTest extends TestCase {
 	 * A value an administrator changed is never written.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/action-authorization/spec.md#scenario-an-administrators-value-is-kept
 	 */
 	public function testAdministratorValueIsKept(): void {
 		$this->givenMatrix(['exchange.read' => ['admin', 'team-leads']]);
@@ -165,6 +171,8 @@ final class BroadenExchangeReadDefaultTest extends TestCase {
 	 * An empty matrix belongs to the seeding step; nothing is written, no marker.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/action-authorization/spec.md#scenario-empty-matrix-is-left-to-the-seeding-step
 	 */
 	public function testEmptyMatrixIsLeftAlone(): void {
 		$this->step->run($this->createMock(IOutput::class));
@@ -177,6 +185,8 @@ final class BroadenExchangeReadDefaultTest extends TestCase {
 	 * Admin set back on purpose after the first run survives the next upgrade.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/action-authorization/spec.md#scenario-a-later-upgrade-does-not-broaden-again
 	 */
 	public function testRunsOnlyOnce(): void {
 		$this->givenMatrix(['exchange.read' => ['admin']]);
@@ -194,6 +204,8 @@ final class BroadenExchangeReadDefaultTest extends TestCase {
 	 * The shipped seed carries the D33 default and keeps the write actions admin only.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/action-authorization/spec.md#scenario-fresh-install
 	 */
 	public function testSeedCarriesTheNewDefault(): void {
 		$seed = json_decode((string) file_get_contents(__DIR__.'/../../../lib/actions.seed.json'), true, 512, JSON_THROW_ON_ERROR);

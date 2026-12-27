@@ -74,6 +74,7 @@ class SynchronizationRunNodeRateLimitTest extends TestCase {
 	 * again, and a fixed backoff would usually wake far too late.
 	 *
 	 * @spec openspec/specs/flow-nodes/spec.md#scenario-the-sources-own-reset-time-is-honoured
+	 * @spec openspec/specs/github-publiccode-source/spec.md#scenario-github-code-search-runs-out-of-quota-on-page-3
 	 */
 	public function testItWaitsUntilTheSourceSaysTheLimitLifts(): void {
 		$reset = (time() + 300);
@@ -89,6 +90,7 @@ class SynchronizationRunNodeRateLimitTest extends TestCase {
 	 * source that is still refusing it — a hot loop dressed as a retry.
 	 *
 	 * @spec openspec/specs/flow-nodes/spec.md#scenario-a-reset-in-the-past-is-floored-rather-than-spun-on
+	 * @spec openspec/specs/github-publiccode-source/spec.md#scenario-github-code-search-runs-out-of-quota-on-page-3
 	 */
 	public function testAResetInThePastIsFlooredRatherThanSpinning(): void {
 		$resumeAt = $this->suspensionFor(time() - 5000)->getResumeAt();
@@ -118,6 +120,7 @@ class SynchronizationRunNodeRateLimitTest extends TestCase {
 	 * out. Parking a run on it looks exactly like the run having quietly died.
 	 *
 	 * @spec openspec/specs/flow-nodes/spec.md#scenario-an-absurd-reset-is-capped
+	 * @spec openspec/specs/github-publiccode-source/spec.md#scenario-github-code-search-runs-out-of-quota-on-page-3
 	 */
 	public function testAnAbsurdResetIsCapped(): void {
 		$resumeAt = $this->suspensionFor(time() * 1000)->getResumeAt();

@@ -194,6 +194,8 @@ class EventServiceDeliverMessageTest extends TestCase {
 	 * Within the rotation grace the previous secret signs too; the event id header names the message.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/webhook-signing/spec.md#scenario-rotation-keeps-old-secret-receivers-working-through-the-grace-window
 	 */
 	public function testWithinTheRotationGraceThePreviousSecretSignsToo(): void {
 		$message = $this->wire(
@@ -220,6 +222,8 @@ class EventServiceDeliverMessageTest extends TestCase {
 	 * Outside the rotation grace only the current secret signs.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/webhook-signing/spec.md#scenario-rotation-keeps-old-secret-receivers-working-through-the-grace-window
 	 */
 	public function testOutsideTheRotationGraceOnlyTheCurrentSecretSigns(): void {
 		$message = $this->wire(

@@ -229,6 +229,8 @@ class KissSyncServiceTest extends TestCase {
 	 * pullAll() with no configured KISS source is a clean no-op (0 processed, no saves).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/kiss-kcc-bridge/spec.md#scenario-an-unconfigured-kiss-bridge-no-ops-cleanly
 	 */
 	public function testPullAllWithNoSourceIsCleanNoOp(): void {
 		$this->logger->expects($this->never())->method('error');
@@ -349,6 +351,8 @@ class KissSyncServiceTest extends TestCase {
 	 * Per-record isolation: one malformed/unpersistable klantcontact is skipped without aborting the rest of the page.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/kiss-kcc-bridge/spec.md#scenario-one-failing-record-does-not-abort-the-sweep-or-block-the-cursor
 	 */
 	public function testPullSourceIsolatesOneFailingRecord(): void {
 		$source = $this->sourceEntity();
@@ -396,6 +400,8 @@ class KissSyncServiceTest extends TestCase {
 	 * A klantcontact whose onderwerpobjecten identify a zaak maps to caseReference/caseObjectType.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/kiss-kcc-bridge/spec.md#scenario-a-valid-zaak-onderwerpobject-maps-to-a-case-reference
 	 */
 	public function testMapsValidZaakOnderwerpobjectToCaseReference(): void {
 		$source = $this->sourceEntity();
@@ -431,6 +437,8 @@ class KissSyncServiceTest extends TestCase {
 	 * A klantcontact with no onderwerpobjecten maps to a null caseReference.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/kiss-kcc-bridge/spec.md#scenario-a-missing-onderwerpobject-leaves-the-case-reference-null
 	 */
 	public function testMissingOnderwerpobjectenMapsToNullCaseReference(): void {
 		$source = $this->sourceEntity();
@@ -453,6 +461,8 @@ class KissSyncServiceTest extends TestCase {
 	 * An onderwerpobject identifying a "foreign" (non-case) object type is not misattributed as a case.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/kiss-kcc-bridge/spec.md#scenario-a-foreign-onderwerpobject-is-not-misattributed-as-a-case
 	 */
 	public function testForeignOnderwerpobjectIsNotMappedAsCase(): void {
 		$source = $this->sourceEntity();
@@ -490,6 +500,8 @@ class KissSyncServiceTest extends TestCase {
 	 * A raw BSN in betrokkenen.partijIdentificator is SHA-256-hashed before storage.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/kiss-kcc-bridge/spec.md#scenario-a-raw-bsn-is-never-stored
 	 */
 	public function testRawBsnInBetrokkenenIsHashedBeforeStorage(): void {
 		$source = $this->sourceEntity();
@@ -538,6 +550,8 @@ class KissSyncServiceTest extends TestCase {
 	 * and returns the KISS id + local record uuid.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/kiss-kcc-bridge/spec.md#scenario-a-valid-push-with-a-case-reference-creates-and-links
 	 */
 	public function testPushWithCaseReferenceCreatesAndLinks(): void {
 		$this->sources[] = $this->sourceEntity();
@@ -574,6 +588,8 @@ class KissSyncServiceTest extends TestCase {
 	 * pushKlantcontact() without a caseReference creates the klantcontact but never links an onderwerpobject.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/kiss-kcc-bridge/spec.md#scenario-a-push-without-a-case-reference-never-calls-the-linking-method
 	 */
 	public function testPushWithoutCaseReferenceSkipsLinking(): void {
 		$this->sources[] = $this->sourceEntity();

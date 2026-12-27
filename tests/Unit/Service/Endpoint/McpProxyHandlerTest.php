@@ -322,6 +322,8 @@ class McpProxyHandlerTest extends TestCase {
 	 * The eleventh call of a tool limited to ten gets 429 and a JSON-RPC error naming it; another tool passes.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-an-expensive-tool-is-limited-on-its-own
 	 */
 	public function testAToolOverItsOwnLimitIsRefused(): void {
 		$handler = $this->handler(allowed: 10);

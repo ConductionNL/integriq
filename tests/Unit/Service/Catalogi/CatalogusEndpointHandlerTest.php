@@ -66,6 +66,8 @@ class CatalogusEndpointHandlerTest extends TestCase {
 	 * The catalogue a type's `catalogus` URL names resolves, listing its definitive types.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/zgw-catalogi-facade/spec.md#scenario-a-document-store-resolves-a-document-type
 	 */
 	public function testTheCatalogueResolves(): void {
 		$answer = $this->handler()->show(authorization: self::bearer(clientId: 'reader'), uuid: 'cat-1', baseUrl: self::BASE_URL);

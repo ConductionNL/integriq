@@ -123,6 +123,8 @@ class ExchangeTargetDispatcherTest extends TestCase {
 	 * and the kenmerk job:record.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/exchange-jobs/spec.md#scenario-a-rod-export-sends-one-bericht-per-record
 	 */
 	public function testARodExportSendsOneBerichtPerRecord(): void {
 		$calls = [];
@@ -165,6 +167,8 @@ class ExchangeTargetDispatcherTest extends TestCase {
 	 * One record fails translation, the other is sent.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/exchange-jobs/spec.md#scenario-one-record-fails-translation
 	 */
 	public function testOneRecordFailsTranslation(): void {
 		$this->verzuimloket->method('sendMelding')->willReturnCallback(
@@ -229,6 +233,8 @@ class ExchangeTargetDispatcherTest extends TestCase {
 	 * An SWV hand-off needs a receiver; with one, an acknowledgement counts.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/exchange-jobs/spec.md#scenario-an-swv-hand-off-without-a-receiver
 	 */
 	public function testAnSwvHandOffNeedsAReceiver(): void {
 		$record = [['recordId' => 's', 'sourceKind' => 'support-request', 'data' => ['hulpvraagDomein' => 'gedrag']]];

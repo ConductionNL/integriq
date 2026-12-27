@@ -44,6 +44,8 @@ class OutboundRecipientsControllerTest extends TestCase {
 	 * A preview lists the three parts and the resolved list, with the suppression's reason.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/message-recipient-selection/spec.md#scenario-a-handler-sees-who-will-receive-it
 	 */
 	public function testAPreviewListsWhoWillReceiveIt(): void {
 		$response = $this->controller(

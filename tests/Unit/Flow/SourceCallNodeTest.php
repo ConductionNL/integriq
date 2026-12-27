@@ -845,6 +845,7 @@ class SourceCallNodeTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/flow-nodes/spec.md#scenario-disabled-source-is-not-called
+	 * @spec openspec/specs/platform-properties/spec.md#scenario-an-administrator-switches-off-an-outside-system
 	 */
 	public function testDisabledSourceRefusalSurfacesAsError(): void {
 		$this->givenSource();
@@ -1201,6 +1202,7 @@ class SourceCallNodeTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/job-board-connectors/spec.md#scenario-werknl-has-no-template
+	 * @spec openspec/specs/job-board-connectors/spec.md#scenario-werk-nl-has-no-template
 	 */
 	public function testWerkNlHasNoTemplateSoOnlyItsItemFails(): void {
 		$shipped = glob(__DIR__ . '/../../../lib/Settings/register.d/jobboard-*-source.json');
@@ -1646,6 +1648,8 @@ class SourceCallNodeTest extends TestCase {
 	 * A raw publiccode.yml, served as text/plain, becomes an object with `decode: yaml`.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/github-publiccode-source/spec.md#scenario-a-raw-publiccode-yml-becomes-an-object
 	 */
 	public function testDecodeYamlReadsARawPubliccodeFile(): void {
 		$this->givenSource();
@@ -1673,6 +1677,8 @@ class SourceCallNodeTest extends TestCase {
 	 * A contents API answer becomes the file it carries, not its envelope.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/github-publiccode-source/spec.md#scenario-a-contents-api-answer-becomes-an-object
 	 */
 	public function testDecodeBase64YamlReadsAContentsApiAnswer(): void {
 		$this->givenSource();
@@ -1806,6 +1812,8 @@ class SourceCallNodeTest extends TestCase {
 	 * One malformed file among good ones fails only its own item, with kind `decode`.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/github-publiccode-source/spec.md#scenario-a-malformed-publiccode-yml-among-good-ones
 	 */
 	public function testMalformedFileFailsOnlyItsItem(): void {
 		$this->givenSource();
@@ -2145,6 +2153,8 @@ class SourceCallNodeTest extends TestCase {
 	 * A logged call links to its source and its call log, under the app's hash router.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-orchestration/spec.md#scenario-a-calls-log-entry-offers-its-source-and-its-call-log
 	 */
 	public function testALoggedCallLinksToItsSourceAndCallLog(): void {
 		$node = $this->nodeWithAppRoot(root: '/index.php/apps/integriq/');

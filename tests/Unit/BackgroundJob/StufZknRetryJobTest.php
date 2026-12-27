@@ -80,6 +80,8 @@ class StufZknRetryJobTest extends TestCase {
 	 * (the orphaned-capability rule).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/stuf-zkn-bridge/spec.md#scenario-the-retry-job-actually-invokes-the-sync-service
 	 */
 	public function testRunInvokesRetryFailed(): void {
 		$this->syncService->expects($this->once())->method('retryFailed')->willReturn(2);

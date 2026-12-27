@@ -146,6 +146,8 @@ class RegressionSuiteServiceTest extends TestCase {
 	 * A synchronization case runs its mapping only: no call is made and nothing but the run is saved.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/integration-regression-tests/spec.md#scenario-a-synchronization-suite-leaves-the-target-untouched
 	 */
 	public function testASynchronizationCaseCallsNothingAndSavesOnlyTheRun(): void {
 		$this->cases = [

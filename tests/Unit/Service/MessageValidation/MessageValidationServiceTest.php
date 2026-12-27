@@ -136,6 +136,8 @@ class MessageValidationServiceTest extends TestCase {
 	 * location, and libxml's loader is never asked for it.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/message-schema-validation/spec.md#scenario-a-remote-import-is-not-fetched
 	 */
 	public function testARemoteImportIsNotFetchedAndIsReported(): void {
 		$this->installRecordingLoader();
