@@ -282,12 +282,14 @@ does not set them.
 - **GIVEN** a consumer whose `rateLimit` and `quota` are both absent
 - **WHEN** it calls an endpoint any number of times
 - **THEN** no request SHALL be throttled on rate-limit or quota grounds
+- @e2e exclude covered by `tests/Unit/Service/RateLimit/InboundRateLimitServiceTest.php::testUnlimitedWhenUnconfigured` (phpunit); with neither limit configured the decision is allowed and carries no headers; backend behaviour with no browser surface
 
 #### Scenario: rate-limit and quota are independent
 
 - **GIVEN** a consumer with only `rateLimit` set (no `quota`)
 - **WHEN** it calls within the window limit
 - **THEN** no quota check SHALL reject the call
+- @e2e exclude covered by `tests/Unit/Service/RateLimit/InboundRateLimitServiceTest.php::testRateLimitAndQuotaAreIndependent` (phpunit); ten calls with only a rateLimit are all allowed with no rejection reason; backend behaviour with no browser surface
 
 ### Requirement: Inbound rate-limit enforcement after authentication (REQ-CON-RL-002)
 
@@ -329,6 +331,7 @@ no configuration surface to set it from.
 - **GIVEN** a consumer with `rateLimit {requestsPerWindow: 2, windowSeconds: 60}`
 - **WHEN** it makes 3 requests within the same 60-second window
 - **THEN** the first 2 SHALL succeed and the 3rd SHALL receive HTTP 429
+- @e2e exclude covered by `tests/Unit/Service/RateLimit/InboundRateLimitServiceTest.php::testOverLimitReturns429WithRetryAfter` (phpunit), where the first two calls are allowed and the third is rejected with a Retry-After header, and `tests/Unit/Service/EndpointServiceTierPolicyTest.php::testOverTierRequestReturns429WithRetryAfter` (phpunit), where a rejected decision becomes HTTP 429; backend behaviour with no browser surface
 
 #### Scenario: over the quota returns 429 until the period rolls over
 
@@ -338,6 +341,7 @@ no configuration surface to set it from.
 - **THEN** the response SHALL be HTTP 429
 - **AND** after the day rolls over the quota counter SHALL reset and requests
   SHALL succeed again
+- @e2e exclude partly covered by `tests/Unit/Service/RateLimit/InboundRateLimitServiceTest.php::testOverQuotaReturns429` (phpunit): the call past the quota is rejected with reason quota and a Retry-After header. That the counter resets when the period rolls over is not asserted yet; backend behaviour with no browser surface
 
 #### Scenario: rate limiting never precedes authentication
 
@@ -497,12 +501,14 @@ and is specified by `api-product-gateway` `REQ-APG-005`.
 - GIVEN a Consumer with `rateLimit {requestsPerWindow: 1000, windowSeconds: 60}` AND an `active` subscription to a product's `free` tier `{requestsPerWindow: 2, windowSeconds: 60}`
 - WHEN that consumer calls the product's endpoint
 - THEN the `free` tier's 2-requests-per-window limit is enforced, not the consumer's 1000-requests-per-window limit
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTierPolicyTest.php::testOverTierRequestReturns429WithRetryAfter` (phpunit); a consumer limit of 1000 and a free tier of 2 reach the limiter as 2; backend behaviour with no browser surface
 
 #### Scenario: the consumer's own rate limit still governs non-product endpoints
 
 - GIVEN the same Consumer as above, also calling an unrelated `Endpoint` that belongs to no `api_product`
 - WHEN that consumer calls the unrelated endpoint
 - THEN the consumer's own `rateLimit {requestsPerWindow: 1000, windowSeconds: 60}` is enforced unchanged
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTierPolicyTest.php::testNonProductEndpointUsesConsumerLevelPolicyUnchanged` (phpunit); an endpoint in no product reaches the limiter with the consumer's own 1000 limit; backend behaviour with no browser surface
 
 ### Requirement: The consumer credential is write-only in the editor (REQ-CON-UI-002)
 
