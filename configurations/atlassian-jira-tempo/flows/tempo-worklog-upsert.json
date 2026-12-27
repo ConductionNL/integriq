@@ -165,7 +165,8 @@
                 "compare": "semantic",
                 "keep": {
                     "fields": [
-                        "sourceStatus"
+                        "sourceStatus",
+                        "userId"
                     ],
                     "unmapped": true
                 },
