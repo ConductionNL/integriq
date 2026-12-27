@@ -411,6 +411,8 @@ class SourceCallNodeTest extends TestCase {
 	 * An empty input list makes no call and returns no items.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-nodes/spec.md#scenario-empty-input-makes-no-call
 	 */
 	public function testEmptyInputMakesNoCall(): void {
 		$this->callService->expects($this->never())->method('callAsync');
@@ -423,6 +425,8 @@ class SourceCallNodeTest extends TestCase {
 	 * Three items produce three calls and three well-paired items.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-nodes/spec.md#scenario-three-items-produce-three-calls-and-three-items
 	 */
 	public function testThreeItemsProduceThreeCallsAndThreeItems(): void {
 		$this->givenSource();
@@ -480,6 +484,8 @@ class SourceCallNodeTest extends TestCase {
 	 * Templated endpoint and body are resolved from the item.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-nodes/spec.md#scenario-templated-values-are-resolved-from-the-item
 	 */
 	public function testTemplatedValuesAreResolvedFromTheItem(): void {
 		$this->givenSource();
@@ -558,6 +564,8 @@ class SourceCallNodeTest extends TestCase {
 	 * The response lands under the author-named key and cannot spoof provenance.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-nodes/spec.md#scenario-response-lands-under-the-author-named-key-only
 	 */
 	public function testResponseLandsUnderAuthorKeyOnly(): void {
 		$this->givenSource();
@@ -616,6 +624,8 @@ class SourceCallNodeTest extends TestCase {
 	 * A rendered endpoint that escapes the Source is refused before any request.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-nodes/spec.md#scenario-endpoint-cannot-escape-the-source-location
 	 */
 	public function testRenderedEndpointEscapeIsRefusedBeforeAnyRequest(): void {
 		$this->givenSource();
@@ -637,6 +647,8 @@ class SourceCallNodeTest extends TestCase {
 	 * A 500 under the default policy raises, naming status, source and endpoint.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-nodes/spec.md#scenario-a-500-response-stops-the-run-under-the-default-policy
 	 */
 	public function testFiveHundredRaisesUnderDefaultPolicy(): void {
 		$this->givenSource();
@@ -700,6 +712,8 @@ class SourceCallNodeTest extends TestCase {
 	 * Under `continue`, a failing item carries error state and the next succeeds.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-nodes/spec.md#scenario-a-failure-under-continue-produces-distinguishable-error-state
 	 */
 	public function testContinuePolicyDistinguishesFailedAndSucceededItems(): void {
 		$this->givenSource();
@@ -781,6 +795,8 @@ class SourceCallNodeTest extends TestCase {
 	 * A status the author opted into is a success the item can branch on.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-nodes/spec.md#scenario-a-non-2xx-status-opted-in-by-the-author-is-a-success
 	 */
 	public function testAcceptedStatusIsASuccess(): void {
 		$this->givenSource();
@@ -805,6 +821,8 @@ class SourceCallNodeTest extends TestCase {
 	 * A transport failure is a failure, never an empty-but-successful body.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-nodes/spec.md#scenario-a-timeout-is-not-an-empty-response
 	 */
 	public function testTransportFailureIsNotAnEmptyResponse(): void {
 		$this->givenSource();
@@ -828,6 +846,7 @@ class SourceCallNodeTest extends TestCase {
 	 *
 	 * @return void
 	 *
+	 * @spec openspec/specs/flow-nodes/spec.md#scenario-disabled-source-is-not-called
 	 * @spec openspec/specs/platform-properties/spec.md#scenario-an-administrator-switches-off-an-outside-system
 	 */
 	public function testDisabledSourceRefusalSurfacesAsError(): void {
@@ -849,6 +868,8 @@ class SourceCallNodeTest extends TestCase {
 	 * An unresolvable source raises and makes no request.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-nodes/spec.md#scenario-unknown-source-reference-is-an-error
 	 */
 	public function testUnknownSourceRaisesAndMakesNoRequest(): void {
 		$this->givenOwner();
@@ -870,6 +891,8 @@ class SourceCallNodeTest extends TestCase {
 	 * An unattributed run refuses to call, with no fallback identity.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-nodes/spec.md#scenario-an-unattributed-run-refuses-to-call
 	 */
 	public function testUnattributedRunRefusesToCall(): void {
 		$this->callService->expects($this->never())->method('callAsync');
@@ -886,6 +909,8 @@ class SourceCallNodeTest extends TestCase {
 	 * A run naming a deleted user refuses to call.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-nodes/spec.md#scenario-an-unknown-user-refuses-to-call
 	 */
 	public function testUnknownUserRefusesToCall(): void {
 		$this->userManager->method('get')->willReturn(null);
@@ -923,6 +948,8 @@ class SourceCallNodeTest extends TestCase {
 	 * The call runs inside the run owner's session, and the session is restored.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-nodes/spec.md#scenario-an-attributed-run-calls-as-its-owner
 	 */
 	public function testCallRunsAsTheRunOwnerAndRestoresTheSession(): void {
 		$this->givenSource();
