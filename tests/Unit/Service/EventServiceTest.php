@@ -228,6 +228,8 @@ class EventServiceTest extends TestCase {
 	 * Test that processEvent returns an empty array when there are no matching subscriptions.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/events-cloudevents/spec.md#scenario-an-event-with-no-matching-subscriptions-produces-zero-messages
 	 */
 	public function testProcessEventReturnsEmptyArrayWhenNoSubscriptions(): void {
 		// Arrange — no active subscriptions
@@ -696,6 +698,8 @@ class EventServiceTest extends TestCase {
 	 * nextAttempt=null, and appends a success attempt entry.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/events-cloudevents/spec.md#scenario-2xx-delivery-marks-the-message-delivered
 	 */
 	public function testDeliverMessageSuccessMarksDelivered(): void {
 		$this->stubHttpResponse(200, 'pong');
@@ -721,6 +725,8 @@ class EventServiceTest extends TestCase {
 	 * status=failed, schedules a ~60s backoff, and appends an attempt entry.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/events-cloudevents/spec.md#scenario-a-failed-delivery-increments-retrycount-and-schedules-a-backoff-retry
 	 */
 	public function testDeliverMessageFailureSchedulesBackoff(): void {
 		$this->stubHttpResponse(500, 'boom');
@@ -747,6 +753,8 @@ class EventServiceTest extends TestCase {
 	 * REQ-002: Retry-After delays the next attempt beyond the backoff step.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/events-cloudevents/spec.md#scenario-retry-after-delays-the-next-attempt-beyond-the-backoff
 	 */
 	public function testDeliverMessageRetryAfterWins(): void {
 		$this->stubHttpResponse(429, 'slow down', '600');
@@ -766,6 +774,8 @@ class EventServiceTest extends TestCase {
 	 * message with nextAttempt=null.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/events-cloudevents/spec.md#scenario-the-final-failed-attempt-transitions-the-message-to-terminal-abandoned
 	 */
 	public function testDeliverMessageFinalAttemptAbandons(): void {
 		$this->stubHttpResponse(503, 'down');
@@ -809,6 +819,10 @@ class EventServiceTest extends TestCase {
 	 * not-yet-due ones, terminal ones, and over-cap ones.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/events-cloudevents/spec.md#scenario-the-sweep-retries-failed-messages-whose-nextattempt-has-passed
+	 * @spec openspec/specs/events-cloudevents/spec.md#scenario-processretries-respects-the-maxretries-cap
+	 * @spec openspec/specs/events-cloudevents/spec.md#scenario-delivered-and-abandoned-messages-are-never-swept
 	 */
 	public function testProcessRetriesSelectionMatrix(): void {
 		$past = (new \DateTime('-1 hour'))->format('c');
@@ -1339,6 +1353,8 @@ class EventServiceTest extends TestCase {
 	 * empty page answers a null cursor.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/events-cloudevents/spec.md#scenario-an-empty-result-returns-a-null-cursor
 	 */
 	public function testPullEventsReadsOldestFirstAndAnEmptyPageHasNoCursor(): void {
 		$this->objectService->expects($this->once())->method('findAll')
