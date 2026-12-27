@@ -132,6 +132,8 @@ class TrainingCompanyLookupRequestedListenerTest extends TestCase {
 	 * The seeded mock source answers a listed company by its KVK number, without calling out.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/training-company-lookup/spec.md#scenario-learniq-checks-a-listed-company
 	 */
 	public function testTheSeededMockSourceFindsAListedCompanyByKvkNumber(): void {
 		$event = self::ask(listener: $this->listener(source: self::seededSource()), request: ['source' => 'sbb', 'number' => ' 00000013 ']);
@@ -157,6 +159,8 @@ class TrainingCompanyLookupRequestedListenerTest extends TestCase {
 	 * A company the source does not list is answered as not found.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/training-company-lookup/spec.md#scenario-a-company-the-source-does-not-list
 	 */
 	public function testAnUnlistedCompanyIsNotFound(): void {
 		$event = self::ask(listener: $this->listener(source: self::seededSource()), request: ['source' => 'sbb', 'number' => '00000020']);
@@ -169,6 +173,8 @@ class TrainingCompanyLookupRequestedListenerTest extends TestCase {
 	 * No source, a switched-off source, an unknown source name and an empty number are named refusals.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/training-company-lookup/spec.md#scenario-the-administrator-switched-the-source-off
 	 */
 	public function testMissingDisabledUnknownAndEmptyAreNamedRefusals(): void {
 		$disabled = ['isEnabled' => false] + self::seededSource();

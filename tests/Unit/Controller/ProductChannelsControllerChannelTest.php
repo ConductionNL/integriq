@@ -128,6 +128,8 @@ class ProductChannelsControllerChannelTest extends TestCase {
 	 * Without a product subscription a pull is 403 and nothing is spent or opened.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/api-product-gateway/spec.md#scenario-no-subscription-no-events
 	 */
 	public function testNoSubscriptionNoEvents(): void {
 		$this->subscribed = false;
@@ -201,6 +203,8 @@ class ProductChannelsControllerChannelTest extends TestCase {
 	 * An internal or plain-http sink is refused with 400 and nothing is created.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/api-product-gateway/spec.md#scenario-an-internal-sink-is-refused
 	 */
 	public function testAnInternalSinkIsRefused(): void {
 		foreach (['http://169.254.169.254/latest', 'https://169.254.169.254/latest', 'https://127.0.0.1/hook', 'not a url', ''] as $sink) {

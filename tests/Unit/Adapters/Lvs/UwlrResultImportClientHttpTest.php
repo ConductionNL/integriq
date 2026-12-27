@@ -70,6 +70,8 @@ class UwlrResultImportClientHttpTest extends TestCase {
 	 * A refused credential stops the batch: nothing is returned.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/lvs-result-import/spec.md#scenario-a-refused-credential-stops-the-batch
 	 */
 	public function testARefusedCredentialStopsTheBatch(): void {
 		$client = new UwlrResultImportClientHttp(calls: $this->supplierCall(slugs: ['lvs-cito-dult'], status: 401, body: ''));

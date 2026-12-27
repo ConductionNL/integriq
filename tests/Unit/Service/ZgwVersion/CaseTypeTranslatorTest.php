@@ -94,6 +94,8 @@ class CaseTypeTranslatorTest extends TestCase {
 	 * literal ever leaked through unresolved instead of an array of URLs.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/zgw-version-translation/spec.md#scenario-a-structurally-malformed-zaaktype-array-field-is-rejected-never-forwarded
 	 */
 	public function testNonArrayBesluittypenThrowsLiteralLeak(): void {
 		$payload = $this->conformantPayload();
