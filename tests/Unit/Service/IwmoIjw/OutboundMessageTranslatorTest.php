@@ -85,6 +85,7 @@ class OutboundMessageTranslatorTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-07-14-iwmo-ijw-adapter/specs/iwmo-ijw-adapter/spec.md#scenario-a-complete-toewijzing-translates-to-a-valid-wmo303-envelope
+	 * @spec openspec/specs/iwmo-ijw-adapter/spec.md#scenario-a-complete-toewijzing-translates-to-a-valid-wmo303-envelope
 	 */
 	public function testToewijzingTranslatesToWmo303(): void {
 		$result = $this->translator->translate($this->toewijzing, OutboundMessageTranslator::KIND_TOEWIJZING, 'wmo');
@@ -106,6 +107,7 @@ class OutboundMessageTranslatorTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-07-14-iwmo-ijw-adapter/specs/iwmo-ijw-adapter/spec.md#scenario-the-same-case-object-translates-to-jw303-when-domain-is-jw
+	 * @spec openspec/specs/iwmo-ijw-adapter/spec.md#scenario-the-same-case-object-translates-to-jw303-when-domain-is-jw
 	 */
 	public function testToewijzingTranslatesToJw303ForJwDomain(): void {
 		$result = $this->translator->translate($this->toewijzing, OutboundMessageTranslator::KIND_TOEWIJZING, 'jw');
@@ -121,6 +123,7 @@ class OutboundMessageTranslatorTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-07-14-iwmo-ijw-adapter/specs/iwmo-ijw-adapter/spec.md#scenario-a-complete-declaratie-translates-to-a-valid-wmo321jw321-envelope
+	 * @spec openspec/specs/iwmo-ijw-adapter/spec.md#scenario-a-complete-declaratie-translates-to-a-valid-wmo321-jw321-envelope
 	 */
 	public function testDeclaratieTranslatesToWmo321(): void {
 		$result = $this->translator->translate($this->declaratie, OutboundMessageTranslator::KIND_DECLARATIE, 'wmo');
@@ -153,6 +156,7 @@ class OutboundMessageTranslatorTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-07-14-iwmo-ijw-adapter/specs/iwmo-ijw-adapter/spec.md#scenario-a-missing-required-field-never-reaches-the-xml--literal-leak-guard
+	 * @spec openspec/specs/iwmo-ijw-adapter/spec.md#scenario-a-missing-required-field-never-reaches-the-xml-literal-leak-guard
 	 */
 	public function testMissingRequiredFieldRaisesTranslationException(): void {
 		$incomplete = $this->toewijzing;

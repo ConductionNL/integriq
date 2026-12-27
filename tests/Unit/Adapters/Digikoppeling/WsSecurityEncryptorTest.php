@@ -118,6 +118,8 @@ class WsSecurityEncryptorTest extends TestCase {
 	 * On the wire the body is one EncryptedData, keyed for the partner ahead of the signature.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/digikoppeling-adapter/spec.md#scenario-a-partner-that-demands-encryption-receives-an-encrypted-body
 	 */
 	public function testTheBodyOnTheWireIsAnEncryptedData(): void {
 		[$partnerCertificate] = $this->pair(name: 'partner');
@@ -150,6 +152,8 @@ class WsSecurityEncryptorTest extends TestCase {
 	 * Decrypted with the partner's key, the body is back and the signature still verifies.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/digikoppeling-adapter/spec.md#scenario-a-partner-that-demands-encryption-receives-an-encrypted-body
 	 */
 	public function testTheSignatureVerifiesAfterDecryption(): void {
 		[$partnerCertificate, $partnerKey] = $this->pair(name: 'partner');
@@ -274,6 +278,8 @@ class WsSecurityEncryptorTest extends TestCase {
 	 * The WUS profile signs then encrypts, and decrypts with the brokered key before verifying.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/digikoppeling-adapter/spec.md#scenario-a-partner-that-demands-encryption-receives-an-encrypted-body
 	 */
 	public function testTheWusProfileSignsEncryptsAndOpensAnAnswer(): void {
 		[$partnerCertificate, $partnerKey] = $this->pair(name: 'partner');

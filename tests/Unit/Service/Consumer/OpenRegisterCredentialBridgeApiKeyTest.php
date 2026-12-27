@@ -111,6 +111,8 @@ class OpenRegisterCredentialBridgeApiKeyTest extends TestCase {
 	 * A valid Consumer apiKey authenticates and resolves the consumer.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/consumer-management/spec.md#scenario-a-valid-consumer-apikey-authenticates-and-resolves-the-consumer
 	 */
 	public function testValidConsumerApiKeyAuthenticatesAndResolvesConsumer(): void {
 		$consumer = $this->consumer(
@@ -145,6 +147,8 @@ class OpenRegisterCredentialBridgeApiKeyTest extends TestCase {
 	 * A missing API key is rejected fail-closed (no consumer lookup, no data).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/consumer-management/spec.md#scenario-missing-api-key-is-rejected
 	 */
 	public function testMissingApiKeyIsRejected(): void {
 		// Empty presented key must never match — the consumer store is not even
@@ -169,6 +173,8 @@ class OpenRegisterCredentialBridgeApiKeyTest extends TestCase {
 	 * @spec openspec/specs/authorization-jwt/spec.md#scenario-an-unknown-key-is-rejected
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/consumer-management/spec.md#scenario-a-wrong-api-key-is-rejected
 	 */
 	public function testWrongApiKeyIsRejected(): void {
 		$consumer = $this->consumer(
@@ -197,6 +203,8 @@ class OpenRegisterCredentialBridgeApiKeyTest extends TestCase {
 	 * A consumer whose authorizationType is not apiKey is never matched by key.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/consumer-management/spec.md#scenario-a-non-apikey-consumer-is-never-matched-via-the-apikey-path
 	 */
 	public function testNonApiKeyConsumerIsIgnored(): void {
 		// Same secret value, but the consumer is a jwt consumer — the apiKey

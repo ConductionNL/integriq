@@ -181,6 +181,8 @@ class ApprovalServiceTaskFirstTest extends TestCase {
 	 * notifies the group instead.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/hitl-on-shared-tasks/spec.md#scenario-an-offered-mirror-replaces-the-imperative-notification
 	 */
 	public function testTheMirrorIsOfferedToThePoolAndTheImperativeNotificationIsSkipped(): void {
 		$this->taskService->method('import')->willReturn($this->task('task-9'));
@@ -205,6 +207,8 @@ class ApprovalServiceTaskFirstTest extends TestCase {
 	 * approvers are never left unnotified.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/hitl-on-shared-tasks/spec.md#scenario-a-refused-offer-falls-back-to-integriqs-notification
 	 */
 	public function testARefusedOfferFallsBackToTheImperativeNotification(): void {
 		$this->taskService->method('import')->willReturn($this->task('task-9'));

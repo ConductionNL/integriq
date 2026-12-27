@@ -309,6 +309,8 @@ class ConfigurationImportPreviewServiceTest extends TestCase {
 	 * listed under credentialsNeedingReentry, naming the missing fields.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/configuration-export-import/spec.md#scenario-imported-entity-has-no-credentials-and-needs-re-entry
 	 */
 	public function testCredentialsNeedingReentryFlagsStrippedSources(): void {
 		$this->seedTargetEnvironment([]);

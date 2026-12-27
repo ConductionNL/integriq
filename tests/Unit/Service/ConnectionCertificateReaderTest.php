@@ -315,6 +315,8 @@ namespace OCA\Integriq\Tests\Unit\Service {
 		 * An unparseable keepiq expiry reads as unknown; a non-string renew url is dropped.
 		 *
 		 * @return void
+		 *
+		 * @spec openspec/specs/connection-run-monitoring/spec.md#scenario-without-an-answer-from-keepiq-the-expiry-is-unknown
 		 */
 		public function testAnUnparseableKeepiqExpiryIsUnknown(): void {
 			CredentialExpiryRequestedEvent::$notAfter = 'not a date';

@@ -93,6 +93,8 @@ class IdpBrokerControllerFloorTest extends TestCase {
 	 * needed, how to get it, and one way back with the error and relay state.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/idp-broker-configuration/spec.md#scenario-digid-midden-is-refused-with-a-clear-message
 	 */
 	public function testADigidMiddenLoginIsExplainedNotHidden(): void {
 		$logger = $this->createMock(LoggerInterface::class);
@@ -116,6 +118,8 @@ class IdpBrokerControllerFloorTest extends TestCase {
 	 * eHerkenning and eIDAS get their own level names and their own advice.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/idp-broker-configuration/spec.md#scenario-eherkenning-eh2-is-refused
 	 */
 	public function testEachProviderGetsItsOwnAdvice(): void {
 		$eh = $this->controller('eherkenning', 'eh2+')->callback('eherkenning')->getParams();

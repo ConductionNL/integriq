@@ -81,6 +81,8 @@ class RosterImportClientMockTest extends TestCase {
 	 * Every source's batch matches the fixture exactly.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/rostering-planninq-target/spec.md#scenario-the-flag-off-keeps-the-mock
 	 */
 	public function testEachSourceMatchesTheFixture(): void {
 		$mock = new RosterImportClientMock();

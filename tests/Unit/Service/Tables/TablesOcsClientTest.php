@@ -100,6 +100,8 @@ class TablesOcsClientTest extends TestCase {
 	 * A successful listTables() call normalises each Table entry.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/tables-bridge/spec.md#scenario-table-list-reflects-the-configured-identitys-access
 	 */
 	public function testListTablesReturnsNormalisedEntries(): void {
 		$this->callService->method('call')->willReturn(
