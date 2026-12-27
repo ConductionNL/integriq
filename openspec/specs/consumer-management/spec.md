@@ -614,7 +614,6 @@ Every signed public webhook in `WebhookProfiles` MUST authenticate a delivery ag
 - GIVEN a `peppol-webhook` consumer
 - WHEN an administrator saves a second `peppol-webhook` consumer
 - THEN the save is refused with an error saying only one Peppol connection is allowed
-- @e2e exclude covered by `tests/Unit/EventListener/DsoStamConsumerListenerTest.php::testASecondWebhookConsumerIsRefused` (phpunit); a second peppol-webhook consumer is stopped with webhook_connection_exists and the message "Only one Peppol connection", while another webhook's consumer still saves; backend behaviour with no browser surface
 
 ### Requirement: An administrator chooses each webhook's account (REQ-CM-021)
 
