@@ -31,6 +31,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
+use RuntimeException;
 use Throwable;
 
 /**
@@ -279,9 +280,13 @@ class SeededSourceSweep {
 	private function listAll(OrObjectService $objects, array $query): array {
 		$filters = array_merge(['register' => self::REGISTER, 'schema' => $query['schema']], ($query['filters'] ?? []));
 		$config  = ['filters' => $filters, 'limit' => ($query['limit'] ?? self::LIMIT)];
-		$found  = $objects->findAll(config: $config, _rbac: false, _multitenancy: false);
+		$found   = $objects->findAll(config: $config, _rbac: false, _multitenancy: false);
 		if (is_array($found['results'] ?? null) === true) {
 			$found = $found['results'];
+		}
+
+		if (isset($query['limit']) === false && count($found) >= self::LIMIT) {
+			throw new RuntimeException('more than ' . self::LIMIT . ' ' . $query['schema'] . ' objects; the read is incomplete');
 		}
 
 		return self::rows(found: $found);

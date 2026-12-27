@@ -27,6 +27,7 @@ use OCA\Integriq\Service\Source\SeededSourceSweep;
 use OCA\Integriq\Service\Source\SeededSourceSlugs;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectDeletion;
 use OCA\OpenRegister\Service\ObjectService;
+use OCP\IAppConfig;
 use OCP\Migration\IOutput;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -248,18 +249,93 @@ class SeededSourceCleanupTest extends TestCase {
 	}//end testAFailingCallLogLookupKeepsTheSource()
 
 	/**
-	 * The repair step removes for real and names each removed source.
+	 * An app config double that keeps booleans in memory.
+	 *
+	 * @param array<string,bool> $values The stored values, shared by reference.
+	 *
+	 * @return IAppConfig
+	 */
+	private function appConfig(array &$values): IAppConfig {
+		$config = $this->createMock(originalClassName: IAppConfig::class);
+		$config->method('getValueBool')->willReturnCallback(
+			static function (string $app, string $key, bool $default = false) use (&$values): bool {
+				return $values[$key] ?? $default;
+			}
+		);
+		$config->method('setValueBool')->willReturnCallback(
+			static function (string $app, string $key, bool $value) use (&$values): bool {
+				$values[$key] = $value;
+				return true;
+			}
+		);
+
+		return $config;
+	}//end appConfig()
+
+	/**
+	 * The repair step removes for real, names each removed source and records that it ran.
 	 *
 	 * @return void
 	 */
 	public function testTheRepairStepRemovesAndReports(): void {
+		$values = [];
 		$output = $this->createMock(originalClassName: IOutput::class);
 		$output->expects($this->exactly(count: 2))->method('info')->with($this->stringStartsWith(prefix: 'Integriq: removing untouched seeded source '));
 
-		(new CleanSeededSources(cleanup: $this->cleanup()))->run(output: $output);
+		(new CleanSeededSources(cleanup: $this->cleanup(), appConfig: $this->appConfig(values: $values)))->run(output: $output);
 
 		$this->assertSame(expected: ['uuid-twilio', 'uuid-deepl'], actual: $this->deleted);
+		$this->assertSame(expected: [CleanSeededSources::MARKER_KEY => true], actual: $values);
 	}//end testTheRepairStepRemovesAndReports()
+
+	/**
+	 * A source an administrator instantiates from a template after the clean-up ran stays on the next repair,
+	 * although it looks exactly like an untouched seed.
+	 *
+	 * @return void
+	 */
+	public function testASourceInstantiatedAfterTheCleanUpSurvivesTheNextRepair(): void {
+		$values = [];
+		$repair = new CleanSeededSources(cleanup: $this->cleanup(), appConfig: $this->appConfig(values: $values));
+		$repair->run(output: $this->createMock(originalClassName: IOutput::class));
+		$this->deleted = [];
+
+		$this->store['source'] = [$this->source(slug: 'deepl', uuid: 'uuid-instantiated')];
+		$repair->run(output: $this->createMock(originalClassName: IOutput::class));
+
+		$this->assertSame(expected: [], actual: $this->deleted);
+	}//end testASourceInstantiatedAfterTheCleanUpSurvivesTheNextRepair()
+
+	/**
+	 * A run that could not read OpenRegister removes nothing and leaves the marker unset, so the next upgrade tries again.
+	 *
+	 * @return void
+	 */
+	public function testAnIncompleteRunLeavesTheMarkerUnset(): void {
+		$values  = [];
+		$objects = $this->createMock(originalClassName: ObjectService::class);
+		$objects->method('findAll')->willThrowException(new RuntimeException(message: 'database gone'));
+		$this->objects = $objects;
+
+		$repair = new CleanSeededSources(cleanup: $this->cleanup(), appConfig: $this->appConfig(values: $values));
+		$repair->run(output: $this->createMock(originalClassName: IOutput::class));
+
+		$this->assertSame(expected: [], actual: $values);
+	}//end testAnIncompleteRunLeavesTheMarkerUnset()
+
+	/**
+	 * A full page of a referring schema counts as an incomplete read: a reference past it could be missed, so nothing is removed.
+	 *
+	 * @return void
+	 */
+	public function testAFullPageIsAnIncompleteRead(): void {
+		$this->store['mapping'] = array_fill(start_index: 0, count: 10000, value: ['name' => 'filler']);
+
+		$report = $this->cleanup()->run(apply: true);
+
+		$this->assertFalse(condition: $report['complete']);
+		$this->assertSame(expected: [], actual: $this->deleted);
+	}//end testAFullPageIsAnIncompleteRead()
 
 	/**
 	 * The occ command with --dry-run prints what it would remove and what it keeps, and removes nothing.

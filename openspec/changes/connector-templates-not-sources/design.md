@@ -12,7 +12,7 @@ How (checked 27 Dec 2026): `importDescriptor()` hands its data to OpenRegister's
 
 ## D3. What counts as untouched
 
-A seeded source is removed only when all of these hold: its slug is one a shipped fragment seeded; `isEnabled` is false; it has no call log entry; its `updated` equals its `created` (nobody saved it after seeding); and no synchronization, flow step, endpoint or mapping names its id, uuid or slug. Any doubt keeps the source. The occ command `integriq:sources:clean-seeded` lists the candidates with `--dry-run`; the repair step runs the same service and logs each removal.
+A seeded source is removed only when all of these hold: its slug is one a shipped fragment seeded; `isEnabled` is false; it has no call log entry; its `updated` equals its `created` (nobody saved it after seeding); and no synchronization, flow step, endpoint or mapping names its id, uuid or slug. Any doubt keeps the source. The occ command `integriq:sources:clean-seeded` lists the candidates with `--dry-run`; the repair step runs the same service and logs each removal. The repair step runs once: after its first complete run it records `seeded_sources_cleaned` in the app config and stops, because from then on an untouched, disabled source with a template slug is one an administrator just created from the template (review of integriq#5499). A run that could not read everything removes nothing and leaves the marker unset. Every read is capped at 10,000 objects per schema, and a full page counts as an incomplete read.
 
 ## D4. Order
 
