@@ -63,6 +63,8 @@ class StorageServiceWriteFileTest extends TestCase {
 	 * An existing file is overwritten in the system user's folder.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/storage-uploads/spec.md#scenario-overwrite-existing-file
 	 */
 	public function testAnExistingFileIsOverwritten(): void {
 		$file = $this->createMock(File::class);
@@ -79,6 +81,8 @@ class StorageServiceWriteFileTest extends TestCase {
 	 * A missing file is created in the system user's folder.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/storage-uploads/spec.md#scenario-create-new-file
 	 */
 	public function testAMissingFileIsCreated(): void {
 		$file = $this->createMock(File::class);
