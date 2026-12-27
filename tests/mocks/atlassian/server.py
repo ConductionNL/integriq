@@ -73,6 +73,16 @@ WATCHERS = {"20002": [{"accountId": "acc-1"}, {"accountId": "acc-9"}]}
 state = {"log": [], "hooks": {}, "next": 1}
 
 
+def served(issue):
+    """The issue as Jira sends it: the counts say what the comment and watchers endpoints hold."""
+    fields = dict(issue.get("fields") or {})
+    if not fields:
+        return issue
+    fields["comment"] = {"total": len(COMMENTS.get(issue["id"], [])), "comments": []}
+    fields["watches"] = {"watchCount": len(WATCHERS.get(issue["id"], []))}
+    return {**issue, "fields": fields}
+
+
 def issue_page(query):
     jql = query.get("jql", [""])[0]
     single = re.search(r"\bid\s*=\s*(\d+)", jql)
@@ -80,7 +90,7 @@ def issue_page(query):
     if query.get("fields", [""])[0] == "key":
         issues = [{"id": i["id"], "key": i["key"], "fields": {}} for i in issues]
     start = int(query.get("nextPageToken", ["0"])[0] or 0)
-    page = issues[start:start + PAGE]
+    page = [served(i) for i in issues[start:start + PAGE]]
     body = {"issues": page, "isLast": start + PAGE >= len(issues)}
     if not body["isLast"]:
         body["nextPageToken"] = str(start + PAGE)
@@ -145,7 +155,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.answer(200, {"watchCount": len(WATCHERS.get(issue["id"], [])), "watchers": WATCHERS.get(issue["id"], [])})
             if query.get("fields", [""])[0] == "key":
                 return self.answer(200, {"id": issue["id"], "key": issue["key"]})
-            return self.answer(200, issue)
+            return self.answer(200, served(issue))
         if path.startswith("/rest/webhooks/1.0/webhook"):
             return self.hook(method, path, body, base + "/rest/webhooks/1.0/webhook/")
         if path in ("/4/worklogs", "/4/worklogs/"):
