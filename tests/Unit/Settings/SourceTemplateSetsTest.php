@@ -31,7 +31,7 @@ use ReflectionClassConstant;
 use ReflectionMethod;
 
 /**
- * Mollie, the PSD2 bank aggregator, OpenCorporates, the two route planners
+ * Mollie, the PSD2 bank aggregator, the corporate card feed, OpenCorporates, the two route planners
  * and RDW open data are templates: each
  * validates against the real source schema, ships disabled without a
  * credential, sits in the catalogue in its category, and is no longer seeded
@@ -48,6 +48,7 @@ class SourceTemplateSetsTest extends TestCase {
 		return [
 			'mollie-payments'                => ['mollie-payments', 'bookkeeping', 'Payments'],
 			'psd2-bank-aggregator'           => ['psd2-bank-aggregator', 'bookkeeping', 'Bank'],
+			'corporate-card-feed'            => ['corporate-card-feed', 'bookkeeping', 'Bank'],
 			'opencorporates'                 => ['opencorporates', 'company', 'Company data'],
 			'route-planner-openrouteservice' => ['route-planner-openrouteservice', 'mobility', 'Geo / Maps'],
 			'route-planner-tomtom'           => ['route-planner-tomtom', 'mobility', 'Geo / Maps'],
@@ -161,13 +162,18 @@ class SourceTemplateSetsTest extends TestCase {
 	}//end testTemplateIsDormant()
 
 	/**
-	 * Mollie and the bank aggregator hold only a broker reference, and the
-	 * aggregator's base URL is the same in both places it is read from.
+	 * Mollie, the bank aggregator and the card feed hold only a broker reference,
+	 * and the base URL is the same in both places it is read from.
 	 *
 	 * @return void
 	 */
 	public function testTheBookkeepingTemplatesHoldOnlyABrokerReference(): void {
-		foreach (['mollie-payments' => 'mollie-payments-api-key', 'psd2-bank-aggregator' => 'psd2-bank-aggregator-client-credentials'] as $slug => $name) {
+		$references = [
+			'mollie-payments'      => 'mollie-payments-api-key',
+			'psd2-bank-aggregator' => 'psd2-bank-aggregator-client-credentials',
+			'corporate-card-feed'  => 'corporate-card-feed-api-key',
+		];
+		foreach ($references as $slug => $name) {
 			$source = self::template(slug: $slug, set: 'bookkeeping')['source'];
 			$this->assertSame(expected: ['credentialRef' => ['credentialName' => $name]], actual: $source['configuration']['authentication']);
 			$this->assertSame(expected: $source['location'], actual: $source['configuration']['baseUrl']);

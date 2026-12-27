@@ -1,0 +1,29 @@
+{
+    "x-template": {
+        "slug": "corporate-card-feed",
+        "vendor": "Stripe, Inc.",
+        "system": "Stripe Issuing",
+        "standard": "REST (Stripe API v1)",
+        "verifiedAgainst": "https://docs.stripe.com/api/issuing/transactions",
+        "tier": "curated",
+        "category": "Bank"
+    },
+    "source": {
+        "name": "Corporate card feed",
+        "description": "Import the transactions of a corporate card programme through its provider's REST API (a Stripe Issuing style API): enrol, discover the cards and sync their transactions, idempotent on the transaction id. The address defaults to Stripe Issuing; for another provider, set location and configuration.baseUrl to its API address. Create the credential named below in the credential broker, then enable.",
+        "type": "cardfeed",
+        "location": "https://api.stripe.com/v1",
+        "isEnabled": false,
+        "test": false,
+        "version": "1.0.0",
+        "configuration": {
+            "provider": "rest",
+            "baseUrl": "https://api.stripe.com/v1",
+            "authentication": {
+                "credentialRef": {
+                    "credentialName": "corporate-card-feed-api-key"
+                }
+            }
+        }
+    }
+}
