@@ -35,7 +35,7 @@ interface DigitalPostProviderRegistryInterface {
 	 *
 	 * @return bool True when one is registered.
 	 *
-	 * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md
+	 * @spec openspec/specs/digital-post-adapter/spec.md
 	 */
 	public function has(string $providerId): bool;
 
@@ -48,7 +48,7 @@ interface DigitalPostProviderRegistryInterface {
 	 *
 	 * @throws RuntimeException When nothing answers to the id.
 	 *
-	 * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md
+	 * @spec openspec/specs/digital-post-adapter/spec.md
 	 */
 	public function get(string $providerId): DigitalPostProviderInterface;
 
@@ -57,7 +57,7 @@ interface DigitalPostProviderRegistryInterface {
 	 *
 	 * @return array<int,string> Provider ids.
 	 *
-	 * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md
+	 * @spec openspec/specs/digital-post-adapter/spec.md
 	 */
 	public function ids(): array;
 
@@ -66,7 +66,7 @@ interface DigitalPostProviderRegistryInterface {
 	 *
 	 * @return array<int,array<string,mixed>> The bindings.
 	 *
-	 * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md
+	 * @spec openspec/specs/digital-post-adapter/spec.md
 	 */
 	public function describeAll(): array;
 }

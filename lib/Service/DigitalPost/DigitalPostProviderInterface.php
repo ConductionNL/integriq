@@ -26,7 +26,7 @@ namespace OCA\Integriq\Service\DigitalPost;
  * binding says what it needs before it is activated, so an operator learns
  * about a missing certificate at activation and not at the first letter.
  *
- * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md#requirement-one-provider-seam-with-log-berichtenbox-and-postex-bindings-req-dpa-001
+ * @spec openspec/specs/digital-post-adapter/spec.md#requirement-one-provider-seam-with-log-berichtenbox-and-postex-bindings-req-dpa-001
  */
 interface DigitalPostProviderInterface {
 	/**
@@ -34,7 +34,7 @@ interface DigitalPostProviderInterface {
 	 *
 	 * @return string Provider id, for example `berichtenbox`.
 	 *
-	 * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md#requirement-one-provider-seam-with-log-berichtenbox-and-postex-bindings-req-dpa-001
+	 * @spec openspec/specs/digital-post-adapter/spec.md#requirement-one-provider-seam-with-log-berichtenbox-and-postex-bindings-req-dpa-001
 	 */
 	public function getProviderId(): string;
 
@@ -43,7 +43,7 @@ interface DigitalPostProviderInterface {
 	 *
 	 * @return array<string,mixed> A JSON-schema-shaped description of the configuration.
 	 *
-	 * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md#requirement-one-provider-seam-with-log-berichtenbox-and-postex-bindings-req-dpa-001
+	 * @spec openspec/specs/digital-post-adapter/spec.md#requirement-one-provider-seam-with-log-berichtenbox-and-postex-bindings-req-dpa-001
 	 */
 	public function getConfigSchema(): array;
 
@@ -54,7 +54,7 @@ interface DigitalPostProviderInterface {
 	 *
 	 * @return array<int,string> The refusals, empty when the binding may be activated.
 	 *
-	 * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md#requirement-one-provider-seam-with-log-berichtenbox-and-postex-bindings-req-dpa-001
+	 * @spec openspec/specs/digital-post-adapter/spec.md#requirement-one-provider-seam-with-log-berichtenbox-and-postex-bindings-req-dpa-001
 	 */
 	public function activationRefusals(array $config): array;
 
@@ -66,7 +66,7 @@ interface DigitalPostProviderInterface {
 	 *
 	 * @return DigitalPostResult What the provider answered.
 	 *
-	 * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md#requirement-one-provider-seam-with-log-berichtenbox-and-postex-bindings-req-dpa-001
+	 * @spec openspec/specs/digital-post-adapter/spec.md#requirement-one-provider-seam-with-log-berichtenbox-and-postex-bindings-req-dpa-001
 	 */
 	public function send(array $message, array $config = []): DigitalPostResult;
 
@@ -78,7 +78,7 @@ interface DigitalPostProviderInterface {
 	 *
 	 * @return DigitalPostResult The status the provider reports.
 	 *
-	 * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md#requirement-one-provider-seam-with-log-berichtenbox-and-postex-bindings-req-dpa-001
+	 * @spec openspec/specs/digital-post-adapter/spec.md#requirement-one-provider-seam-with-log-berichtenbox-and-postex-bindings-req-dpa-001
 	 */
 	public function status(string $providerReference, array $config = []): DigitalPostResult;
 
@@ -89,7 +89,7 @@ interface DigitalPostProviderInterface {
 	 *
 	 * @return array<int,array<string,mixed>> The inbound items, each with a sender and a document.
 	 *
-	 * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md#requirement-one-provider-seam-with-log-berichtenbox-and-postex-bindings-req-dpa-001
+	 * @spec openspec/specs/digital-post-adapter/spec.md#requirement-one-provider-seam-with-log-berichtenbox-and-postex-bindings-req-dpa-001
 	 */
 	public function pollInbound(array $config = []): array;
 

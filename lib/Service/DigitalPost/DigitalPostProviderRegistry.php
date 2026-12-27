@@ -30,7 +30,7 @@ use RuntimeException;
  * a misspelled provider that silently fell back to the log binding would
  * report letters delivered that were never sent.
  *
- * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md#requirement-one-provider-seam-with-log-berichtenbox-and-postex-bindings-req-dpa-001
+ * @spec openspec/specs/digital-post-adapter/spec.md#requirement-one-provider-seam-with-log-berichtenbox-and-postex-bindings-req-dpa-001
  */
 class DigitalPostProviderRegistry implements DigitalPostProviderRegistryInterface {
 	/**
@@ -130,7 +130,7 @@ class DigitalPostProviderRegistry implements DigitalPostProviderRegistryInterfac
 	 *
 	 * @return bool True when one is registered.
 	 *
-	 * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md
+	 * @spec openspec/specs/digital-post-adapter/spec.md
 	 */
 	public function has(string $providerId): bool {
 		$this->extend();
@@ -146,7 +146,7 @@ class DigitalPostProviderRegistry implements DigitalPostProviderRegistryInterfac
 	 *
 	 * @throws RuntimeException When nothing answers to the id.
 	 *
-	 * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md
+	 * @spec openspec/specs/digital-post-adapter/spec.md
 	 */
 	public function get(string $providerId): DigitalPostProviderInterface {
 		$this->extend();
@@ -158,7 +158,7 @@ class DigitalPostProviderRegistry implements DigitalPostProviderRegistryInterfac
 	 *
 	 * @return array<int,string> Provider ids.
 	 *
-	 * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md
+	 * @spec openspec/specs/digital-post-adapter/spec.md
 	 */
 	public function ids(): array {
 		$this->extend();
@@ -170,7 +170,7 @@ class DigitalPostProviderRegistry implements DigitalPostProviderRegistryInterfac
 	 *
 	 * @return array<int,array<string,mixed>> The bindings.
 	 *
-	 * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md
+	 * @spec openspec/specs/digital-post-adapter/spec.md
 	 */
 	public function describeAll(): array {
 		$this->extend();
