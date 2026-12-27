@@ -48,7 +48,7 @@ final class JiraTempoOutboundPackageTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		parent::setUp();
-		$this->engine = OpenRegisterMappingEngine::mappingService(test: $this);
+		$this->engine = OpenRegisterMappingEngine::mappingService(test: $this, emails: ['anna' => 'anna@example.com']);
 	}//end setUp()
 
 	/**
@@ -172,6 +172,7 @@ final class JiraTempoOutboundPackageTest extends TestCase {
 		$out = $this->mapWith(slug: 'case-to-jira-assignee', input: ['case' => $linked + ['properties' => $props]]);
 		$this->assertSame(expected: 'CON-42', actual: $out['target']);
 		$this->assertSame(expected: 'anna', actual: $out['user']);
+		$this->assertSame(expected: 'anna@example.com', actual: $out['email']);
 
 		$out = $this->mapWith(slug: 'case-to-jira-assignee', input: ['case' => $linked + ['properties' => [['name' => 'type', 'value' => 'issue']]]]);
 		$this->assertSame(expected: '', actual: $out['user']);
