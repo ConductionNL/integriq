@@ -29,8 +29,10 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
 /**
- * The seed is found under the slug the leaf names, ships in mock mode at an
- * address that never resolves, and is listed in the catalog as messaging.
+ * The template is found under the slug the leaf names, ships in mock mode at
+ * an address that never resolves, and is listed in the catalog as messaging.
+ * It is a connector template now, not a seeded source
+ * (connector-templates-not-sources).
  */
 class SmtpMailSourceSeedTest extends TestCase {
 
@@ -82,7 +84,7 @@ class SmtpMailSourceSeedTest extends TestCase {
 
 		$this->assertCount(1, $entries);
 		$this->assertSame('Messaging', $entries[0]['category']);
-		$this->assertSame('source-template:smtp-mail', $entries[0]['slug']);
+		$this->assertSame('template:smtp-mail', $entries[0]['slug']);
 
 	}//end testTheCatalogListsItAsMessaging()
 }//end class

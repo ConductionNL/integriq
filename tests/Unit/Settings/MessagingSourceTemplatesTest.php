@@ -31,7 +31,7 @@ use ReflectionClassConstant;
 use ReflectionMethod;
 
 /**
- * The five SMS and WhatsApp sources the OpenRegister message dispatch reaches
+ * The SMS, WhatsApp and e-mail sources the OpenRegister message dispatch reaches
  * by slug are templates: each validates against the real source schema,
  * answers from its mock fixture, carries no credential, sits in the catalogue
  * under Messaging, and is no longer seeded by the register.
@@ -50,6 +50,7 @@ class MessagingSourceTemplatesTest extends TestCase {
 			'twilio-sms'         => ['twilio-sms'],
 			'whatsapp-cloud-api' => ['whatsapp-cloud-api'],
 			'whatsapp-bsp'       => ['whatsapp-bsp'],
+			'smtp-mail'          => ['smtp-mail'],
 		];
 	}//end templates()
 
