@@ -52,6 +52,8 @@ class CleanSeededSources extends Command {
 	 * Name, description and options.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/connector-templates-not-sources/specs/connector-templates-not-sources/spec.md#requirement-untouched-seeded-sources-are-cleaned-up-req-cts-003
 	 */
 	protected function configure(): void {
 		$this->setName(name: 'integriq:sources:clean-seeded')
@@ -101,6 +103,8 @@ class CleanSeededSources extends Command {
 	 * @param bool                $dryRun Whether nothing was removed on purpose.
 	 *
 	 * @return int
+	 *
+	 * @spec openspec/changes/connector-templates-not-sources/specs/connector-templates-not-sources/spec.md#requirement-untouched-seeded-sources-are-cleaned-up-req-cts-003
 	 */
 	private function summary(OutputInterface $output, array $report, bool $dryRun): int {
 		if ($dryRun === true) {
