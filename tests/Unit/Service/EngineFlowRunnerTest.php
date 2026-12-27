@@ -213,6 +213,8 @@ class EngineFlowRunnerTest extends TestCase {
 	 * A flow OpenRegister does not have answers 404; the retired runner is not asked.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-orchestration/spec.md#scenario-an-id-the-engine-does-not-know-is-not-found
 	 */
 	public function testAnIdTheEngineLacksIsA404(): void {
 		$answer = $this->runnerOver(flows: $this->fakeFlows(error: new DoesNotExistException(msg: 'No such flow')))
@@ -268,6 +270,8 @@ class EngineFlowRunnerTest extends TestCase {
 	 * An OpenRegister without the flow engine answers 503.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-orchestration/spec.md#scenario-an-openregister-without-the-engine-answers-unavailable
 	 */
 	public function testAContainerWithoutTheFlowServiceIsA503(): void {
 		$answer = $this->runnerOver(flows: null)->runManually(flowId: 'flow-1');

@@ -303,6 +303,8 @@ class ObjectenWiringTest extends TestCase {
 	 * throttle (ADR-082); it counts per client address, not per token.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/objecten-api-facade/spec.md#scenario-a-burst-is-throttled
 	 */
 	public function testEveryRouteIsThrottled(): void {
 		$routes = require __DIR__ . '/../../../../appinfo/routes.php';
