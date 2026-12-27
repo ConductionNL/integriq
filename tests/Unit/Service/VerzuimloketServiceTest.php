@@ -198,6 +198,8 @@ class VerzuimloketServiceTest extends TestCase {
 	 * SHA-256 BSN hash, never the raw BSN.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/verzuimloket-adapter/spec.md#scenario-a-successful-outbound-send-persists-a-sent-record-with-its-ref
 	 */
 	public function testSuccessfulSendPersistsSentRecordWithHashedBsn(): void {
 		$this->sources[] = $this->sourceEntity();
@@ -330,6 +332,8 @@ class VerzuimloketServiceTest extends TestCase {
 	 * The record a successful send writes is one the register accepts.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/verzuimloket-adapter/spec.md#scenario-every-record-the-adapter-writes-is-one-the-register-accepts
 	 */
 	public function testSentRecordValidatesAgainstRegisterSchema(): void {
 		$this->sources[] = $this->sourceEntity();
@@ -538,6 +542,8 @@ class VerzuimloketServiceTest extends TestCase {
 	 * only the retries that succeeded.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/verzuimloket-adapter/spec.md#scenario-one-failing-retry-does-not-abort-the-sweep
 	 */
 	public function testRetryFailedIsolatesAFailingRow(): void {
 		$this->sources[] = $this->sourceEntity();

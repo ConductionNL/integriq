@@ -158,6 +158,8 @@ class ScimProvisioningServiceTest extends TestCase {
 	 * nothing.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/directory-sync/spec.md#scenario-a-leaver-is-deactivated-the-same-day
 	 */
 	public function testADeactivationDisablesAndNeverDeletes(): void {
 		$user = $this->createMock(IUser::class);

@@ -92,6 +92,8 @@ class ApprovalServiceSubscriptionTest extends TestCase {
 	 * the configured approverGroup.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/api-product-gateway/spec.md#scenario-a-gold-tier-requiring-approval-creates-a-pending-subscription
 	 */
 	public function testSuspendForSubscriptionPersistsPendingWithSubscriptionIdAndNotifiesApprovers(): void {
 		// One member of the tier's approver group, who must be told.

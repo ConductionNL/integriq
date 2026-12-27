@@ -145,6 +145,7 @@ class EventServiceTest extends TestCase {
 	 * 30 Nov 2026, option (b)).
 	 *
 	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#3-retire-the-runner
+	 * @spec openspec/specs/nextcloud-event-triggers/spec.md#scenario-a-file-event-starts-a-flow
 	 *
 	 * @return void
 	 */
@@ -315,6 +316,8 @@ class EventServiceTest extends TestCase {
 	 * X-OpenConnector-Signature over the exact body bytes.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/webhook-signing/spec.md#scenario-a-configured-subscription-receives-a-verifiable-signature
 	 */
 	public function testDeliverMessageSignsWhenSecretConfigured(): void {
 		$secret = 'whsec_testsecret';
@@ -491,6 +494,8 @@ class EventServiceTest extends TestCase {
 	 * REQ-WHS-001: a subscription without a signingSecret delivers unsigned.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/webhook-signing/spec.md#scenario-an-unconfigured-subscription-is-delivered-unsigned
 	 */
 	public function testDeliverMessageUnsignedWhenNoSecret(): void {
 		$message = ObjectServiceMockBuilder::objectEntity(
@@ -602,6 +607,7 @@ class EventServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/webhook-signing/spec.md#requirement-an-unsigned-subscription-and-an-unsigned-attempt-are-marked-req-sow-003
+	 * @spec openspec/specs/webhook-signing/spec.md#scenario-the-delivery-log-answers-the-receivers-question
 	 */
 	public function testAnUnsignedSubscriptionSendsNoSignatureAndTheAttemptSaysSo(): void {
 		$result = $this->deliverCapturing(

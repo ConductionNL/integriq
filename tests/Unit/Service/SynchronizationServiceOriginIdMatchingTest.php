@@ -356,6 +356,8 @@ class SynchronizationServiceOriginIdMatchingTest extends TestCase {
 	 * the persisted contract (resultAction `skip`, no second persist).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-re-running-a-synchronization-does-not-multiply-contracts
 	 */
 	public function testResyncSameOriginIdMatchesExistingContract(): void {
 		$this->stubSourceObject(['id' => 'origin-1', 'name' => 'Object One']);
