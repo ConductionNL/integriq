@@ -342,6 +342,8 @@ namespace OCA\Integriq\Tests\Unit\Service {
 		 * immediately after allocation and again after the key bytes are
 		 * written. The file no longer exists once `fetchJWTToken()` returns.
 		 *
+		 * @spec openspec/specs/authentication-twig/spec.md#scenario-the-private-key-temp-file-is-created-with-0600-permissions-and-an-unpredictable-name
+		 *
 		 * @return void
 		 *
 		 * @spec openspec/specs/authentication-twig/spec.md#requirement-jwt-token-minting-with-hsrsps-algorithms-req-002
@@ -395,6 +397,8 @@ namespace OCA\Integriq\Tests\Unit\Service {
 		 * material, `JWKFactory::createFromKeyFile` throws, the exception
 		 * propagates to the caller, and the temp file created for the (invalid)
 		 * key material does NOT remain on disk afterward.
+		 *
+		 * @spec openspec/specs/authentication-twig/spec.md#scenario-the-private-key-temp-file-is-removed-even-when-key-parsing-fails
 		 *
 		 * @return void
 		 *
@@ -458,7 +462,7 @@ namespace OCA\Integriq\Tests\Unit\Service {
 		 *
 		 * @return void
 		 *
-		 * @spec openspec/specs/authentication-twig/spec.md
+		 * @spec openspec/specs/authentication-twig/spec.md#scenario-client_credentials-with-basic_auth-attaches-credentials-to-guzzle-auth
 		 */
 		public function testBasicAuthOptionIsAStringPair(): void {
 			$clientCredentials = new \ReflectionMethod(AuthenticationService::class, 'createClientCredentialConfig');
