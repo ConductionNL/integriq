@@ -3,7 +3,7 @@
 **Status**: proposed
 **Scope**: integriq
 **OpenSpec changes**:
-- connectors-inavigator-case-types
+- connectors-inavigator-case-type-mapping (split from connectors-inavigator-case-types, archived 2026-12-26)
 
 ## Purpose
 
