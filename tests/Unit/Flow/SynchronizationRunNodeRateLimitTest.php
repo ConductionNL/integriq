@@ -73,7 +73,7 @@ class SynchronizationRunNodeRateLimitTest extends TestCase {
 	 * The source's own reset is honoured: waking earlier would only be refused
 	 * again, and a fixed backoff would usually wake far too late.
 	 *
-	 * @spec openspec/specs/flow-nodes/spec.md#scenario-the-source-s-own-reset-time-is-honoured
+	 * @spec openspec/specs/flow-nodes/spec.md#scenario-the-sources-own-reset-time-is-honoured
 	 */
 	public function testItWaitsUntilTheSourceSaysTheLimitLifts(): void {
 		$reset = (time() + 300);
