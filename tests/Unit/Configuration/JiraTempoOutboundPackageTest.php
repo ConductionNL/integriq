@@ -206,7 +206,7 @@ final class JiraTempoOutboundPackageTest extends TestCase {
 		$this->assertContains(needle: 'matched>unmatched', haystack: $edges);
 		$this->assertContains(needle: 'has-email>no-email', haystack: $edges);
 		$this->assertContains(needle: 'send>refusederror', haystack: $edges);
-		$this->assertStringContainsString(needle: 'No Jira account has the e-mail address', haystack: $nodes['unmatched']['config']['message']);
+		$this->assertStringContainsString(needle: 'has the e-mail address of the assignee', haystack: $nodes['unmatched']['config']['message']);
 		$this->assertSame(expected: 'internal', actual: $nodes['unmatched']['config']['visibility']);
 	}//end testAssigneeFlowWritesOrRecordsTheUnmatchedUser()
 
