@@ -66,6 +66,7 @@ decoded back afterward.
 - GIVEN a mapping recipe `{ "fullName": "{{ name }}" }` and input `{ "name": "John" }`
 - WHEN `executeMapping()` runs with OpenRegister unavailable
 - THEN the output is `{ "fullName": "John" }`
+- @e2e exclude covered in part by `tests/Unit/Service/MappingServiceTest.php::testExecuteMappingRendersTwigTemplate` (phpunit); a `{{ name | upper }}` recipe renders, the scenario's own recipe and the unavailable-OpenRegister condition are not the test's; backend behaviour with no browser surface
 
 #### Scenario: Direct dot-path copy takes precedence over Twig
 
@@ -106,18 +107,21 @@ checks.
 - GIVEN a value of `"yes"`, `"true"`, or `1` with a `bool` cast
 - WHEN `handleCast()` runs
 - THEN the value becomes boolean `true`; any other value becomes `false`
+- @e2e exclude covered by `tests/Unit/Service/MappingServiceCastTest.php::testValueCast` (phpunit), the `bool` and `boolean` data sets: `1`, `YES` and `True` give true, `no` gives false; backend behaviour with no browser surface
 
 #### Scenario: unsetIfValue removes a matching key
 
 - GIVEN a `unsetIfValue==X` cast and the mapped value equals `X`
 - WHEN `handleCast()` runs
 - THEN the key is deleted from the output and not re-set
+- @e2e exclude covered by `tests/Unit/Service/MappingServiceCastTest.php::testDeletingCast` (phpunit), which asserts the key is gone and the sibling key stays; backend behaviour with no browser surface
 
 #### Scenario: Unknown cast leaves the value unchanged
 
 - GIVEN a `cast` directive that matches no known case
 - WHEN `handleCast()` runs
 - THEN the value passes through unmodified (default branch)
+- @e2e exclude covered by `tests/Unit/Service/MappingServiceCastTest.php::testValueCast` (phpunit), the `unknown cast keeps value` data set; backend behaviour with no browser surface
 
 ### Requirement: Resolve mappings through the OpenRegister object shim (REQ-003)
 
@@ -134,12 +138,14 @@ when present.
 - GIVEN a mapping id that exists in the `openconnector` register
 - WHEN `getMapping()` is called
 - THEN the corresponding `ObjectEntity` is returned
+- @e2e exclude covered by `tests/Unit/Service/MappingServiceTest.php::testGetMappingHydratesOrMappingFromObjectEntity` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: List mappings unwraps the results envelope
 
 - GIVEN OpenRegister returns `{ "results": [ ... ] }`
 - WHEN `getMappings()` is called
 - THEN the inner `results` array is returned
+- @e2e exclude covered by `tests/Unit/Service/MappingServiceTest.php::testGetMappingsHydratesAllResults` (phpunit); the mock answers `{results, total}` and the inner rows come back; backend behaviour with no browser surface
 
 ### Requirement: Test, persist, and list mappings via the controller (REQ-004)
 
