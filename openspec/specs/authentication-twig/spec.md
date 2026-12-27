@@ -43,6 +43,7 @@ After dispatch the method MUST decode the JSON response and return either
 - **WHEN** `fetchOAuthTokens(...)` runs
 - **THEN** `BadRequestException` SHALL be thrown with message
   `"Grant type not set, cannot request token"`
+- @e2e exclude covered by `tests/Unit/Service/AuthenticationServiceTokenRequestTest.php::testFetchOAuthTokensRefuses` (phpunit), whose `no grant type` case throws with `Grant type not set, cannot request token`; backend behaviour with no browser surface
 
 #### Notes
 
@@ -105,6 +106,7 @@ back to a lower-safety path.
 - **THEN** a compact-serialised JWS SHALL be returned whose signature is
   HMAC-SHA256 over the signing input with the raw secret
 - **AND** an empty secret SHALL throw `BadRequestException`
+- @e2e exclude covered by `tests/Unit/Service/AuthenticationServiceJwtTest.php::testAShortHs256SecretStillSigns` (phpunit), which checks the HMAC-SHA256 signature with the raw short secret, and `testAnEmptyHmacSecretIsRefused` (phpunit) for the empty secret; backend behaviour with no browser surface
 
 #### Scenario: an unsupported algorithm throws
 
@@ -112,6 +114,7 @@ back to a lower-safety path.
 - **WHEN** `getJWK(...)` runs
 - **THEN** `BadRequestException` SHALL be thrown with message
   `"Algorithm not supported by key generator"`
+- @e2e exclude covered by `tests/Unit/Service/AuthenticationServiceJwtTest.php::testAnUnknownAlgorithmIsRefused` (phpunit); an algorithm the key generator does not know (the test uses ES256) throws `Algorithm not supported by key generator`; backend behaviour with no browser surface
 
 #### Scenario: the private-key temp file is created with 0600 permissions and an unpredictable name
 
