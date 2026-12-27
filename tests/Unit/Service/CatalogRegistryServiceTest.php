@@ -287,6 +287,8 @@ class CatalogRegistryServiceTest extends TestCase {
 	 * The three service desk templates show under Service management.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/service-desk-connectors/spec.md#scenario-an-administrator-links-topdesk-for-stackiq
 	 */
 	public function testServiceDeskTemplatesAreServiceManagement(): void {
 		$bySlug = array_column($this->makeService()->collect(), null, 'slug');
