@@ -161,6 +161,7 @@ with HTTP 400 before any redirect is issued.
   `auth_login_url`
 - **AND** the redirect SHALL carry `state` and `nonce` query parameters
 - **AND** the `nonce` SHALL be persisted server-side with a 10-minute TTL
+- @e2e exclude covered by `tests/Unit/Service/Lti/LtiLaunchServiceTest.php::testValidLoginInitiationRedirectsWithStateAndNonce` (phpunit); a registered issuer gets a redirect carrying a state and a nonce; backend behaviour with no browser surface
 
 #### Scenario: an unregistered issuer is rejected before any redirect
 
@@ -169,6 +170,7 @@ with HTTP 400 before any redirect is issued.
 - **WHEN** the login route runs
 - **THEN** the response SHALL be HTTP 400
 - **AND** no redirect SHALL be issued and no `nonce` SHALL be persisted
+- @e2e exclude covered by `tests/Unit/Service/Lti/LtiLaunchServiceTest.php::testUnregisteredIssuerRejectedBeforeRedirect` (phpunit); an issuer that matches no platform is refused with no redirect; backend behaviour with no browser surface
 
 ### Requirement: Launch id_token validation and dispatch to the consuming app (Tool role) (REQ-LTI-005)
 
@@ -200,6 +202,7 @@ consuming app resolves server-side.
 - **THEN** the browser SHALL be redirected to `lti_deployment.launchTargetUrl`
   carrying a single-use launch reference
 - **AND** the `nonce` SHALL be removed from the replay cache
+- @e2e exclude covered by `tests/Unit/Service/Lti/LtiLaunchServiceTest.php::testValidLaunchRedirectsAndConsumesNonce` (phpunit); a valid launch redirects and consumes its nonce; backend behaviour with no browser surface
 
 #### Scenario: a replayed nonce is rejected
 
@@ -208,6 +211,7 @@ consuming app resolves server-side.
 - **WHEN** the launch route runs again with the same `nonce`
 - **THEN** the response SHALL be HTTP 401
 - **AND** no redirect to the consuming app SHALL occur
+- @e2e exclude covered by `tests/Unit/Service/Lti/LtiLaunchServiceTest.php::testReplayedNonceRejected` (phpunit); a second launch with the same nonce is refused; backend behaviour with no browser surface
 
 #### Scenario: a deployment_id not registered under the resolved platform is rejected
 
@@ -217,6 +221,7 @@ consuming app resolves server-side.
 - **WHEN** the launch route runs
 - **THEN** the response SHALL be HTTP 400
 - **AND** no launch reference SHALL be created
+- @e2e exclude covered by `tests/Unit/Service/Lti/LtiLaunchServiceTest.php::testUnregisteredDeploymentIdRejected` (phpunit); an unregistered deployment_id is refused; backend behaviour with no browser surface
 
 ### Requirement: Platform-role launch initiation and Deep Linking 2.0 (both directions) (REQ-LTI-006)
 
@@ -245,6 +250,7 @@ the deep-linking flow.
 - **THEN** the resulting `id_token` SHALL be signed with that `lti_tool`
   registration's current `active` key
 - **AND** the auto-submit form SHALL target the tool's `launch_url`
+- @e2e exclude covered by `tests/Unit/Service/Lti/LtiLaunchServiceTest.php::testPlatformRoleLaunchSignedWithToolActiveKey` (phpunit); the launch token is signed with the tool's active key; backend behaviour with no browser surface
 
 #### Scenario: a Deep Linking response is verified before content items are handed to the consuming app
 
@@ -442,6 +448,7 @@ never reachable from the public protocol routes.
 - **THEN** the response SHALL be HTTP 400 with the same error shape as an
   unregistered issuer
 - **AND** no redirect SHALL be issued and no `nonce` SHALL be persisted
+- @e2e exclude covered by `tests/Unit/Service/Lti/LtiLaunchServiceTest.php::testPendingPlatformLoginInitiationRejectedLikeUnregistered` (phpunit); a pending platform is refused as an unregistered one is; backend behaviour with no browser surface
 
 #### Scenario: an approved platform's launch succeeds; the same platform suspended afterward is rejected
 
@@ -489,6 +496,7 @@ MUST record `provisioningMethod: auto` and the same timestamp field.
   identity
 - **THEN** the result SHALL indicate "unlinked"
 - **AND** no Nextcloud user SHALL be created or matched by email/name
+- @e2e exclude covered by `tests/Unit/Service/Lti/LtiIdentityLinkServiceTest.php::testUnlinkedSubjectUnderManualLinkOnlyReportsUnlinkedNoUserCreated` (phpunit); an unlinked subject is reported unlinked and no user is created; backend behaviour with no browser surface
 
 #### Scenario: a first-seen subject under autoProvisionAsRole is provisioned into the configured group
 
@@ -501,6 +509,7 @@ MUST record `provisioningMethod: auto` and the same timestamp field.
   `scholiq-lti-learners`
 - **AND** an `lti_identity_link` row SHALL be created with
   `provisioningMethod: auto`
+- @e2e exclude covered by `tests/Unit/Service/Lti/LtiIdentityLinkServiceTest.php::testFirstSeenSubjectUnderAutoProvisionProvisionsUserIntoConfiguredGroup` (phpunit); a first-seen subject gets a user in the configured group; backend behaviour with no browser surface
 
 #### Scenario: the same subject from two different platforms never collides
 
@@ -509,6 +518,7 @@ MUST record `provisioningMethod: auto` and the same timestamp field.
 - **WHEN** each is resolved by `LtiIdentityLinkService`
 - **THEN** they SHALL resolve against two independent `lti_identity_link`
   rows (keyed by `(ltiPlatformId, subject)`), never the same row
+- @e2e exclude covered by `tests/Unit/Service/Lti/LtiIdentityLinkServiceTest.php::testSameSubjectFromTwoDifferentPlatformsNeverCollides` (phpunit); the same `sub` on two platforms resolves to two separate links; backend behaviour with no browser surface
 
 #### Scenario: identity-link policy never relaxes launch validation
 
@@ -517,6 +527,7 @@ MUST record `provisioningMethod: auto` and the same timestamp field.
   `lti_platform`'s `identityPolicy`
 - **THEN** `validateLaunch()` SHALL reject it per REQ-LTI-005 before any
   identity-linking logic runs
+- @e2e exclude covered by `tests/Unit/Service/Lti/LtiLaunchServiceTest.php::testForgedSignatureRejectedRegardlessOfIdentityPolicy` (phpunit); a forged signature is refused whatever the identity policy; backend behaviour with no browser surface
 
 ### Requirement: Resource-link-to-consuming-app-object mapping seam (REQ-LTI-013)
 
@@ -546,6 +557,7 @@ don't own the write" posture (design.md D7 of the archived change).
 - **WHEN** a validated launch whose `resource_link.id` claim is `"course-101"`
   is resolved
 - **THEN** `resolveResourceMapping()` SHALL return `{targetType: "register/schema", targetId: "20/145"}`
+- @e2e exclude covered by `tests/Unit/Service/Lti/LtiLaunchServiceTest.php::testResolveResourceMappingExactMatch` (phpunit); an exact resource link id resolves to its configured target; backend behaviour with no browser surface
 
 #### Scenario: an unmapped resource_link falls back to the deployment default, then to null
 
@@ -557,6 +569,7 @@ don't own the write" posture (design.md D7 of the archived change).
 - **GIVEN** a deployment with no `resourceLinkMappings[]` configured at all
 - **WHEN** `resolveResourceMapping()` runs for any `resourceLinkId`
 - **THEN** it SHALL return `null`
+- @e2e exclude covered by `tests/Unit/Service/Lti/LtiLaunchServiceTest.php::testResolveResourceMappingFallsBackToDeploymentDefault` (phpunit); an unmapped id falls back to the default entry; `testResolveResourceMappingReturnsNullWhenUnconfigured` returns null when there is none; backend behaviour with no browser surface
 
 ### Requirement: A sibling app starts a platform launch with a typed event (REQ-LTIL-001)
 
