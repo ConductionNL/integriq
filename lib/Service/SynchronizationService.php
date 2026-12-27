@@ -4263,7 +4263,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @return ObjectEntity The pending request.
 	 *
-	 * @spec openspec/changes/connectors-inavigator-case-types/specs/synchronization-engine/spec.md#requirement-a-gated-run-stores-its-change-set-on-the-approval-request-req-inav-003
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-gated-run-stores-its-change-set-on-the-approval-request-req-inav-003
 	 */
 	private function suspendGatedRun(array $synchronization, string $synchronizationId, array $changeSet): ObjectEntity {
 		$approvalConfig = $this->callService->applyConfigDot(($synchronization['sourceConfig']['approval'] ?? []));
@@ -4294,7 +4294,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @return array The change set (ChangeSetBuilder::build()).
 	 *
-	 * @spec openspec/changes/connectors-inavigator-case-types/specs/synchronization-engine/spec.md#requirement-a-gated-run-stores-its-change-set-on-the-approval-request-req-inav-003
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-gated-run-stores-its-change-set-on-the-approval-request-req-inav-003
 	 */
 	private function buildGateChangeSet(array $synchronization, array $objectList, bool $removalsAllowed): array {
 		$synchronizationId = (string)(($synchronization['id'] ?? null) ?? ($synchronization['uuid'] ?? ''));
@@ -4364,7 +4364,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @return array<int, array{originId: string, targetId: string}>
 	 *
-	 * @spec openspec/changes/connectors-inavigator-case-types/specs/synchronization-engine/spec.md#requirement-a-gated-run-stores-its-change-set-on-the-approval-request-req-inav-003
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-gated-run-stores-its-change-set-on-the-approval-request-req-inav-003
 	 */
 	private function gateRemovals(string $synchronizationId, array $seen): array {
 		$removed = [];
@@ -4389,7 +4389,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @return array|null The stored object, or null when it does not exist or cannot be read.
 	 *
-	 * @spec openspec/changes/connectors-inavigator-case-types/specs/synchronization-engine/spec.md#requirement-a-gated-run-stores-its-change-set-on-the-approval-request-req-inav-003
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-gated-run-stores-its-change-set-on-the-approval-request-req-inav-003
 	 */
 	private function readGateTarget(array $synchronization, ?string $targetId): ?array {
 		$parts = explode('/', (string)($synchronization['targetId'] ?? ''));
