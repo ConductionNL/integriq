@@ -437,8 +437,44 @@
 									"pm.test('dossiq is installed', () => pm.expect(pm.response.code).to.equal(200));",
 									"const t = (pm.response.json().results || [])[0] || {};",
 									"pm.collectionVariables.set('caseType', t.id || t.uuid || (t['@self'] || {}).id || '');",
-									"pm.collectionVariables.set('statusNew', ((t.statusTypes || [])[0] || {}).id || (t.statusTypes || [])[0] || '');",
-									"pm.test('a case type exists', () => pm.expect(pm.collectionVariables.get('caseType')).to.not.equal(''));"
+									"pm.collectionVariables.set('statusNew', t.initialStatus || ((t.statusTypes || [])[0] || {}).id || (t.statusTypes || [])[0] || '');",
+									"pm.test('a case type exists', () => pm.expect(pm.collectionVariables.get('caseType')).to.not.equal(''));",
+									"pm.test('the case type has a first status', () => pm.expect(pm.collectionVariables.get('statusNew')).to.not.equal(''));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "J.5a a result type of the case type, for the synthetic settings",
+					"request": {
+						"method": "GET",
+						"url": "{{base_url}}/index.php/apps/openregister/api/objects/dossiq/resultType?caseType={{caseType}}&_limit=1",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							}
+						]
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// The result step needs a result type: the settings map each result name to one (results.types).",
+									"const r = (pm.response.json().results || [])[0] || {};",
+									"pm.collectionVariables.set('resultType', r.id || r.uuid || (r['@self'] || {}).id || '');",
+									"pm.test('the case type has a result type', () => pm.expect(pm.collectionVariables.get('resultType')).to.not.equal(''));"
 								]
 							}
 						}
@@ -510,7 +546,7 @@
 								"type": "text/javascript",
 								"exec": [
 									"const stored = JSON.parse(pm.collectionVariables.get('settingsMapping') || '{}');",
-									"const overrides = JSON.parse(pm.variables.replaceIn(\"{\\\"site\\\": \\\"{{mock}}\\\", \\\"projects\\\": [\\\"ABC\\\"], \\\"userMap\\\": {\\\"acc-1\\\": \\\"{{admin_user}}\\\"}, \\\"caseTypes\\\": \\\"single\\\", \\\"caseType\\\": \\\"{{caseType}}\\\", \\\"status\\\": {\\\"byName\\\": {}, \\\"byCategory\\\": {\\\"new\\\": \\\"{{statusNew}}\\\", \\\"indeterminate\\\": \\\"{{statusNew}}\\\", \\\"done\\\": \\\"{{statusNew}}\\\"}}, \\\"results\\\": {\\\"done\\\": \\\"Opgelost\\\", \\\"withoutAction\\\": \\\"Geen actie nodig\\\", \\\"types\\\": {}}, \\\"tempo\\\": {\\\"accountAttribute\\\": \\\"_Acount_\\\", \\\"leaveAccounts\\\": {\\\"VERLOF\\\": \\\"holiday\\\"}, \\\"leaveReasonLabels\\\": {\\\"holiday\\\": \\\"VERLOF\\\"}, \\\"maxHoursPerBooking\\\": 24, \\\"maxDescriptionChars\\\": 2000, \\\"leaveGapDays\\\": 3, \\\"caseObjectType\\\": \\\"dossiq:case\\\"}}\"));",
+									"const overrides = JSON.parse(pm.variables.replaceIn(\"{\\\"site\\\": \\\"{{mock}}\\\", \\\"projects\\\": [\\\"ABC\\\"], \\\"userMap\\\": {\\\"acc-1\\\": \\\"{{admin_user}}\\\"}, \\\"caseTypes\\\": \\\"single\\\", \\\"caseType\\\": \\\"{{caseType}}\\\", \\\"status\\\": {\\\"byName\\\": {}, \\\"byCategory\\\": {\\\"new\\\": \\\"{{statusNew}}\\\", \\\"indeterminate\\\": \\\"{{statusNew}}\\\", \\\"done\\\": \\\"{{statusNew}}\\\"}}, \\\"results\\\": {\\\"done\\\": \\\"Opgelost\\\", \\\"withoutAction\\\": \\\"Geen actie nodig\\\", \\\"types\\\": {\\\"Opgelost\\\": \\\"{{resultType}}\\\", \\\"Geen actie nodig\\\": \\\"{{resultType}}\\\"}}, \\\"tempo\\\": {\\\"accountAttribute\\\": \\\"_Acount_\\\", \\\"leaveAccounts\\\": {\\\"VERLOF\\\": \\\"holiday\\\"}, \\\"leaveReasonLabels\\\": {\\\"holiday\\\": \\\"VERLOF\\\"}, \\\"maxHoursPerBooking\\\": 24, \\\"maxDescriptionChars\\\": 2000, \\\"leaveGapDays\\\": 3, \\\"caseObjectType\\\": \\\"dossiq:case\\\"}}\"));",
 									"Object.keys(overrides).forEach((key) => { stored[key] = JSON.stringify(overrides[key]); });",
 									"pm.request.body.raw = JSON.stringify({ mapping: stored });"
 								]
