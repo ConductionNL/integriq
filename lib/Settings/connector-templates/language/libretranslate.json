@@ -1,0 +1,27 @@
+{
+    "x-template": {
+        "slug": "libretranslate",
+        "vendor": "LibreTranslate",
+        "system": "LibreTranslate",
+        "standard": "REST (LibreTranslate API)",
+        "verifiedAgainst": "https://docs.libretranslate.com/",
+        "tier": "curated",
+        "category": "Language"
+    },
+    "source": {
+        "name": "LibreTranslate",
+        "description": "Translates text for other apps, such as minutes in decidiq, through a LibreTranslate instance you host. Set the instance address and enable the source.",
+        "type": "api",
+        "location": "https://libretranslate.example.org",
+        "auth": "none",
+        "configuration": {
+            "translationProvider": "libretranslate",
+            "headers": {
+                "Accept": "application/json"
+            }
+        },
+        "isEnabled": false,
+        "test": false,
+        "version": "1.0.0"
+    }
+}

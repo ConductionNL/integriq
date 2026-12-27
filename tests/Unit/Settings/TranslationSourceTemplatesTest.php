@@ -41,8 +41,8 @@ class TranslationSourceTemplatesTest extends TestCase {
 	 */
 	public static function templates(): array {
 		return [
-			'deepl-translation' => ['deepl-translation', 'deepl-translation-source.json', 'deepl'],
-			'libretranslate'    => ['libretranslate', 'libretranslate-source.json', 'libretranslate'],
+			'deepl-translation' => ['deepl-translation', 'deepl-translation.json', 'deepl'],
+			'libretranslate'    => ['libretranslate', 'libretranslate.json', 'libretranslate'],
 		];
 	}//end templates()
 
@@ -71,18 +71,18 @@ class TranslationSourceTemplatesTest extends TestCase {
 	}//end mergedRegister()
 
 	/**
-	 * Load the one seeded object from a fragment.
+	 * Load the source of a template in the connector template library, with the
+	 * template's slug as its `@self`, as Instantiate creates it.
 	 *
-	 * @param string $file The fragment file name.
+	 * @param string $file The template file name under connector-templates/language.
 	 *
 	 * @return array<string, mixed>
 	 */
 	private static function seededObject(string $file): array {
-		$path = dirname(__DIR__, 3) . '/lib/Settings/register.d/' . $file;
+		$path = dirname(__DIR__, 3) . '/lib/Settings/connector-templates/language/' . $file;
 		self::assertFileExists($path);
 		$decoded = json_decode((string)file_get_contents($path), true, flags: JSON_THROW_ON_ERROR);
-		self::assertCount(1, $decoded['components']['objects']);
-		return $decoded['components']['objects'][0];
+		return ['@self' => ['register' => 'integriq', 'schema' => 'source', 'slug' => $decoded['x-template']['slug']]] + $decoded['source'];
 	}//end seededObject()
 
 	/**
@@ -134,6 +134,24 @@ class TranslationSourceTemplatesTest extends TestCase {
 		$this->assertSame($provider, $object['configuration']['translationProvider']);
 		$this->assertContains($slug, TranslationService::SOURCE_SLUGS);
 	}//end testTemplateIsDormantAndTriedByTheService()
+
+	/**
+	 * The register no longer seeds the source: no fragment ships it
+	 * (connector-templates-not-sources REQ-CTS-001).
+	 *
+	 * @param string $slug     The template slug.
+	 * @param string $file     The template file.
+	 * @param string $provider The provider shape.
+	 *
+	 * @return void
+	 *
+	 * @dataProvider templates
+	 */
+	public function testTheRegisterDoesNotSeedIt(string $slug, string $file, string $provider): void {
+		foreach (self::mergedRegister()['components']['objects'] ?? [] as $object) {
+			$this->assertNotSame($slug, $object['@self']['slug'] ?? null, $slug.' is still seeded by the register');
+		}
+	}//end testTheRegisterDoesNotSeedIt()
 
 	/**
 	 * Both templates sit in the catalogue under Language.
