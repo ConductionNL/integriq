@@ -20,12 +20,14 @@ The app MUST expose `GET /index.php/apps/integriq/api/metrics` returning `text/p
 - **GIVEN** an authenticated Nextcloud admin user
 - **WHEN** they request `GET /index.php/apps/integriq/api/metrics`
 - **THEN** the response has status 200, content-type `text/plain; version=0.0.4; charset=utf-8`, and the body contains valid Prometheus exposition format lines.
+- @e2e exclude covered in part by `tests/Unit/Controller/MetricsControllerTest.php::testMetricsDelegateToTheEngine` (phpunit); the controller answers the engine's response unchanged, and the exposition format and content type are the engine's, so no test here reads them
 
 #### Scenario: unauthenticated request is rejected
 
 - **GIVEN** an unauthenticated user
 - **WHEN** they request the metrics endpoint
 - **THEN** the response is HTTP 401 Unauthorized and no metrics data is exposed.
+- @e2e exclude covered in part by `tests/Unit/AppInfo/ApplicationMetricsAccessGuardTest.php::testTheDelegateGetsOpenRegistersOwnGuard` (phpunit); the delegate carries OpenRegister's own guard, and the 401 itself is that guard's, which no integriq test asserts
 
 #### Scenario: scraper receives fresh metrics
 
@@ -39,6 +41,7 @@ The app MUST expose `GET /index.php/apps/integriq/api/metrics` returning `text/p
 - **AND** a database query for one metric category fails
 - **WHEN** the remaining metric categories succeed
 - **THEN** the failing metric emits a zero-value fallback and the endpoint still returns HTTP 200 with partial metrics (degraded but not broken).
+- @e2e exclude covered by `tests/Unit/Observability/IntegriqMetricsProviderTest.php::testQueryFailureFallsBackToZeroValue` and `tests/Unit/Observability/IntegriqMetricsProviderEdgesTest.php::testAMissingServiceDegradesToPlaceholders` (phpunit); the failing metric falls back to a zero sample and the others are still produced
 
 #### Scenario: frequent scrapes complete quickly
 
@@ -99,12 +102,14 @@ The app MUST expose `integriq_sources_total` as a gauge with label `type` (rest/
 - **GIVEN** there are 5 sources of type "json", 2 of type "soap", and 1 of type "xml"
 - **WHEN** the metrics endpoint is called
 - **THEN** the output includes `integriq_sources_total{type="json"} 5`, `integriq_sources_total{type="soap"} 2`, and `integriq_sources_total{type="xml"} 1`.
+- @e2e exclude covered by `tests/Unit/Observability/IntegriqMetricsProviderCountsTest.php::testSourcesAreCountedPerType` (phpunit); json, soap and xml sources give 5, 2 and 1
 
 #### Scenario: no sources emits a zero placeholder
 
 - **GIVEN** no sources are configured
 - **WHEN** the metrics endpoint is called
 - **THEN** the output includes `integriq_sources_total{type="rest"} 0` as a zero-value placeholder.
+- @e2e exclude covered by `tests/Unit/Observability/IntegriqMetricsProviderCountsTest.php::testNoSourcesEmitsAZeroPlaceholder` (phpunit); the placeholder is `type="rest"` at 0
 
 #### Scenario: NULL type counted as rest
 
@@ -121,18 +126,21 @@ The app MUST expose `integriq_calls_total` as a counter with label `status` (HTT
 - **GIVEN** 150 calls with status 200, 30 calls with status 400, and 5 calls with status 500 are logged
 - **WHEN** the metrics endpoint is called
 - **THEN** the output includes `integriq_calls_total{status="200"} 150`, `integriq_calls_total{status="400"} 30`, and `integriq_calls_total{status="500"} 5`.
+- @e2e exclude covered by `tests/Unit/Observability/IntegriqMetricsProviderCountsTest.php::testCallsAreCountedPerStatusCode` (phpunit); counts per status code, with smaller numbers than the scenario
 
 #### Scenario: no calls emits a zero placeholder
 
 - **GIVEN** no calls have been logged
 - **WHEN** the metrics endpoint is called
 - **THEN** the output includes `integriq_calls_total{status="200"} 0` as a zero-value placeholder.
+- @e2e exclude covered by `tests/Unit/Observability/IntegriqMetricsProviderCountsTest.php::testNoCallsEmitsAZeroPlaceholder` (phpunit); the placeholder is `status="200"` at 0
 
 #### Scenario: new status appears on next scrape
 
 - **GIVEN** a new call is logged with status 429 (rate limited)
 - **WHEN** the next metrics scrape runs
 - **THEN** `integriq_calls_total{status="429"}` appears with count 1.
+- @e2e exclude covered by `tests/Unit/Observability/IntegriqMetricsProviderCountsTest.php::testCallsAreCountedPerStatusCode` (phpunit); a 429 call added to the log shows up as its own status with count 1 on the next collection
 
 ### Requirement: Synchronization Metrics (REQ-PROM-006)
 
@@ -143,18 +151,21 @@ The app MUST expose synchronization metrics: `integriq_synchronizations_total` (
 - **GIVEN** 10 synchronizations are configured **AND** 500 sync log entries exist (400 success, 80 partial, 20 error)
 - **WHEN** the metrics endpoint is called
 - **THEN** the output includes `integriq_synchronizations_total 10`, `integriq_synchronization_runs_total{status="success"} 400`, `integriq_synchronization_runs_total{status="partial"} 80`, and `integriq_synchronization_runs_total{status="error"} 20`.
+- @e2e exclude covered in part by `tests/Unit/Observability/IntegriqMetricsProviderCountsTest.php::testSyncRunsAreCountedPerResult` (phpunit); the runs are counted per result; the total of configured synchronizations is not asserted
 
 #### Scenario: no sync logs emit a zero placeholder
 
 - **GIVEN** no sync log entries exist
 - **WHEN** the metrics endpoint is called
 - **THEN** the output includes `integriq_synchronization_runs_total{status="success"} 0` as a zero-value placeholder.
+- @e2e exclude covered by `tests/Unit/Observability/IntegriqMetricsProviderCountsTest.php::testNoSyncLogsEmitAZeroPlaceholder` (phpunit); the placeholder is `status="success"` at 0
 
 #### Scenario: failed sync run increments error count
 
 - **GIVEN** a sync run fails due to a source being disabled
 - **WHEN** the sync log records the failure
 - **THEN** the next scrape increments `integriq_synchronization_runs_total{status="error"}`.
+- @e2e exclude covered by `tests/Unit/Observability/IntegriqMetricsProviderCountsTest.php::testSyncRunsAreCountedPerResult` (phpunit); one more error log entry raises the error count from 1 to 2
 
 ### Requirement: Endpoint Metrics (REQ-PROM-007)
 
@@ -272,18 +283,21 @@ configured) MUST be reported as `0` (closed).
 - **GIVEN** a Source named "kvk-api" with `circuitBreakerState = 'open'`
 - **WHEN** the metrics endpoint is called
 - **THEN** the output includes `integriq_circuit_breaker_state{source="kvk-api"} 1`
+- @e2e exclude covered by `tests/Unit/Observability/IntegriqMetricsProviderTest.php::testGaugeReportsOneForOpenAndZeroForClosedAndUnset` (phpunit)
 
 #### Scenario: a closed breaker is reported as 0
 
 - **GIVEN** a Source named "brp-api" with `circuitBreakerState = 'closed'`
 - **WHEN** the metrics endpoint is called
 - **THEN** the output includes `integriq_circuit_breaker_state{source="brp-api"} 0`
+- @e2e exclude covered by `tests/Unit/Observability/IntegriqMetricsProviderTest.php::testGaugeReportsOneForOpenAndZeroForClosedAndUnset` (phpunit)
 
 #### Scenario: a source with no breaker state defaults to closed
 
 - **GIVEN** a Source that has never had a breaker evaluation recorded
 - **WHEN** the metrics endpoint is called
 - **THEN** the output includes `integriq_circuit_breaker_state{source="<name>"} 0`
+- @e2e exclude covered by `tests/Unit/Observability/IntegriqMetricsProviderTest.php::testGaugeReportsOneForOpenAndZeroForClosedAndUnset` (phpunit); a source with no state is reported as 0
 
 #### Scenario: metrics query failure falls back to zero
 
