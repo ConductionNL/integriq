@@ -27,7 +27,7 @@ use RecursiveIteratorIterator;
 /**
  * REQ-DPA-013: every vendored file matches the sha256 its SOURCE.md records.
  *
- * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-tests-and-live-proofs-run-against-a-fake-built-from-the-official-files-req-dpa-013
+ * @spec openspec/specs/digital-post-adapter/spec.md#requirement-tests-and-live-proofs-run-against-a-fake-built-from-the-official-files-req-dpa-013
  */
 class VendoredContractTest extends TestCase {
 
@@ -80,7 +80,7 @@ class VendoredContractTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#scenario-a-changed-vendored-file-is-caught
+	 * @spec openspec/specs/digital-post-adapter/spec.md#scenario-a-changed-vendored-file-is-caught
 	 */
 	public function testEveryVendoredSchemaMatchesItsRecordedHash(): void {
 		$recorded = $this->recorded();

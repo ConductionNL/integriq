@@ -41,7 +41,7 @@ namespace OCA\Integriq\Adapters\Berichtenbox;
 /**
  * The Berichtenbox operations integriq uses.
  *
- * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-one-berichtenbox-code-path-built-on-the-client-that-ships-req-dpa-006
+ * @spec openspec/specs/digital-post-adapter/spec.md#requirement-one-berichtenbox-code-path-built-on-the-client-that-ships-req-dpa-006
  */
 abstract class BerichtenboxClient {
 	/**
@@ -137,7 +137,7 @@ abstract class BerichtenboxClient {
 	 *
 	 * @return string The ebMS MessageId.
 	 *
-	 * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-logius-results-decide-the-status-and-a-berichtenbox-letter-is-never-read-req-dpa-011
+	 * @spec openspec/specs/digital-post-adapter/spec.md#requirement-logius-results-decide-the-status-and-a-berichtenbox-letter-is-never-read-req-dpa-011
 	 */
 	public function transportMessageIdFor(string $berichtId): string {
 		return $berichtId . self::TRANSPORT_MESSAGE_ID_SUFFIX;

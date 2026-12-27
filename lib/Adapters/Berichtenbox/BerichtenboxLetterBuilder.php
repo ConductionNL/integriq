@@ -36,7 +36,7 @@ use DOMElement;
  * characters `\r\n`, and a URL with a space before and after. Nothing is cut to
  * fit: a letter that breaks a rule is refused, naming the field and the limit.
  *
- * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-the-letter-is-built-to-the-official-schema-and-its-limits-req-dpa-010
+ * @spec openspec/specs/digital-post-adapter/spec.md#requirement-the-letter-is-built-to-the-official-schema-and-its-limits-req-dpa-010
  */
 class BerichtenboxLetterBuilder implements LetterBuilderInterface {
 	public const NS_BATCH = 'http://schemas.rdw.nl/GEB/BerichtVerwerkService/Types/2009/01';

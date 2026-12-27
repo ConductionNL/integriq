@@ -7,7 +7,7 @@ Archive order: `berichtenbox-digital-post-adapter` archives first. This change m
 ## 0. Decisions before building
 
 - [x] 0.1 Ruben decided D1 to D8 on 2026-10-07, all as recommended (design.md section 12).
-- [ ] 0.2 The questions Q1 to Q9 go to Logius (through the Logius business consultant), with the answers recorded in design.md. Q2 (CPA values) and Q3 (which limit wins) block task 3.
+- [ ] 0.2 The questions Q1 to Q9 go to Logius (through the Logius business consultant), with the answers recorded in design.md. Q2 (CPA values) and Q3 (which limit wins) block task 3. (moved to ConductionNL/integriq#5386)
 
 ## 1. Vendored contract and the fake
 
@@ -69,8 +69,10 @@ Archive order: `berichtenbox-digital-post-adapter` archives first. This change m
 
 ## 6. Logius preproductie (after the aansluiting, not in this PR)
 
-- [ ] 6.1 Run checklist "Testen Berichtenbox MijnOverheid" 1.4 against preproductie with two test DigiD accounts.
-- [ ] 6.2 Write the test report for Logius.
+Moved: archived with this change on 27 Dec 2026, following Ruben's decision on ConductionNL/integriq#5162 (option b). Tasks 0.2, 6.1 and 6.2 need Logius and the aansluiting, so the blocked story ConductionNL/integriq#5386 carries them.
+
+- [ ] 6.1 Run checklist "Testen Berichtenbox MijnOverheid" 1.4 against preproductie with two test DigiD accounts. (moved to ConductionNL/integriq#5386)
+- [ ] 6.2 Write the test report for Logius. (moved to ConductionNL/integriq#5386)
 
 ## Found live (bbx-live, 2026-10-08)
 
