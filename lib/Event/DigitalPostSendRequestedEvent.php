@@ -35,7 +35,7 @@ use OCP\EventDispatcher\Event;
  * refusal. It never carries both, and it is never left empty on a handled
  * event: a consumer that reads neither knows the request was not handled.
  *
- * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md#requirement-a-send-is-a-typed-command-with-a-tracked-message-req-dpa-002
+ * @spec openspec/specs/digital-post-adapter/spec.md#requirement-a-send-is-a-typed-command-with-a-tracked-message-req-dpa-002
  *
  * @SuppressWarnings(PHPMD.ExcessiveParameterList) -- the ADR-041 event contract is a flat
  * readonly envelope the consumer stubs mirror verbatim.

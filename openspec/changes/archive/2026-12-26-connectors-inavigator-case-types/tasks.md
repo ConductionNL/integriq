@@ -4,6 +4,13 @@ Kind: code. Size M. Rows `integriq:con-inavigator` and
 `integriq:nl-zgw-resync`. Depends on `zgw-connectors-for-dossiq` for the
 Catalogi set's synchronization and mapping.
 
+> Split on 26 Dec 2026 (Ruben's decision on integriq#5167): Tasks 1 and 2 and
+> the `case-type-import` delta moved to the change
+> `connectors-inavigator-case-type-mapping`, tracked by integriq#5393 and
+> blocked on an i-Navigator interface. Tasks 3 to 5 are built; their
+> requirements are merged into `openspec/specs/synchronization-engine/spec.md`.
+
+
 ### Task 1: Pin the i-Navigator interface
 - **spec_ref**: openspec/changes/connectors-inavigator-case-types/specs/case-type-import/spec.md#requirement-the-i-navigator-interface-is-pinned-against-a-real-export-before-the-import-is-built-req-inav-001
 - **files**: `openspec/changes/connectors-inavigator-case-types/design.md` (D1 outcome), `tests/fixtures/inavigator/` (a real, anonymised export)

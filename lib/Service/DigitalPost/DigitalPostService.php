@@ -36,7 +36,7 @@ use Throwable;
  * before the provider is called, so a provider that throws leaves a letter
  * somebody can see and retry rather than a gap in a log.
  *
- * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md#requirement-a-send-is-a-typed-command-with-a-tracked-message-req-dpa-002
+ * @spec openspec/specs/digital-post-adapter/spec.md#requirement-a-send-is-a-typed-command-with-a-tracked-message-req-dpa-002
  */
 class DigitalPostService implements DigitalPostServiceInterface {
 
@@ -76,7 +76,7 @@ class DigitalPostService implements DigitalPostServiceInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md
+	 * @spec openspec/specs/digital-post-adapter/spec.md
 	 * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-every-integriq-sender-asks-the-opt-out-list-before-it-sends-req-ooa-001
 	 */
 	public function handleSendRequest(DigitalPostSendRequestedEvent $event): void {
@@ -410,7 +410,7 @@ class DigitalPostService implements DigitalPostServiceInterface {
 	 *
 	 * @return int How many messages changed status.
 	 *
-	 * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md
+	 * @spec openspec/specs/digital-post-adapter/spec.md
 	 */
 	public function pollStatuses(array $messages): int {
 		$changed = 0;
@@ -463,7 +463,7 @@ class DigitalPostService implements DigitalPostServiceInterface {
 	 *
 	 * @return array<string,mixed> Last send, last error and queue depth.
 	 *
-	 * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md
+	 * @spec openspec/specs/digital-post-adapter/spec.md
 	 */
 	public function health(array $messages): array {
 		$lastSend = null;
