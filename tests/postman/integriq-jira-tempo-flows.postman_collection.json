@@ -860,7 +860,7 @@
 					"name": "J.30 run jira-issues-poll",
 					"request": {
 						"method": "POST",
-						"url": "{{orBase}}/flows/{{flow_jira-issues-poll}}/run",
+						"url": "{{orBase}}/flows/{{flow_jira-issues-poll}}/run?sync=true",
 						"header": [
 							{
 								"key": "Content-Type",
@@ -1043,7 +1043,7 @@
 					"name": "J.35 run tempo-worklogs-poll",
 					"request": {
 						"method": "POST",
-						"url": "{{orBase}}/flows/{{flow_tempo-worklogs-poll}}/run",
+						"url": "{{orBase}}/flows/{{flow_tempo-worklogs-poll}}/run?sync=true",
 						"header": [
 							{
 								"key": "Content-Type",
@@ -1163,7 +1163,7 @@
 					"name": "J.40 run jira-issues-poll again",
 					"request": {
 						"method": "POST",
-						"url": "{{orBase}}/flows/{{flow_jira-issues-poll}}/run",
+						"url": "{{orBase}}/flows/{{flow_jira-issues-poll}}/run?sync=true",
 						"header": [
 							{
 								"key": "Content-Type",
@@ -1210,7 +1210,7 @@
 					"name": "J.41 run tempo-worklogs-poll again",
 					"request": {
 						"method": "POST",
-						"url": "{{orBase}}/flows/{{flow_tempo-worklogs-poll}}/run",
+						"url": "{{orBase}}/flows/{{flow_tempo-worklogs-poll}}/run?sync=true",
 						"header": [
 							{
 								"key": "Content-Type",

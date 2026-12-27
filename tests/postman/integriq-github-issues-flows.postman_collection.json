@@ -805,7 +805,7 @@
 					"name": "G.30 run github-issues-poll",
 					"request": {
 						"method": "POST",
-						"url": "{{orBase}}/flows/{{flow_github-issues-poll}}/run",
+						"url": "{{orBase}}/flows/{{flow_github-issues-poll}}/run?sync=true",
 						"header": [
 							{
 								"key": "Content-Type",
@@ -881,7 +881,7 @@
 					"name": "G.40 run github-issues-poll again",
 					"request": {
 						"method": "POST",
-						"url": "{{orBase}}/flows/{{flow_github-issues-poll}}/run",
+						"url": "{{orBase}}/flows/{{flow_github-issues-poll}}/run?sync=true",
 						"header": [
 							{
 								"key": "Content-Type",
@@ -972,7 +972,7 @@
 								"value": "true"
 							}
 						],
-						"url": "{{orBase}}/flows/{{flow_github-issues-poll}}/run",
+						"url": "{{orBase}}/flows/{{flow_github-issues-poll}}/run?sync=true",
 						"body": {
 							"mode": "raw",
 							"raw": "{\"sync\": true}"
@@ -1008,7 +1008,7 @@
 								"value": "true"
 							}
 						],
-						"url": "{{orBase}}/flows/{{flow_github-issues-poll}}/run",
+						"url": "{{orBase}}/flows/{{flow_github-issues-poll}}/run?sync=true",
 						"body": {
 							"mode": "raw",
 							"raw": "{\"sync\": true}"
@@ -1119,7 +1119,7 @@
 								"value": "true"
 							}
 						],
-						"url": "{{orBase}}/flows/{{flow_github-issues-poll}}/run",
+						"url": "{{orBase}}/flows/{{flow_github-issues-poll}}/run?sync=true",
 						"body": {
 							"mode": "raw",
 							"raw": "{\"sync\": true}"
@@ -1522,7 +1522,7 @@
 								"value": "true"
 							}
 						],
-						"url": "{{orBase}}/flows/{{flow_github-issues-poll}}/run",
+						"url": "{{orBase}}/flows/{{flow_github-issues-poll}}/run?sync=true",
 						"body": {
 							"mode": "raw",
 							"raw": "{\"sync\": true}"
