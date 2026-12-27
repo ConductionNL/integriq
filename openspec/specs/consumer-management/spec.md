@@ -211,24 +211,28 @@ subject to this requirement.
 - **GIVEN** a consumer with `ips` configured
 - **WHEN** a request arrives from an IP matching no entry
 - **THEN** the response is HTTP 403 and the endpoint target does not run
+- @e2e exclude covered by `tests/Unit/Service/ConsumerScopeServiceTest.php::testIpOutsideConfiguredAllowlistIsRejected` and `tests/Unit/Service/EndpointServiceConsumerScopeTest.php::testUnlistedSourceIsForbiddenByTheRuntime` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: unlisted domain is forbidden
 
 - **GIVEN** a consumer with allowed `domains` configured
 - **WHEN** a request originates from an unlisted domain
 - **THEN** the response is HTTP 403
+- @e2e exclude covered by `tests/Unit/Service/ConsumerScopeServiceTest.php::testDomainOutsideConfiguredAllowlistIsRejected` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a consumer with no allowlist is unrestricted
 
 - **GIVEN** a consumer with neither `ips` nor `domains` configured
 - **WHEN** a request arrives from any source
 - **THEN** the request SHALL NOT be rejected on source-scope grounds
+- @e2e exclude covered by `tests/Unit/Service/ConsumerScopeServiceTest.php::testConsumerWithoutAllowlistIsUnrestricted` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an empty-but-configured allowlist does not allow everything
 
 - **GIVEN** a consumer whose `ips` (or `domains`) is present but empty
 - **WHEN** a request arrives from any source
 - **THEN** the response is HTTP 403
+- @e2e exclude covered by `tests/Unit/Service/ConsumerScopeServiceTest.php::testEmptyButPresentAllowlistDoesNotAllowAll` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a forged forwarded header cannot satisfy the allowlist
 
@@ -236,6 +240,7 @@ subject to this requirement.
 - **WHEN** a request arrives from an unlisted address carrying an
   `X-Forwarded-For` naming an allowed address, from an untrusted proxy
 - **THEN** the response is HTTP 403
+- @e2e exclude covered by `tests/Unit/Service/ConsumerScopeServiceTest.php::testForwardedHeaderCannotSpoofTheAllowlist` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: reverse DNS that does not forward-confirm cannot satisfy domains
 
@@ -243,6 +248,7 @@ subject to this requirement.
 - **WHEN** a request arrives from an IP whose PTR claims a listed hostname, but
   that hostname does not forward-resolve back to that IP
 - **THEN** the response is HTTP 403
+- @e2e exclude covered by `tests/Unit/Service/ConsumerScopeServiceTest.php::testUnconfirmedReverseDnsIsRejected` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: the scope gate runs before the rate limiter
 
@@ -268,12 +274,14 @@ does not set them.
 - **GIVEN** a consumer whose `rateLimit` and `quota` are both absent
 - **WHEN** it calls an endpoint any number of times
 - **THEN** no request SHALL be throttled on rate-limit or quota grounds
+- @e2e exclude covered by `tests/Unit/Service/RateLimit/InboundRateLimitServiceTest.php::testUnlimitedWhenUnconfigured` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: rate-limit and quota are independent
 
 - **GIVEN** a consumer with only `rateLimit` set (no `quota`)
 - **WHEN** it calls within the window limit
 - **THEN** no quota check SHALL reject the call
+- @e2e exclude covered by `tests/Unit/Service/RateLimit/InboundRateLimitServiceTest.php::testRateLimitAndQuotaAreIndependent` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Inbound rate-limit enforcement after authentication (REQ-CON-RL-002)
 
@@ -309,12 +317,14 @@ no configuration surface to set it from.
 - **WHEN** it exceeds `requestsPerWindow` within the window
 - **THEN** the response is HTTP 429, keyed on that consumer — choosing apiKey auth
   over jwt SHALL NOT yield an unlimited budget
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceConsumerScopeTest.php::testApiKeyResolvedConsumerOverItsRateLimitIsThrottled` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: over the short-window limit returns 429
 
 - **GIVEN** a consumer with `rateLimit {requestsPerWindow: 2, windowSeconds: 60}`
 - **WHEN** it makes 3 requests within the same 60-second window
 - **THEN** the first 2 SHALL succeed and the 3rd SHALL receive HTTP 429
+- @e2e exclude covered by `tests/Unit/Service/RateLimit/InboundRateLimitServiceTest.php::testOverLimitReturns429WithRetryAfter` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: over the quota returns 429 until the period rolls over
 
@@ -324,6 +334,7 @@ no configuration surface to set it from.
 - **THEN** the response SHALL be HTTP 429
 - **AND** after the day rolls over the quota counter SHALL reset and requests
   SHALL succeed again
+- @e2e exclude covered in part by `tests/Unit/Service/RateLimit/InboundRateLimitServiceTest.php::testOverQuotaReturns429` (phpunit); the 429 is asserted, the roll-over of the period is not; backend behaviour with no browser surface
 
 #### Scenario: rate limiting never precedes authentication
 
