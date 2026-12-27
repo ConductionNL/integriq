@@ -1323,7 +1323,7 @@
 									"const writes = pm.response.json().filter((r) => r.method === 'PATCH' && /\\/issues\\/21$/.test(r.path) && r.body && Array.isArray(r.body.labels));",
 									"const found = writes.find((r) => r.body.labels.includes('status:draft'));",
 									"const n = Number(pm.collectionVariables.get('retryS60') || 0);",
-									"if (!found && n < 10) { pm.collectionVariables.set('retryS60', n + 1); postman.setNextRequest(pm.info.requestName); return; }",
+									"if (!found && n < 10) { pm.collectionVariables.set('retryS60', n + 1); setTimeout(() => postman.setNextRequest(pm.info.requestName), 1500); return; }",
 									"pm.collectionVariables.set('retryS60', 0);",
 									"pm.test('a label write with status:draft', () => pm.expect(found, JSON.stringify(writes).slice(0, 500)).to.be.an('object'));",
 									"pm.test('status:ready was taken off, the other labels kept', () => pm.expect(found.body.labels).to.include('story').and.not.include('status:ready'));"
@@ -1462,7 +1462,7 @@
 									"const writes = pm.response.json().filter((r) => r.method === 'PATCH' && /\\/issues\\/21$/.test(r.path) && r.body && typeof r.body.body === 'string');",
 									"const found = writes.find((r) => r.body.body.includes('- [x] Write the second synthetic task'));",
 									"const n = Number(pm.collectionVariables.get('retryS63') || 0);",
-									"if (!found && n < 10) { pm.collectionVariables.set('retryS63', n + 1); postman.setNextRequest(pm.info.requestName); return; }",
+									"if (!found && n < 10) { pm.collectionVariables.set('retryS63', n + 1); setTimeout(() => postman.setNextRequest(pm.info.requestName), 1500); return; }",
 									"pm.collectionVariables.set('retryS63', 0);",
 									"pm.test('the body carries the tick', () => pm.expect(found, JSON.stringify(writes).slice(0, 500)).to.be.an('object'));",
 									"pm.test('the other sections are kept', () => pm.expect(found.body.body).to.contain('## Acceptance criteria').and.contain('feature/21/synthetic-change'));",
