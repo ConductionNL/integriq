@@ -145,6 +145,8 @@ class RecipientResolverTest extends TestCase {
 	/**
 	 * A year later the record says why, who and when.
 	 *
+	 * @spec openspec/specs/message-recipient-selection/spec.md#scenario-a-year-later-the-record-says-why
+	 *
 	 * @return void
 	 */
 	public function testTheSuppressionCarriesItsReasonUserAndTime(): void {
@@ -183,6 +185,8 @@ class RecipientResolverTest extends TestCase {
 	 * 🔴 A REQUIRED RECIPIENT CANNOT BE DROPPED, AND THE REFUSAL REPEATS THE
 	 * CALLER'S OWN WORDS. "This recipient is required" gives a handler nothing
 	 * to argue with or escalate.
+	 *
+	 * @spec openspec/specs/message-recipient-selection/spec.md#scenario-the-applicant-cannot-be-dropped-from-a-beschikking
 	 *
 	 * @return void
 	 */
