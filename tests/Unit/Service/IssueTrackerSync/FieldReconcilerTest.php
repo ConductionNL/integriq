@@ -50,6 +50,8 @@ final class FieldReconcilerTest extends TestCase {
 	 * Scenario "Both sides edit the title": the issue's later title wins and the case's title is kept.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/issue-tracker-sync/spec.md#scenario-both-sides-edit-the-title
 	 */
 	public function testBothSidesEditTheTitle(): void {
 		$synced = ['title' => FieldReconciler::hash(value: 'Old title')];

@@ -145,6 +145,8 @@ class FlowTokenBodyAndResponseTest extends TestCase {
 	 * A JSON body is decoded and merged over the request parameters.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-token-helper/spec.md#scenario-json-body-shadows-query-string-params
 	 */
 	public function testAJsonBodyIsMergedOverTheParameters(): void {
 		$token = $this->tokenFor(
@@ -169,6 +171,8 @@ class FlowTokenBodyAndResponseTest extends TestCase {
 	 * An XML body sent as application/xml is converted to an array.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-token-helper/spec.md#scenario-xml-body-is-converted-via-simplexml-then-json-round-trip
 	 */
 	public function testAnXmlBodyIsConvertedToAnArray(): void {
 		$token = $this->tokenFor(
@@ -219,6 +223,8 @@ class FlowTokenBodyAndResponseTest extends TestCase {
 	 * A response with data is captured with its data, headers, status and cookies.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-token-helper/spec.md#scenario-jsonresponse-style-object-is-normalised
 	 */
 	public function testAResponseWithDataIsCaptured(): void {
 		$response = $this->createMock(JSONResponse::class);
@@ -245,6 +251,8 @@ class FlowTokenBodyAndResponseTest extends TestCase {
 	 * A response without a data accessor is captured with empty data.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-token-helper/spec.md#scenario-a-response-without-getdata-yields-an-empty-data-array
 	 */
 	public function testAResponseWithoutDataIsCapturedWithEmptyData(): void {
 		$response = $this->createMock(Response::class);
