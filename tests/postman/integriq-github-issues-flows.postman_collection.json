@@ -201,7 +201,7 @@
 								"exec": [
 									"pm.test('flows listed', () => pm.expect(pm.response.code).to.equal(200));",
 									"const body = pm.response.json(); const flows = body.results || body;",
-									"const wanted = [\"github-issues-poll\", \"github-issue-inbound\", \"github-case-outbound\", \"github-note-outbound\", \"github-case-publish\"];",
+									"const wanted = [\"github-issues-poll\", \"github-issue-inbound\", \"github-case-outbound\", \"github-note-outbound\", \"github-case-publish\", \"github-webhook\"];",
 									"wanted.forEach((name) => {",
 									"  const flow = flows.find((f) => f.name === name && (f.app || '') === 'integriq');",
 									"  pm.test(name + ' was imported', () => pm.expect(flow, name).to.be.an('object'));",
@@ -365,6 +365,46 @@
 									"// A second run of the collection finds it published already (409, reason not-a-draft).",
 									"const body = pm.response.json();",
 									"pm.test('github-note-outbound is published', () => pm.expect(pm.response.code === 200 || (pm.response.code === 409 && body.reason === 'not-a-draft'), JSON.stringify(body).slice(0, 300)).to.equal(true));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "G.4c1 publish github-webhook (its runAs is the importing user, integriq#5461)",
+					"request": {
+						"method": "POST",
+						"url": "{{orBase}}/flows/{{flow_github-webhook}}/publish",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// The package ships runAs empty; the import fills it with the importing administrator, which is what lets OpenRegister publish this trigger.",
+									"// A package import lands its flows as drafts; a run only calls a published flow.",
+									"// A second run of the collection finds it published already (409, reason not-a-draft).",
+									"const body = pm.response.json();",
+									"pm.test('github-webhook is published', () => pm.expect(pm.response.code === 200 || (pm.response.code === 409 && body.reason === 'not-a-draft'), JSON.stringify(body).slice(0, 300)).to.equal(true));"
 								]
 							}
 						}

@@ -1,3 +1,4 @@
 - [x] Decide where `runAs` comes from: the importing administrator (DECIDED 27 Dec 2026)
 - [x] Fill an empty `runAs` in FlowHandler on import, with unit tests
-- [ ] Newman: publish `github-webhook` after an import and run a signed delivery
+- [x] Newman: publish `github-webhook` after an import (G.4c1)
+- [ ] Newman: run a signed delivery
