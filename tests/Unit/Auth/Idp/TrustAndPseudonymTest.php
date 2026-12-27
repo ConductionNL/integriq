@@ -134,6 +134,7 @@ class TrustAndPseudonymTest extends TestCase {
 	 * BSN is nowhere in it, and another organisation gets another one.
 	 *
 	 * @spec openspec/specs/digid-eherkenning-auth-adapter/spec.md#scenario-salted-hmac-fallback-pseudonym-when-polymorphie-is-not-contracted
+	 * @spec openspec/specs/idp-broker-configuration/spec.md#scenario-an-hmac-registration-yields-a-stable-pseudonym-per-organisation
 	 *
 	 * @return void
 	 */

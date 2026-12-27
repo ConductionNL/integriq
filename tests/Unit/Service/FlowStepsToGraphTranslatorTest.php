@@ -85,6 +85,8 @@ class FlowStepsToGraphTranslatorTest extends TestCase {
 	 * A linear flow chains trigger, one node per step in order, and end.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-orchestration/spec.md#scenario-steps-run-in-order-value-not-array-position
 	 */
 	public function testLinearFlowChainsInOrder(): void {
 		$graph = $this->translator->translate(
@@ -131,6 +133,7 @@ class FlowStepsToGraphTranslatorTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/flow-orchestration/spec.md#scenario-branch-targets-survive-translation
+	 * @spec openspec/specs/flow-orchestration/spec.md#scenario-no-branch-matches-falls-back-to-defaultnextsteporder
 	 * @spec openspec/specs/flow-orchestration/spec.md#scenario-a-condition-after-a-call-reads-the-nodes-response
 	 */
 	public function testBranchTargetsSurviveTranslation(): void {
@@ -278,6 +281,8 @@ class FlowStepsToGraphTranslatorTest extends TestCase {
 	 * A branch targeting a step order that does not exist is refused.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-orchestration/spec.md#scenario-an-unresolvable-branch-target-fails-the-run
 	 */
 	public function testDanglingBranchTargetIsRefused(): void {
 		$this->expectException(exception: EntityNotMigratableException::class);

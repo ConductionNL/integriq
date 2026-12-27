@@ -277,6 +277,8 @@ class ConnectionStatusResolverTest extends TestCase {
 	 * Rule 5: every required key filled shows configured.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/connection-registry/spec.md#scenario-saved-settings-show-configured
 	 */
 	public function testRuleFiveSavedSettingsShowConfigured(): void {
 		$row = ['app' => 'dossiq', 'declaration' => ['requiredConfig' => ['register', 'case_schema']]];

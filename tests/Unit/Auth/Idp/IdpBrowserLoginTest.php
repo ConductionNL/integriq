@@ -574,6 +574,7 @@ class IdpBrowserLoginTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/digid-eherkenning-auth-adapter/spec.md#requirement-an-eherkenning-envelope-carries-the-branch-the-login-was-restricted-to-req-idp-004
+	 * @spec openspec/specs/idp-broker-configuration/spec.md#scenario-eherkenning-eh3-is-accepted
 	 * @spec openspec/specs/digid-eherkenning-auth-adapter/spec.md#scenario-an-employee-signs-in-for-one-branch
 	 * @spec openspec/specs/digid-eherkenning-auth-adapter/spec.md#scenario-eherkenning-login-yields-a-kvk-based-envelope
 	 */
@@ -817,6 +818,7 @@ class IdpBrowserLoginTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-substantial-is-the-assurance-floor-req-idpc-006
+	 * @spec openspec/specs/idp-broker-configuration/spec.md#scenario-a-start-asking-for-low-is-refused
 	 */
 	public function testAStartBelowTheFloorIsRefused(): void {
 		$this->assertSame('substantial', TrustLevelMapper::FLOOR);

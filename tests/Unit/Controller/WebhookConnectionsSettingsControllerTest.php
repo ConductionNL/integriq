@@ -254,6 +254,7 @@ class WebhookConnectionsSettingsControllerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-10-07-intake-message-and-verdict-access-rules/specs/intake-access/spec.md#scenario-the-chosen-account-joins-the-intake-group
+	 * @spec openspec/specs/intake-access/spec.md#scenario-the-chosen-account-joins-the-intake-group
 	 */
 	public function testAChosenAccountJoinsTheIntakeGroupOfItsSchema(): void {
 		$this->addAccount(uid: 'channel-acc', grants: []);
@@ -329,6 +330,7 @@ class WebhookConnectionsSettingsControllerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-10-07-intake-message-and-verdict-access-rules/specs/intake-access/spec.md#scenario-an-empty-handler-group-is-announced-on-the-webhook
+	 * @spec openspec/specs/intake-access/spec.md#scenario-an-empty-handler-group-is-announced-on-the-webhook
 	 */
 	public function testGetSaysWhetherTheHandlerGroupIsEmpty(): void {
 		$this->addAccount(uid: 'handler', grants: []);

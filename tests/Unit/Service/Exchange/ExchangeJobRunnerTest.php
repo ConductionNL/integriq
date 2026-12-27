@@ -325,6 +325,8 @@ class ExchangeJobRunnerTest extends TestCase {
 	 * One record fails mapping and one fails at the adapter: partial, two rejections.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/swv-handoff/spec.md#scenario-a-failed-hand-off-is-kept
 	 */
 	public function testAPartialRunRecordsItsRejections(): void {
 		$this->givenJob(['exchangeMapping' => 'learniq-leerplicht-export-melding', 'exchangeTarget' => 'leerplicht']);

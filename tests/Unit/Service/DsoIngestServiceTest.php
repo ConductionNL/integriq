@@ -288,6 +288,8 @@ class DsoIngestServiceTest extends TestCase {
 
 	/**
 	 * @spec openspec/changes/archive/2026-07-15-dso-connector-adapter/specs/dso-connector-adapter/spec.md#scenario-successful-ingest-reaches-mapped
+	 *
+	 * @spec openspec/specs/dso-connector-adapter/spec.md#scenario-successful-ingest-reaches-mapped
 	 */
 	public function testIngestReachesMappedForValidVerzoek(): void {
 		$service = $this->buildService();
@@ -855,6 +857,8 @@ class DsoIngestServiceTest extends TestCase {
 	 * affect a second, valid verzoek ingested after it.
 	 *
 	 * @spec openspec/changes/archive/2026-07-15-dso-connector-adapter/specs/dso-connector-adapter/spec.md#requirement-dso_verzoek-lifecycle-with-per-verzoek-isolation-req-003
+	 *
+	 * @spec openspec/specs/dso-connector-adapter/spec.md#scenario-a-translation-failure-isolates-to-one-verzoek
 	 */
 	public function testTranslationFailureIsolatesToOneVerzoek(): void {
 		$service = $this->buildService();

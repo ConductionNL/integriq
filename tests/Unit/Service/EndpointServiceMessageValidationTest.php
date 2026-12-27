@@ -258,6 +258,9 @@ class EndpointServiceMessageValidationTest extends TestCase {
 	 * Mode refuse: a request without bsn is answered 400, names /bsn, and the source is not called.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/message-schema-validation/spec.md#scenario-a-request-missing-a-required-field-is-refused
+	 * @spec openspec/specs/message-schema-validation/spec.md#scenario-an-openapi-operation-checks-the-body
 	 */
 	public function testARequestMissingARequiredFieldIsRefusedAndNotDispatched(): void {
 		$service = $this->service(rawBody: '{"naam":"Jansen"}');
@@ -279,6 +282,8 @@ class EndpointServiceMessageValidationTest extends TestCase {
 	 * Mode record: the request is dispatched and the call log carries the error.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/message-schema-validation/spec.md#scenario-record-mode-lets-it-through-and-writes-the-error
 	 */
 	public function testRecordModeDispatchesAndWritesTheErrorToTheCallLog(): void {
 		$service = $this->service(rawBody: '{"naam":"Jansen"}');

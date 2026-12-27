@@ -162,6 +162,12 @@ class XmlWebhooksConsumerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-a-signed-delivery-without-a-session-is-stored-as-the-consumers-account
+	 * @spec openspec/specs/verzuimloket-adapter/spec.md#scenario-a-signed-delivery-without-a-session-is-stored-as-the-connections-account
+	 * @spec openspec/specs/uwlr-eduv-adapter/spec.md#scenario-a-signed-delivery-without-a-session-is-stored-as-the-connections-account
+	 * @spec openspec/specs/stuf-zkn-bridge/spec.md#scenario-a-signed-delivery-without-a-session-is-stored-as-the-connections-account
+	 * @spec openspec/specs/rod-adapter/spec.md#scenario-a-signed-delivery-without-a-session-is-stored-as-the-connections-account
+	 * @spec openspec/specs/oso-adapter/spec.md#scenario-a-signed-delivery-without-a-session-is-stored-as-the-connections-account
+	 * @spec openspec/specs/iwmo-ijw-adapter/spec.md#scenario-a-signed-delivery-without-a-session-is-stored-as-the-connections-account
 	 * @spec openspec/specs/consumer-management/spec.md#scenario-a-signed-delivery-without-a-session-is-stored-as-the-consumers-account
 	 */
 	#[DataProvider('webhooks')]
@@ -226,6 +232,12 @@ class XmlWebhooksConsumerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-a-connection-without-a-usable-account-refuses-with-503
+	 * @spec openspec/specs/verzuimloket-adapter/spec.md#scenario-a-connection-without-a-usable-account-answers-503
+	 * @spec openspec/specs/uwlr-eduv-adapter/spec.md#scenario-a-connection-without-a-usable-account-answers-503
+	 * @spec openspec/specs/stuf-zkn-bridge/spec.md#scenario-a-connection-without-a-usable-account-answers-503
+	 * @spec openspec/specs/rod-adapter/spec.md#scenario-a-connection-without-a-usable-account-answers-503
+	 * @spec openspec/specs/oso-adapter/spec.md#scenario-a-connection-without-a-usable-account-answers-503
+	 * @spec openspec/specs/iwmo-ijw-adapter/spec.md#scenario-a-connection-without-a-usable-account-answers-503
 	 * @spec openspec/specs/consumer-management/spec.md#scenario-a-connection-without-a-usable-account-refuses-with-503
 	 */
 	#[DataProvider('webhooks')]
@@ -261,6 +273,18 @@ class XmlWebhooksConsumerTest extends TestCase {
 	 * @spec openspec/specs/uwlr-eduv-adapter/spec.md#scenario-an-unsigned-retour-is-rejected-before-processing
 	 *
 	 * @spec openspec/specs/consumer-management/spec.md#scenario-a-wrong-signature-is-refused-with-401
+	 *
+	 * @spec openspec/specs/iwmo-ijw-adapter/spec.md#scenario-a-wrong-signature-answers-401
+	 *
+	 * @spec openspec/specs/oso-adapter/spec.md#scenario-a-wrong-signature-answers-401
+	 *
+	 * @spec openspec/specs/rod-adapter/spec.md#scenario-a-wrong-signature-answers-401
+	 *
+	 * @spec openspec/specs/stuf-zkn-bridge/spec.md#scenario-a-wrong-signature-answers-401
+	 *
+	 * @spec openspec/specs/uwlr-eduv-adapter/spec.md#scenario-a-wrong-signature-answers-401
+	 *
+	 * @spec openspec/specs/verzuimloket-adapter/spec.md#scenario-a-wrong-signature-answers-401
 	 */
 	public function testAWrongSignatureAnswers401(string $profile, string $method, string $body, ?array $outbound, string $schema): void {
 		$objectService = $this->world(profile: WebhookProfiles::$profile(), outbound: $outbound, schema: $schema);
