@@ -42,6 +42,7 @@ The app MUST expose `GET /index.php/apps/integriq/api/metrics` returning `text/p
 - **AND** a database query for one metric category fails
 - **WHEN** the remaining metric categories succeed
 - **THEN** the failing metric emits a zero-value fallback and the endpoint still returns HTTP 200 with partial metrics (degraded but not broken).
+- @e2e exclude covered by `tests/Unit/Observability/IntegriqMetricsProviderTest.php::testQueryFailureFallsBackToZeroValue` and `tests/Unit/Observability/IntegriqMetricsProviderEdgesTest.php::testAMissingServiceDegradesToPlaceholders` (phpunit): a failing query or an unresolvable service gives the zero fallback and every metric name is still emitted, so the provider never throws; `tests/Unit/Controller/MetricsControllerTest.php::testMetricsDelegateToTheEngine` answers the engine's response unchanged. Partly covered: the HTTP 200 itself is OpenRegister's metrics engine, which integriq delegates to
 
 #### Scenario: frequent scrapes complete quickly
 
