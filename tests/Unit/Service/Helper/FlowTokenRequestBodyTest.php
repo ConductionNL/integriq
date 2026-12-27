@@ -105,7 +105,7 @@ class FlowTokenRequestBodyTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/flow-token-helper/spec.md#scenario-a-multipart-put-on-php-8-3-does-not-fatal
+	 * @spec openspec/specs/flow-token-helper/spec.md#scenario-a-multipart-put-on-php-83-does-not-fatal
 	 */
 	public function testMultipartPutBodyNeedsRequestParseBody(): void {
 		$GLOBALS['flowTokenBodyShadow'] = [
