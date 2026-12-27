@@ -625,6 +625,8 @@ class PeppolTransmissionServiceTest extends TestCase {
 	/**
 	 * A signed delivery callback for a known transmissionId advances the transmission and emits a status event.
 	 *
+	 * @spec openspec/specs/peppol-access-point-connector/spec.md#scenario-a-signed-delivery-callback-advances-the-transmission
+	 *
 	 * @return void
 	 */
 	public function testHandleDeliveryCallbackAdvancesKnownTransmission(): void {
@@ -683,6 +685,8 @@ class PeppolTransmissionServiceTest extends TestCase {
 
 	/**
 	 * A rejection callback with no supplied detail is given a non-empty default (REQ-004).
+	 *
+	 * @spec openspec/specs/peppol-access-point-connector/spec.md#scenario-a-rejection-carries-a-detail-message
 	 *
 	 * @return void
 	 */
