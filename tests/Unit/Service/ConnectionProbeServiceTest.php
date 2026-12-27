@@ -167,6 +167,8 @@ class ConnectionProbeServiceTest extends TestCase {
 	 * An open breaker is recorded as an error and makes no call.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/connection-registry/spec.md#scenario-an-open-breaker-is-not-called
 	 */
 	public function testOpenBreakerIsNotCalled(): void {
 		$this->addSource(uuid: 's-1', data: ['circuitBreakerState' => 'open', 'circuitBreakerFailureCount' => 5]);
@@ -276,6 +278,8 @@ class ConnectionProbeServiceTest extends TestCase {
 	 * At most 25 probes per run, oldest probe first, never-probed rows before all.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/connection-registry/spec.md#scenario-at-most-25-probes-per-run
 	 */
 	public function testProbeCapAndOrder(): void {
 		$rows = [];
