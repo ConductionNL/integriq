@@ -147,11 +147,11 @@ class CatalogRegistryServiceTest extends TestCase {
 		// endoflife-date-source: seeded enabled/credential-free (unlike the
 		// dormant presets above) — @spec openspec/specs/endoflife-date-source/spec.md#requirement-the-preset-is-automatically-visible-on-the-catalog-page
 		$this->assertContains('source-template:endoflife-date', $slugs);
-		// ideal-ouderbijdrage-source: dormant/mock payment source template —
+		// ideal-ouderbijdrage: dormant/mock payment template in the connector template library —
 		// @spec openspec/specs/psp-source-template/spec.md#requirement-a-seeded-mock-mode-ideal-payment-source-template-is-discoverable-in-the-catalog-req-001
-		$this->assertContains('source-template:ideal-ouderbijdrage', $slugs);
+		$this->assertContains(needle: 'template:ideal-ouderbijdrage', haystack: $slugs);
 		// The payment type's label is its category.
-		$this->assertSame('Payments / open banking', $entries[array_search('source-template:ideal-ouderbijdrage', $slugs, true)]['category']);
+		$this->assertSame('Payments / open banking', $entries[array_search(needle: 'template:ideal-ouderbijdrage', haystack: $slugs, strict: true)]['category']);
 		// slo-kerndoelen-import: dormant SLO curriculum source template:
 		// @spec openspec/specs/slo-curriculum-import/spec.md#requirement-a-dormant-slo-source-template-carries-the-set-profiles-and-the-attribution-req-001
 		$this->assertContains('source-template:slo-curriculum', $slugs);
