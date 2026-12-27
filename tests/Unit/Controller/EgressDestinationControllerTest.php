@@ -93,6 +93,8 @@ class EgressDestinationControllerTest extends TestCase {
 	 * A non-administrator gets 403 from every endpoint and nothing is read or written.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/data-residency/spec.md#scenario-a-non-administrator-cannot-read-the-list
 	 */
 	public function testANonAdminIsRefused(): void {
 		$this->destinations->expects($this->never())->method('list');

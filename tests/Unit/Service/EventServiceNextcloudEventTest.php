@@ -101,6 +101,8 @@ class EventServiceNextcloudEventTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-07-15-nextcloud-event-hub/specs/nextcloud-event-triggers/spec.md#requirement-file-events-must-be-normalized-to-cloudevents-req-001
+	 * @spec openspec/specs/nextcloud-event-triggers/spec.md#scenario-a-calendar-event-creation-is-captured
+	 * @spec openspec/specs/nextcloud-event-triggers/spec.md#scenario-a-file-tag-change-produces-a-distinctly-typed-event
 	 */
 	public function testHandleNextcloudEventPersistsAndProcesses(): void {
 		$captured = null;

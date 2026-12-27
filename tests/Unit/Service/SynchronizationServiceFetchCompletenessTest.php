@@ -283,6 +283,7 @@ class SynchronizationServiceFetchCompletenessTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-bulk-gzipjsonl-source-ingestion-req-006
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-a-batch-of-a-larger-file-deletes-nothing
 	 */
 	public function testJsonlBatchRunBlocksDeletionAndPersistsTheNextBatch(): void {
 		$this->stubSourceFind();
@@ -380,6 +381,8 @@ class SynchronizationServiceFetchCompletenessTest extends TestCase {
 	 * `$synchronizedTargetIds` only covers pages 1-2.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-a-non-2xx-page-response-marks-the-fetch-incomplete
 	 */
 	public function testPartialPaginationMarksIncompleteAndBlocksDeletion(): void {
 		$this->stubSourceFind();
@@ -453,6 +456,8 @@ class SynchronizationServiceFetchCompletenessTest extends TestCase {
 	 * deletion work happens (`updateTarget()` never reached).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-a-429-rate-limit-response-blocks-deletion
 	 */
 	public function testRateLimit429BlocksDeletionAndStillThrows(): void {
 		$this->stubSourceFind();

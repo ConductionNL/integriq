@@ -392,6 +392,8 @@ class EventServiceActionDispatchGoldenTest extends TestCase {
 	 * Every case behaves as the golden file records.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/nextcloud-event-triggers/spec.md#scenario-a-failed-start-dead-letters-like-any-delivery
 	 */
 	public function testEveryCaseMatchesTheGoldenFile(): void {
 		$actual = [];

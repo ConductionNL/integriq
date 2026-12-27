@@ -243,6 +243,7 @@ class JobsControllerTest extends TestCase {
 	 * @param bool                 $force  The expected force flag.
 	 *
 	 * @spec openspec/specs/job-management/spec.md#scenario-run-on-demand-returns-the-resulting-log
+	 * @spec openspec/specs/job-management/spec.md#scenario-forced-test-run-executes-the-flow-regardless-of-schedule
 	 *
 	 * @return void
 	 */

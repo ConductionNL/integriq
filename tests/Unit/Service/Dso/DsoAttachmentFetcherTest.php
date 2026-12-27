@@ -248,6 +248,8 @@ class DsoAttachmentFetcherTest extends TestCase {
 	 * `stored` with the file id. The register accepts what is written.
 	 *
 	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-multiple-bijlagen-downloaded-and-linked
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-nothing-is-written-outside-nextcloud-files
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-melding-bijlagen-stored-in-files
 	 *
 	 * @return void
 	 */
