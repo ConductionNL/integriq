@@ -155,6 +155,8 @@ class EventServiceNotificatiesActionTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/events-cloudevents/spec.md#requirement-a-subscription-s-action-dispatch-must-support-a-notificaties-kind-for-zgw-notificaties-api-publishing-req-010
+	 *
+	 * @spec openspec/specs/events-cloudevents/spec.md#scenario-action-kind-notificaties-publishes-the-zgw-notification-body-instead-of-an-http-webhook
 	 */
 	public function testActionKindNotificatiesPublishesBodyOn2xx(): void {
 		$source = ObjectServiceMockBuilder::objectEntity($this, ['location' => 'https://notificaties.example'], 'source-1');
@@ -217,6 +219,8 @@ class EventServiceNotificatiesActionTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/events-cloudevents/spec.md#requirement-a-subscription-s-action-dispatch-must-support-a-notificaties-kind-for-zgw-notificaties-api-publishing-req-010
+	 *
+	 * @spec openspec/specs/events-cloudevents/spec.md#scenario-an-unresolvable-sourceid-is-a-retryable-failure-not-a-hard-error
 	 */
 	public function testActionKindNotificatiesUnresolvableSourceIsRetryable(): void {
 		$event = $this->wireSubscription(['kind' => 'notificaties', 'sourceId' => 'missing-uuid', 'channel' => 'zaken']);

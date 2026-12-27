@@ -215,6 +215,8 @@ class SynchronizationRunLockTest extends TestCase {
 	 * A second full run of the same synchronization is refused while one holds the lock.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-an-overlapping-run-is-refused
 	 */
 	public function testAnOverlappingRunIsRefused(): void {
 		$this->source([['id' => 'o-1']]);

@@ -138,6 +138,8 @@ class KissControllerTest extends TestCase {
 	 * A missing required field (`onderwerp`/`kanaal`) is rejected with 400 before the sync service is called.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/kiss-kcc-bridge/spec.md#scenario-missing-required-fields-are-rejected-before-any-provider-call
 	 */
 	public function testCreateKlantcontactRequiresOnderwerpAndKanaal(): void {
 		$this->request->method('getParams')->willReturn(['onderwerp' => 'Vraag']);
@@ -181,6 +183,8 @@ class KissControllerTest extends TestCase {
 	 * When no KISS source is configured, the endpoint reports a clean 503 `not_configured` — never a 500 crash.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/kiss-kcc-bridge/spec.md#scenario-an-unconfigured-kiss-bridge-reports-503-cleanly
 	 */
 	public function testCreateKlantcontactReportsNotConfiguredCleanly(): void {
 		$this->request->method('getParams')->willReturn(['onderwerp' => 'Vraag', 'channel' => 'telefoon']);

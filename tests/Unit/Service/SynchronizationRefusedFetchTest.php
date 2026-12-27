@@ -83,6 +83,8 @@ class SynchronizationRefusedFetchTest extends TestCase {
 	 * A first page answered 400: the run fails and says what the source answered.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-a-refused-page-closes-the-run-as-failed-not-as-a-success-that-found-nothing
 	 */
 	public function testARefusedFirstPageFailsTheRun(): void {
 		[$status, $log] = $this->close(
