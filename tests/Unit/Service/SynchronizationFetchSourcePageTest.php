@@ -406,6 +406,56 @@ class SynchronizationFetchSourcePageTest extends TestCase {
 	}//end testAFailingMiddlePageIsFailedAndEndsTheRead()
 
 	/**
+	 * A token the source refuses with 400 restarts the read from the highest cursor value read.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/source-paginate-page-at-a-time/specs/flow-sync-steps/spec.md#requirement-a-synchronization-reads-one-page-from-a-cursor-req-spp-001
+	 */
+	public function testARefusedPageTokenRestartsTheReadFromTheLastUpdated(): void {
+		$this->pages = [
+			['body' => ['items' => [['id' => 1, 'updated' => '2026-12-01T10:00:00Z'], ['id' => 2, 'updated' => '2026-12-02T10:00:00Z']], 'nextPageToken' => 't-2']],
+			['status' => 400, 'body' => ['error' => 'token expired']],
+			['body' => ['items' => [['id' => 2, 'updated' => '2026-12-02T10:00:00Z'], ['id' => 3, 'updated' => '2026-12-03T10:00:00Z']]]],
+		];
+		$synchronization = $this->synchronization(
+			sourceConfig: ['paginationMode' => 'bodyToken', 'cursorField' => 'updated', 'cursorOverlap' => 'PT1M', 'query' => ['since' => '{{ cursor }}']],
+			extra: ['syncMode' => 'incremental', 'cursorWatermark' => '2026-11-01T00:00:00Z']
+		);
+
+		$answers = $this->walk(synchronization: $synchronization);
+
+		$this->assertCount(3, $this->calls);
+		$this->assertCount(2, $answers);
+		$this->assertFalse($answers[1]['failed']);
+		$this->assertSame([2, 3], array_column($answers[1]['objects'], 'id'));
+		$this->assertNull($answers[1]['next']);
+		$this->assertArrayNotHasKey('nextPageToken', $this->calls[2]['config']['query']);
+		$this->assertSame('2026-12-02T09:59:00+00:00', $this->calls[2]['config']['query']['since']);
+		$this->assertNotSame($this->calls[0]['config']['query']['since'], $this->calls[2]['config']['query']['since']);
+	}//end testARefusedPageTokenRestartsTheReadFromTheLastUpdated()
+
+	/**
+	 * Another failure than a refused token still fails the page, and a refused first page has nothing to resume from.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/source-paginate-page-at-a-time/specs/flow-sync-steps/spec.md#requirement-every-source-page-failure-is-reported-req-009
+	 */
+	public function testARefusedTokenWithoutAHighestValueStillFails(): void {
+		$this->pages = [
+			['body' => ['items' => [['id' => 1]], 'nextPageToken' => 't-2']],
+			['status' => 400, 'body' => ['error' => 'token expired']],
+		];
+
+		$answers = $this->walk(synchronization: $this->synchronization(sourceConfig: ['paginationMode' => 'bodyToken']));
+
+		$this->assertCount(2, $this->calls);
+		$this->assertTrue($answers[1]['failed']);
+		$this->assertSame(400, $answers[1]['status']);
+	}//end testARefusedTokenWithoutAHighestValueStillFails()
+
+	/**
 	 * A next link on another origin ends the read as incomplete.
 	 *
 	 * @return void

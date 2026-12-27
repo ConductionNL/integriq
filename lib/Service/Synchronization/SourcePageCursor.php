@@ -33,7 +33,9 @@ namespace OCA\Integriq\Service\Synchronization;
  * - `token`: the page token, for a source that pages by body token;
  * - `lastPage`: the page count a `Link: rel="last"` header or a body total announced;
  * - `watermark`: the incremental cursor the first page was read with, so every
- *   page of one read asks for the same window even when the stored cursor moves.
+ *   page of one read asks for the same window even when the stored cursor moves;
+ * - `resumeFrom`: the highest `cursorField` value of the pages read so far, so a read whose
+ *   `token` the source stopped accepting can start again from that date.
  */
 final class SourcePageCursor {
 
@@ -46,6 +48,7 @@ final class SourcePageCursor {
 	 * @param string|null $token            The page token, or null.
 	 * @param int|null    $lastPage         The announced page count, or null.
 	 * @param mixed       $watermark        The incremental cursor of the read, or null.
+	 * @param string|null $resumeFrom       The highest cursor value read so far, or null.
 	 *
 	 * @spec openspec/changes/source-paginate-page-at-a-time/specs/flow-sync-steps/spec.md#requirement-a-synchronization-reads-one-page-from-a-cursor-req-spp-001
 	 */
@@ -56,6 +59,7 @@ final class SourcePageCursor {
 		public readonly ?string $token=null,
 		public readonly ?int $lastPage=null,
 		public readonly mixed $watermark=null,
+		public readonly ?string $resumeFrom=null,
 	) {
 	}//end __construct()
 
@@ -79,7 +83,8 @@ final class SourcePageCursor {
 			usesNextEndpoint: self::flag(value: ($cursor['usesNextEndpoint'] ?? null)),
 			token: self::text(value: ($cursor['token'] ?? null)),
 			lastPage: self::count(value: ($cursor['lastPage'] ?? null)),
-			watermark: ($cursor['watermark'] ?? null)
+			watermark: ($cursor['watermark'] ?? null),
+			resumeFrom: self::text(value: ($cursor['resumeFrom'] ?? null))
 		);
 	}//end fromArray()
 
@@ -99,6 +104,7 @@ final class SourcePageCursor {
 				'token' => $this->token,
 				'lastPage' => $this->lastPage,
 				'watermark' => $this->watermark,
+				'resumeFrom' => $this->resumeFrom,
 			],
 			static fn (mixed $value): bool => $value !== null
 		);

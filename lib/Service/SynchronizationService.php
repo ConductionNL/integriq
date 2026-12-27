@@ -9281,8 +9281,36 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			$this->callService->flushCallLogs();
 		}
 
-		return $this->sourcePageAnswer(fetch: $fetch, at: $at, pageData: $pageData);
+		$answer = $this->sourcePageAnswer(fetch: $fetch, at: $at, pageData: $pageData);
+		$restart = $this->restartCursorAfterRefusedToken(at: $at, answer: $answer);
+		if ($restart !== null) {
+			return $this->fetchSourcePage(synchronization: $synchronization, cursor: $restart->toArray(), scope: $scope);
+		}
+
+		return $answer;
 	}//end fetchSourcePage()
+
+	/**
+	 * The cursor that restarts a read whose page token the source refused, or null when it does not apply.
+	 *
+	 * A source that pages by body token stops accepting a token kept for hours
+	 * between slices and answers 400. The read then starts again from the
+	 * highest `cursorField` value it has read (the stored cursor's overlap
+	 * applies, so issues sharing that value are read again and skipped as
+	 * unchanged), instead of failing and starting over from the beginning.
+	 *
+	 * @param SourcePageCursor|null $at     The cursor the page was read from.
+	 * @param array                 $answer The page answer.
+	 *
+	 * @return SourcePageCursor|null The first page of the new window, or null.
+	 */
+	private function restartCursorAfterRefusedToken(?SourcePageCursor $at, array $answer): ?SourcePageCursor {
+		if ($answer['failed'] !== true || (int)($answer['status'] ?? 0) !== 400 || $at?->token === null || $at->resumeFrom === null) {
+			return null;
+		}
+
+		return new SourcePageCursor(page: 1, watermark: $at->resumeFrom, resumeFrom: $at->resumeFrom);
+	}//end restartCursorAfterRefusedToken()
 
 	/**
 	 * Whether a source is read whole by the full read: a JSONL batch, no pagination, or a mocked answer.
@@ -9329,7 +9357,8 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @return void
 	 */
 	private function positionApiFetch(ApiFetch $fetch, ?SourcePageCursor $at): void {
-		if ($at === null) {
+		$restarted = ($at !== null && $at->page === 1 && $at->token === null && $at->endpoint === null && PageNavigation::mode(sourceConfig: $fetch->sourceConfig) === PageNavigation::MODE_BODY_TOKEN);
+		if ($at === null || $restarted === true) {
 			// The flow carries the position, so a page cursor stored by an interrupted full read is not resumed.
 			$fetch->currentPage = 1;
 			return;
@@ -9449,9 +9478,34 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			usesNextEndpoint: $nextInfo['usesNextEndpoint'],
 			token: $token,
 			lastPage: $this->lastPageFromLink,
-			watermark: $this->readWatermark(fetch: $fetch)
+			watermark: $this->readWatermark(fetch: $fetch),
+			resumeFrom: $this->highestCursorValue(fetch: $fetch, at: $at, pageData: $pageData)
 		);
 	}//end nextSourcePageCursor()
+
+	/**
+	 * The highest `cursorField` value of the pages read so far, the one just read included.
+	 *
+	 * @param ApiFetch              $fetch    The fetch that read the page.
+	 * @param SourcePageCursor|null $at       The cursor the page was read from.
+	 * @param array                 $pageData The page as fetchSinglePageData() answered it.
+	 *
+	 * @return string|null The value, or null when the source declares no `cursorField` or a record lacks it.
+	 */
+	private function highestCursorValue(ApiFetch $fetch, ?SourcePageCursor $at, array $pageData): ?string {
+		$known = $at?->resumeFrom;
+		try {
+			$page = IncrementalCursor::highWatermark(sourceConfig: $fetch->sourceConfig, records: (array)($pageData['objects'] ?? []));
+		} catch (UnexpectedValueException) {
+			return $known;
+		}
+
+		if ($page === null || ($known !== null && $known >= $page)) {
+			return $known;
+		}
+
+		return $page;
+	}//end highestCursorValue()
 
 	/**
 	 * The watermark a fetch renders: its read cursor's, else the synchronization's stored one.
