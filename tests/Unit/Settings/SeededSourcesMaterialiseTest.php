@@ -131,13 +131,15 @@ class SeededSourcesMaterialiseTest extends TestCase {
 	}//end testTheBrpHaalCentraalSourceMaterialisesOnce()
 
 	/**
-	 * The kvk and opencorporates sources are imported once each, with an API key, at their production base URLs.
+	 * The kvk source is imported once, with an API key, at its production base URL.
+	 * OpenCorporates is no longer seeded: it ships as a template in the
+	 * connector template library (connector-templates-not-sources).
 	 *
 	 * @return void
 	 */
 	public function testTheKvkAndOpencorporatesSourcesMaterialiseOnce(): void {
 		$this->assertSeeded(slug: 'kvk', location: 'https://api.kvk.nl/api/v2', auth: 'apikey');
-		$this->assertSeeded(slug: 'opencorporates', location: 'https://api.opencorporates.com/v0.4', auth: 'apikey');
+		$this->assertArrayNotHasKey(key: 'opencorporates', array: self::sourcesBySlug(), message: 'opencorporates is a template, not a seeded source.');
 	}//end testTheKvkAndOpencorporatesSourcesMaterialiseOnce()
 
 	/**

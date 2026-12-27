@@ -142,7 +142,8 @@ class CatalogRegistryServiceTest extends TestCase {
 		$this->assertContains('source-template:brp-haalcentraal', $slugs);
 		$this->assertContains('source-template:kvk', $slugs);
 		$this->assertContains('source-template:xwiki', $slugs);
-		$this->assertContains('source-template:opencorporates', $slugs);
+		// (d) the connector template library (connector-templates-not-sources).
+		$this->assertContains(needle: 'template:opencorporates', haystack: $slugs);
 		// endoflife-date-source: seeded enabled/credential-free (unlike the
 		// dormant presets above) — @spec openspec/specs/endoflife-date-source/spec.md#requirement-the-preset-is-automatically-visible-on-the-catalog-page
 		$this->assertContains('source-template:endoflife-date', $slugs);
@@ -565,7 +566,6 @@ class CatalogRegistryServiceTest extends TestCase {
 	 */
 	public function testTheBookkeepingConnectorsAreDormantTemplatesInTheirCategories(): void {
 		$service = $this->makeService();
-		$bySlug = array_column($service->collect(), null, 'slug');
 		$expected = [
 			'peppol-access-point' => 'E-invoicing',
 			'psd2-bank-aggregator' => 'Bank',
@@ -573,8 +573,9 @@ class CatalogRegistryServiceTest extends TestCase {
 			'mollie-payments' => 'Payments',
 		];
 
+		$byTemplate = array_column(array: $service->collect(), column_key: null, index_key: 'sourceTemplateSlug');
 		foreach ($expected as $slug => $category) {
-			$entry = $bySlug['source-template:' . $slug];
+			$entry = $byTemplate[$slug];
 			$this->assertSame('source-template', $entry['kind'], $slug);
 			$this->assertSame('mock-seeded', $entry['mechanism'], $slug);
 			$this->assertSame($category, $entry['category'], $slug);
@@ -599,7 +600,7 @@ class CatalogRegistryServiceTest extends TestCase {
 	public function testEveryBookkeepingTemplateHasABookkeepingCategory(): void {
 		$this->assertSame(['Bank', 'Payments', 'E-invoicing', 'Tax filing', 'Commerce', 'Payroll'], CatalogRegistryService::BOOKKEEPING_CATEGORIES);
 
-		$categories = array_column($this->makeService()->collect(), 'category', 'slug');
+		$categories = array_column(array: $this->makeService()->collect(), column_key: 'category', index_key: 'sourceTemplateSlug');
 		$bookkeeping = [
 			'peppol-access-point',
 			'psd2-bank-aggregator',
@@ -613,7 +614,7 @@ class CatalogRegistryServiceTest extends TestCase {
 
 		$wrong = [];
 		foreach ($bookkeeping as $slug) {
-			$category = ($categories['source-template:' . $slug] ?? '(no catalogue entry)');
+			$category = ($categories[$slug] ?? '(no catalogue entry)');
 			if (in_array($category, CatalogRegistryService::BOOKKEEPING_CATEGORIES, true) === false) {
 				$wrong[$slug] = $category;
 			}

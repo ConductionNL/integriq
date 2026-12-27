@@ -1,0 +1,30 @@
+{
+    "x-template": {
+        "slug": "mollie-payments",
+        "vendor": "Mollie B.V.",
+        "system": "Mollie Payments API",
+        "standard": "REST (Mollie API v2)",
+        "verifiedAgainst": "https://docs.mollie.com/reference/payments-api",
+        "tier": "curated",
+        "category": "Payments"
+    },
+    "source": {
+        "name": "Mollie payments",
+        "description": "Take payments through a Mollie account (https://docs.mollie.com/reference/payments-api): create a payment, send the payer to its checkout and follow its status through the webhook. Create the credential named below (the Mollie API key) in the credential broker, then enable.",
+        "type": "payment",
+        "location": "https://api.mollie.com/v2",
+        "documentation": "https://docs.mollie.com/reference/payments-api",
+        "isEnabled": false,
+        "test": false,
+        "version": "1.0.0",
+        "configuration": {
+            "provider": "mollie",
+            "baseUrl": "https://api.mollie.com/v2",
+            "authentication": {
+                "credentialRef": {
+                    "credentialName": "mollie-payments-api-key"
+                }
+            }
+        }
+    }
+}
