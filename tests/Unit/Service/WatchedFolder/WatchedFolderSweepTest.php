@@ -54,6 +54,8 @@ final class WatchedFolderSweepTest extends TestCase {
 	 * A file without a contract is queued; a file with one is not; a file already queued is not counted again.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/data-infra-connectors/spec.md#scenario-a-file-the-upload-event-missed-is-found-by-the-sweep
 	 */
 	public function testAnUnannouncedFileIsQueued(): void {
 		$watched = [$this->watched(id: 'sync-1', targetId: 'opencatalogi/publication')];

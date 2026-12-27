@@ -118,6 +118,8 @@ class MappingServiceTest extends TestCase {
 	 * Test that getMapping resolves an OpenRegister ObjectEntity into an OrMapping.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/mapping-and-search/spec.md#scenario-resolve-a-single-mapping-by-id
 	 */
 	public function testGetMappingHydratesOrMappingFromObjectEntity(): void {
 		$object = new ObjectEntity();
@@ -163,6 +165,8 @@ class MappingServiceTest extends TestCase {
 	 * Test that getMappings delegates to OR findAll and hydrates the results.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/mapping-and-search/spec.md#scenario-list-mappings-unwraps-the-results-envelope
 	 */
 	public function testGetMappingsHydratesAllResults(): void {
 		$first = new ObjectEntity();
@@ -318,6 +322,8 @@ class MappingServiceTest extends TestCase {
 	 * Test that executeMapping renders Twig template strings.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/mapping-and-search/spec.md#scenario-twig-rendered-field-mapping
 	 */
 	public function testExecuteMappingRendersTwigTemplate(): void {
 		$payload = [
