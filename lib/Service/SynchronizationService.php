@@ -9357,7 +9357,10 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @return void
 	 */
 	private function positionApiFetch(ApiFetch $fetch, ?SourcePageCursor $at): void {
-		$restarted = ($at !== null && $at->page === 1 && $at->token === null && $at->endpoint === null && PageNavigation::mode(sourceConfig: $fetch->sourceConfig) === PageNavigation::MODE_BODY_TOKEN);
+		$restarted = false;
+		if ($at !== null && $at->page === 1 && $at->token === null && $at->endpoint === null) {
+			$restarted = (PageNavigation::mode(sourceConfig: $fetch->sourceConfig) === PageNavigation::MODE_BODY_TOKEN);
+		}
 		if ($at === null || $restarted === true) {
 			// The flow carries the position, so a page cursor stored by an interrupted full read is not resumed.
 			$fetch->currentPage = 1;
