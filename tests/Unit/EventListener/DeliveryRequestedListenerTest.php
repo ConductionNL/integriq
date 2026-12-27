@@ -101,6 +101,8 @@ class DeliveryRequestedListenerTest extends TestCase {
 	 *
 	 * @spec openspec/specs/delivery-intake/spec.md#requirement-a-delivery-request-is-a-typed-event-with-a-synchronous-result-slot
 	 *
+	 * @spec openspec/specs/delivery-intake/spec.md#scenario-a-handled-request-carries-the-result-slot
+	 *
 	 * @return void
 	 */
 	public function testHandledRequestCarriesResultSlot(): void {
@@ -126,6 +128,8 @@ class DeliveryRequestedListenerTest extends TestCase {
 	 * fail-closed guard then records the refusal.
 	 *
 	 * @spec openspec/specs/delivery-intake/spec.md#requirement-a-delivery-request-is-a-typed-event-with-a-synchronous-result-slot
+	 *
+	 * @spec openspec/specs/delivery-intake/spec.md#scenario-an-ingest-failure-leaves-the-request-unhandled
 	 *
 	 * @return void
 	 */
