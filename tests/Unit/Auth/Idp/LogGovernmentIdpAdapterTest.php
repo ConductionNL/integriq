@@ -70,6 +70,8 @@ class LogGovernmentIdpAdapterTest extends TestCase {
 	 * the call and the tenant, and nothing of the payload.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/digid-eherkenning-auth-adapter/spec.md#scenario-the-refusal-names-no-assertion-contents
 	 */
 	public function testARefusedCallbackLogsWhoAskedAndNothingOfThePayload(): void {
 		$logger  = $this->logger();

@@ -126,6 +126,8 @@ class SynchronizationHandlerGoldenTest extends TestCase {
 	 * Every case exports and imports as the golden file records.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-an-older-export-imports-without-its-reverse-mapping
 	 */
 	public function testEveryCaseMatchesTheGoldenFile(): void {
 		$actual = [];

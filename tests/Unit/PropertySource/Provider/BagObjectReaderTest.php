@@ -137,6 +137,8 @@ class BagObjectReaderTest extends TestCase {
 	 * The shipped WFS mock answers its canned verblijfsobject, and the reader finds it.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/registry-field-source/spec.md#scenario-a-mock-answer-says-it-is-one
 	 */
 	public function testShippedMockVerblijfsobjectIsFoundAndMarkedSimulated(): void {
 		$answer = $this->shippedReader()->read('verblijfsobject', '0363010000406543');
@@ -204,6 +206,8 @@ class BagObjectReaderTest extends TestCase {
 	 * An empty collection from PDOK is the BAG saying it holds no such pand.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/registry-field-source/spec.md#scenario-an-object-the-bag-does-not-hold-is-not-found
 	 */
 	public function testAnEmptyPdokCollectionIsNotFound(): void {
 		$empty = ['type' => 'FeatureCollection', 'name' => 'pand', 'features' => []];

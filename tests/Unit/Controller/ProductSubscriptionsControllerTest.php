@@ -108,6 +108,8 @@ class ProductSubscriptionsControllerTest extends TestCase {
 	 * activates immediately" — HTTP 201, status active.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/api-product-gateway/spec.md#scenario-subscribing-to-a-tier-that-requires-no-approval-activates-immediately
 	 */
 	public function testSubscribeToNoApprovalTierActivatesImmediately(): void {
 		$product = ObjectServiceMockBuilder::objectEntity(
@@ -148,6 +150,8 @@ class ProductSubscriptionsControllerTest extends TestCase {
 	 * suspendForSubscription() is invoked.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/api-product-gateway/spec.md#scenario-a-gold-tier-requiring-approval-creates-a-pending-subscription
 	 */
 	public function testSubscribeToApprovalGatedTierReturns202Pending(): void {
 		$product = ObjectServiceMockBuilder::objectEntity(
@@ -191,6 +195,8 @@ class ProductSubscriptionsControllerTest extends TestCase {
 	 * HTTP 400, no subscription created.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/api-product-gateway/spec.md#scenario-subscribing-to-an-unknown-tier-is-rejected
 	 */
 	public function testSubscribeToUnknownTierReturns400(): void {
 		$product = ObjectServiceMockBuilder::objectEntity(
@@ -233,6 +239,8 @@ class ProductSubscriptionsControllerTest extends TestCase {
 	 * activatedAt set, after ApprovalService::completeApproval() runs.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/api-product-gateway/spec.md#scenario-approving-the-request-activates-the-subscription
 	 */
 	public function testApproveActivatesSubscription(): void {
 		$subscription = ObjectServiceMockBuilder::objectEntity(

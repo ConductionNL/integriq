@@ -293,6 +293,8 @@ class RegistrySubscriptionPollJobTest extends TestCase {
 	 * A mapped change that keeps nothing posts nothing.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/registry-subscription-connector/spec.md#scenario-a-mapped-change-that-keeps-no-field-posts-nothing
 	 */
 	public function testAMappedChangeThatKeepsNothingPostsNothing(): void {
 		$updateClient = $this->updateClient();

@@ -186,6 +186,8 @@ class OptOutAndHoldTest extends TestCase {
 	 * recorded and shown afterwards.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-sender-identity/spec.md#scenario-a-besluit-is-still-delivered
 	 */
 	public function testABesluitIsStillDelivered(): void {
 		$registry = $this->registry();
@@ -271,6 +273,8 @@ class OptOutAndHoldTest extends TestCase {
 	 * refuses: nobody is told they can stop something they cannot.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-sender-identity/spec.md#scenario-a-statutory-notice-carries-no-link
 	 */
 	public function testAStatutoryMessageCarriesNoUnsubscribeLink(): void {
 		$registry = $this->registry();
@@ -301,6 +305,8 @@ class OptOutAndHoldTest extends TestCase {
 	 * recorded with who did it.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-sender-identity/spec.md#scenario-a-wrong-letter-is-pulled-back-in-time
 	 */
 	public function testAMessageIsWithdrawnInsideItsWindow(): void {
 		$clock = new DateTime('2026-09-18T10:00:00+02:00');
@@ -323,6 +329,8 @@ class OptOutAndHoldTest extends TestCase {
 	 * After the window nothing is recalled, and the refusal says why.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-sender-identity/spec.md#scenario-after-the-window-nothing-can-be-recalled
 	 */
 	public function testAfterTheWindowNothingIsRecalled(): void {
 		$clock = new DateTime('2026-09-18T10:00:00+02:00');
@@ -376,6 +384,8 @@ class OptOutAndHoldTest extends TestCase {
 	 * and the diversion is recorded.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-sender-identity/spec.md#scenario-a-citizen-replies-to-a-no-reply-address
 	 */
 	public function testAReplyToANoReplyAddressIsDiverted(): void {
 		$handler = new NoReplyHandler($this->objectService);
@@ -399,6 +409,8 @@ class OptOutAndHoldTest extends TestCase {
 	 * A refusal tells the sender where to write instead.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-sender-identity/spec.md#scenario-a-refusal-says-where-to-write
 	 */
 	public function testARefusalSaysWhereToWrite(): void {
 		$handler = new NoReplyHandler($this->objectService);

@@ -234,6 +234,8 @@ class SubscriptionSigningPolicyTest extends TestCase {
 	 * receiver asks after a bad night: was the request I got at 03:14 signed?
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/webhook-signing/spec.md#scenario-the-delivery-log-answers-the-receivers-question
 	 */
 	public function testEveryKindOfAttemptRecordsWhetherItWasSigned(): void {
 		$unsigned = ['style' => 'push', 'protocolSettings' => ['unsigned' => ['reason' => 'x']]];

@@ -229,6 +229,7 @@ class FscDirectoryClientTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-07-15-fsc-connectivity/specs/fsc-connectivity/spec.md#scenario-the-rest-provider-sends-the-expected-bearer-auth-header-on-call
+	 * @spec openspec/specs/fsc-connectivity/spec.md#scenario-the-rest-provider-sends-the-expected-bearer-auth-header-on-call
 	 */
 	public function testCallSendsBearerAuthorizationHeader(): void {
 		$client = $this->buildClient([new Response(200, [], json_encode(['ok' => true]))]);

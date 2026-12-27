@@ -68,6 +68,8 @@ class WebhookSignatureServiceTest extends TestCase {
 	 * REQ-WHS-001: openconnector scheme round trips.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/webhook-signing/spec.md#scenario-a-correctly-signed-inbound-webhook-passes-the-gate
 	 */
 	public function testOpenConnectorRoundTrip(): void {
 		$secret = 'whsec_abc';
@@ -86,6 +88,8 @@ class WebhookSignatureServiceTest extends TestCase {
 	 * Signing covers the exact body bytes — any mutation fails verification.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/webhook-signing/spec.md#scenario-a-tampered-body-is-rejected-before-side-effects
 	 */
 	public function testRawBytesInvariance(): void {
 		$secret = 'whsec_abc';
@@ -103,6 +107,8 @@ class WebhookSignatureServiceTest extends TestCase {
 	 * REQ-WHS-003: a timestamp outside the tolerance window is rejected.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/webhook-signing/spec.md#scenario-a-replayed-request-outside-the-tolerance-window-is-rejected
 	 */
 	public function testStaleTimestampRejected(): void {
 		$secret = 'whsec_abc';
@@ -122,6 +128,8 @@ class WebhookSignatureServiceTest extends TestCase {
 	 * REQ-WHS-002: dual-signed header verifies against either secret.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/webhook-signing/spec.md#scenario-rotation-keeps-old-secret-receivers-working-through-the-grace-window
 	 */
 	public function testDualSignVerifiesAgainstEitherSecret(): void {
 		$current = 'whsec_new';
@@ -141,6 +149,8 @@ class WebhookSignatureServiceTest extends TestCase {
 	 * REQ-WHS-003: github scheme verifies without a timestamp.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/webhook-signing/spec.md#scenario-github-style-senders-verify-without-a-timestamp
 	 */
 	public function testGithubSchemeRoundTrip(): void {
 		$secret = 'whsec_abc';
@@ -173,6 +183,8 @@ class WebhookSignatureServiceTest extends TestCase {
 	 * REQ-WHS-002: rotation grace window expiry is computed correctly.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/webhook-signing/spec.md#scenario-rotation-keeps-old-secret-receivers-working-through-the-grace-window
 	 */
 	public function testRotationGraceWindow(): void {
 		$this->assertTrue($this->service->isRotationGraceActive((new \DateTime('-1 hour'))->format('c')));
@@ -187,6 +199,7 @@ class WebhookSignatureServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/webhook-signing/spec.md#requirement-inbound-verification-reads-the-microsoft-teams-scheme-req-whs-005
+	 * @spec openspec/specs/webhook-signing/spec.md#scenario-a-correctly-signed-teams-post-passes
 	 */
 	public function testTeamsSchemeAcceptsACorrectlySignedPost(): void {
 		$secret = base64_encode('teams-shared-secret-bytes-0123456789');
@@ -209,6 +222,7 @@ class WebhookSignatureServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/webhook-signing/spec.md#requirement-inbound-verification-reads-the-microsoft-teams-scheme-req-whs-005
+	 * @spec openspec/specs/webhook-signing/spec.md#scenario-the-secret-is-used-base64-decoded
 	 */
 	public function testTeamsSchemeRefusesASignatureMadeUnderTheLiteralSecret(): void {
 		$secret = base64_encode('teams-shared-secret-bytes-0123456789');
@@ -266,6 +280,7 @@ class WebhookSignatureServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/webhook-signing/spec.md#requirement-inbound-verification-reads-the-microsoft-teams-scheme-req-whs-005
+	 * @spec openspec/specs/webhook-signing/spec.md#scenario-tolerance-is-ignored-rather-than-refused
 	 */
 	public function testTeamsSchemeIgnoresToleranceWithAWarning(): void {
 		$secret = base64_encode('teams-shared-secret-bytes-0123456789');
