@@ -23,6 +23,7 @@ namespace OCA\Integriq\Tests\Unit\Service\Source;
 use OCA\Integriq\Command\CleanSeededSources as CleanSeededSourcesCommand;
 use OCA\Integriq\Repair\CleanSeededSources;
 use OCA\Integriq\Service\Source\SeededSourceCleanup;
+use OCA\Integriq\Service\Source\SeededSourceSweep;
 use OCA\Integriq\Service\Source\SeededSourceSlugs;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectDeletion;
 use OCA\OpenRegister\Service\ObjectService;
@@ -133,7 +134,7 @@ class SeededSourceCleanupTest extends TestCase {
 
 		$logger ??= $this->createMock(originalClassName: LoggerInterface::class);
 
-		return new SeededSourceCleanup(container: $container, seeded: $seeded, logger: $logger);
+		return new SeededSourceCleanup(sweep: new SeededSourceSweep(container: $container, seeded: $seeded, logger: $logger));
 	}//end cleanup()
 
 	/**
