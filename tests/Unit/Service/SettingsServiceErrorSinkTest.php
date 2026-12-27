@@ -101,6 +101,8 @@ class SettingsServiceErrorSinkTest extends TestCase {
 	 * The sink switched on with an empty endpoint is refused, naming the endpoint.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/execution-trace/spec.md#scenario-an-enabled-sink-without-an-endpoint-is-refused
 	 */
 	public function testAnEnabledErrorSinkNeedsAnEndpoint(): void {
 		$this->assertRefused(values: ['enabled' => true, 'kind' => 'sentry', 'endpoint' => '  '], reason: 'endpoint');
