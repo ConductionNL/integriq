@@ -64,15 +64,27 @@ class SourcesPageTenantScopeTest extends TestCase {
 	}//end testTheSourcesPageAsksForNoScopeOverride()
 
 	/**
-	 * The source schema declares no override of OpenRegister's organisation filter.
+	 * The source schema declares no override of OpenRegister's organisation filter,
+	 * neither in the register nor in a register.d fragment that extends it.
 	 *
 	 * @return void
 	 */
 	public function testTheSourceSchemaDeclaresNoScopeOverride(): void {
-		$register = json_decode((string) file_get_contents(__DIR__.'/../../../lib/Settings/integriq_register.json'), true);
-		$schema   = $register['components']['schemas']['source'];
-		unset($schema['properties']);
+		$settings = __DIR__.'/../../../lib/Settings';
+		$files    = array_merge([$settings.'/integriq_register.json'], glob($settings.'/register.d/*.json'));
+		$checked  = 0;
+		foreach ($files as $file) {
+			$register = json_decode((string) file_get_contents($file), true);
+			$schema   = ($register['components']['schemas']['source'] ?? null);
+			if ($schema === null) {
+				continue;
+			}
 
-		$this->assertSame([], preg_grep('/multitenancy|tenant|_rbac|allOrganisations|crossOrganisation/i', self::keys(value: $schema)));
+			unset($schema['properties']);
+			$checked++;
+			$this->assertSame([], preg_grep('/multitenancy|tenant|_rbac|allOrganisations|crossOrganisation/i', self::keys(value: $schema)), basename($file));
+		}
+
+		$this->assertGreaterThan(1, $checked, 'the register and at least one fragment define the source schema');
 	}//end testTheSourceSchemaDeclaresNoScopeOverride()
 }//end class
