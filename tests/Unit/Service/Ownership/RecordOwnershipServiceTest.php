@@ -78,6 +78,7 @@ class RecordOwnershipServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/source-owned-records/spec.md#scenario-a-person-mirrored-from-the-brp-says-the-brp-owns-it
+	 * @spec openspec/specs/source-owned-records/spec.md#scenario-dossiq-renders-a-party-as-the-registrys
 	 */
 	public function testASourceOwnedRecordNamesItsSourceAndIdentifier(): void {
 		$service = $this->service(
@@ -216,6 +217,8 @@ class RecordOwnershipServiceTest extends TestCase {
 	 * The absence state reaches the consuming app in the same answer.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/source-owned-records/spec.md#scenario-dossiq-renders-a-party-as-the-registrys
 	 */
 	public function testTheAbsenceStateIsPartOfTheSameAnswer(): void {
 		$service = $this->service(
