@@ -1,0 +1,17 @@
+# Design: connector templates, not sources
+
+## D1. One catalogue
+
+The moved definitions go into `lib/Settings/connector-templates/`, the library the Store already lists and instantiates from (connectors-catalogue-expansion D1). No second catalogue. A fragment's `source` object becomes `<set>/<slug>.json` with its `x-template` block; a fragment that only shipped sources is deleted, one that also ships schemas, mappings or flows keeps those.
+
+## D2. Demo sources go into integriq's own register, not the demo namespace
+
+`DemoDataService::install()` imports the generated mock descriptor under the `integriq.demo` application, so its objects land in a second copy of the schemas, which Koppelingen > Bronnen does not read. Demo sources imported that way would never show. So the demo step imports `flow-node-demo-sources.json` separately, from `lib/Settings/demo/`, into integriq's own register, and only from the demo-data choice. The file leaves `register.d/`, so the register import no longer sees it.
+
+## D3. What counts as untouched
+
+A seeded source is removed only when all of these hold: its slug is one a shipped fragment seeded; `isEnabled` is false; it has no call log entry; its `updated` equals its `created` (nobody saved it after seeding); and no synchronization, flow step, endpoint or mapping names its id, uuid or slug. Any doubt keeps the source. The occ command `integriq:sources:clean-seeded` lists the candidates with `--dry-run`; the repair step runs the same service and logs each removal.
+
+## D4. Order
+
+The clean-up must ship together with, or after, the fragments stop seeding: otherwise the next repair seeds the source again. Task 1 and task 4 therefore land before any instance runs the new repair.
