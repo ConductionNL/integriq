@@ -601,7 +601,7 @@ class LtiLaunchServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/lti-platform/spec.md#scenario-a-deployment-id-not-registered-under-the-resolved-platform-is-rejected
+	 * @spec openspec/specs/lti-platform/spec.md#scenario-a-deployment_id-not-registered-under-the-resolved-platform-is-rejected
 	 */
 	public function testUnregisteredDeploymentIdRejected(): void {
 		$service = $this->makeService($this->makeResolver(), $this->makeJwksResolver());
@@ -1251,7 +1251,7 @@ class LtiLaunchServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/lti-platform/spec.md#scenario-a-resource-link-with-a-configured-mapping-resolves-to-its-target
+	 * @spec openspec/specs/lti-platform/spec.md#scenario-a-resource_link-with-a-configured-mapping-resolves-to-its-target
 	 */
 	public function testResolveResourceMappingExactMatch(): void {
 		$deployment = new ObjectEntity();
@@ -1282,7 +1282,7 @@ class LtiLaunchServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/lti-platform/spec.md#scenario-an-unmapped-resource-link-falls-back-to-the-deployment-default-then-to-null
+	 * @spec openspec/specs/lti-platform/spec.md#scenario-an-unmapped-resource_link-falls-back-to-the-deployment-default-then-to-null
 	 */
 	public function testResolveResourceMappingFallsBackToDeploymentDefault(): void {
 		$deployment = new ObjectEntity();
@@ -1313,7 +1313,7 @@ class LtiLaunchServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/lti-platform/spec.md#scenario-an-unmapped-resource-link-falls-back-to-the-deployment-default-then-to-null
+	 * @spec openspec/specs/lti-platform/spec.md#scenario-an-unmapped-resource_link-falls-back-to-the-deployment-default-then-to-null
 	 */
 	public function testResolveResourceMappingReturnsNullWhenUnconfigured(): void {
 		$deployment = new ObjectEntity();
