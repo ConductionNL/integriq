@@ -32,7 +32,7 @@ use Psr\Log\LoggerInterface;
  * Kept apart from ScimProvisioningService so that service stays within the
  * complexity and coupling limits of the PHPMD gate.
  *
- * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#requirement-scim-must-not-write-the-administrator-group-req-ds-008
+ * @spec openspec/specs/directory-sync/spec.md#requirement-scim-must-not-write-the-administrator-group-req-ds-008
  */
 class PrivilegedAccountGuard {
 
@@ -44,7 +44,7 @@ class PrivilegedAccountGuard {
 	 *
 	 * @var array<int,string>
 	 *
-	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#requirement-scim-must-not-write-the-administrator-group-req-ds-008
+	 * @spec openspec/specs/directory-sync/spec.md#requirement-scim-must-not-write-the-administrator-group-req-ds-008
 	 */
 	public const PRIVILEGED_GROUPS = ['admin'];
 
@@ -79,7 +79,7 @@ class PrivilegedAccountGuard {
 	 *
 	 * @return bool True when the account must not be written over SCIM.
 	 *
-	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#requirement-scim-must-not-write-the-administrator-group-req-ds-008
+	 * @spec openspec/specs/directory-sync/spec.md#requirement-scim-must-not-write-the-administrator-group-req-ds-008
 	 */
 	public function isPrivileged(IUser $user): bool {
 		try {
