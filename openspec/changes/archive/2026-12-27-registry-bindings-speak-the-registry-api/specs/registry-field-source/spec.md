@@ -21,6 +21,7 @@ answer its seeded source ships.
 - **WHEN** the `brp` binding resolves the burgerservicenummer in that answer
 - **THEN** it SHALL post to `/personen` with type RaadpleegMetBurgerservicenummer
 - **AND** it SHALL return that person
+- @e2e exclude a binding call with no screen of its own; covered by `tests/Unit/PropertySource/Provider/RegistryProviderContractTest.php::testAPersonIsReadFromTheShippedHaalCentraalAnswer` (phpunit)
 
 #### Scenario: A company is read from the seeded source's answer
 
@@ -28,9 +29,11 @@ answer its seeded source ships.
 - **WHEN** the `kvk` binding resolves a kvkNummer in that answer
 - **THEN** it SHALL ask `/zoeken` with that kvkNummer
 - **AND** it SHALL return the head office row
+- @e2e exclude a binding call with no screen of its own; covered by `tests/Unit/PropertySource/Provider/RegistryProviderContractTest.php::testACompanyIsReadFromTheShippedZoekenAnswer` (phpunit)
 
 #### Scenario: BRP has no free search
 
 - **WHEN** the `brp` binding is asked to suggest for a text that is not a whole burgerservicenummer
 - **THEN** it SHALL suggest nothing
 - **AND** it SHALL NOT call the registry
+- @e2e exclude a binding call with no screen of its own; covered by `tests/Unit/PropertySource/Provider/RegistryProviderContractTest.php::testOnlyAWholeBsnSuggestsAPerson` (phpunit)
