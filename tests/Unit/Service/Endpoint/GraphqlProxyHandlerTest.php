@@ -96,6 +96,8 @@ class GraphqlProxyHandlerTest extends TestCase {
 	 * An unlisted mutation is a 403 GraphQL error.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-an-unlisted-operation-never-reaches-the-source
 	 */
 	public function testAnUnlistedOperationIsRefused(): void {
 		$answer = self::post(query: 'mutation verwijderZaak { verwijder(id: 1) { ok } }');

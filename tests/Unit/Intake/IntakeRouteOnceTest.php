@@ -201,6 +201,8 @@ class IntakeRouteOnceTest extends TestCase {
 	 * whose routing broke off, or one without an id.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/intake-channels/spec.md#scenario-the-same-id-on-another-channel-is-another-message
 	 */
 	public function testEverythingElseIsRoutedAsNew(): void {
 		$this->stored = [

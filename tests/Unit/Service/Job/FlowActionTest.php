@@ -76,6 +76,8 @@ class FlowActionTest extends TestCase {
 	 * The flow runs as a `cron` run of the job's flowId.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/job-management/spec.md#scenario-a-job-configured-with-flowaction-runs-the-referenced-flow
 	 */
 	public function testTheFlowRunsAsACronRun(): void {
 		$this->runner->expects($this->once())

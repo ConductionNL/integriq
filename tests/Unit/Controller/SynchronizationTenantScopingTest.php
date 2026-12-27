@@ -91,6 +91,8 @@ class SynchronizationTenantScopingTest extends TestCase {
 	 * organisation's synchronization answers 404 and runs nothing.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/tenant-scoping/spec.md#scenario-a-user-of-organisation-a-cannot-run-or-change-organisation-bs-synchronisation
 	 */
 	public function testSynchronizationOfAnotherOrganisationIsRefused(): void {
 		$service = $this->createMock(originalClassName: SynchronizationService::class);
@@ -138,6 +140,8 @@ class SynchronizationTenantScopingTest extends TestCase {
 	 * Opening another organisation's dead letter answers 404.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/tenant-scoping/spec.md#scenario-logs-and-events-stay-within-the-organisation
 	 */
 	public function testDeadLetterOfAnotherOrganisationIsRefused(): void {
 		$controller = new SyncDeadLetterController(

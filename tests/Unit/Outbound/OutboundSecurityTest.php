@@ -86,6 +86,7 @@ class OutboundSecurityTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-20-enrol-sender-identity-in-credential-broker/specs/outbound-sender-identity/spec.md#requirement-req-osi-011-signing-keeps-working-once-the-key-is-brokered
+	 * @spec openspec/specs/outbound-sender-identity/spec.md#scenario-an-unresolvable-key-is-reported-as-such-not-as-an-absent-one
 	 */
 	public function testAnUnresolvableCredentialSaysSo(): void {
 		$result = $this->protectUnder(state: SenderIdentityService::SIGNING_KEY_UNRESOLVABLE);
@@ -121,6 +122,7 @@ class OutboundSecurityTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-20-enrol-sender-identity-in-credential-broker/specs/outbound-sender-identity/spec.md#requirement-req-osi-011-signing-keeps-working-once-the-key-is-brokered
+	 * @spec openspec/specs/outbound-sender-identity/spec.md#scenario-an-unresolvable-key-is-reported-as-such-not-as-an-absent-one
 	 */
 	public function testTheTwoFailureReasonsAreDistinguishable(): void {
 		$unresolvable = $this->protectUnder(state: SenderIdentityService::SIGNING_KEY_UNRESOLVABLE);

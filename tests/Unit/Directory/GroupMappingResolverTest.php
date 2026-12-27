@@ -129,6 +129,8 @@ class GroupMappingResolverTest extends TestCase {
 	 * not merely that something was thrown.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/directory-sync/spec.md#scenario-an-unknown-target-group-never-fails-silently
 	 */
 	public function testUnknownTargetGroupRefusesNamingTheGroup(): void {
 		$this->groupManager->method('groupExists')->willReturn(false);

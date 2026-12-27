@@ -148,6 +148,7 @@ class RodEnvelopeTranslatorTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/rod-adapter/spec.md#scenario-advice-with-a-reconsidered-definitive-advice
+	 * @spec openspec/specs/rod-adapter/spec.md#scenario-schooladvies-carries-no-leerjaar-groep-fields
 	 */
 	public function testSchooladviesRendersAanleverenAdviesVoRequest(): void {
 		$xml = $this->translator->translate('schooladvies', 'seed-kenmerk-002', $this->advies());
@@ -201,6 +202,7 @@ class RodEnvelopeTranslatorTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/rod-adapter/spec.md#scenario-a-malformed-onderwijsaanbieder
+	 * @spec openspec/specs/rod-adapter/spec.md#scenario-an-unknown-type
 	 */
 	public function testMalformedAdviesFieldsAreRefusedByName(): void {
 		$cases = [

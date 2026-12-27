@@ -571,6 +571,8 @@ class SynchronizationContractFirstTest extends TestCase {
 	 * matches that contract and no second object appears.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-a-failure-in-the-after-rules-does-not-lose-the-mapping
 	 */
 	public function testAFailingAfterRuleKeepsTheWrittenTargetAndItsContract(): void {
 		$this->rules['rule-after'] = ['name' => 'Fetch the file', 'type' => 'no-such-rule', 'timing' => 'after', 'order' => 1];
@@ -598,6 +600,8 @@ class SynchronizationContractFirstTest extends TestCase {
 	 * updates the target the kept contract names instead of creating another.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-a-failure-in-the-after-rules-does-not-lose-the-mapping
 	 */
 	public function testAfterAFailingAfterRuleTheNextRunUpdatesTheSameTarget(): void {
 		$this->rules['rule-after'] = ['name' => 'Fetch the file', 'type' => 'no-such-rule', 'timing' => 'after', 'order' => 1];
@@ -632,6 +636,8 @@ class SynchronizationContractFirstTest extends TestCase {
 	 * fetch, so the run's disappearance pass (here the default delete) removes it.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/source-management/spec.md#scenario-a-mock-source-that-stopped-carrying-a-record
 	 */
 	public function testAMockSourceThatStopsCarryingARecordAppliesTheDisappearancePolicy(): void {
 		$this->callService->expects($this->never())->method('call');
@@ -657,6 +663,8 @@ class SynchronizationContractFirstTest extends TestCase {
 	 * next run: the edit makes every contract stale, so no object is skipped.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/mapping-and-search/spec.md#scenario-a-synchronization-and-a-flow-share-a-mapping
 	 */
 	public function testARenamedMappingFieldIsWrittenByTheNextRun(): void {
 		$this->mappings['map-1'] = ['definition' => ['mapping' => ['name' => 'naam']], 'updated' => new \DateTime('-1 day')];
@@ -726,6 +734,8 @@ class SynchronizationContractFirstTest extends TestCase {
 	 * A contract that cannot be saved after the write fails that item, with the reason, and the run goes on.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-a-contract-that-cannot-be-saved-fails-the-item-not-the-run
 	 */
 	public function testAContractThatCannotBeSavedFailsTheItemWithItsReason(): void {
 		$this->source([['id' => 'o-1'], ['id' => 'o-2']]);
@@ -745,6 +755,8 @@ class SynchronizationContractFirstTest extends TestCase {
 	 * An object another run is writing right now is skipped, not written a second time.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-a-concurrently-claimed-object-is-skipped
 	 */
 	public function testAnObjectAnotherRunIsWritingIsSkipped(): void {
 		$this->source([['id' => 'o-1'], ['id' => 'o-2']]);
@@ -770,6 +782,8 @@ class SynchronizationContractFirstTest extends TestCase {
 	 * An unfinished claim left behind by a run that died is taken over.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-a-concurrently-claimed-object-is-skipped
 	 */
 	public function testAStaleUnfinishedClaimIsTakenOver(): void {
 		$this->source([['id' => 'o-1']]);

@@ -97,6 +97,13 @@ class LogPageListingTest extends TestCase {
 
 	}//end testDefaultsAreTheFirstPageOfTwenty()
 
+	/**
+	 * The page and limit parameters become an offset and the page number, and are not passed on as filters.
+	 *
+	 * @spec openspec/specs/job-scheduling/spec.md#scenario-pagination-computes-page-and-offset-from-query-params
+	 *
+	 * @return void
+	 */
 	public function testPageAndLimitBecomeAnOffsetAndAreNotFilters(): void {
 		[, $data] = $this->page(['_page' => '3', '_limit' => '10', 'status' => 'failed', '_search' => 'x'], ['results' => [], 'total' => 45]);
 		$this->assertSame(10, $this->config['limit']);
@@ -122,6 +129,13 @@ class LogPageListingTest extends TestCase {
 
 	}//end testAZeroLimitKeepsOnePage()
 
+	/**
+	 * A failing lookup answers 500 with the reason in the error.
+	 *
+	 * @spec openspec/specs/job-scheduling/spec.md#scenario-exception-path-returns-500-with-localised-error
+	 *
+	 * @return void
+	 */
 	public function testAFailureIsAServerErrorWithTheReason(): void {
 		[$status, $data] = $this->page([], new RuntimeException('db down'));
 		$this->assertSame(500, $status);
