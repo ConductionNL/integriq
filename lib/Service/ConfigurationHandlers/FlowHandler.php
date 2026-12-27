@@ -24,6 +24,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Service\ConfigurationHandlers;
 
 use InvalidArgumentException;
+use OCP\IUserSession;
 use Psr\Container\ContainerInterface;
 use Throwable;
 
@@ -70,10 +71,12 @@ class FlowHandler {
 	/**
 	 * Constructor.
 	 *
-	 * @param ContainerInterface $container Resolves OpenRegister's flow portability when OpenRegister is installed.
+	 * @param ContainerInterface $container   Resolves OpenRegister's flow portability when OpenRegister is installed.
+	 * @param IUserSession|null  $userSession The session of the administrator importing, who becomes the run-as user of a trigger that names none.
 	 */
 	public function __construct(
 		private readonly ContainerInterface $container,
+		private readonly ?IUserSession $userSession=null,
 	) {
 	}//end __construct()
 
@@ -180,6 +183,7 @@ class FlowHandler {
 			}
 
 			$definition['nodes'] = $this->translateNodes(nodes: (array)($definition['nodes'] ?? []), lookup: $slugToId);
+			$definition['nodes'] = $this->fillRunAs(nodes: $definition['nodes']);
 			if (trim((string)($definition['slug'] ?? '')) === '') {
 				$definition['slug'] = (string)$slug;
 			}
@@ -270,6 +274,40 @@ class FlowHandler {
 
 		return $nodes;
 	}//end translateNodes()
+
+	/**
+	 * The nodes with an empty `runAs` set to the user importing, so the flow can be published.
+	 *
+	 * A package ships `runAs` empty to stay instance-neutral, and OpenRegister
+	 * refuses to publish a trigger without one. The importing administrator is
+	 * the default (decision 27 Dec 2026, integriq#5461). A `runAs` the package
+	 * already names is never replaced, and an import with no signed-in user
+	 * (a command line import) leaves it empty for the administrator to set.
+	 *
+	 * @param array<int, mixed> $nodes The flow's nodes.
+	 *
+	 * @return array<int, mixed>
+	 */
+	public function fillRunAs(array $nodes): array {
+		$user = $this->userSession?->getUser();
+		$uid  = ($user === null) ? '' : trim($user->getUID());
+		if ($uid === '') {
+			return $nodes;
+		}
+
+		foreach ($nodes as $position => $node) {
+			if (is_array($node) === false || is_array($node['config'] ?? null) === false) {
+				continue;
+			}
+
+			if (array_key_exists('runAs', $node['config']) === true && trim((string)$node['config']['runAs']) === '') {
+				$node['config']['runAs'] = $uid;
+				$nodes[$position]        = $node;
+			}
+		}
+
+		return $nodes;
+	}//end fillRunAs()
 
 	/**
 	 * OpenRegister's flow portability, or null when OpenRegister (or a version with it) is not installed.
