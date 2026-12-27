@@ -15,7 +15,7 @@
 //   node scripts/build-package-collections.js          # rewrite the collections
 //   node scripts/build-package-collections.js --check  # exit 1 when one is stale
 //
-// @spec openspec/changes/integration-configuration-packages/tasks.md
+// @spec openspec/changes/archive/2026-12-27-integration-configuration-packages/tasks.md
 
 'use strict'
 

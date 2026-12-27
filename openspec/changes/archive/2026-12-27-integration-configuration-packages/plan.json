@@ -35,7 +35,7 @@
     {
       "id": 6,
       "title": "6. WP7: import both packages with the overlay on the local stack, run the Newman collections, then delete the hand-written classes and these parity tests.",
-      "status": "pending"
+      "status": "done"
     }
   ]
 }
