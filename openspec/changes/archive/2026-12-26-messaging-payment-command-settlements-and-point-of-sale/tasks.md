@@ -11,7 +11,7 @@ Kind: code. Size M. Halves for shillinq `receivables-payment-links` and `receiva
   - GIVEN a Mollie source WHEN shillinq dispatches the event for EUR 125.00 THEN the result slot holds the payment intent id, the provider payment id and a checkout URL, and the `payment_intent` carries integriq's own webhook URL
   - GIVEN no payment source WHEN the event is dispatched THEN it is handled with refusal code `no-source` and nothing is thrown to the caller
 - [x] Implement
-- [ ] Test (PHPUnit with the real event class and `LogPaymentProvider`; one dispatch against a Mollie test key on a dev instance)
+- [x] Test (PHPUnit with the real event class and `LogPaymentProvider`): `tests/Unit/EventListener/PaymentRequestedListenerTest.php`. The one dispatch against a Mollie test key stays a human check on a dev instance.
 
 ### Task 2: Settlement fetch on the provider seam
 - **spec_ref**: `openspec/changes/messaging-payment-command-settlements-and-point-of-sale/specs/live-payment-providers/spec.md#requirement-every-provider-settlement-is-reported-once-with-its-transactions-req-lpp-008`

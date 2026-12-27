@@ -77,6 +77,53 @@ LISTED = [
 ]
 
 
+STORY_BODY = """As an example user, I want a synthetic capability, so that the sync has a story to carry.
+
+## Acceptance criteria
+
+- Given a synthetic story
+- When the sync runs
+- Then a case exists
+
+## Definition of done
+
+- [ ] CI green
+
+## Tasks
+
+- [%s] Write the first synthetic task
+- [ ] Write the second synthetic task
+
+## Spec
+
+openspec/changes/synthetic-change/
+
+## Branch
+
+feature/21/synthetic-change
+"""
+
+
+def put_stories(status, ticked):
+    """Put an epic (#20) and its story (#21) at the end of LISTED, replacing earlier ones.
+
+    The story carries the story label, the status label asked for and the task
+    checklist, with the first task ticked when asked; both are updated now, so a
+    poll that reads from a cursor sees them again.
+    """
+    LISTED[:] = [i for i in LISTED if i["number"] not in (20, 21)]
+    now = iso(int(time.time()))
+    LISTED.append({"number": 20, "title": "Synthetic epic", "body": "A synthetic capability.", "state": "open",
+                   "labels": [{"name": "epic"}], "user": {"login": "octo-example", "type": "User"},
+                   "updated_at": now, "created_at": "2026-12-04T10:00:00Z"})
+    LISTED.append({"number": 21, "title": "Synthetic story", "body": STORY_BODY % ("x" if ticked else " "),
+                   "state": "open", "labels": [{"name": "story"}, {"name": status}],
+                   "parent_issue_url": "https://api.github.com/repos/example/sandbox/issues/20",
+                   "user": {"login": "octo-example", "type": "User"},
+                   "updated_at": now, "created_at": "2026-12-05T10:00:00Z"})
+    return [i["number"] for i in LISTED]
+
+
 def listed_issue(owner, repo, issue):
     base = "https://api.github.com/repos/%s/%s/issues/%d" % (owner, repo, issue["number"])
     return dict(issue, id=900000 + issue["number"], url=base,
@@ -198,6 +245,10 @@ class Handler(BaseHTTPRequestHandler):
             state["log"] = []
             state["issues"] = []
             return self.send_json(200, {"remaining": limit, "reset": state["reset"]})
+        if url.path == "/__stories":
+            query = parse_qs(url.query)
+            listed = put_stories(query.get("status", ["status:ready"])[0], query.get("ticked", ["0"])[0] == "1")
+            return self.send_json(200, {"listed": listed})
 
         length = int(self.headers.get("Content-Length") or 0)
         raw = self.rfile.read(length) if length > 0 else b""
@@ -244,13 +295,21 @@ class Handler(BaseHTTPRequestHandler):
         url = urlparse(self.path)
         length = int(self.headers.get("Content-Length") or 0)
         raw = self.rfile.read(length) if length > 0 else b""
-        self.record()
+        self.record(raw)
         parts = [p for p in url.path.split("/") if p]
         if len(parts) == 5 and parts[0] == "repos" and parts[3] == "issues":
             issue = next((i for i in LISTED if str(i["number"]) == parts[4]), None)
             if issue is None:
                 return self.send_json(404, {"message": "Not Found"})
-            return self.send_json(200, dict(listed_issue(parts[1], parts[2], issue), **json.loads(raw or b"{}")))
+            # Apply the write as GitHub does, so a later poll reads the issue as it now is.
+            patch = json.loads(raw or b"{}")
+            if "labels" in patch:
+                issue["labels"] = [{"name": l if isinstance(l, str) else l.get("name")} for l in patch["labels"]]
+            for key in ("title", "body", "state"):
+                if key in patch:
+                    issue[key] = patch[key]
+            issue["updated_at"] = iso(int(time.time()))
+            return self.send_json(200, listed_issue(parts[1], parts[2], issue))
         return self.send_json(404, {"message": "Not Found"})
 
     def do_DELETE(self):
@@ -281,10 +340,15 @@ class Handler(BaseHTTPRequestHandler):
             return True
         return False
 
-    def record(self):
+    def record(self, raw=b""):
+        """Log the request; a JSON body is kept, so a test can read what was written."""
+        try:
+            body = json.loads(raw) if raw else None
+        except ValueError:
+            body = None
         state["log"].append({"method": self.command, "path": self.path, "at": int(time.time()),
                              "authorization": "present" if self.headers.get("Authorization") else "absent",
-                             "apiVersion": self.headers.get("X-GitHub-Api-Version")})
+                             "apiVersion": self.headers.get("X-GitHub-Api-Version"), "body": body})
 
     def do_GET(self):
         url = urlparse(self.path)
@@ -301,6 +365,18 @@ class Handler(BaseHTTPRequestHandler):
         if int(time.time()) >= state["reset"]:
             state["remaining"] = LIMIT
             state["reset"] = int(time.time()) + WINDOW
+
+        if url.path == "/search/issues":
+            # The issues poll: `repo:<owner/name>` picks the repository, pull requests are left
+            # out (`is:issue`); the other qualifiers are not applied, which an idempotent poll
+            # tolerates. One page, the shape GitHub answers.
+            query = parse_qs(url.query)
+            words = query.get("q", [""])[0].split()
+            repo = next((w[5:] for w in words if w.startswith("repo:")), "example/sandbox")
+            owner, _, name = repo.partition("/")
+            items = [listed_issue(owner, name, i) for i in LISTED if "pull_request" not in i]
+            return self.send_json(200, {"total_count": len(items), "incomplete_results": False, "items": items},
+                                  self.rate_headers())
 
         if url.path != "/search/code" and self.repository_get(url) is True:
             return None
