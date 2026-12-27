@@ -150,7 +150,7 @@ class FetchFileNodeTest extends TestCase {
 	 */
 	public function testTheConfigVocabularyIsPinned(): void {
 		$this->assertSame(
-			['rule', 'objectIdPath', 'synchronization', 'onError'],
+			['rule', 'objectIdPath', 'synchronization', 'requireSaved', 'onError'],
 			$this->node->configKeys()
 		);
 
@@ -369,6 +369,96 @@ class FetchFileNodeTest extends TestCase {
 		}
 
 	}//end testANodeFailureIsRethrownUnwrapped()
+
+	/**
+	 * Under `requireSaved`, a fetch that saved no file fails its record, and one that saved a file passes.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/jira-attachments/design.md
+	 */
+	public function testRequireSavedFailsARecordWhoseFetchSavedNoFile(): void {
+		$this->givenOwner();
+
+		$this->synchronizations->method('runFetchFileRule')->willReturnArgument(1);
+		$this->synchronizations->expects($this->exactly(4))->method('takeFileFetchTally')->willReturnOnConsecutiveCalls(
+			['succeeded' => 0, 'failed' => 0, 'skipped' => 0],
+			['succeeded' => 0, 'failed' => 1, 'skipped' => 0],
+			['succeeded' => 0, 'failed' => 0, 'skipped' => 0],
+			['succeeded' => 1, 'failed' => 0, 'skipped' => 0]
+		);
+
+		$items = $this->node->execute(new FlowNodeCall(
+			items: [$this->item(['syncedId' => 'obj-1']), $this->item(['syncedId' => 'obj-2'])],
+			config: ['rule' => 'grab-docs', 'requireSaved' => true, 'onError' => 'continue'],
+			context: $this->context()
+		));
+
+		$error = $items[0]['json'][FlowNodeSupport::ERROR_KEY];
+		$this->assertSame('fetch-file', $error['kind']);
+		$this->assertStringContainsString('saved no file (failed: 1, skipped: 0)', $error['message']);
+		$this->assertArrayNotHasKey(FlowNodeSupport::ERROR_KEY, $items[1]['json']);
+
+	}//end testRequireSavedFailsARecordWhoseFetchSavedNoFile()
+
+	/**
+	 * Under `requireSaved`, a record with no object to save on is a failure, not a silent skip.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/jira-attachments/design.md
+	 */
+	public function testRequireSavedFailsARecordWithNoObject(): void {
+		$this->givenOwner();
+
+		$this->synchronizations->expects($this->never())->method('runFetchFileRule');
+
+		$items = $this->node->execute(new FlowNodeCall(
+			items: [$this->item(['title' => 'no id'])],
+			config: ['rule' => 'grab-docs', 'requireSaved' => true, 'onError' => 'continue'],
+			context: $this->context()
+		));
+
+		$this->assertStringContainsString('has no object to save the file on', $items[0]['json'][FlowNodeSupport::ERROR_KEY]['message']);
+
+	}//end testRequireSavedFailsARecordWithNoObject()
+
+	/**
+	 * Without `requireSaved` the tally is never read, so existing steps behave as before.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/jira-attachments/design.md
+	 */
+	public function testWithoutRequireSavedTheTallyIsNotRead(): void {
+		$this->givenOwner();
+
+		$this->synchronizations->method('runFetchFileRule')->willReturnArgument(1);
+		$this->synchronizations->expects($this->never())->method('takeFileFetchTally');
+
+		$items = $this->node->execute(new FlowNodeCall(
+			items: [$this->item(['syncedId' => 'obj-1'])],
+			config: ['rule' => 'grab-docs'],
+			context: $this->context()
+		));
+
+		$this->assertArrayNotHasKey(FlowNodeSupport::ERROR_KEY, $items[0]['json']);
+
+	}//end testWithoutRequireSavedTheTallyIsNotRead()
+
+	/**
+	 * A `requireSaved` that is not a boolean is refused.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/jira-attachments/design.md
+	 */
+	public function testANonBooleanRequireSavedIsRefused(): void {
+		$this->expectException(UnexpectedValueException::class);
+
+		$this->node->validateConfig(['rule' => 'grab-docs', 'requireSaved' => 'yes']);
+
+	}//end testANonBooleanRequireSavedIsRefused()
 
 	/**
 	 * An empty page produces no items and touches nothing.
