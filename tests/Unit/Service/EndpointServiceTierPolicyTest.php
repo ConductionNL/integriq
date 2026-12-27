@@ -525,8 +525,6 @@ class EndpointServiceTierPolicyTest extends TestCase {
 	 * REQ-APG-006 — a deprecated product's endpoint response carries
 	 * Deprecation: true and a correctly RFC-7231-formatted Sunset header.
 	 *
-	 * @spec openspec/specs/api-product-gateway/spec.md#scenario-a-deprecated-product-versions-endpoint-responses-carry-sunset-and-deprecation
-	 *
 	 * @return void
 	 */
 	public function testBuildDeprecationHeadersForDeprecatedProduct(): void {
@@ -545,8 +543,6 @@ class EndpointServiceTierPolicyTest extends TestCase {
 	/**
 	 * REQ-APG-006 — an active product's endpoint response carries neither
 	 * header.
-	 *
-	 * @spec openspec/specs/api-product-gateway/spec.md#scenario-an-active-product-versions-endpoint-responses-carry-neither-header
 	 *
 	 * @return void
 	 */
