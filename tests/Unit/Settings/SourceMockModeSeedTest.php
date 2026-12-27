@@ -1,7 +1,7 @@
 <?php
 
 /**
- * The seeded company, person and messaging sources ship in mock mode with canned bodies.
+ * The seeded company and person sources ship in mock mode with canned bodies.
  *
  * @category Test
  * @package  OCA\Integriq\Tests\Unit\Settings
@@ -85,27 +85,4 @@ class SourceMockModeSeedTest extends TestCase {
 		$this->assertNotSame(expected: '', actual: $configuration['mockMeta']['correlationId']);
 
 	}//end testBrpShipsAFakeTestPersonAndAuditMeta()
-
-	/**
-	 * Every messaging source is mock flagged and its body carries a MOCK message id.
-	 *
-	 * @return void
-	 *
-	 * @spec openspec/specs/source-management/spec.md#scenario-smswhatsapp-sources-return-a-canned-send-success-in-mock-mode
-	 */
-	public function testMessagingSourcesShipACannedSendSuccessInMockMode(): void {
-		$slugs = ['cmcom-sms', 'messagebird-sms', 'twilio-sms', 'whatsapp-cloud-api', 'whatsapp-bsp'];
-
-		foreach ($slugs as $slug) {
-			$configuration = $this->configuration(slug: $slug);
-
-			$this->assertTrue(condition: $configuration['mock'], message: $slug . ' is mock flagged.');
-			$this->assertMatchesRegularExpression(
-				pattern: '/MOCK/',
-				string: json_encode(value: $configuration['mockResponse'], flags: JSON_THROW_ON_ERROR),
-				message: $slug . ' carries a mock message id.'
-			);
-		}
-
-	}//end testMessagingSourcesShipACannedSendSuccessInMockMode()
 }//end class

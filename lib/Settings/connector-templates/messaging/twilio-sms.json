@@ -1,0 +1,47 @@
+{
+    "x-template": {
+        "slug": "twilio-sms",
+        "vendor": "Twilio Inc.",
+        "system": "Twilio Programmable Messaging",
+        "standard": "REST (Twilio API 2010-04-01)",
+        "verifiedAgainst": "https://www.twilio.com/docs/messaging/api/message-resource",
+        "tier": "curated",
+        "category": "Messaging"
+    },
+    "source": {
+        "name": "Twilio SMS",
+        "description": "Twilio Messaging API (SMS). Consumed by the OpenRegister outbound-messaging dispatch leaf (POST a single SMS). Dormant placeholder: the base URL is the production Twilio API endpoint; hold the AccountSID and AuthToken as one HTTP Basic credential named `twilio-sms` in the credential broker (the source names it by `configuration.authentication.credentialRef`), and enable. Send path is `2010-04-01/Accounts/{AccountSID}/Messages.json` (form-encoded body From/To/Body).",
+        "type": "api",
+        "location": "https://api.twilio.com",
+        "auth": "apikey",
+        "configuration": {
+            "headers": {
+                "Accept": "application/json",
+                "Content-Type": "application/x-www-form-urlencoded"
+            },
+            "authentication": {
+                "credentialRef": {
+                    "credentialName": "twilio-sms"
+                }
+            },
+            "mock": true,
+            "mockResponse": {
+                "sid": "MOCK-SMS-TWILIO-0001",
+                "account_sid": "ACmock00000000000000000000000000",
+                "to": "+31600000000",
+                "from": "+12025550100",
+                "body": "Mock message",
+                "status": "queued",
+                "num_segments": "1",
+                "direction": "outbound-api",
+                "price": null,
+                "error_code": null,
+                "error_message": null,
+                "date_created": "Sun, 21 Jun 2026 09:00:00 +0000"
+            }
+        },
+        "isEnabled": false,
+        "test": false,
+        "version": "1.0.0"
+    }
+}

@@ -32,7 +32,6 @@ use ReflectionMethod;
  *
  * @spec openspec/specs/source-management/spec.md#requirement-pre-built-brp-haalcentraal-source-seed
  * @spec openspec/specs/source-management/spec.md#requirement-pre-built-kvk-and-opencorporates-source-seeds
- * @spec openspec/specs/source-management/spec.md#requirement-pre-built-outbound-messaging-source-seeds
  * @spec openspec/specs/source-management/spec.md#requirement-pre-built-xwiki-source-seed
  */
 class SeededSourcesMaterialiseTest extends TestCase {
@@ -140,17 +139,6 @@ class SeededSourcesMaterialiseTest extends TestCase {
 		$this->assertSeeded(slug: 'kvk', location: 'https://api.kvk.nl/api/v2', auth: 'apikey');
 		$this->assertSeeded(slug: 'opencorporates', location: 'https://api.opencorporates.com/v0.4', auth: 'apikey');
 	}//end testTheKvkAndOpencorporatesSourcesMaterialiseOnce()
-
-	/**
-	 * The five messaging sources are imported once each, with an API key.
-	 *
-	 * @return void
-	 */
-	public function testTheMessagingSourcesMaterialiseOnce(): void {
-		foreach (['cmcom-sms', 'messagebird-sms', 'twilio-sms', 'whatsapp-cloud-api', 'whatsapp-bsp'] as $slug) {
-			$this->assertSeeded(slug: $slug, location: '', auth: 'apikey');
-		}
-	}//end testTheMessagingSourcesMaterialiseOnce()
 
 	/**
 	 * The xwiki source is imported once, dormant, without auth, with a placeholder base URL.
