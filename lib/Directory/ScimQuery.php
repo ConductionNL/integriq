@@ -70,7 +70,7 @@ final class ScimQuery {
 	 *
 	 * @return integer|null The requested page size, the default when none was given, or null when unreadable.
 	 *
-	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 * @spec openspec/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
 	public function requestedCount(): ?int {
 		$raw = $this->request->getParam('count');
