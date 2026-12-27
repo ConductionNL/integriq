@@ -198,6 +198,8 @@ class JobsControllerTest extends TestCase {
 	 * @param string $action The action it checks.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/job-scheduling/spec.md#scenario-missing-job-returns-404
 	 */
 	#[DataProvider('endpoints')]
 	public function testUnknownJobIsNotFound(string $method, string $action): void {
@@ -245,6 +247,9 @@ class JobsControllerTest extends TestCase {
 	 * @spec openspec/specs/job-management/spec.md#scenario-run-on-demand-returns-the-resulting-log
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/job-scheduling/spec.md#scenario-run-defaults-to-non-force-execution
+	 * @spec openspec/specs/job-scheduling/spec.md#scenario-test-always-forces
 	 */
 	#[DataProvider('forceFlags')]
 	public function testTheJobRunsWithTheForceFlag(string $method, array $params, bool $force): void {
@@ -268,6 +273,8 @@ class JobsControllerTest extends TestCase {
 	 * @param string $action The action it checks.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/job-scheduling/spec.md#scenario-run-defaults-to-non-force-execution
 	 */
 	#[DataProvider('endpoints')]
 	public function testResultCodes(string $method, string $action): void {
