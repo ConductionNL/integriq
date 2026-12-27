@@ -13,7 +13,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md
+ * @spec openspec/specs/directory-sync/spec.md
  */
 
 declare(strict_types=1);

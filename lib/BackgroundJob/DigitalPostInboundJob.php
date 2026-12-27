@@ -38,7 +38,7 @@ use Throwable;
  *
  * @psalm-api
  *
- * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md#requirement-inbound-post-feeds-the-document-intake-inbox-req-dpa-003
+ * @spec openspec/specs/digital-post-adapter/spec.md#requirement-inbound-post-feeds-the-document-intake-inbox-req-dpa-003
  */
 class DigitalPostInboundJob extends TimedJob {
 	/**
@@ -88,7 +88,7 @@ class DigitalPostInboundJob extends TimedJob {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md
+	 * @spec openspec/specs/digital-post-adapter/spec.md
 	 */
 	protected function run($argument): void {
 		unset($argument);
@@ -105,7 +105,7 @@ class DigitalPostInboundJob extends TimedJob {
 	 *
 	 * @return int How many items were offered to the intake inbox.
 	 *
-	 * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md
+	 * @spec openspec/specs/digital-post-adapter/spec.md
 	 */
 	public function pollSource(array $source): int {
 		$config = $this->configurationOf(source: $source);
@@ -139,7 +139,7 @@ class DigitalPostInboundJob extends TimedJob {
 	 *
 	 * @return iterable<array<string,mixed>> The received items.
 	 *
-	 * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md
+	 * @spec openspec/specs/digital-post-adapter/spec.md
 	 */
 	private function receivedItems(array $source, array $config): iterable {
 		try {
@@ -161,7 +161,7 @@ class DigitalPostInboundJob extends TimedJob {
 	 *
 	 * @return array<string,mixed>|null The configuration, or null when it is not a map.
 	 *
-	 * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md
+	 * @spec openspec/specs/digital-post-adapter/spec.md
 	 */
 	private function configurationOf(array $source): ?array {
 		$config = ($source['configuration'] ?? []);
@@ -184,7 +184,7 @@ class DigitalPostInboundJob extends TimedJob {
 	 *
 	 * @return boolean Whether the intake accepted it.
 	 *
-	 * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md
+	 * @spec openspec/specs/digital-post-adapter/spec.md
 	 */
 	private function offer(array $item, array $metadata): bool {
 		return $this->intake->dispatch(
@@ -203,7 +203,7 @@ class DigitalPostInboundJob extends TimedJob {
 	 *
 	 * @return array<int,array<string,mixed>> The sources.
 	 *
-	 * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md
+	 * @spec openspec/specs/digital-post-adapter/spec.md
 	 */
 	public function activeSources(): array {
 		try {
@@ -234,7 +234,7 @@ class DigitalPostInboundJob extends TimedJob {
 	 *
 	 * @return array<string,mixed>|null The data, or null when the source is not enabled.
 	 *
-	 * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md
+	 * @spec openspec/specs/digital-post-adapter/spec.md
 	 */
 	private function enabledSourceData(mixed $entity): ?array {
 		$data = $entity;
@@ -257,7 +257,7 @@ class DigitalPostInboundJob extends TimedJob {
 	 *
 	 * @return boolean True when it is polled.
 	 *
-	 * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md
+	 * @spec openspec/specs/digital-post-adapter/spec.md
 	 */
 	private function namesProvider(array $source): bool {
 		$config = $this->configurationOf(source: $source);
