@@ -66,6 +66,8 @@ class FlowTokenRequestBodyTest extends TestCase {
 	 * A multipart body merges its fields and each uploaded file's content into the parameters.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-token-helper/spec.md#scenario-a-multipart-post-reads-the-fields-and-files-php-already-parsed
 	 */
 	public function testMultipartBodyMergesFieldsAndFileContents(): void {
 		$upload = tempnam(sys_get_temp_dir(), 'ft');
@@ -102,6 +104,8 @@ class FlowTokenRequestBodyTest extends TestCase {
 	 * stand, instead of a fatal call to an undefined function.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-token-helper/spec.md#scenario-a-multipart-put-on-php-83-does-not-fatal
 	 */
 	public function testMultipartPutBodyNeedsRequestParseBody(): void {
 		$GLOBALS['flowTokenBodyShadow'] = [
