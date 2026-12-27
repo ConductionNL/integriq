@@ -65,7 +65,7 @@ interface PaymentProviderInterface {
 	 *                                  no such method (point of sale on `log`).
 	 *
 	 * @spec openspec/specs/live-payment-providers/spec.md
-	 * @spec openspec/changes/messaging-payment-command-settlements-and-point-of-sale/specs/live-payment-providers/spec.md#requirement-a-payment-can-be-taken-on-a-registered-point-of-sale-device-req-lpp-009
+	 * @spec openspec/specs/live-payment-providers/spec.md#requirement-a-payment-can-be-taken-on-a-registered-point-of-sale-device-req-lpp-009
 	 */
 	public function createPayment(array $sourceConfiguration, array $payload): array;
 
@@ -105,7 +105,7 @@ interface PaymentProviderInterface {
 	 *
 	 * @throws PaymentProviderException When the provider is unreachable or errors.
 	 *
-	 * @spec openspec/changes/messaging-payment-command-settlements-and-point-of-sale/specs/live-payment-providers/spec.md#requirement-every-provider-settlement-is-reported-once-with-its-transactions-req-lpp-008
+	 * @spec openspec/specs/live-payment-providers/spec.md#requirement-every-provider-settlement-is-reported-once-with-its-transactions-req-lpp-008
 	 */
 	public function fetchSettlements(array $sourceConfiguration, string $since): array;
 
@@ -120,7 +120,7 @@ interface PaymentProviderInterface {
 	 *
 	 * @throws PaymentProviderException When the provider is unreachable or errors.
 	 *
-	 * @spec openspec/changes/messaging-payment-command-settlements-and-point-of-sale/specs/live-payment-providers/spec.md#requirement-a-payment-can-be-taken-on-a-registered-point-of-sale-device-req-lpp-009
+	 * @spec openspec/specs/live-payment-providers/spec.md#requirement-a-payment-can-be-taken-on-a-registered-point-of-sale-device-req-lpp-009
 	 */
 	public function listTerminals(array $sourceConfiguration): array;
 }//end interface
