@@ -109,7 +109,7 @@ The adapter MUST parse the DSO-verzoek XML/JSON payload into structured data inc
 #### Scenario: Locatie validated and geometry converted
 - **WHEN** a verzoek payload contains a locatie with BAG-adresgegevens and GML-geometrie and the parser extracts locatie data
 - **THEN** the BAG-adres is validated against the BAG register (via Integriq source), the GML geometry is converted to GeoJSON, and both are stored on the zaak
-- @e2e exclude covered by `tests/Unit/Service/DSOParserServiceTest.php::testParseLocatieConvertsGMLPoint` (phpunit); backend behaviour with no browser surface
+- @e2e exclude covered in part by `tests/Unit/Service/DSOParserServiceTest.php::testParseLocatieConvertsGMLPoint` (phpunit); the GML point is converted to GeoJSON, the BAG validation and the store on the zaak are not asserted; backend behaviour with no browser surface
 
 #### Scenario: Activiteiten array tagged with zaaktypen
 - **WHEN** a verzoek payload contains multiple activiteiten and the parser processes the activiteiten array
@@ -348,7 +348,7 @@ The adapter MUST push zaak status updates back to DSO-LV so that the aanvrager c
 #### Scenario: Failed status push retried
 - **WHEN** a status push to DSO-LV fails and the adapter encounters an HTTP 5xx from DSO-LV
 - **THEN** the push is retried 3 times with exponential backoff, and on persistent failure a manual-retry task is created and the behandelaar is notified
-- @e2e exclude covered by `tests/Unit/Service/DsoOutboundPostGoldenTest.php::testStatusPushRetriesUntilAccepted` and `::testStatusPushGivesUpAfterThreeAttempts` (phpunit); backend behaviour with no browser surface
+- @e2e exclude covered in part by `tests/Unit/Service/DsoOutboundPostGoldenTest.php::testStatusPushRetriesUntilAccepted` and `::testStatusPushGivesUpAfterThreeAttempts` (phpunit); the three attempts and the final failure are asserted, the backoff, the manual-retry task and the notification are not; backend behaviour with no browser surface
 
 #### Scenario: Rapid transitions queued in order
 - **WHEN** a zaak goes through multiple status transitions rapidly and statussen change faster than DSO-LV can process
