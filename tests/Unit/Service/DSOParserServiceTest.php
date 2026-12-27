@@ -127,6 +127,8 @@ class DSOParserServiceTest extends TestCase {
 	 * Test that missing required fields produce errors.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-missing-required-activiteiten-array-rejected
 	 */
 	public function testMissingRequiredFieldsProduceErrors(): void {
 		$payload = [];
@@ -423,6 +425,7 @@ class DSOParserServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#scenario-the-old-integriq-code-field-still-parses
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-the-old-integriq-code-field-still-parses
 	 */
 	public function testTheOldCodeFieldStillParses(): void {
 		$request = $this->parser->parseRequest(
