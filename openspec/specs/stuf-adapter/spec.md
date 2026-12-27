@@ -28,7 +28,7 @@ The adapter MUST expose a SOAP endpoint that accepts StUF-BG 3.10 `npsLv01` (per
 #### Scenario: Unknown BSN returns empty response
 - **WHEN** a `npsLv01` request specifies a BSN that does not exist in OpenRegister and the adapter searches
 - **THEN** it returns an empty `npsLa01` response (zero records) with correct stuurgegevens but no error
-- @e2e exclude covered by `tests/Unit/Service/StUFXMLBuilderTest.php::testBuildNpsLa01WithNoPersons` (phpunit); backend behaviour with no browser surface
+- @e2e exclude covered in part by `tests/Unit/Service/StUFXMLBuilderTest.php::testBuildNpsLa01WithNoPersons` (phpunit); the empty response builder, not the search for an unknown BSN; backend behaviour with no browser surface
 
 #### Scenario: Malformed request returns Fo01 fault
 - **WHEN** a `npsLv01` request has malformed XML or missing required StUF elements and the adapter validates the request
@@ -348,7 +348,7 @@ The adapter MUST support value transformations in field mappings: date format co
 #### Scenario: Date transformation to ISO 8601
 - **WHEN** a date transformation is configured for geboortedatum and the adapter maps StUF "19900515" to OpenRegister
 - **THEN** the stored value is "1990-05-15T00:00:00Z" in ISO 8601 format
-- @e2e exclude covered by `tests/Unit/Service/StUFFieldMapperTest.php::testStufDateToISO` and `::testInvalidStUFDateReturnsUnchanged` (phpunit); backend behaviour with no browser surface
+- @e2e exclude covered in part by `tests/Unit/Service/StUFFieldMapperTest.php::testStufDateToISO` and `::testInvalidStUFDateReturnsUnchanged` (phpunit); the test asserts the date `1990-05-15`, not the `T00:00:00Z` form this scenario names; backend behaviour with no browser surface
 
 #### Scenario: Code list lookup both directions
 - **WHEN** a code list transformation maps geslachtsaanduiding and StUF sends "V"
