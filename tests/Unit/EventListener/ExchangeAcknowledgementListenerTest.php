@@ -190,6 +190,7 @@ class ExchangeAcknowledgementListenerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-12-connectors-data-exchange-dispatch/specs/exchange-jobs/spec.md#requirement-req-013-the-authority-acknowledgement-for-a-record-is-reported-against-its-job
+	 * @spec openspec/specs/exchange-jobs/spec.md#scenario-duo-rejects-a-rod-bericht
 	 */
 	public function testDuoRejectingARodBerichtIsReportedAndStoredAsARejection(): void {
 		$this->job(uuid: '5f0c6a9e-2b1d-4c3e-9a7f-1d2e3f4a5b6c', target: 'bron-rod');
@@ -224,6 +225,7 @@ class ExchangeAcknowledgementListenerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-12-connectors-data-exchange-dispatch/specs/exchange-jobs/spec.md#requirement-req-013-the-authority-acknowledgement-for-a-record-is-reported-against-its-job
+	 * @spec openspec/specs/exchange-jobs/spec.md#scenario-the-verzuimloket-accepts-a-melding
 	 */
 	public function testAnAcceptedVerzuimloketMeldingIsReportedAndStoresNothing(): void {
 		$this->job(uuid: 'job-lp', target: 'leerplicht');
@@ -264,6 +266,7 @@ class ExchangeAcknowledgementListenerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-12-connectors-data-exchange-dispatch/specs/exchange-jobs/spec.md#requirement-req-013-the-authority-acknowledgement-for-a-record-is-reported-against-its-job
+	 * @spec openspec/specs/exchange-jobs/spec.md#scenario-a-kenmerk-that-is-no-exchange-job
 	 */
 	public function testARetourThatAnswersNoExchangeJobChangesNothing(): void {
 		$this->job(uuid: 'job-oso', target: 'oso');

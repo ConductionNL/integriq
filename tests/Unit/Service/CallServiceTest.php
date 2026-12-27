@@ -430,6 +430,7 @@ class CallServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-req-006-calllog-request-response-redaction-before-persistence
+	 * @spec openspec/specs/execution-trace/spec.md#scenario-forced-replay-resolves-live-credentials-never-the-redacted-snapshot
 	 */
 	public function testGuzzlePathCallLogRedactsAuthorizationHeaderWithoutAffectingRealRequest(): void {
 		$brokered = $this->createMock(BrokeredCallService::class);
@@ -481,6 +482,8 @@ class CallServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/execution-trace/spec.md#scenario-the-call-steps-snapshot-matches-the-call_logs-redacted-requestresponse-byte-for-byte
+	 * @spec openspec/specs/execution-trace/spec.md#scenario-the-call-steps-snapshot-matches-the-call-logs-redacted-request-response-byte-for-byte
+	 * @spec openspec/specs/execution-trace/spec.md#scenario-an-endpoint-call-mints-one-traceid-shared-by-every-downstream-step
 	 */
 	public function testTheTracedCallStepMatchesTheRedactedCallLog(): void {
 		$brokered = $this->createMock(BrokeredCallService::class);

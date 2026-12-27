@@ -278,6 +278,8 @@ class ApiContractMiddlewareTest extends TestCase {
 	 * A versioned API path is not deprecated, and still carries the version.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/api-contract/spec.md#scenario-the-versioned-path-answers-the-same-request
 	 */
 	public function testVersionedPathIsNotDeprecated(): void {
 		$headers = $this->headersOf(response: $this->decorate(path: '/apps/integriq/api/v1/things/7', response: new JSONResponse(data: [])));

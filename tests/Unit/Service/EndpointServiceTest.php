@@ -1281,6 +1281,8 @@ class EndpointServiceTest extends TestCase {
 	 * "dryRun does not suppress a mapping rule" scenario.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/execution-trace/spec.md#scenario-a-dry-run-replay-of-an-endpoint-entrypoint-trace-skips-write-rules
 	 */
 	public function testProcessRulesDryRunDoesNotSuppressMappingRule(): void {
 		$mappingService = $this->createMock(MappingService::class);

@@ -88,6 +88,8 @@ class CloudEventListenerTest extends TestCase {
 	 * true) on an ordinary (non-openconnector) object is forwarded.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/events/spec.md#scenario-a-real-object-still-generates-exactly-one-cloudevent
 	 */
 	public function testForwardsCreatedEventWhenSubscriptionsExist(): void {
 		$object = $this->entity('someapp', 'person');
@@ -128,6 +130,8 @@ class CloudEventListenerTest extends TestCase {
 	 * must never be re-forwarded, or persisting it would recurse forever.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/events/spec.md#scenario-a-generated-cloudevent-does-not-generate-another
 	 */
 	public function testSkipsSelfReferenceEventSchema(): void {
 		// `ObjectEntity::getSchema()` returns a NUMERIC ID as a string, never a
@@ -283,6 +287,8 @@ class CloudEventListenerTest extends TestCase {
 	 * the ids stop matching, and only the marker still travels with the row.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/events/spec.md#scenario-provenance-survives-a-register-or-schema-rename
 	 */
 	public function testAMarkedEventIsSuppressedEvenOnAnUnrecognisedSchemaId(): void {
 		$object = $this->entity('someotherapp', '918');
