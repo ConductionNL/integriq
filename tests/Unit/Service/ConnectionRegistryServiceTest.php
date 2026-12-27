@@ -258,6 +258,8 @@ class ConnectionRegistryServiceTest extends TestCase {
 	 * A valid file becomes one row per entry, slugged connection-{app}-{key}.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/connection-registry/spec.md#scenario-a-valid-file-becomes-one-row-per-entry
 	 */
 	public function testValidFileBecomesOneRowPerEntry(): void {
 		$service = $this->makeService(appPaths: ['dossiq' => $this->appDir(declaration: $this->dossiqDeclaration())]);
@@ -278,6 +280,8 @@ class ConnectionRegistryServiceTest extends TestCase {
 	 * Running the sync twice writes nothing the second time.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/connection-registry/spec.md#scenario-running-the-sync-twice-writes-nothing-the-second-time
 	 */
 	public function testSyncIsIdempotent(): void {
 		$service = $this->makeService(appPaths: ['dossiq' => $this->appDir(declaration: $this->dossiqDeclaration())]);
@@ -335,6 +339,8 @@ class ConnectionRegistryServiceTest extends TestCase {
 	 * A file claiming another app's id is refused and changes no row.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/connection-registry/spec.md#scenario-a-file-claiming-another-apps-id-is-refused
 	 */
 	public function testFileClaimingAnotherAppIsRefused(): void {
 		$this->rows['existing'] = ['app' => 'dossiq', 'key' => 'zgw', 'title' => 'ZGW APIs', 'declaration' => []];
@@ -355,6 +361,8 @@ class ConnectionRegistryServiceTest extends TestCase {
 	 * A removed key without a source is deleted.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/connection-registry/spec.md#scenario-a-removed-key-without-a-source-is-deleted
 	 */
 	public function testRemovedKeyWithoutSourceIsDeleted(): void {
 		$service = $this->makeService(appPaths: ['dossiq' => $this->appDir(declaration: $this->dossiqDeclaration())]);
@@ -375,6 +383,8 @@ class ConnectionRegistryServiceTest extends TestCase {
 	 * stays so after a later resolve with a passing probe.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/connection-registry/spec.md#scenario-a-removed-key-with-a-source-is-kept
 	 */
 	public function testRemovedKeyWithSourceIsKept(): void {
 		$this->makeService(appPaths: ['dossiq' => $this->appDir(declaration: $this->dossiqDeclaration())])->sync();

@@ -88,6 +88,8 @@ class ConnectionStatusResolverTest extends TestCase {
 	 * Rule 1: a disabled app shows unavailable, stamped now, above every other rule.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/connection-registry/spec.md#scenario-a-disabled-app-shows-unavailable
 	 */
 	public function testRuleOneDisabledAppIsUnavailable(): void {
 		$row = [
@@ -148,6 +150,8 @@ class ConnectionStatusResolverTest extends TestCase {
 	 * Rule 3: an empty adapter key shows simulated with the declared message.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/connection-registry/spec.md#scenario-an-empty-adapter-key-shows-simulated
 	 */
 	public function testRuleThreeEmptyAdapterKeyIsSimulated(): void {
 		$row = [
@@ -181,6 +185,8 @@ class ConnectionStatusResolverTest extends TestCase {
 	 * Why simulated beats a passing probe: rule 3 sits above rule 4.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/connection-registry/spec.md#scenario-simulated-outranks-a-passing-probe
 	 */
 	public function testSimulatedOutranksAPassingProbe(): void {
 		$row = [
@@ -232,6 +238,8 @@ class ConnectionStatusResolverTest extends TestCase {
 	 * Why a report and a probe compare by time: the newer observation wins.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/connection-registry/spec.md#scenario-the-newer-observation-wins
 	 */
 	public function testNewerObservationWins(): void {
 		$resolver = $this->makeResolver();
@@ -312,6 +320,8 @@ class ConnectionStatusResolverTest extends TestCase {
 	 * Rule 6 uses the declared unconfiguredMessage when there is one.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/connection-registry/spec.md#scenario-a-declared-unconfigured-message-replaces-the-default
 	 */
 	public function testRuleSixUsesDeclaredUnconfiguredMessage(): void {
 		$row = [
