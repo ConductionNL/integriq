@@ -235,6 +235,8 @@ class ContractTargetSecurerTest extends TestCase {
 	 * A dry run claims and saves no contract; it keeps the decision, and leaves out only an invalid one.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-sync-steps/spec.md#scenario-a-dry-run-claims-and-commits-no-contract
 	 */
 	public function testADryRunClaimsAndSavesNothing(): void {
 		$this->contracts->expects($this->never())->method('claim');
