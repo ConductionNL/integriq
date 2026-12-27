@@ -146,6 +146,7 @@
                 "paging": "cursor",
                 "collect": false,
                 "passesPerRun": 5,
+                "replaySafe": true,
                 "maxSecondsPerRun": 600,
                 "maxIterations": 100000,
                 "onLimit": "fail"
