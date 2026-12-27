@@ -149,7 +149,7 @@ class TranslationSourceTemplatesTest extends TestCase {
 	 */
 	public function testTheRegisterDoesNotSeedIt(string $slug, string $file, string $provider): void {
 		foreach (self::mergedRegister()['components']['objects'] ?? [] as $object) {
-			$this->assertNotSame($slug, $object['@self']['slug'] ?? null, $slug.' is still seeded by the register');
+			$this->assertNotSame(expected: $slug, actual: ($object['@self']['slug'] ?? null), message: $slug.' is still seeded by the register');
 		}
 	}//end testTheRegisterDoesNotSeedIt()
 
