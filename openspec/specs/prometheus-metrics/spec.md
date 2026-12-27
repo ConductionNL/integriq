@@ -96,11 +96,15 @@ The app MUST expose `integriq_sources_total` as a gauge with label `type` (rest/
 
 #### Scenario: sources counted per type
 
+@e2e exclude A metrics provider read by a scraper, not a browser journey. `IntegriqMetricsProviderCountsTest::testSourcesAreCountedPerType` (phpunit) counts five json, two soap and one xml source per type. The rendered scrape text is not parsed there.
+
 - **GIVEN** there are 5 sources of type "json", 2 of type "soap", and 1 of type "xml"
 - **WHEN** the metrics endpoint is called
 - **THEN** the output includes `integriq_sources_total{type="json"} 5`, `integriq_sources_total{type="soap"} 2`, and `integriq_sources_total{type="xml"} 1`.
 
 #### Scenario: no sources emits a zero placeholder
+
+@e2e exclude A metrics provider read by a scraper, not a browser journey. `IntegriqMetricsProviderCountsTest::testNoSourcesEmitsAZeroPlaceholder` (phpunit) keeps one zero series when no source exists.
 
 - **GIVEN** no sources are configured
 - **WHEN** the metrics endpoint is called
@@ -118,11 +122,15 @@ The app MUST expose `integriq_calls_total` as a counter with label `status` (HTT
 
 #### Scenario: calls counted per status code
 
+@e2e exclude A metrics provider read by a scraper, not a browser journey. `IntegriqMetricsProviderCountsTest::testCallsAreCountedPerStatusCode` (phpunit) counts logged calls per status code.
+
 - **GIVEN** 150 calls with status 200, 30 calls with status 400, and 5 calls with status 500 are logged
 - **WHEN** the metrics endpoint is called
 - **THEN** the output includes `integriq_calls_total{status="200"} 150`, `integriq_calls_total{status="400"} 30`, and `integriq_calls_total{status="500"} 5`.
 
 #### Scenario: no calls emits a zero placeholder
+
+@e2e exclude A metrics provider read by a scraper, not a browser journey. `IntegriqMetricsProviderCountsTest::testNoCallsEmitsAZeroPlaceholder` (phpunit) keeps one zero series when no call was logged.
 
 - **GIVEN** no calls have been logged
 - **WHEN** the metrics endpoint is called
@@ -145,6 +153,8 @@ The app MUST expose synchronization metrics: `integriq_synchronizations_total` (
 - **THEN** the output includes `integriq_synchronizations_total 10`, `integriq_synchronization_runs_total{status="success"} 400`, `integriq_synchronization_runs_total{status="partial"} 80`, and `integriq_synchronization_runs_total{status="error"} 20`.
 
 #### Scenario: no sync logs emit a zero placeholder
+
+@e2e exclude A metrics provider read by a scraper, not a browser journey. `IntegriqMetricsProviderCountsTest::testNoSyncLogsEmitAZeroPlaceholder` (phpunit) keeps one zero series when no sync log exists.
 
 - **GIVEN** no sync log entries exist
 - **WHEN** the metrics endpoint is called
@@ -269,17 +279,23 @@ configured) MUST be reported as `0` (closed).
 
 #### Scenario: an open breaker is reported as 1
 
+@e2e exclude A metrics provider read by a scraper, not a browser journey. `IntegriqMetricsProviderTest::testGaugeReportsOneForOpenAndZeroForClosedAndUnset` (phpunit) reports 1 for a source whose breaker is open.
+
 - **GIVEN** a Source named "kvk-api" with `circuitBreakerState = 'open'`
 - **WHEN** the metrics endpoint is called
 - **THEN** the output includes `integriq_circuit_breaker_state{source="kvk-api"} 1`
 
 #### Scenario: a closed breaker is reported as 0
 
+@e2e exclude A metrics provider read by a scraper, not a browser journey. `IntegriqMetricsProviderTest::testGaugeReportsOneForOpenAndZeroForClosedAndUnset` (phpunit) reports 0 for a source whose breaker is closed.
+
 - **GIVEN** a Source named "brp-api" with `circuitBreakerState = 'closed'`
 - **WHEN** the metrics endpoint is called
 - **THEN** the output includes `integriq_circuit_breaker_state{source="brp-api"} 0`
 
 #### Scenario: a source with no breaker state defaults to closed
+
+@e2e exclude A metrics provider read by a scraper, not a browser journey. `IntegriqMetricsProviderTest::testGaugeReportsOneForOpenAndZeroForClosedAndUnset` (phpunit) reports 0 for a source that never had a breaker evaluation.
 
 - **GIVEN** a Source that has never had a breaker evaluation recorded
 - **WHEN** the metrics endpoint is called
@@ -314,6 +330,8 @@ the existing label-resolution join pattern.
 
 #### Scenario: error count reflects statusCode >= 400 rows
 
+@e2e exclude A metrics provider read by a scraper, not a browser journey. `IntegriqMetricsProviderTest::testErrorsGaugeCountsOnlyErrorStatusRows` (phpunit) counts only the rows with an error status.
+
 - GIVEN a product with 100 inbound rows, 5 with `statusCode >= 400`
 - WHEN the metrics endpoint is called
 - THEN `integriq_api_product_errors_total{product="<slug>"} 5`
@@ -339,17 +357,23 @@ converted to seconds for the gauge per Prometheus convention).
 
 #### Scenario: latency gauge exposes p50/p95/p99 per product
 
+@e2e exclude A metrics provider read by a scraper, not a browser journey. `IntegriqMetricsProviderTest::testLatencyGaugeComputesPercentilesPerProduct` (phpunit) computes the three percentiles per product, and `IntegriqMetricsProviderEdgesTest::testLatencyIsBoundedToTheLast1000ResponseTimes` bounds the sample to the last 1000 response times.
+
 - GIVEN a product's 1000 most recent inbound `call_log` rows with `responseTime` ranging 10-500ms
 - WHEN the metrics endpoint is called
 - THEN the output includes `integriq_api_product_latency_seconds{product="<slug>",quantile="0.5"}`, `...quantile="0.95"`, and `...quantile="0.99"` reflecting those percentiles in seconds
 
 #### Scenario: a product with no traffic reports zero latency, not a missing series
 
+@e2e exclude A metrics provider read by a scraper, not a browser journey. `IntegriqMetricsProviderTest::testLatencyGaugeReportsZeroForTrafficFreeProduct` (phpunit) reports zero for a product with no inbound rows.
+
 - GIVEN a product with zero inbound `call_log` rows
 - WHEN the metrics endpoint is called
 - THEN all three quantile samples for that product are emitted as `0`, not omitted
 
 #### Scenario: provider query failure falls back to zero, degraded not broken
+
+@e2e exclude A metrics provider read by a scraper, not a browser journey. `IntegriqMetricsProviderTest::testLatencyGaugeQueryFailureFallsBackToZero` (phpunit) falls back to zero when the percentile query fails, and `IntegriqMetricsProviderEdgesTest::testAFailingLatencyQueryIsLogged` sees the failure logged.
 
 - GIVEN the `call_log` query for a product's percentile computation raises an exception
 - WHEN the metrics endpoint collects this metric
