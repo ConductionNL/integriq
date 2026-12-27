@@ -206,6 +206,8 @@ class ConfigurationServiceTest extends TestCase {
 	 * must be excluded from the result.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/configuration-export-import/spec.md#scenario-members-of-a-configuration-are-exported-non-members-excluded
 	 */
 	public function testGetEntitiesByConfigurationFiltersOutUnrelatedEntities(): void {
 		// Arrange — one source with a different configuration ID
@@ -324,6 +326,7 @@ class ConfigurationServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/configuration-export-import/spec.md#requirement-req-005--redact-source-credentials-from-exported-configurations
+	 * @spec openspec/specs/configuration-export-import/spec.md#scenario-exporting-every-entity-type-in-one-configuration-produces-zero-secret-shaped-values-regression
 	 */
 	public function testExportConfigurationLeaksNoSecretShapedValueForAnyEntityType(): void {
 		$configId = 'secret-hygiene-config-1';
@@ -521,6 +524,7 @@ class ConfigurationServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/configuration-export-import/spec.md#requirement-credentialref-authentication-placeholders-pass-through-export-and-import-unresolved-and-untranslated-req-010
+	 * @spec openspec/specs/configuration-export-import/spec.md#scenario-importing-a-credentialref-that-does-not-resolve-on-the-target-does-not-block-the-write
 	 */
 	public function testImportConfigurationDoesNotBlockOnNonResolvingCredentialRef(): void {
 		$this->orObjectService = ObjectServiceMockBuilder::make($this);

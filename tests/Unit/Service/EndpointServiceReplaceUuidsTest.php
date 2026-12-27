@@ -53,6 +53,8 @@ class EndpointServiceReplaceUuidsTest extends TestCase
 	 * A string uuid and an object carrying a mapped id become URLs; id, uuid and @self stay.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-internal-uuids-are-rewritten-to-public-urls-on-output
 	 */
 	public function testMappedValuesBecomeUrlsAndIdentityFieldsStay(): void {
 		$result = $this->replace(
