@@ -1,0 +1,6 @@
+{
+  "change": "connector-templates-not-sources",
+  "tracking_issue": 872,
+  "tracking_repo": "ConductionNL/hydra",
+  "feature_branch": "feature/872/connector-templates-not-sources"
+}
