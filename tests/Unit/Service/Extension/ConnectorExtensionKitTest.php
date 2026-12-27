@@ -185,6 +185,7 @@ class ConnectorExtensionKitTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-platform-connector-extension-kit/specs/connector-extension-kit/spec.md#requirement-an-extension-adds-and-never-replaces-a-built-in-req-cxk-002
+	 * @spec openspec/specs/connector-extension-kit/spec.md#scenario-an-extension-cannot-take-over-the-teams-channel
 	 */
 	public function testAChannelClaimingABuiltInIdIsRefusedAndLogged(): void {
 		$builtIn = $this->channel('teams');

@@ -67,6 +67,8 @@ class ObjecttypeDataClassificationTest extends TestCase {
 	 * A declaration naming no classification or plural is served as open, under its name.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/objecten-api-facade/spec.md#scenario-an-objecttype-is-served-with-the-classification-its-declaration-gives
 	 */
 	public function testNoClassificationIsServedAsOpen(): void {
 		$body = $this->served(declaration: $this->declaration());
@@ -96,6 +98,8 @@ class ObjecttypeDataClassificationTest extends TestCase {
 	 * @param string $served   The value the API shows.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/objecten-api-facade/spec.md#scenario-an-objecttype-is-served-with-the-classification-its-declaration-gives
 	 */
 	#[DataProvider('classifications')]
 	public function testTheDeclaredClassificationIsServed(string $declared, string $served): void {
@@ -109,6 +113,8 @@ class ObjecttypeDataClassificationTest extends TestCase {
 	 * A classification outside the standard's list refuses the declaration instead of publishing it as open.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/objecten-api-facade/spec.md#scenario-an-objecttype-is-served-with-the-classification-its-declaration-gives
 	 */
 	public function testAnUnknownClassificationIsRefused(): void {
 		$registry = new ObjecttypeRegistry();

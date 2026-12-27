@@ -57,6 +57,7 @@ class AdaptersBindingsLiveOrMockTest extends TestCase {
 	 * @param bool   $live Whether the live client is expected.
 	 *
 	 * @spec openspec/specs/rostering-planninq-target/spec.md#scenario-the-client-binding-resolves-to-the-mock
+	 * @spec openspec/specs/rostering-planninq-target/spec.md#scenario-the-flag-off-keeps-the-mock
 	 *
 	 * @return void
 	 */

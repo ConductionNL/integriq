@@ -110,6 +110,7 @@ class CallRecorderRbacTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/outbound-call-log/spec.md#requirement-call-records-are-readable-only-by-admins-and-through-integriqs-own-endpoints-req-ocd-012
+	 * @spec openspec/specs/outbound-call-log/spec.md#scenario-a-call-a-non-admin-triggers-is-still-recorded
 	 */
 	public function testEveryCallLogAccessBypassesRbac(): void {
 		$this->recorder->record(['target' => 'https://partner.example/api', 'statusCode' => 502, 'statusMessage' => 'Bad gateway']);
