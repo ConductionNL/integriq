@@ -409,6 +409,8 @@ class CardfeedSyncServiceTest extends TestCase {
 	 * A replayed sync — the provider returning the same transactions — persists no
 	 * new batch and emits no synced event on the second sweep. REQ-004.
 	 *
+	 * @spec openspec/specs/corporate-card-feed/spec.md#scenario-a-replayed-sync-does-not-re-emit-already-seen-transactions
+	 *
 	 * @return void
 	 */
 	public function testSyncAllIsIdempotentOnReplay(): void {
@@ -439,6 +441,8 @@ class CardfeedSyncServiceTest extends TestCase {
 
 	/**
 	 * A disabled account is skipped — no provider call, no synced event (REQ-003).
+	 *
+	 * @spec openspec/specs/corporate-card-feed/spec.md#scenario-a-disabled-account-is-skipped-not-called
 	 *
 	 * @return void
 	 */
