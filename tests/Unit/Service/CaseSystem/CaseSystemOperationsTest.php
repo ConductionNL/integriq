@@ -151,6 +151,8 @@ class CaseSystemOperationsTest extends TestCase {
 	 * Reading a case by its number answers from the mock and writes a call log naming the source.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/case-system-operations/spec.md#scenario-reading-a-case-by-its-number
 	 */
 	public function testReadingACaseByItsNumber(): void {
 		$result = $this->post($this->callService(), 'read-case', ['reference' => 'ZAAK-2026-0001']);
@@ -203,6 +205,8 @@ class CaseSystemOperationsTest extends TestCase {
 	 * An unknown operation is refused with 404 naming the five operations.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/case-system-operations/spec.md#scenario-an-unknown-operation-is-refused
 	 */
 	public function testAnUnknownOperationIsRefused(): void {
 		$result = $this->post($this->callService(), 'delete-case', ['case' => 'x']);

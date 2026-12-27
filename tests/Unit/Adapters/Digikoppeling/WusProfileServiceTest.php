@@ -118,6 +118,8 @@ class WusProfileServiceTest extends TestCase {
 	 * closed (no plaintext fallback).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/digikoppeling-adapter/spec.md#scenario-absent-key-material-fails-closed-no-plaintext-fallback
 	 */
 	public function testFailsClosedWithoutMaterial(): void {
 		$container = $this->createMock(\Psr\Container\ContainerInterface::class);
