@@ -888,20 +888,52 @@
 								"exec": [
 									"pm.test('the run is accepted', () => pm.expect([200, 201, 202]).to.include(pm.response.code));",
 									"const run = pm.response.json();",
-									"pm.collectionVariables.set('run_issues1', run.uuid || run.id || run.run || '');",
-									"const summary = (run.log && run.log.summary) || run.summary || {};",
-									"pm.collectionVariables.set('summary_issues1', JSON.stringify(summary));",
-									"const expected = {\"case-write\": {\"created\": 4}, \"result-write\": {\"created\": 1}};",
-									"Object.keys(expected).forEach((step) => Object.keys(expected[step]).forEach((outcome) => {",
-									"  pm.test(step + ' ' + outcome + ' = ' + expected[step][outcome], () => {",
-									"    const counts = (summary.steps && summary.steps[step]) || summary[step] || {};",
-									"    pm.expect(counts[outcome] || 0).to.equal(expected[step][outcome]);",
-									"  });",
-									"}));"
+									"pm.collectionVariables.set('run_issues1', run.uuid || run.id || run.run || '');"
 								]
 							}
 						}
 					]
+				},
+				{
+					"name": "J.30b the jira-issue-upsert runs under it wrote the cases",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// The writes happen in sub-flow runs; a sub-flow's outcomes are not rolled up into its parent's summary,",
+									"// so sum the summaries of the child runs whose parentRunUuid is this poll run.",
+									"pm.test('read', () => pm.expect(pm.response.code).to.equal(200));",
+									"const parent = pm.collectionVariables.get('run_issues1');",
+									"const runs = (pm.response.json().results || []).filter((r) => r.parentRunUuid === parent);",
+									"pm.test('the poll run started its sub-flow runs', () => pm.expect(runs.length).to.be.above(0));",
+									"const expected = {\"case-write\": {\"created\": 4}, \"result-write\": {\"created\": 1}};",
+									"const count = (step, outcome) => runs.reduce((sum, r) => {",
+									"  const s = ((r.summary || {}).steps || {})[step] || {};",
+									"  return sum + ((s.outcomes || s)[outcome] || 0);",
+									"}, 0);",
+									"Object.keys(expected).forEach((step) => Object.keys(expected[step]).forEach((outcome) => {",
+									"  pm.test(step + ' ' + outcome + ' = ' + expected[step][outcome], () => pm.expect(count(step, outcome)).to.equal(expected[step][outcome]));",
+									"}));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							}
+						],
+						"url": "{{orBase}}/flow-runs?flowId={{flow_jira-issue-upsert}}&limit=200"
+					}
 				},
 				{
 					"name": "J.31 the four cases exist under the importer's uuids",
@@ -1071,20 +1103,52 @@
 								"exec": [
 									"pm.test('the run is accepted', () => pm.expect([200, 201, 202]).to.include(pm.response.code));",
 									"const run = pm.response.json();",
-									"pm.collectionVariables.set('run_worklogs1', run.uuid || run.id || run.run || '');",
-									"const summary = (run.log && run.log.summary) || run.summary || {};",
-									"pm.collectionVariables.set('summary_worklogs1', JSON.stringify(summary));",
-									"const expected = {\"entry-write\": {\"created\": 3}};",
-									"Object.keys(expected).forEach((step) => Object.keys(expected[step]).forEach((outcome) => {",
-									"  pm.test(step + ' ' + outcome + ' = ' + expected[step][outcome], () => {",
-									"    const counts = (summary.steps && summary.steps[step]) || summary[step] || {};",
-									"    pm.expect(counts[outcome] || 0).to.equal(expected[step][outcome]);",
-									"  });",
-									"}));"
+									"pm.collectionVariables.set('run_worklogs1', run.uuid || run.id || run.run || '');"
 								]
 							}
 						}
 					]
+				},
+				{
+					"name": "J.35b the tempo-worklog-upsert runs under it wrote the entries",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// The writes happen in sub-flow runs; a sub-flow's outcomes are not rolled up into its parent's summary,",
+									"// so sum the summaries of the child runs whose parentRunUuid is this poll run.",
+									"pm.test('read', () => pm.expect(pm.response.code).to.equal(200));",
+									"const parent = pm.collectionVariables.get('run_worklogs1');",
+									"const runs = (pm.response.json().results || []).filter((r) => r.parentRunUuid === parent);",
+									"pm.test('the poll run started its sub-flow runs', () => pm.expect(runs.length).to.be.above(0));",
+									"const expected = {\"entry-write\": {\"created\": 3}};",
+									"const count = (step, outcome) => runs.reduce((sum, r) => {",
+									"  const s = ((r.summary || {}).steps || {})[step] || {};",
+									"  return sum + ((s.outcomes || s)[outcome] || 0);",
+									"}, 0);",
+									"Object.keys(expected).forEach((step) => Object.keys(expected[step]).forEach((outcome) => {",
+									"  pm.test(step + ' ' + outcome + ' = ' + expected[step][outcome], () => pm.expect(count(step, outcome)).to.equal(expected[step][outcome]));",
+									"}));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							}
+						],
+						"url": "{{orBase}}/flow-runs?flowId={{flow_tempo-worklog-upsert}}&limit=200"
+					}
 				},
 				{
 					"name": "J.36 the three time entries exist as plain objects",
@@ -1191,20 +1255,52 @@
 								"exec": [
 									"pm.test('the run is accepted', () => pm.expect([200, 201, 202]).to.include(pm.response.code));",
 									"const run = pm.response.json();",
-									"pm.collectionVariables.set('run_issues2', run.uuid || run.id || run.run || '');",
-									"const summary = (run.log && run.log.summary) || run.summary || {};",
-									"pm.collectionVariables.set('summary_issues2', JSON.stringify(summary));",
-									"const expected = {\"case-write\": {\"created\": 0, \"updated\": 0, \"unchanged\": 4}, \"result-write\": {\"created\": 0, \"updated\": 0}};",
-									"Object.keys(expected).forEach((step) => Object.keys(expected[step]).forEach((outcome) => {",
-									"  pm.test(step + ' ' + outcome + ' = ' + expected[step][outcome], () => {",
-									"    const counts = (summary.steps && summary.steps[step]) || summary[step] || {};",
-									"    pm.expect(counts[outcome] || 0).to.equal(expected[step][outcome]);",
-									"  });",
-									"}));"
+									"pm.collectionVariables.set('run_issues2', run.uuid || run.id || run.run || '');"
 								]
 							}
 						}
 					]
+				},
+				{
+					"name": "J.40b the jira-issue-upsert runs under it changed nothing",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// The writes happen in sub-flow runs; a sub-flow's outcomes are not rolled up into its parent's summary,",
+									"// so sum the summaries of the child runs whose parentRunUuid is this poll run.",
+									"pm.test('read', () => pm.expect(pm.response.code).to.equal(200));",
+									"const parent = pm.collectionVariables.get('run_issues2');",
+									"const runs = (pm.response.json().results || []).filter((r) => r.parentRunUuid === parent);",
+									"pm.test('the poll run started its sub-flow runs', () => pm.expect(runs.length).to.be.above(0));",
+									"const expected = {\"case-write\": {\"created\": 0, \"updated\": 0, \"unchanged\": 4}, \"result-write\": {\"created\": 0, \"updated\": 0}};",
+									"const count = (step, outcome) => runs.reduce((sum, r) => {",
+									"  const s = ((r.summary || {}).steps || {})[step] || {};",
+									"  return sum + ((s.outcomes || s)[outcome] || 0);",
+									"}, 0);",
+									"Object.keys(expected).forEach((step) => Object.keys(expected[step]).forEach((outcome) => {",
+									"  pm.test(step + ' ' + outcome + ' = ' + expected[step][outcome], () => pm.expect(count(step, outcome)).to.equal(expected[step][outcome]));",
+									"}));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							}
+						],
+						"url": "{{orBase}}/flow-runs?flowId={{flow_jira-issue-upsert}}&limit=200"
+					}
 				},
 				{
 					"name": "J.41 run tempo-worklogs-poll again",
@@ -1238,20 +1334,52 @@
 								"exec": [
 									"pm.test('the run is accepted', () => pm.expect([200, 201, 202]).to.include(pm.response.code));",
 									"const run = pm.response.json();",
-									"pm.collectionVariables.set('run_worklogs2', run.uuid || run.id || run.run || '');",
-									"const summary = (run.log && run.log.summary) || run.summary || {};",
-									"pm.collectionVariables.set('summary_worklogs2', JSON.stringify(summary));",
-									"const expected = {\"entry-write\": {\"created\": 0, \"updated\": 0, \"unchanged\": 3}};",
-									"Object.keys(expected).forEach((step) => Object.keys(expected[step]).forEach((outcome) => {",
-									"  pm.test(step + ' ' + outcome + ' = ' + expected[step][outcome], () => {",
-									"    const counts = (summary.steps && summary.steps[step]) || summary[step] || {};",
-									"    pm.expect(counts[outcome] || 0).to.equal(expected[step][outcome]);",
-									"  });",
-									"}));"
+									"pm.collectionVariables.set('run_worklogs2', run.uuid || run.id || run.run || '');"
 								]
 							}
 						}
 					]
+				},
+				{
+					"name": "J.41b the tempo-worklog-upsert runs under it changed nothing",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// The writes happen in sub-flow runs; a sub-flow's outcomes are not rolled up into its parent's summary,",
+									"// so sum the summaries of the child runs whose parentRunUuid is this poll run.",
+									"pm.test('read', () => pm.expect(pm.response.code).to.equal(200));",
+									"const parent = pm.collectionVariables.get('run_worklogs2');",
+									"const runs = (pm.response.json().results || []).filter((r) => r.parentRunUuid === parent);",
+									"pm.test('the poll run started its sub-flow runs', () => pm.expect(runs.length).to.be.above(0));",
+									"const expected = {\"entry-write\": {\"created\": 0, \"updated\": 0, \"unchanged\": 3}};",
+									"const count = (step, outcome) => runs.reduce((sum, r) => {",
+									"  const s = ((r.summary || {}).steps || {})[step] || {};",
+									"  return sum + ((s.outcomes || s)[outcome] || 0);",
+									"}, 0);",
+									"Object.keys(expected).forEach((step) => Object.keys(expected[step]).forEach((outcome) => {",
+									"  pm.test(step + ' ' + outcome + ' = ' + expected[step][outcome], () => pm.expect(count(step, outcome)).to.equal(expected[step][outcome]));",
+									"}));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							}
+						],
+						"url": "{{orBase}}/flow-runs?flowId={{flow_tempo-worklog-upsert}}&limit=200"
+					}
 				},
 				{
 					"name": "J.42 no note was posted twice",
