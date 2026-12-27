@@ -351,6 +351,8 @@ class EudiCredentialOfferServiceTest extends TestCase {
 	 * A fresh offer resolves exactly once — the second fetch is unresolvable.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/eudi-wallet-credential-issuance/spec.md#scenario-a-fresh-offer-resolves-exactly-once
 	 */
 	public function testOfferResolvesExactlyOnce(): void {
 		$service = $this->makeService();
@@ -372,6 +374,8 @@ class EudiCredentialOfferServiceTest extends TestCase {
 	 * An expired (never-fetched) offer is unresolvable.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/eudi-wallet-credential-issuance/spec.md#scenario-an-expired-offer-is-unresolvable-even-if-never-fetched
 	 */
 	public function testExpiredOfferIsUnresolvableEvenIfNeverFetched(): void {
 		$service = $this->makeService();
@@ -486,6 +490,8 @@ class EudiCredentialOfferServiceTest extends TestCase {
 	 * offer creation — never re-signed (design.md D-SIGN).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/eudi-wallet-credential-issuance/spec.md#scenario-jwt-vc-json-is-returned-verbatim-never-re-signed
 	 */
 	public function testJwtVcJsonIsReturnedVerbatim(): void {
 		$service = $this->makeService();
@@ -514,6 +520,8 @@ class EudiCredentialOfferServiceTest extends TestCase {
 	 * `dc+sd-jwt` is minted and signed with the issuer's own active key.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/eudi-wallet-credential-issuance/spec.md#scenario-dc-sd-jwt-is-minted-and-signed-with-the-issuers-active-key
 	 */
 	public function testDcSdJwtIsMintedAndSignedWithIssuerKey(): void {
 		$service = $this->makeService();
@@ -551,6 +559,8 @@ class EudiCredentialOfferServiceTest extends TestCase {
 	 * issues no second credential.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/eudi-wallet-credential-issuance/spec.md#scenario-a-replayed-proof-is-rejected
 	 */
 	public function testReplayedProofIsRejected(): void {
 		$service = $this->makeService();
