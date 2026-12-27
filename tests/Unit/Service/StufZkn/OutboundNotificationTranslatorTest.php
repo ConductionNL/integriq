@@ -90,6 +90,7 @@ class OutboundNotificationTranslatorTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-07-16-stuf-zkn-bridge/specs/stuf-zkn-bridge/spec.md#scenario-a-complete-zaak-create-translates-to-a-valid-zaklk01-toevoeging
+	 * @spec openspec/specs/stuf-zkn-bridge/spec.md#scenario-a-complete-zaak-create-translates-to-a-valid-zaklk01-toevoeging
 	 * @spec openspec/specs/stuf-zkn-bridge/spec.md#scenario-an-outbound-kennisgeving-relates-its-zaaktype
 	 */
 	public function testCompleteZaakCreateTranslatesToValidZakLk01(): void {
@@ -114,6 +115,8 @@ class OutboundNotificationTranslatorTest extends TestCase {
 	 * shape consistency between both directions).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/stuf-zkn-bridge/spec.md#scenario-the-rendered-envelope-round-trips-structurally-through-the-inbound-translator
 	 */
 	public function testRenderedEnvelopeRoundTripsThroughInboundTranslator(): void {
 		$result = $this->translator->translate($this->case(), 'W', 'Procest', 'Gemeente X');
@@ -173,6 +176,7 @@ class OutboundNotificationTranslatorTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-07-16-stuf-zkn-bridge/specs/stuf-zkn-bridge/spec.md#scenario-a-missing-required-field-never-reaches-the-xml--literal-leak-guard
+	 * @spec openspec/specs/stuf-zkn-bridge/spec.md#scenario-a-missing-required-field-never-reaches-the-xml-literal-leak-guard
 	 */
 	public function testMissingRequiredFieldThrows(): void {
 		$case = $this->case();
@@ -216,6 +220,8 @@ class OutboundNotificationTranslatorTest extends TestCase {
 	 * translator before its builders were reshaped.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/stuf-zkn-bridge/spec.md#scenario-a-rendered-envelope-carrying-a-leftover-marker-is-detected
 	 */
 	public function testGoldenEnvelopesAndRefusals(): void {
 		$rendered = [];

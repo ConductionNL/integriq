@@ -270,6 +270,8 @@ class ApprovalServiceSharedTaskTest extends TestCase {
 	 * deciding user.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/hitl-on-shared-tasks/spec.md#scenario-an-approval-closes-the-mirror-as-approved
 	 */
 	public function testAnApprovalClosesTheMirrorAsApproved(): void {
 		$this->taskService->expects($this->once())->method('applyTimerOutcome')
@@ -296,6 +298,8 @@ class ApprovalServiceSharedTaskTest extends TestCase {
 	 * went.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/hitl-on-shared-tasks/spec.md#scenario-a-dead-letter-rejection-routes-the-mirror-the-same-way
 	 */
 	public function testADeadLetterRejectionDeadLettersTheMirror(): void {
 		$this->taskService->expects($this->once())->method('applyTimerOutcome')

@@ -261,6 +261,8 @@ class ServiceFetchServiceTest extends TestCase {
 	 * come back, never the body.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/service-fetch/spec.md#scenario-portaliq-checks-ownership-during-a-form
 	 */
 	public function testPortaliqChecksOwnershipAndGetsOnlyTheDeclaredOutputs(): void {
 		$this->calls->expects($this->once())->method('call')
@@ -307,6 +309,9 @@ class ServiceFetchServiceTest extends TestCase {
 	 * missing required input named.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/service-fetch/spec.md#scenario-an-app-that-is-not-allowed
+	 * @spec openspec/specs/service-fetch/spec.md#scenario-a-required-input-is-missing
 	 */
 	public function testRefusalsBeforeTheCallMakeNoOutsideCall(): void {
 		$this->calls->expects($this->never())->method('call');
@@ -337,6 +342,8 @@ class ServiceFetchServiceTest extends TestCase {
 	 * call is `source-unavailable`; a timeout is `timeout`. The mapping never runs.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/service-fetch/spec.md#scenario-the-outside-service-is-down
 	 */
 	public function testAnUnavailableOrSlowSourceIsRefused(): void {
 		$this->mappings->expects($this->never())->method('executeMapping');

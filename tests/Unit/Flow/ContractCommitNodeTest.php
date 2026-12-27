@@ -219,6 +219,8 @@ class ContractCommitNodeTest extends TestCase {
 	 * still fails is stamped with its reason.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-a-failed-contract-commit-does-not-stop-the-page
 	 */
 	public function testAFailedBulkCommitRetriesPerContractAndContinues(): void {
 		$this->givenOwner();
@@ -289,6 +291,8 @@ class ContractCommitNodeTest extends TestCase {
 	 * so the next run retries it, and its error reaches the run log unchanged.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-an-item-an-earlier-step-failed-on-is-not-committed
 	 */
 	public function testAnItemAnEarlierStepFailedOnIsNotCommitted(): void {
 		$this->givenOwner();

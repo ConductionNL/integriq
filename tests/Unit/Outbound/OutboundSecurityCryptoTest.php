@@ -122,6 +122,8 @@ class OutboundSecurityCryptoTest extends TestCase {
 	 * Without a recipient key the message is signed only, and the signature verifies.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-sender-identity/spec.md#scenario-signing-still-obtains-the-key-after-the-field-is-write-only
 	 */
 	public function testASignedMessageVerifiesAgainstTheSenderCertificate(): void {
 		$service = $this->service(signingKey: self::$material['sender'][1]);
@@ -184,6 +186,8 @@ class OutboundSecurityCryptoTest extends TestCase {
 	 * A stored recipient key that is not a certificate leaves the message signed only.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-sender-identity/spec.md#scenario-a-message-to-a-recipient-with-no-key-is-signed-and-not-encrypted
 	 */
 	public function testAnUnusableRecipientKeyLeavesTheMessageSigned(): void {
 		$result = $this->protect(

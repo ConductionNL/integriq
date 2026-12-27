@@ -52,6 +52,8 @@ class RosterTargetConfigurationTest extends TestCase {
 	 * A delivery's entries win over the stored map; other stored entries stay.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/rostering-planninq-target/spec.md#scenario-a-deliverys-map-wins-over-the-stored-one
 	 */
 	public function testDeliveryMapWinsOverTheStoredOne(): void {
 		$configuration = $this->configuration(['roster.roster-zermelo.group_map' => '{"3a":"old","3b":"b"}']);

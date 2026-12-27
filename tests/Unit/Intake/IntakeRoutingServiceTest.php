@@ -164,6 +164,8 @@ class IntakeRoutingServiceTest extends TestCase {
 	 * Two channels land on the two case types their rules name.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/intake-channels/spec.md#scenario-two-channels-land-on-two-different-case-types
 	 */
 	public function testTwoChannelsLandOnTwoDifferentCaseTypes(): void {
 		$this->rules = [
@@ -214,6 +216,8 @@ class IntakeRoutingServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/intake-channels/spec.md#scenario-without-an-enabled-rule-the-message-is-held
+	 * @spec openspec/specs/intake-channels/spec.md#scenario-an-unroutable-message-is-held-not-lost
+	 * @spec openspec/specs/intake-channels/spec.md#scenario-a-message-matching-no-rule-is-held-with-its-reason
 	 */
 	public function testAnUnroutableMessageIsHeldNotLost(): void {
 		$this->rules = [];
@@ -239,6 +243,7 @@ class IntakeRoutingServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/intake-channels/spec.md
+	 * @spec openspec/specs/intake-channels/spec.md#scenario-an-enabled-rule-routes-a-message-from-the-intake-account
 	 */
 	public function testAnEnabledRuleRoutesWhenTheCallerCannotReadRules(): void {
 		$this->rulesReadableByCaller = false;
@@ -334,6 +339,8 @@ class IntakeRoutingServiceTest extends TestCase {
 	 * One message that cannot be handled does not stop its batch.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/intake-channels/spec.md#scenario-one-bad-message-does-not-stop-the-channel
 	 */
 	public function testOneBadMessageDoesNotStopTheChannel(): void {
 		$this->rules = [
@@ -381,6 +388,8 @@ class IntakeRoutingServiceTest extends TestCase {
 	 * rule is saved, naming the field.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/intake-channels/spec.md#scenario-a-mapping-onto-a-field-that-does-not-exist-fails-at-configuration-time
 	 */
 	public function testAMappingOntoAMissingFieldIsRefusedAtSave(): void {
 		$this->schemaMapper->method('find')->willReturn($this->caseType(['omschrijving', 'locatie']));
@@ -464,6 +473,8 @@ class IntakeRoutingServiceTest extends TestCase {
 	 * A reply on a channel that cannot carry one reports it and sends nothing.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/intake-channels/spec.md#scenario-describe-says-what-a-channel-can-do
 	 */
 	public function testAReplyOnAOneWayChannelIsUnsupported(): void {
 		$stored = ObjectServiceMockBuilder::objectEntity(
@@ -786,6 +797,8 @@ class IntakeRoutingServiceTest extends TestCase {
 	 * A fixed value whose shape is wrong is refused at save, naming the field.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/intake-channels/spec.md#scenario-a-malformed-fixed-value-is-refused-at-save
 	 */
 	public function testAMalformedFixedValueIsRefusedAtSave(): void {
 		$this->schemaMapper->method('find')->willReturn($this->caseType(['title', 'caseType']));
