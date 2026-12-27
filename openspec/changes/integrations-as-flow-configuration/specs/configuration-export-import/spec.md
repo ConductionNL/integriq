@@ -28,6 +28,12 @@ The import screen MUST join a chosen package folder into one import document in 
 - **WHEN** the browser join (`configurationFolder.js`) and the server join (`ConfigurationDirectoryCodec::join()`) each join it
 - **THEN** both produce the same import document, `joined.json`, key for key and in order
 
+#### Scenario: A folder too large to post is refused in the browser
+@e2e exclude covered by Vitest tests/vitest/configurationFolderSize.spec.js; the limit itself comes from the page's initial state `import_post_limit`
+- **GIVEN** a joined folder larger than the server's request size limit
+- **WHEN** the administrator chooses it on the import screen
+- **THEN** the screen names the joined size and the limit, and sends nothing
+
 ### Requirement: The github-app source installs as a package
 
 `configurations/github-app/` MUST be a configuration package with its own `integriq-configuration.json`, so the import screen and `occ integriq:config:import` accept it, and the `github-issues` package's `preferSource: github-app` resolves once it is installed.
