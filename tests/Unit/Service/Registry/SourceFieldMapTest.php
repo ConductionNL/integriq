@@ -128,6 +128,8 @@ class SourceFieldMapTest extends TestCase {
 	 * not list.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/registry-subscription-connector/spec.md#scenario-a-field-the-target-schema-does-not-take-is-left-out
 	 */
 	public function testAMappedChangeRenamesAndDropsUnlistedFields(): void {
 		$change = new SubscriptionChange(

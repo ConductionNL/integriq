@@ -40,6 +40,8 @@ class HeldMessageReleaseTest extends TestCase {
 	 * A release is written before the send, and the answer carries the send's outcome.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-sender-identity/spec.md#scenario-a-held-message-is-released
 	 */
 	public function testTheReleaseIsRecordedThenTheMessageIsSent(): void {
 		$calls = [];

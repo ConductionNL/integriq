@@ -246,6 +246,8 @@ class OutboundReconciliationServiceTest extends TestCase {
 	 * A read that stopped halfway writes nothing and says so in the run log.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/staff-timetable-sync/spec.md#scenario-an-interrupted-read-changes-nothing
 	 */
 	public function testAnIncompleteReadChangesNothing(): void {
 		$this->targetLists(items: [['id' => 't-1', 'externKey' => 'ann']], complete: false);

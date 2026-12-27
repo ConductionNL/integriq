@@ -58,6 +58,8 @@ class EnvironmentServiceTest extends TestCase {
 	 * stored on the environment object itself.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/environments-and-promotion/spec.md#scenario-creating-an-environment-requires-an-existing-source-reference
 	 */
 	public function testCreateSucceedsWithResolvableSourceRef(): void {
 		$sourceEntity = ObjectServiceMockBuilder::objectEntity($this, ['name' => 'Acceptance API'], 'source-uuid');

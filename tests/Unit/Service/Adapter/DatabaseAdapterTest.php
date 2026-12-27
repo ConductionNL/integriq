@@ -273,6 +273,8 @@ class DatabaseAdapterTest extends TestCase {
 	 * A statement name the source does not declare is refused before any connection opens.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/data-infra-connectors/spec.md#scenario-free-sql-from-a-caller-is-refused
 	 */
 	public function testAnUndeclaredStatementIsRefusedBeforeAConnectionOpens(): void {
 		$this->build();

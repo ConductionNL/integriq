@@ -52,6 +52,7 @@ class StufZknAcknowledgementBuilderTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-07-16-stuf-zkn-bridge/specs/stuf-zkn-bridge/spec.md#scenario-a-successfully-processed-zaklk01-replies-with-a-bv03
+	 * @spec openspec/specs/stuf-zkn-bridge/spec.md#scenario-a-successfully-processed-zaklk01-replies-with-a-bv03
 	 */
 	public function testBv03CorrelatesViaCrossRefnummer(): void {
 		$xml = $this->builder->buildBv03('REF-123', 'OpenConnector', 'Gemeente X');
@@ -72,6 +73,7 @@ class StufZknAcknowledgementBuilderTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-07-16-stuf-zkn-bridge/specs/stuf-zkn-bridge/spec.md#scenario-an-unprocessable-message-replies-with-a-fo03-and-leaks-no-internal-detail
+	 * @spec openspec/specs/stuf-zkn-bridge/spec.md#scenario-an-unprocessable-message-replies-with-a-fo03-and-leaks-no-internal-detail
 	 */
 	public function testFo03NeverLeaksInternalDetail(): void {
 		$secret = 'SQLSTATE[42S02]: Base table or view not found: super/secret/path/leak.php:42';

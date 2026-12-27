@@ -94,6 +94,8 @@ class CallEventDeduplicatorTest extends TestCase {
 	 * The same event arriving again is not.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/kiss-kcc-bridge/spec.md#scenario-a-repeated-event-is-processed-once
 	 */
 	public function testARepeatedEventIsNotClaimedTwice(): void {
 		$deduplicator = $this->withCache();

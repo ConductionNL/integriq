@@ -36,6 +36,13 @@ class JobTaskTest extends TestCase {
 		$this->assertFalse($task->getAllowParallelRuns());
 	}
 
+	/**
+	 * A cron run calls JobService::run once and ignores the argument it was given.
+	 *
+	 * @spec openspec/specs/job-scheduling/spec.md#scenario-every-cron-invocation-calls-jobservice-run-unconditionally
+	 *
+	 * @return void
+	 */
 	public function testARunDelegatesToTheJobServiceOnce(): void {
 		$service = $this->createMock(JobServiceInterface::class);
 		$service->expects($this->once())->method('run');

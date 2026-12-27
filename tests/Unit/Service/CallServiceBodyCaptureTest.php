@@ -412,6 +412,7 @@ class CallServiceBodyCaptureTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/outbound-call-log/spec.md#requirement-code-may-keep-bodies-only-for-listed-public-data-callers-req-ocd-010
+	 * @spec openspec/specs/outbound-call-log/spec.md#scenario-a-new-caller-cannot-switch-body-logging-on-in-code
 	 */
 	public function testOnlyListedCallersPassLogBody(): void {
 		$lib     = dirname(__DIR__, 3) . '/lib';

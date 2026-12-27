@@ -103,6 +103,10 @@ class IntegriqMetricsProviderTest extends TestCase {
 	/**
 	 * TC-19 — mixed open/closed/never-evaluated sources report 1/0/0.
 	 *
+	 * @spec openspec/specs/prometheus-metrics/spec.md#scenario-an-open-breaker-is-reported-as-1
+	 * @spec openspec/specs/prometheus-metrics/spec.md#scenario-a-closed-breaker-is-reported-as-0
+	 * @spec openspec/specs/prometheus-metrics/spec.md#scenario-a-source-with-no-breaker-state-defaults-to-closed
+	 *
 	 * @return void
 	 */
 	public function testGaugeReportsOneForOpenAndZeroForClosedAndUnset(): void {
@@ -142,6 +146,8 @@ class IntegriqMetricsProviderTest extends TestCase {
 	/**
 	 * TC-20 — a query failure falls back to a single zero-value sample
 	 * (degraded-but-not-broken); the provider never throws.
+	 *
+	 * @spec openspec/specs/prometheus-metrics/spec.md#scenario-provider-query-failure-falls-back-to-zero-degraded-not-broken
 	 *
 	 * @return void
 	 */
@@ -185,6 +191,8 @@ class IntegriqMetricsProviderTest extends TestCase {
 	/**
 	 * REQ-PROM-013 — latency percentiles are computed per product from its
 	 * own inbound call_log rows' responseTime values, converted to seconds.
+	 *
+	 * @spec openspec/specs/prometheus-metrics/spec.md#scenario-latency-gauge-exposes-p50p95p99-per-product
 	 *
 	 * @return void
 	 */
@@ -255,6 +263,8 @@ class IntegriqMetricsProviderTest extends TestCase {
 	 * REQ-PROM-013 — a product with zero inbound rows reports all three
 	 * quantile samples as 0, never omitted.
 	 *
+	 * @spec openspec/specs/prometheus-metrics/spec.md#scenario-a-product-with-no-traffic-reports-zero-latency-not-a-missing-series
+	 *
 	 * @return void
 	 */
 	public function testLatencyGaugeReportsZeroForTrafficFreeProduct(): void {
@@ -320,6 +330,8 @@ class IntegriqMetricsProviderTest extends TestCase {
 	 * REQ-PROM-012 — the errors_total gauge counts only statusCode>=400 rows
 	 * per product.
 	 *
+	 * @spec openspec/specs/prometheus-metrics/spec.md#scenario-error-count-reflects-statuscode--400-rows
+	 *
 	 * @return void
 	 */
 	public function testErrorsGaugeCountsOnlyErrorStatusRows(): void {
@@ -327,7 +339,10 @@ class IntegriqMetricsProviderTest extends TestCase {
 			['direction' => 'inbound', 'product' => 'uuid-a', 'statusCode' => 200],
 			['direction' => 'inbound', 'product' => 'uuid-a', 'statusCode' => 404],
 			['direction' => 'inbound', 'product' => 'uuid-a', 'statusCode' => 500],
+			['direction' => 'inbound', 'product' => 'uuid-a', 'statusCode' => 400],
+			['direction' => 'inbound', 'product' => 'uuid-a', 'statusCode' => 399],
 			['direction' => 'inbound', 'product' => 'uuid-b', 'statusCode' => 200],
+			['direction' => 'inbound', 'product' => 'uuid-b', 'statusCode' => 302],
 		];
 
 		$objectService = new class($callLogRows) {
@@ -373,7 +388,8 @@ class IntegriqMetricsProviderTest extends TestCase {
 			$byProduct[$point['labels']['product']] = $point['value'];
 		}
 
-		$this->assertSame(2, $byProduct['prod-a']);
+		// 400 counts, 399 and a 302 redirect do not.
+		$this->assertSame(3, $byProduct['prod-a']);
 		$this->assertSame(0, $byProduct['prod-b']);
 	}//end testErrorsGaugeCountsOnlyErrorStatusRows()
 
