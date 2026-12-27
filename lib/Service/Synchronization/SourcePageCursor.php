@@ -33,7 +33,9 @@ namespace OCA\Integriq\Service\Synchronization;
  * - `token`: the page token, for a source that pages by body token;
  * - `lastPage`: the page count a `Link: rel="last"` header or a body total announced;
  * - `watermark`: the incremental cursor the first page was read with, so every
- *   page of one read asks for the same window even when the stored cursor moves.
+ *   page of one read asks for the same window even when the stored cursor moves;
+ * - `resumeFrom`: the highest `cursorField` value of the pages read so far, so a read whose
+ *   `token` the source stopped accepting can start again from that date.
  */
 final class SourcePageCursor {
 
@@ -60,6 +62,47 @@ final class SourcePageCursor {
 	}//end __construct()
 
 	/**
+	 * The highest cursor value read so far, set through {@see self::withResumeFrom()}.
+	 *
+	 * @var string|null
+	 */
+	private ?string $resumeFrom = null;
+
+	/**
+	 * The highest `cursorField` value read so far, or null.
+	 *
+	 * @return string|null
+	 *
+	 * @spec openspec/changes/page-token-refused-resume/specs/flow-sync-steps/spec.md#requirement-a-refused-page-token-resumes-the-read-by-date-req-spp-010
+	 */
+	public function resumeFrom(): ?string {
+		return $this->resumeFrom;
+	}//end resumeFrom()
+
+	/**
+	 * This position with the highest cursor value read so far.
+	 *
+	 * @param string|null $resumeFrom The value, or null for none.
+	 *
+	 * @return self A copy carrying the value.
+	 *
+	 * @spec openspec/changes/page-token-refused-resume/specs/flow-sync-steps/spec.md#requirement-a-refused-page-token-resumes-the-read-by-date-req-spp-010
+	 */
+	public function withResumeFrom(?string $resumeFrom): self {
+		$copy = new self(
+			page: $this->page,
+			endpoint: $this->endpoint,
+			usesNextEndpoint: $this->usesNextEndpoint,
+			token: $this->token,
+			lastPage: $this->lastPage,
+			watermark: $this->watermark
+		);
+		$copy->resumeFrom = $resumeFrom;
+
+		return $copy;
+	}//end withResumeFrom()
+
+	/**
 	 * Read a cursor from its JSON form; null or an empty array is the first page.
 	 *
 	 * @param array<string, mixed>|null $cursor The cursor as a previous read returned it.
@@ -73,7 +116,7 @@ final class SourcePageCursor {
 			return null;
 		}
 
-		return new self(
+		$at = new self(
 			page: max(1, (int)($cursor['page'] ?? 1)),
 			endpoint: self::text(value: ($cursor['endpoint'] ?? null)),
 			usesNextEndpoint: self::flag(value: ($cursor['usesNextEndpoint'] ?? null)),
@@ -81,6 +124,8 @@ final class SourcePageCursor {
 			lastPage: self::count(value: ($cursor['lastPage'] ?? null)),
 			watermark: ($cursor['watermark'] ?? null)
 		);
+
+		return $at->withResumeFrom(resumeFrom: self::text(value: ($cursor['resumeFrom'] ?? null)));
 	}//end fromArray()
 
 	/**
@@ -99,6 +144,7 @@ final class SourcePageCursor {
 				'token' => $this->token,
 				'lastPage' => $this->lastPage,
 				'watermark' => $this->watermark,
+				'resumeFrom' => $this->resumeFrom,
 			],
 			static fn (mixed $value): bool => $value !== null
 		);
