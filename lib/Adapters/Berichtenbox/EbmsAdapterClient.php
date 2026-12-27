@@ -39,7 +39,7 @@ use Throwable;
  * `PATCH events/{id}`. `adapterUrl` is the base those paths hang off, for
  * ebms-admin typically `…/service/rest/v19/ebms`.
  *
- * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-the-live-binding-speaks-the-interface-logius-publishes-req-dpa-008
+ * @spec openspec/specs/digital-post-adapter/spec.md#requirement-the-live-binding-speaks-the-interface-logius-publishes-req-dpa-008
  */
 class EbmsAdapterClient {
 	public const ACTION_REQUEST = 'GLOBE-R-BV-Request';

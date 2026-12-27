@@ -152,7 +152,7 @@ function settingsUrl() {
  * PKIoverheid certificate. The certificate and key are sent once and stored
  * encrypted; the page never gets them back, only their subject and expiry.
  *
- * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-the-transport-certificate-is-held-encrypted-and-named-by-reference-req-dpa-004
+ * @spec openspec/specs/digital-post-adapter/spec.md#requirement-the-transport-certificate-is-held-encrypted-and-named-by-reference-req-dpa-004
  */
 export default {
 	name: 'BerichtenboxSettings',
@@ -200,7 +200,7 @@ export default {
 	},
 
 	computed: {
-		/** @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-the-live-binding-speaks-the-interface-logius-publishes-req-dpa-008 */
+		/** @spec openspec/specs/digital-post-adapter/spec.md#requirement-the-live-binding-speaks-the-interface-logius-publishes-req-dpa-008 */
 		fields() {
 			return [
 				{
@@ -246,7 +246,7 @@ export default {
 			]
 		},
 
-		/** @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-the-letter-is-built-to-the-official-schema-and-its-limits-req-dpa-010 */
+		/** @spec openspec/specs/digital-post-adapter/spec.md#requirement-the-letter-is-built-to-the-official-schema-and-its-limits-req-dpa-010 */
 		categories() {
 			return [
 				{ key: 'besluit', label: this.t('integriq', 'Besluit') },
@@ -256,7 +256,7 @@ export default {
 			]
 		},
 
-		/** @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-the-transport-certificate-is-held-encrypted-and-named-by-reference-req-dpa-004 */
+		/** @spec openspec/specs/digital-post-adapter/spec.md#requirement-the-transport-certificate-is-held-encrypted-and-named-by-reference-req-dpa-004 */
 		certificateState() {
 			const certificate = (this.source && this.source.certificate) || {
 				configured: false,
@@ -286,7 +286,7 @@ export default {
 		},
 	},
 
-	/** @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-the-transport-certificate-is-held-encrypted-and-named-by-reference-req-dpa-004 */
+	/** @spec openspec/specs/digital-post-adapter/spec.md#requirement-the-transport-certificate-is-held-encrypted-and-named-by-reference-req-dpa-004 */
 	async mounted() {
 		try {
 			const { data } = await axios.get(
@@ -313,7 +313,7 @@ export default {
 		 * Show the source as the server describes it.
 		 *
 		 * @param {object} data The response.
-		 * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-the-transport-certificate-is-held-encrypted-and-named-by-reference-req-dpa-004
+		 * @spec openspec/specs/digital-post-adapter/spec.md#requirement-the-transport-certificate-is-held-encrypted-and-named-by-reference-req-dpa-004
 		 */
 		apply(data) {
 			this.live = !!data.live
@@ -331,7 +331,7 @@ export default {
 			this.adapterTokenConfigured = !!data.source.adapterToken
 		},
 
-		/** @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-the-transport-certificate-is-held-encrypted-and-named-by-reference-req-dpa-004 */
+		/** @spec openspec/specs/digital-post-adapter/spec.md#requirement-the-transport-certificate-is-held-encrypted-and-named-by-reference-req-dpa-004 */
 		async save() {
 			this.saving = true
 			this.fieldErrors = {}
@@ -351,7 +351,7 @@ export default {
 		 * adapter token only when the administrator entered new ones.
 		 *
 		 * @return {object} The request body.
-		 * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-the-transport-certificate-is-held-encrypted-and-named-by-reference-req-dpa-004
+		 * @spec openspec/specs/digital-post-adapter/spec.md#requirement-the-transport-certificate-is-held-encrypted-and-named-by-reference-req-dpa-004
 		 */
 		savePayload() {
 			const payload = { ...this.form, berichtTypes: this.berichtTypes }
@@ -369,7 +369,7 @@ export default {
 		 * with the server's warnings.
 		 *
 		 * @param {object} data The response.
-		 * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-the-transport-certificate-is-held-encrypted-and-named-by-reference-req-dpa-004
+		 * @spec openspec/specs/digital-post-adapter/spec.md#requirement-the-transport-certificate-is-held-encrypted-and-named-by-reference-req-dpa-004
 		 */
 		afterSave(data) {
 			this.apply(data)
@@ -390,7 +390,7 @@ export default {
 		 * Show the field errors and the reason a save failed.
 		 *
 		 * @param {object} e The rejection of the save request.
-		 * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-the-transport-certificate-is-held-encrypted-and-named-by-reference-req-dpa-004
+		 * @spec openspec/specs/digital-post-adapter/spec.md#requirement-the-transport-certificate-is-held-encrypted-and-named-by-reference-req-dpa-004
 		 */
 		showSaveFailure(e) {
 			const body = (e.response && e.response.data) || {}
