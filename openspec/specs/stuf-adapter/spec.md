@@ -171,22 +171,27 @@ The adapter MUST expose SOAP endpoints for StUF-ZKN 3.10 zaak operations: `zakLk
 #### Scenario: Create zaak from zakLk01 returns Bv03
 - **WHEN** a legacy formulierensysteem sends a StUF-ZKN `zakLk01` message to create a new zaak and the adapter receives the SOAP request
 - **THEN** it maps the StUF fields (zaakidentificatie, omschrijving, startdatum, zaaktype, status) to OpenRegister properties, creates the zaak object in Procest's register, and returns a `Bv03` bevestiging message with the zaakidentificatie
+- @e2e exclude covered by `tests/Unit/Service/StUFZKNServiceTest.php::testHandleZakLk01CreatesZaakAndReturnsBv03` and `tests/Unit/Service/StUFZKNServiceEdgesTest.php::testANewCaseWithoutIdentificationTakesTheOneOpenRegisterStored` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: Update existing zaak via zakLk01
 - **WHEN** a legacy system sends a `zakLk01` with an existing zaakidentificatie and the adapter receives the update message
 - **THEN** it finds the existing zaak in OpenRegister, updates the modified fields, and returns a `Bv03` bevestiging
+- @e2e exclude covered in part by `tests/Unit/Service/StUFZKNServiceEdgesTest.php::testAKnownCaseIsMergedNotCreatedTwice` and `::testAKnownCaseReturnedAsAnEntityIsMergedToo` (phpunit); a known case is merged, not created twice; the Bv03 answer is the same path as the create scenario; backend behaviour with no browser surface
 
 #### Scenario: Retrieve zaak with statussen and documenten
 - **WHEN** a legacy application sends a `zakLv01` request for zaak "ZAAK-2024-001" and the adapter processes the query
 - **THEN** it retrieves the zaak from OpenRegister with its statussen and linked documenten, and returns a `zakLa01` response with the complete zaak data in StUF-ZKN format
+- @e2e exclude covered in part by `tests/Unit/Service/StUFZKNServiceTest.php::testHandleZakLv01ReturnsZakLa01` (phpunit); the zakLa01 answer is asserted; I found no assertion of the statussen and documenten; backend behaviour with no browser surface
 
 #### Scenario: Invalid zakLk01 returns Fo03
 - **WHEN** the `zakLk01` message contains invalid data (e.g., missing required zaaktype) and validation fails
 - **THEN** the adapter returns a `Fo03` foutmelding with the specific validation error
+- @e2e exclude covered by `tests/Unit/Service/StUFZKNServiceTest.php::testHandleZakLk01WithoutZaaktypeReturnsFo03` and `::testHandleZakLk01ReturnsFo03ForMalformedXml` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: Query by zaaktype and date range
 - **WHEN** a `zakLv01` request queries by zaaktype and date range and the adapter processes the query
 - **THEN** it filters OpenRegister objects by the zaaktype and startdatum range and returns matching zaken in the `zakLa01` response
+- @e2e exclude covered in part by `tests/Unit/Service/StUFZKNServiceEdgesTest.php::testAZakLv01SearchesWithItsCriteriaAndAnswersOnlyMappedFields` (phpunit); the zaaktype (and a status) criterion reaches the query and only mapped fields are answered; the startdatum range is not asserted; backend behaviour with no browser surface
 
 ### Requirement: StUF-ZKN Document Linking (edcLk01) (REQ-STUF-022)
 
