@@ -146,6 +146,8 @@ class ConfigurationControllerTest extends TestCase {
 	 * is rejected with 403 and no export runs.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/configuration-export-import/spec.md#scenario-a-user-without-the-configurationexport-action-permission-cannot-export
 	 */
 	public function testExportDeniedForUnmappedNonAdmin(): void {
 		$this->configService->expects($this->never())->method('exportConfiguration');
