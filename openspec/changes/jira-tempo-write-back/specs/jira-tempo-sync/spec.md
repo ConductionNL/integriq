@@ -30,6 +30,12 @@ A change to the status, title, description or assignee of a case whose `originSy
 - **WHEN** its title, description or assignee changes in dossiq
 - **THEN** the issue's summary, description or assignee is updated; the assignee is matched by e-mail, and an unmatched user is recorded on the case instead of failing the write
 
+#### Scenario: An unmatched assignee is recorded, not failed
+@e2e exclude a background flow; covered in part by JiraTempoOutboundPackageTest::testAssigneeIsLookedUpByEmail and ::testAssigneeFlowWritesOrRecordsTheUnmatchedUser (phpunit: the mapping finds the e-mail address, the route sends no match or several matches to the note); the flow is not run end to end against a Jira response
+- **GIVEN** a case linked to a Jira issue whose assignee's e-mail address matches no Jira account
+- **WHEN** the assignee changes in dossiq
+- **THEN** the issue is left alone and an internal note on the case names the unmatched user
+
 ### Requirement: A public note becomes a Jira comment (REQ-JTS-023)
 
 A public note on a case linked to a Jira issue MUST be posted as a comment on that issue by the flow `jira-note-outbound`. The comment MUST name the note's cloud author. The Jira comment id MUST be stored with the note, so the inbound sync recognises the comment and does not create a second note for it.

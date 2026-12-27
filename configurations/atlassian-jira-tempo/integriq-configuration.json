@@ -4,10 +4,12 @@
         "flows": [
             "flows/crm-issue-upsert.json",
             "flows/crm-poll.json",
+            "flows/jira-case-assignee.json",
             "flows/jira-case-outbound-retry.json",
             "flows/jira-case-outbound.json",
             "flows/jira-case-transition-retry.json",
             "flows/jira-case-transition.json",
+            "flows/jira-issue-attachments.json",
             "flows/jira-issue-children.json",
             "flows/jira-issue-relations.json",
             "flows/jira-issue-upsert.json",
@@ -30,6 +32,7 @@
         ],
         "mappings": [
             "mappings/case-jira-conflict.json",
+            "mappings/case-to-jira-assignee.json",
             "mappings/case-to-jira-issue-fields.json",
             "mappings/case-to-jira-transition.json",
             "mappings/crm-assignee.json",
@@ -39,6 +42,8 @@
             "mappings/crm-issue-to-lead.json",
             "mappings/crm-issue-to-ticket.json",
             "mappings/crm-sla-policy.json",
+            "mappings/jira-attachment-contract.json",
+            "mappings/jira-attachment-file.json",
             "mappings/jira-case-held.json",
             "mappings/jira-case-relation-candidates.json",
             "mappings/jira-case-relations.json",
@@ -70,6 +75,9 @@
             "mappings/tempo-worklog-to-time-entry.json",
             "mappings/time-entry-to-tempo-worklog.json"
         ],
+        "rules": [
+            "rules/jira-attachment-file.json"
+        ],
         "sources": [
             "sources/jira-cloud.json",
             "sources/tempo-cloud.json"
@@ -77,6 +85,7 @@
         "synchronizations": [
             "synchronizations/crm-issues.json",
             "synchronizations/crm-lookups.json",
+            "synchronizations/jira-attachments.json",
             "synchronizations/jira-issue-keys.json",
             "synchronizations/jira-issues.json",
             "synchronizations/strippenkaart-budget-issues.json",

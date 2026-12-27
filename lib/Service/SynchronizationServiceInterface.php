@@ -714,6 +714,19 @@ interface SynchronizationServiceInterface extends SynchronizationLookupInterface
 	public function runFetchFileRule(string $ruleId, array $data, ?string $objectId = null): array;
 
 	/**
+	 * Reset and read how many files the inline fetches saved, failed and skipped since the last read.
+	 *
+	 * An inline (`sync`) fetch swallows a file's failure so its siblings go on;
+	 * this tally is the only way a caller learns whether a file arrived. An
+	 * `async` fetch counts nothing here, because it runs later in a job.
+	 *
+	 * @return array{succeeded: int, failed: int, skipped: int} The tally since the last read.
+	 *
+	 * @spec openspec/changes/jira-attachments/design.md
+	 */
+	public function takeFileFetchTally(): array;
+
+	/**
 	 * Public entry point for {@see \OCA\Integriq\Service\Synchronization\FetchFilesJob}.
 	 *
 	 * Re-resolves the source and runs the SAME fetch path the inline mode uses,

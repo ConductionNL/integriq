@@ -51,6 +51,12 @@
                 "compute": {
                     "repositoryList": {
                         "var": "json.settings.repositories"
+                    },
+                    "pagesPerSlice": {
+                        "var": [
+                            "json.settings.pollPagesPerSlice",
+                            5
+                        ]
                     }
                 }
             },
@@ -61,7 +67,8 @@
             "config": {
                 "as": "repositoryName",
                 "keep": [
-                    "settings"
+                    "settings",
+                    "pagesPerSlice"
                 ],
                 "path": "repositoryList"
             },
@@ -121,7 +128,7 @@
                 ],
                 "paging": "cursor",
                 "collect": false,
-                "passesPerRun": 5,
+                "passesPerRun": "{{ pagesPerSlice }}",
                 "maxSecondsPerRun": 600,
                 "maxIterations": 100000,
                 "onLimit": "fail"
