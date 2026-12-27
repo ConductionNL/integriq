@@ -138,6 +138,8 @@ class TablesSyncAdapterTest extends TestCase {
 	 * once a page returns fewer rows than requested (REQ-002).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/tables-bridge/spec.md#scenario-rows-are-read-and-mapped-as-sync-input
 	 */
 	public function testFetchAllRowsFlattensAndStopsOnShortPage(): void {
 		$this->client->method('listRows')->willReturnCallback(
@@ -188,6 +190,8 @@ class TablesSyncAdapterTest extends TestCase {
 	 * coerces per the column's declared type (REQ-001 scenario, REQ-003).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/tables-bridge/spec.md#scenario-title-keyed-column-mapping-resolves-to-the-current-column-id
 	 */
 	public function testWriteRowResolvesTitleToColumnIdAndCoerces(): void {
 		$this->client->method('listColumns')->willReturn($this->columns);
@@ -263,6 +267,8 @@ class TablesSyncAdapterTest extends TestCase {
 	 * signalled by a null return, never an exception (REQ-003).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/tables-bridge/spec.md#scenario-non-numeric-value-fails-only-that-row
 	 */
 	public function testWriteRowNonNumericValueSkipsRow(): void {
 		$this->client->method('listColumns')->willReturn($this->columns);

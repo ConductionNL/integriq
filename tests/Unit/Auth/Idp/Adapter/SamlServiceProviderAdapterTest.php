@@ -257,6 +257,8 @@ class SamlServiceProviderAdapterTest extends TestCase {
 	 * The request asks only for the spellings at or above the floor.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/idp-broker-configuration/spec.md#scenario-the-request-asks-the-identity-provider-for-substantial-at-least
 	 */
 	public function testTheRequestAsksOnlyForTheSpellingsAtOrAboveTheFloor(): void {
 		$begun = $this->adapter()->beginAuthentication(['relayState' => 'state-1']);
