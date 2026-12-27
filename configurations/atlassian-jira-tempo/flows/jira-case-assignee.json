@@ -185,9 +185,20 @@
                 "rules": [
                     {
                         "condition": {
-                            "!!": [
+                            "and": [
                                 {
-                                    "var": "json.found.0.accountId"
+                                    "!!": [
+                                        {
+                                            "var": "json.found.0.accountId"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "!": [
+                                        {
+                                            "var": "json.found.1.accountId"
+                                        }
+                                    ]
                                 }
                             ]
                         },
@@ -242,7 +253,7 @@
         {
             "config": {
                 "dedupe": "message",
-                "message": "No Jira account has the e-mail address of the assignee {{out.user}}, so the assignee of {{out.target}} was left alone.",
+                "message": "No Jira account, or more than one, has the e-mail address of the assignee {{out.user}}, so the assignee of {{out.target}} was left alone.",
                 "uuid": "{{case.uuid}}",
                 "visibility": "internal"
             },

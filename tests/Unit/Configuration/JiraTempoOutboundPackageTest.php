@@ -20,6 +20,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Tests\Unit\Configuration;
 
+use JWadhams\JsonLogic;
 use OCA\Integriq\Service\MappingService;
 use OCA\Integriq\Tests\Support\OpenRegisterMappingEngine;
 use PHPUnit\Framework\TestCase;
@@ -198,6 +199,10 @@ final class JiraTempoOutboundPackageTest extends TestCase {
 		$this->assertSame(expected: '/rest/api/3/issue/{{out.target}}/assignee', actual: $nodes['send']['config']['endpoint']);
 		$this->assertSame(expected: 'PUT', actual: $nodes['send']['config']['method']);
 		$this->assertSame(expected: ['request' => ['accountId' => ['var' => 'json.found.0.accountId']]], actual: ['request' => $nodes['request']['config']['compute']['request']]);
+		$match = $nodes['matched']['config']['rules'][0]['condition'];
+		$this->assertTrue(condition: (bool) JsonLogic::apply($match, ['json' => ['found' => [['accountId' => 'a1']]]]), message: 'one match is written');
+		$this->assertFalse(condition: (bool) JsonLogic::apply($match, ['json' => ['found' => []]]), message: 'no match is recorded');
+		$this->assertFalse(condition: (bool) JsonLogic::apply($match, ['json' => ['found' => [['accountId' => 'a1'], ['accountId' => 'a2']]]]), message: 'a search that matches two accounts never picks one');
 		$this->assertContains(needle: 'matched>unmatched', haystack: $edges);
 		$this->assertContains(needle: 'has-email>no-email', haystack: $edges);
 		$this->assertContains(needle: 'send>refusederror', haystack: $edges);
