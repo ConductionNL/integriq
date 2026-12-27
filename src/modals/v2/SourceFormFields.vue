@@ -644,7 +644,7 @@ export default {
 		 * Whether this source sends digital post, and so needs the picker.
 		 *
 		 * @return {boolean} True for a digital post source.
-		 * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md#requirement-one-provider-seam-with-log-berichtenbox-and-postex-bindings-req-dpa-001
+		 * @spec openspec/specs/digital-post-adapter/spec.md#requirement-one-provider-seam-with-log-berichtenbox-and-postex-bindings-req-dpa-001
 		 */
 		showsDigitalPostPicker() {
 			return String(this.formData?.type ?? '') === 'digitalPost'
@@ -654,7 +654,7 @@ export default {
 		 * The bindings this instance carries, as picker options.
 		 *
 		 * @return {object[]} The options.
-		 * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md#requirement-one-provider-seam-with-log-berichtenbox-and-postex-bindings-req-dpa-001
+		 * @spec openspec/specs/digital-post-adapter/spec.md#requirement-one-provider-seam-with-log-berichtenbox-and-postex-bindings-req-dpa-001
 		 */
 		digitalPostProviderOptions() {
 			return this.digitalPostProviders.map((provider) => ({
@@ -672,7 +672,7 @@ export default {
 		 * its label; a binding that gives none is shown under the key.
 		 *
 		 * @return {object[]} Field descriptors for SchemaTextField.
-		 * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md#requirement-one-provider-seam-with-log-berichtenbox-and-postex-bindings-req-dpa-001
+		 * @spec openspec/specs/digital-post-adapter/spec.md#requirement-one-provider-seam-with-log-berichtenbox-and-postex-bindings-req-dpa-001
 		 */
 		digitalPostProviderFields() {
 			const id = String(this.formData?.configuration?.provider ?? '')
@@ -714,7 +714,7 @@ export default {
 		 * to something not installed here" rather than as "nothing is set".
 		 *
 		 * @return {object|null} The selected option.
-		 * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md#requirement-one-provider-seam-with-log-berichtenbox-and-postex-bindings-req-dpa-001
+		 * @spec openspec/specs/digital-post-adapter/spec.md#requirement-one-provider-seam-with-log-berichtenbox-and-postex-bindings-req-dpa-001
 		 */
 		selectedDigitalPostProvider() {
 			const id = String(this.formData?.configuration?.provider ?? '')
@@ -938,7 +938,7 @@ export default {
 		 *
 		 * @param {boolean} shows Whether the picker is now shown.
 		 * @return {void}
-		 * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md#requirement-one-provider-seam-with-log-berichtenbox-and-postex-bindings-req-dpa-001
+		 * @spec openspec/specs/digital-post-adapter/spec.md#requirement-one-provider-seam-with-log-berichtenbox-and-postex-bindings-req-dpa-001
 		 */
 		showsDigitalPostPicker(shows) {
 			if (
@@ -1100,7 +1100,7 @@ export default {
 		 * @param {object|null} option The picked option, or null when cleared.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md#requirement-one-provider-seam-with-log-berichtenbox-and-postex-bindings-req-dpa-001
+		 * @spec openspec/specs/digital-post-adapter/spec.md#requirement-one-provider-seam-with-log-berichtenbox-and-postex-bindings-req-dpa-001
 		 */
 		onDigitalPostProviderPick(option) {
 			const configuration = { ...(this.formData?.configuration ?? {}) }
@@ -1116,7 +1116,7 @@ export default {
 		 * true, rather than tearing down the editor.
 		 *
 		 * @return {Promise<void>} Resolves once the bindings are loaded.
-		 * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md#requirement-one-provider-seam-with-log-berichtenbox-and-postex-bindings-req-dpa-001
+		 * @spec openspec/specs/digital-post-adapter/spec.md#requirement-one-provider-seam-with-log-berichtenbox-and-postex-bindings-req-dpa-001
 		 */
 		async fetchDigitalPostProviders() {
 			this.digitalPostLoading = true

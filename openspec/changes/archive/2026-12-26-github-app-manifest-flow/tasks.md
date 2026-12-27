@@ -16,4 +16,4 @@
 - [x] 3.3 PHPUnit: no-session resolve, broker-verified signature, fallback without the OpenRegister API
 - [x] 3.4 PHPUnit and vitest: organisation, personal account, missing owner, rate limit, timeout, no `ownerCheck` (REQ-GHA-009)
 - [x] 4.1 Docs lead with the one-click route
-- [ ] 5.1 Ruben creates Conduction's App on cloud.conduction.nl with the button
+- [ ] 5.1 Ruben creates Conduction's App on cloud.conduction.nl with the button (manual step, not code; left open when the change was archived)

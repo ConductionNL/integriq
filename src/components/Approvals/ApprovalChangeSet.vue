@@ -7,7 +7,7 @@
   kinds, a before and after per changed field, and the exact counts even
   when the lists were cut at the stored limit.
 
-  @spec openspec/changes/connectors-inavigator-case-types/specs/synchronization-engine/spec.md#requirement-a-gated-run-stores-its-change-set-on-the-approval-request-req-inav-003
+  @spec openspec/specs/synchronization-engine/spec.md#requirement-a-gated-run-stores-its-change-set-on-the-approval-request-req-inav-003
 -->
 <template>
 	<section class="changeSet" data-testid="change-set">
@@ -128,7 +128,7 @@ export default {
 		/**
 		 * The tabs, in the order an approver reads them.
 		 *
-		 * @spec openspec/changes/connectors-inavigator-case-types/specs/synchronization-engine/spec.md#requirement-a-gated-run-stores-its-change-set-on-the-approval-request-req-inav-003
+		 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-gated-run-stores-its-change-set-on-the-approval-request-req-inav-003
 		 * @return {Array<{key: string, label: string}>}
 		 */
 		tabs() {
@@ -142,7 +142,7 @@ export default {
 		/**
 		 * The exact counts, also past the cut.
 		 *
-		 * @spec openspec/changes/connectors-inavigator-case-types/specs/synchronization-engine/spec.md#requirement-a-gated-run-stores-its-change-set-on-the-approval-request-req-inav-003
+		 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-gated-run-stores-its-change-set-on-the-approval-request-req-inav-003
 		 * @return {{created: number, changed: number, removed: number, unchanged: number}}
 		 */
 		counts() {
@@ -158,7 +158,7 @@ export default {
 		/**
 		 * The objects of the selected tab.
 		 *
-		 * @spec openspec/changes/connectors-inavigator-case-types/specs/synchronization-engine/spec.md#requirement-a-gated-run-stores-its-change-set-on-the-approval-request-req-inav-003
+		 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-gated-run-stores-its-change-set-on-the-approval-request-req-inav-003
 		 * @return {Array<object>}
 		 */
 		items() {
@@ -172,7 +172,7 @@ export default {
 		/**
 		 * A field value as text: strings as they are, the rest as JSON.
 		 *
-		 * @spec openspec/changes/connectors-inavigator-case-types/specs/synchronization-engine/spec.md#requirement-a-gated-run-stores-its-change-set-on-the-approval-request-req-inav-003
+		 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-gated-run-stores-its-change-set-on-the-approval-request-req-inav-003
 		 * @param {string|number|boolean|Array|object|null} value Any JSON value.
 		 * @return {string}
 		 */

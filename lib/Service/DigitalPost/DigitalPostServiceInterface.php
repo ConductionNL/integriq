@@ -45,7 +45,7 @@ interface DigitalPostServiceInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md
+	 * @spec openspec/specs/digital-post-adapter/spec.md
 	 * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-every-integriq-sender-asks-the-opt-out-list-before-it-sends-req-ooa-001
 	 */
 	public function handleSendRequest(DigitalPostSendRequestedEvent $event): void;
@@ -57,7 +57,7 @@ interface DigitalPostServiceInterface {
 	 *
 	 * @return int How many messages changed status.
 	 *
-	 * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md
+	 * @spec openspec/specs/digital-post-adapter/spec.md
 	 */
 	public function pollStatuses(array $messages): int;
 
@@ -68,7 +68,7 @@ interface DigitalPostServiceInterface {
 	 *
 	 * @return array<string,mixed> Last send, last error and queue depth.
 	 *
-	 * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md
+	 * @spec openspec/specs/digital-post-adapter/spec.md
 	 */
 	public function health(array $messages): array;
 }
