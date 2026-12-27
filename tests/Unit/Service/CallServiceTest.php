@@ -658,7 +658,6 @@ class CallServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-req-006-calllog-request-response-redaction-before-persistence
-	 * @spec openspec/specs/http-call-engine/spec.md#scenario-a-secret-echoed-in-the-response-body-is-scrubbed-before-persistence
 	 */
 	public function testGuzzlePathScrubsSecretEchoedInResponseBody(): void {
 		$brokered = $this->createMock(BrokeredCallService::class);
