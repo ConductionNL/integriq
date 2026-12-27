@@ -237,7 +237,7 @@ it as a `DataDownloadResponse`.
 - **WHEN** the rule runs
 - **THEN** a `DataDownloadResponse` carrying the file content, name, and mime
   type is returned and the pipeline short-circuits.
-- @e2e exclude covered by `tests/Unit/Service/EndpointServiceRuleProcessorsGoldenTest.php::testEveryCaseMatchesTheGoldenFile` (phpunit), the `download` and `download-object-file` cases, and `tests/Unit/Service/DownloadRuleFileTest.php::testTheOnlyListedFileIsServed`; backend behaviour with no browser surface
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceRuleProcessorsGoldenTest.php::testEveryCaseMatchesTheGoldenFile` (phpunit), the `download-object-file` and `download-filename-parameter` cases, and `tests/Unit/Service/DownloadRuleFileTest.php::testTheOnlyListedFileIsServed`; backend behaviour with no browser surface
 
 #### Scenario: fileparts_create before object exists raises an error
 
