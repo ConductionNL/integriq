@@ -132,6 +132,28 @@ The node `integriq.contract-merge` MUST compare each configured field of the sou
 - **WHEN** the merge runs
 - **THEN** the item is unchanged and nothing is audited
 
+### Requirement: Mapping functions land as structured values (REQ-FSS-007)
+
+A mapping rule that is a single call to one of integriq's mapping functions SHALL put the function's value in the mapped object with its native type, through OpenRegister's engine. A rule that returns a list SHALL NOT need `|json_encode` plus a `jsonToArray` cast. integriq's functions SHALL be registered under the owner `integriq`.
+
+#### Scenario: A split lands as a list
+- @e2e exclude covered by `tests/Unit/Twig/MappingStructuredResultsTest.php::testASplitLandsAsAList` (phpunit)
+- **WHEN** a mapping rule is `{{ textChunks(body, 9) }}` over a body of three words
+- **THEN** the mapped object holds the list of chunks, not a JSON string.
+- @e2e exclude covered by `tests/Unit/Twig/MappingTransformRuntimeTest.php::testAListResultLandsAsAList` (phpunit); the chunks land as a list, not a JSON string
+
+#### Scenario: A quantity split lands as numbers
+- @e2e exclude covered by `tests/Unit/Twig/MappingStructuredResultsTest.php::testAQuantitySplitLandsAsNumbers` (phpunit)
+- **WHEN** a mapping rule is `{{ splitQuantity(hours, 24) }}` with `hours: 50`
+- **THEN** the mapped object holds `[16.67, 16.67, 16.66]` as numbers.
+- @e2e exclude covered by `tests/Unit/Twig/MappingTransformRuntimeTest.php::testAListResultLandsAsAList` (phpunit); [16.67, 16.67, 16.66] as numbers
+
+#### Scenario: A filtered result is asked for explicitly
+- @e2e exclude covered by `tests/Unit/Twig/MappingStructuredResultsTest.php::testAFilteredResultIsAskedForExplicitly` (phpunit)
+- **WHEN** a mapping rule is `{{ structured(sortBy(items, "n", "number")|column("n")) }}`
+- **THEN** the mapped object holds the sorted list of numbers.
+- @e2e exclude covered by `tests/Unit/Twig/MappingTransformRuntimeTest.php::testAListResultLandsAsAList` (phpunit); structured() keeps the sorted numbers as a list
+
 ### Requirement: A flow advances the incremental cursor only after a successful run (REQ-FNG-001)
 
 A `source-paginate` read of a synchronization with `syncMode: incremental`, made inside a flow run that is not a dry run, MUST propose for that run the highest `sourceConfig.cursorField` value it read. The cursor MUST NOT move before the run ends. When the run ends completed, every proposal of a read that reached its last page and had no failed page MUST be applied; any other end MUST drop the proposals. A failed or incomplete read MUST hold its cursor for the rest of the run. A contract match that leaves an item with an origin id out of the write MUST hold every cursor of its synchronization for that run, so the next run reads the item again; an item without an origin id holds nothing, because it can never be read back. A watermark MUST NOT move back. A dry run MUST NOT propose or hold.

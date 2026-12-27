@@ -429,7 +429,7 @@ class ApprovalService implements ApprovalServiceInterface {
 	 *
 	 * @return ObjectEntity The stored request.
 	 *
-	 * @spec openspec/changes/connectors-inavigator-case-types/specs/synchronization-engine/spec.md#requirement-accepting-writes-the-previewed-change-set-or-asks-again-req-inav-004
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-accepting-writes-the-previewed-change-set-or-asks-again-req-inav-004
 	 */
 	public function recordResumeResult(ObjectEntity $approvalRequest, string $resumeResult): ObjectEntity {
 		$data = $approvalRequest->getObject();

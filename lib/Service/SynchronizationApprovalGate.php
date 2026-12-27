@@ -116,7 +116,7 @@ class SynchronizationApprovalGate {
 	 * @return ObjectEntity The created, `pending` approval_request.
 	 *
 	 * @spec openspec/specs/synchronization-engine/spec.md
-	 * @spec openspec/changes/connectors-inavigator-case-types/specs/synchronization-engine/spec.md#requirement-a-gated-run-stores-its-change-set-on-the-approval-request-req-inav-003
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-gated-run-stores-its-change-set-on-the-approval-request-req-inav-003
 	 */
 	public function suspendForSynchronization(
 		string $synchronizationId,
@@ -230,7 +230,7 @@ class SynchronizationApprovalGate {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/connectors-inavigator-case-types/specs/synchronization-engine/spec.md#requirement-accepting-writes-the-previewed-change-set-or-asks-again-req-inav-004
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-accepting-writes-the-previewed-change-set-or-asks-again-req-inav-004
 	 */
 	public function markSuperseded(ObjectEntity $approvalRequest, string $supersededBy): void {
 		$data = $approvalRequest->getObject();

@@ -26,7 +26,7 @@ use OCA\Integriq\Gateway\GatewayTransport;
  * A REST binding over the shared gateway transport, so Postex carries no
  * client of its own and every call lands in the same call log as the rest.
  *
- * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md#requirement-one-provider-seam-with-log-berichtenbox-and-postex-bindings-req-dpa-001
+ * @spec openspec/specs/digital-post-adapter/spec.md#requirement-one-provider-seam-with-log-berichtenbox-and-postex-bindings-req-dpa-001
  */
 class PostexProvider implements DigitalPostProviderInterface {
 	/**
@@ -87,7 +87,7 @@ class PostexProvider implements DigitalPostProviderInterface {
 	 *
 	 * @return array<string,mixed> The configuration schema.
 	 *
-	 * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md
+	 * @spec openspec/specs/digital-post-adapter/spec.md
 	 */
 	public function getConfigSchema(): array {
 		return self::CONFIG_SCHEMA;
@@ -100,7 +100,7 @@ class PostexProvider implements DigitalPostProviderInterface {
 	 *
 	 * @return array<int,string> The refusals.
 	 *
-	 * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md
+	 * @spec openspec/specs/digital-post-adapter/spec.md
 	 */
 	public function activationRefusals(array $config): array {
 		if (trim((string)($config['campaign'] ?? '')) === '') {
@@ -118,7 +118,7 @@ class PostexProvider implements DigitalPostProviderInterface {
 	 *
 	 * @return DigitalPostResult What Postex answered, or the refusal.
 	 *
-	 * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md
+	 * @spec openspec/specs/digital-post-adapter/spec.md
 	 */
 	public function send(array $message, array $config = []): DigitalPostResult {
 		$refusals = $this->activationRefusals(config: $config);
@@ -157,7 +157,7 @@ class PostexProvider implements DigitalPostProviderInterface {
 	 *
 	 * @return DigitalPostResult The status.
 	 *
-	 * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md
+	 * @spec openspec/specs/digital-post-adapter/spec.md
 	 */
 	public function status(string $providerReference, array $config = []): DigitalPostResult {
 		$outcome = $this->transport->send(
@@ -187,7 +187,7 @@ class PostexProvider implements DigitalPostProviderInterface {
 	 *
 	 * @return array<int,array<string,mixed>> The inbound items.
 	 *
-	 * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md
+	 * @spec openspec/specs/digital-post-adapter/spec.md
 	 */
 	public function pollInbound(array $config = []): array {
 		unset($config);

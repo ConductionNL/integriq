@@ -24,7 +24,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/messaging-payment-command-settlements-and-point-of-sale/specs/live-payment-providers/spec.md#requirement-every-provider-settlement-is-reported-once-with-its-transactions-req-lpp-008
+ * @spec openspec/specs/live-payment-providers/spec.md#requirement-every-provider-settlement-is-reported-once-with-its-transactions-req-lpp-008
  */
 
 declare(strict_types=1);
@@ -36,7 +36,7 @@ use OCA\Integriq\Exception\PaymentProviderException;
 /**
  * Maps a provider settlement onto the reported settlement shape.
  *
- * @spec openspec/changes/messaging-payment-command-settlements-and-point-of-sale/specs/live-payment-providers/spec.md#requirement-every-provider-settlement-is-reported-once-with-its-transactions-req-lpp-008
+ * @spec openspec/specs/live-payment-providers/spec.md#requirement-every-provider-settlement-is-reported-once-with-its-transactions-req-lpp-008
  */
 class SettlementMapper {
 
@@ -53,7 +53,7 @@ class SettlementMapper {
 	 *
 	 * @throws PaymentProviderException When an amount is not a decimal number.
 	 *
-	 * @spec openspec/changes/messaging-payment-command-settlements-and-point-of-sale/specs/live-payment-providers/spec.md#requirement-every-provider-settlement-is-reported-once-with-its-transactions-req-lpp-008
+	 * @spec openspec/specs/live-payment-providers/spec.md#requirement-every-provider-settlement-is-reported-once-with-its-transactions-req-lpp-008
 	 */
 	public function map(array $settlement, array $payments, array $refunds, array $chargebacks): array {
 		$lines = [];
@@ -114,7 +114,7 @@ class SettlementMapper {
 	 *
 	 * @throws PaymentProviderException When the value is not a decimal number with at most two decimals.
 	 *
-	 * @spec openspec/changes/messaging-payment-command-settlements-and-point-of-sale/specs/live-payment-providers/spec.md#requirement-every-provider-settlement-is-reported-once-with-its-transactions-req-lpp-008
+	 * @spec openspec/specs/live-payment-providers/spec.md#requirement-every-provider-settlement-is-reported-once-with-its-transactions-req-lpp-008
 	 */
 	public function toCents(mixed $value): int {
 		$text = trim((string)$value);
@@ -139,7 +139,7 @@ class SettlementMapper {
 	 *
 	 * @return string Such as `585.49` or `-22.85`.
 	 *
-	 * @spec openspec/changes/messaging-payment-command-settlements-and-point-of-sale/specs/live-payment-providers/spec.md#requirement-every-provider-settlement-is-reported-once-with-its-transactions-req-lpp-008
+	 * @spec openspec/specs/live-payment-providers/spec.md#requirement-every-provider-settlement-is-reported-once-with-its-transactions-req-lpp-008
 	 */
 	public function toDecimal(int $cents): string {
 		$sign = '';

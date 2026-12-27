@@ -57,7 +57,7 @@ interface DirectorySourceInterface {
 	 *
 	 * @return array<int,ObjectEntity> The directory connections.
 	 *
-	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#requirement-scim-writes-only-the-groups-a-connection-declares-it-manages-req-ds-009
+	 * @spec openspec/specs/directory-sync/spec.md#requirement-scim-writes-only-the-groups-a-connection-declares-it-manages-req-ds-009
 	 */
 	public function findConnectionsForPolicy(): array;
 
