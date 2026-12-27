@@ -74,6 +74,8 @@ class SynchronizationGithubPageTest extends TestCase {
 	 * GitHub's spent quota, a 403 with remaining 0, raises the rate-limit refusal with the reset.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/github-publiccode-source/spec.md#scenario-github-code-search-runs-out-of-quota-on-page-3
 	 */
 	public function testA403WithRemainingZeroRaisesTheRateLimit(): void {
 		$reset = (time() + 600);

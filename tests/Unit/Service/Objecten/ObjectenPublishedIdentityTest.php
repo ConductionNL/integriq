@@ -39,6 +39,8 @@ class ObjectenPublishedIdentityTest extends TestCase {
 	 * A register that is reseeded gets new internal ids; the published uuid still resolves.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/objecten-api-facade/spec.md#scenario-a-reseed-does-not-change-the-published-uuid
 	 */
 	public function testAReseedDoesNotChangeThePublishedUuid(): void {
 		$before = new ObjecttypeRegistry();
@@ -62,6 +64,8 @@ class ObjectenPublishedIdentityTest extends TestCase {
 	 * The key resolved through the broker is in no configuration, refusal or verdict an operator can read.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/objecten-api-facade/spec.md#scenario-the-key-never-appears-anywhere-readable
 	 */
 	public function testTheKeyNeverAppearsAnywhereReadable(): void {
 		$registry = new ObjecttypeRegistry();

@@ -173,6 +173,8 @@ class EventsControllerTest extends TestCase {
 	 * never aborts the batch.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/dead-letter-replay/spec.md#scenario-bulk-replay-of-sync-item-dead-letters-reports-mixed-outcomes
 	 */
 	public function testBulkReplayReportsMixedOutcomes(): void {
 		$this->request->method('getParam')->willReturnCallback(

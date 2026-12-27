@@ -92,6 +92,8 @@ class NotuBizConnectorServiceTest extends TestCase {
 	 * Test that testConnection returns success on HTTP 200.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#scenario-test-notubiz-connectivity
 	 */
 	public function testTestConnectionSuccess(): void {
 		$source = ObjectServiceMockBuilder::objectEntity(
@@ -122,6 +124,8 @@ class NotuBizConnectorServiceTest extends TestCase {
 	 * Test that testConnection returns auth failure on HTTP 401.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#scenario-health-check-reports-degraded-on-auth-failure
 	 */
 	public function testTestConnectionAuthFailure(): void {
 		$source = ObjectServiceMockBuilder::objectEntity(
@@ -203,6 +207,8 @@ class NotuBizConnectorServiceTest extends TestCase {
 	 * Test that refreshToken returns false when credentials are missing.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#scenario-configure-notubiz-oauth2-source
 	 */
 	public function testRefreshTokenMissingCredentials(): void {
 		$source = ObjectServiceMockBuilder::objectEntity(
@@ -221,6 +227,9 @@ class NotuBizConnectorServiceTest extends TestCase {
 	 * Test that refreshToken returns true when token obtained successfully.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#scenario-configure-notubiz-oauth2-source
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#scenario-refresh-expired-oauth2-token
 	 */
 	public function testRefreshTokenSuccess(): void {
 		$source = ObjectServiceMockBuilder::objectEntity(
@@ -249,6 +258,8 @@ class NotuBizConnectorServiceTest extends TestCase {
 	 * Test that refreshToken returns false when token fetch throws.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#scenario-refresh-expired-oauth2-token
 	 */
 	public function testRefreshTokenException(): void {
 		$source = ObjectServiceMockBuilder::objectEntity(
