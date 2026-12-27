@@ -46,6 +46,8 @@ class ActionDeliveryTest extends TestCase {
 	/**
 	 * A delivery request's correlation id becomes the call log's traceId.
 	 *
+	 * @spec openspec/specs/delivery-intake/spec.md#scenario-a-deliverys-call-carries-its-correlation-id
+	 *
 	 * @return void
 	 */
 	public function testDeliveryCorrelationIdBecomesTheCallLogTraceId(): void {
@@ -72,6 +74,8 @@ class ActionDeliveryTest extends TestCase {
 
 	/**
 	 * Ordinary event traffic carries no caller traceId.
+	 *
+	 * @spec openspec/specs/delivery-intake/spec.md#scenario-ordinary-traffic-keeps-the-engines-trace-id
 	 *
 	 * @return void
 	 */
