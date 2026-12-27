@@ -643,16 +643,19 @@ A `consumer` with `authorizationType` `dso-stam` MUST authenticate a call by ver
 - **GIVEN** a `dso-stam` consumer in `hmac` mode with secret S and `userId` `dso-intake`
 - **WHEN** a call arrives with a valid HMAC-SHA256 signature over its raw body under S
 - **THEN** authentication succeeds and resolves to the user `dso-intake`
+- @e2e exclude covered by `tests/Unit/Service/Dso/DsoConnectionTest.php::testValidSignatureResolvesToTheConsumersAccount` (phpunit); a body signed under the consumer's secret authenticates to the account dso-intake and writes nothing; `::testBadSignatureThrowsSignatureException` is the refused control
 
 #### Scenario: A second dso-stam consumer is refused
 - **GIVEN** a `dso-stam` consumer exists
 - **WHEN** an administrator saves another consumer with `authorizationType` `dso-stam`
 - **THEN** the save is refused with an error saying only one DSO connection is allowed
+- @e2e exclude covered by `tests/Unit/EventListener/DsoStamConsumerListenerTest.php::testASecondDsoStamConsumerIsRefused` (phpunit); a second dso-stam consumer is stopped with dso_connection_exists and "Only one DSO connection"; `::testEditingTheExistingConsumerPasses` shows the existing one still saves
 
 #### Scenario: The trust configuration is never returned
 - **GIVEN** a `dso-stam` consumer with an HMAC secret
 - **WHEN** any API reads the consumer
 - **THEN** the response carries no `authorizationConfiguration` secret
+- @e2e exclude covered by `tests/vitest/consumerDraft.spec.js::does not clobber the write-only flag on the credential` (vitest) and `tests/Unit/Service/Consumer/IntegriqConsumerSourceWriteOnlyTest.php::testAnApiKeyMatchesTheStoredCredentialTheListLeavesOut` (phpunit); the merged register keeps `authorizationConfiguration` writeOnly, so OpenRegister strips it from every read, and engine readers take the stored value unrendered
 
 ### Requirement: A consumer holds several credentials and no plaintext key (REQ-CRED-001)
 
