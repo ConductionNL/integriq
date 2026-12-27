@@ -3,6 +3,7 @@
 - [x] 0. Spec: this change (REQ-CTS-001 to 003).
 - [ ] 1. Move the sources of the 29 fragments that ship nothing but sources (of 80 fragments with 96 sources; the other 46 wait on D5) into a template under `lib/Settings/connector-templates/<set>/` with its `x-template` block; `npm run check:connector-templates` passes. One set per PR.
 - [ ] 2. A test that no register fragment ships a `source` object (REQ-CTS-001).
+- [ ] 2b. A `## MODIFIED Requirements` section for the "Pre-built ... source seed" requirements of `openspec/specs/source-management/spec.md`, and `SeededSourcesMaterialiseTest` and `SourceMockModeSeedTest` moved to the template library (design D6).
 - [ ] 3. `DemoDataService` creates the demo sources from `flow-node-demo-sources.json`, which leaves `register.d/` (REQ-CTS-002). Test: `DemoDataServiceTest`.
 - [ ] 4. Repair step plus occ command with a dry-run option for the clean-up of untouched seeded sources (REQ-CTS-003). Tests for removed, kept-when-referenced, kept-when-touched and dry-run.
 - [ ] 5. Playwright for the fresh-install and Instantiate scenarios; `composer check:strict` and `npm run lint` once before the last PR.
