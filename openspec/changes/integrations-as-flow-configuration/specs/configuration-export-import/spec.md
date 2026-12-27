@@ -22,6 +22,12 @@ The import screen MUST join a chosen package folder into one import document in 
 - **WHEN** the screen joins the folder
 - **THEN** it refuses the folder and names the path, as the server's join does
 
+#### Scenario: One fixture pins both joins
+@e2e exclude covered by Vitest tests/vitest/configurationFolderParity.spec.js and PHPUnit tests/Unit/Command/Integration/ConfigurationDirectoryCodecParityTest.php, both against tests/fixtures/configuration-package/joined.json
+- **GIVEN** the package fixture folder under `tests/fixtures/configuration-package/`
+- **WHEN** the browser join (`configurationFolder.js`) and the server join (`ConfigurationDirectoryCodec::join()`) each join it
+- **THEN** both produce the same import document, `joined.json`, key for key and in order
+
 ### Requirement: The github-app source installs as a package
 
 `configurations/github-app/` MUST be a configuration package with its own `integriq-configuration.json`, so the import screen and `occ integriq:config:import` accept it, and the `github-issues` package's `preferSource: github-app` resolves once it is installed.
