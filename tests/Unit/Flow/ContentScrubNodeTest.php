@@ -95,6 +95,7 @@ final class ContentScrubNodeTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-content-scrub-reaches-every-element-of-a-list-req-fng-005
+	 * @spec openspec/specs/flow-sync-steps/spec.md#scenario-150-comments
 	 */
 	public function testAListPathScrubsEveryElementPastAHundred(): void {
 		$comments = [];
