@@ -53,6 +53,7 @@
 - [x] Test (the envelope carries no certificate and no key, and the fail-closed path when the broker cannot supply)
 
 ### Task 8: The live network leg. BLOCKED, do not start
+- **moved**: archived with this change on 26 Dec 2026 by Ruben's decision on ConductionNL/integriq#5162 (option b). This task and the dossiq follow-up below are carried by the blocked story ConductionNL/integriq#5386, which names the three blockers.
 - **spec_ref**: `openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md#requirement-one-berichtenbox-code-path-built-on-the-client-that-ships-req-dpa-006`
 - **files**: `lib/Adapters/Berichtenbox/BerichtenboxClientHttp.php`
 - **blocked_on**:
@@ -89,6 +90,6 @@
 - [x] Raise the OpenRegister need for `CredentialBrokerService::issueSigningMaterial`,
       which blocks Digikoppeling signing as well as this
   - Raised 5 Dec 2026 as a NOTE for the OpenRegister lanes in the pipeline's coordinator queue (lane integriq-1).
-- [ ] Tell dossiq when a real transport binds, so it can register
+- [ ] Tell dossiq when a real transport binds (moved to ConductionNL/integriq#5386), so it can register
       `BerichtenboxReadStatusJob`, which is deliberately unscheduled until then
   - Blocked: no real transport binds until task 8 clears its three blockers.

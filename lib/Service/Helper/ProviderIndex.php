@@ -37,7 +37,7 @@ use RuntimeException;
  * @template T of DigitalPostProviderInterface|OsoProviderInterface|RodProviderInterface|UwlrEduVProviderInterface|VerzuimloketProviderInterface
  *
  * @spec openspec/specs/rod-adapter/spec.md#requirement-req-001-rod-provider-abstraction-with-log-and-edukoppeling-bindings
- * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md#requirement-one-provider-seam-with-log-berichtenbox-and-postex-bindings-req-dpa-001
+ * @spec openspec/specs/digital-post-adapter/spec.md#requirement-one-provider-seam-with-log-berichtenbox-and-postex-bindings-req-dpa-001
  */
 final class ProviderIndex {
 	/**
