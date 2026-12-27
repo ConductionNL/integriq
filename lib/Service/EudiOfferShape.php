@@ -108,6 +108,8 @@ class EudiOfferShape {
 	 * @param string $signature The body's HMAC signature.
 	 *
 	 * @return array<string, mixed> The body, the JSON and signature headers and the timeout.
+	 *
+	 * @spec openspec/specs/eudi-wallet-credential-issuance/spec.md
 	 */
 	public function callbackRequest(string $rawBody, string $signature): array {
 		return [
