@@ -287,13 +287,16 @@ class FlowHandler {
 	 * @param array<int, mixed> $nodes The flow's nodes.
 	 *
 	 * @return array<int, mixed>
+	 *
+	 * @spec openspec/changes/flows-run-as-importing-admin/specs/configuration-export-import/spec.md
 	 */
 	public function fillRunAs(array $nodes): array {
 		$user = $this->userSession?->getUser();
-		$uid  = ($user === null) ? '' : trim($user->getUID());
-		if ($uid === '') {
+		if ($user === null || trim($user->getUID()) === '') {
 			return $nodes;
 		}
+
+		$uid = trim($user->getUID());
 
 		foreach ($nodes as $position => $node) {
 			if (is_array($node) === false || is_array($node['config'] ?? null) === false) {
