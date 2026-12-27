@@ -334,6 +334,11 @@
 			     existing call changes. After the login move above, which may add
 			     configuration.headers/auth. Never fatal, key names only. -->
 			<step>OCA\Integriq\Repair\SeparateSourceRequestOptions</step>
+			<!-- connector-templates-not-sources (REQ-CTS-003): removes the seeded
+			     sources nobody enabled, called, edited or references, now that their
+			     fragments ship as templates. Any read that fails removes nothing.
+			     The occ command integriq:sources:clean-seeded shows the list first. -->
+			<step>OCA\Integriq\Repair\CleanSeededSources</step>
 			<!-- ocon#151 phase D: IRREVERSIBLE. Removes the four auto-migratable
 			     secret fields (apikey, secret, password, jwt) from the LIVE source
 			     schema ONLY once every source is verifiably clean of inline values in
@@ -644,6 +649,8 @@
 		<command>OCA\Integriq\Command\MigrateInlineSecrets</command>
 		<!-- Reports source and rule secrets stored as the export placeholder; blanks them only with the apply option. -->
 		<command>OCA\Integriq\Command\BlankPlaceholderSecrets</command>
+		<!-- connector-templates-not-sources: lists (dry run) or removes the untouched seeded sources. -->
+		<command>OCA\Integriq\Command\CleanSeededSources</command>
 		<!-- ocon#232 (ocon#151 follow-up): audits the VESTIGIAL source
 		     authenticationConfig field. No code authenticates from it, so removal
 		     (not a credentialRef migration) is the correct treatment. The default
