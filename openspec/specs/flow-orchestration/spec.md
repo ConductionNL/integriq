@@ -223,6 +223,7 @@ matching the endpoint-rule case's `onTimeout` semantics.
   `flowRunId` set to the current run and `resumeStepOrder: 30`
 - **AND** `FlowRunnerService::run()` returns with `flow_run.status: suspended`
 - **AND** no step after order 20 has executed
+@e2e exclude partly covered by tests/Unit/Flow/ApprovalRequestNodeTest.php::testFirstPassOpensRequestAndSuspends (phpunit: the approval request node opens one request for the run through the approval service and suspends with a heartbeat and the question as its message; the slot names the request and the approver group). The scenario's `FlowRunnerService` wording belongs to the retired runner, so the run's `suspended` status is not asserted here.
 
 #### Scenario: approving the request resumes the flow from the next step
 
@@ -233,6 +234,7 @@ matching the endpoint-rule case's `onTimeout` semantics.
   `FlowToken`
 - **AND** the flow run's status becomes `completed` once all remaining
   steps finish
+@e2e exclude partly covered by tests/Unit/Flow/ApprovalRequestNodeTest.php::testApprovedSignalResumesWithDecisionOnItems (phpunit: an approved signal resumes the node and puts the decision, `approved`, and who decided it on every item while the rest of the record stays untouched). The approve endpoint and the run reaching `completed` are not driven here.
 
 #### Scenario: rejecting the request stops the flow
 
@@ -241,6 +243,7 @@ matching the endpoint-rule case's `onTimeout` semantics.
   with a mandatory comment
 - **THEN** no further flow steps execute
 - **AND** the flow run's status becomes `stopped`
+@e2e exclude partly covered by tests/Unit/Flow/ApprovalRequestNodeTest.php::testRejectedSignalFailsUnderFailOnReject (phpunit: under `failOnReject` a rejection ends the node as an error carrying the approver's comment, not as a clean stop) and `::testRejectedSignalRoutesByDefault` (without it the items carry `rejected`). The mandatory comment and the run's `stopped` status are not asserted here.
 
 ### Requirement: per-step `onError` policy governs failure handling (REQ-006)
 
