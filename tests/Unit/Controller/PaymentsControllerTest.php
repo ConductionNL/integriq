@@ -304,7 +304,7 @@ class PaymentsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/messaging-payment-command-settlements-and-point-of-sale/specs/live-payment-providers/spec.md#requirement-a-payment-can-be-taken-on-a-registered-point-of-sale-device-req-lpp-009
+	 * @spec openspec/specs/live-payment-providers/spec.md#requirement-a-payment-can-be-taken-on-a-registered-point-of-sale-device-req-lpp-009
 	 */
 	public function testTerminalsListsTheSourcesTerminals(): void {
 		$this->actionAuth->expects($this->once())->method('requireAction')->with($this->anything(), 'payments.create');
@@ -323,7 +323,7 @@ class PaymentsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/messaging-payment-command-settlements-and-point-of-sale/specs/live-payment-providers/spec.md#requirement-a-payment-can-be-taken-on-a-registered-point-of-sale-device-req-lpp-009
+	 * @spec openspec/specs/live-payment-providers/spec.md#requirement-a-payment-can-be-taken-on-a-registered-point-of-sale-device-req-lpp-009
 	 */
 	public function testTerminalsWithoutTheActionIsForbidden(): void {
 		$this->actionAuth->method('requireAction')->willThrowException(new \OCP\AppFramework\OCS\OCSForbiddenException('forbidden'));
@@ -338,7 +338,7 @@ class PaymentsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/messaging-payment-command-settlements-and-point-of-sale/specs/live-payment-providers/spec.md#requirement-a-payment-can-be-taken-on-a-registered-point-of-sale-device-req-lpp-009
+	 * @spec openspec/specs/live-payment-providers/spec.md#requirement-a-payment-can-be-taken-on-a-registered-point-of-sale-device-req-lpp-009
 	 */
 	public function testTerminalsMapsAMissingSourceAndAProviderFailure(): void {
 		$this->paymentIntentService->method('listTerminals')->willReturnCallback(

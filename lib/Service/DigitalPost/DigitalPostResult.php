@@ -25,7 +25,7 @@ namespace OCA\Integriq\Service\DigitalPost;
  * third state, and in particular there is no "simulated delivered" that an
  * operator could mistake for a letter that arrived.
  *
- * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md#requirement-a-send-is-a-typed-command-with-a-tracked-message-req-dpa-002
+ * @spec openspec/specs/digital-post-adapter/spec.md#requirement-a-send-is-a-typed-command-with-a-tracked-message-req-dpa-002
  */
 final class DigitalPostResult implements DigitalPostResultInterface {
 	/**

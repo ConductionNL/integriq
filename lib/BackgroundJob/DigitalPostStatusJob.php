@@ -39,7 +39,7 @@ use Throwable;
  *
  * @psalm-api
  *
- * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md#requirement-a-send-is-a-typed-command-with-a-tracked-message-req-dpa-002
+ * @spec openspec/specs/digital-post-adapter/spec.md#requirement-a-send-is-a-typed-command-with-a-tracked-message-req-dpa-002
  */
 class DigitalPostStatusJob extends TimedJob {
 	/**
@@ -79,7 +79,7 @@ class DigitalPostStatusJob extends TimedJob {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md
+	 * @spec openspec/specs/digital-post-adapter/spec.md
 	 */
 	protected function run($argument): void {
 		unset($argument);
@@ -124,7 +124,7 @@ class DigitalPostStatusJob extends TimedJob {
 	 *
 	 * @return array<int,array<string,mixed>> The messages.
 	 *
-	 * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md
+	 * @spec openspec/specs/digital-post-adapter/spec.md
 	 */
 	public function openMessages(): array {
 		try {

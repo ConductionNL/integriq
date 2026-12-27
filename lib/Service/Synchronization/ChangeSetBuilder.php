@@ -30,7 +30,7 @@ namespace OCA\Integriq\Service\Synchronization;
  * The fingerprint covers every object, also those past the cut, so an
  * accept can tell whether the source changed after the preview (design D4).
  *
- * @spec openspec/changes/connectors-inavigator-case-types/specs/synchronization-engine/spec.md#requirement-a-gated-run-stores-its-change-set-on-the-approval-request-req-inav-003
+ * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-gated-run-stores-its-change-set-on-the-approval-request-req-inav-003
  */
 class ChangeSetBuilder {
 
@@ -57,7 +57,7 @@ class ChangeSetBuilder {
 	 *
 	 * @return array The change set: created, changed, removed, unchanged, counts, truncated, limit, fingerprint.
 	 *
-	 * @spec openspec/changes/connectors-inavigator-case-types/specs/synchronization-engine/spec.md#requirement-a-gated-run-stores-its-change-set-on-the-approval-request-req-inav-003
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-gated-run-stores-its-change-set-on-the-approval-request-req-inav-003
 	 */
 	public function build(array $entries, array $removed, bool $removalsAllowed): array {
 		$sets = $this->entryChanges(entries: $entries);

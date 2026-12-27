@@ -27,7 +27,7 @@ use Psr\Log\LoggerInterface;
  * screen can show that the letter never left the instance rather than a
  * delivery nobody made.
  *
- * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md#scenario-the-log-binding-answers-delivered
+ * @spec openspec/specs/digital-post-adapter/spec.md#scenario-the-log-binding-answers-delivered
  */
 class LogDigitalPostProvider implements DigitalPostProviderInterface {
 	/**
