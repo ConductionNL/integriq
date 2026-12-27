@@ -192,6 +192,8 @@ final class InitializeRegisterRunTest extends TestCase {
 	 * A failing import warns and logs an error without rethrowing.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/repair-and-app-boot/spec.md#scenario-import-failure-does-not-fail-the-upgrade
 	 */
 	public function testFailingImportWarnsAndLogs(): void {
 		$service = new AppImporterDouble(
