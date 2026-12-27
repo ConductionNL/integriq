@@ -239,6 +239,8 @@ class ErrorSinkExporterTest extends TestCase {
 	 * the posted payload.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/execution-trace/spec.md#scenario-a-bsn-in-an-error-message-never-leaves
 	 */
 	public function testTheRedactorRunsBeforeTheEventIsQueued(): void {
 		$queued = [];

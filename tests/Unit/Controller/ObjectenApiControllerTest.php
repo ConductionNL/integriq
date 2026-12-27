@@ -276,6 +276,8 @@ class ObjectenApiControllerTest extends TestCase {
 	 * A create is attributed to the token's principal, not to nobody.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/objecten-api-facade/spec.md#scenario-the-audit-trail-records-the-tokens-principal
 	 */
 	public function testACreateIsAttributedToTheTokensPrincipal(): void {
 		$request = $this->request(

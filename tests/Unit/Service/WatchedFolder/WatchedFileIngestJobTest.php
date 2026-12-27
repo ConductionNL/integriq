@@ -217,6 +217,8 @@ final class WatchedFileIngestJobTest extends TestCase {
 	 * A mapping that sets `published` and `publicatiedatum` saves a draft without either.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/data-infra-connectors/spec.md#scenario-a-mapping-that-sets-a-publication-date-still-makes-a-draft
 	 */
 	public function testThePublicationDateIsStripped(): void {
 		$this->assertSame(expected: 'ingested', actual: $this->service()->ingest(synchronizationId: 'sync-1', fileId: 42, now: self::NOW));
@@ -247,6 +249,8 @@ final class WatchedFileIngestJobTest extends TestCase {
 	 * A save or an attach that throws moves the file to `failedPath` and makes no contract.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/data-infra-connectors/spec.md#scenario-a-failed-save-leaves-the-file-unmarked
 	 */
 	public function testAFailedSaveMovesTheFileToFailed(): void {
 		$this->saveFails = true;
@@ -309,6 +313,8 @@ final class WatchedFileIngestJobTest extends TestCase {
 	 * A hand-over nobody accepts leaves the file in place, unmarked, with no contract, and counts as unclaimed.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/data-infra-connectors/spec.md#scenario-nobody-takes-the-file
 	 */
 	public function testAnUnclaimedHandOverLeavesTheFile(): void {
 		$this->sourceConfig += ['target' => 'intake', 'intakeApp' => 'filinq', 'after' => 'tag'];
@@ -323,6 +329,8 @@ final class WatchedFileIngestJobTest extends TestCase {
 	 * Another app accepting is refused, and the file is left as unclaimed.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/data-infra-connectors/spec.md#scenario-another-app-cannot-accept-the-file
 	 */
 	public function testAnAcceptanceByAnotherAppLeavesTheFile(): void {
 		$this->sourceConfig += ['target' => 'intake', 'intakeApp' => 'filinq'];

@@ -103,6 +103,8 @@ class RegressionSuiteControllerTest extends TestCase {
 	 * A user without the action gets 403 and no run is recorded.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/integration-regression-tests/spec.md#scenario-a-user-without-the-action-cannot-run-a-suite
 	 */
 	public function testAUserWithoutTheActionIsRefused(): void {
 		$this->suites->expects($this->never())->method('run');

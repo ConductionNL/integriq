@@ -142,6 +142,8 @@ class ZgwNotificationPullListenerTest extends TestCase {
 	 * A status change pulls the zaak it belongs to, once, through the zaken pull synchronization.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/zgw-consumer-connectors/spec.md#scenario-a-remote-status-change-arrives
 	 */
 	public function testAStatusChangePullsOnlyItsZaak(): void {
 		$zaak = self::STORE . '/zaken/d4d5d0d6-2f3c-4f0b-9b5c-1d3a1c6e7f80';

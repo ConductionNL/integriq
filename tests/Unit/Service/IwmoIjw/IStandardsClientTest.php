@@ -132,6 +132,7 @@ class IStandardsClientTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-07-14-iwmo-ijw-adapter/specs/iwmo-ijw-adapter/spec.md#scenario-the-rest-provider-sends-the-expected-bearer-auth-header
+	 * @spec openspec/specs/iwmo-ijw-adapter/spec.md#scenario-the-rest-provider-sends-the-expected-bearer-auth-header
 	 */
 	public function testSendSendsBearerAuthorizationHeader(): void {
 		$client = $this->buildClient([new Response(200, [], 'IWMO-abc123')]);
@@ -346,6 +347,7 @@ class IStandardsClientTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/mtls-client-certificate-transport/spec.md#scenario-token-mode-is-unchanged-when-mtls-is-not-configured
+	 * @spec openspec/specs/stuf-zkn-bridge/spec.md#scenario-token-mode-never-routes-through-the-mtls-transport
 	 */
 	public function testSendNeverRoutesThroughMtlsTransportInTokenMode(): void {
 		$mtlsTransport = $this->createMock(MtlsTransportService::class);

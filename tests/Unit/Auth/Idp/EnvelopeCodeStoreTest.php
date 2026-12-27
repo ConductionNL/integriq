@@ -75,6 +75,8 @@ class EnvelopeCodeStoreTest extends TestCase {
 	 * Without a shared cache no code is issued.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/digid-eherkenning-auth-adapter/spec.md#scenario-no-shared-cache-means-no-code-is-issued
 	 */
 	public function testWithoutACacheNoCodeIsIssued(): void {
 		$this->expectRefusal(message: 'No shared cache is configured, so a one-time code cannot be issued.');
