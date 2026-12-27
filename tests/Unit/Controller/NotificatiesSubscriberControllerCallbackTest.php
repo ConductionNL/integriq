@@ -165,6 +165,7 @@ class NotificatiesSubscriberControllerCallbackTest extends TestCase {
 	 * this abonnement is bound to.
 	 *
 	 * @return void
+	 * @spec openspec/specs/notificaties-api-connector/spec.md#scenario-a-notification-carrying-the-matching-auth-header-is-accepted
 	 */
 	public function testAValidKeyForThisAbonnementsConsumerIsAccepted(): void {
 		$this->subscriberService->method('findAbonnement')->willReturn(
@@ -255,6 +256,7 @@ class NotificatiesSubscriberControllerCallbackTest extends TestCase {
 	 * A key that does not authenticate is refused, and nothing is processed.
 	 *
 	 * @return void
+	 * @spec openspec/specs/notificaties-api-connector/spec.md#scenario-a-notification-with-a-missing-or-mismatched-auth-header-is-rejected-before-any-side-effect
 	 */
 	public function testAnInvalidKeyIsRefusedBeforeAnyProcessing(): void {
 		$this->subscriberService->method('findAbonnement')->willReturn(
