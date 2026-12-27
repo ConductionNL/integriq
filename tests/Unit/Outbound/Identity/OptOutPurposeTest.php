@@ -59,6 +59,8 @@ class OptOutPurposeTest extends TestCase {
 	 * A marketing unsubscribe leaves reminders running.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-opt-out-authority/spec.md#scenario-a-marketing-unsubscribe-leaves-reminders-running
 	 */
 	public function testAMarketingOptOutLeavesRemindersRunning(): void {
 		$registry = $this->fx->registry();
@@ -74,6 +76,8 @@ class OptOutPurposeTest extends TestCase {
 	 * A service opt-out stops case updates and reminders, not marketing.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-opt-out-authority/spec.md#scenario-a-service-opt-out-stops-case-updates-and-reminders-not-marketing
 	 */
 	public function testAServiceOptOutLeavesConsentedMarketing(): void {
 		$registry = $this->fx->registry();
@@ -91,6 +95,8 @@ class OptOutPurposeTest extends TestCase {
 	 * Stop everything stops every non-exempt message and no besluit.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-opt-out-authority/spec.md#scenario-stop-everything-stops-every-non-exempt-message-and-no-besluit
 	 */
 	public function testStopEverythingStillLetsABesluitThrough(): void {
 		$registry = $this->fx->registry();
@@ -106,6 +112,8 @@ class OptOutPurposeTest extends TestCase {
 	 * A row written before purposes stops everything.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-opt-out-authority/spec.md#scenario-a-row-written-before-purposes-stops-everything
 	 */
 	public function testARowWithoutAPurposeStopsEverything(): void {
 		$registry = $this->fx->registry();
@@ -121,6 +129,8 @@ class OptOutPurposeTest extends TestCase {
 	 * consent changes only the marketing row.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-opt-out-authority/spec.md#scenario-a-marketing-and-an-everything-opt-out-are-two-rows
 	 */
 	public function testAMarketingAndAnEverythingOptOutAreTwoRows(): void {
 		$registry = $this->fx->registry();

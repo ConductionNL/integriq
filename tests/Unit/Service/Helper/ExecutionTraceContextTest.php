@@ -72,6 +72,8 @@ final class ExecutionTraceContextTest extends TestCase {
 	 * scenario — the traceId lives on the context, not per-step).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/execution-trace/spec.md#scenario-step-order-reflects-real-execution-sequence
 	 */
 	public function testAddStepAssignsSequentialOrder(): void {
 		$context = new ExecutionTraceContext(entryPoint: 'endpoint');

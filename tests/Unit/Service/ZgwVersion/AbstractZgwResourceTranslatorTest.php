@@ -160,6 +160,8 @@ class AbstractZgwResourceTranslatorTest extends TestCase {
 	 * An out-of-set enum value is refused with field and value named.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/zgw-version-translation/spec.md#scenario-an-out-of-set-enum-value-is-rejected-never-forwarded
 	 */
 	public function testOutOfSetEnumValueIsRefused(): void {
 		$this->expectException(ZgwLiteralLeakException::class);
