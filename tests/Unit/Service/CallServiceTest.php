@@ -1567,6 +1567,7 @@ class CallServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/stuf-adapter/spec.md#requirement-pkioverheid-mtls-authentication-req-stuf-011
+	 * @spec openspec/specs/stuf-adapter/spec.md#scenario-escaped-newlines-in-pem-converted-correctly
 	 */
 	public function testGetCertificateConvertsEscapedNewlines(): void {
 		// Arrange: literal backslash-n sequences, as stored in a JSON field.

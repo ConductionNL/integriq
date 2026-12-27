@@ -109,6 +109,8 @@ namespace OCA\Integriq\Tests\Unit\Service {
 		 * the returned XML fragment contains a `wsse:Security` header with a
 		 * `wsse:UsernameToken` carrying the configured username.
 		 *
+		 * @spec openspec/specs/stuf-adapter/spec.md#scenario-usernametoken-header-added-to-soap-request
+		 *
 		 * @return void
 		 */
 		public function testUsernameTokenHeaderStructureAndUsername(): void {
@@ -133,6 +135,8 @@ namespace OCA\Integriq\Tests\Unit\Service {
 		 * `Base64(SHA1(rawNonce + Created + Password))` value derived from the
 		 * nonce/created the method itself emitted — not just checked for
 		 * non-emptiness.
+		 *
+		 * @spec openspec/specs/stuf-adapter/spec.md#scenario-passworddigest-hashing-applied
 		 *
 		 * @return void
 		 */
@@ -193,6 +197,8 @@ namespace OCA\Integriq\Tests\Unit\Service {
 		 * REQ-STUF-012 scenario "PasswordText included as plaintext": the exact,
 		 * unmodified plaintext password is present in the `wsse:Password`
 		 * element.
+		 *
+		 * @spec openspec/specs/stuf-adapter/spec.md#scenario-passwordtext-included-as-plaintext
 		 *
 		 * @return void
 		 */
