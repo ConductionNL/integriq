@@ -241,6 +241,8 @@ final class HrLearnerProfilesSetTest extends TestCase {
 	 * A new hire from AFAS becomes a learner profile with the AFAS department, job title and manager.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/hr-learner-profile-feed/spec.md#scenario-a-new-hire-from-afas-gets-a-profile
 	 */
 	public function testANewHireFromAfasGetsAProfile(): void {
 		$row = $this->records(sync: 'hr-afas-to-learniq-profiles', file: 'afas-medewerkers.json')[0];

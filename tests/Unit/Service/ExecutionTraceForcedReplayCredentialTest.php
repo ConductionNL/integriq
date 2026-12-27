@@ -45,6 +45,8 @@ final class ExecutionTraceForcedReplayCredentialTest extends TestCase {
 	 * The forced replay hands the endpoint only the rule request, never the call snapshot.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/execution-trace/spec.md#scenario-forced-replay-resolves-live-credentials-never-the-redacted-snapshot
 	 */
 	public function testAForcedReplayNeverCarriesTheRedactedSnapshot(): void {
 		$original = [

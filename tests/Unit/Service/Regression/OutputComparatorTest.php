@@ -68,6 +68,8 @@ class OutputComparatorTest extends TestCase {
 	 * An ignored path, and everything below it, does not fail the case; a sibling with the same prefix does.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/integration-regression-tests/spec.md#scenario-an-ignored-path-does-not-fail-a-case
 	 */
 	public function testAnIgnoredPathDoesNotFailTheCase(): void {
 		$this->assertSame(

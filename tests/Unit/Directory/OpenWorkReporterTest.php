@@ -140,6 +140,8 @@ class OpenWorkReporterTest extends TestCase {
 	 * the answer is not a count.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/directory-sync/spec.md#scenario-a-consumer-that-does-not-answer-is-recorded-as-unknown
 	 */
 	public function testAnAbsentConsumerReadsUnknownAndNotZero(): void {
 		$report = $this->reporter()->report(userId: 'dana', expectedConsumers: ['dossiq']);

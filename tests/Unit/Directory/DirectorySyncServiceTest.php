@@ -399,6 +399,8 @@ class DirectorySyncServiceTest extends TestCase {
 	 * the message names the ratio it hit.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/directory-sync/spec.md#scenario-a-directory-outage-does-not-empty-the-groups
 	 */
 	public function testRemovalsOverTheRatioAreGuardedAndNamed(): void {
 		$service = $this->service(currentMembers: ['anja', 'bram', 'cees', 'dana']);
@@ -452,6 +454,8 @@ class DirectorySyncServiceTest extends TestCase {
 	 * One directory row integriq cannot read does not stop the run.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/directory-sync/spec.md#scenario-one-bad-record-does-not-stop-the-run
 	 */
 	public function testOneBadRecordDoesNotStopTheRun(): void {
 		$service = $this->service(currentMembers: ['anja']);
