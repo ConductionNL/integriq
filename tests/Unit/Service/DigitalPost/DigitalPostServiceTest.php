@@ -45,7 +45,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 /**
  * REQ-DPA-002 and REQ-DPA-003.
  *
- * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md#requirement-a-send-is-a-typed-command-with-a-tracked-message-req-dpa-002
+ * @spec openspec/specs/digital-post-adapter/spec.md#requirement-a-send-is-a-typed-command-with-a-tracked-message-req-dpa-002
  */
 class DigitalPostServiceTest extends TestCase {
 	/**
@@ -375,7 +375,7 @@ class DigitalPostServiceTest extends TestCase {
 	 * A failed send keeps the letter, with its attachments, and reports the
 	 * provider's reason.
 	 *
-	 * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md#scenario-a-failed-send-keeps-the-letter
+	 * @spec openspec/specs/digital-post-adapter/spec.md#scenario-a-failed-send-keeps-the-letter
 	 *
 	 * @return void
 	 */
