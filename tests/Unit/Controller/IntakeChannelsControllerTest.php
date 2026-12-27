@@ -200,6 +200,8 @@ class IntakeChannelsControllerTest extends TestCase {
 	 * adapter is never asked to parse it.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/intake-channels/spec.md#scenario-an-unsigned-submission-is-refused-before-it-is-read
 	 */
 	public function testAnUnsignedDeliveryIsRefusedBeforeTheBodyIsRead(): void {
 		$this->signatureRefused();
@@ -423,6 +425,8 @@ class IntakeChannelsControllerTest extends TestCase {
 	 * naming the field, and nothing is stored.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/intake-channels/spec.md#scenario-a-malformed-fixed-value-is-refused-at-save
 	 */
 	public function testARuleWithABadMappingIsRefusedAtSave(): void {
 		$this->signedInAs('admin');
@@ -451,6 +455,7 @@ class IntakeChannelsControllerTest extends TestCase {
 	 * decision about what opens a case: the request is refused and no rule is stored.
 	 *
 	 * @spec openspec/changes/messaging-intake-routing-rules/specs/intake-channels/spec.md#scenario-a-principal-without-the-rules-action-cannot-save
+	 * @spec openspec/specs/intake-channels/spec.md#scenario-an-ordinary-account-still-cannot-touch-the-rules
 	 *
 	 * @return void
 	 */

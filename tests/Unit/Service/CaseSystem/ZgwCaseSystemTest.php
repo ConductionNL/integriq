@@ -213,6 +213,8 @@ class ZgwCaseSystemTest extends TestCase {
 	 * A failed link deletes the created document and answers the link's status.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/case-system-operations/spec.md#scenario-a-failed-link-leaves-no-orphan-document
 	 */
 	public function testAFailedLinkLeavesNoOrphanDocument(): void {
 		$this->answers['POST /enkelvoudiginformatieobjecten'] = ['status' => 201, 'data' => ['url' => self::EIO_URL], 'raw' => ''];

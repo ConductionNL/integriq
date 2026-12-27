@@ -584,6 +584,7 @@ class EndpointServiceTest extends TestCase {
 	 * buildiq REQ-BQTR-003 'a call without the key does nothing').
 	 *
 	 * @spec openspec/specs/rule-pipeline/spec.md#requirement-flow-rule-action-type-triggers-a-flow-run-req-rule-009
+	 * @spec openspec/specs/rule-pipeline/spec.md#scenario-an-anonymous-call-starts-no-flow-run
 	 *
 	 * @return void
 	 */
@@ -603,6 +604,7 @@ class EndpointServiceTest extends TestCase {
 	 * that consumer, so the flow runs without a separate authentication rule.
 	 *
 	 * @spec openspec/specs/rule-pipeline/spec.md#requirement-flow-rule-action-type-triggers-a-flow-run-req-rule-009
+	 * @spec openspec/specs/rule-pipeline/spec.md#scenario-a-consumers-key-in-the-call-runs-the-flow-as-that-consumer
 	 *
 	 * @return void
 	 */
@@ -621,6 +623,7 @@ class EndpointServiceTest extends TestCase {
 	 * A key no consumer holds is refused with a 401 and no run starts.
 	 *
 	 * @spec openspec/specs/rule-pipeline/spec.md#requirement-flow-rule-action-type-triggers-a-flow-run-req-rule-009
+	 * @spec openspec/specs/rule-pipeline/spec.md#scenario-a-consumers-key-in-the-call-runs-the-flow-as-that-consumer
 	 *
 	 * @return void
 	 */
@@ -663,6 +666,8 @@ class EndpointServiceTest extends TestCase {
 	 * stands (endpoint-runtime, buildiq REQ-BQTR-003 'a webhook starts the flow').
 	 *
 	 * @spec openspec/specs/endpoint-runtime/spec.md
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-an-endpoint-that-only-starts-a-flow-answers-the-run
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-endpoint-with-no-target-raises-an-error
 	 *
 	 * @return void
 	 */
@@ -1239,6 +1244,7 @@ class EndpointServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/execution-trace/spec.md#scenario-a-dry-run-replay-of-an-endpoint-entrypoint-trace-skips-write-rules
+	 * @spec openspec/specs/rule-pipeline/spec.md#scenario-dryrun-suppresses-a-save-object-rules-write
 	 */
 	public function testProcessRulesDryRunSuppressesSaveObjectWrite(): void {
 		$ruleService = $this->createMock(RuleService::class);
@@ -1279,6 +1285,9 @@ class EndpointServiceTest extends TestCase {
 	 * "dryRun does not suppress a mapping rule" scenario.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/execution-trace/spec.md#scenario-a-dry-run-replay-of-an-endpoint-entrypoint-trace-skips-write-rules
+	 * @spec openspec/specs/rule-pipeline/spec.md#scenario-dryrun-does-not-suppress-a-mapping-rule
 	 */
 	public function testProcessRulesDryRunDoesNotSuppressMappingRule(): void {
 		$mappingService = $this->createMock(MappingService::class);
@@ -1329,6 +1338,8 @@ class EndpointServiceTest extends TestCase {
 	 * "dryRun forwards isTest to a synchronization rule" scenario.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/rule-pipeline/spec.md#scenario-dryrun-forwards-istest-to-a-synchronization-rule
 	 */
 	public function testProcessRulesDryRunForwardsIsTestToSynchronizationRule(): void {
 		$synchronizationEntity = ObjectServiceMockBuilder::objectEntity($this, ['name' => 'sync-1'], 'sync-uuid-dry');
@@ -1458,6 +1469,7 @@ class EndpointServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/ori-public-serving/spec.md#scenario-fetching-a-draft-meeting-by-id-404s
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-a-fetched-object-failing-the-fixed-filter-set-404s-instead-of-returning
 	 */
 	public function testADraftAnswersTheSameNotFoundAsAMissingObject(): void {
 		$response = $this->singleObjectGet(
@@ -1570,6 +1582,8 @@ class EndpointServiceTest extends TestCase {
 	 * A resumed pipeline skips the rules up to the suspended order.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/approval-workflow/spec.md#scenario-approval-resumes-the-pipeline-with-the-original-context-and-completes
 	 */
 	public function testProcessRulesResumeSkipsRulesThatAlreadyRan(): void {
 		$seen = [];

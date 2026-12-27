@@ -182,6 +182,8 @@ class ExchangeReadModelTest extends TestCase {
 	 * A catalogued code gets its label; an uncatalogued one falls back.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/exchange-jobs/spec.md#scenario-an-uncatalogued-code-falls-back
 	 */
 	public function testRejectionLabels(): void {
 		$rows = $this->model->listRejections('learniq')['results'];

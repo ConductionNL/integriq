@@ -306,6 +306,8 @@ class SmsDispatchServiceTest extends TestCase {
 	 * before the provider is called, with the code the controller maps to 409.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-opt-out-authority/spec.md#scenario-an-sms-to-an-opted-out-number-is-refused
 	 */
 	public function testSendMessageRefusesAnOptedOutNumber(): void {
 		$source = $this->entity(['type' => 'sms', 'configuration' => ['provider' => 'log']]);

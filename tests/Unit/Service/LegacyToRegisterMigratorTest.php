@@ -473,6 +473,8 @@ class LegacyToRegisterMigratorTest extends TestCase {
 	 * the inserted OR object's sourceId equals the resolved source uuid.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/openconnector-comprehensive-tests/spec.md#scenario-migrator-resolves-integer-pk-sourceid
 	 */
 	public function testIntegerPkSourceIdResolvesToSourceUuid(): void {
 		$this->wireSingleSyncRow(
@@ -554,6 +556,8 @@ class LegacyToRegisterMigratorTest extends TestCase {
 	 * unchanged (uuid variant).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/openconnector-comprehensive-tests/spec.md#scenario-migrator-passes-uuid-sourceid-through-unchanged
 	 */
 	public function testUuidSourceIdPassesThroughUnchanged(): void {
 		$uuid = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';

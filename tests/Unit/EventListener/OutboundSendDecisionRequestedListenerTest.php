@@ -138,6 +138,8 @@ class OutboundSendDecisionRequestedListenerTest extends TestCase {
 	 * A table that cannot be read leaves the event unhandled, with no decisions.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-opt-out-authority/spec.md#scenario-a-listener-failure-leaves-the-event-unhandled
 	 */
 	public function testAListenerFailureLeavesTheEventUnhandled(): void {
 		$this->fx->table->failReads = true;
@@ -201,6 +203,8 @@ class OutboundSendDecisionRequestedListenerTest extends TestCase {
 	 * A migrated record is written once.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-opt-out-authority/spec.md#scenario-a-migrated-record-is-written-once
 	 */
 	public function testOptOutChangeMigratedRecordIsWrittenOnce(): void {
 		$dispatcher = $this->dispatcher(registry: $this->fx->registry());
@@ -280,6 +284,7 @@ class OutboundSendDecisionRequestedListenerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-10-07-opt-out-per-purpose/specs/outbound-opt-out-authority/spec.md#requirement-a-probe-answers-without-writing-req-ooa-012
+	 * @spec openspec/specs/outbound-opt-out-authority/spec.md#scenario-a-probe-on-an-opted-out-address-writes-no-log-row
 	 */
 	public function testAProbeWritesNoLogRow(): void {
 		$registry = $this->fx->registry();
@@ -324,6 +329,7 @@ class OutboundSendDecisionRequestedListenerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-10-07-opt-out-per-purpose/specs/outbound-opt-out-authority/spec.md#requirement-a-probe-answers-without-writing-req-ooa-012
+	 * @spec openspec/specs/outbound-opt-out-authority/spec.md#scenario-a-real-ask-still-logs
 	 */
 	public function testARealAskStillLogs(): void {
 		$registry = $this->fx->registry();

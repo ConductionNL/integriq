@@ -209,6 +209,8 @@ class DigitalPostServiceTest extends TestCase {
 	 * the provider is called; the event carries the refusal code.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-opt-out-authority/spec.md#scenario-a-digital-post-case-update-to-an-opted-out-recipient-is-refused
 	 */
 	public function testADigitalPostCaseUpdateToAnOptedOutRecipientIsRefused(): void {
 		$provider = $this->provider('berichtenbox');
@@ -252,6 +254,8 @@ class DigitalPostServiceTest extends TestCase {
 	 * log holds an override entry.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-opt-out-authority/spec.md#scenario-a-digital-post-besluit-goes-out-despite-an-opt-out
 	 */
 	public function testADigitalPostBesluitGoesOutDespiteAnOptOut(): void {
 		$service = $this->service($this->provider('berichtenbox'), ['providerId' => 'berichtenbox']);
