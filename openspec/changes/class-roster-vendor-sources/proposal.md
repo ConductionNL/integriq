@@ -26,9 +26,11 @@ a live tenant, and include the recurring run.
   86,400 seconds), and a finished run does not stop the next one. Any other
   recurrence, or a recurrence on another target, is refused with
   `recurrence-unsupported`.
-- The job's source may be a Magister or a Somtoday source, read through the
-  vendor's own API and mapped onto the same class-roster record as a OneRoster
-  read: one record per active class with its active pupils and teachers.
+- Not yet: a Magister or Somtoday source. Neither vendor publishes the API a
+  class-roster read needs (classes and their members for a partner); the only
+  public descriptions are unofficial, reverse-engineered docs of the pupil-facing
+  apps. The readers are added to this change once the story's question on which
+  API to build against is decided.
 
 ## Out of scope
 
@@ -42,5 +44,5 @@ a live tenant, and include the recurring run.
 
 - New `ExchangeRecurrence` in `lib/Service/Exchange/`; `ExchangeJobService`
   (validation and job fields) and `ExchangeRunRules::notQueued()`.
-- New Magister and Somtoday class-roster readers next to
-  `OneRosterClassRosterRead`, chosen by the source's type.
+- Later in this change: Magister and Somtoday class-roster readers next to
+  `OneRosterClassRosterRead`.
