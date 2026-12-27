@@ -41,16 +41,18 @@ class IntegriqMetricsProviderCountsTest extends TestCase {
 	 *
 	 * @param array<int, array<string, mixed>> $sources  The Source objects.
 	 * @param array<int, array<string, mixed>> $callLogs The CallLog objects.
+	 * @param array<int, array<string, mixed>> $syncLogs The SynchronizationLog objects.
 	 *
 	 * @return IntegriqMetricsProvider
 	 */
-	private function provider(array $sources, array $callLogs): IntegriqMetricsProvider {
-		$objectService = new class($sources, $callLogs) {
+	private function provider(array $sources, array $callLogs, array $syncLogs=[]): IntegriqMetricsProvider {
+		$objectService = new class($sources, $callLogs, $syncLogs) {
 			/**
 			 * @param array $sources  Rows for the Source schema.
 			 * @param array $callLogs Rows for the CallLog schema.
+			 * @param array $syncLogs Rows for the SynchronizationLog schema.
 			 */
-			public function __construct(private array $sources, private array $callLogs)
+			public function __construct(private array $sources, private array $callLogs, private array $syncLogs)
 			{
 			}
 
@@ -59,15 +61,16 @@ class IntegriqMetricsProviderCountsTest extends TestCase {
 				return match ($query['@self']['schema'] ?? null) {
 					10 => $this->sources,
 					11 => $this->callLogs,
+					12 => $this->syncLogs,
 					default => [],
 				};
 			}
 		};
 
 		$schemaMapper = $this->createMock(SchemaMapper::class);
-		$schemaMapper->method('findAll')->willReturn([['id' => 10, 'title' => 'Source'], ['id' => 11, 'title' => 'CallLog']]);
+		$schemaMapper->method('findAll')->willReturn([['id' => 10, 'title' => 'Source'], ['id' => 11, 'title' => 'CallLog'], ['id' => 12, 'title' => 'SynchronizationLog']]);
 		$registerMapper = $this->createMock(RegisterMapper::class);
-		$registerMapper->method('findAll')->willReturn([['id' => 3, 'schemas' => [10, 11]]]);
+		$registerMapper->method('findAll')->willReturn([['id' => 3, 'schemas' => [10, 11, 12]]]);
 
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
@@ -175,4 +178,43 @@ class IntegriqMetricsProviderCountsTest extends TestCase {
 
 		$this->assertSame(['200' => 0], $points);
 	}//end testNoCallsEmitsAZeroPlaceholder()
+
+	/**
+	 * Sync log entries are counted per result, and a new failed run adds to the error count.
+	 *
+	 * @spec openspec/specs/prometheus-metrics/spec.md#scenario-synchronization-counts-and-run-results-exposed
+	 * @spec openspec/specs/prometheus-metrics/spec.md#scenario-failed-sync-run-increments-error-count
+	 *
+	 * @return void
+	 */
+	public function testSyncRunsAreCountedPerResult(): void {
+		$logs = array_merge(
+			array_fill(0, 4, ['result' => 'success']),
+			array_fill(0, 2, ['result' => 'partial']),
+			[['result' => 'error']],
+		);
+		$this->assertSame(
+			['success' => 4, 'partial' => 2, 'error' => 1],
+			$this->points($this->provider([], [], $logs), 'synchronization_runs_total', 'status')
+		);
+
+		$logs[] = ['result' => 'error'];
+		$this->assertSame(
+			2,
+			$this->points($this->provider([], [], $logs), 'synchronization_runs_total', 'status')['error']
+		);
+	}//end testSyncRunsAreCountedPerResult()
+
+	/**
+	 * With no sync logs the family keeps one zero series.
+	 *
+	 * @spec openspec/specs/prometheus-metrics/spec.md#scenario-no-sync-logs-emit-a-zero-placeholder
+	 *
+	 * @return void
+	 */
+	public function testNoSyncLogsEmitAZeroPlaceholder(): void {
+		$points = $this->points($this->provider([], []), 'synchronization_runs_total', 'status');
+
+		$this->assertSame(['success' => 0], $points);
+	}//end testNoSyncLogsEmitAZeroPlaceholder()
 }//end class
