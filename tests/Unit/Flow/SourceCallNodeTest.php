@@ -522,6 +522,8 @@ class SourceCallNodeTest extends TestCase {
 	 * A body naming `{{ @item }}` posts the whole item, which is what a retired webhook step sent.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/source-requested-event/spec.md#scenario-a-source-call-body-posts-the-item-itself
 	 */
 	public function testWholeItemBodyPostsTheItemItself(): void {
 		$this->givenSource();
