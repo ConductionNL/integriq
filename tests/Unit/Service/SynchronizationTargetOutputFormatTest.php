@@ -154,6 +154,8 @@ class SynchronizationTargetOutputFormatTest extends TestCase {
 	 * An XML mapping sends XML with its content type, and no JSON.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/mapping-and-search/spec.md#scenario-an-xml-api-receives-xml
 	 */
 	public function testAnXmlMappingIsSentAsXml(): void {
 		$this->write(service: $this->service(), sync: ['sourceTargetMapping' => 'person-to-xml'], targetConfig: ['headers' => ['Accept' => 'application/xml']]);

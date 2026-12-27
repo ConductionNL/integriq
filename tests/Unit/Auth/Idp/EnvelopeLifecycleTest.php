@@ -151,6 +151,8 @@ class EnvelopeLifecycleTest extends TestCase {
 	 * jti and is refused.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/digid-eherkenning-auth-adapter/spec.md#scenario-a-jti-is-burnt-on-first-verification
 	 */
 	public function testAnEnvelopeVerifiesExactlyOnce(): void {
 		$guard = new EnvelopeReplayGuard($this->cacheFactory(new FakeMemcache()));
@@ -169,6 +171,8 @@ class EnvelopeLifecycleTest extends TestCase {
 	 * An expired envelope is refused.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/digid-eherkenning-auth-adapter/spec.md#scenario-expired-envelope-artefacts-are-rejected
 	 */
 	public function testAnExpiredEnvelopeIsRefused(): void {
 		$guard = new EnvelopeReplayGuard($this->cacheFactory(new FakeMemcache()));
@@ -270,6 +274,8 @@ class EnvelopeLifecycleTest extends TestCase {
 	 * A code redeems exactly once.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/digid-eherkenning-auth-adapter/spec.md#scenario-a-code-redeems-exactly-once
 	 */
 	public function testACodeRedeemsExactlyOnce(): void {
 		$store = new EnvelopeCodeStore($this->cacheFactory(new FakeMemcache()));
@@ -438,6 +444,8 @@ class EnvelopeLifecycleTest extends TestCase {
 	 * With the feature flag off nothing is issued and nothing is redeemed.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/digid-eherkenning-auth-adapter/spec.md#scenario-feature-flag-off-means-the-broker-refuses
 	 */
 	public function testTheFlagOffRefusesEverything(): void {
 		$cache = new FakeMemcache();

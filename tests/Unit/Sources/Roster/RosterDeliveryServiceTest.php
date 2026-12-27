@@ -133,6 +133,8 @@ class RosterDeliveryServiceTest extends TestCase {
 	 * A learniq timetable-import job lands in planninq.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/rostering-planninq-target/spec.md#scenario-a-learniq-timetable-import-job-lands-in-planninq
 	 */
 	public function testLearniqRequestLandsInPlanninq(): void {
 		$result = $this->ask($this->service(), 'roster-zermelo');
@@ -150,6 +152,8 @@ class RosterDeliveryServiceTest extends TestCase {
 	 * An unknown source is answered with unknown-source, and planninq sees nothing.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/rostering-planninq-target/spec.md#scenario-an-unknown-source-is-answered-not-dropped
 	 */
 	public function testUnknownSourceIsAnsweredNotDropped(): void {
 		$result = $this->ask($this->service(), 'roster-unknown');

@@ -327,6 +327,8 @@ class SynchronizationWriteBackTest extends TestCase {
 	 * A refused write-back keeps the local edit and marks the object, silently so the push does not loop.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/zgw-consumer-connectors/spec.md#scenario-the-store-refuses-a-write-back
 	 */
 	public function testARefusalKeepsTheEditAndMarksAConflict(): void {
 		$this->handler(new TargetWriteRefusedException(statusCode: 400, statusProperty: 'syncStatus'))

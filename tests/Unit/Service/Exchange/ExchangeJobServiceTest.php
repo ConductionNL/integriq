@@ -123,6 +123,8 @@ class ExchangeJobServiceTest extends TestCase {
 	 * An app asks integriq to carry a ROD export.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/exchange-jobs/spec.md#scenario-an-app-asks-integriq-to-carry-a-rod-export
 	 */
 	public function testAnAppAsksIntegriqToCarryARodExport(): void {
 		$this->rows['mapping'] = [$this->entity('m-1', ['slug' => 'learniq-bron-rod-export-learner'])];
@@ -189,6 +191,8 @@ class ExchangeJobServiceTest extends TestCase {
 	 * An unknown target is refused and nothing is written.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/exchange-jobs/spec.md#scenario-an-unknown-target-is-refused
 	 */
 	public function testAnUnknownTargetIsRefused(): void {
 		$event = new ExchangeJobRequestedEvent(ownerApp: 'learniq', target: 'fax', direction: 'export');
@@ -203,6 +207,8 @@ class ExchangeJobServiceTest extends TestCase {
 	 * A direction the target does not support is refused.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/exchange-jobs/spec.md#scenario-a-direction-the-target-does-not-support-is-refused
 	 */
 	public function testADirectionTheTargetDoesNotSupportIsRefused(): void {
 		$event = new ExchangeJobRequestedEvent(ownerApp: 'learniq', target: 'leerplicht', direction: 'import');
@@ -264,6 +270,8 @@ class ExchangeJobServiceTest extends TestCase {
 	 * A job that was waiting for parent review stays queued and runnable.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/exchange-jobs/spec.md#scenario-a-job-that-was-waiting-for-parent-review-is-migrated
 	 */
 	public function testAJobThatWasWaitingForParentReviewIsMigratedQueued(): void {
 		$event = new ExchangeJobRequestedEvent(
@@ -285,6 +293,8 @@ class ExchangeJobServiceTest extends TestCase {
 	 * The migration runs twice: the first job is returned, nothing is written.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/exchange-jobs/spec.md#scenario-the-migration-runs-twice
 	 */
 	public function testTheMigrationRunsTwice(): void {
 		$this->rows['job'] = [$this->entity('job-first', ['ownerApp' => 'learniq', 'migratedFrom' => 'legacy-1'])];

@@ -44,6 +44,7 @@ class NextcloudFormsEventListenerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-07-15-nextcloud-event-hub/specs/nextcloud-event-triggers/spec.md#requirement-forms-submission-events-must-be-normalized-to-cloudevents-when-the-forms-app-is-installed-req-004
+	 * @spec openspec/specs/nextcloud-event-triggers/spec.md#scenario-a-form-submission-produces-a-matching-event-when-forms-is-installed
 	 */
 	public function testFormSubmittedEventProducesMatchingCloudEvent(): void {
 		$form = new Form(id: 12, title: 'Feedback');

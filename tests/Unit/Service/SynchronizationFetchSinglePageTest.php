@@ -348,6 +348,8 @@ class SynchronizationFetchSinglePageTest extends TestCase {
 	 * instead of exhausting memory or reading as an empty page (#2434).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-a-gzip-page-that-is-not-streamed-unpacks-within-a-cap
 	 */
 	public function testAGzipPageOverTheCapFails(): void {
 		$body = base64_encode(string: (string)gzencode(data: str_repeat(string: '[{"id":"gz"}]', times: 100)));
