@@ -95,6 +95,7 @@ final class EngineConfigLockdownTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/action-authorization/spec.md#requirement-configuration-objects-are-written-by-administrators-unless-delegated-req-arc-005
+	 * @spec openspec/specs/action-authorization/spec.md#scenario-a-signed-in-account-cannot-write-engine-configuration
 	 */
 	#[DataProvider('lockedSchemas')]
 	public function testSchemaWriteIsAdminOnly(string $schema, array $read): void {

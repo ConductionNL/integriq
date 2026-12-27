@@ -85,6 +85,8 @@ class FireCloudEventOperationTest extends TestCase {
 	 * A matching flow fires the configured CloudEvent with type/source/subject.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-workflowengine-operations/spec.md#scenario-a-matching-file-event-fires-the-configured-cloudevent
 	 */
 	public function testOnEventFiresTheConfiguredCloudEvent(): void {
 		$eventService = $this->createMock(EventService::class);
@@ -111,6 +113,8 @@ class FireCloudEventOperationTest extends TestCase {
 	 * Static configured `data` merges into the emitted CloudEvent alongside `eventName`.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-workflowengine-operations/spec.md#scenario-static-configured-data-is-merged-into-the-emitted-cloudevent
 	 */
 	public function testStaticDataMergesIntoEmittedCloudEvent(): void {
 		$eventService = $this->createMock(EventService::class);

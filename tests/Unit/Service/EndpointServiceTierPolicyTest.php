@@ -209,6 +209,9 @@ class EndpointServiceTierPolicyTest extends TestCase {
 	 * Retry-After.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/api-product-gateway/spec.md#scenario-over-tier-request-returns-429
+	 * @spec openspec/specs/api-product-gateway/spec.md#scenario-product-tier-counters-are-independent-of-the-consumers-own-ratelimit
 	 */
 	public function testOverTierRequestReturns429WithRetryAfter(): void {
 		$endpoint = ObjectServiceMockBuilder::objectEntity($this, ['method' => 'GET'], 'endpoint-uuid-1');
@@ -372,6 +375,7 @@ class EndpointServiceTierPolicyTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/api-product-gateway/spec.md#requirement-a-subscription-can-end-on-a-date-req-devp-005
+	 * @spec openspec/specs/api-product-gateway/spec.md#scenario-a-pilot-subscription-stops-on-its-end-date
 	 */
 	public function testAnEndedSubscriptionIsRefusedNamingItsEndDate(): void {
 		$endpoint = ObjectServiceMockBuilder::objectEntity($this, ['method' => 'GET'], 'endpoint-uuid-1');
@@ -482,6 +486,8 @@ class EndpointServiceTierPolicyTest extends TestCase {
 	 * rateLimit reaches enforce(), keyed plainly (no product: prefix).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/api-product-gateway/spec.md#scenario-a-non-product-endpoint-is-unaffected
 	 */
 	public function testNonProductEndpointUsesConsumerLevelPolicyUnchanged(): void {
 		$endpoint = ObjectServiceMockBuilder::objectEntity($this, ['method' => 'GET'], 'endpoint-uuid-not-in-any-product');

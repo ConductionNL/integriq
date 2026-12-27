@@ -230,6 +230,8 @@ class EndpointsControllerSimplePathTest extends TestCase {
 	 * An empty or malformed targetId answers 500 and logs an error.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-misconfigured-targetid-returns-500
 	 */
 	public function testAMisconfiguredTargetAnswersFiveHundred(): void {
 		$this->request->method('getMethod')->willReturn('GET');
@@ -310,6 +312,8 @@ class EndpointsControllerSimplePathTest extends TestCase {
 	 * without the internal _path parameter.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-simple-get-collection-is-paginated
 	 */
 	public function testACollectionAnswersCountResultsAndPageLinks(): void {
 		$this->request->method('getMethod')->willReturn('GET');
