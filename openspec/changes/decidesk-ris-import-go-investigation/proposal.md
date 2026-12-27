@@ -1,52 +1,60 @@
 ---
 kind: config
-status: needs-api-investigation
+status: ready
 ---
 
-# Proposal: GemeenteOplossingen (GO) RIS importer — API investigation
-
-> **STATUS: needs-API-investigation.** This is a tracked, ready-to-build backlog
-> item, NOT an implementation. No GO connector is fabricated here because the GO
-> RIS API has not yet been investigated. Do not build a Source/Mapping until the
-> open questions below are answered against a real GO instance.
+# Proposal: GemeenteOplossingen (GO) councils into decidesk through OpenBesluitvorming
 
 ## Problem
 
 The decidesk RIS import bundle (`decidesk-ris-import-bundle`) covers iBabs and
-Notubiz. GemeenteOplossingen (GO) is the third major Dutch raadsinformatiesysteem
-vendor, but unlike iBabs/Notubiz there is **no existing connector service** in
-Integriq and **no documented API surface** in this repo. We must not
-fabricate endpoints or field names — they have to be investigated first.
+Notubiz. GemeenteOplossingen (GO) is the third large Dutch
+raadsinformatiesysteem, and the bundle had no way to read it: GO publishes no
+API documentation, so section 1 of this change was an open investigation.
 
-## What a GO RIS importer would need (to be built once investigated)
+## What the investigation found (27 Dec 2026)
 
-Mirroring the iBabs/Notubiz bundle, the eventual GO bundle would add:
+Measured against live councils, not guessed:
 
-- A **Source** for the GO RIS API (auth model TBD — investigate whether GO offers
-  a public read API like Notubiz or a keyed API like iBabs; empty credential
-  placeholders, ADR-003 zero-knowledge).
-- **Mappings** GO RIS payload → decidesk `Meeting` / `AgendaItem` / `Decision`
-  (`decisionType: motion`) / `Vote`.
-- **Synchronizations** with `targetType: register/schema` → `decidesk/<schema>`,
-  one per (object type).
+- **GO has its own public read API**, one per council, at the council's own host
+  (for example `https://raad.dordrecht.nl/api`), distinct from iBabs and without
+  a key. `GET /v1/dmus` lists the committees, `GET /v1/meetings?date_from=<unix
+  time>&date_to=<unix time>` returns the meetings as a bare JSON array with the
+  agenda items nested under `items` (no envelope, no pagination), and
+  `GET /v1/meetings/{id}/documents/{documentId}` serves a document.
+- **GO publishes no decisions, motions or votes** through that API.
+- **Open Raadsinformatie (ORI) is gone.** Its Elasticsearch API was switched off on
+  1 November 2026. Its successor, **OpenBesluitvorming**
+  (`https://openbesluitvorming.nl`, run by the same team and funded by VNG),
+  republishes 33 GO councils, 167 iBabs, 129 Notubiz and 3 Parlaeus sources under
+  one documented record format, without a key, with a bulk export and a change
+  feed. For iBabs councils it adds motions and, for about half of them, the vote
+  of every member with their party.
 
-## Open questions to investigate (blocking)
+## Decision
 
-1. **Base URL + product**: Which GO product exposes RIS data (e.g. iBabs is now
-   part of GO's portfolio — confirm whether GO RIS == iBabs API or a distinct GO
-   API)? What is the production base URL?
-2. **Auth model**: Public read (like Notubiz) or keyed/OAuth2 (like iBabs)? What
-   per-municipality identifiers are required?
-3. **Endpoints**: The read endpoints for vergaderingen, agendapunten,
-   besluiten/moties and stemmen, and their pagination/results envelope (the
-   `resultsPosition`/`idPosition` for the sync config).
-4. **Payload field names**: Source field names per object so the Twig mappings can
-   be written (titel/datum/locatie equivalents; status→outcome enum values;
-   vote-value vocabulary).
-5. **Coverage**: Whether GO exposes individual votes (stemmen) or only aggregate
-   tallies (affects whether a Vote mapping is feasible).
+Ruben decided on 27 Dec 2026 (integriq#5168) to read GO and iBabs councils
+through one Open Raadsinformatie source and keep the GO source as a placeholder.
+Because the ORI API no longer exists, that one source is OpenBesluitvorming, the
+replacement ORI's own documentation names.
+
+## What changes
+
+- A source `openbesluitvorming-v1.json`: keyless, disabled, with one placeholder,
+  the council's source key.
+- Four mappings onto decidesk's Meeting, AgendaItem, Decision
+  (`decisionType: motion`) and Vote, written against the documented record format
+  and live sample records.
+- Four synchronizations with `targetType: register/schema` and a
+  `decidesk/<schema>` target: meetings and motions from the bulk export
+  (`format: jsonl`), agenda items and votes from one meeting or motion.
+- `go-ris-v1.json` stays disabled as the placeholder for a direct GO connector,
+  and its description now records the API the investigation found.
 
 ## Out of scope
 
-- Any GO Source/Mapping/Synchronization JSON (deliberately omitted until the API
-  is investigated — fabricating one would commit unverified endpoints).
+- A direct GO connector with GO-specific mappings: OpenBesluitvorming already
+  reads the same GO API daily.
+- Following the export's `X-Next-Cursor` response header: the sync engine pages by
+  page number, offset, body token or `Link` header, not by a cursor header, so one
+  run reads one page of at most 1,000 records. Follow-up story in integriq.

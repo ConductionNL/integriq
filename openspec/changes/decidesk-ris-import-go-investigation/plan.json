@@ -10,27 +10,27 @@
     {
       "id": 1,
       "title": "1.1 Confirm which GO product exposes RIS data and whether the GO RIS API is distinct from the iBabs API (GO acquired iBabs); record the production base URL.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": 2,
       "title": "1.2 Determine the auth model (public read vs keyed/OAuth2) and the per-municipality identifiers required.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": 3,
       "title": "1.3 Document the read endpoints for vergaderingen, agendapunten, besluiten/moties and stemmen, with their pagination/results envelope (`resultsPosition`, `idPosition`).",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": 4,
       "title": "1.4 Capture sample payloads and the source field names per object type so Twig mappings can be written.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": 5,
       "title": "1.5 Determine whether GO exposes individual votes (stemmen) or only aggregate tallies.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": 6,
@@ -39,13 +39,23 @@
     },
     {
       "id": 7,
-      "title": "2.2 Add GO mappings → decidesk Meeting/AgendaItem/Decision/Vote.",
-      "status": "pending"
+      "title": "2.2 Add OpenBesluitvorming mappings → decidesk Meeting/AgendaItem/Decision/Vote.",
+      "status": "done"
     },
     {
       "id": 8,
-      "title": "2.3 Add GO synchronizations with `targetType: register/schema` → `decidesk/<schema>`.",
-      "status": "pending"
+      "title": "2.3 Add OpenBesluitvorming synchronizations with `targetType: register/schema` → `decidesk/<schema>`, and the keyless source `sources/openbesluitvorming-v1.json`.",
+      "status": "done"
+    },
+    {
+      "id": 9,
+      "title": "2.4 Extend `DecideskRisImportBundleTest` with the new source, the export conditions and the mappings rendered against recorded records.",
+      "status": "done"
+    },
+    {
+      "id": 10,
+      "title": "2.5 Update the bundle README.",
+      "status": "done"
     }
   ]
 }

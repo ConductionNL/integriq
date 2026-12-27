@@ -1,20 +1,23 @@
-# Tasks: GemeenteOplossingen (GO) RIS importer — API investigation
+# Tasks: GemeenteOplossingen (GO) councils into decidesk through OpenBesluitvorming
 
-> needs-API-investigation — investigation tasks only; no connector is built here.
+## 1. API investigation
 
-## 1. API investigation (blocking — do before any build)
+- [x] 1.1 Confirm which GO product exposes RIS data and whether the GO RIS API is distinct from the iBabs API (GO acquired iBabs); record the production base URL.
+  > GO serves its own public API per council at the council's host (for example `https://raad.dordrecht.nl/api`), distinct from iBabs. The 33 council hosts are listed in OpenBesluitvorming's source catalogue.
+- [x] 1.2 Determine the auth model (public read vs keyed/OAuth2) and the per-municipality identifiers required.
+  > Public read, no key. The council is identified by its host; committees by their `dmu` id.
+- [x] 1.3 Document the read endpoints for vergaderingen, agendapunten, besluiten/moties and stemmen, with their pagination/results envelope (`resultsPosition`, `idPosition`).
+  > `GET /v1/dmus`, `GET /v1/meetings?date_from=<unix>&date_to=<unix>` (bare array, agenda items under `items`, no pagination, `idPosition: id`), `GET /v1/meetings/{id}/documents/{documentId}`. No endpoint for besluiten, moties or stemmen.
+- [x] 1.4 Capture sample payloads and the source field names per object type so Twig mappings can be written.
+  > Recorded from raad.dordrecht.nl and from the OpenBesluitvorming export (dordrecht, houten); the test fixtures use them.
+- [x] 1.5 Determine whether GO exposes individual votes (stemmen) or only aggregate tallies.
+  > Neither through its public API, and OpenBesluitvorming carries no GO motions. Individual votes come from iBabs councils through OpenBesluitvorming.
 
-- [ ] 1.1 Confirm which GO product exposes RIS data and whether the GO RIS API is distinct from the iBabs API (GO acquired iBabs); record the production base URL.
-- [ ] 1.2 Determine the auth model (public read vs keyed/OAuth2) and the per-municipality identifiers required.
-- [ ] 1.3 Document the read endpoints for vergaderingen, agendapunten, besluiten/moties and stemmen, with their pagination/results envelope (`resultsPosition`, `idPosition`).
-- [ ] 1.4 Capture sample payloads and the source field names per object type so Twig mappings can be written.
-- [ ] 1.5 Determine whether GO exposes individual votes (stemmen) or only aggregate tallies.
-
-> 2026-12-05, lane integriq-1, desk research (public web only): GO (GemeenteOplossingen) and iBabs (MSI Communication) publish no public API documentation for meetings, decisions or votes. Found: GO's stemgedrag module records the vote per faction and per council member per agenda item (filled through the GO meeting app, by the clerk, or from voting devices), so individual votes exist in the product; whether an API serves them is not public. Both suppliers implement Open Raadsinformatie (ORI), whose information model carries STEMMING and individual stemmen, so ORI is a likely read path that needs no vendor key. OpenConnector's iBabs notes name `api.ibabs.eu` with an API key and say besluit polling needs iBabs API access. BLOCKED for 1.1 to 1.5: vendor API access (a municipality's GO account or GO's own documentation), which a lane cannot obtain. NOTE in the coordinator queue. Section 2 stays deferred until section 1 is answered.
-
-## 2. Build (deferred — only after section 1 is answered)
+## 2. Build (decided 27 Dec 2026: through OpenBesluitvorming, the successor of ORI)
 
 - [x] 2.1 Add a GO Source under `configurations/decidesk-ris-import/` with empty credential placeholders (ADR-003).
-  > 2026-12-07 (integriq-p1, TASK-TRIAGE CLOUD): `sources/go-ris-v1.json`, disabled, with `location`, the key header, `organisatieId` and an OAuth2 client all empty. Nothing is guessed: the base URL and auth model stay empty until 1.1/1.2 are answered from GO's documentation, which is why both credential shapes are present. Listed in the bundle README. 2.2 and 2.3 still wait on 1.3 to 1.5.
-- [ ] 2.2 Add GO mappings → decidesk Meeting/AgendaItem/Decision/Vote.
-- [ ] 2.3 Add GO synchronizations with `targetType: register/schema` → `decidesk/<schema>`.
+  > `sources/go-ris-v1.json` stays the disabled placeholder; its description now records the API found in section 1.
+- [x] 2.2 Add OpenBesluitvorming mappings → decidesk Meeting/AgendaItem/Decision/Vote.
+- [x] 2.3 Add OpenBesluitvorming synchronizations with `targetType: register/schema` → `decidesk/<schema>`, and the keyless source `sources/openbesluitvorming-v1.json`.
+- [x] 2.4 Extend `DecideskRisImportBundleTest` with the new source, the export conditions and the mappings rendered against recorded records.
+- [x] 2.5 Update the bundle README.

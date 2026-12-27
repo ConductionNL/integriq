@@ -1,0 +1,45 @@
+{
+    "name": "OpenBesluitvorming motions to decidesk Decisions",
+    "description": "Reads the motions and amendments of one council from the OpenBesluitvorming bulk export and writes them into decidesk's Decision objects (decisionType motion). Cursor `motion:` starts at the first motion; the condition keeps Motion upserts. GemeenteOplossingen councils publish no motions, so for them this synchronization finds nothing. One run reads at most 1,000 records. {{source}} comes from the source configuration; targetId is <decideskRegisterId>/<decisionSchemaId> per instance.",
+    "version": "0.0.1",
+    "sourceId": "openbesluitvorming-v1",
+    "sourceType": "api",
+    "sourceTargetMapping": "OpenBesluitvorming Motion to decidesk Decision",
+    "sourceConfig": {
+        "idPosition": "entity_id",
+        "resultsPosition": "_root",
+        "endpoint": "/api/export/snapshot",
+        "format": "jsonl",
+        "usesPagination": "false",
+        "deleteInvalidObjects": "false",
+        "headers": [],
+        "query": {
+            "source": "{{source}}",
+            "cursor": "motion:",
+            "limit": "1000"
+        }
+    },
+    "currentPage": 1,
+    "targetId": "decidesk/decision",
+    "targetType": "register/schema",
+    "conditions": {
+        "and": [
+            {
+                "==": [
+                    {
+                        "var": "entity_type"
+                    },
+                    "Motion"
+                ]
+            },
+            {
+                "==": [
+                    {
+                        "var": "op"
+                    },
+                    "upsert"
+                ]
+            }
+        ]
+    }
+}
