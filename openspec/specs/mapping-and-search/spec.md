@@ -231,16 +231,19 @@ nested identifier filters (e.g.
 - GIVEN a request query `achternaam__icontains=moulin`
 - WHEN the compiler translates it
 - THEN it produces an OpenRegister case-insensitive contains filter on the mapped field
+- @e2e exclude covered by `tests/Unit/Service/VngQueryTest.php::testTranslateVngFilterOperatorsHandlesIcontains` (phpunit); `achternaam__icontains=moulin` becomes `achternaam => [icontains => moulin]`; backend behaviour with no browser surface
 
 #### Scenario: partijIdentificator filter resolves against hashed identity
 - GIVEN a request query `partijIdentificator__codeSoortObjectId=bsn`
 - WHEN the compiler translates it
 - THEN it constrains the search to BSN-typed identities and matches on the stored hash, never requiring a raw BSN in the query path
+- @e2e exclude covered by `tests/Unit/Service/VngQueryTest.php::testTranslateVngFilterOperatorsHashesBsnIdentityFilter` (phpunit); a bsn identity pair is matched on the sha256 hash and the raw number never reaches the filter; backend behaviour with no browser surface
 
 #### Scenario: Unknown operator is rejected, not silently ignored
 - GIVEN a request query with an unsupported lookup operator
 - WHEN the compiler translates it
 - THEN it returns a clear error rather than dropping the filter and returning an over-broad result set
+- @e2e exclude covered by `tests/Unit/Service/VngQueryTest.php::testTranslateVngFilterOperatorsRejectsUnknownOperator` (phpunit); `achternaam__bogus` throws an Unsupported VNG filter operator exception; backend behaviour with no browser surface
 
 **Implementation:** `MappingService::translateVngFilterOperators()` +
 `MappingService::translatePartijIdentificatorFilter()`, wired into
@@ -261,11 +264,13 @@ search cost predictable.
 - GIVEN a request `GET /partijen?expand=digitaleAdressen`
 - WHEN the compiler resolves the response
 - THEN each partij carries its `digitaleAdressen` embedded inline rather than as bare references
+- @e2e exclude covered by `tests/Unit/Service/VngQueryTest.php::testExpandRelationsEmbedsNamedRelationInline` (phpunit); a `digitaleAdressen` reference is replaced by the related object inline; backend behaviour with no browser surface
 
 #### Scenario: expand depth is bounded
 - GIVEN a request that requests nested expansion beyond the documented depth cap
 - WHEN the compiler resolves it
 - THEN expansion stops at the cap and the response documents the truncation rather than fanning out unboundedly
+- @e2e exclude covered by `tests/Unit/Service/VngQueryTest.php::testExpandRelationsStopsAtDepthCap` (phpunit) and `testNestedExpandAtDepthOneIsTruncated`; expansion stops at the cap and the truncated keys are listed under `_truncatedExpand`; backend behaviour with no browser surface
 
 **Implementation:** `MappingService::expandRelations()` — default depth cap 2
 (orchestrator ruling), same opt-in flag as REQ-006.
