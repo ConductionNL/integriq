@@ -126,7 +126,7 @@ class SourceHandlerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/configuration-export-import/spec.md#requirement-credentialref-authentication-placeholders-pass-through-export-and-import-unresolved-and-untranslated-req-010
-	 * @spec openspec/specs/configuration-export-import/spec.md#scenario-a-source-s-credentialref-is-not-redacted-on-export
+	 * @spec openspec/specs/configuration-export-import/spec.md#scenario-a-sources-credentialref-is-not-redacted-on-export
 	 */
 	public function testExportLeavesCredentialRefPlaceholderUnredacted(): void {
 		$source = ObjectServiceMockBuilder::objectEntity(

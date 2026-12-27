@@ -57,7 +57,7 @@ class RuleHandlerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/configuration-export-import/spec.md#requirement-req-005--redact-source-credentials-from-exported-configurations
-	 * @spec openspec/specs/configuration-export-import/spec.md#scenario-a-rule-s-nested-configuration-secret-is-redacted-on-export
+	 * @spec openspec/specs/configuration-export-import/spec.md#scenario-a-rules-nested-configuration-secret-is-redacted-on-export
 	 */
 	public function testExportRedactsNestedAuthorizationAndKeepsSlugTranslation(): void {
 		$rule = ObjectServiceMockBuilder::objectEntity(
