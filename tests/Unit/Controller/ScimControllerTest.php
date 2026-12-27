@@ -138,7 +138,7 @@ class ScimControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#scenario-an-unauthenticated-scim-call-reads-nothing
+	 * @spec openspec/specs/directory-sync/spec.md#scenario-an-unauthenticated-scim-call-reads-nothing
 	 */
 	public function testAnUnauthenticatedCallReadsNothing(): void {
 		$this->request->method('getHeader')->willReturn('');
@@ -160,7 +160,7 @@ class ScimControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#scenario-an-unresolvable-credential-is-refused-without-hinting-why
+	 * @spec openspec/specs/directory-sync/spec.md#scenario-an-unresolvable-credential-is-refused-without-hinting-why
 	 */
 	public function testAnInvalidCredentialReadsNothing(): void {
 		$this->request->method('getHeader')->willReturn('Bearer wrong-key');
@@ -249,9 +249,9 @@ class ScimControllerTest extends TestCase {
 	 *
 	 * @dataProvider unreadableCountProvider
 	 *
-	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 * @spec openspec/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 *
-	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#scenario-a-page-size-is-bounded-and-an-unreadable-one-is-treated-as-absent
+	 * @spec openspec/specs/directory-sync/spec.md#scenario-a-scim-client-pages-past-the-first-page-2116
 	 */
 	public function testAnUnreadableCountTakesTheDefault(string $raw, string $route): void {
 		$this->request->method('getHeader')->willReturn('Bearer right-key');
@@ -322,9 +322,9 @@ class ScimControllerTest extends TestCase {
 	 *
 	 * @dataProvider numericCountProvider
 	 *
-	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 * @spec openspec/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 *
-	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#scenario-a-page-size-is-bounded-and-an-unreadable-one-is-treated-as-absent
+	 * @spec openspec/specs/directory-sync/spec.md#scenario-a-scim-client-pages-past-the-first-page-2116
 	 */
 	public function testANumericCountIsPassedThrough(string $raw, int $expected, string $route): void {
 		$this->request->method('getHeader')->willReturn('Bearer right-key');
@@ -585,7 +585,7 @@ class ScimControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#requirement-a-scim-call-is-answered-as-a-named-consumer-req-ds-007
+	 * @spec openspec/specs/directory-sync/spec.md#requirement-a-scim-call-is-answered-as-a-named-consumer-req-ds-007
 	 */
 	public function testACallThatNamesNoConsumerIsRefused(): void {
 		$unattributable = $this->createMock(OpenRegisterCredentialBridge::class);
@@ -607,7 +607,7 @@ class ScimControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#requirement-scim-must-not-write-the-administrator-group-req-ds-008
+	 * @spec openspec/specs/directory-sync/spec.md#requirement-scim-must-not-write-the-administrator-group-req-ds-008
 	 */
 	public function testARefusedGroupWriteAnswersForbidden(): void {
 		$this->request->method('getHeader')->willReturn('Bearer right-key');
@@ -637,7 +637,7 @@ class ScimControllerTest extends TestCase {
 	 * refused write answers 403, and its log line is a refusal, never one of
 	 * the authentication-failure lines.
 	 *
-	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#scenario-a-valid-credential-is-not-by-itself-permission-to-write-a-group
+	 * @spec openspec/specs/directory-sync/spec.md#scenario-a-valid-credential-is-not-by-itself-permission-to-write-a-group
 	 *
 	 * @return void
 	 *
