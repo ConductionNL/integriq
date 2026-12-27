@@ -119,6 +119,8 @@ final class MappingRuntimeTest extends TestCase {
 	/**
 	 * A slug is lowercase, hyphenated, stripped of other characters and of edge or repeated hyphens.
 	 *
+	 * @spec openspec/specs/authentication-twig/spec.md#scenario-createslug-normalises-a-mixed-case-underscored-title
+	 *
 	 * @return void
 	 */
 	public function testCreateSlug(): void {
@@ -158,6 +160,8 @@ final class MappingRuntimeTest extends TestCase {
 	/**
 	 * callSource reads the source in system context, strips its location from an absolute
 	 * endpoint and returns the response body.
+	 *
+	 * @spec openspec/specs/authentication-twig/spec.md#scenario-callsource-strips-the-source-location-prefix-from-the-endpoint
 	 *
 	 * @return void
 	 */

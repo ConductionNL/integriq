@@ -74,6 +74,8 @@ final class AuthenticationRuntimeTest extends TestCase {
 	/**
 	 * The JWT comes from fetchJWTToken with the source's authentication block.
 	 *
+	 * @spec openspec/specs/authentication-twig/spec.md#scenario-jwttoken-function-returns-the-result-of-fetchjwttoken
+	 *
 	 * @return void
 	 */
 	public function testJwtTokenPassesTheAuthenticationBlock(): void {
