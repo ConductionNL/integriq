@@ -46,6 +46,7 @@ final class IssueSyncSettings {
 		'schema',
 		'propertyDefinitions',
 		'privateOwner',
+		'inboundStatusMap',
 	];
 
 	/**

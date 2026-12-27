@@ -25,12 +25,12 @@
     {
       "id": 4,
       "title": "1.4 The example configuration for conduction-issues in docs/features/issue-tracker-sync.md.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": 5,
       "title": "1.5 Unit tests for both scenarios through InboundIssueSync::applyIssue.",
-      "status": "pending"
+      "status": "done"
     }
   ]
 }
