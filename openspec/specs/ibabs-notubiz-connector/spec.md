@@ -23,6 +23,7 @@ The connector MUST establish authenticated connections to the iBabs REST API usi
 #### Scenario: Update rate limit fields from response headers
 - **WHEN** an iBabs API call returns rate limit headers (`X-RateLimit-Remaining`, `X-RateLimit-Reset`) and CallService processes the response
 - **THEN** the Source entity's rate limit fields are updated automatically (existing CallService.sourceRateLimit() behavior) preventing excessive API calls
+- @e2e exclude covered by `tests/Unit/Service/CallServiceRateLimitEntityTest.php::testResponseRateLimitHeadersUpdateTheSourceFields` (phpunit); the remaining and reset headers of a response become the source's rateLimitRemaining and rateLimitReset
 
 #### Scenario: Handle expired or revoked API key
 - **WHEN** the iBabs API key expires or is revoked and the next API call returns HTTP 401
