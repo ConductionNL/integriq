@@ -214,6 +214,201 @@
 					]
 				},
 				{
+					"name": "J.4a publish jira-issue-upsert",
+					"request": {
+						"method": "POST",
+						"url": "{{orBase}}/flows/{{flow_jira-issue-upsert}}/publish",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// A package import lands its flows as drafts; a poll only calls a published flow.",
+									"// A second run of the collection finds it published already (409, reason not-a-draft).",
+									"const body = pm.response.json();",
+									"pm.test('jira-issue-upsert is published', () => pm.expect(pm.response.code === 200 || (pm.response.code === 409 && body.reason === 'not-a-draft'), JSON.stringify(body).slice(0, 300)).to.equal(true));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "J.4b publish jira-issue-children",
+					"request": {
+						"method": "POST",
+						"url": "{{orBase}}/flows/{{flow_jira-issue-children}}/publish",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// A package import lands its flows as drafts; a poll only calls a published flow.",
+									"// A second run of the collection finds it published already (409, reason not-a-draft).",
+									"const body = pm.response.json();",
+									"pm.test('jira-issue-children is published', () => pm.expect(pm.response.code === 200 || (pm.response.code === 409 && body.reason === 'not-a-draft'), JSON.stringify(body).slice(0, 300)).to.equal(true));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "J.4c publish jira-issue-relations",
+					"request": {
+						"method": "POST",
+						"url": "{{orBase}}/flows/{{flow_jira-issue-relations}}/publish",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// A package import lands its flows as drafts; a poll only calls a published flow.",
+									"// A second run of the collection finds it published already (409, reason not-a-draft).",
+									"const body = pm.response.json();",
+									"pm.test('jira-issue-relations is published', () => pm.expect(pm.response.code === 200 || (pm.response.code === 409 && body.reason === 'not-a-draft'), JSON.stringify(body).slice(0, 300)).to.equal(true));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "J.4d publish tempo-worklog-upsert",
+					"request": {
+						"method": "POST",
+						"url": "{{orBase}}/flows/{{flow_tempo-worklog-upsert}}/publish",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// A package import lands its flows as drafts; a poll only calls a published flow.",
+									"// A second run of the collection finds it published already (409, reason not-a-draft).",
+									"const body = pm.response.json();",
+									"pm.test('tempo-worklog-upsert is published', () => pm.expect(pm.response.code === 200 || (pm.response.code === 409 && body.reason === 'not-a-draft'), JSON.stringify(body).slice(0, 300)).to.equal(true));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "J.4e publish tempo-leave",
+					"request": {
+						"method": "POST",
+						"url": "{{orBase}}/flows/{{flow_tempo-leave}}/publish",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// A package import lands its flows as drafts; a poll only calls a published flow.",
+									"// A second run of the collection finds it published already (409, reason not-a-draft).",
+									"const body = pm.response.json();",
+									"pm.test('tempo-leave is published', () => pm.expect(pm.response.code === 200 || (pm.response.code === 409 && body.reason === 'not-a-draft'), JSON.stringify(body).slice(0, 300)).to.equal(true));"
+								]
+							}
+						}
+					]
+				},
+				{
 					"name": "J.5 a dossiq case type and its first status, for the synthetic settings",
 					"request": {
 						"method": "GET",
@@ -476,10 +671,10 @@
 			"name": "1. Dry run: reads, writes nothing",
 			"item": [
 				{
-					"name": "J.20 dry run of jira-issues-poll",
+					"name": "J.20 stored dry run of jira-issues-poll",
 					"request": {
 						"method": "POST",
-						"url": "{{orBase}}/flows/{{flow_jira-issues-poll}}/dry-run",
+						"url": "{{orBase}}/flow-runs/test",
 						"header": [
 							{
 								"key": "Content-Type",
@@ -496,7 +691,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{}"
+							"raw": "{\"flowId\": \"{{flow_jira-issues-poll}}\", \"dryRun\": true}"
 						}
 					},
 					"event": [
