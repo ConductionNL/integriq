@@ -138,6 +138,44 @@
 					]
 				},
 				{
+					"name": "J.2a a throwaway Tempo token (the mock ignores it)",
+					"request": {
+						"method": "POST",
+						"url": "{{orBase}}/credentials",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\"name\":\"tempo-cloud-api-token\",\"provider\":\"generic-bearer\",\"secret\":\"newman-not-a-token\",\"allowedApps\":[\"integriq\"]}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// tempo-cloud reads its own credential, tempo-cloud-api-token, not the Jira one.",
+									"pm.test('created', () => pm.expect([200, 201]).to.include(pm.response.code));",
+									"const b = pm.response.json(); pm.collectionVariables.set('credTempo', b.uuid || b.id);"
+								]
+							}
+						}
+					]
+				},
+				{
 					"name": "J.3 import the package through the API, as the UI does",
 					"request": {
 						"method": "POST",
@@ -1546,6 +1584,38 @@
 					"request": {
 						"method": "DELETE",
 						"url": "{{orBase}}/credentials/{{credJira}}",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							}
+						]
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('gone', () => pm.expect([200, 204, 404]).to.include(pm.response.code));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "cleanup the throwaway Tempo credential",
+					"request": {
+						"method": "DELETE",
+						"url": "{{orBase}}/credentials/{{credTempo}}",
 						"header": [
 							{
 								"key": "Content-Type",
