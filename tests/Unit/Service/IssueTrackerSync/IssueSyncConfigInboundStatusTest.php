@@ -58,7 +58,7 @@ class IssueSyncConfigInboundStatusTest extends TestCase {
 	 * @return void
 	 */
 	public function testAMappedLabelWinsOverTheState(): void {
-		$this->assertSame('In review', $this->config()->statusFor(caseType: 'issue-uuid', labels: ['bug', 'in-review'], state: 'open'));
+		$this->assertSame('In review', $this->config()->statusFor(caseType: 'issue-uuid', issue: ['labels' => ['bug', 'in-review'], 'state' => 'open']));
 	}//end testAMappedLabelWinsOverTheState()
 
 	/**
@@ -68,9 +68,9 @@ class IssueSyncConfigInboundStatusTest extends TestCase {
 	 */
 	public function testWithoutAMappedLabelTheStateDecides(): void {
 		$config = $this->config();
-		$this->assertSame('Nieuw', $config->statusFor(caseType: 'issue-uuid', labels: ['bug'], state: 'open'));
-		$this->assertSame('Gesloten', $config->statusFor(caseType: 'issue-uuid', labels: [], state: 'closed'));
-		$this->assertSame('Afgerond', $config->statusFor(caseType: 'epic-uuid', labels: [], state: 'CLOSED'));
+		$this->assertSame('Nieuw', $config->statusFor(caseType: 'issue-uuid', issue: ['labels' => ['bug'], 'state' => 'open']));
+		$this->assertSame('Gesloten', $config->statusFor(caseType: 'issue-uuid', issue: ['labels' => [], 'state' => 'closed']));
+		$this->assertSame('Afgerond', $config->statusFor(caseType: 'epic-uuid', issue: ['labels' => [], 'state' => 'CLOSED']));
 	}//end testWithoutAMappedLabelTheStateDecides()
 
 	/**
@@ -80,8 +80,8 @@ class IssueSyncConfigInboundStatusTest extends TestCase {
 	 */
 	public function testNoStatusWhenTheMapNamesNone(): void {
 		$config = $this->config();
-		$this->assertNull($config->statusFor(caseType: 'epic-uuid', labels: [], state: 'open'));
-		$this->assertNull($config->statusFor(caseType: 'unknown', labels: ['in-review'], state: 'closed'));
+		$this->assertNull($config->statusFor(caseType: 'epic-uuid', issue: ['labels' => [], 'state' => 'open']));
+		$this->assertNull($config->statusFor(caseType: 'unknown', issue: ['labels' => ['in-review'], 'state' => 'closed']));
 		$this->assertSame(
 			['label:in-review' => 'In review', 'state:open' => 'Nieuw', 'state:closed' => 'Gesloten'],
 			$config->inboundStatusMap['issue-uuid']
@@ -97,6 +97,6 @@ class IssueSyncConfigInboundStatusTest extends TestCase {
 	public function testWithoutTheSettingTheMapIsEmpty(): void {
 		$config = IssueSyncConfig::fromArray(data: ['repositories' => ['ConductionNL/dossiq']]);
 		$this->assertSame([], $config->inboundStatusMap);
-		$this->assertNull($config->statusFor(caseType: 'issue-uuid', labels: [], state: 'closed'));
+		$this->assertNull($config->statusFor(caseType: 'issue-uuid', issue: ['labels' => [], 'state' => 'closed']));
 	}//end testWithoutTheSettingTheMapIsEmpty()
 }//end class

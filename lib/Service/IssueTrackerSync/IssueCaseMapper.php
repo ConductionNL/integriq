@@ -70,63 +70,82 @@ final class IssueCaseMapper {
 		$reference = $this->referenceFor(adapter: $context->config->adapter, issue: $issue);
 		$values    = $this->trackerValues(issue: $issue, keyed: ['externeSleutel' => $reference, 'toegewezen' => (string) json_encode($assignees)]);
 
-		$fields    = [
-			'title' => $issue->title,
-			'description' => $issue->body,
-			'caseType' => $context->caseType,
-			self::REFERENCE_PROPERTY => $reference,
-			'properties' => self::properties(values: $values, context: $context),
+		return [
+			'fields' => [
+				'title' => $issue->title,
+				'description' => $issue->body,
+				'caseType' => $context->caseType,
+				self::REFERENCE_PROPERTY => $reference,
+				'properties' => self::properties(values: $values, context: $context),
+			] + self::statusField(issue: $issue, context: $context),
+			'unmapped' => $unmapped,
 		];
-		$status    = self::inboundStatus(issue: $issue, context: $context);
-		if ($status !== null) {
-			$fields['status'] = $status;
-		}
-
-		return ['fields' => $fields, 'unmapped' => $unmapped];
 	}//end caseFor()
 
 	/**
-	 * The status to write: the mapped one for a case not synced before, or when
-	 * the issue's state or mapped label changed since the last sync; else null,
-	 * so a status a handler set in the case is kept.
+	 * The status field to write: the mapped status for a case not synced before, or when
+	 * the issue's state or mapped label changed since the last sync; else none, so a
+	 * status a handler set in the case is kept.
 	 *
 	 * @param TrackerIssue $issue   The incoming issue.
 	 * @param CaseContext  $context The configuration, case type and stored properties.
 	 *
-	 * @return string|null
+	 * @return array{status?: string}
 	 *
 	 * @spec openspec/changes/conduction-issues-import/specs/issue-tracker-sync/spec.md#requirement-an-imported-issue-lands-in-the-case-status-its-tracker-state-maps-onto
 	 */
-	private static function inboundStatus(TrackerIssue $issue, CaseContext $context): ?string {
-		$target = $context->config->statusFor(caseType: $context->caseType, labels: $issue->labels, state: $issue->state);
+	private static function statusField(TrackerIssue $issue, CaseContext $context): array {
+		$target = $context->config->statusFor(caseType: $context->caseType, issue: ['labels' => $issue->labels, 'state' => $issue->state]);
 		if ($target === null) {
+			return [];
+		}
+
+		$previous = self::previousIssue(current: $context->current);
+		if ($previous !== null && $context->config->statusFor(caseType: $context->caseType, issue: $previous) === $target) {
+			return [];
+		}
+
+		return ['status' => $target];
+	}//end statusField()
+
+	/**
+	 * The labels and state the last sync stored on the case, or null when it was never synced.
+	 *
+	 * @param mixed $current The case's stored property entries.
+	 *
+	 * @return array{labels: array<int, string>, state: string}|null
+	 */
+	private static function previousIssue(mixed $current): ?array {
+		$stored = self::storedValues(current: $current);
+		if (isset($stored['trackerStatus']) === false) {
 			return null;
 		}
 
+		$state = match ($stored['trackerStatus']) {
+			'gesloten' => 'closed',
+			default => 'open',
+		};
+
+		return ['labels' => (array) json_decode((string) ($stored['labels'] ?? '[]'), true), 'state' => $state];
+	}//end previousIssue()
+
+	/**
+	 * The case's stored property values by name.
+	 *
+	 * @param mixed $current The case's stored property entries.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function storedValues(mixed $current): array {
 		$stored = [];
-		foreach ((array) $context->current as $entry) {
+		foreach ((array) $current as $entry) {
 			if (is_array($entry) === true && is_string($entry['name'] ?? null) === true) {
-				$stored[$entry['name']] = $entry['value'] ?? null;
+				$stored[$entry['name']] = ($entry['value'] ?? null);
 			}
 		}
 
-		if (isset($stored['trackerStatus']) === false) {
-			return $target;
-		}
-
-		$state    = 'open';
-		if ($stored['trackerStatus'] === 'gesloten') {
-			$state = 'closed';
-		}
-
-		$labels   = json_decode((string) ($stored['labels'] ?? '[]'), true);
-		$previous = $context->config->statusFor(caseType: $context->caseType, labels: (array) $labels, state: $state);
-		if ($previous === $target) {
-			return null;
-		}
-
-		return $target;
-	}//end inboundStatus()
+		return $stored;
+	}//end storedValues()
 
 	/**
 	 * The assignees as Nextcloud users where the user map knows them, else as their logins.

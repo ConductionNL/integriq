@@ -54,6 +54,6 @@ class IssueSyncSettingsInboundStatusTest extends TestCase {
 
 		$this->assertSame(['issue-uuid' => ['state:closed' => 'Gesloten']], json_decode($stored, true)['inboundStatusMap']);
 		$this->assertArrayNotHasKey('unknown', json_decode($stored, true));
-		$this->assertSame('Gesloten', $settings->current()->statusFor(caseType: 'issue-uuid', labels: [], state: 'closed'));
+		$this->assertSame('Gesloten', $settings->current()->statusFor(caseType: 'issue-uuid', issue: ['labels' => [], 'state' => 'closed']));
 	}//end testASavedInboundStatusMapIsKept()
 }//end class

@@ -45,6 +45,13 @@ final class IssueSyncConfig {
 	public const DEFAULT_SCHEMA = 'case';
 
 	/**
+	 * The keys fromArray() passes to the constructor as given.
+	 *
+	 * @var array<int, string>
+	 */
+	private const AS_GIVEN = ['defaultCaseType', 'dryRun', 'credentialId', 'backfillClosed', 'statusMap', 'privateOwner', 'inboundStatusMap'];
+
+	/**
 	 * The adapter id, `github`.
 	 *
 	 * @var string
@@ -161,10 +168,21 @@ final class IssueSyncConfig {
 		$this->propertyDefinitions = (array) ($values['propertyDefinitions'] ?? []);
 		$this->credentialId        = self::text(value: ($values['credentialId'] ?? null));
 		$this->backfillClosed      = (($values['backfillClosed'] ?? false) === true);
-		$this->statusMap           = self::states(value: ($values['statusMap'] ?? []));
 		$this->privateOwner        = self::text(value: ($values['privateOwner'] ?? null));
-		$this->inboundStatusMap    = self::inboundStates(value: ($values['inboundStatusMap'] ?? []));
+		$this->initialiseStatusMaps(values: $values);
 	}//end __construct()
+
+	/**
+	 * Set both status maps: outbound (case status to issue state) and inbound (issue to case status).
+	 *
+	 * @param array<string, mixed> $values The constructor's fields.
+	 *
+	 * @return void
+	 */
+	private function initialiseStatusMaps(array $values): void {
+		$this->statusMap        = self::states(value: ($values['statusMap'] ?? []));
+		$this->inboundStatusMap = self::inboundStates(value: ($values['inboundStatusMap'] ?? []));
+	}//end initialiseStatusMaps()
 
 	/**
 	 * Read the configuration from its stored JSON. A missing or broken value is an empty scope,
@@ -195,10 +213,7 @@ final class IssueSyncConfig {
 	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
 	 */
 	public static function fromArray(array $data): self {
-		$asGiven = array_intersect_key(
-			$data,
-			array_flip(['defaultCaseType', 'dryRun', 'credentialId', 'backfillClosed', 'statusMap', 'privateOwner', 'inboundStatusMap'])
-		);
+		$asGiven = array_intersect_key($data, array_flip(self::AS_GIVEN));
 
 		return new self(
 			values: $asGiven + [
@@ -265,24 +280,22 @@ final class IssueSyncConfig {
 	/**
 	 * The case status an issue lands in: the first of its labels the case type maps, else its state, else null.
 	 *
-	 * @param string             $caseType The case type uuid.
-	 * @param array<int, string> $labels   The issue's labels.
-	 * @param string             $state    The issue's state, `open` or `closed`.
+	 * @param string                                             $caseType The case type uuid.
+	 * @param array{labels?: array<int, string>, state?: string} $issue    The issue's labels and state (`open`, `closed`).
 	 *
 	 * @return string|null
 	 *
 	 * @spec openspec/changes/conduction-issues-import/specs/issue-tracker-sync/spec.md#requirement-an-imported-issue-lands-in-the-case-status-its-tracker-state-maps-onto
 	 */
-	public function statusFor(string $caseType, array $labels, string $state): ?string {
+	public function statusFor(string $caseType, array $issue): ?string {
 		$map = ($this->inboundStatusMap[$caseType] ?? []);
-		foreach ($labels as $label) {
-			$key = 'label:'.strtolower((string) $label);
-			if (isset($map[$key]) === true) {
-				return $map[$key];
+		foreach ((array) ($issue['labels'] ?? []) as $label) {
+			if (isset($map['label:'.strtolower((string) $label)]) === true) {
+				return $map['label:'.strtolower((string) $label)];
 			}
 		}
 
-		return ($map['state:'.strtolower($state)] ?? null);
+		return ($map['state:'.strtolower((string) ($issue['state'] ?? ''))] ?? null);
 	}//end statusFor()
 
 	/**
@@ -295,27 +308,44 @@ final class IssueSyncConfig {
 	private static function inboundStates(mixed $value): array {
 		$result = [];
 		foreach ((array) $value as $caseType => $map) {
-			if (is_string($caseType) === false || $caseType === '') {
-				continue;
-			}
-
-			$entries = [];
-			foreach ((array) $map as $key => $status) {
-				$key = strtolower((string) $key);
-				if ((str_starts_with($key, 'label:') === true || in_array($key, ['state:open', 'state:closed'], true) === true)
-					&& is_string($status) === true && trim($status) !== ''
-				) {
-					$entries[$key] = trim($status);
-				}
-			}
-
-			if ($entries !== []) {
+			$entries = self::inboundEntries(map: $map);
+			if (is_string($caseType) === true && $caseType !== '' && $entries !== []) {
 				$result[$caseType] = $entries;
 			}
 		}
 
 		return $result;
 	}//end inboundStates()
+
+	/**
+	 * The valid entries of one case type's inbound map, keys in lower case and statuses trimmed.
+	 *
+	 * @param mixed $map The case type's configured map.
+	 *
+	 * @return array<string, string>
+	 */
+	private static function inboundEntries(mixed $map): array {
+		$entries = [];
+		foreach ((array) $map as $key => $status) {
+			$key = strtolower((string) $key);
+			if (self::isInboundKey(key: $key) === true && is_string($status) === true && trim($status) !== '') {
+				$entries[$key] = trim($status);
+			}
+		}
+
+		return $entries;
+	}//end inboundEntries()
+
+	/**
+	 * Whether a key of the inbound map names a label or one of the two issue states.
+	 *
+	 * @param string $key The lower-cased key.
+	 *
+	 * @return boolean
+	 */
+	private static function isInboundKey(string $key): bool {
+		return str_starts_with($key, 'label:') === true || in_array($key, ['state:open', 'state:closed'], true) === true;
+	}//end isInboundKey()
 
 	/**
 	 * Whether a repository is in scope. Matching ignores case, as GitHub does.
