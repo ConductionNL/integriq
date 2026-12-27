@@ -610,6 +610,7 @@ Every signed public webhook in `WebhookProfiles` MUST authenticate a delivery ag
 - GIVEN a `peppol-webhook` consumer
 - WHEN an administrator saves a second `peppol-webhook` consumer
 - THEN the save is refused with an error saying only one Peppol connection is allowed
+- @e2e exclude covered by `tests/Unit/EventListener/DsoStamConsumerListenerTest.php::testASecondWebhookConsumerIsRefused` (phpunit); a second peppol-webhook consumer is stopped with webhook_connection_exists and the message "Only one Peppol connection", while another webhook's consumer still saves; backend behaviour with no browser surface
 
 ### Requirement: An administrator chooses each webhook's account (REQ-CM-021)
 
@@ -621,12 +622,14 @@ The integriq admin settings MUST list every webhook in `WebhookProfiles`, with w
 - WHEN an administrator opens the webhook connections section
 - THEN every webhook is listed with its account state
 - AND no secret appears in the response
+- @e2e exclude covered by `tests/Unit/Controller/WebhookConnectionsSettingsControllerTest.php::testGetListsEveryWebhookWithoutItsSecret` (phpunit); every profile in WebhookProfiles is listed with configured, secretConfigured and the account state, and the stored secret appears nowhere in the response; `::testTheListNamesDisabledAndMissingAccounts` covers the other account states
 
 #### Scenario: An administrator chooses a webhook's account
 
 - GIVEN a webhook consumer without an account
 - WHEN an administrator chooses an account that may write the webhook's schema and saves
 - THEN the consumer names that account and keeps its secret
+- @e2e exclude covered by `tests/Unit/Controller/WebhookConnectionsSettingsControllerTest.php::testChoosingAValidAccountSavesTheConsumer` (phpunit); saving with a valid account and a blank secret stores the account on the consumer and keeps the stored secret; backend behaviour with no browser surface
 
 #### Scenario: An account that cannot write is refused
 
