@@ -280,6 +280,8 @@ class EndpointServiceResponseCacheTest extends TestCase {
 	 * The same question twice within the lifetime reaches the source once; the second answer is a marked hit.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-a-busy-lookup-no-longer-reaches-the-source-every-time
 	 */
 	public function testTheSameQuestionTwiceReachesTheSourceOnce(): void {
 		$this->callService->expects($this->once())->method('call');

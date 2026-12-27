@@ -215,6 +215,8 @@ class SynchronizationServiceTestRunContractEmbedTest extends TestCase {
 	 * later entry against the `logs` list built alongside it.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-a-test-run-tolerates-the-uuid-less-contracts-it-necessarily-produces
 	 */
 	public function testUnresolvableContractsEmbedAsNull(): void {
 		$service = $this->makeService(['deleteInvalidObjects', 'synchronizeContract']);

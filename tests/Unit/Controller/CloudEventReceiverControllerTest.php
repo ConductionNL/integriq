@@ -126,6 +126,8 @@ class CloudEventReceiverControllerTest extends TestCase {
 	 * A valid structured event is checked against its source's profile, stored and answered 202.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/cloud-event-management/spec.md#scenario-valid-cloudevents-envelope-is-persisted-and-routed
 	 */
 	public function testAValidEventIsStoredAndAnswered202(): void {
 		$body = $this->structured();

@@ -239,6 +239,8 @@ class ExpressionValueSourcesTest extends TestCase {
 	 * An allowlisted variable resolves.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/expression-value-sources/spec.md#scenario-an-allowlisted-variable-resolves
 	 */
 	public function testAnAllowlistedVariableResolves(): void {
 		$allowlist = $this->allowlist();
@@ -258,6 +260,8 @@ class ExpressionValueSourcesTest extends TestCase {
 	 * with a blank base. The refusal has to be loud or it is not a refusal.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/expression-value-sources/spec.md#scenario-a-variable-nobody-allowed-fails-loudly
 	 */
 	public function testAVariableNobodyAllowedFailsLoudly(): void {
 		$source = $this->source(
@@ -295,6 +299,8 @@ class ExpressionValueSourcesTest extends TestCase {
 	 * A prefix is answered by its own source.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/expression-value-sources/spec.md#scenario-a-prefix-is-answered-by-its-own-source
 	 */
 	public function testAPrefixIsAnsweredByItsOwnSource(): void {
 		$allowlist = $this->allowlist();
@@ -315,6 +321,8 @@ class ExpressionValueSourcesTest extends TestCase {
 	 * not exist.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/expression-value-sources/spec.md#scenario-an-unregistered-prefix-fails-and-does-not-fall-through
 	 */
 	public function testAnUnregisteredPrefixFailsAndDoesNotFallThrough(): void {
 		$other = new class implements ExpressionValueSourceInterface {
@@ -435,6 +443,7 @@ class ExpressionValueSourcesTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/expression-value-sources/spec.md#scenario-a-caller-can-ask-before-it-tries
+	 * @spec openspec/specs/expression-value-sources/spec.md#scenario-describe-says-what-a-source-can-answer
 	 */
 	public function testDescribeSaysWhatTheSourceCanAnswer(): void {
 		$described = $this->source(allowlist: $this->allowlist())->describe();
@@ -448,6 +457,8 @@ class ExpressionValueSourcesTest extends TestCase {
 	 * 🔴 `env:` refuses a write, naming the prefix — never a silent success.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/expression-value-sources/spec.md#scenario-env-refuses-a-write
 	 */
 	public function testEnvRefusesAWrite(): void {
 		try {

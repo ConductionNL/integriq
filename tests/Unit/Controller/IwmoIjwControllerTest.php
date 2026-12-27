@@ -166,6 +166,7 @@ class IwmoIjwControllerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-07-14-iwmo-ijw-adapter/specs/iwmo-ijw-adapter/spec.md#scenario-a-valid-push-request-returns-a-ref-and-berichttype
+	 * @spec openspec/specs/iwmo-ijw-adapter/spec.md#scenario-a-valid-push-request-returns-a-ref-and-berichttype
 	 */
 	public function testCreateBerichtReturnsResult(): void {
 		$this->request->method('getParams')->willReturn(['kind' => 'toewijzing', 'domain' => 'wmo']);
@@ -206,6 +207,7 @@ class IwmoIjwControllerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-07-14-iwmo-ijw-adapter/specs/iwmo-ijw-adapter/spec.md#scenario-a-push-request-with-no-active-source-returns-not_configured
+	 * @spec openspec/specs/iwmo-ijw-adapter/spec.md#scenario-a-push-request-with-no-active-source-returns-not-configured
 	 */
 	public function testCreateBerichtReportsNotConfiguredCleanly(): void {
 		$this->request->method('getParams')->willReturn(['kind' => 'toewijzing', 'domain' => 'wmo']);
