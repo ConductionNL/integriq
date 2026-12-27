@@ -238,6 +238,8 @@ class EudiCredentialOfferServiceTest extends TestCase {
 	/**
 	 * Issuing the credential reports the claim: one event and one signed callback (REQ-EUDI-010).
 	 *
+	 * @spec openspec/specs/eudi-wallet-credential-issuance/spec.md#scenario-a-claimed-offer-is-reported-to-its-consumer
+	 *
 	 * @return void
 	 */
 	public function testIssuanceReportsTheClaimToTheConsumer(): void {
@@ -590,6 +592,8 @@ class EudiCredentialOfferServiceTest extends TestCase {
 	/**
 	 * Revocation flips the assigned status-list bit and fires a signed callback.
 	 *
+	 * @spec openspec/specs/eudi-wallet-credential-issuance/spec.md#scenario-revocation-flips-the-bit-and-delivers-a-signed-callback
+	 *
 	 * @return void
 	 */
 	public function testRevokeFlipsBitAndFiresSignedCallback(): void {
@@ -623,6 +627,8 @@ class EudiCredentialOfferServiceTest extends TestCase {
 	/**
 	 * Revoking an already-revoked offer is idempotent (no double-toggle, no error).
 	 *
+	 * @spec openspec/specs/eudi-wallet-credential-issuance/spec.md#scenario-revoking-twice-is-idempotent
+	 *
 	 * @return void
 	 */
 	public function testRevokeIsIdempotent(): void {
@@ -645,6 +651,8 @@ class EudiCredentialOfferServiceTest extends TestCase {
 
 	/**
 	 * A consumer cannot revoke another consumer's offer (403, bit unchanged).
+	 *
+	 * @spec openspec/specs/eudi-wallet-credential-issuance/spec.md#scenario-a-consumer-cannot-revoke-another-consumers-offer
 	 *
 	 * @return void
 	 */
