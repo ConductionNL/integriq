@@ -240,7 +240,7 @@
 								"exec": [
 									"pm.test('flows listed', () => pm.expect(pm.response.code).to.equal(200));",
 									"const body = pm.response.json(); const flows = body.results || body;",
-									"const wanted = [\"jira-issues-poll\", \"jira-issue-upsert\", \"jira-issue-children\", \"jira-issue-relations\", \"tempo-worklogs-poll\", \"tempo-worklog-upsert\", \"tempo-leave\"];",
+									"const wanted = [\"jira-issues-poll\", \"jira-issue-upsert\", \"jira-issue-children\", \"jira-issue-relations\", \"tempo-worklogs-poll\", \"tempo-worklog-upsert\", \"tempo-leave\", \"jira-webhook\", \"tempo-webhook\"];",
 									"wanted.forEach((name) => {",
 									"  const flow = flows.find((f) => f.name === name && (f.app || '') === 'integriq');",
 									"  pm.test(name + ' was imported', () => pm.expect(flow, name).to.be.an('object'));",
@@ -441,6 +441,84 @@
 									"// A second run of the collection finds it published already (409, reason not-a-draft).",
 									"const body = pm.response.json();",
 									"pm.test('tempo-leave is published', () => pm.expect(pm.response.code === 200 || (pm.response.code === 409 && body.reason === 'not-a-draft'), JSON.stringify(body).slice(0, 300)).to.equal(true));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "J.4f1 publish jira-webhook (its runAs is the importing user, integriq#5461)",
+					"request": {
+						"method": "POST",
+						"url": "{{orBase}}/flows/{{flow_jira-webhook}}/publish",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// A package import lands its flows as drafts; a poll only calls a published flow.",
+									"// A second run of the collection finds it published already (409, reason not-a-draft).",
+									"const body = pm.response.json();",
+									"pm.test('jira-webhook is published', () => pm.expect(pm.response.code === 200 || (pm.response.code === 409 && body.reason === 'not-a-draft'), JSON.stringify(body).slice(0, 300)).to.equal(true));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "J.4f2 publish tempo-webhook (its runAs is the importing user, integriq#5461)",
+					"request": {
+						"method": "POST",
+						"url": "{{orBase}}/flows/{{flow_tempo-webhook}}/publish",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// A package import lands its flows as drafts; a poll only calls a published flow.",
+									"// A second run of the collection finds it published already (409, reason not-a-draft).",
+									"const body = pm.response.json();",
+									"pm.test('tempo-webhook is published', () => pm.expect(pm.response.code === 200 || (pm.response.code === 409 && body.reason === 'not-a-draft'), JSON.stringify(body).slice(0, 300)).to.equal(true));"
 								]
 							}
 						}
