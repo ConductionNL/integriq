@@ -64,6 +64,8 @@ class ExchangeErrorCodeCatalogueTest extends TestCase {
 	 * A catalogued code gets its label from the shipped fragment.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/exchange-jobs/spec.md#scenario-a-catalogued-code-gets-its-label
 	 */
 	public function testACataloguedCodeGetsItsLabel(): void {
 		$entry = $this->catalogue()->resolve('bron-rod', 'BRON-102');

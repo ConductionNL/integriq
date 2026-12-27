@@ -78,6 +78,8 @@ class IdealOuderbijdrageSourceTemplateTest extends TestCase {
 
 	/**
 	 * @return void
+	 *
+	 * @spec openspec/specs/psp-source-template/spec.md#scenario-the-seeded-configuration-works-against-the-existing-mock-provider
 	 */
 	public function testSeededConfigurationProducesAWorkingIdealMockPayment(): void {
 		$object = $this->loadSeededObject();

@@ -124,6 +124,8 @@ class ZgwVersionTranslateControllerTest extends TestCase {
 
 	/**
 	 * @return void
+	 *
+	 * @spec openspec/specs/zgw-version-translation/spec.md#scenario-an-unauthenticated-request-is-rejected
 	 */
 	public function testTranslateRequiresAuthentication(): void {
 		$this->userSession = $this->createMock(IUserSession::class);
@@ -158,6 +160,7 @@ class ZgwVersionTranslateControllerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-07-15-zgw-version-translation/specs/zgw-version-translation/spec.md#scenario-a-valid-translate-request-returns-the-translated-payload
+	 * @spec openspec/specs/zgw-version-translation/spec.md#scenario-a-valid-translate-request-returns-the-translated-payload
 	 */
 	public function testTranslateReturnsTranslatedPayload(): void {
 		$this->request->method('getParams')->willReturn(
@@ -189,6 +192,8 @@ class ZgwVersionTranslateControllerTest extends TestCase {
 
 	/**
 	 * @return void
+	 *
+	 * @spec openspec/specs/zgw-version-translation/spec.md#scenario-an-unknown-resource-returns-400
 	 */
 	public function testTranslateReturnsUnknownResourceAs400(): void {
 		$this->request->method('getParams')->willReturn(['resource' => 'besluittype', 'payload' => []]);
@@ -241,6 +246,8 @@ class ZgwVersionTranslateControllerTest extends TestCase {
 
 	/**
 	 * @return void
+	 *
+	 * @spec openspec/specs/zgw-version-translation/spec.md#scenario-a-literal-leak-rejection-surfaces-as-a-clean-typed-error
 	 */
 	public function testTranslateReturnsLiteralLeakAs422(): void {
 		$this->request->method('getParams')->willReturn(

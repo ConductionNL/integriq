@@ -322,6 +322,8 @@ class ApprovalDecisionServiceGoldenTest extends TestCase {
 	 *
 	 * @return void
 	 *
+	 * @spec openspec/specs/approval-workflow/spec.md#scenario-a-resumed-chain-failure-is-recorded-not-silently-swallowed
+	 *
 	 * @dataProvider approveCases
 	 */
 	public function testApprove(array $data, array $answers, ?array $expectedLog, array $expected): void {
@@ -359,6 +361,8 @@ class ApprovalDecisionServiceGoldenTest extends TestCase {
 	 * A rejection of an endpoint request only records the rejection.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/approval-workflow/spec.md#scenario-rejection-is-fully-audited
 	 */
 	public function testARejectionWithoutARunOnlyRecordsIt(): void {
 		$this->service([])->reject($this->entity(['endpointId' => 'ep-1'], 'req-1'), $this->user(), 'no');
