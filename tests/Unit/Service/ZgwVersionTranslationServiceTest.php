@@ -123,6 +123,8 @@ class ZgwVersionTranslationServiceTest extends TestCase {
 
 	/**
 	 * @return void
+	 *
+	 * @spec openspec/specs/zgw-version-translation/spec.md#scenario-no-version-signal-at-all-is-a-full-passthrough
 	 */
 	public function testSameVersionIsPassthroughAndSkipsTranslator(): void {
 		$this->objectService->expects($this->once())
@@ -150,6 +152,8 @@ class ZgwVersionTranslationServiceTest extends TestCase {
 
 	/**
 	 * @return void
+	 *
+	 * @spec openspec/specs/zgw-version-translation/spec.md#scenario-a-successful-translation-logs-status-success
 	 */
 	public function testSuccessfulTranslationPersistsSuccessLog(): void {
 		$this->objectService->expects($this->once())->method('saveObject');
@@ -181,6 +185,8 @@ class ZgwVersionTranslationServiceTest extends TestCase {
 
 	/**
 	 * @return void
+	 *
+	 * @spec openspec/specs/zgw-version-translation/spec.md#scenario-an-unknown-version-is-rejected-before-any-translator-runs
 	 */
 	public function testUnknownVersionThrowsBeforeAnyPersistence(): void {
 		$this->objectService->expects($this->never())->method('saveObject');

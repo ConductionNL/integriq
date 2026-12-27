@@ -177,6 +177,8 @@ class SyncItemDeadLetterServiceTest extends TestCase {
 	 * retryCount, and appends a new attempts[] entry (does not abandon).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/dead-letter-replay/spec.md#scenario-a-repeat-failure-on-replay-is-recorded-without-abandoning
 	 */
 	public function testReplayRenewedFailureStaysFailedAndAppendsAttempt(): void {
 		$existing = ObjectServiceMockBuilder::objectEntity(
@@ -222,6 +224,8 @@ class SyncItemDeadLetterServiceTest extends TestCase {
 	 * (saveObject is never called).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/dead-letter-replay/spec.md#scenario-replaying-an-already-replayed-entry-is-rejected
 	 */
 	public function testReplayOnAlreadyReplayedEntryThrows(): void {
 		$existing = ObjectServiceMockBuilder::objectEntity($this, ['status' => 'replayed'], 'dl-2');

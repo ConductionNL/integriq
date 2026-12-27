@@ -170,6 +170,8 @@ class ExchangeRejectionServiceTest extends TestCase {
 	 * Resubmit a rejection: a single-record job, and the rejection is replayed.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/exchange-jobs/spec.md#scenario-resubmit-a-rejection
 	 */
 	public function testResubmitARejection(): void {
 		$id = $this->failedRejection();
@@ -214,6 +216,8 @@ class ExchangeRejectionServiceTest extends TestCase {
 	 * The resubmission is rejected again: the same row is failed again.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/exchange-jobs/spec.md#scenario-the-resubmission-is-rejected-again
 	 */
 	public function testTheResubmissionIsRejectedAgain(): void {
 		$id = $this->failedRejection();

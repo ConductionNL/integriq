@@ -257,6 +257,8 @@ class CallServiceTailBranchesTest extends TestCase {
 	 * An early error log on a source with an error retention carries an expiry.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/platform-properties/spec.md#scenario-an-administrator-switches-off-an-outside-system
 	 */
 	public function testEarlyErrorLogCarriesExpiry(): void {
 		$result = $this->service()->call(source: $this->source(data: ['isEnabled' => false, 'errorRetention' => 3600]));
@@ -487,6 +489,8 @@ class CallServiceTailBranchesTest extends TestCase {
 	 * A source with no remaining rate-limit budget is refused with 429 before anything is sent.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/source-management/spec.md#scenario-rate-limit-zero-blocks-the-call
 	 */
 	public function testExhaustedRateLimitIsRefused(): void {
 		$client = $this->createMock(originalClassName: Client::class);

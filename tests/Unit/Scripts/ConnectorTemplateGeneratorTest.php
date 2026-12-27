@@ -102,6 +102,8 @@ class ConnectorTemplateGeneratorTest extends TestCase {
 	 * allow-listed key the snapshot lacks is skipped rather than invented.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/connector-catalog/spec.md#scenario-an-entry-off-the-allow-list-never-appears
 	 */
 	public function testNothingOffTheAllowListIsWritten(): void {
 		$templates = (new ConnectorTemplateGenerator())->generate($this->index(), $this->specs(), $this->allowList(), '2026-09-29');

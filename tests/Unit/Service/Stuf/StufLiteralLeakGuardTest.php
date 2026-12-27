@@ -60,6 +60,8 @@ class StufLiteralLeakGuardTest extends TestCase {
 	 * A `{{marker}}`-style leftover template is detected.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/stuf-zkn-bridge/spec.md#scenario-a-rendered-envelope-carrying-a-leftover-marker-is-detected
 	 */
 	public function testDetectsCurlyBraceMarker(): void {
 		$this->assertTrue($this->guard->hasUnresolvedPlaceholder(xml: '<root>{{identificatie}}</root>'));
