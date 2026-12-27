@@ -76,6 +76,8 @@ class ProductUsageFiguresTest extends TestCase {
 	 * The totals count 4xx and 5xx as errors and take nearest-rank percentiles;
 	 * a row without a response time counts as a request only.
 	 *
+	 * @spec openspec/specs/api-product-gateway/spec.md#scenario-latency-percentiles-are-computed-from-responsetime
+	 *
 	 * @return void
 	 */
 	public function testTheTotalsCountErrorsAndTakeNearestRankPercentiles(): void {
@@ -97,6 +99,8 @@ class ProductUsageFiguresTest extends TestCase {
 	/**
 	 * The scenario of two consumers, one failing one time in five: each has
 	 * its own figures, the busiest first, and they add up to the total.
+	 *
+	 * @spec openspec/specs/api-product-gateway/spec.md#scenario-an-administrator-sees-which-partner-causes-the-errors
 	 *
 	 * @return void
 	 */
@@ -121,6 +125,8 @@ class ProductUsageFiguresTest extends TestCase {
 	/**
 	 * The scenario of a slow endpoint: three endpoints, highest request count
 	 * first, the slow one with its own p95.
+	 *
+	 * @spec openspec/specs/api-product-gateway/spec.md#scenario-an-administrator-sees-which-endpoint-is-slow
 	 *
 	 * @return void
 	 */
