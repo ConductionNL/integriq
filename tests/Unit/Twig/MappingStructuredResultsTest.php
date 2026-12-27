@@ -27,7 +27,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * A list-valued rule keeps its native type through the mapping engine instead of becoming a JSON string.
  *
- * @spec openspec/changes/mapping-structured-results/specs/flow-sync-steps/spec.md#scenario-a-split-lands-as-a-list
+ * @spec openspec/specs/flow-sync-steps/spec.md#scenario-a-split-lands-as-a-list
  */
 final class MappingStructuredResultsTest extends TestCase {
 
