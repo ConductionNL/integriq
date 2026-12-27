@@ -15763,8 +15763,10 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * Reset and read the per-rule file tally.
 	 *
 	 * @return array{succeeded: int, failed: int, skipped: int} The tally since the last reset.
+	 *
+	 * @spec openspec/changes/jira-attachments/design.md
 	 */
-	private function takeFileFetchTally(): array {
+	public function takeFileFetchTally(): array {
 		$tally = [
 			'succeeded' => $this->fileFetchSucceeded,
 			'failed' => $this->fileFetchFailed,
