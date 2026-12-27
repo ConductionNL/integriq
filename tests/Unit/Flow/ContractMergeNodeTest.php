@@ -255,6 +255,8 @@ final class ContractMergeNodeTest extends TestCase {
 	 * A dry run merges like a run and writes no conflict on the audit trail.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-sync-steps/spec.md#scenario-a-dry-run-writes-no-merge-conflict
 	 */
 	public function testADryRunMergesAndAuditsNothing(): void {
 		$hashes = ['title' => FieldMerge::hash(value: 'Old'), 'body' => FieldMerge::hash(value: 'B')];

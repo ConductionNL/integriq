@@ -60,6 +60,8 @@ class EdurepSourceMockTest extends TestCase {
 
 	/**
 	 * @return void
+	 *
+	 * @spec openspec/specs/edurep-source/spec.md#scenario-facet-counts-come-back-with-the-results
 	 */
 	public function testFacetCountsComeBackWithTheResults(): void {
 		$result = $this->source()->search(query: 'betoog', filters: [], page: 1);
@@ -163,6 +165,8 @@ class EdurepSourceMockTest extends TestCase {
 	 * The live pass: unticking one licence took 210 results to 93.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/edurep-source/spec.md#scenario-unticking-one-licence-leaves-out-only-that-licence
 	 */
 	public function testUntickingOneLicenceLeavesOutOnlyThatLicence(): void {
 		$requests = [];
@@ -181,6 +185,8 @@ class EdurepSourceMockTest extends TestCase {
 	 * Turning a page keeps the filters, so its counts have not changed.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/edurep-source/spec.md#scenario-turning-a-page-asks-for-no-counts
 	 */
 	public function testAPageWithoutFacetsIsOneCallWithoutADrilldown(): void {
 		$requests = [];
@@ -216,6 +222,8 @@ class EdurepSourceMockTest extends TestCase {
 
 	/**
 	 * @return void
+	 *
+	 * @spec openspec/specs/edurep-source/spec.md#scenario-a-wikiwijs-record-is-normalised
 	 */
 	public function testAWikiwijsRecordIsNormalised(): void {
 		$record = $this->source()->search(query: 'betoog', filters: ['collection' => ['wikiwijsmaken']], page: 1)->records[0];
@@ -253,6 +261,8 @@ class EdurepSourceMockTest extends TestCase {
 
 	/**
 	 * @return void
+	 *
+	 * @spec openspec/specs/edurep-source/spec.md#scenario-rights-values-yes-and-no-are-not-mistaken-for-licences
 	 */
 	public function testRightsYesTakesTheLicenceFromTheUrlInTheDescription(): void {
 		$records = $this->source()->search(query: 'betoog', filters: [], page: 1)->records;
@@ -287,6 +297,8 @@ class EdurepSourceMockTest extends TestCase {
 
 	/**
 	 * @return void
+	 *
+	 * @spec openspec/specs/edurep-source/spec.md#scenario-a-schooltv-record-is-found-by-id
 	 */
 	public function testASchooltvRecordIsFoundById(): void {
 		$record = $this->source()->find(id: '/NTR/POMS/WO_NTR_20306689');
@@ -329,6 +341,8 @@ class EdurepSourceMockTest extends TestCase {
 
 	/**
 	 * @return void
+	 *
+	 * @spec openspec/specs/edurep-source/spec.md#scenario-a-malformed-response-is-rejected-cleanly
 	 */
 	public function testAMalformedRecordIsSkippedAndLoggedWithItsPosition(): void {
 		$logger = $this->createMock(LoggerInterface::class);
