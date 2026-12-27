@@ -237,6 +237,8 @@ class SpanExportRequestedListenerTest extends TestCase {
 	 * with the trace id and `service.name` of the dispatching app.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/execution-trace/spec.md#scenario-an-opencatalogi-request-is-traced-in-the-same-collector
 	 */
 	public function testAValidSpanIsQueuedAndAnsweredQueued(): void {
 		$event = $this->dispatch(spans: [$this->span()]);
@@ -290,6 +292,8 @@ class SpanExportRequestedListenerTest extends TestCase {
 	 * A 30-character trace id is rejected with a reason naming `traceId`.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/execution-trace/spec.md#scenario-a-malformed-span-is-refused-with-a-reason
 	 */
 	public function testAMalformedSpanIsRejectedWithItsField(): void {
 		$event = $this->dispatch(spans: [$this->span(overrides: ['traceId' => substr(self::TRACE_ID, 0, 30)])]);
