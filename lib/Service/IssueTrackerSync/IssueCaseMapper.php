@@ -70,17 +70,63 @@ final class IssueCaseMapper {
 		$reference = $this->referenceFor(adapter: $context->config->adapter, issue: $issue);
 		$values    = $this->trackerValues(issue: $issue, keyed: ['externeSleutel' => $reference, 'toegewezen' => (string) json_encode($assignees)]);
 
-		return [
-			'fields' => [
-				'title' => $issue->title,
-				'description' => $issue->body,
-				'caseType' => $context->caseType,
-				self::REFERENCE_PROPERTY => $reference,
-				'properties' => self::properties(values: $values, context: $context),
-			],
-			'unmapped' => $unmapped,
+		$fields    = [
+			'title' => $issue->title,
+			'description' => $issue->body,
+			'caseType' => $context->caseType,
+			self::REFERENCE_PROPERTY => $reference,
+			'properties' => self::properties(values: $values, context: $context),
 		];
+		$status    = self::inboundStatus(issue: $issue, context: $context);
+		if ($status !== null) {
+			$fields['status'] = $status;
+		}
+
+		return ['fields' => $fields, 'unmapped' => $unmapped];
 	}//end caseFor()
+
+	/**
+	 * The status to write: the mapped one for a case not synced before, or when
+	 * the issue's state or mapped label changed since the last sync; else null,
+	 * so a status a handler set in the case is kept.
+	 *
+	 * @param TrackerIssue $issue   The incoming issue.
+	 * @param CaseContext  $context The configuration, case type and stored properties.
+	 *
+	 * @return string|null
+	 *
+	 * @spec openspec/changes/conduction-issues-import/specs/issue-tracker-sync/spec.md#requirement-an-imported-issue-lands-in-the-case-status-its-tracker-state-maps-onto
+	 */
+	private static function inboundStatus(TrackerIssue $issue, CaseContext $context): ?string {
+		$target = $context->config->statusFor(caseType: $context->caseType, labels: $issue->labels, state: $issue->state);
+		if ($target === null) {
+			return null;
+		}
+
+		$stored = [];
+		foreach ((array) $context->current as $entry) {
+			if (is_array($entry) === true && is_string($entry['name'] ?? null) === true) {
+				$stored[$entry['name']] = $entry['value'] ?? null;
+			}
+		}
+
+		if (isset($stored['trackerStatus']) === false) {
+			return $target;
+		}
+
+		$state    = 'open';
+		if ($stored['trackerStatus'] === 'gesloten') {
+			$state = 'closed';
+		}
+
+		$labels   = json_decode((string) ($stored['labels'] ?? '[]'), true);
+		$previous = $context->config->statusFor(caseType: $context->caseType, labels: (array) $labels, state: $state);
+		if ($previous === $target) {
+			return null;
+		}
+
+		return $target;
+	}//end inboundStatus()
 
 	/**
 	 * The assignees as Nextcloud users where the user map knows them, else as their logins.
