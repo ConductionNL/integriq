@@ -74,6 +74,8 @@ class EdurepConnectionTest extends TestCase {
 
 	/**
 	 * @return void
+	 *
+	 * @spec openspec/specs/edurep-source/spec.md#scenario-health-is-reported-to-the-consumer
 	 */
 	public function testHealthIsReportedAndCachedForFiveMinutes(): void {
 		$this->transport->expects($this->once())->method('fetch')->willReturn((string)file_get_contents(__DIR__ . '/../../../fixtures/edurep/empty.xml'));
