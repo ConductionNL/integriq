@@ -181,6 +181,38 @@ class AuthenticationServiceJwtTest extends TestCase {
 	}//end testAnRs256TokenNamesItsThumbprintAndVerifies()
 
 	/**
+	 * A PS256 configuration mints a compact JWS whose header names PS256, whose
+	 * payload is the rendered JSON and whose RSA-PSS signature verifies against
+	 * the public half of the configured key.
+	 *
+	 * @spec openspec/specs/authentication-twig/spec.md#scenario-a-valid-ps256-configuration-mints-a-compact-serialised-jwt
+	 *
+	 * @return void
+	 */
+	public function testAPs256TokenIsAnRsaPssSignedCompactJws(): void {
+		$key = openssl_pkey_new(['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA]);
+		$this->assertNotFalse($key);
+		openssl_pkey_export($key, $pem);
+		$publicPem = openssl_pkey_get_details($key)['key'];
+
+		$token = $this->service->fetchJWTToken(
+			configuration: [
+				'algorithm' => 'PS256',
+				'secret' => base64_encode($pem),
+				'payload' => '{"sub": "x"}',
+			]
+		);
+
+		$parts = self::parts(token: $token);
+		$this->assertSame('PS256', $parts['header']['alg']);
+		$this->assertSame(['sub' => 'x'], $parts['payload']);
+
+		$public = \Jose\Component\KeyManagement\JWKFactory::createFromKey($publicPem);
+		$this->assertTrue((new \Jose\Component\Signature\Algorithm\PS256())->verify($public, $parts['input'], $parts['signature']));
+		$this->assertFalse((new \Jose\Component\Signature\Algorithm\PS256())->verify($public, $parts['input'] . 'x', $parts['signature']));
+	}//end testAPs256TokenIsAnRsaPssSignedCompactJws()
+
+	/**
 	 * A configuration missing a required parameter is refused, naming what is missing.
 	 *
 	 * @return void
