@@ -220,9 +220,9 @@ templates and by the mapping engine:
 - `executeMapping(mapping, input, list=false)` → accepts `\OCA\OpenRegister\Db\Mapping`
   / array / string / int; hydrates an array or resolves a string/int via OR `find`;
   delegates to `MappingService::executeMapping`
-- `getFileContents(fileId, objectId)` → resolves the object's files via `FileService`,
-  filters to the matching `fileId`, returns the file contents (or `null` when not
-  exactly one match)
+- `getFileContents(fileId, objectId)` → finds the object as the caller, resolves its
+  files via `FileService`, and returns the contents of the file whose Nextcloud file id
+  is `fileId` (or `null` when the object is not found or holds no file with that id)
 - `getFiles(objectId)` → returns the formatted file metadata list for the object via
   `FileService::getFiles` + `formatFile`
 
@@ -239,11 +239,14 @@ templates and by the mapping engine:
 - **WHEN** `callSource(...)` runs
 - **THEN** the effective endpoint passed to `CallService::call` SHALL be `'/things'`
 
-#### Scenario: getFileContents returns null on ambiguous matches
+#### Scenario: getFileContents returns the contents of the file with that id
 
-- **GIVEN** an object with TWO files sharing the same `fileId`
-- **WHEN** `getFileContents($fileId, $objectId)` runs
-- **THEN** the method SHALL return `null` (count !== 1)
+- **GIVEN** an object with a file whose Nextcloud file id is 12
+- **WHEN** a mapping calls `getFileContents(12, $objectId)`
+- **THEN** the helper SHALL return that file's contents
+- **AND** it SHALL return `null` when the object is not found or holds no file with that id
+
+A Nextcloud file id is unique, so two matches cannot occur; the code returns the first match.
 
 #### Notes
 
