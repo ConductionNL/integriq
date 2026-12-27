@@ -92,6 +92,13 @@ class JobServiceSchedulingTest extends TestCase {
 		$this->assertSame('job-2', $saved->getUuid());
 	}//end testADisabledJobLosesItsJobListIdAndIsSaved()
 
+	/**
+	 * A new enabled job is added to the job list with its id and saved with the job list id.
+	 *
+	 * @spec openspec/specs/job-scheduling/spec.md#scenario-schedulejob-registers-a-new-jobtask-entry
+	 *
+	 * @return void
+	 */
 	public function testANewJobIsAddedWithItsIdAndSavedWithTheJobListId(): void {
 		$this->jobList->expects($this->once())->method('add')->with(JobTask::class, ['source' => 's-1', 'jobId' => 'job-3']);
 		$this->jobList->expects($this->never())->method('scheduleAfter');
