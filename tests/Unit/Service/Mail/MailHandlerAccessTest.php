@@ -45,6 +45,8 @@ class MailHandlerAccessTest extends TestCase {
 	 * Each source with a handler group gets one read rule matched on its uuid; writes stay closed.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/mail-intake/spec.md#scenario-the-handler-group-reads-its-own-mailbox
 	 */
 	public function testHandlerGroupReadsOnlyItsOwnMailbox(): void {
 		$block = MailHandlerAccess::authorizationFor(
@@ -71,6 +73,8 @@ class MailHandlerAccessTest extends TestCase {
 	 * A mailbox without a usable handler group adds no rule; reserved groups never open a mailbox.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/mail-intake/spec.md#scenario-a-mailbox-without-a-handler-group-stays-administrator-only
 	 */
 	public function testNoGroupOrReservedGroupAddsNoRule(): void {
 		$block = MailHandlerAccess::authorizationFor(
@@ -275,6 +279,8 @@ class MailHandlerAccessTest extends TestCase {
 	 * apply() writes one rule per mailbox source, read unscoped, and saves the schema.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/mail-intake/spec.md#scenario-an-import-does-not-take-the-access-away
 	 */
 	public function testApplyWritesTheRulesOntoTheSchema(): void {
 		$schema = $this->schema(self::LOCKED);

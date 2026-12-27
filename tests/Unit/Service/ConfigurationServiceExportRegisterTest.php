@@ -214,6 +214,8 @@ class ConfigurationServiceExportRegisterTest extends TestCase {
 	 * The full export of register 5.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/configuration-export-import/spec.md#scenario-exporting-what-writes-into-one-register-from-the-ui
 	 */
 	public function testTheRegisterExport(): void {
 		$out = $this->service($this->fixture())->exportRegister(registerId: '5');

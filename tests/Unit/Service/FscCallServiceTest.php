@@ -245,6 +245,7 @@ class FscCallServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-07-15-fsc-connectivity/specs/fsc-connectivity/spec.md#scenario-no-active-source-produces-a-clean-not-configured-failure
+	 * @spec openspec/specs/fsc-connectivity/spec.md#scenario-no-active-source-produces-a-clean-not-configured-failure
 	 */
 	public function testCallServiceThrowsWhenNoSourceConfigured(): void {
 		$this->expectException(FscConnectivityException::class);
@@ -258,6 +259,7 @@ class FscCallServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-07-15-fsc-connectivity/specs/fsc-connectivity/spec.md#scenario-a-successful-call-persists-a-sent-record-and-caches-the-resolution
+	 * @spec openspec/specs/fsc-connectivity/spec.md#scenario-a-successful-call-persists-a-sent-record-and-caches-the-resolution
 	 */
 	public function testCallServicePersistsSentRecordAndCachesResolutionOnSuccess(): void {
 		$this->sources[] = $this->sourceEntity();
@@ -289,6 +291,7 @@ class FscCallServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-07-15-fsc-connectivity/specs/fsc-connectivity/spec.md#scenario-repeated-resolution-of-the-same-organisationservice-updates-one-cache-row
+	 * @spec openspec/specs/fsc-connectivity/spec.md#scenario-repeated-resolution-of-the-same-organisation-service-updates-one-cache-row
 	 */
 	public function testRepeatedResolutionUpsertsSameCacheRow(): void {
 		$this->sources[] = $this->sourceEntity();
@@ -317,6 +320,7 @@ class FscCallServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-07-15-fsc-connectivity/specs/fsc-connectivity/spec.md#scenario-a-failed-transport-call-persists-a-failed-record-and-rethrows
+	 * @spec openspec/specs/fsc-connectivity/spec.md#scenario-a-failed-transport-call-persists-a-failed-record-and-rethrows
 	 */
 	public function testCallServicePersistsFailedRecordAndRethrows(): void {
 		$this->sources[] = $this->sourceEntity(['provider' => 'rest']);
@@ -365,6 +369,8 @@ class FscCallServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-07-15-fsc-connectivity/specs/fsc-connectivity/spec.md#scenario-one-calls-failure-does-not-affect-an-independent-second-call
+	 * @spec openspec/specs/fsc-connectivity/spec.md#scenario-every-call-attempt-produces-its-own-fsc-call-record
+	 * @spec openspec/specs/fsc-connectivity/spec.md#scenario-one-calls-failure-does-not-affect-an-independent-second-call
 	 */
 	public function testOneCallsFailureDoesNotAffectIndependentSecondCall(): void {
 		$this->sources[] = $this->sourceEntity(['provider' => 'rest']);
@@ -418,6 +424,7 @@ class FscCallServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-07-15-fsc-connectivity/specs/fsc-connectivity/spec.md#scenario-listing-services-returns-the-current-cache
+	 * @spec openspec/specs/fsc-connectivity/spec.md#scenario-listing-services-returns-the-current-cache
 	 */
 	public function testListResolvableServicesReturnsCache(): void {
 		$this->sources[] = $this->sourceEntity();

@@ -210,6 +210,8 @@ class ApprovalRequestNodeTest extends TestCase {
 	 * The first pass persists a pending approval_request and suspends.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-orchestration/spec.md#scenario-an-approval-step-pauses-and-resumes
 	 */
 	public function testFirstPassOpensRequestAndSuspends(): void {
 		$record = new ObjectEntity();
@@ -260,6 +262,8 @@ class ApprovalRequestNodeTest extends TestCase {
 	 * An approved signal writes the decision onto every item and continues.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-orchestration/spec.md#scenario-an-approval-step-pauses-and-resumes
 	 */
 	public function testApprovedSignalResumesWithDecisionOnItems(): void {
 		$state = new FlowResumeState();
@@ -292,6 +296,8 @@ class ApprovalRequestNodeTest extends TestCase {
 	 * the items so the author's reject edge can read it.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-orchestration/spec.md#scenario-an-approval-step-pauses-and-resumes
 	 */
 	public function testRejectedSignalRoutesByDefault(): void {
 		$state = new FlowResumeState();

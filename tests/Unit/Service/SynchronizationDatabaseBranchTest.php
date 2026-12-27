@@ -147,6 +147,8 @@ class SynchronizationDatabaseBranchTest extends TestCase {
 	 * A table of 1,200 rows arrives in three pages, every row handed on.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/data-infra-connectors/spec.md#scenario-a-table-of-1-200-rows-arrives-in-three-pages
 	 */
 	public function testATableOf1200RowsArrivesInThreePages(): void {
 		$this->tableOf(count: 1200);

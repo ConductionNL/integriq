@@ -152,6 +152,8 @@ final class WalkthroughStateListenerTest extends TestCase {
 	/**
 	 * Every stored preference travels as user_preferences, the saved-view menu and list columns included.
 	 *
+	 * @spec openspec/specs/preferences-api/spec.md#scenario-stored-preferences-travel-with-the-page
+	 *
 	 * @return void
 	 */
 	public function testEveryStoredPreferenceTravelsAsUserPreferences(): void {
@@ -180,6 +182,8 @@ final class WalkthroughStateListenerTest extends TestCase {
 
 	/**
 	 * With nobody signed in no preferences are carried.
+	 *
+	 * @spec openspec/specs/preferences-api/spec.md#scenario-nobody-signed-in
 	 *
 	 * @return void
 	 */

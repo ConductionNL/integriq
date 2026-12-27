@@ -132,6 +132,8 @@ class IdpMetadataControllerTest extends TestCase {
 	 * Anything not published answers the same throttled 404.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/idp-broker-configuration/spec.md#scenario-the-endpoint-does-not-reveal-which-organisations-exist
 	 */
 	public function testAnythingNotPublishedAnswersTheSameThrottled404(): void {
 		$this->metadata->method('published')->willReturnCallback(
