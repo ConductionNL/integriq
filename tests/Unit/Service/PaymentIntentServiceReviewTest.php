@@ -353,6 +353,8 @@ class PaymentIntentServiceReviewTest extends TestCase {
 	 * the probe gets the binding and the bare credentialRef only (REQ-PRV-003).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/live-payment-providers/spec.md#scenario-a-refused-key-is-reported-before-going-live
 	 */
 	public function testCheckProviderPinsTheTargetAndPassesOnlyTheCredentialRef(): void {
 		$configuration = [

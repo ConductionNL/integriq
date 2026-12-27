@@ -59,6 +59,8 @@ class OptOutRegistryTest extends TestCase {
 	 * A batch of five with two opt-outs: two refused, three allowed, one read.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-opt-out-authority/spec.md#scenario-a-batch-is-answered-per-recipient
 	 */
 	public function testABatchIsAnsweredPerRecipient(): void {
 		$registry = $this->fx->registry();
@@ -85,6 +87,8 @@ class OptOutRegistryTest extends TestCase {
 	 * Five hundred with one suppression write one suppressed and one count row.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-opt-out-authority/spec.md#scenario-a-batch-with-one-suppression
 	 */
 	public function testABatchWithOneSuppressionWritesTwoLogRows(): void {
 		$registry = $this->fx->registry();
@@ -142,6 +146,8 @@ class OptOutRegistryTest extends TestCase {
 	 * Config cannot take besluit off the floor.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-opt-out-authority/spec.md#scenario-config-cannot-remove-besluit
 	 */
 	public function testConfigCannotRemoveBesluit(): void {
 		$this->fx->config[OptOutCategories::CONFIG_PROTECTED] = json_encode(['statutory']);
@@ -162,6 +168,8 @@ class OptOutRegistryTest extends TestCase {
 	 * Config cannot make reminders exempt, and says so.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-opt-out-authority/spec.md#scenario-config-cannot-make-reminders-exempt
 	 */
 	public function testConfigCannotMakeRemindersExempt(): void {
 		$this->fx->config[OptOutCategories::CONFIG_PROTECTED] = json_encode(['reminder']);
@@ -197,6 +205,8 @@ class OptOutRegistryTest extends TestCase {
 	 * A list consent does not open the channel.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-opt-out-authority/spec.md#scenario-a-list-consent-does-not-open-the-channel
 	 */
 	public function testAListConsentDoesNotOpenTheChannel(): void {
 		$registry = $this->fx->registry();
@@ -229,6 +239,8 @@ class OptOutRegistryTest extends TestCase {
 	 * An imported consent never permits; a soft opt-in needs the objection.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-opt-out-authority/spec.md#scenario-an-imported-consent-does-not-permit-a-send
 	 */
 	public function testTheLawfulBasisMustPermitTheSend(): void {
 		$registry = $this->fx->registry();
@@ -281,6 +293,8 @@ class OptOutRegistryTest extends TestCase {
 	 * A reply without a reference reads as service, so the opt-out stops it.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-opt-out-authority/spec.md#scenario-a-reply-without-a-reference-is-treated-as-an-update
 	 */
 	public function testAReplyWithoutAReferenceIsAnUpdate(): void {
 		$registry = $this->fx->registry();
@@ -318,6 +332,8 @@ class OptOutRegistryTest extends TestCase {
 	 * STOP then START: one row reading opted-in, two change entries.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-opt-out-authority/spec.md#scenario-a-start-keyword-lifts-the-channel-opt-out
 	 */
 	public function testStopThenStartLeavesOneOptedInRow(): void {
 		$registry = $this->fx->registry();
@@ -360,6 +376,8 @@ class OptOutRegistryTest extends TestCase {
 	 * An erased contact stays opted out; its link and evidence go.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-opt-out-authority/spec.md#scenario-an-erased-contact-stays-opted-out
 	 */
 	public function testAnErasedContactStaysOptedOut(): void {
 		$registry = $this->fx->registry();
@@ -384,6 +402,7 @@ class OptOutRegistryTest extends TestCase {
 	 * An erasure redacts the person's earlier log entries: hashed key, kind, decision and date stay.
 	 *
 	 * @spec openspec/changes/archive/2026-10-07-digital-post-service-account-and-log-redaction/specs/outbound-opt-out-authority/spec.md#scenario-the-earlier-entries-no-longer-show-the-address
+	 * @spec openspec/specs/outbound-opt-out-authority/spec.md#scenario-the-earlier-entries-no-longer-show-the-address
 	 *
 	 * @return void
 	 */
@@ -446,6 +465,8 @@ class OptOutRegistryTest extends TestCase {
 	 * Another person's entries are untouched, and a later send is logged as before.
 	 *
 	 * @spec openspec/changes/archive/2026-10-07-digital-post-service-account-and-log-redaction/specs/outbound-opt-out-authority/spec.md#scenario-another-persons-entries-are-untouched
+	 * @spec openspec/specs/outbound-opt-out-authority/spec.md#scenario-a-send-after-the-erasure-is-logged-as-before
+	 * @spec openspec/specs/outbound-opt-out-authority/spec.md#scenario-another-persons-entries-are-untouched
 	 *
 	 * @return void
 	 */
@@ -470,6 +491,8 @@ class OptOutRegistryTest extends TestCase {
 	 * A digital post BSN is stored, logged and minted as a hash only.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-opt-out-authority/spec.md#scenario-a-berichtenbox-opt-out-holds-no-bsn
 	 */
 	public function testADigitalPostOptOutHoldsNoBsn(): void {
 		$registry = $this->fx->registry();
@@ -499,6 +522,8 @@ class OptOutRegistryTest extends TestCase {
 	 * The SMS text is at most 50 characters and resolves to the token.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-opt-out-authority/spec.md#scenario-the-sms-text-is-short
 	 */
 	public function testTheSmsTextIsShort(): void {
 		$this->fx->baseUrl = 'https://gemeente.nl';

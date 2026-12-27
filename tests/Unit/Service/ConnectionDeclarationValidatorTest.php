@@ -300,6 +300,8 @@ class ConnectionDeclarationValidatorTest extends TestCase {
 	 * A declaration written before residency existed still passes.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/data-residency/spec.md#scenario-a-declaration-file-without-residency-is-still-valid
 	 */
 	public function testResidencyIsOptional(): void {
 		$this->assertSame(expected: [], actual: (new ConnectionDeclarationValidator())->validate(self::validFile()));

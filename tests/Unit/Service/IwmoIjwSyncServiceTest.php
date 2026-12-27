@@ -291,6 +291,7 @@ class IwmoIjwSyncServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-07-14-iwmo-ijw-adapter/specs/iwmo-ijw-adapter/spec.md#scenario-a-successful-outbound-send-persists-a-sent-record-with-its-ref
+	 * @spec openspec/specs/iwmo-ijw-adapter/spec.md#scenario-a-successful-outbound-send-persists-a-sent-record-with-its-ref
 	 */
 	public function testSendBerichtPersistsSentRecordOnSuccess(): void {
 		$this->sources[] = $this->sourceEntity();
@@ -361,6 +362,7 @@ class IwmoIjwSyncServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-07-14-iwmo-ijw-adapter/specs/iwmo-ijw-adapter/spec.md#scenario-a-failed-outbound-send-persists-a-failed-record-with-the-error-and-is-retried-later
+	 * @spec openspec/specs/iwmo-ijw-adapter/spec.md#scenario-a-failed-outbound-send-persists-a-failed-record-with-the-error-and-is-retried-later
 	 */
 	public function testSendBerichtPersistsFailedRecordAndRethrows(): void {
 		$this->sources[] = $this->sourceEntity(['provider' => 'rest']);
@@ -510,6 +512,8 @@ class IwmoIjwSyncServiceTest extends TestCase {
 	 * writes to any case.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/iwmo-ijw-adapter/spec.md#scenario-a-verified-retour-always-acknowledges-receipt
 	 */
 	public function testReceiveRetourWithUnresolvedKenmerkLogsAndDoesNotCrash(): void {
 		$this->logger->expects($this->atLeastOnce())->method('warning');
@@ -578,6 +582,7 @@ class IwmoIjwSyncServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-07-14-iwmo-ijw-adapter/specs/iwmo-ijw-adapter/spec.md#scenario-one-failing-retry-does-not-abort-the-sweep
+	 * @spec openspec/specs/iwmo-ijw-adapter/spec.md#scenario-one-failing-retry-does-not-abort-the-sweep
 	 */
 	public function testOneFailingRetryDoesNotAbortSweep(): void {
 		$this->sources[] = $this->sourceEntity(['provider' => 'rest']);

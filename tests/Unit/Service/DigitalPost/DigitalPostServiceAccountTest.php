@@ -250,6 +250,7 @@ class DigitalPostServiceAccountTest extends TestCase {
 	 * An interactive send is stored as the account, keeps who asked, and restores the session.
 	 *
 	 * @spec openspec/changes/archive/2026-10-07-digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#scenario-an-interactive-send-keeps-the-person-who-asked
+	 * @spec openspec/specs/digital-post-adapter/spec.md#scenario-an-interactive-send-keeps-the-person-who-asked
 	 *
 	 * @return void
 	 */
@@ -273,6 +274,7 @@ class DigitalPostServiceAccountTest extends TestCase {
 	 * Without a consumer the send is refused, nothing is stored or sent, and the admins hear of it.
 	 *
 	 * @spec openspec/changes/archive/2026-10-07-digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#scenario-a-missing-or-disabled-account-refuses-the-send-out-loud
+	 * @spec openspec/specs/digital-post-adapter/spec.md#scenario-a-missing-or-disabled-account-refuses-the-send-out-loud
 	 *
 	 * @return void
 	 */

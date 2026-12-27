@@ -34,6 +34,8 @@ class RegisterDeclaresNoFlowSchemaTest extends TestCase {
 	 * No descriptor declares the slug `flow`.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-orchestration/spec.md#scenario-the-register-declares-no-flow-schema
 	 */
 	public function testNoDescriptorDeclaresTheFlowSlug(): void {
 		$settings    = dirname(__DIR__, 3) . '/lib/Settings';

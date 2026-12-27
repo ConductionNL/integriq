@@ -87,6 +87,8 @@ final class RelatedObjectEmbedderTest extends TestCase {
 	 * The mutations pointing at the handoff become a list, the administration one object.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-a-handoff-carries-its-mutations
 	 */
 	public function testTheRelatedObjectsAreEmbedded(): void {
 		$embedded = $this->embedder(
@@ -111,6 +113,8 @@ final class RelatedObjectEmbedderTest extends TestCase {
 	 * A filter that reads nothing embeds nothing and never asks for the whole schema.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-a-filter-reads-nothing
 	 */
 	public function testAFilterThatReadsNothingNeverWidensTheQuery(): void {
 		$embedded = $this->embedder(rows: ['PayrollHandoffMutation' => [['handoffId' => 'handoff-1']]])->embed(

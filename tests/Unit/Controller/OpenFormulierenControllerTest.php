@@ -136,6 +136,8 @@ class OpenFormulierenControllerTest extends TestCase {
 	 * with the case reference; nothing is staged for later.
 	 *
 	 * @spec openspec/specs/open-formulieren-intake/spec.md#scenario-a-valid-submit-returns-the-case-reference
+	 *
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#scenario-the-attachments-are-stored-on-the-created-case-after-the-answer
 	 */
 	public function testInboundCreatesTheCaseAsTheConnectionAccountAndAnswers201(): void {
 		$identity = $this->signedSubmit();
