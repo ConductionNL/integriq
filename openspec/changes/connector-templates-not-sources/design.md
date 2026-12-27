@@ -15,3 +15,7 @@ A seeded source is removed only when all of these hold: its slug is one a shippe
 ## D4. Order
 
 The clean-up must ship together with, or after, the fragments stop seeding: otherwise the next repair seeds the source again. Task 1 and task 4 therefore land before any instance runs the new repair.
+
+## D5. Sources that ship with their own synchronizations (open)
+
+Measured on 27 Dec 2026: of the 80 fragments that ship sources, 46 also ship a synchronization, mapping or flow that names one of those sources by slug, and 29 ship nothing but sources. The 29 move as task 1 describes. For the 46, removing the source alone leaves a synchronization pointing at nothing. Proposed: such a fragment becomes a template set as a whole (source plus its synchronizations and mappings), and Instantiate creates them together, disabled; the register keeps only schemas. Until that is built, those 46 stay as they are and task 1 covers the 29. Tests that read a moved fragment (for example `CourseMarketplaceSetsTest`) move with it.
