@@ -106,18 +106,21 @@ checks.
 - GIVEN a value of `"yes"`, `"true"`, or `1` with a `bool` cast
 - WHEN `handleCast()` runs
 - THEN the value becomes boolean `true`; any other value becomes `false`
+- @e2e exclude covered by `tests/Unit/Service/MappingServiceCastTest.php::testValueCast` (phpunit), whose cases turn `YES`, `True` and `1` into true and `no` into false under the `bool` and `boolean` casts; backend behaviour with no browser surface
 
 #### Scenario: unsetIfValue removes a matching key
 
 - GIVEN a `unsetIfValue==X` cast and the mapped value equals `X`
 - WHEN `handleCast()` runs
 - THEN the key is deleted from the output and not re-set
+- @e2e exclude covered by `tests/Unit/Service/MappingServiceCastTest.php::testDeletingCast` (phpunit), whose `unsetIfValue==x` case with the value `x` removes the key from the output, while `testValueCast` keeps a key whose value does not match; backend behaviour with no browser surface
 
 #### Scenario: Unknown cast leaves the value unchanged
 
 - GIVEN a `cast` directive that matches no known case
 - WHEN `handleCast()` runs
 - THEN the value passes through unmodified (default branch)
+- @e2e exclude covered by `tests/Unit/Service/MappingServiceCastTest.php::testValueCast` (phpunit), whose `doesNotExist` case returns `x` unmodified; backend behaviour with no browser surface
 
 ### Requirement: Resolve mappings through the OpenRegister object shim (REQ-003)
 
