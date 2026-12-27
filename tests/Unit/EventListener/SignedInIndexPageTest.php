@@ -37,10 +37,11 @@ class SignedInIndexPageTest extends TestCase {
 	 * @return void
 	 */
 	public function testOnlyIntegriqsSignedInIndexPageMatches(): void {
-		$this->assertTrue(condition: SignedInIndexPage::matches(event: new BeforeTemplateRenderedEvent(true, new TemplateResponse('integriq', 'index'))));
-		$this->assertFalse(condition: SignedInIndexPage::matches(event: new BeforeTemplateRenderedEvent(false, new TemplateResponse('integriq', 'index'))));
-		$this->assertFalse(condition: SignedInIndexPage::matches(event: new BeforeTemplateRenderedEvent(true, new TemplateResponse('files', 'index'))));
-		$this->assertFalse(condition: SignedInIndexPage::matches(event: new BeforeTemplateRenderedEvent(true, new TemplateResponse('integriq', 'other'))));
-		$this->assertFalse(condition: SignedInIndexPage::matches(event: new Event()));
+		$page = new SignedInIndexPage();
+		$this->assertTrue(condition: $page->matches(event: new BeforeTemplateRenderedEvent(true, new TemplateResponse('integriq', 'index'))));
+		$this->assertFalse(condition: $page->matches(event: new BeforeTemplateRenderedEvent(false, new TemplateResponse('integriq', 'index'))));
+		$this->assertFalse(condition: $page->matches(event: new BeforeTemplateRenderedEvent(true, new TemplateResponse('files', 'index'))));
+		$this->assertFalse(condition: $page->matches(event: new BeforeTemplateRenderedEvent(true, new TemplateResponse('integriq', 'other'))));
+		$this->assertFalse(condition: $page->matches(event: new Event()));
 	}//end testOnlyIntegriqsSignedInIndexPageMatches()
 }//end class

@@ -43,7 +43,7 @@ final class SignedInIndexPage {
 	 *
 	 * @spec openspec/changes/integrations-as-flow-configuration/specs/configuration-export-import/spec.md#scenario-a-folder-too-large-to-post-is-refused-in-the-browser
 	 */
-	public static function matches(Event $event): bool {
+	public function matches(Event $event): bool {
 		if (($event instanceof BeforeTemplateRenderedEvent) === false || $event->isLoggedIn() === false) {
 			return false;
 		}

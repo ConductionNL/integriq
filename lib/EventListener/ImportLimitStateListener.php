@@ -46,10 +46,12 @@ class ImportLimitStateListener implements IEventListener {
 	/**
 	 * Constructor.
 	 *
-	 * @param IInitialState $initialState The page's initial state.
+	 * @param IInitialState     $initialState The page's initial state.
+	 * @param SignedInIndexPage $indexPage    Recognises Integriq's signed-in index page.
 	 */
 	public function __construct(
 		private readonly IInitialState $initialState,
+		private readonly SignedInIndexPage $indexPage=new SignedInIndexPage(),
 	) {
 	}//end __construct()
 
@@ -63,7 +65,7 @@ class ImportLimitStateListener implements IEventListener {
 	 * @spec openspec/changes/integrations-as-flow-configuration/specs/configuration-export-import/spec.md#scenario-a-folder-too-large-to-post-is-refused-in-the-browser
 	 */
 	public function handle(Event $event): void {
-		if (SignedInIndexPage::matches(event: $event) === false) {
+		if ($this->indexPage->matches(event: $event) === false) {
 			return;
 		}
 
