@@ -41,7 +41,7 @@ use OCA\Integriq\Tests\Support\LegacyObjectArgs;
 /**
  * REQ-DPA-004.
  *
- * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-the-transport-certificate-is-held-encrypted-and-named-by-reference-req-dpa-004
+ * @spec openspec/specs/digital-post-adapter/spec.md#requirement-the-transport-certificate-is-held-encrypted-and-named-by-reference-req-dpa-004
  */
 class BerichtenboxSettingsControllerTest extends TestCase {
 	private const OIN = '00000001234567890000';

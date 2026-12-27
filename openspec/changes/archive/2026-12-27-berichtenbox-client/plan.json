@@ -15,7 +15,8 @@
     {
       "id": 2,
       "title": "0.2 The questions Q1 to Q9 go to Logius (through the Logius business consultant), with the answers recorded in design.md. Q2 (CPA values) and Q3 (which limit wins) block task 3.",
-      "status": "pending"
+      "status": "moved",
+      "moved_to": "ConductionNL/integriq#5386"
     },
     {
       "id": 3,
@@ -90,12 +91,14 @@
     {
       "id": 17,
       "title": "6.1 Run checklist \"Testen Berichtenbox MijnOverheid\" 1.4 against preproductie with two test DigiD accounts.",
-      "status": "pending"
+      "status": "moved",
+      "moved_to": "ConductionNL/integriq#5386"
     },
     {
       "id": 18,
       "title": "6.2 Write the test report for Logius.",
-      "status": "pending"
+      "status": "moved",
+      "moved_to": "ConductionNL/integriq#5386"
     },
     {
       "id": 19,

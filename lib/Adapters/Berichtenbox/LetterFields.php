@@ -26,7 +26,7 @@ namespace OCA\Integriq\Adapters\Berichtenbox;
  *
  * Built by {@see BerichtenboxLetterBuilder::build()} and never handed out.
  *
- * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-the-letter-is-built-to-the-official-schema-and-its-limits-req-dpa-010
+ * @spec openspec/specs/digital-post-adapter/spec.md#requirement-the-letter-is-built-to-the-official-schema-and-its-limits-req-dpa-010
  */
 final class LetterFields {
 

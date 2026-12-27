@@ -46,7 +46,7 @@ use Psr\Log\LoggerInterface;
  *
  * Skips, saying why, when python3 with lxml or the openssl CLI is absent.
  *
- * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-tests-and-live-proofs-run-against-a-fake-built-from-the-official-files-req-dpa-013
+ * @spec openspec/specs/digital-post-adapter/spec.md#requirement-tests-and-live-proofs-run-against-a-fake-built-from-the-official-files-req-dpa-013
  */
 class BerichtenboxFakeIntegrationTest extends TestCase {
 	private const OIN = '00000001234567890000';
