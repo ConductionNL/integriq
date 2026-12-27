@@ -74,6 +74,8 @@ class TrustAndPseudonymTest extends TestCase {
 	 * An unmapped level ends the login. It does not become `low`.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/digid-eherkenning-auth-adapter/spec.md#scenario-an-unaliased-unknown-spelling-is-refused
 	 */
 	public function testAnUnknownLevelIsRefusedRatherThanLowered(): void {
 		$this->expectException(IdpAssertionException::class);
@@ -97,6 +99,8 @@ class TrustAndPseudonymTest extends TestCase {
 	 * A tenant alias is how an unverifiable spelling reaches the table.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/digid-eherkenning-auth-adapter/spec.md#scenario-a-configured-alias-maps-an-unknown-spelling
 	 */
 	public function testATenantAliasMapsAnUnknownSpelling(): void {
 		$trust = (new TrustLevelMapper())->map(
@@ -195,6 +199,8 @@ class TrustAndPseudonymTest extends TestCase {
 	 * rather than read as "no subject".
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/digid-eherkenning-auth-adapter/spec.md#scenario-polymorphic-pseudonym-used-when-contracted
 	 */
 	public function testThePolymorphicPseudonymPassesThroughOrIsRefused(): void {
 		$service = new SubjectPseudonymService();

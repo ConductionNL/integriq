@@ -386,6 +386,7 @@ class IdpBrowserLoginTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/digid-eherkenning-auth-adapter/spec.md#requirement-the-callback-returns-the-browser-with-a-one-time-code-req-idp-002
+	 * @spec openspec/specs/digid-eherkenning-auth-adapter/spec.md#scenario-an-identity-provider-starts-a-login-on-its-own
 	 */
 	public function testAnIdentityProviderInitiatedResponseIsRefused(): void {
 		$adapter = $this->digid();
@@ -408,6 +409,7 @@ class IdpBrowserLoginTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/digid-eherkenning-auth-adapter/spec.md#requirement-a-login-starts-at-integriq-with-a-signed-single-use-state-req-idp-001
+	 * @spec openspec/specs/digid-eherkenning-auth-adapter/spec.md#scenario-a-resident-starts-a-digid-login-from-the-portal
 	 */
 	public function testAStateAnswersOneCallback(): void {
 		$adapter = $this->digid();
@@ -532,6 +534,7 @@ class IdpBrowserLoginTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/digid-eherkenning-auth-adapter/spec.md#requirement-the-callback-returns-the-browser-with-a-one-time-code-req-idp-002
+	 * @spec openspec/specs/digid-eherkenning-auth-adapter/spec.md#scenario-the-resident-comes-back-signed-in
 	 */
 	public function testTheResidentComesBackSignedIn(): void {
 		$adapter = $this->digid();
@@ -571,6 +574,8 @@ class IdpBrowserLoginTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/digid-eherkenning-auth-adapter/spec.md#requirement-an-eherkenning-envelope-carries-the-branch-the-login-was-restricted-to-req-idp-004
+	 * @spec openspec/specs/digid-eherkenning-auth-adapter/spec.md#scenario-an-employee-signs-in-for-one-branch
+	 * @spec openspec/specs/digid-eherkenning-auth-adapter/spec.md#scenario-eherkenning-login-yields-a-kvk-based-envelope
 	 */
 	public function testAnEherkenningLoginCarriesItsBranch(): void {
 		$adapter = new ScriptedGovernmentIdpAdapter(
@@ -838,6 +843,7 @@ class IdpBrowserLoginTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-substantial-is-the-assurance-floor-req-idpc-006
+	 * @spec openspec/specs/digid-eherkenning-auth-adapter/spec.md#scenario-a-login-below-the-floor-is-explained-not-hidden
 	 */
 	public function testEveryLevelBelowTheFloorIsRefusedWithTheWayBack(): void {
 		$cases = [
