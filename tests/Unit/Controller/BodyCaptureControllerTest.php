@@ -199,6 +199,8 @@ class BodyCaptureControllerTest extends TestCase {
 	 * More hours than the maximum is refused with the maximum in the message, not shortened.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-call-log/spec.md#scenario-a-window-longer-than-the-maximum-is-refused
 	 */
 	public function testMoreHoursThanTheMaximumIsRefused(): void {
 		$response = $this->controller(['hours' => 200, 'reason' => 'onderzoek'])->open(self::SOURCE);

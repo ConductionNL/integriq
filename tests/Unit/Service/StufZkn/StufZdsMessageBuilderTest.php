@@ -94,6 +94,8 @@ class StufZdsMessageBuilderTest extends TestCase {
 	 * A creeerZaak carries the zaaktype the caller mapped, the zaak entity and the routing quartet.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/stuf-zds-case-client/spec.md#scenario-a-creeerzaak-carries-the-zaaktype-the-caller-mapped
 	 */
 	public function testCaseCreationCarriesTheMappedZaaktypeAndRouting(): void {
 		$message = $this->builder->caseCreation(
@@ -272,6 +274,8 @@ class StufZdsMessageBuilderTest extends TestCase {
 	 * A status without a statustype is refused before anything is built.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/stuf-zds-case-client/spec.md#scenario-a-status-without-a-statustype-is-refused
 	 */
 	public function testCaseStatusUpdateWithoutAStatustypeIsRefused(): void {
 		$this->expectException(StufZknTranslationException::class);

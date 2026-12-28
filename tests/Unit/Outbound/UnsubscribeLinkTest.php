@@ -153,6 +153,10 @@ class UnsubscribeLinkTest extends TestCase {
 	/**
 	 * A valid link, no login: 200, one row, and OpenRegister is not written.
 	 *
+	 * @spec openspec/specs/outbound-sender-identity/spec.md#scenario-a-recipient-without-an-account-stops-a-case
+	 *
+	 * @spec openspec/specs/outbound-sender-identity/spec.md#scenario-a-requester-stops-the-updates-on-one-case
+	 *
 	 * @return void
 	 */
 	public function testAValidLinkWithoutALoginAddsOneRow(): void {
@@ -192,6 +196,8 @@ class UnsubscribeLinkTest extends TestCase {
 	/**
 	 * A tampered link is refused and writes nothing.
 	 *
+	 * @spec openspec/specs/outbound-sender-identity/spec.md#scenario-a-tampered-link-is-refused
+	 *
 	 * @return void
 	 */
 	public function testATamperedLinkIsRefusedAndAddsNoRow(): void {
@@ -209,6 +215,8 @@ class UnsubscribeLinkTest extends TestCase {
 
 	/**
 	 * A new link past its expiry is refused with 410 and writes nothing.
+	 *
+	 * @spec openspec/specs/outbound-sender-identity/spec.md#scenario-an-expired-link-is-refused
 	 *
 	 * @return void
 	 */
@@ -243,6 +251,8 @@ class UnsubscribeLinkTest extends TestCase {
 
 	/**
 	 * A link in the old format, already in people's mail, is still honoured.
+	 *
+	 * @spec openspec/specs/outbound-sender-identity/spec.md#scenario-a-link-from-before-expiry-existed-still-works
 	 *
 	 * @return void
 	 */

@@ -257,6 +257,8 @@ class EudiStatusListServiceTest extends TestCase {
 	 * refreshNearExpiry() re-signs a row whose token exp is within the
 	 * refresh threshold, leaving the bitstring contents unchanged.
 	 *
+	 * @spec openspec/specs/eudi-wallet-credential-issuance/spec.md#scenario-a-near-expiry-status-list-is-refreshed-before-it-lapses
+	 *
 	 * @return void
 	 */
 	public function testRefreshNearExpiryResignsNearExpiryRows(): void {

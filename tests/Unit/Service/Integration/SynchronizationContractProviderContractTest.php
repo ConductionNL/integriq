@@ -441,6 +441,47 @@ class SynchronizationContractProviderContractTest extends TestCase {
 
 
 	/**
+	 * REQ-OCIP-001: at boot integriq hands the provider to OpenRegister's
+	 * registry, which returns it by its id with its declared metadata.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/or-integration-provider/spec.md#scenario-provider-is-discoverable-in-the-registry
+	 */
+	public function testBootMakesTheProviderDiscoverableInTheRegistry(): void {
+		$registry  = new IntegrationRegistry();
+		$provider  = $this->provider('true');
+		$others    = 0;
+		$container = $this->createMock(IServerContainer::class);
+		$container->method('get')->willReturnCallback(
+			function (string $id) use ($registry, $provider, &$others): object {
+				if ($id === IntegrationRegistry::class) {
+					return $registry;
+				}
+
+				if ($id === SynchronizationContractProvider::class) {
+					return $provider;
+				}
+
+				$other = $this->createMock(IntegrationProvider::class);
+				$other->method('getId')->willReturn('other-'.(++$others));
+				$other->method('getStorageStrategy')->willReturn('query-time');
+				return $other;
+			}
+		);
+		$context = $this->createMock(IBootContext::class);
+		$context->method('getServerContainer')->willReturn($container);
+
+		(new ServiceRegistrar())->boot(context: $context);
+
+		$this->assertSame($provider, $registry->get('sync-contract'));
+		$this->assertSame($provider, $registry->list()[0]);
+		$this->assertSame('Synced from', $registry->get('sync-contract')?->getLabel());
+		$this->assertSame('query-time', $registry->get('sync-contract')?->getStorageStrategy());
+
+	}//end testBootMakesTheProviderDiscoverableInTheRegistry()
+
+	/**
 	 * GOLDEN: the rows of a list over object and array contracts, a repeated
 	 * synchronization (its name is looked up once), unnamed and missing
 	 * synchronizations and every paging filter, with every query made.

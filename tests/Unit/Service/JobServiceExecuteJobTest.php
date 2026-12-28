@@ -203,6 +203,8 @@ class JobServiceExecuteJobTest extends TestCase {
 	 * Test that a job whose next run lies in the future is skipped without a log.
 	 *
 	 * @return void
+	 * @spec openspec/specs/job-scheduling/spec.md#scenario-executejob-honours-nextrun-unless-forced
+	 *
 	 */
 	public function testJobNotDueReturnsNullAndWritesNothing(): void {
 		$result = $this->service->executeJob($this->job(['nextRun' => (new DateTime('+1 day'))->format('c')]));
@@ -211,6 +213,38 @@ class JobServiceExecuteJobTest extends TestCase {
 		$this->assertSame([], $this->saved);
 		$this->assertNull($this->receivedArguments);
 	}//end testJobNotDueReturnsNullAndWritesNothing()
+
+	/**
+	 * A 50,000-character message is cut to 9,950 characters plus a marker naming the original length.
+	 *
+	 * @spec openspec/specs/job-scheduling/spec.md#scenario-truncatemessage-truncates-with-marker
+	 *
+	 * @return void
+	 */
+	public function testTruncateMessageKeepsTheHeadAndNamesTheOriginalLength(): void {
+		$message = str_repeat('a', 50000);
+
+		$result = (new \ReflectionMethod($this->service, 'truncateMessage'))->invoke($this->service, $message, 10000);
+
+		$this->assertSame(str_repeat('a', 9950).'... [Message truncated - original length: 50000 characters]', $result);
+		$this->assertSame($message, (new \ReflectionMethod($this->service, 'truncateMessage'))->invoke($this->service, $message, 50000));
+	}//end testTruncateMessageKeepsTheHeadAndNamesTheOriginalLength()
+
+	/**
+	 * An indefinite retention gives no expiry, any other retention gives the longest one.
+	 *
+	 * @spec openspec/specs/job-scheduling/spec.md#scenario-calculateexpires-returns-null-on-indefinite
+	 *
+	 * @return void
+	 */
+	public function testCalculateExpiresIsNullForIndefiniteRetention(): void {
+		$method = new \ReflectionMethod($this->service, 'calculateExpires');
+
+		$this->assertNull($method->invoke($this->service, 3600000, 0));
+
+		$expires = $method->invoke($this->service, 1000, 7200000);
+		$this->assertEqualsWithDelta(time() + 7200, $expires->getTimestamp(), 5);
+	}//end testCalculateExpiresIsNullForIndefiniteRetention()
 
 	/**
 	 * Test that the action receives the job arguments plus the trace and job id.
@@ -351,6 +385,8 @@ class JobServiceExecuteJobTest extends TestCase {
 	 * Test that a later rate-limit nextRun wins and is rounded up to the minute.
 	 *
 	 * @return void
+	 * @spec openspec/specs/job-scheduling/spec.md#scenario-rate-limit-nextrun-is-honoured-if-later-than-the-interval-based-one
+	 *
 	 */
 	public function testRateLimitNextRunWinsWhenLater(): void {
 		$limit = (time() + 7200);
@@ -411,6 +447,7 @@ class JobServiceExecuteJobTest extends TestCase {
 	 *
 	 * @return void
 	 *
+	 * @spec openspec/specs/job-scheduling/spec.md#scenario-forcerun-bypasses-both-isenabled-and-nextrun
 	 * @spec openspec/specs/job-management/spec.md#scenario-forced-test-run-executes-the-flow-regardless-of-schedule
 	 */
 	public function testForceRunKeepsTimelineAndNotesTheForceRun(): void {

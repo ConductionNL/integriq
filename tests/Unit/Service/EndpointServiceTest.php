@@ -783,6 +783,8 @@ class EndpointServiceTest extends TestCase {
 	/**
 	 * renderSelfUrlAndHal stamps an absolute `url` self-link built from the endpoint's own path.
 	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-emitted-resource-carries-an-absolute-self-url
+	 *
 	 * @return void
 	 */
 	public function testRenderSelfUrlAndHalStampsAbsoluteSelfLink(): void {
@@ -804,6 +806,8 @@ class EndpointServiceTest extends TestCase {
 	 * Constructs a second EndpointService bound to a different IURLGenerator
 	 * mock — `urlGenerator` is a constructor-promoted `private readonly`
 	 * property, so it cannot be swapped on an already-built instance.
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-self-url-is-stable-across-environments
 	 *
 	 * @return void
 	 */

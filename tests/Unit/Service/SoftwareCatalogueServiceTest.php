@@ -272,6 +272,8 @@ class SoftwareCatalogueServiceTest extends TestCase {
 	 * Without OpenRegister extendModel rejects and touches nothing.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/software-catalogus-events/spec.md#scenario-or-unavailable-rejects-the-promise
 	 */
 	public function testExtendModelRejectsWithoutOpenRegister(): void {
 		$this->schemaMapper->expects($this->never())->method('find');
@@ -286,6 +288,8 @@ class SoftwareCatalogueServiceTest extends TestCase {
 	 * extendView suffixes and enriches nodes (nested too) and connections, then saves.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/software-catalogus-events/spec.md#scenario-extendnode-attaches-a-matching-element
 	 */
 	public function testExtendViewSavesTheExtendedView(): void {
 		$this->logger->expects($this->exactly(2))
@@ -339,6 +343,8 @@ class SoftwareCatalogueServiceTest extends TestCase {
 	 * The configured suffix is used, and the model id falls back to `@self.id`.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/software-catalogus-events/spec.md#scenario-extendconnection-appends-suffix-to-sourcetarget
 	 */
 	public function testExtendViewUsesConfiguredSuffixAndSelfModelId(): void {
 		$model = $this->model();
@@ -362,6 +368,8 @@ class SoftwareCatalogueServiceTest extends TestCase {
 	 * A reference to an unknown element or relationship is suffixed and warned about, not enriched.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/software-catalogus-events/spec.md#scenario-findelementfornode-misses-cleanly
 	 */
 	public function testUnknownReferencesAreLeftUnextended(): void {
 		$warned = [];
@@ -488,6 +496,8 @@ class SoftwareCatalogueServiceTest extends TestCase {
 	 * and saves every view, over the earlier extension when one exists.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/software-catalogus-events/spec.md#scenario-extendmodel-walks-all-views
 	 */
 	public function testExtendModelExtendsEveryViewOverTheEarlierOne(): void {
 		$model = $this->model();
@@ -521,5 +531,31 @@ class SoftwareCatalogueServiceTest extends TestCase {
 		$this->assertSame(['view-2', 'uuid-earlier'], [$saves[1][1]['identifier'], $saves[1][2]]);
 		$this->assertSame('model-1', $saves[1][1]['model']);
 	}//end testExtendModelExtendsEveryViewOverTheEarlierOne()
+
+	/**
+	 * An element's relations are the ones naming it as source or as target, and no others.
+	 *
+	 * The helper is private and its result is not attached to a node, so it is read through reflection.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/software-catalogus-events/spec.md#scenario-findrelationsforelement-returns-matches
+	 */
+	public function testAnElementsRelationsAreThoseNamingItAsSourceOrTarget(): void {
+		$service   = $this->service();
+		$relations = [
+			['identifier' => 'r1', 'source' => 'e1', 'target' => 'x'],
+			['identifier' => 'r2', 'source' => 'y', 'target' => 'e1'],
+			['identifier' => 'r3', 'source' => 'e2', 'target' => 'z'],
+		];
+
+		$property = new \ReflectionProperty(SoftwareCatalogueService::class, 'relations');
+		$property->setValue($service, $relations);
+		$method = new \ReflectionMethod(SoftwareCatalogueService::class, 'findRelationsForElement');
+
+		$this->assertSame(expected: [$relations[0], $relations[1]], actual: $method->invoke($service, ['identifier' => 'e1']));
+		$this->assertSame(expected: [$relations[2]], actual: $method->invoke($service, ['identifier' => 'e2']));
+		$this->assertSame(expected: [], actual: $method->invoke($service, ['identifier' => 'e3']));
+	}//end testAnElementsRelationsAreThoseNamingItAsSourceOrTarget()
 
 }//end class
