@@ -98,7 +98,9 @@ final class AppRegistrationCallback {
 		$install = $registration->section(name: 'install');
 		$param   = (string) ($install['callbackParam'] ?? '');
 		if ($param !== '' && ($query[$param] ?? null) !== null && ($query['code'] ?? null) === null) {
-			return $this->install(source: $source, registration: $registration, userId: $userId, query: $query, param: $param);
+			$this->nonces->consume(userId: $userId, sourceId: (string) $source->getUuid(), state: ($query['state'] ?? null), now: time());
+
+			return $this->install(source: $source, registration: $registration, userId: $userId, value: $query[$param]);
 		}
 
 		return $this->convert(source: $source, registration: $registration, userId: $userId, query: $query);
@@ -136,24 +138,51 @@ final class AppRegistrationCallback {
 		$state = ['credentialId' => $credentialId, 'facts' => $facts, 'installed' => false];
 		$this->saveState(source: $source, state: $state, writeTo: (string) ($credential['writeTo'] ?? 'authentication.credential'));
 
-		$install  = $registration->section(name: 'install');
-		$redirect = '';
-		if (is_string($install['urlTemplate'] ?? null) === true) {
-			$redirect = (string) ($this->templates->render(request: ['url' => $install['urlTemplate']], context: ['facts' => $facts])['url'] ?? '');
-		}
-
-		if ($redirect !== '') {
-			$nonce     = $this->nonces->issue(userId: $userId, sourceId: (string) $source->getUuid(), now: time());
-			$separator = '?';
-			if (str_contains($redirect, '?') === true) {
-				$separator = '&';
-			}
-
-			$redirect = $redirect.$separator.'state='.rawurlencode($nonce);
-		}
+		$redirect = $this->installRedirect(source: $source, registration: $registration, userId: $userId, facts: $facts);
 
 		return ['outcome' => 'created', 'redirect' => $redirect];
 	}//end convert()
+
+	/**
+	 * Where the browser goes to install: the install address over the facts, with a fresh one-time `state`.
+	 *
+	 * @param ObjectEntity         $source       The source.
+	 * @param RegistrationConfig   $registration The registration.
+	 * @param string               $userId       The administrator.
+	 * @param array<string,string> $facts        The public facts of the created app.
+	 *
+	 * @return string The address, or '' when the registration has no install step.
+	 */
+	private function installRedirect(ObjectEntity $source, RegistrationConfig $registration, string $userId, array $facts): string {
+		$template = ($registration->section(name: 'install')['urlTemplate'] ?? null);
+		if (is_string($template) === false) {
+			return '';
+		}
+
+		$redirect = (string) ($this->templates->render(request: ['url' => $template], context: ['facts' => $facts])['url'] ?? '');
+		if ($redirect === '') {
+			return '';
+		}
+
+		$nonce = $this->nonces->issue(userId: $userId, sourceId: (string) $source->getUuid(), now: time());
+
+		return $redirect.$this->stateSeparator(url: $redirect).'state='.rawurlencode($nonce);
+	}//end installRedirect()
+
+	/**
+	 * The character that starts the next query parameter of an address.
+	 *
+	 * @param string $url The address.
+	 *
+	 * @return string `&` when the address has a query, else `?`.
+	 */
+	private function stateSeparator(string $url): string {
+		if (str_contains($url, '?') === true) {
+			return '&';
+		}
+
+		return '?';
+	}//end stateSeparator()
 
 	/**
 	 * Send the code to the conversion endpoint and decode the answer.
@@ -257,16 +286,13 @@ final class AppRegistrationCallback {
 	 * @param ObjectEntity         $source       The source.
 	 * @param RegistrationConfig   $registration The registration.
 	 * @param string               $userId       The administrator.
-	 * @param array<string, mixed> $query        The callback query, with the `state` and the installation value.
-	 * @param string               $param        The query parameter that holds the installation value.
+	 * @param mixed                $value        The installation value the provider sent.
 	 *
 	 * @return array{outcome: string, redirect: string}
 	 *
-	 * @throws RuntimeException When the state is missing or stale, nothing was created yet or the value is unusable.
+	 * @throws RuntimeException When nothing was created yet or the value is unusable.
 	 */
-	private function install(ObjectEntity $source, RegistrationConfig $registration, string $userId, array $query, string $param): array {
-		$this->nonces->consume(userId: $userId, sourceId: (string) $source->getUuid(), state: ($query['state'] ?? null), now: time());
-		$value   = $query[$param];
+	private function install(ObjectEntity $source, RegistrationConfig $registration, string $userId, mixed $value): array {
 		$install = $registration->section(name: 'install');
 		$state   = $registration->section(name: 'state');
 		if (($state['credentialId'] ?? '') === '') {
