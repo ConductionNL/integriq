@@ -535,6 +535,7 @@ return \OCA\Integriq\Middleware\Support\ApiPathAliases::withVersionedAliases([
 		['name' => 'appRegistration#start', 'url' => '/api/sources/{id}/app-registration/start', 'verb' => 'POST'],
 		['name' => 'appRegistration#callback', 'url' => '/api/sources/{id}/app-registration/callback', 'verb' => 'GET'],
 		['name' => 'appRegistration#disconnect', 'url' => '/api/sources/{id}/app-registration', 'verb' => 'DELETE'],
+		['name' => 'appRegistration#manual', 'url' => '/api/sources/{id}/app-registration/manual', 'verb' => 'POST'],
 		// sources-sftp-adapter: show the host key an SFTP source's server presents, and pin it once confirmed.
 		['name' => 'sourceHostKey#show', 'url' => '/api/sources/{id}/host-key', 'verb' => 'GET'],
 		['name' => 'sourceHostKey#pin', 'url' => '/api/sources/{id}/host-key', 'verb' => 'POST'],

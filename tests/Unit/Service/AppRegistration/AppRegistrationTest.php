@@ -567,5 +567,15 @@ class AppRegistrationTest extends TestCase {
 		$wired = new AppRegistrationController('integriq', $request, $this->starter(), $this->callbackStep([]), $store, $session, $this->urls(), $l10n, $disconnector);
 		self::assertSame(['disconnected' => true, 'credentialRemoved' => true, 'brokerMessage' => ''], $wired->disconnect(id: 'source-uuid')->getData());
 		self::assertSame(404, $wired->disconnect(id: 'missing')->getStatus());
+
+		$manualRequest = $this->createMock(IRequest::class);
+		$manualRequest->method('getParams')->willReturn(['appId' => '4242', 'privateKeyPem' => 'synthetic-pem']);
+		$manual = new AppRegistrationController('integriq', $manualRequest, $this->starter(), $this->callbackStep([]), $store, $session, $this->urls(), $l10n);
+		self::assertSame(['outcome' => 'connected'], $manual->manual(id: 'source-uuid')->getData());
+		self::assertSame(404, $manual->manual(id: 'missing')->getStatus());
+		$incomplete = $this->createMock(IRequest::class);
+		$incomplete->method('getParams')->willReturn(['appId' => '4242']);
+		$refused = (new AppRegistrationController('integriq', $incomplete, $this->starter(), $this->callbackStep([]), $store, $session, $this->urls(), $l10n))->manual(id: 'source-uuid');
+		self::assertSame([400, ['message' => 'Fill in privateKeyPem.']], [$refused->getStatus(), $refused->getData()]);
 	}//end testTheController()
 }//end class

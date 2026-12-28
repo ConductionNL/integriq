@@ -13762,6 +13762,50 @@
                     }
                 }
             }
+        },
+        "/sources/{id}/app-registration/manual": {
+            "post": {
+                "operationId": "app-registration-manual",
+                "summary": "Connect an app created at the provider by hand",
+                "description": "The body carries the credential's own fields, as the source's registration names them (for GitHub: appId, privateKeyPem, installationId, webhookSecret). They are stored in one broker credential and referenced from the source. Admin-only; no answer carries a secret.",
+                "tags": [
+                    "sources"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "description": "The source uuid.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Connected.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "outcome": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "A required field is missing, or the source declares no app registration."
+                    },
+                    "404": {
+                        "description": "The source does not exist."
+                    }
+                }
+            }
         }
     },
     "components": {

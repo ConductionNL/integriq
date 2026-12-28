@@ -147,6 +147,33 @@ final class AppRegistrationController extends Controller {
 	}//end callback()
 
 	/**
+	 * Connect an app the administrator created at the provider by hand, from the
+	 * credential's own fields in the request body. Admin only.
+	 *
+	 * @param string $id The source's uuid.
+	 *
+	 * @return JSONResponse
+	 *
+	 * @spec openspec/specs/provider-app-registration/spec.md#requirement-a-provider-app-is-registered-from-configuration-req-par-001
+	 */
+	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
+	public function manual(string $id): JSONResponse {
+		try {
+			$source = $this->source(id: $id);
+		} catch (RuntimeException $exception) {
+			return new JSONResponse(['message' => $exception->getMessage()], Http::STATUS_NOT_FOUND);
+		}
+
+		try {
+			$result = $this->callback->manual(source: $source, userId: $this->userId(), form: $this->request->getParams());
+		} catch (InvalidArgumentException | RuntimeException $exception) {
+			return new JSONResponse(['message' => $exception->getMessage()], Http::STATUS_BAD_REQUEST);
+		}
+
+		return new JSONResponse(['outcome' => $result['outcome']]);
+	}//end manual()
+
+	/**
 	 * Disconnect the source from the app it registered: the credential is forgotten and
 	 * the registration state cleared; the app itself stays at the provider. Admin only.
 	 *
