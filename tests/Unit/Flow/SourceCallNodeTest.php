@@ -617,6 +617,7 @@ class SourceCallNodeTest extends TestCase {
 		$this->callService->expects($this->never())->method('callAsync');
 
 		$this->expectException(UnexpectedValueException::class);
+		$this->expectExceptionMessageMatches('/rendered endpoint/');
 
 		$this->node->execute(new FlowNodeCall(
 			[['json' => ['issue' => ['ref' => '../../evil']]]],
