@@ -88,7 +88,7 @@ class SynchronizationUpdateTargetTest extends TestCase {
 		if (method_exists(ORObjectService::class, 'renderEntity') === true) {
 			$builder->onlyMethods(array_merge($methods, ['renderEntity']));
 		} else {
-			$builder->onlyMethods($methods)->addMethods(['renderEntity']);
+			$builder = $this->getMockBuilder(\OCA\Integriq\Tests\Helpers\ObjectServiceWithRenderEntityDouble::class)->disableOriginalConstructor()->onlyMethods(array_merge($methods, ['renderEntity']));
 		}
 
 		$openRegisters = $builder->getMock();

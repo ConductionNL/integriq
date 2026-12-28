@@ -859,7 +859,7 @@ class EndpointServiceTest extends TestCase {
 		if (method_exists(ORObjectService::class, 'getSchema') === true) {
 			$builder->onlyMethods(['getSchema']);
 		} else {
-			$builder->addMethods(['getSchema']);
+			$builder = $this->getMockBuilder(\OCA\Integriq\Tests\Helpers\ObjectServiceWithSchemaDouble::class)->disableOriginalConstructor()->onlyMethods(['getSchema']);
 		}
 
 		$mapper = $builder->getMock();

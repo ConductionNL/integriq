@@ -167,12 +167,17 @@ class EndpointServiceRuleProcessorsGoldenTest extends TestCase {
 		if ($mock === null) {
 			$existing = array_values(array_filter(array_keys($answers), fn ($name) => method_exists($class, $name)));
 			$missing = array_values(array_diff(array_keys($answers), $existing));
-			$builder = $this->getMockBuilder($class)->disableOriginalConstructor()->onlyMethods($existing);
+			$target = $class;
 			if ($missing !== []) {
-				$builder->addMethods($missing);
+				// PHPUnit 13 cannot add methods to a mock, so the class gains them in a subclass.
+				$target = 'OCA\Integriq\Tests\Generated\Double' . md5($class . implode(',', $missing));
+				if (class_exists($target) === false) {
+					$methods = implode('', array_map(static fn (string $name): string => 'public function ' . $name . '(...$args) { return null; }', $missing));
+					eval('namespace OCA\Integriq\Tests\Generated; class ' . substr($target, strlen('OCA\Integriq\Tests\Generated\\')) . ' extends \\' . ltrim($class, '\\') . ' {' . $methods . '}');
+				}
 			}
 
-			$mock = $builder->getMock();
+			$mock = $this->getMockBuilder($target)->disableOriginalConstructor()->onlyMethods(array_values(array_unique(array_merge($existing, $missing))))->getMock();
 		}
 
 		foreach ($answers as $name => $answer) {

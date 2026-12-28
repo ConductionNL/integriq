@@ -90,9 +90,7 @@ class SourceMappingServiceShimTest extends TestCase {
 		if (method_exists(IAppManager::class, 'getEnabledApps') === true) {
 			$appManager = $this->createMock(IAppManager::class);
 		} else {
-			$appManager = $this->getMockBuilder(IAppManager::class)
-				->addMethods(['getEnabledApps'])
-				->getMockForAbstractClass();
+			$appManager = $this->createMock(\OCA\Integriq\Tests\Helpers\AppManagerWithEnabledApps::class);
 		}
 
 		$appManager->method('getEnabledApps')->willReturn($enabled);

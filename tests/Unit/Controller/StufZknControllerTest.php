@@ -325,9 +325,16 @@ class StufZknControllerTest extends TestCase {
 		$identity = new \OCA\Integriq\Service\Dso\DsoIdentity($this->createMock(IUser::class), 'c-1');
 		$this->gate->method('identify')->willReturnOnConsecutiveCalls($refusal, $identity, $identity);
 		$this->syncService->method('receiveInbound')->with('')->willReturn('<Bv03/>');
-		$this->gate->expects($this->exactly(2))->method('deliver')->willReturnOnConsecutiveCalls(
-			$this->returnCallback(fn ($who, callable $operation) => $operation()),
-			$this->throwException(new \RuntimeException('write refused'))
+		$deliveries = 0;
+		$this->gate->expects($this->exactly(2))->method('deliver')->willReturnCallback(
+			function ($who, callable $operation) use (&$deliveries) {
+				$deliveries++;
+				if ($deliveries === 1) {
+					return $operation();
+				}
+
+				throw new \RuntimeException('write refused');
+			}
 		);
 		$notStored = new \OCP\AppFramework\Http\JSONResponse(['error' => 'not stored'], Http::STATUS_SERVICE_UNAVAILABLE);
 		$this->gate->expects($this->once())->method('notStored')->with('stuf-zkn-webhook', 'write refused')->willReturn($notStored);

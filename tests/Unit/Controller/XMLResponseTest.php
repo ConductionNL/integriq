@@ -377,9 +377,7 @@ class XMLResponseTest extends TestCase {
 		if (method_exists(IQueryBuilder::class, '__toString') === true) {
 			$builder = $this->createMock(IQueryBuilder::class);
 		} else {
-			$builder = $this->getMockBuilder(IQueryBuilder::class)
-				->addMethods(['__toString'])
-				->getMockForAbstractClass();
+			$builder = $this->createMock(\OCA\Integriq\Tests\Helpers\QueryBuilderWithToString::class);
 		}
 
 		$builder->method('__toString')->willReturn($sql);
