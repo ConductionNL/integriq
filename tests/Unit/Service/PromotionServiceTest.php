@@ -338,7 +338,7 @@ class PromotionServiceTest extends TestCase {
 	 *
 	 * @spec openspec/specs/environments-and-promotion/spec.md#scenario-preview-reflects-the-targets-own-createsupdatescollisions-classification
 	 * @spec openspec/specs/environments-and-promotion/spec.md#scenario-a-sources-credentialref-is-flagged-for-rebinding
-	 * @spec openspec/specs/environments-and-promotion/spec.md#scenario-preview-reflects-the-targets-own-creates-updates-collisions-classification
+	 * @spec openspec/specs/environments-and-promotion/spec.md#scenario-preview-reflects-the-target-s-own-creates-updates-collisions-classification
 	 *
 	 * @return void
 	 */
