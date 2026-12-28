@@ -47,6 +47,8 @@ class AdoptCrmJiraIds extends Command {
 	 * Constructor.
 	 *
 	 * @param CrmJiraIdsMigration $migration The migration.
+	 *
+	 * @spec openspec/changes/crm-ids-on-contracts/specs/jira-tempo-sync/spec.md#requirement-existing-leads-and-tickets-are-cleaned
 	 */
 	public function __construct(
 		private readonly CrmJiraIdsMigration $migration,
@@ -62,20 +64,18 @@ class AdoptCrmJiraIds extends Command {
 	 * @spec openspec/changes/crm-ids-on-contracts/specs/jira-tempo-sync/spec.md#requirement-existing-leads-and-tickets-are-cleaned
 	 */
 	protected function configure(): void {
-		$this->setName(name: 'integriq:contracts:adopt-crm-jira-ids')
-			->setDescription(
-				description: 'Move the Jira key of existing pipelinq leads and tickets onto their crm-issues contracts and remove it from them; '
-				. 'one without a contract gets it from the issue id Jira gives for its key. '
-				. 'Dry run unless --apply is given.'
-			)
-			->addOption(name: 'apply', mode: InputOption::VALUE_NONE, description: 'Move the ids. Without it the command only counts.')
-			->addOption(
-				name: 'site',
-				mode: InputOption::VALUE_REQUIRED,
-				description: 'The Jira site address, for the browse address of a contract that has none. '
-				. 'Without it a new contract takes the site Jira answers from.',
-				default: ''
-			);
+		$this->setName(name: 'integriq:contracts:adopt-crm-jira-ids');
+		$this->setDescription(
+			description: 'Move the Jira key of existing pipelinq leads and tickets onto their crm-issues contracts and remove it from them; '
+			. 'one without a contract gets it from the issue id Jira gives for its key. Dry run unless --apply is given.'
+		);
+		$this->addOption(
+			name: 'site',
+			mode: InputOption::VALUE_REQUIRED,
+			description: 'The Jira site address, for the browse address. Without it a new contract takes the site Jira answers from.',
+			default: ''
+		);
+		$this->addOption(name: 'apply', mode: InputOption::VALUE_NONE, description: 'Move the ids. Without it the command only counts.');
 	}//end configure()
 
 	/**
@@ -90,16 +90,17 @@ class AdoptCrmJiraIds extends Command {
 	 */
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		$apply = ((bool)$input->getOption(name: 'apply'));
+		$site  = (string)$input->getOption(name: 'site');
 		$mode  = 'DRY RUN: nothing is saved.';
 		if ($apply === true) {
 			$mode = 'Applying.';
 		}
 
 		$output->writeln(messages: $mode);
-		$counts = $this->migration->run(apply: $apply, site: (string)$input->getOption(name: 'site'));
-		foreach ($counts as $name => $count) {
-			$output->writeln(messages: sprintf('%-17s %d', $name, $count));
-		}
+
+		$counts = $this->migration->run(apply: $apply, site: $site);
+		$lines  = array_map(static fn (string $name, int $count): string => sprintf('%-17s %d', $name, $count), array_keys($counts), $counts);
+		$output->writeln(messages: $lines);
 
 		return (int)($counts['failed'] > 0);
 	}//end execute()
