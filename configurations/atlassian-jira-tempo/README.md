@@ -52,6 +52,23 @@ The client match never creates a client: a customer no client has, or that two c
 
 The owner change needs a `runAs` account that may assign leads and tickets: pipelinq's lead and ticket authorization declares no `assign`, so that is an administrator.
 
+## What planninq gets from Jira
+
+With `planning.enabled` in `jira-tempo-settings` (off in the package), `jira-issue-upsert` hands every unrestricted issue to `jira-issue-planning` after its case is written. Install planninq first.
+
+| Jira | planninq |
+|---|---|
+| Project | A `project` with the Jira project key as `key`. A project with that key is used as it is; else one is created with the Jira project's name and `planning.projectStatus`. A key planninq does not accept (a capital letter and one to nine capitals or digits) is not planned. |
+| Sprint (the `fields.sprint` field) | An `iteration` of that project: name, goal, start and end date, and state through `planning.sprintStatus` (`future` planned, `active` active, `closed` closed). The issue's active sprint counts, else its future one, else its last. |
+| fixVersion | A `projectRelease`: name, description, start and release date, status archived, released or planned. The first version that is neither released nor archived counts, else the first. |
+| Issue | A `task` with `zaakUuid` = its case, title, status (`planning.taskStatus`), priority, `issueType` (`epic` for an epic), `iteration`, `release`, `epic` (its parent epic's task, once that task exists), `storyPoints` from `fields.estimate` and `estimateSize` from `fields.tshirt`. |
+
+The case then gets no `sprint`, `schatting` or `tshirt` property. A restricted issue is not planned, because a planninq task is read by every member of its project. No Jira id lands on a planninq object: the uuids are derived from the Jira ids, and the issue id and key live on the task's `jira-planning-tasks` contract. planninq numbers the task's own key.
+
+planninq keeps an iteration's closed state, a release's released state and a new task's key to its own actions when a person writes them, and a flow writes as its run account. Until planninq accepts an import as such (ConductionNL/planninq#1910), a sprint closed in Jira stays open in planninq until it is closed there.
+
+A Tempo worklog books to the same project: `tempo.projectMap` when it names the key, else the planninq project with that key, else the uuid `jira-issue-planning` creates that project with.
+
 ## Flows
 
 | Flow | Runs |
@@ -70,7 +87,7 @@ In a dry run nothing is written, so a case the dry run would create does not exi
 | `webhooks-ensure` | Daily, and from the source's Register webhook button. |
 | `jira-attachments-backfill` | By hand, once, after the attachment flow is enabled: gives cases written before it their files. Reads the issues that have attachments in the configured projects one page at a time, skips a restricted issue and one without a case, and hands the rest to `jira-issue-attachments`, in slices of at most 10 pages or 600 seconds. A second run fetches nothing. |
 | `tempo-entry-created`, `tempo-entry-edited` | When a humaniq time entry is created or edited in cloud. They call `tempo-worklog-outbound`, which writes the entry to Tempo as a worklog when its case is a Jira issue and its employee has a Jira account in the user map, and stores a new worklog's id on the entry. Before it updates a worklog it reads it from Tempo and sends back every work attribute the worklog carries, because Tempo's update replaces the whole worklog. Only the WBSO attribute and the account attribute change, and only when the entry says otherwise. Writes by the inbound Tempo flows and by the write-back itself start nothing, and neither does a delete: deleting a worklog in Tempo stays manual. |
-| `jira-issue-upsert`, `jira-issue-children`, `jira-issue-attachments`, `jira-issue-relations`, `tempo-worklog-upsert`, `tempo-worklog-outbound`, `tempo-leave`, `crm-issue-upsert`, `crm-issue-notes`, `crm-issue-attachments` | Called by the flows above. |
+| `jira-issue-upsert`, `jira-issue-children`, `jira-issue-attachments`, `jira-issue-planning`, `jira-issue-relations`, `tempo-worklog-upsert`, `tempo-worklog-outbound`, `tempo-leave`, `crm-issue-upsert`, `crm-issue-notes`, `crm-issue-attachments` | Called by the flows above. |
 
 Every flow arrives disabled.
 
@@ -82,7 +99,7 @@ Every flow arrives disabled.
 4. Register the credentials in the credential broker: `jira-cloud-api-token` (generic-basic), `jira-cloud-webhook-secret` (generic-apikey), `tempo-cloud-api-token` (generic-bearer) and `tempo-cloud-webhook-secrets` (generic-apikey). Register them for the organisation, not as a personal credential: polls, webhooks and `occ` runs have no session, and a personal credential is refused there. Set the location and username of `jira-cloud` and enable both sources.
    Every trigger ships with an empty `runAs`. Set it, in your overlay or on the flow screen, to the account the sync writes as, before you enable the flow.
 5. Upgrading from the hand-written sync? Run `occ maintenance:repair` after the import. Your `jira_tempo_sync` settings move into the package once; the old keys go after `jira-issues-poll` has run successfully. Secrets do not move: register them in step 4.
-6. Publish the sub-flows the polls and webhooks call: `jira-issue-upsert`, `jira-issue-relations`, `jira-issue-children`, `tempo-worklog-upsert`, `tempo-leave`, `crm-issue-upsert`, `crm-issue-notes` and `crm-issue-attachments`. Every imported flow arrives as a draft, and a dry run only goes into a sub-flow that is published: against a draft the sub-flow step reports `performed: false` and the run shows no outcomes. They have a manual trigger, so publishing them starts nothing; they run only when a flow calls them.
+6. Publish the sub-flows the polls and webhooks call: `jira-issue-upsert`, `jira-issue-relations`, `jira-issue-children`, `jira-issue-planning`, `tempo-worklog-upsert`, `tempo-leave`, `crm-issue-upsert`, `crm-issue-notes` and `crm-issue-attachments`. Every imported flow arrives as a draft, and a dry run only goes into a sub-flow that is published: against a draft the sub-flow step reports `performed: false` and the run shows no outcomes. They have a manual trigger, so publishing them starts nothing; they run only when a flow calls them.
 7. Run `jira-issues-poll` as a dry run from the flow screen. Open the run: every step shows what it would create, update or leave unchanged. Nothing is written.
 8. Comments become synced notes (OpenRegister's [synced notes](https://github.com/ConductionNL/openregister/blob/main/docs/features/synced-notes.md)). Each note carries its Jira comment id (`<id>#<n>` for a part of a long comment), and a comment already copied is skipped on that id. A note an earlier load wrote without an id, with the same text, is adopted: it gets the id, and its text and author stay as they are. When the case holds two or more such notes the step leaves them alone and reports them as `ambiguous` in the run, so you can tidy them by hand. A Jira author without an account is written as an external author under their Jira name; no account is created. Needs OpenRegister with synced notes.
 9. Enable the flows. Run `webhooks-ensure` once to register the Jira webhook and the Tempo subscriptions, then set `webhooksActive` to `true`.
