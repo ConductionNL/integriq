@@ -4,6 +4,7 @@
         "flows": [
             "flows/crm-issue-upsert.json",
             "flows/crm-poll.json",
+            "flows/jira-attachments-backfill.json",
             "flows/jira-case-assignee.json",
             "flows/jira-case-outbound-retry.json",
             "flows/jira-case-outbound.json",

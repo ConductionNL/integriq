@@ -26,19 +26,20 @@ use OCA\Integriq\Service\ApiDesign\Check\LengthCheck;
 use OCA\Integriq\Service\ApiDesign\Check\PatternCheck;
 use OCA\Integriq\Service\ApiDesign\Check\SchemaCheck;
 use OCA\Integriq\Service\ApiDesign\Check\TruthyCheck;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
  * One test per check type, each with a passing and a failing value.
- *
- * @covers \OCA\Integriq\Service\ApiDesign\Check\TruthyCheck
- * @covers \OCA\Integriq\Service\ApiDesign\Check\FalsyCheck
- * @covers \OCA\Integriq\Service\ApiDesign\Check\PatternCheck
- * @covers \OCA\Integriq\Service\ApiDesign\Check\EnumCheck
- * @covers \OCA\Integriq\Service\ApiDesign\Check\CasingCheck
- * @covers \OCA\Integriq\Service\ApiDesign\Check\SchemaCheck
- * @covers \OCA\Integriq\Service\ApiDesign\Check\LengthCheck
  */
+#[CoversClass(\OCA\Integriq\Service\ApiDesign\Check\TruthyCheck::class)]
+#[CoversClass(\OCA\Integriq\Service\ApiDesign\Check\FalsyCheck::class)]
+#[CoversClass(\OCA\Integriq\Service\ApiDesign\Check\PatternCheck::class)]
+#[CoversClass(\OCA\Integriq\Service\ApiDesign\Check\EnumCheck::class)]
+#[CoversClass(\OCA\Integriq\Service\ApiDesign\Check\CasingCheck::class)]
+#[CoversClass(\OCA\Integriq\Service\ApiDesign\Check\SchemaCheck::class)]
+#[CoversClass(\OCA\Integriq\Service\ApiDesign\Check\LengthCheck::class)]
 class RuleChecksTest extends TestCase {
 
 	public function testTruthyNeedsAPresentNonEmptyValue(): void {
@@ -228,9 +229,7 @@ class RuleChecksTest extends TestCase {
 		];
 	}//end typedValues()
 
-	/**
-	 * @dataProvider typedValues
-	 */
+	#[DataProvider('typedValues')]
 	public function testSchemaTypes(string $type, mixed $value, bool $fits): void {
 		$result = (new SchemaCheck())->check(value: $value, present: true, options: ['schema' => ['type' => $type]]);
 
