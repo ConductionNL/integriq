@@ -97,6 +97,7 @@ back to a lower-safety path.
 - **THEN** the JWT payload SHALL be Twig-rendered then JSON-decoded
 - **AND** an RS private-key JWK SHALL be built from the secret
 - **AND** a compact-serialised JWS SHALL be returned
+- @e2e exclude covered by `tests/Unit/Service/AuthenticationServiceJwtTest.php::testAPs256TokenIsAnRsaPssSignedCompactJws` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a ZGW client secret shorter than 32 bytes still signs
 
@@ -125,6 +126,7 @@ back to a lower-safety path.
   path)
 - **AND** the file's permission mode SHALL be `0600` at the moment its contents are
   written
+- @e2e exclude covered by `tests/Unit/Service/AuthenticationServiceTest.php::testGetRSJWKTempFileHasMode0600AndUnpredictableName` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: the private-key temp file is removed even when key parsing fails
 
@@ -134,6 +136,7 @@ back to a lower-safety path.
 - **THEN** the exception SHALL propagate to the caller
 - **AND** the temp file created for the (invalid) key material SHALL NOT remain on
   disk after the method returns/throws
+- @e2e exclude covered by `tests/Unit/Service/AuthenticationServiceTest.php::testGetRSJWKRemovesTempFileWhenKeyParsingFails` (phpunit); backend behaviour with no browser surface
 
 #### Notes
 
@@ -201,6 +204,7 @@ header (e.g. `Authorization: Bearer {{ oauthToken(source) }}`).
 - **WHEN** a Twig template invokes `{{ jwtToken(source) }}`
 - **THEN** the runtime SHALL call `AuthenticationService::fetchJWTToken($authConfig)`
 - **AND** SHALL return the signed JWT string
+- @e2e exclude covered by `tests/Unit/Twig/AuthenticationRuntimeTest.php::testJwtTokenPassesTheAuthenticationBlock` (phpunit); backend behaviour with no browser surface
 
 #### Notes
 
@@ -237,6 +241,7 @@ templates and by the mapping engine:
 - **GIVEN** `createSlug('Hello_World 2026!')`
 - **WHEN** the helper runs
 - **THEN** the result SHALL be `'hello-world-2026'`
+- @e2e exclude covered by `tests/Unit/Twig/MappingRuntimeTest.php::testCreateSlug` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: callSource strips the source location prefix from the endpoint
 
@@ -244,6 +249,7 @@ templates and by the mapping engine:
   call `callSource(sourceId, 'https://api.example.test/v1/things', 'GET')`
 - **WHEN** `callSource(...)` runs
 - **THEN** the effective endpoint passed to `CallService::call` SHALL be `'/things'`
+- @e2e exclude covered by `tests/Unit/Twig/MappingRuntimeTest.php::testCallSourceStripsTheLocationAndReturnsTheBody` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: getFileContents returns the contents of the file with that id
 
@@ -253,6 +259,7 @@ templates and by the mapping engine:
 - **AND** it SHALL return `null` when the object is not found or holds no file with that id
 
 A Nextcloud file id is unique, so two matches cannot occur; the code returns the first match.
+- @e2e exclude covered by `tests/Unit/Twig/MappingRuntimeTest.php::testGetFileContentsOfAnObjectThatIsNotFoundIsNull` and `tests/Unit/Twig/MappingRuntimeTest.php::testGetFileContentsReturnsTheMatchingFile` and `tests/Unit/Twig/MappingRuntimeTest.php::testGetFileContentsWithoutAMatchingFileIsNull` (phpunit); backend behaviour with no browser surface
 
 #### Notes
 
