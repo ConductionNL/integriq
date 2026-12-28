@@ -39,10 +39,6 @@ use OCA\Integriq\Service\AppRegistration\PublicUrl;
 use OCA\Integriq\Service\Authentication\SignedJwtExchange;
 use OCA\Integriq\Service\AuthenticationService;
 use OCA\Integriq\Service\ConnectionStoreInterface;
-use OCA\Integriq\Service\GitHubApp\GitHubAppManifest;
-use OCA\Integriq\Service\GitHubApp\GitHubAppManifestUrls;
-use OCA\Integriq\Service\GitHubApp\GitHubAppOwner;
-use OCA\Integriq\Service\GitHubApp\GitHubAppTokenProvider;
 use OCA\Integriq\Service\SourceWebhook\WebhookFlows;
 use OCA\Integriq\Service\SourceWebhook\WebhookTemplates;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -251,7 +247,17 @@ class AppRegistrationTest extends TestCase {
 	}//end conversionAnswer()
 
 	/**
-	 * The started registration posts the same manifest to the same address GitHubAppManifest builds.
+	 * What the deleted GitHub App classes produced for the same input, recorded before they went.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function recorded(): array {
+		return json_decode((string) file_get_contents(__DIR__ . '/../../../fixtures/parity/github-app-manifest.json'), true, 512, JSON_THROW_ON_ERROR);
+	}//end recorded()
+
+	/**
+	 * The started registration posts the same manifest to the same address the GitHub App screen used,
+	 * as recorded from GitHubAppManifest in tests/fixtures/parity/github-app-manifest.json.
 	 *
 	 * @return void
 	 */
@@ -259,13 +265,10 @@ class AppRegistrationTest extends TestCase {
 		$start = $this->starter()->start(source: $this->source(), userId: 'admin', form: ['ownerType' => 'organization', 'organization' => 'example-org', 'name' => '']);
 
 		parse_str((string) parse_url($start['action'], PHP_URL_QUERY), $query);
-		$expected = GitHubAppManifest::build(
-			name: 'Zuiddrecht integriq',
-			urls: new GitHubAppManifestUrls(homepage: 'https://cloud.example/', webhook: self::HOOK, redirect: self::CALLBACK, setup: self::CALLBACK)
-		);
-		self::assertEquals($expected, json_decode($start['manifest'], true));
+		$recorded = self::recorded();
+		self::assertEquals($recorded['manifestPublicHook'], json_decode($start['manifest'], true));
 		self::assertSame(
-			GitHubAppManifest::action(owner: new GitHubAppOwner(type: 'organization', organization: 'example-org', name: 'x'), state: (string) $query['state']),
+			str_replace('%7Bstate%7D', rawurlencode((string) $query['state']), (string) $recorded['organizationAction']),
 			$start['action']
 		);
 		self::assertSame('manifest', $start['manifestField']);
@@ -277,21 +280,18 @@ class AppRegistrationTest extends TestCase {
 	}//end testStartReproducesTheGitHubManifestAndAction()
 
 	/**
-	 * A webhook address GitHub cannot reach leaves the hook out, as GitHubAppManifest does.
+	 * A webhook address GitHub cannot reach leaves the hook out, as the recorded GitHubAppManifest did.
 	 *
 	 * @return void
 	 */
 	public function testAPrivateWebhookIsLeftOut(): void {
 		$this->hookUrl = 'https://cloud.local/hook';
 		$start = $this->starter()->start(source: $this->source(), userId: 'admin', form: ['ownerType' => 'user']);
-		$expected = GitHubAppManifest::build(
-			name: 'Zuiddrecht integriq',
-			urls: new GitHubAppManifestUrls(homepage: 'https://cloud.example/', webhook: $this->hookUrl, redirect: self::CALLBACK, setup: self::CALLBACK)
-		);
+		$recorded = self::recorded();
 
-		self::assertEquals($expected, json_decode($start['manifest'], true));
+		self::assertEquals($recorded['manifestPrivateHook'], json_decode($start['manifest'], true));
 		self::assertFalse($start['webhookActive']);
-		self::assertSame(GitHubAppManifest::isPublic(url: 'https://10.0.0.1/x'), (new PublicUrl())->isPublic(url: 'https://10.0.0.1/x'));
+		self::assertSame($recorded['privateAddressIsPublic'], (new PublicUrl())->isPublic(url: 'https://10.0.0.1/x'));
 	}//end testAPrivateWebhookIsLeftOut()
 
 	/**
@@ -502,7 +502,7 @@ class AppRegistrationTest extends TestCase {
 	}//end testARefusedConversionMintsNothing()
 
 	/**
-	 * The template's token exchange sends what GitHubAppTokenProvider sends.
+	 * The template's token exchange sends what GitHubAppTokenProvider sent, as recorded at the same clock.
 	 *
 	 * @return void
 	 */
@@ -519,18 +519,12 @@ class AppRegistrationTest extends TestCase {
 		$service = new AuthenticationService(new ArrayLoader([]), new SignedJwtExchange(http: new Client(['handler' => $stack]), clock: static fn (): int => 1766300000));
 		self::assertSame('t-1', $service->fetchSignedJwtExchangeToken($authentication));
 
-		$legacy = [];
-		$stack  = HandlerStack::create(new MockHandler([new Response(201, [], '{"token":"t-1","expires_at":"2099-01-01T00:00:00Z"}')]));
-		$stack->push(Middleware::history($legacy));
-		$provider = new GitHubAppTokenProvider(http: new Client(['handler' => $stack]), credential: $credential, clock: static fn (): int => 1766300000);
-		self::assertSame('t-1', $provider());
-
+		$theirs = self::recorded()['tokenRequest'];
 		$ours   = $generic[0]['request'];
-		$theirs = $legacy[0]['request'];
-		self::assertSame([(string) $theirs->getUri(), $theirs->getMethod()], [(string) $ours->getUri(), $ours->getMethod()]);
-		self::assertSame($theirs->getHeaderLine('Accept'), $ours->getHeaderLine('Accept'));
+		self::assertSame([$theirs['uri'], $theirs['method']], [(string) $ours->getUri(), $ours->getMethod()]);
+		self::assertSame($theirs['accept'], $ours->getHeaderLine('Accept'));
 		$claims = static fn (string $authorization): array => (array) json_decode((string) base64_decode(strtr(explode('.', $authorization)[1], '-_', '+/')), true);
-		self::assertEquals($claims($theirs->getHeaderLine('Authorization')), $claims($ours->getHeaderLine('Authorization')));
+		self::assertEquals($theirs['claims'], $claims($ours->getHeaderLine('Authorization')));
 	}//end testTheTemplateMintsTokensLikeTheTokenProvider()
 
 	/**
