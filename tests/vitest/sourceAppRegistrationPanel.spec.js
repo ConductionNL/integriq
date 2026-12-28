@@ -65,8 +65,23 @@ describe('SourceAppRegistrationPanel', () => {
 		expect(wrapper.find('[data-testid="source-app-registration-start"]').text()).toBe('Register app')
 	})
 
+	it('needs an organisation unless the app is personal', async () => {
+		const wrapper = mountFor({ configuration: { registration: TEMPLATE } })
+		const start = () => wrapper.find('[data-testid="source-app-registration-start"]')
+
+		expect(start().attributes('disabled')).toBeDefined()
+		await wrapper.find('[data-testid="source-app-registration-owner-user"]').setValue(true)
+		expect(wrapper.find('[data-testid="source-app-registration-organization"]').exists()).toBe(false)
+		expect(start().attributes('disabled')).toBeUndefined()
+		await wrapper.find('[data-testid="source-app-registration-owner-organization"]').setValue(true)
+		await wrapper.find('[data-testid="source-app-registration-organization"]').setValue('ConductionNL')
+		expect(start().attributes('disabled')).toBeUndefined()
+		expect(wrapper.find('input[name="organization"]').element.value).toBe('ConductionNL')
+	})
+
 	it('submits the form when Register app is pressed', async () => {
 		const wrapper = mountFor({ configuration: { registration: TEMPLATE } })
+		await wrapper.find('[data-testid="source-app-registration-organization"]').setValue('ConductionNL')
 		const submit = vi.spyOn(wrapper.find('form').element, 'submit').mockImplementation(() => {})
 
 		await wrapper.find('[data-testid="source-app-registration-start"]').trigger('click')

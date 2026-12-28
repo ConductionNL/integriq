@@ -9801,7 +9801,11 @@ OC.L10N.register(
         "The provider app is registered and connected to this source.": "De provider-app is geregistreerd en met deze bron verbonden.",
         "No provider app is registered for this source yet.": "Voor deze bron is nog geen provider-app geregistreerd.",
         "Register the app again": "App opnieuw registreren",
-        "Register app": "App registreren"
+        "Register app": "App registreren",
+        "Who owns the app": "Wie is eigenaar van de app",
+        "An organisation": "Een organisatie",
+        "My personal account": "Mijn persoonlijke account",
+        "App name (optional)": "Naam van de app (optioneel)"
     },
     "nplurals=2; plural=(n != 1);"
 )

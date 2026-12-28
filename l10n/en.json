@@ -5548,7 +5548,11 @@
         "The provider app is registered and connected to this source.": "The provider app is registered and connected to this source.",
         "No provider app is registered for this source yet.": "No provider app is registered for this source yet.",
         "Register the app again": "Register the app again",
-        "Register app": "Register app"
+        "Register app": "Register app",
+        "Who owns the app": "Who owns the app",
+        "An organisation": "An organisation",
+        "My personal account": "My personal account",
+        "App name (optional)": "App name (optional)"
     },
     "plurals": {}
 }

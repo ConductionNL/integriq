@@ -31,9 +31,47 @@
 			:action="startUrl"
 			data-testid="source-app-registration-form">
 			<input type="hidden" name="requesttoken" :value="requestToken">
+			<fieldset class="appRegistration__owner">
+				<legend>{{ t('integriq', 'Who owns the app') }}</legend>
+				<label>
+					<input
+						v-model="ownerType"
+						type="radio"
+						name="ownerType"
+						value="organization"
+						data-testid="source-app-registration-owner-organization">
+					{{ t('integriq', 'An organisation') }}
+				</label>
+				<label>
+					<input
+						v-model="ownerType"
+						type="radio"
+						name="ownerType"
+						value="user"
+						data-testid="source-app-registration-owner-user">
+					{{ t('integriq', 'My personal account') }}
+				</label>
+			</fieldset>
+			<label v-if="ownerType === 'organization'" class="appRegistration__field">
+				{{ t('integriq', 'Organisation') }}
+				<input
+					v-model="organization"
+					type="text"
+					name="organization"
+					required
+					data-testid="source-app-registration-organization">
+			</label>
+			<label class="appRegistration__field">
+				{{ t('integriq', 'App name (optional)') }}
+				<input
+					v-model="name"
+					type="text"
+					name="name"
+					data-testid="source-app-registration-name">
+			</label>
 			<NcButton
 				variant="primary"
-				:disabled="!objectId"
+				:disabled="!canStart"
 				data-testid="source-app-registration-start"
 				@click="start">
 				{{ connected ? t('integriq', 'Register the app again') : t('integriq', 'Register app') }}
@@ -58,6 +96,14 @@ export default {
 			from: 'cnSectionContext',
 			default: () => ({ value: { objectId: null, object: null } }),
 		},
+	},
+
+	data() {
+		return {
+			ownerType: 'organization',
+			organization: '',
+			name: '',
+		}
 	},
 
 	computed: {
@@ -120,6 +166,15 @@ export default {
 		},
 
 		/**
+		 * Whether the form is complete: a source, and an organisation unless the app is personal.
+		 *
+		 * @return {boolean} true when it can be sent
+		 */
+		canStart() {
+			return this.objectId !== '' && (this.ownerType === 'user' || this.organization.trim() !== '')
+		},
+
+		/**
 		 * The start endpoint of this source's registration.
 		 *
 		 * @return {string} the URL
@@ -147,7 +202,7 @@ export default {
 		 * @return {void}
 		 */
 		start() {
-			if (this.objectId !== '') {
+			if (this.canStart) {
 				this.$refs.form.submit()
 			}
 		},
@@ -156,9 +211,16 @@ export default {
 </script>
 
 <style scoped>
-.appRegistration {
+.appRegistration,
+.appRegistration form,
+.appRegistration__field {
 	display: flex;
 	flex-direction: column;
 	gap: 8px;
+}
+
+.appRegistration__owner {
+	display: flex;
+	gap: 16px;
 }
 </style>
