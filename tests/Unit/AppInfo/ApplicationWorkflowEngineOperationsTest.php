@@ -42,15 +42,16 @@ use OCP\AppFramework\Bootstrap\IRegistrationContext;
 use OCP\AppFramework\IAppContainer;
 use OCP\EventDispatcher\IEventDispatcher;
 use OCP\WorkflowEngine\Events\RegisterOperationsEvent;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionClass;
 use OCA\Integriq\Tests\Helpers\AppContainerInjection;
 
 /**
- * @covers \OCA\Integriq\AppInfo\Application
  * @spec openspec/specs/flow-workflowengine-operations/spec.md#requirement-workflowengine-operation-registration-must-be-feature-detected-on-the-workflowengine-app-req-001
  */
+#[CoversClass(\OCA\Integriq\AppInfo\Application::class)]
 class ApplicationWorkflowEngineOperationsTest extends TestCase {
 	use AppContainerInjection;
 

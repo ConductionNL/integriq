@@ -26,13 +26,13 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Intake;
 
 use OCA\Integriq\Intake\InboundMessage;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Storing without bytes, and reading back with narrowed shapes.
- *
- * @covers \OCA\Integriq\Intake\InboundMessage
  */
+#[CoversClass(\OCA\Integriq\Intake\InboundMessage::class)]
 class InboundMessageStorageTest extends TestCase {
 
 	/**

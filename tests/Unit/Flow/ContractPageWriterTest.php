@@ -24,13 +24,12 @@ use OCA\Integriq\Flow\ContractPageWriter;
 use OCA\Integriq\Flow\FlowNodeException;
 use OCA\Integriq\Service\SynchronizationContractServiceInterface;
 use OCP\IL10N;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
-/**
- * @covers \OCA\Integriq\Flow\ContractPageWriter
- */
+#[CoversClass(\OCA\Integriq\Flow\ContractPageWriter::class)]
 class ContractPageWriterTest extends TestCase {
 
 	/**

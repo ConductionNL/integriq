@@ -40,6 +40,7 @@ use OCA\Integriq\Tests\Helpers\OptOutFixture;
 use OCA\Integriq\Db\OptOutLogEntry;
 use OCP\IDBConnection;
 use OCP\AppFramework\Db\DoesNotExistException;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
@@ -47,9 +48,8 @@ use OCA\Integriq\Tests\Support\LegacyObjectArgs;
 
 /**
  * The gate decision per channel, a refusal, a failed send and a missing message.
- *
- * @covers \OCA\Integriq\Intake\IntakeReplyService
  */
+#[CoversClass(\OCA\Integriq\Intake\IntakeReplyService::class)]
 class IntakeReplyServiceGateTest extends TestCase {
 
 	private const UUID = 'msg-1';

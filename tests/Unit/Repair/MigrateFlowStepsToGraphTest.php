@@ -27,14 +27,13 @@ use OCA\Integriq\Repair\MigrateFlowStepsToGraph;
 use OCA\Integriq\Service\FlowGraphMigrationService;
 use OCA\Integriq\Service\FlowGraphMigrationServiceInterface;
 use OCP\Migration\IOutput;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
-/**
- * @covers \OCA\Integriq\Repair\MigrateFlowStepsToGraph
- */
+#[CoversClass(\OCA\Integriq\Repair\MigrateFlowStepsToGraph::class)]
 class MigrateFlowStepsToGraphTest extends TestCase {
 
 	/**

@@ -24,11 +24,10 @@ use OCA\Integriq\Controller\StufProviderController;
 use OCA\Integriq\Service\StufZkn\StufProviderReceiver;
 use OCA\Integriq\Service\StufZkn\StufZknRequestBody;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Integriq\Controller\StufProviderController
- */
+#[CoversClass(\OCA\Integriq\Controller\StufProviderController::class)]
 class StufProviderControllerTest extends TestCase {
 
 	/**

@@ -21,6 +21,8 @@ namespace OCA\Integriq\Tests\Unit\Auth\Idp;
 use OCA\Integriq\Auth\Idp\IdpConsumer;
 use OCA\Integriq\Auth\Idp\IdpConsumerSecretResolver;
 use OCA\OpenRegister\Service\Credential\CredentialBrokerService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -30,10 +32,9 @@ use stdClass;
 
 /**
  * Tests IdpConsumerSecretResolver.
- *
- * @covers \OCA\Integriq\Auth\Idp\IdpConsumerSecretResolver
- * @uses \OCA\Integriq\Auth\Idp\IdpConsumer
  */
+#[CoversClass(\OCA\Integriq\Auth\Idp\IdpConsumerSecretResolver::class)]
+#[UsesClass(\OCA\Integriq\Auth\Idp\IdpConsumer::class)]
 class IdpConsumerSecretResolverBehaviourTest extends TestCase {
 
 	/**

@@ -27,14 +27,13 @@ namespace OCA\Integriq\Tests\Unit\AppInfo;
 use OCA\Integriq\AppInfo\Application;
 use OCP\AppFramework\IAppContainer;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionClass;
 use OCA\Integriq\Tests\Helpers\AppContainerInjection;
 
-/**
- * @covers \OCA\Integriq\AppInfo\Application
- */
+#[CoversClass(\OCA\Integriq\AppInfo\Application::class)]
 class ApplicationStorageMigratedTest extends TestCase {
 	use AppContainerInjection;
 

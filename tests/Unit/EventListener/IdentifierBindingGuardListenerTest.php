@@ -30,6 +30,8 @@ use OCA\OpenRegister\Db\SchemaMapper;
 use OCA\OpenRegister\Event\ObjectCreatingEvent;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
 use OCP\IL10N;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use RuntimeException;
@@ -38,12 +40,11 @@ require_once __DIR__ . '/../Service/Publication/PublicationBindingWorld.php';
 
 /**
  * One body, one active identifier (REQ-WOOM-005).
- *
- * @covers \OCA\Integriq\EventListener\IdentifierBindingGuardListener
- * @covers \OCA\Integriq\Service\Publication\SavedObjectSchema
- * @uses   \OCA\Integriq\Service\Publication\PublicationBindingTable
- * @uses   \OCA\Integriq\Service\Publication\EngineObjectReader
  */
+#[CoversClass(\OCA\Integriq\EventListener\IdentifierBindingGuardListener::class)]
+#[CoversClass(\OCA\Integriq\Service\Publication\SavedObjectSchema::class)]
+#[UsesClass(\OCA\Integriq\Service\Publication\PublicationBindingTable::class)]
+#[UsesClass(\OCA\Integriq\Service\Publication\EngineObjectReader::class)]
 class IdentifierBindingGuardListenerTest extends TestCase {
 	use PublicationBindingWorld;
 
