@@ -42,18 +42,18 @@ use OCP\IURLGenerator;
 use OCP\IUser;
 use OCP\IUserManager;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
-/**
- * @covers \OCA\Integriq\Service\SynchronizationService
- * @covers \OCA\Integriq\Service\Synchronization\PageNavigation
- * @covers \OCA\Integriq\Service\Synchronization\SourcePageCursor
- * @covers \OCA\Integriq\Flow\SourcePaginateNode
- * @covers \OCA\Integriq\Flow\SourcePageTrace
- */
+#[CoversClass(\OCA\Integriq\Service\SynchronizationService::class)]
+#[CoversClass(\OCA\Integriq\Service\Synchronization\PageNavigation::class)]
+#[CoversClass(\OCA\Integriq\Service\Synchronization\SourcePageCursor::class)]
+#[CoversClass(\OCA\Integriq\Flow\SourcePaginateNode::class)]
+#[CoversClass(\OCA\Integriq\Flow\SourcePageTrace::class)]
 class SynchronizationFetchSourcePageTest extends TestCase {
 
 	private const LOCATION = 'https://api.example.org/4';
@@ -661,10 +661,10 @@ class SynchronizationFetchSourcePageTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @dataProvider pagingStyles
 	 *
 	 * @spec openspec/changes/source-paginate-page-at-a-time/specs/flow-sync-steps/spec.md#requirement-source-paginate-reads-one-page-at-a-time-req-spp-004
 	 */
+	#[DataProvider('pagingStyles')]
 	public function testTheStepReadsEveryPageOneAtATime(array $sourceConfig, array $pages, array $endpoints): void {
 		$this->pages = $pages;
 		$this->stored = $this->synchronization(sourceConfig: $sourceConfig);
@@ -690,10 +690,10 @@ class SynchronizationFetchSourcePageTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @dataProvider pagingStyles
 	 *
 	 * @spec openspec/changes/source-paginate-page-at-a-time/specs/flow-sync-steps/spec.md#requirement-source-paginate-reads-one-page-per-pass-of-a-cursor-loop-req-spp-002
 	 */
+	#[DataProvider('pagingStyles')]
 	public function testInACursorLoopTheStepReadsOnePagePerPass(array $sourceConfig, array $pages, array $endpoints): void {
 		$this->pages = $pages;
 		$this->stored = $this->synchronization(sourceConfig: $sourceConfig);

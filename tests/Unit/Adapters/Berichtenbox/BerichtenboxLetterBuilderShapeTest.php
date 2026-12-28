@@ -23,6 +23,7 @@ namespace OCA\Integriq\Tests\Unit\Adapters\Berichtenbox;
 use DateTimeImmutable;
 use OCA\Integriq\Adapters\Berichtenbox\BerichtenboxException;
 use OCA\Integriq\Adapters\Berichtenbox\BerichtenboxLetterBuilder;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -156,9 +157,8 @@ class BerichtenboxLetterBuilderShapeTest extends TestCase {
 	 * @param string              $message  The refusal message.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider refusals
 	 */
+	#[DataProvider('refusals')]
 	public function testTheFirstBrokenRuleRefuses(array $override, string $type, string $message): void {
 		try {
 			$this->build($override, $type);

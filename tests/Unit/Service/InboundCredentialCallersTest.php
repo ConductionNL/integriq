@@ -62,6 +62,7 @@ use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserManager;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use ReflectionClass;
@@ -346,13 +347,13 @@ class InboundCredentialCallersTest extends TestCase {
 	/**
 	 * A token signed with the consumer's key gets in as the consumer's user.
 	 *
-	 * @dataProvider algorithms
 	 *
 	 * @param string $algorithm The algorithm.
 	 * @param string $consumer  The consumer.
 	 *
 	 * @return void
 	 */
+	#[DataProvider('algorithms')]
 	public function testSignedTokenIsAdmittedAsItsConsumer(string $algorithm, string $consumer): void {
 		$credentials = $this->credentials();
 		$token = $this->sign($algorithm, $this->claims($consumer, ['jti' => 'jti-' . $algorithm]));
@@ -408,13 +409,13 @@ class InboundCredentialCallersTest extends TestCase {
 	/**
 	 * A token whose lifetime (exp - iat) exceeds 3600 seconds is refused.
 	 *
-	 * @dataProvider algorithms
 	 *
 	 * @param string $algorithm The algorithm.
 	 * @param string $consumer  The consumer.
 	 *
 	 * @return void
 	 */
+	#[DataProvider('algorithms')]
 	public function testOverLongLifetimeIsRefused(string $algorithm, string $consumer): void {
 		$credentials = $this->credentials();
 		$token = $this->sign($algorithm, $this->claims($consumer, ['exp' => (time() + 7200)]));

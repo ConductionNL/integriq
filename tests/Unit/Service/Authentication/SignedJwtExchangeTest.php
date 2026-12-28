@@ -282,8 +282,6 @@ class SignedJwtExchangeTest extends TestCase {
 	 * @param string               $expected Part of the refusal.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider refusedBeforeAnyCall
 	 */
 	#[\PHPUnit\Framework\Attributes\DataProvider('refusedBeforeAnyCall')]
 	public function testAnUnusableConfigurationIsRefused(array $change, string $expected): void {
@@ -321,8 +319,6 @@ class SignedJwtExchangeTest extends TestCase {
 	 * @param string   $expected Part of the refusal.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider refusedAnswers
 	 */
 	#[\PHPUnit\Framework\Attributes\DataProvider('refusedAnswers')]
 	public function testAnAnswerWithoutATokenIsAnError(Response $answer, string $expected): void {

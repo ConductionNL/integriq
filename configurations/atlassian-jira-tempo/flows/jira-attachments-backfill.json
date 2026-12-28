@@ -1,0 +1,177 @@
+{
+    "app": "integriq",
+    "description": "Run by hand, once, to give cases written before the attachment flow existed their files. Reads the Jira issues that have attachments, limited to the configured projects so HR stays out, one page of 100 at a time with only their attachments and restrictions. An issue Jira restricts is skipped, as the upsert skips it, and so is an issue whose case was never written. Every other issue goes to `jira-issue-attachments` with its case uuid, which fetches each attachment that has no committed contract, one at a time, streamed to disk. The read runs in slices of at most 10 pages or 600 seconds: the run pauses after a slice and the flow worker goes on with it in a new process, so a backfill of any size holds one page at a time. A slice that is replayed downloads nothing twice, because a committed attachment is skipped; a second backfill fetches nothing.",
+    "edges": [
+        {
+            "from": "trigger",
+            "id": "trigger-settings",
+            "to": "settings"
+        },
+        {
+            "from": "settings",
+            "id": "settings-probe",
+            "to": "probe"
+        },
+        {
+            "from": "probe",
+            "id": "probe-lookups-tidy",
+            "to": "lookups-tidy"
+        },
+        {
+            "from": "lookups-tidy",
+            "id": "lookups-tidy-pages",
+            "to": "pages"
+        }
+    ],
+    "enabled": false,
+    "name": "jira-attachments-backfill",
+    "nodes": [
+        {
+            "config": {},
+            "id": "trigger",
+            "type": "openregister.trigger-manual"
+        },
+        {
+            "config": {
+                "mapping": "jira-tempo-settings",
+                "output": "settings"
+            },
+            "id": "settings",
+            "type": "openconnector.apply-mapping",
+            "runConstants": [
+                "settings"
+            ]
+        },
+        {
+            "config": {
+                "endpoint": "/rest/api/3/myself",
+                "output": "probe",
+                "source": "jira-cloud"
+            },
+            "id": "probe",
+            "type": "openconnector.source-probe"
+        },
+        {
+            "config": {
+                "remove": [
+                    "probe"
+                ]
+            },
+            "id": "lookups-tidy",
+            "type": "openregister.set-fields"
+        },
+        {
+            "config": {
+                "source": {
+                    "config": {
+                        "output": "page",
+                        "synchronization": "jira-attachments",
+                        "variables": {
+                            "projects": "{{ settings.projects }}"
+                        }
+                    },
+                    "id": "read",
+                    "type": "openconnector.source-paginate"
+                },
+                "body": [
+                    {
+                        "config": {
+                            "as": "issue",
+                            "keepRecord": true,
+                            "path": "page.results"
+                        },
+                        "id": "issues",
+                        "type": "openregister.explode"
+                    },
+                    {
+                        "config": {
+                            "remove": [
+                                "page"
+                            ]
+                        },
+                        "id": "tidy",
+                        "type": "openregister.set-fields"
+                    },
+                    {
+                        "config": {
+                            "mapping": "jira-issue-facts",
+                            "output": "facts"
+                        },
+                        "id": "facts",
+                        "type": "openconnector.apply-mapping"
+                    },
+                    {
+                        "config": {
+                            "condition": {
+                                "===": [
+                                    {
+                                        "var": "json.facts.restricted"
+                                    },
+                                    false
+                                ]
+                            }
+                        },
+                        "id": "readable",
+                        "type": "openregister.filter"
+                    },
+                    {
+                        "config": {
+                            "filters": {
+                                "id": "{{facts.caseUuid}}"
+                            },
+                            "limit": 1,
+                            "output": "caseFound",
+                            "register": "dossiq",
+                            "schema": "case"
+                        },
+                        "id": "case-read",
+                        "type": "openregister.object-read"
+                    },
+                    {
+                        "config": {
+                            "condition": {
+                                "!!": [
+                                    {
+                                        "var": "json.caseFound.0"
+                                    }
+                                ]
+                            }
+                        },
+                        "id": "case-written",
+                        "type": "openregister.filter"
+                    },
+                    {
+                        "config": {
+                            "remove": [
+                                "caseFound"
+                            ]
+                        },
+                        "id": "case-tidy",
+                        "type": "openregister.set-fields"
+                    },
+                    {
+                        "config": {
+                            "fanOut": false,
+                            "flow": "jira-issue-attachments",
+                            "wait": true
+                        },
+                        "id": "attachments",
+                        "type": "openregister.sub-flow"
+                    }
+                ],
+                "paging": "cursor",
+                "collect": false,
+                "passesPerRun": 10,
+                "replaySafe": true,
+                "maxSecondsPerRun": 600,
+                "maxIterations": 100000,
+                "onLimit": "fail"
+            },
+            "exit": true,
+            "id": "pages",
+            "type": "openregister.iterate"
+        }
+    ],
+    "slug": "jira-attachments-backfill",
+    "trigger": "manual"
+}
