@@ -4,7 +4,7 @@
  * Integriq CaseJiraIdsMigration: moves the Jira ids of existing dossiq cases onto their contracts.
  *
  * @category Service
- * @package  OCA\Integriq\Service
+ * @package  OCA\Integriq\Command\ContractIds
  *
  * @author    Conduction Development Team <info@conduction.nl>
  * @copyright 2026 Conduction B.V.
@@ -20,13 +20,11 @@
 
 declare(strict_types=1);
 
-namespace OCA\Integriq\Service;
+namespace OCA\Integriq\Command\ContractIds;
 
+use OCA\Integriq\Service\SynchronizationContractServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
-use OCA\OpenRegister\Kernel\Contracts\Value\SavePolicy;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
 use Psr\Log\LoggerInterface;
 use Throwable;
@@ -40,7 +38,7 @@ use Throwable;
  *
  * @spec openspec/changes/jira-ids-on-contracts/specs/jira-tempo-sync/spec.md#requirement-existing-cases-hand-their-jira-ids-to-their-contracts
  */
-class CaseJiraIdsMigration {
+class CaseJiraIdsMigration extends ObjectIdsMigration implements CaseIdsMigrationInterface {
 
 	/**
 	 * The synchronization of Jira issues to cases.
@@ -48,9 +46,9 @@ class CaseJiraIdsMigration {
 	public const SYNCHRONIZATION = 'jira-issues';
 
 	/**
-	 * Cases read per page.
+	 * The log message of a case that kept its ids.
 	 */
-	private const PAGE = 200;
+	protected const KEPT = '[CaseJiraIdsMigration] A case kept its Jira ids: ';
 
 	/**
 	 * The ids a `jira-issues` contract may carry as its synchronizationId: the slug and the uuid.
@@ -58,20 +56,6 @@ class CaseJiraIdsMigration {
 	 * @var list<string>|null
 	 */
 	private ?array $syncIds = null;
-
-	/**
-	 * Whether this run saves (false: a dry run).
-	 *
-	 * @var boolean
-	 */
-	private bool $apply = false;
-
-	/**
-	 * The counts of this run.
-	 *
-	 * @var array<string, int>
-	 */
-	private array $counts = [];
 
 	/**
 	 * Constructor.
@@ -82,11 +66,12 @@ class CaseJiraIdsMigration {
 	 * @param CaseJiraIds                             $jiraIds   Reads and clears a case's Jira ids.
 	 */
 	public function __construct(
-		private readonly OrObjectService $objects,
-		private readonly SynchronizationContractServiceInterface $contracts,
-		private readonly LoggerInterface $logger,
+		OrObjectService $objects,
+		SynchronizationContractServiceInterface $contracts,
+		LoggerInterface $logger,
 		private readonly CaseJiraIds $jiraIds,
 	) {
+		parent::__construct(objects: $objects, contracts: $contracts, logger: $logger);
 	}//end __construct()
 
 	/**
@@ -101,62 +86,49 @@ class CaseJiraIdsMigration {
 	public function run(bool $apply): array {
 		$this->apply = $apply;
 		$this->counts = ['scanned' => 0, 'jiraCases' => 0, 'noContract' => 0, 'contractsUpdated' => 0, 'casesCleared' => 0, 'failed' => 0];
-		$offset = 0;
-		do {
-			$page = $this->page(offset: $offset);
-			foreach ($page as $case) {
-				$this->counts['scanned']++;
-				$this->one(case: $case);
-			}
-
-			$offset += self::PAGE;
-			$full = (count($page) === self::PAGE);
-		} while ($full === true);
+		$this->walk();
 
 		return $this->counts;
 	}//end run()
 
 	/**
+	 * Every dossiq case.
+	 *
+	 * @return array{register: string, schema: string}
+	 *
+	 * @spec openspec/changes/jira-ids-on-contracts/specs/jira-tempo-sync/spec.md#requirement-existing-cases-hand-their-jira-ids-to-their-contracts
+	 */
+	protected function where(): array {
+		return ['register' => 'dossiq', 'schema' => 'case'];
+	}//end where()
+
+	/**
 	 * One case.
 	 *
-	 * @param ObjectEntity $case The case.
+	 * @param ObjectEntity $object The case.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/jira-ids-on-contracts/specs/jira-tempo-sync/spec.md#requirement-existing-cases-hand-their-jira-ids-to-their-contracts
 	 */
-	private function one(ObjectEntity $case): void {
-		if ($this->jiraIds->idsOf(case: ($case->getObject() ?? [])) === null) {
+	protected function one(ObjectEntity $object): void {
+		if ($this->jiraIds->idsOf(case: ($object->getObject() ?? [])) === null) {
 			return;
 		}
 
 		$this->counts['jiraCases']++;
-		$contracts = $this->jiraContracts(caseUuid: (string)$case->getUuid());
+		$contracts = $this->contractsMatching(filters: ['targetId' => (string)$object->getUuid()], syncIds: $this->syncIds());
 		if ($contracts === []) {
 			$this->counts['noContract']++;
 			return;
 		}
 
-		$this->attempt(case: $case, contracts: $contracts);
-	}//end one()
-
-	/**
-	 * Move one case's ids; a failure is counted and logged, and the case keeps its ids.
-	 *
-	 * @param ObjectEntity               $case      The case.
-	 * @param list<array<string, mixed>> $contracts Its `jira-issues` contracts.
-	 *
-	 * @return void
-	 */
-	private function attempt(ObjectEntity $case, array $contracts): void {
 		try {
-			$this->move(case: $case, contracts: $contracts);
+			$this->move(case: $object, contracts: $contracts);
 		} catch (Throwable $exception) {
-			$this->counts['failed']++;
-			$this->logger->error(
-				'[CaseJiraIdsMigration] A case kept its Jira ids: ' . $exception->getMessage(),
-				['case' => $case->getUuid(), 'exception' => $exception]
-			);
+			$this->failed(exception: $exception, object: ['case' => $object->getUuid()]);
 		}
-	}//end attempt()
+	}//end one()
 
 	/**
 	 * Hand the ids to the contracts, then clear them from the case; a dry run only counts.
@@ -170,39 +142,11 @@ class CaseJiraIdsMigration {
 		$data = ($case->getObject() ?? []);
 		$ids = ($this->jiraIds->idsOf(case: $data) ?? ['key' => '', 'url' => '']);
 		foreach ($contracts as $contract) {
-			$update = $this->jiraIds->contractUpdate(contract: $contract, ids: $ids);
-			if ($update !== [] && $this->apply === true) {
-				$this->contracts->updateFromArray(id: (string)$contract['uuid'], object: $update);
-			}
-
-			$this->counts['contractsUpdated'] += (int)($update !== []);
+			$this->updateContract(contract: $contract, update: $this->jiraIds->contractUpdate(contract: $contract, ids: $ids));
 		}
 
-		if ($this->apply === true) {
-			$this->save(uuid: (string)$case->getUuid(), data: $this->jiraIds->cleared(case: $data));
-		}
-
-		$this->counts['casesCleared']++;
+		$this->clear(uuid: (string)$case->getUuid(), data: $this->jiraIds->cleared(case: $data));
 	}//end move()
-
-	/**
-	 * The `jira-issues` contracts whose target is the case.
-	 *
-	 * @param string $caseUuid The case uuid.
-	 *
-	 * @return list<array<string, mixed>> Each contract's data with its `uuid`.
-	 */
-	private function jiraContracts(string $caseUuid): array {
-		$found = [];
-		foreach ($this->contracts->findAllObjects(filters: ['targetId' => $caseUuid]) as $contract) {
-			$data = ($contract->getObject() ?? []);
-			if (in_array((string)($data['synchronizationId'] ?? ''), $this->syncIds(), true) === true) {
-				$found[] = array_merge($data, ['uuid' => (string)$contract->getUuid()]);
-			}
-		}
-
-		return $found;
-	}//end jiraContracts()
 
 	/**
 	 * The slug and, when the synchronization exists, the uuid of `jira-issues`.
@@ -224,42 +168,4 @@ class CaseJiraIdsMigration {
 
 		return $this->syncIds;
 	}//end syncIds()
-
-	/**
-	 * One page of cases, oldest first.
-	 *
-	 * @param integer $offset The first row.
-	 *
-	 * @return list<ObjectEntity> The cases.
-	 */
-	private function page(int $offset): array {
-		$result = $this->objects->findAll(
-			config: ['filters' => ['register' => 'dossiq', 'schema' => 'case'], 'limit' => self::PAGE, 'offset' => $offset, 'sort' => ['created' => 'ASC']],
-			_rbac: false,
-			_multitenancy: false
-		);
-
-		return array_values(array_filter(($result['results'] ?? $result), static fn ($item): bool => $item instanceof ObjectEntity));
-	}//end page()
-
-	/**
-	 * Save a case silently: no event, so no flow starts on it.
-	 *
-	 * @param string               $uuid The case uuid.
-	 * @param array<string, mixed> $data The case data without its Jira ids.
-	 *
-	 * @return void
-	 */
-	private function save(string $uuid, array $data): void {
-		$this->objects->saveObject(
-			object: $data,
-			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: 'dossiq', schema: 'case'),
-				uuid: $uuid,
-				policy: new SavePolicy(silent: true)
-			),
-			_rbac: false,
-			_multitenancy: false
-		);
-	}//end save()
 }//end class

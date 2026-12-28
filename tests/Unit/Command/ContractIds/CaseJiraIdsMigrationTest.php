@@ -4,7 +4,7 @@
  * Unit tests for CaseJiraIds and CaseJiraIdsMigration: existing cases hand their Jira ids to their contracts.
  *
  * @category Test
- * @package  OCA\Integriq\Tests\Unit\Service
+ * @package  OCA\Integriq\Tests\Unit\Command\ContractIds
  *
  * @author    Conduction Development Team <info@conduction.nl>
  * @copyright 2026 Conduction B.V.
@@ -16,10 +16,10 @@
 
 declare(strict_types=1);
 
-namespace OCA\Integriq\Tests\Unit\Service;
+namespace OCA\Integriq\Tests\Unit\Command\ContractIds;
 
-use OCA\Integriq\Service\CaseJiraIds;
-use OCA\Integriq\Service\CaseJiraIdsMigration;
+use OCA\Integriq\Command\ContractIds\CaseJiraIds;
+use OCA\Integriq\Command\ContractIds\CaseJiraIdsMigration;
 use OCA\Integriq\Service\SynchronizationContractServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;

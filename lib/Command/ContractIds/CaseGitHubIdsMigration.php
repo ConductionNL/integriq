@@ -25,9 +25,6 @@ namespace OCA\Integriq\Command\ContractIds;
 use OCA\Integriq\Service\SynchronizationContractService;
 use OCA\Integriq\Service\SynchronizationContractServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
-use OCA\OpenRegister\Kernel\Contracts\Value\SavePolicy;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -43,7 +40,7 @@ use Throwable;
  *
  * @spec openspec/changes/github-ids-on-contracts/specs/issue-tracker-sync/spec.md#requirement-existing-github-cases-hand-their-ids-to-their-contracts
  */
-class CaseGitHubIdsMigration {
+class CaseGitHubIdsMigration extends ObjectIdsMigration implements CaseIdsMigrationInterface {
 
 	/**
 	 * The synchronization of GitHub issues and cases, both directions.
@@ -51,23 +48,9 @@ class CaseGitHubIdsMigration {
 	public const SYNCHRONIZATION = 'github-issues';
 
 	/**
-	 * Cases read per page.
+	 * The log message of a case that kept its ids.
 	 */
-	private const PAGE = 200;
-
-	/**
-	 * Whether this run saves (false: a dry run).
-	 *
-	 * @var boolean
-	 */
-	private bool $apply = false;
-
-	/**
-	 * The counts of this run.
-	 *
-	 * @var array<string, int>
-	 */
-	private array $counts = [];
+	protected const KEPT = '[CaseGitHubIdsMigration] A case kept its GitHub ids: ';
 
 	/**
 	 * Constructor.
@@ -78,11 +61,12 @@ class CaseGitHubIdsMigration {
 	 * @param CaseGitHubIds                           $gitHubIds Reads and clears a case's GitHub ids.
 	 */
 	public function __construct(
-		private readonly OrObjectService $objects,
-		private readonly SynchronizationContractServiceInterface $contracts,
-		private readonly LoggerInterface $logger,
+		OrObjectService $objects,
+		SynchronizationContractServiceInterface $contracts,
+		LoggerInterface $logger,
 		private readonly CaseGitHubIds $gitHubIds,
 	) {
+		parent::__construct(objects: $objects, contracts: $contracts, logger: $logger);
 	}//end __construct()
 
 	/**
@@ -97,17 +81,7 @@ class CaseGitHubIdsMigration {
 	public function run(bool $apply): array {
 		$this->apply = $apply;
 		$this->counts = ['scanned' => 0, 'githubCases' => 0, 'contractsCreated' => 0, 'contractsUpdated' => 0, 'casesCleared' => 0, 'failed' => 0];
-		$offset = 0;
-		do {
-			$page = $this->page(offset: $offset);
-			foreach ($page as $case) {
-				$this->counts['scanned']++;
-				$this->one(case: $case);
-			}
-
-			$offset += self::PAGE;
-			$full = (count($page) === self::PAGE);
-		} while ($full === true);
+		$this->walk();
 
 		return $this->counts;
 	}//end run()
@@ -136,34 +110,39 @@ class CaseGitHubIdsMigration {
 	}//end newContract()
 
 	/**
+	 * Every dossiq case.
+	 *
+	 * @return array{register: string, schema: string}
+	 *
+	 * @spec openspec/changes/github-ids-on-contracts/specs/issue-tracker-sync/spec.md#requirement-existing-github-cases-hand-their-ids-to-their-contracts
+	 */
+	protected function where(): array {
+		return ['register' => 'dossiq', 'schema' => 'case'];
+	}//end where()
+
+	/**
 	 * One case; a failure is counted and logged, and the case keeps its ids.
 	 *
-	 * @param ObjectEntity $case The case.
+	 * @param ObjectEntity $object The case.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/github-ids-on-contracts/specs/issue-tracker-sync/spec.md#requirement-existing-github-cases-hand-their-ids-to-their-contracts
 	 */
-	private function one(ObjectEntity $case): void {
-		$data = ($case->getObject() ?? []);
+	protected function one(ObjectEntity $object): void {
+		$data = ($object->getObject() ?? []);
 		$ids = $this->gitHubIds->idsOf(case: $data);
 		if ($ids === null) {
 			return;
 		}
 
 		$this->counts['githubCases']++;
-		$uuid = (string)$case->getUuid();
+		$uuid = (string)$object->getUuid();
 		try {
 			$this->link(caseUuid: $uuid, ids: $ids);
-			if ($this->apply === true) {
-				$this->save(uuid: $uuid, data: $this->gitHubIds->cleared(case: $data));
-			}
-
-			$this->counts['casesCleared']++;
+			$this->clear(uuid: $uuid, data: $this->gitHubIds->cleared(case: $data));
 		} catch (Throwable $exception) {
-			$this->counts['failed']++;
-			$this->logger->error(
-				'[CaseGitHubIdsMigration] A case kept its GitHub ids: ' . $exception->getMessage(),
-				['case' => $uuid, 'exception' => $exception]
-			);
+			$this->failed(exception: $exception, object: ['case' => $uuid]);
 		}
 	}//end one()
 
@@ -180,21 +159,12 @@ class CaseGitHubIdsMigration {
 	private function link(string $caseUuid, array $ids): void {
 		$inbound = $this->contractsWhere(field: 'targetId', caseUuid: $caseUuid);
 		if ($inbound === [] && $this->contractsWhere(field: 'originId', caseUuid: $caseUuid) === []) {
-			if ($this->apply === true && $this->contracts->claim(contract: $this->newContract(caseUuid: $caseUuid, ids: $ids)) === null) {
-				throw new RuntimeException('Issue ' . $ids['reference'] . ' already has a github-issues contract for another case.');
-			}
-
-			$this->counts['contractsCreated']++;
+			$this->claimNew(contract: $this->newContract(caseUuid: $caseUuid, ids: $ids), owner: 'case');
 			return;
 		}
 
 		foreach ($inbound as $contract) {
-			$update = $this->gitHubIds->contractUpdate(contract: $contract, ids: $ids);
-			if ($update !== [] && $this->apply === true) {
-				$this->contracts->updateFromArray(id: (string)$contract['uuid'], object: $update);
-			}
-
-			$this->counts['contractsUpdated'] += (int)($update !== []);
+			$this->updateContract(contract: $contract, update: $this->gitHubIds->contractUpdate(contract: $contract, ids: $ids));
 		}
 	}//end link()
 
@@ -207,52 +177,9 @@ class CaseGitHubIdsMigration {
 	 * @return list<array<string, mixed>> Each contract's data with its `uuid`.
 	 */
 	private function contractsWhere(string $field, string $caseUuid): array {
-		$found = [];
-		foreach ($this->contracts->findAllObjects(filters: [$field => $caseUuid, 'synchronizationId' => self::SYNCHRONIZATION]) as $contract) {
-			$data = ($contract->getObject() ?? []);
-			if ((string)($data['synchronizationId'] ?? '') === self::SYNCHRONIZATION) {
-				$found[] = array_merge($data, ['uuid' => (string)$contract->getUuid()]);
-			}
-		}
-
-		return $found;
+		return $this->contractsMatching(
+			filters: [$field => $caseUuid, 'synchronizationId' => self::SYNCHRONIZATION],
+			syncIds: [self::SYNCHRONIZATION]
+		);
 	}//end contractsWhere()
-
-	/**
-	 * One page of cases, oldest first.
-	 *
-	 * @param integer $offset The first row.
-	 *
-	 * @return list<ObjectEntity> The cases.
-	 */
-	private function page(int $offset): array {
-		$result = $this->objects->findAll(
-			config: ['filters' => ['register' => 'dossiq', 'schema' => 'case'], 'limit' => self::PAGE, 'offset' => $offset, 'sort' => ['created' => 'ASC']],
-			_rbac: false,
-			_multitenancy: false
-		);
-
-		return array_values(array_filter(($result['results'] ?? $result), static fn ($item): bool => $item instanceof ObjectEntity));
-	}//end page()
-
-	/**
-	 * Save a case silently: no event, so no flow starts on it.
-	 *
-	 * @param string               $uuid The case uuid.
-	 * @param array<string, mixed> $data The case data without its GitHub ids.
-	 *
-	 * @return void
-	 */
-	private function save(string $uuid, array $data): void {
-		$this->objects->saveObject(
-			object: $data,
-			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: 'dossiq', schema: 'case'),
-				uuid: $uuid,
-				policy: new SavePolicy(silent: true)
-			),
-			_rbac: false,
-			_multitenancy: false
-		);
-	}//end save()
 }//end class

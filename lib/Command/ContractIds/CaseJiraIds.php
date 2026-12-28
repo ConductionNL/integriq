@@ -4,7 +4,7 @@
  * Integriq CaseJiraIds: the Jira ids a dossiq case carried before they moved to its contract.
  *
  * @category Service
- * @package  OCA\Integriq\Service
+ * @package  OCA\Integriq\Command\ContractIds
  *
  * @author    Conduction Development Team <info@conduction.nl>
  * @copyright 2026 Conduction B.V.
@@ -20,7 +20,7 @@
 
 declare(strict_types=1);
 
-namespace OCA\Integriq\Service;
+namespace OCA\Integriq\Command\ContractIds;
 
 /**
  * Reads the Jira ids off a case's data, and gives the case data without them.
@@ -31,7 +31,7 @@ namespace OCA\Integriq\Service;
  *
  * @spec openspec/changes/jira-ids-on-contracts/specs/jira-tempo-sync/spec.md#requirement-existing-cases-hand-their-jira-ids-to-their-contracts
  */
-final class CaseJiraIds {
+final class CaseJiraIds extends CaseIdFields {
 
 	/**
 	 * The top-level case fields the Jira package wrote.
@@ -85,16 +85,7 @@ final class CaseJiraIds {
 			unset($case[$field]);
 		}
 
-		if (is_array($case['properties'] ?? null) === true) {
-			$case['properties'] = array_values(
-				array_filter(
-					$case['properties'],
-					static fn ($entry): bool => (is_array($entry) === false || in_array(($entry['name'] ?? null), self::PROPERTIES, true) === false)
-				)
-			);
-		}
-
-		return $case;
+		return $this->withoutProperties(case: $case, names: self::PROPERTIES);
 	}//end cleared()
 
 	/**
@@ -108,53 +99,11 @@ final class CaseJiraIds {
 	 * @spec openspec/changes/jira-ids-on-contracts/specs/jira-tempo-sync/spec.md#requirement-existing-cases-hand-their-jira-ids-to-their-contracts
 	 */
 	public function contractUpdate(array $contract, array $ids): array {
-		$update = [];
-		if ($this->text(value: ($contract['originKey'] ?? null)) === '') {
-			$update['originKey'] = $ids['key'];
-		}
-
-		if ($this->text(value: ($contract['originUrl'] ?? null)) === '' && $ids['url'] !== '') {
-			$update['originUrl'] = $ids['url'];
+		$update = $this->lacking(contract: $contract, fields: ['originKey' => $ids['key'], 'originUrl' => $ids['url']]);
+		if ($ids['url'] === '') {
+			unset($update['originUrl']);
 		}
 
 		return $update;
 	}//end contractUpdate()
-
-	/**
-	 * The case's properties by name.
-	 *
-	 * @param array<string, mixed> $case The case data.
-	 *
-	 * @return array<string, mixed> Value per property name.
-	 */
-	private function properties(array $case): array {
-		$values = [];
-		$entries = ($case['properties'] ?? []);
-		if (is_array($entries) === false) {
-			return $values;
-		}
-
-		foreach ($entries as $entry) {
-			if (is_array($entry) === true && is_string($entry['name'] ?? null) === true) {
-				$values[$entry['name']] = ($entry['value'] ?? null);
-			}
-		}
-
-		return $values;
-	}//end properties()
-
-	/**
-	 * A trimmed string, or '' for anything that is not a scalar.
-	 *
-	 * @param mixed $value The value.
-	 *
-	 * @return string The text.
-	 */
-	private function text(mixed $value): string {
-		if (is_scalar($value) === false) {
-			return '';
-		}
-
-		return trim((string)$value);
-	}//end text()
 }//end class
