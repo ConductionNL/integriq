@@ -281,7 +281,6 @@ The adapter MUST handle unmapped activiteiten gracefully: creating a zaak with a
 #### Scenario: Unmapped activiteiten summarised on dashboard
 - **WHEN** multiple unmapped activiteiten accumulate over a week and an administrator views the DSO dashboard
 - **THEN** a summary widget shows unmapped activiteiten with their frequency, enabling the admin to add mappings for recurring activiteiten
-- @e2e exclude covered by `tests/Unit/Service/Dso/DsoUnmappedActivitiesTest.php::testUnmappedActivitiesAreGroupedCountedAndDated` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Automatic Zaak Creation (REQ-DSO-020)
 
