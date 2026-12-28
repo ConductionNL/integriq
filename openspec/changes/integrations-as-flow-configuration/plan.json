@@ -10,57 +10,57 @@
     {
       "id": 1,
       "title": "1.1 Dry run executes `IFlowReadOnly` nodes and simulates writers. Store `mode: dry-run` and the outcome counts. Verify: integration test, read → write flow gives would-create/update/unchanged.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": 2,
       "title": "1.2 object-write `keep`, `compare: semantic`, per-item `_write` outcome and step `outcomes`, `lifecycle: import`. Verify: PHPUnit with the KeptFields and PayloadDiff fixtures copied from integriq.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": 3,
       "title": "1.3 Nodes object-note (dedupe by externalId or message) and object-follow. Verify: PHPUnit.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": 4,
       "title": "1.4 Nodes aggregate (sum, min, max, count, collect, ranges with gapDays) and anti-join. Verify: PHPUnit with the leave and strippenkaart fixtures.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": 5,
       "title": "1.5 trigger-object `object.noteAdded` and `ignoreWritesFrom`. Verify: PHPUnit.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": 6,
       "title": "1.6 Extensible JSONLogic operators by event; `resolveUser` mapping function. Verify: PHPUnit.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": 7,
       "title": "1.7 Tombstone uuid reuse (openregister#2459). Verify: integration test.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": 8,
       "title": "1.8 `FlowRun.log.summary` rolls up the step outcomes. Verify: PHPUnit.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": 9,
       "title": "2.1 Verification profile on trigger-webhook. It holds `credentialRef`, algorithm, header, prefix, encoding, signed content (body or header parts), timestamp header, tolerance and secret selector. Verify: PHPUnit with the",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": 10,
       "title": "2.2 `CredentialBrokerService::verifyHmac(HmacCheck)`, internal and audited, acting as the flow's `credentialIdentity`. Verify: PHPUnit (wrong credential, wrong app, wrong identity refused).",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": 11,
       "title": "2.3 GET challenge answer and configurable delivery id (header or body path). Verify: PHPUnit.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": 12,
@@ -70,32 +70,32 @@
     {
       "id": 13,
       "title": "3.1 Paging modes `bodyToken` and `linkHeader`; page cap gives an incomplete read. Verify: PHPUnit with synthetic pages.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": 14,
       "title": "3.2 `cursorOverlap`, `backfillFrom`, cursor as a date in Twig, `{{ retryOriginIds }}`. Verify: PHPUnit.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": 15,
       "title": "3.3 Contract `lastError`/`note`/`fieldHashes`; contract-commit writes them on failure too. Verify: PHPUnit and the contracts column in the UI.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": 16,
       "title": "3.4 `source:test` uses `probeEndpoint`/`probeExpect`; `probeSteps`. Verify: PHPUnit.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": 17,
       "title": "3.5 Rate-limit header pause in SourcePacer. Verify: PHPUnit.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": 18,
       "title": "3.6 Config export/import carries flows. Verify: a round-trip test.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": 19,
@@ -105,52 +105,52 @@
     {
       "id": 20,
       "title": "4.1 `uuidFor(name, namespace)`. Verify: RFC vectors + the JiraIds test vectors.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": 21,
       "title": "4.2 `convertFormat` + the ADF converters, moved with their tests.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": 22,
       "title": "4.3 Text and number helpers. Verify: the CommentParts and worklog split fixtures.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": 23,
       "title": "4.4 content-scrub node; the guard detectors reach PrivateScrub parity. Verify: every Scrub fixture gives the same findings.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": 24,
       "title": "4.5 contract-merge node. Verify: the FieldReconciler fixtures.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": 25,
       "title": "5.1 Webhook registration lifecycle + ensure node + \"Register webhook\" button on the source. Verify: PHPUnit with a fake call engine (create, keep, recreate, refresh, delete, per-event secrets).",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": 26,
       "title": "5.2 `signedJwtExchange` authentication. Verify: PHPUnit with a generated key pair.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": 27,
       "title": "5.3 Provider app registration (start, callback, install callback), GitHub as template. Verify: PHPUnit + Newman against a fake provider.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": 28,
       "title": "6.1 Jira/Tempo package: sources, synchronizations, mappings, decision tables, flows of D1 (the mappers are the specification). Verify: `config:import` on a clean stack; every flow validates.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": 29,
       "title": "6.2 GitHub package (both directions, publish). Verify: the same.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": 30,
@@ -165,12 +165,12 @@
     {
       "id": 32,
       "title": "6.5 Newman collections (synthetic fixtures + mock server): dry run, real run, idempotence, webhooks, GitHub conflict and echo.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": 33,
       "title": "6.6 Docs.",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": 34,

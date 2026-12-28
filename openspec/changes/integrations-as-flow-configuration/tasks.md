@@ -29,14 +29,14 @@
 
 **Depends on:** nothing.
 
-- [ ] 1.1 Dry run executes `IFlowReadOnly` nodes and simulates writers. Store `mode: dry-run` and the outcome counts. Verify: integration test, read → write flow gives would-create/update/unchanged.
-- [ ] 1.2 object-write `keep`, `compare: semantic`, per-item `_write` outcome and step `outcomes`, `lifecycle: import`. Verify: PHPUnit with the KeptFields and PayloadDiff fixtures copied from integriq.
-- [ ] 1.3 Nodes object-note (dedupe by externalId or message) and object-follow. Verify: PHPUnit.
-- [ ] 1.4 Nodes aggregate (sum, min, max, count, collect, ranges with gapDays) and anti-join. Verify: PHPUnit with the leave and strippenkaart fixtures.
-- [ ] 1.5 trigger-object `object.noteAdded` and `ignoreWritesFrom`. Verify: PHPUnit.
-- [ ] 1.6 Extensible JSONLogic operators by event; `resolveUser` mapping function. Verify: PHPUnit.
-- [ ] 1.7 Tombstone uuid reuse (openregister#2459). Verify: integration test.
-- [ ] 1.8 `FlowRun.log.summary` rolls up the step outcomes. Verify: PHPUnit.
+- [x] 1.1 Dry run executes `IFlowReadOnly` nodes and simulates writers. Store `mode: dry-run` and the outcome counts. Verify: integration test, read → write flow gives would-create/update/unchanged. Built: OpenRegister `IFlowReadOnly`, `FlowRunOutcomeSummary`; tests `FlowDryRunServiceTest`, `DryRunStepTest`.
+- [x] 1.2 object-write `keep`, `compare: semantic`, per-item `_write` outcome and step `outcomes`, `lifecycle: import`. Verify: PHPUnit with the KeptFields and PayloadDiff fixtures copied from integriq. Built: OpenRegister `ObjectWriteSync`; tests `ObjectWriteCompareTest`, `ObjectWriteNodeSyncTest`.
+- [x] 1.3 Nodes object-note (dedupe by externalId or message) and object-follow. Verify: PHPUnit. Built: OpenRegister `ObjectNoteRecorder`, `ObjectFollowNode`; tests `ObjectNoteSyncConfigTest`, `ObjectFollowNodeTest`.
+- [x] 1.4 Nodes aggregate (sum, min, max, count, collect, ranges with gapDays) and anti-join. Verify: PHPUnit with the leave and strippenkaart fixtures. Built: OpenRegister `AggregateRanges`, `AntiJoinNode`; tests `AggregateNodeTest`, `AggregateHelpersTest`, `AntiJoinNodeTest`.
+- [x] 1.5 trigger-object `object.noteAdded` and `ignoreWritesFrom`. Verify: PHPUnit. Built: OpenRegister `FlowTriggerFilter`, `FlowFiringOrigin`; test `FlowTriggerFilterTest`.
+- [x] 1.6 Extensible JSONLogic operators by event; `resolveUser` mapping function. Verify: PHPUnit. Built: OpenRegister `RegisterFlowExpressionOperatorsEvent`, `ConditionMatcher` resolveUser; tests `FlowExpressionOperatorsTest`, `MappingUserResolverTest`.
+- [x] 1.7 Tombstone uuid reuse (openregister#2459). Verify: integration test. Built: OpenRegister `ObjectWriteNode` (openregister#2459); test `MagicTombstoneReuseTest`.
+- [x] 1.8 `FlowRun.log.summary` rolls up the step outcomes. Verify: PHPUnit. Built: OpenRegister `FlowRunOutcomeSummary`; test `PreviewStepDispatcherSyncTest`.
 
 ## WP2. OpenRegister: generic webhook verification, broker refactor step 1 (openregister, companion change `credential-broker-webhook-verification`)
 
@@ -51,9 +51,9 @@
 
 **Depends on:** nothing.
 
-- [ ] 2.1 Verification profile on trigger-webhook. It holds `credentialRef`, algorithm, header, prefix, encoding, signed content (body or header parts), timestamp header, tolerance and secret selector. Verify: PHPUnit with the GitHub, Jira and Tempo vectors expressed as profiles; the secret never appears in a log.
-- [ ] 2.2 `CredentialBrokerService::verifyHmac(HmacCheck)`, internal and audited, acting as the flow's `credentialIdentity`. Verify: PHPUnit (wrong credential, wrong app, wrong identity refused).
-- [ ] 2.3 GET challenge answer and configurable delivery id (header or body path). Verify: PHPUnit.
+- [x] 2.1 Verification profile on trigger-webhook. It holds `credentialRef`, algorithm, header, prefix, encoding, signed content (body or header parts), timestamp header, tolerance and secret selector. Verify: PHPUnit with the GitHub, Jira and Tempo vectors expressed as profiles; the secret never appears in a log. Built: OpenRegister `WebhookProfileVerifier`; test `WebhookProfileVerifierTest`.
+- [x] 2.2 `CredentialBrokerService::verifyHmac(HmacCheck)`, internal and audited, acting as the flow's `credentialIdentity`. Verify: PHPUnit (wrong credential, wrong app, wrong identity refused). Built: OpenRegister `CredentialBrokerService::verifyHmac`; test `CredentialBrokerVerifyHmacTest`.
+- [x] 2.3 GET challenge answer and configurable delivery id (header or body path). Verify: PHPUnit. Built: OpenRegister `WebhookTriggerOptions`; tests `WebhookTriggerOptionsTest`, `FlowWebhookControllerTest`.
 - [ ] 2.4 Deprecate the #16509 facade (kept until WP7). Write the openregister spec delta. Verify: the existing `SystemCredentialAccessTest` still passes.
 
 ## WP3. integriq: source and synchronization generics
@@ -72,12 +72,12 @@
 
 **Depends on:** nothing.
 
-- [ ] 3.1 Paging modes `bodyToken` and `linkHeader`; page cap gives an incomplete read. Verify: PHPUnit with synthetic pages.
-- [ ] 3.2 `cursorOverlap`, `backfillFrom`, cursor as a date in Twig, `{{ retryOriginIds }}`. Verify: PHPUnit.
-- [ ] 3.3 Contract `lastError`/`note`/`fieldHashes`; contract-commit writes them on failure too. Verify: PHPUnit and the contracts column in the UI.
-- [ ] 3.4 `source:test` uses `probeEndpoint`/`probeExpect`; `probeSteps`. Verify: PHPUnit.
-- [ ] 3.5 Rate-limit header pause in SourcePacer. Verify: PHPUnit.
-- [ ] 3.6 Config export/import carries flows. Verify: a round-trip test.
+- [x] 3.1 Paging modes `bodyToken` and `linkHeader`; page cap gives an incomplete read. Verify: PHPUnit with synthetic pages. Built: `SourceCallPager`, `PageNavigation`; tests `SourceCallNodePagingTest`, `PageNavigationTest`, `SourcePaginateNodeTest`.
+- [x] 3.2 `cursorOverlap`, `backfillFrom`, cursor as a date in Twig, `{{ retryOriginIds }}`. Verify: PHPUnit. Built: `IncrementalCursor`, `ContractCommitNode`; tests `SynchronizationSourceGenericsTest`, `SynchronizationFetchSourcePageTest`.
+- [x] 3.3 Contract `lastError`/`note`/`fieldHashes`; contract-commit writes them on failure too. Verify: PHPUnit and the contracts column in the UI. Built: `ContractRecordFields`, `ContractCommitNode`; tests `ContractCommitNodeTest`, `ContractRecordFieldsTest`.
+- [x] 3.4 `source:test` uses `probeEndpoint`/`probeExpect`; `probeSteps`. Verify: PHPUnit. Built: `SourceTestService`, `ProbeExpectation`; tests `SourceTestServiceTest`, `SourceConfigurationTest`.
+- [x] 3.5 Rate-limit header pause in SourcePacer. Verify: PHPUnit. Built: `FlowRateLimit`, `SourceCallRetry`; tests `SourceCallRetryTest`, `SynchronizationRunNodeTest`.
+- [x] 3.6 Config export/import carries flows. Verify: a round-trip test. Built: OpenRegister `FlowPortability`; test `FlowPortabilityTest`.
 - [ ] 3.7 `jira-cloud` template credential link; username in the Edit source form. Verify: fragment test + Vitest.
 
 ## WP4. integriq: mapping functions and sync nodes
@@ -93,11 +93,11 @@
 
 **Depends on:** nothing. It uses the contract `fieldHashes` field from WP3, which is fixed in design G-I7, so stub it in tests.
 
-- [ ] 4.1 `uuidFor(name, namespace)`. Verify: RFC vectors + the JiraIds test vectors.
-- [ ] 4.2 `convertFormat` + the ADF converters, moved with their tests.
-- [ ] 4.3 Text and number helpers. Verify: the CommentParts and worklog split fixtures.
-- [ ] 4.4 content-scrub node; the guard detectors reach PrivateScrub parity. Verify: every Scrub fixture gives the same findings.
-- [ ] 4.5 contract-merge node. Verify: the FieldReconciler fixtures.
+- [x] 4.1 `uuidFor(name, namespace)`. Verify: RFC vectors + the JiraIds test vectors. Built: `MappingRuntime::uuidFor`; test `MappingRuntimeUuidForTest`.
+- [x] 4.2 `convertFormat` + the ADF converters, moved with their tests. Built: `FormatConverterRegistry`; tests `AdfToMarkdownTest`, `AdfToTextTest`, `FormatConverterRegistryTest`.
+- [x] 4.3 Text and number helpers. Verify: the CommentParts and worklog split fixtures. Built: `MappingTransformRuntime` (`textChunks`); test `MappingTransformRuntimeTest`.
+- [x] 4.4 content-scrub node; the guard detectors reach PrivateScrub parity. Verify: every Scrub fixture gives the same findings. Built: `ContentScrubNode`, `ScrubProfile`; test `ContentScrubNodeTest`.
+- [x] 4.5 contract-merge node. Verify: the FieldReconciler fixtures. Built: `ContractMergeNode`; test `ContractMergeNodeTest`.
 
 ## WP5. integriq: webhook registration, signed JWT exchange, provider app registration
 
@@ -112,9 +112,9 @@
 
 **Depends on:** nothing. 5.3 can land after the cut-over.
 
-- [ ] 5.1 Webhook registration lifecycle + ensure node + "Register webhook" button on the source. Verify: PHPUnit with a fake call engine (create, keep, recreate, refresh, delete, per-event secrets).
-- [ ] 5.2 `signedJwtExchange` authentication. Verify: PHPUnit with a generated key pair.
-- [ ] 5.3 Provider app registration (start, callback, install callback), GitHub as template. Verify: PHPUnit + Newman against a fake provider.
+- [x] 5.1 Webhook registration lifecycle + ensure node + "Register webhook" button on the source. Verify: PHPUnit with a fake call engine (create, keep, recreate, refresh, delete, per-event secrets). Built: `SourceWebhookEnsureNode`, `SourceWebhookController`; test `SourceWebhookEnsureNodeTest`.
+- [x] 5.2 `signedJwtExchange` authentication. Verify: PHPUnit with a generated key pair. Built: `SignedJwtExchange`; test `SignedJwtExchangeTest`.
+- [x] 5.3 Provider app registration (start, callback, install callback), GitHub as template. Verify: PHPUnit + Newman against a fake provider. Built: `Service/AppRegistration`; tests `AppRegistrationTest`, `GitHubAppManifestFlowTest`.
 
 ## WP6. Configuration packages, repair step, docs
 
@@ -130,12 +130,12 @@
 
 **Depends on:** the interfaces of WP1-WP5 for authoring; their merges for validation.
 
-- [ ] 6.1 Jira/Tempo package: sources, synchronizations, mappings, decision tables, flows of D1 (the mappers are the specification). Verify: `config:import` on a clean stack; every flow validates.
-- [ ] 6.2 GitHub package (both directions, publish). Verify: the same.
+- [x] 6.1 Jira/Tempo package: sources, synchronizations, mappings, decision tables, flows of D1 (the mappers are the specification). Verify: `config:import` on a clean stack; every flow validates. Built: `configurations/atlassian-jira-tempo/`; test `ConfigurationPackagesTest`.
+- [x] 6.2 GitHub package (both directions, publish). Verify: the same. Built: `configurations/github-issues/`, `configurations/github-app/`; test `ConfigurationPackagesTest`.
 - [ ] 6.3 Conduction overlay with the org values now in code (JiraCaseTypes uuids, custom field ids, project keys, `_Acount_`, pipeline titles, user map). Verify: import on top of 6.1.
 - [ ] 6.4 Repair step migrating `jira_tempo_sync*` and `issue_tracker_sync*`. Verify: PHPUnit (idempotent, old keys removed only after a successful flow run).
-- [ ] 6.5 Newman collections (synthetic fixtures + mock server): dry run, real run, idempotence, webhooks, GitHub conflict and echo.
-- [ ] 6.6 Docs.
+- [x] 6.5 Newman collections (synthetic fixtures + mock server): dry run, real run, idempotence, webhooks, GitHub conflict and echo. Built: `tests/postman/integriq-jira-tempo-flows.postman_collection.json`, `tests/postman/integriq-github-issues-flows.postman_collection.json`.
+- [x] 6.6 Docs. Built: `docs/administrators/sources/jira-tempo.md`, `configurations/atlassian-jira-tempo/README.md`.
 - [x] 6.7 Jira comments are synced notes: the note steps dedupe on the Jira comment id (`<id>#<n>` per part of a long comment) and adopt a note an earlier load wrote with the same text (`adopt: true`, text and author untouched; two equal notes are reported `ambiguous`); an author without an account is an external author, no text prefix (iafc item 21, OpenRegister synced notes). Verify: PHPUnit `PackageSyncFindingsTest`, `JiraTempoPackageParityTest::testCommentNotes`.
 - [x] 6.8 Every package replace write keeps the fields its mapping does not write with `keep: {unmapped: true}`, and names only the fields it freezes: case `identifier` and its three relation fields, ticket `agreement`, time entry `sourceStatus` (iafc item 31, -269 lines of field lists). Verify: PHPUnit `PackageSyncFindingsTest::testAReplaceWriteKeepsTheFieldsTheAppOwns`.
 - [x] 6.9 A Jira case's `statusHistory` is a list (`[]` without a changelog, cast `jsonToArray`) and `currentStatusEnteredAt` is whole seconds in UTC, as the store keeps them, so a re-read compares unchanged (iafc item 32). Verify: PHPUnit `PackageSyncFindingsTest::testACaseStatusHistoryHasTheStoredShape`, `JiraTempoPackageParityTest` case tests.
