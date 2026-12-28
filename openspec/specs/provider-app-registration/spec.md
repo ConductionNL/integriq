@@ -14,8 +14,10 @@ rendered manifest to the provider, with a nonce bound to the administrator and t
 for one hour. `GET /api/sources/{id}/app-registration/callback` MUST, with `code` and `state`, check the
 nonce before any call, exchange the code, mint one broker credential from the mapped answer fields,
 reference it at `credential.writeTo`, keep the public `facts` and send the browser to the install
-address; and, with the install parameter, write its value into `install.credentialField` of that
-credential. No secret MAY be returned, logged or written to the source. GitHub MUST ship as the
+address with a fresh one-time `state` on it; and, with the install parameter and that `state`, write
+its value into `install.credentialField` of that credential. The install callback MUST refuse a
+missing, stale, foreign or used `state` and store nothing, because the route answers a GET without a
+CSRF token. No secret MAY be returned, logged or written to the source. GitHub MUST ship as the
 `github-app` template. No class MAY be named after a provider.
 
 #### Scenario: A GitHub App is created and installed
@@ -29,3 +31,15 @@ credential. No secret MAY be returned, logged or written to the source. GitHub M
 - **GIVEN** a nonce older than one hour
 - **WHEN** the callback arrives
 - **THEN** no conversion call is made and the administrator is sent back with the reason
+
+#### Scenario: The install callback needs a valid state
+@e2e exclude covered by tests/Unit/Service/AppRegistration/AppRegistrationTest.php::testTheInstallCallbackNeedsAValidState (phpunit)
+- **GIVEN** a pending app registration on a source
+- **WHEN** the install callback is called without the `state` the install URL carried, or with a stale, wrong or used one
+- **THEN** the installation id is not stored and the response says why
+
+#### Scenario: A normal install still completes
+@e2e exclude needs github.com; covered by tests/Unit/Service/AppRegistration/AppRegistrationTest.php::testTheStateFromTheInstallRedirectCompletesTheInstallOnce and testTheInstallCallbackRecordsTheInstallation (phpunit)
+- **GIVEN** the administrator starts the registration and installs the app at the provider
+- **WHEN** the provider returns to the install callback with the `state` the install URL carried
+- **THEN** the installation id is stored and the source shows the app as connected, and the same `state` works only once

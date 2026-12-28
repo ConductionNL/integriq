@@ -371,7 +371,8 @@ class AppRegistrationTest extends TestCase {
 			query: ['code' => 'abc_123', 'state' => $query['state']]
 		);
 
-		self::assertSame(['outcome' => 'created', 'redirect' => 'https://github.com/apps/zuiddrecht-integriq/installations/new'], $result);
+		self::assertSame('created', $result['outcome']);
+		self::assertMatchesRegularExpression('#^https://github\.com/apps/zuiddrecht-integriq/installations/new\?state=[0-9a-f]{64}$#', $result['redirect']);
 		$request = $this->sent[0]['request'];
 		self::assertSame(['POST', 'https://api.github.com/app-manifests/abc_123/conversions'], [$request->getMethod(), (string) $request->getUri()]);
 		self::assertSame('2022-11-28', $request->getHeaderLine('X-GitHub-Api-Version'));
@@ -392,17 +393,81 @@ class AppRegistrationTest extends TestCase {
 	 */
 	public function testTheInstallCallbackRecordsTheInstallation(): void {
 		$this->stored['configuration']['registration']['state'] = ['credentialId' => 'credential-uuid', 'facts' => ['slug' => 'x'], 'installed' => false];
+		$state = (new AppRegistrationNonce(config: $this->config()))->issue(userId: 'admin', sourceId: 'source-uuid', now: time());
 
-		$result = $this->callbackStep([])->handle(source: $this->source(), userId: 'admin', query: ['installation_id' => '777', 'setup_action' => 'install']);
+		$result = $this->callbackStep([])->handle(source: $this->source(), userId: 'admin', query: ['installation_id' => '777', 'setup_action' => 'install', 'state' => $state]);
 
 		self::assertSame(['outcome' => 'installed', 'redirect' => ''], $result);
 		self::assertSame([['credential-uuid', 'installationId', '777']], $this->added);
 		self::assertSame('777', $this->stored['configuration']['registration']['state']['facts']['installationId']);
 		self::assertTrue($this->stored['configuration']['registration']['state']['installed']);
 
+		$again = (new AppRegistrationNonce(config: $this->config()))->issue(userId: 'admin', sourceId: 'source-uuid', now: time());
 		$this->expectException(RuntimeException::class);
-		$this->callbackStep([])->handle(source: $this->source(), userId: 'admin', query: ['installation_id' => 'not a number']);
+		$this->callbackStep([])->handle(source: $this->source(), userId: 'admin', query: ['installation_id' => 'not a number', 'state' => $again]);
 	}//end testTheInstallCallbackRecordsTheInstallation()
+
+	/**
+	 * The install callback needs the state the start of the install put in the URL: without it, or with a stale, foreign or used one, nothing is stored.
+	 *
+	 * @return void
+	 */
+	public function testTheInstallCallbackNeedsAValidState(): void {
+		$this->stored['configuration']['registration']['state'] = ['credentialId' => 'credential-uuid', 'facts' => ['slug' => 'x'], 'installed' => false];
+		$nonces = new AppRegistrationNonce(config: $this->config());
+		$stale  = $nonces->issue(userId: 'admin', sourceId: 'source-uuid', now: (time() - 3601));
+
+		$cases = [
+			['admin', null, 'carries no state', false],
+			['admin', $stale, 'more than an hour ago', false],
+			['admin', $stale, 'No registration', false],
+			['admin', 'wrong', 'does not match', true],
+		];
+		foreach ($cases as [$user, $given, $reason, $issue]) {
+			if ($issue === true) {
+				$nonces->issue(userId: 'admin', sourceId: 'source-uuid', now: time());
+			}
+
+			$query = ['installation_id' => '777', 'setup_action' => 'install'];
+			if ($given !== null) {
+				$query['state'] = $given;
+			}
+
+			try {
+				$this->callbackStep([])->handle(source: $this->source(), userId: $user, query: $query);
+				self::fail('The install callback went through.');
+			} catch (RuntimeException $exception) {
+				self::assertStringContainsString($reason, $exception->getMessage());
+			}
+		}
+
+		self::assertSame([], $this->added);
+		self::assertFalse($this->stored['configuration']['registration']['state']['installed']);
+	}//end testTheInstallCallbackNeedsAValidState()
+
+	/**
+	 * The state the code exchange puts on the install URL is the one the install callback accepts, once.
+	 *
+	 * @return void
+	 */
+	public function testTheStateFromTheInstallRedirectCompletesTheInstallOnce(): void {
+		$start = $this->starter()->start(source: $this->source(), userId: 'admin', form: ['ownerType' => 'user']);
+		parse_str((string) parse_url($start['action'], PHP_URL_QUERY), $query);
+		$created = $this->callbackStep([new Response(201, [], (string) json_encode(self::conversionAnswer()))])->handle(
+			source: $this->source(),
+			userId: 'admin',
+			query: ['code' => 'abc_123', 'state' => $query['state']]
+		);
+		parse_str((string) parse_url($created['redirect'], PHP_URL_QUERY), $install);
+
+		$done = $this->callbackStep([])->handle(source: $this->source(), userId: 'admin', query: ['installation_id' => '777', 'state' => $install['state']]);
+		self::assertSame('installed', $done['outcome']);
+		self::assertSame([['credential-uuid', 'installationId', '777']], $this->added);
+
+		$this->expectException(RuntimeException::class);
+		$this->expectExceptionMessage('No registration of this source was started by you');
+		$this->callbackStep([])->handle(source: $this->source(), userId: 'admin', query: ['installation_id' => '778', 'state' => $install['state']]);
+	}//end testTheStateFromTheInstallRedirectCompletesTheInstallOnce()
 
 	/**
 	 * A stale, foreign or missing nonce stops the callback before any conversion call.
@@ -501,7 +566,10 @@ class AppRegistrationTest extends TestCase {
 			$this->stored['configuration'] = array_replace($this->stored['configuration'], $changes['configuration']);
 		});
 		$request = $this->createMock(IRequest::class);
-		$request->method('getParams')->willReturn(['ownerType' => 'user', 'installation_id' => '9']);
+		// The state is the nonce the start step issued, read when the callback runs.
+		$request->method('getParams')->willReturnCallback(
+			fn (): array => ['ownerType' => 'user', 'installation_id' => '9', 'state' => (json_decode((string) reset($this->preferences), true)['nonce'] ?? null)]
+		);
 		$this->stored['configuration']['registration']['state'] = ['credentialId' => 'credential-uuid'];
 
 		$controller = new AppRegistrationController('integriq', $request, $this->starter(), $this->callbackStep([]), $store, $session, $this->urls(), $l10n);

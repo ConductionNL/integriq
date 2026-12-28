@@ -39,8 +39,10 @@ use RuntimeException;
  *    `credential.name`), referenced from the source at `credential.writeTo` (default
  *    `authentication.credential`). The public `facts` (field => answer path) and the credential id
  *    go into `registration.state`. The browser goes on to `install.urlTemplate` (over `facts`).
- * 2. After the app was installed, with `install.callbackParam`. Its value (checked against
- *    `install.pattern`) is written into `install.credentialField` of that credential.
+ * 2. After the app was installed, with `install.callbackParam` and the `state` the browser was sent off
+ *    with (a fresh nonce, put on the install URL after step 1 and used once). Without a valid `state` nothing is
+ *    stored, so a link on another site cannot make the browser write an installation id. The callback value
+ *    (checked against `install.pattern`) is written into `install.credentialField` of that credential.
  *
  * No secret is returned, logged or written to the source; an error names the step, never a value.
  *
@@ -96,7 +98,7 @@ final class AppRegistrationCallback {
 		$install = $registration->section(name: 'install');
 		$param   = (string) ($install['callbackParam'] ?? '');
 		if ($param !== '' && ($query[$param] ?? null) !== null && ($query['code'] ?? null) === null) {
-			return $this->install(source: $source, registration: $registration, userId: $userId, value: $query[$param]);
+			return $this->install(source: $source, registration: $registration, userId: $userId, query: $query, param: $param);
 		}
 
 		return $this->convert(source: $source, registration: $registration, userId: $userId, query: $query);
@@ -138,6 +140,16 @@ final class AppRegistrationCallback {
 		$redirect = '';
 		if (is_string($install['urlTemplate'] ?? null) === true) {
 			$redirect = (string) ($this->templates->render(request: ['url' => $install['urlTemplate']], context: ['facts' => $facts])['url'] ?? '');
+		}
+
+		if ($redirect !== '') {
+			$nonce     = $this->nonces->issue(userId: $userId, sourceId: (string) $source->getUuid(), now: time());
+			$separator = '?';
+			if (str_contains($redirect, '?') === true) {
+				$separator = '&';
+			}
+
+			$redirect = $redirect.$separator.'state='.rawurlencode($nonce);
 		}
 
 		return ['outcome' => 'created', 'redirect' => $redirect];
@@ -242,16 +254,19 @@ final class AppRegistrationCallback {
 	/**
 	 * Record the installation on the credential and the source.
 	 *
-	 * @param ObjectEntity       $source       The source.
-	 * @param RegistrationConfig $registration The registration.
-	 * @param string             $userId       The administrator.
-	 * @param mixed              $value        The installation value the provider sent.
+	 * @param ObjectEntity         $source       The source.
+	 * @param RegistrationConfig   $registration The registration.
+	 * @param string               $userId       The administrator.
+	 * @param array<string, mixed> $query        The callback query, with the `state` and the installation value.
+	 * @param string               $param        The query parameter that holds the installation value.
 	 *
 	 * @return array{outcome: string, redirect: string}
 	 *
-	 * @throws RuntimeException When nothing was created yet or the value is unusable.
+	 * @throws RuntimeException When the state is missing or stale, nothing was created yet or the value is unusable.
 	 */
-	private function install(ObjectEntity $source, RegistrationConfig $registration, string $userId, mixed $value): array {
+	private function install(ObjectEntity $source, RegistrationConfig $registration, string $userId, array $query, string $param): array {
+		$this->nonces->consume(userId: $userId, sourceId: (string) $source->getUuid(), state: ($query['state'] ?? null), now: time());
+		$value   = $query[$param];
 		$install = $registration->section(name: 'install');
 		$state   = $registration->section(name: 'state');
 		if (($state['credentialId'] ?? '') === '') {
