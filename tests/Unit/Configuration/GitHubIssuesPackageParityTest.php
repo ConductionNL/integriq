@@ -33,7 +33,7 @@ use PHPUnit\Framework\TestCase;
  * recorded in tests/fixtures/parity/github-issues-old-outputs.json before the classes
  * could be deleted (WP7). The recorded `config` is also the mappings' `settings`.
  *
- * @spec openspec/changes/integration-configuration-packages/specs/issue-tracker-sync/spec.md#requirement-the-github-package-writes-what-the-hand-written-issue-sync-writes-req-its-021
+ * @spec openspec/specs/issue-tracker-sync/spec.md#requirement-the-github-package-writes-what-the-hand-written-issue-sync-writes-req-its-021
  */
 final class GitHubIssuesPackageParityTest extends TestCase {
 
