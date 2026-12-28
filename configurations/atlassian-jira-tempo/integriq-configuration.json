@@ -98,6 +98,7 @@
             "synchronizations/crm-issues.json",
             "synchronizations/crm-lookups.json",
             "synchronizations/jira-attachments.json",
+            "synchronizations/jira-comments.json",
             "synchronizations/jira-issue-keys.json",
             "synchronizations/jira-issues.json",
             "synchronizations/jira-planning-tasks.json",

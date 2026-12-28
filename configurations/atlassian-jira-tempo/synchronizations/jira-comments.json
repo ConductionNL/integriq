@@ -1,0 +1,14 @@
+{
+    "conditions": [],
+    "description": "The contracts of Jira comments: each links one comment id (or `<comment id>#<n>` for a part of a long comment) to the note it became on the case, with the Jira author's account id (originKey) and the comment's last change as its hash, so an unchanged comment is not written again. The `jira-issue-children` flow writes them; `note-to-jira-comment` and `jira-note-outbound` read the comment id from them. The note holds no Jira id. Nothing is read through this synchronization itself: comments arrive with their issue.",
+    "name": "Jira comments",
+    "slug": "jira-comments",
+    "sourceConfig": {},
+    "sourceId": "jira-cloud",
+    "sourceTargetMapping": "",
+    "sourceType": "api",
+    "syncMode": "full",
+    "targetId": "dossiq/case",
+    "targetType": "register/schema",
+    "version": "1.0.0"
+}

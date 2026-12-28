@@ -75,3 +75,38 @@ such a contract MUST be left as it is and counted. Without `--apply` it MUST onl
 
 - GIVEN a GitHub case whose `externeSleutel` is `owner/repo#n`
 - THEN the command does not count or change it
+
+### Requirement: A synced Jira comment's id lives on its contract, not on its note
+
+The Jira package MUST NOT write a Jira comment id or Jira account id onto a note
+(`jiraCommentId`, the note's `externalId`, `metadata.originalAuthorId`). Every synced comment,
+and every part of a long comment, MUST have a contract on the `jira-comments` synchronization whose
+`originId` is the comment id (`<comment id>#<n>` for a part), whose target is the note, whose
+`originKey` is the Jira author's account id and whose hash is the comment's last change. The
+comment step MUST skip a comment whose contract is committed with the same hash, and MUST update
+the contract's note when the hash changed. Write-back MUST read the comment id from this contract.
+(Decided by Ruben on 28 Dec 2026, option A, integriq#5298.)
+
+#### Scenario: A synced Jira comment holds no comment id
+
+- GIVEN a Jira comment `10042` synced to a note through `jira-issue-children`
+- WHEN its note is written
+- THEN the note has no `jiraCommentId`, no `externalId` and no `metadata.originalAuthorId`
+- AND a `jira-comments` contract has `originId` `10042` and the note as its target
+
+#### Scenario: An unchanged comment is not written twice
+
+- GIVEN a comment whose `jira-comments` contract is committed with the comment's `updated` as hash
+- WHEN the issue is synced again and the comment did not change
+- THEN no note is written or changed
+
+#### Scenario: A long comment has a contract per part
+
+- GIVEN a comment `10043` longer than `comments.maxChars`, cut into three parts
+- THEN three contracts exist, with `originId` `10043#1`, `10043#2` and `10043#3`, each targeting its own note
+
+#### Scenario: Write-back finds the comment through its contract
+
+- GIVEN a note that is the target of a `jira-comments` contract with `originId` `10042`
+- WHEN the note changes and `note-to-jira-comment` maps it
+- THEN it targets Jira comment `10042`

@@ -36,9 +36,11 @@ links the case to the Jira issue, so these copies only tie dossiq's schema to Ji
   Jira cases get dossiq's sequence.
 - **No dossiq schema change here.** dossiq's case schema keeps `originSystem` and
   `originIdentifier` as generic fields; only the Jira package stops filling them.
-- **Notes are out of scope.** A Jira comment has no contract of its own; whether `jiraCommentId`
-  and the note's `externalId` go (the text check already prevents a second post) is a separate
-  decision (task 8).
+- **A comment has a contract of its own (Ruben, 28 Dec 2026, option A on integriq#5298).** Each
+  synced comment, or each part of a long one, gets a contract on the new `jira-comments`
+  synchronization, and the note keeps no Jira id. The contract's hash (the comment's `updated`)
+  replaces the note's `externalId` dedupe, and write-back reads the comment id from it. Matching
+  comments by their text (option B) was cheaper but would post an edited Jira comment again.
 
 ## Rollout
 

@@ -7,4 +7,9 @@
 - [x] 5. `occ integriq:contracts:adopt-case-jira-ids` (dry run unless `--apply`) moves the ids of existing cases
 - [x] 6. Tests per scenario through OpenRegister's mapping engine, and unit tests of the migration
 - [ ] 7. Run the migration on cloud (coordinator), then remove the fallbacks in a follow-up
-- [ ] 8. Notes: decide the Jira comment id (`jiraCommentId`, `externalId`) separately
+- [x] 8. Notes: decide the Jira comment id (`jiraCommentId`, `externalId`): a contract per synced comment (Ruben, 28 Dec 2026, option A)
+- [x] 9. `jira-comments` synchronization in the package
+- [ ] 10. `jira-issue-children`: a `jira-comments` contract per comment part before the note step; skip a committed, unchanged one; commit the contract with the note as target
+- [ ] 11. `jira-comment-to-note` stops writing `jiraCommentId` and `originalAuthorId`; the note step stops writing `externalId` and `metadata.originalAuthorId`
+- [ ] 12. `note-to-jira-comment`, `jira-note-pending` and `jira-note-outbound` read the comment id from the contract (old fields as fallback until migrated)
+- [ ] 13. Tests per scenario, and a migration of existing notes' ids onto contracts

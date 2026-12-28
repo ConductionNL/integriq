@@ -249,4 +249,19 @@ final class JiraIdsOnContractsTest extends TestCase {
 		$this->assertSame('CON-42', $case['identifier']);
 		$this->assertSame('https://example.atlassian.net/browse/CON-42', $facts['url'], 'the contract keeps the address instead');
 	}//end testInboundWritesNoJiraIdOnTheCase()
+
+	/**
+	 * The package ships the `jira-comments` synchronization that holds the comment ids.
+	 *
+	 * @return void
+	 */
+	public function testPackageShipsTheJiraCommentsSynchronization(): void {
+		$sync = json_decode(json: (string) file_get_contents(filename: self::JIRA . '/synchronizations/jira-comments.json'), associative: true);
+		$this->assertSame('jira-comments', $sync['slug']);
+		$this->assertSame('jira-cloud', $sync['sourceId']);
+		$this->assertSame('dossiq/case', $sync['targetId']);
+
+		$package = json_decode(json: (string) file_get_contents(filename: self::JIRA . '/integriq-configuration.json'), associative: true);
+		$this->assertStringContainsString('synchronizations/jira-comments.json', (string) json_encode(value: $package));
+	}//end testPackageShipsTheJiraCommentsSynchronization()
 }//end class
