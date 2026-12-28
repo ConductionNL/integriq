@@ -239,6 +239,7 @@ class StorageService {
 	 * @throws GenericFileException When the underlying storage fails.
 	 * @throws LockedException When the target file is locked.
 	 * @throws NotFoundException When the path does not exist.
+	 * @throws InvalidPathException When the path is not a folder.
 	 * @throws NotPermittedException When the path is not writable.
 	 *
 	 * @spec openspec/specs/storage-uploads/spec.md
@@ -249,13 +250,16 @@ class StorageService {
 		$userFolder = $this->rootFolder->getUserFolder(self::APP_USER);
 
 		$uploadFolder = $userFolder->get($path);
+		if ($uploadFolder instanceof Folder === false) {
+			throw new InvalidPathException('The upload target ' . $path . ' is not a folder');
+		}
 
 		try {
-			/*
-			 * @var File $target
-			 */
-
 			$target = $uploadFolder->get($fileName);
+			if ($target instanceof File === false) {
+				throw new InvalidPathException('The upload file ' . $fileName . ' is not a file');
+			}
+
 			$target->putContent($content);
 		} catch (NotFoundException $e) {
 			$target = $uploadFolder->newFile($fileName, $content);

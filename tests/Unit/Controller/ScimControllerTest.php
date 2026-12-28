@@ -30,6 +30,7 @@ use OCA\Integriq\Service\Consumer\OpenRegisterCredentialBridge;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\AppFramework\Http;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
@@ -247,12 +248,12 @@ class ScimControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @dataProvider unreadableCountProvider
 	 *
 	 * @spec openspec/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 *
 	 * @spec openspec/specs/directory-sync/spec.md#scenario-a-scim-client-pages-past-the-first-page-2116
 	 */
+	#[DataProvider('unreadableCountProvider')]
 	public function testAnUnreadableCountTakesTheDefault(string $raw, string $route): void {
 		$this->request->method('getHeader')->willReturn('Bearer right-key');
 		$this->request->method('getParams')->willReturn(['count' => $raw]);
@@ -320,12 +321,12 @@ class ScimControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @dataProvider numericCountProvider
 	 *
 	 * @spec openspec/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 *
 	 * @spec openspec/specs/directory-sync/spec.md#scenario-a-scim-client-pages-past-the-first-page-2116
 	 */
+	#[DataProvider('numericCountProvider')]
 	public function testANumericCountIsPassedThrough(string $raw, int $expected, string $route): void {
 		$this->request->method('getHeader')->willReturn('Bearer right-key');
 		$this->request->method('getParams')->willReturn(['count' => $raw]);

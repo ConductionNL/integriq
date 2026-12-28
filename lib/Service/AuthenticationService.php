@@ -435,11 +435,13 @@ class AuthenticationService implements AuthenticationServiceInterface {
 	 *
 	 * @param array $configuration The auth configuration for the source.
 	 *
-	 * @return JWK|null The resulting JWK key, or null when the secret cannot be parsed.
+	 * @return JWK The resulting JWK key.
+	 *
+	 * @throws Exception When no temp file can be allocated for the private key.
 	 *
 	 * @spec openspec/specs/authentication-twig/spec.md
 	 */
-	private function getRSJWK(array $configuration): ?JWK {
+	private function getRSJWK(array $configuration): JWK {
 		$jwk = PemKeyFile::jwk(request: new PemKeyFileRequest(prefix: 'oc_privatekey_', pem: base64_decode($configuration['secret'])));
 		if ($jwk === null) {
 			throw new Exception('Could not allocate a temp file for the private key.');
@@ -471,12 +473,11 @@ class AuthenticationService implements AuthenticationServiceInterface {
 	 *
 	 * @param array $configuration The auth configuration for the source.
 	 *
-	 * @return JWK|null The resulting JWK key.
+	 * @return JWK The resulting JWK key.
 	 *
 	 * @spec openspec/specs/authentication-twig/spec.md
 	 */
-	private function getJWK(array $configuration): ?JWK {
-		$jwk = null;
+	private function getJWK(array $configuration): JWK {
 		if (in_array(needle: $configuration['algorithm'], haystack: ['RS256', 'RS384', 'RS512', 'PS256']) === true) {
 			return $this->getRSJWK(configuration: $configuration);
 		}
@@ -564,10 +565,6 @@ class AuthenticationService implements AuthenticationServiceInterface {
 		}
 
 		$jwk = $this->getJWK(configuration: $configuration);
-
-		if ($jwk === null) {
-			throw new BadRequestException('No JWK key could be formed with given data');
-		}
 
 		if (isset($configuration['x5t']) === true) {
 			return $this->generateJWT(
