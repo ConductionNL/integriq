@@ -304,6 +304,7 @@
 	"context.registerEventListener(OCP\\AppFramework\\Http\\Events\\BeforeTemplateRenderedEvent, OCA\\Integriq\\EventListener\\WalkthroughStateListener, int)",
 	"context.registerEventListener(OCP\\AppFramework\\Http\\Events\\BeforeTemplateRenderedEvent, OCA\\Integriq\\EventListener\\SetupStatusInitialStateListener, int)",
 	"context.registerEventListener(OCP\\AppFramework\\Http\\Events\\BeforeTemplateRenderedEvent, OCA\\Integriq\\EventListener\\ScriptRuntimeStateListener, int)",
+	"context.registerEventListener(OCP\\AppFramework\\Http\\Events\\BeforeTemplateRenderedEvent, OCA\\Integriq\\EventListener\\ImportLimitStateListener, int)",
 	"context.registerServiceAlias(OCA\\Integriq\\Sources\\Roster\\RosterTargetConfigurationInterface, OCA\\Integriq\\Sources\\Roster\\RosterTargetConfiguration)",
 	"context.registerServiceAlias(OCA\\Integriq\\Sources\\Roster\\RosterDeliveryServiceInterface, OCA\\Integriq\\Sources\\Roster\\RosterDeliveryService)",
 	"context.registerServiceAlias(OCA\\Integriq\\Sources\\Swv\\DossierHandoffAdapterInterface, OCA\\Integriq\\Sources\\Swv\\SwvHandoffSourceAdapter)",
