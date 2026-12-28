@@ -80,6 +80,7 @@ use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use ReflectionException;
 use ReflectionMethod;
+use ReflectionParameter;
 use RuntimeException;
 use Throwable;
 
@@ -843,13 +844,9 @@ class InlineSecretMigrationExecutor implements InlineSecretMigrationExecutorInte
 			return false;
 		}
 
-		foreach ($method->getParameters() as $parameter) {
-			if ($parameter->getName() === self::ORG_RESOLUTION_PARAMETER) {
-				return true;
-			}
-		}
+		$names = array_map(static fn (ReflectionParameter $parameter): string => $parameter->getName(), $method->getParameters());
 
-		return false;
+		return in_array(self::ORG_RESOLUTION_PARAMETER, $names, true);
 	}//end brokerSupportsOrganisationResolution()
 
 	/**

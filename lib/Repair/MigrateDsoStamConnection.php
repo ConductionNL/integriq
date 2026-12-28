@@ -115,21 +115,31 @@ class MigrateDsoStamConnection implements IRepairStep {
 
 		$this->runAsSystem(
 			operation: static fn () => $objectService->saveObject(
-				object: [
-					'name' => 'DSO-LV (STAM)',
-					'description' => 'The STAM koppelvlak of the Omgevingsloket (DSO-LV). Every push is stored as the account in userId.',
-					'authorizationType' => PortalConnectionInterface::AUTHORIZATION_TYPE,
-					'authorizationConfiguration' => $trust,
-					'userId' => '',
-				],
+				object: self::consumerRow(trust: $trust),
 				options: RegisterSave::options(register: PortalConnectionInterface::REGISTER, schema: PortalConnectionInterface::SCHEMA_CONSUMER)
 			)
 		);
 
 		$alerts->notify(reason: PortalConnectionAlertsInterface::REASON_CHOOSE_ACCOUNT);
 		$output->info('Created the dso-stam consumer from the dso_pki_* app config. Choose the account the DSO intake acts as.');
-
 	}//end run()
+
+	/**
+	 * The dso-stam consumer row built from the legacy trust configuration.
+	 *
+	 * @param array<string, string> $trust The legacy trust configuration.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function consumerRow(array $trust): array {
+		return [
+			'name' => 'DSO-LV (STAM)',
+			'description' => 'The STAM koppelvlak of the Omgevingsloket (DSO-LV). Every push is stored as the account in userId.',
+			'authorizationType' => PortalConnectionInterface::AUTHORIZATION_TYPE,
+			'authorizationConfiguration' => $trust,
+			'userId' => '',
+		];
+	}//end consumerRow()
 
 	/**
 	 * Write the app's own configuration on nobody's behalf.
