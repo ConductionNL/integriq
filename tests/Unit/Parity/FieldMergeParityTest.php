@@ -20,15 +20,14 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Tests\Unit\Parity;
 
-use OCA\Integriq\Service\IssueTrackerSync\FieldReconciler;
 use OCA\Integriq\Service\Synchronization\FieldMerge;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * FieldMerge with the issue as source and the case as target decides what FieldReconciler
- * decides, on the FieldReconciler fixtures and more. The old class stays until the parity
- * gate passes; this test goes with it.
+ * FieldMerge with the issue as source and the case as target decides what the retired
+ * FieldReconciler decided, on its fixtures and more. Its decisions are frozen in
+ * tests/fixtures/parity/field-merge-decisions.json, so the old class can be deleted.
  */
 final class FieldMergeParityTest extends TestCase {
 
@@ -43,7 +42,7 @@ final class FieldMergeParityTest extends TestCase {
 	 * @return array<string, array{0: array, 1: array, 2: array, 3: array{case: int, issue: int}}>
 	 */
 	public static function pairs(): array {
-		$hash  = static fn (mixed $value): string => FieldReconciler::hash(value: $value);
+		$hash  = static fn (mixed $value): string => FieldMerge::hash(value: $value);
 		$times = ['case' => self::TEN, 'issue' => (self::TEN + 300)];
 
 		return [
@@ -63,34 +62,43 @@ final class FieldMergeParityTest extends TestCase {
 	}//end pairs()
 
 	/**
-	 * Every field decides the same: case to target, issue to source, to-case is to-target.
+	 * Every field decides what the old reconciler decided, as frozen in the fixture.
 	 *
-	 * @param array                      $synced The synced hashes.
-	 * @param array                      $case   The case values.
-	 * @param array                      $issue  The issue values.
+	 * @param array                        $synced The synced hashes.
+	 * @param array                        $case   The case values.
+	 * @param array                        $issue  The issue values.
 	 * @param array{case: int, issue: int} $times  The change times.
 	 *
 	 * @return void
 	 */
 	#[DataProvider('pairs')]
-	public function testFieldMergeEqualsFieldReconciler(array $synced, array $case, array $issue, array $times): void {
-		$old = (new FieldReconciler())->reconcile(synced: $synced, sides: ['case' => ['values' => $case, 'at' => $times['case']], 'issue' => ['values' => $issue, 'at' => $times['issue']]]);
-		$new = (new FieldMerge())->merge(synced: $synced, values: ['source' => $issue, 'target' => $case], times: ['source' => $times['issue'], 'target' => $times['case']]);
+	public function testFieldMergeEqualsTheFrozenDecisions(array $synced, array $case, array $issue, array $times): void {
+		$name     = (string)$this->dataName();
+		$frozen   = json_decode((string)file_get_contents(__DIR__ . '/../../fixtures/parity/field-merge-decisions.json'), true, 512, JSON_THROW_ON_ERROR);
+		$expected = $frozen[$name];
+		$new      = (new FieldMerge())->merge(synced: $synced, values: ['source' => $issue, 'target' => $case], times: ['source' => $times['issue'], 'target' => $times['case']]);
 
-		$actions = [FieldReconciler::NONE => FieldMerge::UNCHANGED, FieldReconciler::TO_CASE => FieldMerge::TO_TARGET, FieldReconciler::TO_ISSUE => FieldMerge::TO_SOURCE];
-		$sides   = ['case' => 'target', 'issue' => 'source'];
-		$this->assertSame(expected: array_keys($old), actual: array_keys($new));
-		foreach ($old as $field => $decision) {
-			$this->assertSame(expected: $actions[$decision['action']], actual: $new[$field]['action'], message: (string)$field);
+		$this->assertSame(expected: array_keys($expected), actual: array_keys($new));
+		foreach ($expected as $field => $decision) {
+			$this->assertSame(expected: $decision['action'], actual: $new[$field]['action'], message: (string)$field);
 			$this->assertSame(expected: $decision['value'], actual: $new[$field]['value'], message: (string)$field);
 			$this->assertSame(expected: $decision['conflict'] === null, actual: $new[$field]['conflict'] === null, message: (string)$field);
 			if ($decision['conflict'] !== null) {
-				$this->assertSame(expected: $sides[$decision['conflict']['lost']], actual: $new[$field]['conflict']['lost']);
-				$this->assertSame(expected: $decision['conflict']['case'], actual: $new[$field]['conflict']['target']);
-				$this->assertSame(expected: $decision['conflict']['issue'], actual: $new[$field]['conflict']['source']);
+				$this->assertSame(expected: $decision['conflict']['lost'], actual: $new[$field]['conflict']['lost']);
+				$this->assertSame(expected: $decision['conflict']['target'], actual: $new[$field]['conflict']['target']);
+				$this->assertSame(expected: $decision['conflict']['source'], actual: $new[$field]['conflict']['source']);
 			}
 		}
+	}//end testFieldMergeEqualsTheFrozenDecisions()
 
-		$this->assertSame(expected: FieldReconciler::hash(value: ['één', 'x' => 1]), actual: FieldMerge::hash(value: ['één', 'x' => 1]));
-	}//end testFieldMergeEqualsFieldReconciler()
+	/**
+	 * Every data set has its frozen decisions, and no frozen set is orphaned.
+	 *
+	 * @return void
+	 */
+	public function testTheFixtureCoversEveryPair(): void {
+		$frozen = json_decode((string)file_get_contents(__DIR__ . '/../../fixtures/parity/field-merge-decisions.json'), true, 512, JSON_THROW_ON_ERROR);
+
+		$this->assertSame(expected: array_keys(self::pairs()), actual: array_keys($frozen));
+	}//end testTheFixtureCoversEveryPair()
 }//end class
