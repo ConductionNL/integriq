@@ -67,6 +67,7 @@ final class AppRegistrationController extends Controller {
 	 * @param IUserSession             $session  The administrator.
 	 * @param IURLGenerator            $urls     The way back.
 	 * @param IL10N                    $l10n     The translator.
+	 * @param AppRegistrationDisconnect|null $disconnector Disconnects a registered app; null where it is not wired.
 	 */
 	public function __construct(
 		string $appName,
