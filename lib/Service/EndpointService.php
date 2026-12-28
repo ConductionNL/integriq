@@ -582,7 +582,11 @@ class EndpointService implements EndpointServiceInterface {
 	 */
 	private function transformError(Response $result, IRequest $request): Response {
 		if ($result->getStatus() < 200 || $result->getStatus() >= 300) {
-			$resultData = ($result instanceof DataResponse || $result instanceof JSONResponse) ? $result->getData() : [];
+			$resultData = [];
+			if ($result instanceof DataResponse || $result instanceof JSONResponse) {
+				$resultData = $result->getData();
+			}
+
 			if (is_array($resultData) === false) {
 				$resultData = [];
 			}
