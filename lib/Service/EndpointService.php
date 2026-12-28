@@ -2980,10 +2980,15 @@ class EndpointService implements EndpointServiceInterface {
 		$pathParams = ['id' => $lookup['id']];
 
 		try {
-			$serializedObject = $mapper->find(
-				$pathParams['id'],
-				extend: ($parameters['extend'] ?? $parameters['_extend'] ?? null)
-			)->jsonSerialize();
+			$extend = ($parameters['extend'] ?? $parameters['_extend'] ?? null);
+			// OpenRegister's service takes the extend list in its find options; the mapper adapter takes it directly.
+			if ($mapper instanceof ORObjectService) {
+				$entity = $mapper->find($pathParams['id'], options: new ObjectFindOptions(extend: $extend));
+			} else {
+				$entity = $mapper->find($pathParams['id'], extend: $extend);
+			}
+
+			$serializedObject = $entity->jsonSerialize();
 		} catch (DoesNotExistException $e) {
 			$status = 404;
 			return ['error' => 'not found', 'message' => "the object with id {$pathParams['id']} does not exist"];
