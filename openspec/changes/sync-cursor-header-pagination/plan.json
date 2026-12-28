@@ -1,0 +1,5 @@
+{
+    "change": "sync-cursor-header-pagination",
+    "tracking_issue": 5562,
+    "feature_branch": "feature/5562/sync-cursor-header-pagination"
+}

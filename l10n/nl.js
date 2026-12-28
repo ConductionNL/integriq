@@ -9796,7 +9796,8 @@ OC.L10N.register(
         "Disconnect the GitHub App": "GitHub App loskoppelen",
         "integriq stops using {app}. Features that use this connection stop until you connect an App again. The App itself stays on GitHub.": "integriq gebruikt {app} niet meer. Functies die deze verbinding gebruiken, stoppen tot je opnieuw een App koppelt. De App zelf blijft op GitHub staan.",
         "the App": "de App",
-        "The App could not be disconnected.": "De App kon niet worden losgekoppeld."
+        "The App could not be disconnected.": "De App kon niet worden losgekoppeld.",
+        "The folder joins into {size}, more than the {limit} this server accepts in one request. Nothing was sent.": "De map wordt samen {size}, meer dan de {limit} die deze server in één verzoek aanneemt. Er is niets verstuurd."
     },
     "nplurals=2; plural=(n != 1);"
 )
