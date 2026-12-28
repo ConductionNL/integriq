@@ -400,7 +400,7 @@ class ExchangeJobService implements ExchangeJobServiceInterface {
 	 */
 	private function validate(ExchangeJobRequest $request): ?array {
 		return ($this->routeRefusal(request: $request)
-			?? $this->recurrence->refusal(target: $request->target, direction: $request->direction, scope: $request->scope)
+			?? $this->recurrence->refusal(request: $request)
 			?? $this->mappingRefusal(request: $request));
 
 	}//end validate()

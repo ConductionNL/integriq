@@ -20,6 +20,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Tests\Unit\Service\Exchange;
 
+use OCA\Integriq\Service\Exchange\ExchangeJobRequest;
 use OCA\Integriq\Service\Exchange\ExchangeRecurrence;
 use OCA\Integriq\Service\Exchange\ExchangeRunRules;
 use PHPUnit\Framework\TestCase;
@@ -37,12 +38,13 @@ class ExchangeRecurrenceTest extends TestCase {
 	public function testOnlyAClassRosterImportMayRunDaily(): void {
 		$rules = new ExchangeRecurrence();
 
-		$this->assertNull($rules->refusal(target: 'class-roster', direction: 'import', scope: ['recurrence' => 'daily']));
-		$this->assertNull($rules->refusal(target: 'bron-rod', direction: 'export', scope: ['berichtsoort' => 'schooladvies']));
-		$this->assertSame('recurrence-unsupported', $rules->refusal(target: 'bron-rod', direction: 'export', scope: ['recurrence' => 'daily'])['code']);
-		$hourly = $rules->refusal(target: 'class-roster', direction: 'import', scope: ['recurrence' => 'hourly']);
+		$this->assertNull($rules->refusal(request: self::request(target: 'class-roster', direction: 'import', scope: ['recurrence' => 'daily'])));
+		$this->assertNull($rules->refusal(request: self::request(target: 'bron-rod', direction: 'export', scope: ['berichtsoort' => 'schooladvies'])));
+		$other = $rules->refusal(request: self::request(target: 'bron-rod', direction: 'export', scope: ['recurrence' => 'daily']));
+		$this->assertSame('recurrence-unsupported', $other['code']);
+		$hourly = $rules->refusal(request: self::request(target: 'class-roster', direction: 'import', scope: ['recurrence' => 'hourly']));
 		$this->assertSame('recurrence-unsupported', $hourly['code']);
-		$listed = $rules->refusal(target: 'class-roster', direction: 'import', scope: ['recurrence' => ['daily']]);
+		$listed = $rules->refusal(request: self::request(target: 'class-roster', direction: 'import', scope: ['recurrence' => ['daily']]));
 		$this->assertSame('recurrence-unsupported', $listed['code']);
 
 	}//end testOnlyAClassRosterImportMayRunDaily()
@@ -93,4 +95,21 @@ class ExchangeRecurrenceTest extends TestCase {
 		$this->assertNotNull($rules->notQueued(data: ['exchangeScope' => [], 'singleRun' => true, 'exchangeStatus' => 'succeeded']));
 
 	}//end testARecurringJobRunsAgainAfterItsLastRunEnded()
+
+	/**
+	 * A request for a target and direction with a scope.
+	 *
+	 * @param string              $target    The exchange target.
+	 * @param string              $direction The direction.
+	 * @param array<string,mixed> $scope     The scope.
+	 *
+	 * @return ExchangeJobRequest
+	 */
+	private static function request(string $target, string $direction, array $scope): ExchangeJobRequest {
+		$request            = new ExchangeJobRequest();
+		$request->target    = $target;
+		$request->direction = $direction;
+		$request->scope     = $scope;
+		return $request;
+	}//end request()
 }//end class

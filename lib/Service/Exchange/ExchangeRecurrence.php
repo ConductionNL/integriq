@@ -63,26 +63,14 @@ final class ExchangeRecurrence {
 	/**
 	 * The refusal for a recurrence the target does not offer, or null.
 	 *
-	 * @param string              $target    The exchange target.
-	 * @param string              $direction The direction.
-	 * @param array<string,mixed> $scope     The job's scope.
+	 * @param ExchangeJobRequest $request The request: its target, direction and scope.
 	 *
 	 * @return array{code: string, reason: string}|null The refusal, or null when the request may stand.
 	 *
 	 * @spec openspec/changes/class-roster-vendor-sources/specs/exchange-jobs/spec.md#requirement-a-class-roster-import-job-may-run-every-day-on-its-own
 	 */
-	public function refusal(string $target, string $direction, array $scope): ?array {
-		if (array_key_exists(self::SCOPE_KEY, $scope) === false) {
-			return null;
-		}
-
-		$asked = $scope[self::SCOPE_KEY];
-		$named = gettype($asked);
-		if (is_scalar($asked) === true) {
-			$named = (string) $asked;
-		}
-
-		if ($asked === self::DAILY && in_array($direction, (self::RECURRING[$target] ?? []), true) === true) {
+	public function refusal(ExchangeJobRequest $request): ?array {
+		if (array_key_exists(self::SCOPE_KEY, $request->scope) === false || $this->offered(request: $request) === true) {
 			return null;
 		}
 
@@ -90,12 +78,39 @@ final class ExchangeRecurrence {
 			'code'   => 'recurrence-unsupported',
 			'reason' => sprintf(
 				'The exchange target "%s" %s does not run with recurrence "%s"; only a class-roster import runs daily.',
-				$target,
-				$direction,
-				$named
+				$request->target,
+				$request->direction,
+				$this->named(asked: $request->scope[self::SCOPE_KEY])
 			),
 		];
 	}//end refusal()
+
+	/**
+	 * Whether the request asks for daily on a target and direction that may recur.
+	 *
+	 * @param ExchangeJobRequest $request The request.
+	 *
+	 * @return bool
+	 */
+	private function offered(ExchangeJobRequest $request): bool {
+		return $request->scope[self::SCOPE_KEY] === self::DAILY
+			&& in_array($request->direction, (self::RECURRING[$request->target] ?? []), true) === true;
+	}//end offered()
+
+	/**
+	 * The recurrence asked for, as text for the refusal.
+	 *
+	 * @param mixed $asked The scope's recurrence value.
+	 *
+	 * @return string The value, or its type when it is not a scalar.
+	 */
+	private function named(mixed $asked): string {
+		if (is_scalar($asked) === true) {
+			return (string) $asked;
+		}
+
+		return gettype($asked);
+	}//end named()
 
 	/**
 	 * The native job fields for the scope: a daily job keeps running, another runs once.
