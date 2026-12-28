@@ -45,7 +45,8 @@
             "config": {
                 "event": "object.noteAdded",
                 "ignoreWritesFrom": [
-                    "github-webhook"
+                    "github-webhook",
+                    "github-issue-inbound"
                 ],
                 "register": "dossiq",
                 "schema": "case",

@@ -105,7 +105,9 @@
                     "jira-case-transition",
                     "jira-case-transition-retry",
                     "jira-note-outbound",
-                    "jira-note-outbound-retry"
+                    "jira-note-outbound-retry",
+                    "jira-case-outbound",
+                    "jira-issue-relations"
                 ],
                 "register": "dossiq",
                 "schema": "case"
