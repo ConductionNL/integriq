@@ -7,10 +7,35 @@
   "feature_branch": "feature/5299/github-ids-on-contracts",
   "created": "2026-12-26",
   "tasks": [
-    {"id": 1, "title": "The inbound issue's contract keeps the key and address.", "status": "done"},
-    {"id": 2, "title": "Settle the two contract directions with #5297.", "status": "todo"},
-    {"id": 3, "title": "The lookups read through ContractLinks.", "status": "todo"},
-    {"id": 4, "title": "The mappings stop writing the GitHub fields.", "status": "todo"},
-    {"id": 5, "title": "Tests per scenario.", "status": "todo"}
+    {
+      "id": 1,
+      "title": "The inbound issue's contract keeps the key and address.",
+      "status": "done"
+    },
+    {
+      "id": 2,
+      "title": "Read the contract in either direction (contractExternalId, contractObjectId).",
+      "status": "done"
+    },
+    {
+      "id": 3,
+      "title": "Inbound, outbound and the publish guard read the contract.",
+      "status": "done"
+    },
+    {
+      "id": 4,
+      "title": "The mappings and the hand-written mappers stop writing the GitHub fields.",
+      "status": "done"
+    },
+    {
+      "id": 5,
+      "title": "Migration adopt-case-github-ids.",
+      "status": "done"
+    },
+    {
+      "id": 6,
+      "title": "Tests per scenario.",
+      "status": "done"
+    }
   ]
 }

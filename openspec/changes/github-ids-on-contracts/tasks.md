@@ -1,7 +1,8 @@
 # Tasks: github-ids-on-contracts
 
 - [x] 1. `github-issue-facts` computes `key` and `url`; the inbound commit step stores them on the contract
-- [ ] 2. Settle the two contract directions of `github-issues` with #5297 (see the open point)
-- [ ] 3. `OpenRegisterIssueCaseStore`, `CaseChangeDetector`, `PublishCaseMapper` and `IssueCaseFields` read through `ContractLinks`
-- [ ] 4. `github-issue-to-case`, `github-story-to-case`, `github-publish-outcome`, `github-merge-apply` stop writing the fields (together with task 3)
-- [ ] 5. Tests per scenario
+- [x] 2. The two contract directions of `github-issues`: `contractExternalId` and `contractObjectId` read both (#5297 settled it for `ContractLinks`)
+- [x] 3. Inbound finds the case and the parent case through the contract; outbound and the publish guard read it, with the old field as fallback
+- [x] 4. `github-issue-to-case`, `github-story-to-case`, `github-publish-outcome`, `github-merge-apply`, `github-case-changes`, `IssueCaseMapper` and `PublishCaseMapper` stop writing the fields
+- [x] 5. Migration `occ integriq:contracts:adopt-case-github-ids [--apply]`
+- [x] 6. Tests per scenario through OpenRegister's mapping engine

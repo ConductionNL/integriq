@@ -1,6 +1,6 @@
 {
     "app": "integriq",
-    "description": "One GitHub issue to its case. Skips repositories out of scope, pull requests and issues no case type fits. Finds the case by its reference, keeps the case's own properties and case type, and merges title, body and labels (the case's tags) three-way against the contract: the later change wins, a conflict is audited. The case is written as an import (`lifecycle: import`), assigned to and owned by the first mapped assignee, unassigned and owned by `settings.unassignedOwner` or the run identity when nobody mapped is assigned. The issue's mapped author becomes the case's initiator role, and a closed issue gets the result `settings.resultTypes` names for its state reason. A story issue also gets its sections and task checklist as case properties, and its parent issue's case as its parent case. Called by the poll and the webhook; on the poll (`commentsBackfill`) an issue with comments also gets them as notes, read through the source's pacing, each once (by comment id) and with its own time. A story whose mapped status label changed moves its case to the status `labelStatuses` names for it, through dossiq's own status step (REQ-ITS-033). With `settings.planning.enabled` the issue is also planned in planninq (`github-issue-planning`).",
+    "description": "One GitHub issue to its case. Skips repositories out of scope, pull requests and issues no case type fits. Finds the case through the issue's `github-issues` contract (either direction, so a case published from dossiq is found too), or by the reference a case written before the contracts held it still carries, and writes it by uuid. The case holds no GitHub reference, repository, number or address: the contract keeps them (`originKey`, `originUrl`). It keeps the case's own properties and case type, and merges title, body and labels (the case's tags) three-way against the contract: the later change wins, a conflict is audited. The case is written as an import (`lifecycle: import`), assigned to and owned by the first mapped assignee, unassigned and owned by `settings.unassignedOwner` or the run identity when nobody mapped is assigned. The issue's mapped author becomes the case's initiator role, and a closed issue gets the result `settings.resultTypes` names for its state reason. A story issue also gets its sections and task checklist as case properties, and its parent issue's case as its parent case. Called by the poll and the webhook; on the poll (`commentsBackfill`) an issue with comments also gets them as notes, read through the source's pacing, each once (by comment id) and with its own time. A story whose mapped status label changed moves its case to the status `labelStatuses` names for it, through dossiq's own status step (REQ-ITS-033). With `settings.planning.enabled` the issue is also planned in planninq (`github-issue-planning`).",
     "edges": [
         {
             "from": "trigger",
@@ -14,7 +14,12 @@
         },
         {
             "from": "in-scope",
-            "id": "in-scope-stored-read",
+            "id": "in-scope-linked-read",
+            "to": "linked-read"
+        },
+        {
+            "from": "linked-read",
+            "id": "linked-read-stored-read",
             "to": "stored-read"
         },
         {
@@ -211,6 +216,19 @@
         {
             "config": {
                 "filters": {
+                    "id": "{{facts.caseLookup}}"
+                },
+                "limit": 1,
+                "output": "linkedList",
+                "register": "dossiq",
+                "schema": "case"
+            },
+            "id": "linked-read",
+            "type": "openregister.object-read"
+        },
+        {
+            "config": {
+                "filters": {
                     "externalReference": "{{facts.reference}}"
                 },
                 "limit": 1,
@@ -225,7 +243,25 @@
             "config": {
                 "compute": {
                     "stored": {
-                        "var": "json.storedList.0"
+                        "or": [
+                            {
+                                "var": "json.linkedList.0"
+                            },
+                            {
+                                "var": "json.storedList.0"
+                            }
+                        ]
+                    },
+                    "storedUuid": {
+                        "or": [
+                            {
+                                "var": "json.linkedList.0.uuid"
+                            },
+                            {
+                                "var": "json.storedList.0.uuid"
+                            },
+                            ""
+                        ]
                     }
                 }
             },
@@ -319,8 +355,8 @@
                 "lifecycle": "import",
                 "match": [
                     {
-                        "property": "externalReference",
-                        "value": "{{facts.reference}}"
+                        "property": "@self.uuid",
+                        "value": "{{storedUuid}}"
                     }
                 ],
                 "operation": "upsert",

@@ -30,7 +30,7 @@ use PHPUnit\Framework\TestCase;
  * Runs the package's `github-issue-facts` mapping through OpenRegister's real
  * mapping engine, and reads the commit step of the `github-issue-inbound` flow.
  *
- * @spec openspec/changes/github-ids-on-contracts/specs/issue-tracker-sync/spec.md#requirement-a-synced-github-issues-references-live-on-its-contract-not-on-its-case
+ * @spec openspec/changes/github-ids-on-contracts/specs/issue-tracker-sync/spec.md#requirement-github-cases-hold-no-github-ids
  */
 final class GitHubContractLinkTest extends TestCase {
 
