@@ -303,6 +303,47 @@ final class GitHubAppSessionlessTest extends TestCase {
 	}//end brokerCheck()
 
 	/**
+	 * The container, also serving the given log (or none).
+	 *
+	 * @param ContainerInterface   $container The container.
+	 * @param LoggerInterface|null $logger    The log to serve, or null to serve none.
+	 *
+	 * @return ContainerInterface
+	 */
+	private static function withLogger(ContainerInterface $container, ?LoggerInterface $logger): ContainerInterface {
+		return new class($container, $logger) implements ContainerInterface {
+			/**
+			 * @param ContainerInterface   $inner  The container.
+			 * @param LoggerInterface|null $logger The log.
+			 */
+			public function __construct(private readonly ContainerInterface $inner, private readonly ?LoggerInterface $logger) {
+			}
+
+			/**
+			 * @param string $id The service id.
+			 *
+			 * @return mixed
+			 */
+			public function get(string $id): mixed {
+				if ($id === LoggerInterface::class && $this->logger !== null) {
+					return $this->logger;
+				}
+
+				return $this->inner->get($id);
+			}
+
+			/**
+			 * @param string $id The service id.
+			 *
+			 * @return bool
+			 */
+			public function has(string $id): bool {
+				return ($id === LoggerInterface::class && $this->logger !== null) || $this->inner->has($id);
+			}
+		};
+	}//end withLogger()
+
+	/**
 	 * A receiver whose one consumer has the given trust, an enabled account and every right.
 	 *
 	 * @param array<string, mixed>        $trust       The consumer's trust settings.
@@ -335,7 +376,7 @@ final class GitHubAppSessionlessTest extends TestCase {
 
 		$brokerCheck = null;
 		if ($container !== null) {
-			$brokerCheck = new BrokerSignatureCheck(container: $container, logger: $logger, hmacContract: $hmacContract);
+			$brokerCheck = new BrokerSignatureCheck(container: self::withLogger(container: $container, logger: $logger), hmacContract: $hmacContract);
 		}
 
 		return new WebhookConnection(

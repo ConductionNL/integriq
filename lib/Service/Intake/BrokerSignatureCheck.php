@@ -32,7 +32,7 @@ use OCA\Integriq\Service\WebhookSignatureProfile;
 use OCA\OpenRegister\Kernel\Contracts\Integrations\HmacCheck;
 use OCA\OpenRegister\Kernel\Contracts\Integrations\HmacScheme;
 use OCA\OpenRegister\Kernel\Contracts\Integrations\HmacSignature;
-use OCP\IUserSession;
+use OCA\Integriq\Service\SessionPresence;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
@@ -64,20 +64,16 @@ final class BrokerSignatureCheck {
 	 *
 	 * @var string
 	 */
-	public const SESSION = 'a user session is present';
+	public const SESSION = SessionPresence::REASON;
 
 	/**
 	 * Constructor.
 	 *
 	 * @param ContainerInterface|null $container       Serves OpenRegister's HMAC contract and the session; without it nothing is checked.
-	 * @param LoggerInterface|null    $logger          Logs why a check refused a delivery.
-	 * @param CredentialOwner|null    $credentialOwner The credential's owner the check runs as; read from the container when absent.
 	 * @param string                  $hmacContract    OpenRegister's HMAC contract; another name only in tests, for an OpenRegister without it.
 	 */
 	public function __construct(
 		private readonly ?ContainerInterface $container,
-		private readonly ?LoggerInterface $logger = null,
-		private readonly ?CredentialOwner $credentialOwner = null,
 		private readonly string $hmacContract = self::HMAC_CONTRACT,
 	) {
 	}//end __construct()
@@ -96,27 +92,62 @@ final class BrokerSignatureCheck {
 	 * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-background-jobs-and-the-webhook-use-the-app-credential-without-a-session-req-gha-008
 	 */
 	public function matches(string $credentialId, array $delivery): bool {
-		$logger = ($this->logger ?? new NullLogger());
+		$check = $this->checkFor(credentialId: $credentialId, delivery: $delivery);
+		if ($check === null) {
+			return false;
+		}
+
+		try {
+			return $this->anySelectorMatches(check: $check['check'], parts: $check['parts']);
+		} catch (Throwable $exception) {
+			$this->log()->warning('integriq.webhook: signature check failed', ['scheme' => $delivery['scheme'], 'error' => $exception::class]);
+			return false;
+		}
+	}//end matches()
+
+	/**
+	 * What the broker is asked for a delivery, or null (logged) when it cannot be asked.
+	 *
+	 * @param string                                                              $credentialId The broker credential id.
+	 * @param array{scheme: string, body: string, headers: array<string, string>} $delivery     The delivery.
+	 *
+	 * @return array{check: array{credentialId: string, actingUser: string}, parts: array{message: string, given: string, selectors: list<string>}}|null
+	 */
+	private function checkFor(string $credentialId, array $delivery): ?array {
 		$reason = $this->unavailableReason();
 		if ($reason !== null) {
-			$logger->warning('integriq.webhook: GitHub signature not verified, '.$reason);
-			return false;
+			$this->log()->warning('integriq.webhook: GitHub signature not verified, '.$reason);
+			return null;
 		}
 
 		$actingUser = $this->ownerOf(credentialId: $credentialId);
 		$parts      = (new WebhookSignatureProfile())->partsOf(scheme: $delivery['scheme'], delivery: $delivery);
 		if ($actingUser === null || $parts === null) {
-			$logger->warning('integriq.webhook: delivery refused, no credential, owner or signature to check it', ['scheme' => $delivery['scheme']]);
-			return false;
+			$this->log()->warning('integriq.webhook: delivery refused, no credential, owner or signature to check it', ['scheme' => $delivery['scheme']]);
+			return null;
 		}
 
+		return ['check' => ['credentialId' => $credentialId, 'actingUser' => $actingUser], 'parts' => $parts];
+	}//end checkFor()
+
+	/**
+	 * The container's log; none when it serves none.
+	 *
+	 * @return LoggerInterface
+	 */
+	private function log(): LoggerInterface {
 		try {
-			return $this->anySelectorMatches(check: ['credentialId' => $credentialId, 'actingUser' => $actingUser], parts: $parts);
-		} catch (Throwable $exception) {
-			$logger->warning('integriq.webhook: signature check failed', ['scheme' => $delivery['scheme'], 'error' => $exception::class]);
-			return false;
+			$logger = $this->container?->get(LoggerInterface::class);
+		} catch (Throwable) {
+			$logger = null;
 		}
-	}//end matches()
+
+		if ($logger instanceof LoggerInterface) {
+			return $logger;
+		}
+
+		return new NullLogger();
+	}//end log()
 
 	/**
 	 * Whether any of the profile's secret selectors makes the broker accept the signature.
@@ -150,8 +181,29 @@ final class BrokerSignatureCheck {
 			return null;
 		}
 
-		return ($this->credentialOwner ?? new CredentialOwner(container: $this->container))->ownerOf(credentialId: $credentialId);
+		return $this->credentialOwner(container: $this->container)->ownerOf(credentialId: $credentialId);
 	}//end ownerOf()
+
+	/**
+	 * The container's credential-owner reader, or one built over the container.
+	 *
+	 * @param ContainerInterface $container The container.
+	 *
+	 * @return CredentialOwner
+	 */
+	private function credentialOwner(ContainerInterface $container): CredentialOwner {
+		try {
+			$owner = $container->get(CredentialOwner::class);
+		} catch (Throwable) {
+			$owner = null;
+		}
+
+		if ($owner instanceof CredentialOwner) {
+			return $owner;
+		}
+
+		return new CredentialOwner(container: $container);
+	}//end credentialOwner()
 
 	/**
 	 * Why OpenRegister's broker cannot check a signature now, or null when it can.
@@ -164,13 +216,7 @@ final class BrokerSignatureCheck {
 	 * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-background-jobs-and-the-webhook-use-the-app-credential-without-a-session-req-gha-008
 	 */
 	public function unavailableReason(): ?string {
-		try {
-			$session = $this->container?->get(IUserSession::class);
-		} catch (Throwable) {
-			return self::SESSION;
-		}
-
-		if (($session instanceof IUserSession) === false || $session->getUser() !== null) {
+		if ((new SessionPresence())->presentIn(container: $this->container) === true) {
 			return self::SESSION;
 		}
 

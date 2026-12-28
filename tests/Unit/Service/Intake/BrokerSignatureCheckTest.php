@@ -52,8 +52,7 @@ final class BrokerSignatureCheckTest extends TestCase {
 	 */
 	public function testTheBrokerDecidesAsTheCredentialsOwner(): void {
 		$check = new BrokerSignatureCheck(
-			container: $this->container(user: null, verdict: true),
-			credentialOwner: $this->owner(owner: 'owner-1')
+			container: $this->container(user: null, verdict: true, owner: $this->owner(owner: 'owner-1'))
 		);
 
 		$this->assertNull(actual: $check->unavailableReason());
@@ -68,8 +67,7 @@ final class BrokerSignatureCheckTest extends TestCase {
 	 */
 	public function testARejectedSignatureIsRefusedAfterEverySelector(): void {
 		$check = new BrokerSignatureCheck(
-			container: $this->container(user: null, verdict: false),
-			credentialOwner: $this->owner(owner: 'owner-1')
+			container: $this->container(user: null, verdict: false, owner: $this->owner(owner: 'owner-1'))
 		);
 
 		$this->assertFalse(condition: $check->matches(credentialId: 'cred-1', delivery: self::delivery()));
@@ -83,8 +81,7 @@ final class BrokerSignatureCheckTest extends TestCase {
 	 */
 	public function testASessionNeverAsksTheBroker(): void {
 		$signedIn = new BrokerSignatureCheck(
-			container: $this->container(user: $this->createMock(originalClassName: IUser::class), verdict: true),
-			credentialOwner: $this->owner(owner: 'owner-1')
+			container: $this->container(user: $this->createMock(originalClassName: IUser::class), verdict: true, owner: $this->owner(owner: 'owner-1'))
 		);
 		$this->assertSame(expected: BrokerSignatureCheck::SESSION, actual: $signedIn->unavailableReason());
 		$this->assertFalse(condition: $signedIn->matches(credentialId: 'cred-1', delivery: self::delivery()));
@@ -103,14 +100,13 @@ final class BrokerSignatureCheckTest extends TestCase {
 	 */
 	public function testNoContractOrNoOwnerRefuses(): void {
 		$noContract = new BrokerSignatureCheck(
-			container: $this->container(user: null, verdict: true),
-			credentialOwner: $this->owner(owner: 'owner-1'),
+			container: $this->container(user: null, verdict: true, owner: $this->owner(owner: 'owner-1')),
 			hmacContract: 'OCA\\OpenRegister\\Kernel\\Contracts\\Integrations\\NoSuchContract'
 		);
 		$this->assertSame(expected: BrokerSignatureCheck::NO_API, actual: $noContract->unavailableReason());
 		$this->assertFalse(condition: $noContract->matches(credentialId: 'cred-1', delivery: self::delivery()));
 
-		$noOwner = new BrokerSignatureCheck(container: $this->container(user: null, verdict: true), credentialOwner: $this->owner(owner: null));
+		$noOwner = new BrokerSignatureCheck(container: $this->container(user: null, verdict: true, owner: $this->owner(owner: null)));
 		$this->assertFalse(condition: $noOwner->matches(credentialId: 'cred-1', delivery: self::delivery()));
 
 		$this->assertSame(expected: [], actual: $this->asked);
@@ -155,10 +151,11 @@ final class BrokerSignatureCheckTest extends TestCase {
 	 *
 	 * @param IUser|null $user    The signed-in user, or null for none.
 	 * @param bool       $verdict What the broker answers.
+	 * @param CredentialOwner|null $owner The credential-owner reader the container serves.
 	 *
 	 * @return ContainerInterface
 	 */
-	private function container(?IUser $user, bool $verdict): ContainerInterface {
+	private function container(?IUser $user, bool $verdict, ?CredentialOwner $owner=null): ContainerInterface {
 		$session = $this->createMock(originalClassName: IUserSession::class);
 		$session->method('getUser')->willReturn($user);
 		$test   = $this;
@@ -181,7 +178,7 @@ final class BrokerSignatureCheckTest extends TestCase {
 				return $this->verdict;
 			}
 		};
-		$map = [IUserSession::class => $session, BrokerSignatureCheck::HMAC_CONTRACT => $broker];
+		$map = [IUserSession::class => $session, BrokerSignatureCheck::HMAC_CONTRACT => $broker, CredentialOwner::class => $owner];
 		$container = $this->createMock(originalClassName: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(static fn (string $id): mixed => $map[$id] ?? throw new RuntimeException('no '.$id));
 

@@ -23,7 +23,7 @@ namespace OCA\Integriq\Service\GitHubApp;
 use OCA\Integriq\Service\BrokeredCallService;
 use OCA\Integriq\Service\BrokeredCallServiceInterface;
 use OCA\Integriq\Service\CredentialOwner;
-use OCP\IUserSession;
+use OCA\Integriq\Service\SessionPresence;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
@@ -69,18 +69,16 @@ final class GitHubAppCredentialReader {
 	 * Constructor.
 	 *
 	 * @param ContainerInterface          $container   The server container, to reach the optional broker.
-	 * @param CredentialOwner|null        $owner       The credential's owner a sessionless read runs as; built from the container when absent.
 	 * @param LoggerInterface|null        $logger      The log; none when absent.
 	 * @param string                      $contract    OpenRegister's injection contract; another name only in tests, for an OpenRegister without it.
 	 */
 	public function __construct(
 		private readonly ContainerInterface $container,
-		?CredentialOwner $owner = null,
 		?LoggerInterface $logger = null,
 		private readonly string $contract = BrokeredCallService::INJECTION_CONTRACT,
 	) {
 		$this->logger = ($logger ?? new NullLogger());
-		$this->owner  = ($owner ?? new CredentialOwner(container: $container));
+		$this->owner  = new CredentialOwner(container: $container);
 	}//end __construct()
 
 	/**
@@ -147,11 +145,7 @@ final class GitHubAppCredentialReader {
 	 * @throws RuntimeException When OpenRegister answers with something other than a secret.
 	 */
 	private function resolveAsOwner(string $credentialId): ?string {
-		$actingUser = null;
-		if (trim($credentialId) !== '') {
-			$actingUser = $this->owner->ownerOf(credentialId: $credentialId);
-		}
-
+		$actingUser = $this->ownerFor(credentialId: $credentialId);
 		if ($actingUser === null) {
 			$this->logger->warning('[GitHubAppCredentialReader] background read not served, no credential owner', ['purpose' => self::PURPOSE]);
 			return null;
@@ -167,21 +161,30 @@ final class GitHubAppCredentialReader {
 	}//end resolveAsOwner()
 
 	/**
+	 * The owner a sessionless read runs as, or null for a blank credential or one without an owner.
+	 *
+	 * @param string $credentialId The broker credential id.
+	 *
+	 * @return string|null
+	 */
+	private function ownerFor(string $credentialId): ?string {
+		if (trim($credentialId) === '') {
+			return null;
+		}
+
+		return $this->owner->ownerOf(credentialId: $credentialId);
+	}//end ownerFor()
+
+	/**
 	 * Why a read cannot go through OpenRegister's injection contract now, or null when it can.
 	 *
 	 * A session, or a session that cannot be read, sends the read down the session path.
 	 *
-	 * @return string|null `a user session is present`, {@see self::NO_API} or null.
+	 * @return string|null {@see SessionPresence::REASON}, {@see self::NO_API} or null.
 	 */
 	private function sessionlessUnavailableReason(): ?string {
-		try {
-			$session = $this->container->get(IUserSession::class);
-		} catch (Throwable) {
-			return 'a user session is present';
-		}
-
-		if (($session instanceof IUserSession) === false || $session->getUser() !== null) {
-			return 'a user session is present';
+		if ((new SessionPresence())->presentIn(container: $this->container) === true) {
+			return SessionPresence::REASON;
 		}
 
 		if (interface_exists($this->contract) === false) {
