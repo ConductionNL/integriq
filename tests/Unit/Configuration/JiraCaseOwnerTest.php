@@ -286,7 +286,7 @@ final class JiraCaseOwnerTest extends TestCase {
 		$this->assertSame(expected: 'upsert', actual: $config['operation']);
 		$defaults = $this->engine->executeMapping(mapping: self::packageFile(path: 'mappings/jira-tempo-settings.json'), input: ['trigger' => true]);
 		$this->assertSame(expected: '', actual: $defaults['caseOwner']);
-		$this->assertSame(expected: '', actual: $defaults['unassignedOwner']);
+		$this->assertSame(expected: 'integriq-sync', actual: $defaults['unassignedOwner'], message: 'the service account integriq provides');
 	}//end testTheCaseWritePassesTheOwnerCandidates()
 
 	/**
