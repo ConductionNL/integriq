@@ -49,12 +49,6 @@ parameters:
 			path: lib/Service/ConfigurationService.php
 
 		-
-			message: '#^Strict comparison using \=\=\= between mixed and null will always evaluate to false\.$#'
-			identifier: identical.alwaysFalse
-			count: 1
-			path: lib/Service/DSOParserService.php
-
-		-
 			message: '#^Call to an undefined method OCP\\AppFramework\\Http\\Response\:\:getData\(\)\.$#'
 			identifier: method.notFound
 			count: 1
