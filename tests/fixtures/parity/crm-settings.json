@@ -1,0 +1,155 @@
+{
+    "crm": {
+        "leadProject": "AQ",
+        "leadIssueType": "Lead",
+        "ticketProjects": [
+            "BEHEER",
+            "BKISS"
+        ],
+        "notAnObject": [
+            "Subtaak",
+            "Sub-task",
+            "Epic",
+            "Sales Kanaal",
+            "Tijdschrijven"
+        ],
+        "channelType": "Sales Kanaal",
+        "leadStages": {
+            "Start": [
+                "Nieuw",
+                "open"
+            ],
+            "Leads": [
+                "Lead",
+                "open"
+            ],
+            "Gekwalificeerde leads": [
+                "Gekwalificeerd",
+                "open"
+            ],
+            "Prospects": [
+                "Prospect",
+                "open"
+            ],
+            "Offertes": [
+                "Offerte",
+                "open"
+            ],
+            "Order": [
+                "Gewonnen",
+                "won"
+            ],
+            "Afgewezen": [
+                "Verloren",
+                "lost"
+            ]
+        },
+        "ticketStages": {
+            "Nog doen": [
+                "Nieuw",
+                "new"
+            ],
+            "Refinement": [
+                "Nieuw",
+                "new"
+            ],
+            "Selected for Development": [
+                "Nieuw",
+                "new"
+            ],
+            "Beoordelen": [
+                "Nieuw",
+                "new"
+            ],
+            "Actief": [
+                "In behandeling",
+                "in_progress"
+            ],
+            "Te Deployen": [
+                "In behandeling",
+                "in_progress"
+            ],
+            "Client approval": [
+                "Wacht op klant",
+                "awaiting_customer"
+            ],
+            "Client Review": [
+                "Wacht op klant",
+                "awaiting_customer"
+            ],
+            "Gereed": [
+                "Opgelost",
+                "resolved"
+            ],
+            "Gesloten": [
+                "Gesloten",
+                "closed"
+            ]
+        },
+        "ticketCategories": {
+            "Verstoring": "verstoring",
+            "Klantvraag": "klantvraag",
+            "Implementatievraag": "implementatie",
+            "Implementatie Woo": "implementatie",
+            "Update": "update",
+            "Bug": "bug",
+            "Story": "wens",
+            "Taak": "wens",
+            "Externe Pull request": "wens"
+        },
+        "productCategories": {
+            "10070": "development",
+            "10072": "consultancy",
+            "10073": "subscription",
+            "10071": "maintenance"
+        },
+        "priorities": {
+            "Highest": "urgent",
+            "High": "high",
+            "Medium": "normal",
+            "Low": "low",
+            "Lowest": "low"
+        },
+        "fields": {
+            "account": "customfield_10028",
+            "value": "customfield_10051",
+            "chance": "customfield_10079",
+            "product": "customfield_10081",
+            "targetEnd": "customfield_10033",
+            "deadline": "customfield_10052",
+            "salesChannel": "customfield_10094",
+            "meetingSource": "customfield_10078",
+            "wontFix": "customfield_10071",
+            "firstResponse": "customfield_10022",
+            "wbso": "customfield_10038"
+        },
+        "pipelines": {
+            "sales": {
+                "title": "Sales"
+            },
+            "service": {
+                "title": "Service"
+            }
+        },
+        "sla": {
+            "project": "BKISS",
+            "name": "SLA BKISS (uit Jira)"
+        }
+    },
+    "salesStages": [
+        "Nieuw",
+        "Lead",
+        "Gekwalificeerd",
+        "Prospect",
+        "Offerte",
+        "Gewonnen",
+        "Verloren"
+    ],
+    "serviceStages": [
+        "Nieuw",
+        "In behandeling",
+        "Wacht op klant",
+        "Opgelost",
+        "Gesloten"
+    ]
+}
