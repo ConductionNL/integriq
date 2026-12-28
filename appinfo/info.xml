@@ -471,6 +471,10 @@
 			     once the package is imported; the old keys go after the
 			     package's flow has run successfully. Idempotent, never throws. -->
 			<step>OCA\Integriq\Repair\MigrateSyncSettingsToConfiguration</step>
+			<!-- sync-service-account: the service account the sync flows write
+			     as, and its group. Leaves an existing account as it is apart from
+			     a missing membership. Idempotent, never throws. -->
+			<step>OCA\Integriq\Repair\EnsureSyncServiceAccount</step>
 		</post-migration>
 		<!-- ocon#1180. A FIRST install runs neither `postSchemaChange` nor the
 		     `post-migration` steps above: `Installer::installAppLastSteps()` passes
@@ -623,6 +627,10 @@
 			     allowedApps of every credential that allows the old id, so none
 			     of them refuses its brokered calls. Idempotent, never throws. -->
 			<step>OCA\Integriq\Repair\AllowIntegriqOnBrokeredCredentials</step>
+			<!-- sync-service-account: the service account the sync flows write
+			     as, and its group. Leaves an existing account as it is apart from
+			     a missing membership. Idempotent, never throws. -->
+			<step>OCA\Integriq\Repair\EnsureSyncServiceAccount</step>
 		</install>
 	</repair-steps>
 
