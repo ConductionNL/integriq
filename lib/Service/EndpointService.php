@@ -3877,7 +3877,7 @@ class EndpointService implements EndpointServiceInterface {
 	 * @return JSONResponse
 	 */
 	private function storedAnswer(EndpointProxiedCall $call, array $answer, mixed $status): JSONResponse {
-		$response = new JSONResponse($answer, $status);
+		$headers = [];
 		if ($call->cache !== null) {
 			$this->responseCache?->store(
 				endpointId: (string)$call->endpoint->getUuid(),
@@ -3886,10 +3886,10 @@ class EndpointService implements EndpointServiceInterface {
 				status: (int)$status,
 				answer: $answer
 			);
-			$response->addHeader(EndpointResponseCache::HEADER, 'MISS');
+			$headers[EndpointResponseCache::HEADER] = 'MISS';
 		}
 
-		return $response;
+		return new JSONResponse($answer, $status, $headers);
 
 	}//end storedAnswer()
 
@@ -4203,13 +4203,11 @@ class EndpointService implements EndpointServiceInterface {
 	 * @spec openspec/changes/archive/2026-11-25-sources-outbound-rate-limit-pacing/specs/http-call-engine/spec.md#requirement-a-live-call-waits-briefly-background-work-waits-for-the-window-req-rlpc-002
 	 */
 	private function pacedRefusal(int $retryAfter): JSONResponse {
-		$response = new JSONResponse(
+		return new JSONResponse(
 			['error' => 'The source behind this endpoint is busy. Try again later.'],
-			Http::STATUS_TOO_MANY_REQUESTS
+			Http::STATUS_TOO_MANY_REQUESTS,
+			['Retry-After' => (string)max(1, $retryAfter)]
 		);
-		$response->addHeader('Retry-After', (string)max(1, $retryAfter));
-
-		return $response;
 	}//end pacedRefusal()
 
 	/**
@@ -5606,13 +5604,11 @@ class EndpointService implements EndpointServiceInterface {
 			return null;
 		}
 
-		$response = new JSONResponse(
+		return new JSONResponse(
 			['error' => 'unauthorized', 'details' => 'This endpoint requires a bearer token'],
-			Http::STATUS_UNAUTHORIZED
+			Http::STATUS_UNAUTHORIZED,
+			['WWW-Authenticate' => $challenge]
 		);
-		$response->addHeader('WWW-Authenticate', $challenge);
-
-		return $response;
 	}//end missingTokenResponse()
 
 	/**
