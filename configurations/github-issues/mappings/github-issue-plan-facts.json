@@ -1,0 +1,28 @@
+{
+    "cast": {
+        "noRelease": "bool",
+        "plannable": "bool"
+    },
+    "description": "What the planninq steps of one issue share. Reads `issue`, `facts` (from `github-issue-facts`) and `settings`. `projectKey` is the planninq project key `settings.planning.projects` names for the issue's repository (owner/name, lower case), else its `*` entry; `plannable` whether it is a key planninq accepts (a capital letter and one to nine capitals or digits). A new project gets `projectUuid` and as title the repository, or the key for the `*` entry. The release is the issue's milestone: its title, description, due date (`due_on`) and state (closed is released, open planned), one release per repository milestone and project. No GitHub id is written on a planninq object: the uuids are derived, and the issue reference and key are kept on the `github-planning-tasks` contract.",
+    "mapping": {
+        "key": "{{ facts.repository ~ '#' ~ ((issue.number ?? 0) + 0) }}",
+        "noRelease": "{% set _ms = issue.milestone ?? null %}{% set _hasMs = _ms is iterable and (_ms.number ?? null) is not null and (_ms.title ?? null) is not null and _ms.title is not iterable and (_ms.title ~ '')|trim != '' %}{{ _hasMs ? 'false' : 'true' }}",
+        "plannable": "{% set _repo = ((facts.repository ?? '') ~ '')|lower %}{% set _map = settings.planning.projects ?? {} %}{% set _own = _map[_repo] ?? null %}{% set _k = (_own is not null and _own is not iterable) ? _own : (_map['*'] ?? '') %}{% set _k = (_k is iterable) ? '' : (_k ~ '')|trim|upper %}{{ (_k matches '/^[A-Z][A-Z0-9]{1,9}$/') ? 'true' : 'false' }}",
+        "projectKey": "{% set _repo = ((facts.repository ?? '') ~ '')|lower %}{% set _map = settings.planning.projects ?? {} %}{% set _own = _map[_repo] ?? null %}{% set _k = (_own is not null and _own is not iterable) ? _own : (_map['*'] ?? '') %}{% set _k = (_k is iterable) ? '' : (_k ~ '')|trim|upper %}{{ _k }}",
+        "projectTitle": "{% set _repo = ((facts.repository ?? '') ~ '')|lower %}{% set _map = settings.planning.projects ?? {} %}{% set _own = _map[_repo] ?? null %}{% set _k = (_own is not null and _own is not iterable) ? _own : (_map['*'] ?? '') %}{% set _k = (_k is iterable) ? '' : (_k ~ '')|trim|upper %}{{ (_own is not null and _own is not iterable) ? facts.repository : _k }}",
+        "projectUuid": "{% set _repo = ((facts.repository ?? '') ~ '')|lower %}{% set _map = settings.planning.projects ?? {} %}{% set _own = _map[_repo] ?? null %}{% set _k = (_own is not null and _own is not iterable) ? _own : (_map['*'] ?? '') %}{% set _k = (_k is iterable) ? '' : (_k ~ '')|trim|upper %}{% if _k != '' %}{{ uuidFor('github:project:' ~ _k, 'url') }}{% endif %}",
+        "reference": "{{ facts.reference }}",
+        "releaseDate": "{% set _ms = issue.milestone ?? null %}{% set _hasMs = _ms is iterable and (_ms.number ?? null) is not null and (_ms.title ?? null) is not null and _ms.title is not iterable and (_ms.title ~ '')|trim != '' %}{% set _d = _hasMs ? (_ms.due_on ?? null) : null %}{% if _d is not null and _d is not iterable and (_d ~ '') matches '/^[0-9]{4}-[0-9]{2}-[0-9]{2}/' %}{{ (_d ~ '')|slice(0, 10) }}{% endif %}",
+        "releaseDescription": "{% set _ms = issue.milestone ?? null %}{% set _hasMs = _ms is iterable and (_ms.number ?? null) is not null and (_ms.title ?? null) is not null and _ms.title is not iterable and (_ms.title ~ '')|trim != '' %}{% if _hasMs and (_ms.description ?? null) is not null and _ms.description is not iterable %}{{ (_ms.description ~ '')|trim }}{% endif %}",
+        "releaseStatus": "{% set _ms = issue.milestone ?? null %}{% set _hasMs = _ms is iterable and (_ms.number ?? null) is not null and (_ms.title ?? null) is not null and _ms.title is not iterable and (_ms.title ~ '')|trim != '' %}{% if _hasMs %}{{ ((_ms.state ?? 'open') ~ '') == 'closed' ? 'released' : 'planned' }}{% endif %}",
+        "releaseTitle": "{% set _ms = issue.milestone ?? null %}{% set _hasMs = _ms is iterable and (_ms.number ?? null) is not null and (_ms.title ?? null) is not null and _ms.title is not iterable and (_ms.title ~ '')|trim != '' %}{% if _hasMs %}{{ (_ms.title ~ '')|trim }}{% endif %}",
+        "releaseUuid": "{% set _repo = ((facts.repository ?? '') ~ '')|lower %}{% set _map = settings.planning.projects ?? {} %}{% set _own = _map[_repo] ?? null %}{% set _k = (_own is not null and _own is not iterable) ? _own : (_map['*'] ?? '') %}{% set _k = (_k is iterable) ? '' : (_k ~ '')|trim|upper %}{% set _ms = issue.milestone ?? null %}{% set _hasMs = _ms is iterable and (_ms.number ?? null) is not null and (_ms.title ?? null) is not null and _ms.title is not iterable and (_ms.title ~ '')|trim != '' %}{{ uuidFor('github:milestone:' ~ ((facts.repository ?? '') ~ '')|lower ~ '#' ~ (_hasMs ? (_ms.number ~ '') : 'none') ~ ':' ~ _k, 'url') }}",
+        "taskUuid": "{{ uuidFor(facts.reference ~ ':task', 'url') }}"
+    },
+    "name": "GitHub issue planning facts",
+    "passThrough": false,
+    "reference": "https://integriq.app/configurations/github-issues/mappings/github-issue-plan-facts",
+    "slug": "github-issue-plan-facts",
+    "unset": [],
+    "version": "1.0.0"
+}

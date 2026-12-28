@@ -1,0 +1,37 @@
+{
+    "cast": {
+        "dueDate": "unsetIfValue==",
+        "epic": [
+            "unsetIfValue==",
+            "nullStringToNull"
+        ],
+        "estimateSize": "unsetIfValue==",
+        "iteration": "nullStringToNull",
+        "release": "nullStringToNull",
+        "storyPoints": [
+            "unsetIfValue==",
+            "float"
+        ]
+    },
+    "description": "A Jira issue as the planninq task that plans its case. Reads `issue`, `facts` (from `jira-issue-facts`), `plan` (from `jira-issue-plan-facts`), `planned` (from `jira-issue-plan-objects`), `epicFound` (the parent epic's task, when it exists) and `settings`. `zaakUuid` is the issue's case, `project` the planninq project of its Jira project key, `iteration` and `release` the iteration of its sprint and the release of its fixVersion (cleared when the issue has none), `epic` the task of its parent epic once that task exists in the same project (cleared when the parent is no epic; an epic sits in no epic). `issueType` is the issue's type key (`epic`, `taak`, `bug`, `wens`, `vraag`), the status follows `settings.planning.taskStatus` (`byName` on the lower-case Jira status name, else `byCategory` on its status category), the priority the same Jira priority mapping as the case. `storyPoints` is the first numeric `settings.fields.estimate` field, `estimateSize` the `settings.fields.tshirt` value when it is one of `settings.tshirtSizes`. No Jira key or id lands on the task: planninq numbers its key, and the issue id and key are kept on the `jira-planning-tasks` contract.",
+    "mapping": {
+        "dueDate": "{% set _d = issue.fields.duedate ?? null %}{% if _d is not null and _d is not iterable and (_d ~ '') matches '/^[0-9]{4}-[0-9]{2}-[0-9]{2}/' %}{{ (_d ~ '')|slice(0, 10) }}{% endif %}",
+        "epic": "{% set _e = epicFound[0] ?? null %}{% if not plan.hasEpic or facts.typeKey == 'epic' %}null{% elseif _e is iterable and ((_e.issueType ?? '') ~ '') == 'epic' and ((_e.project ?? '') ~ '') == planned.projectUuid %}{{ plan.epicLookup }}{% endif %}",
+        "estimateSize": "{% set _fid = settings.fields.tshirt ?? '' %}{% set _size = (_fid is not iterable and _fid != '') ? (issue.fields[_fid].value ?? null) : null %}{% set _size = (_size is null or _size is iterable) ? '' : (_size ~ '')|trim|upper %}{{ _size in (settings.tshirtSizes ?? []) ? _size : '' }}",
+        "issueType": "{{ facts.typeKey ?? '' }}",
+        "iteration": "{{ plan.noSprint ? 'null' : plan.sprintUuid }}",
+        "priority": "{% set _nl = settings.priorities[((issue.fields.priority.name ?? '') ~ '')] ?? settings.defaultPriority %}{{ (settings.priorityLevels ?? {'hoog': 'high', 'kritiek': 'urgent', 'laag': 'low', 'normaal': 'normal'})[_nl] ?? 'normal' }}",
+        "project": "{{ planned.projectUuid }}",
+        "release": "{{ plan.noRelease ? 'null' : plan.releaseUuid }}",
+        "status": "{% set _ts = settings.planning.taskStatus ?? {} %}{% set _cur = issue.fields.status ?? {} %}{% set _n = ((_cur.name ?? '') is iterable) ? '' : ((_cur.name ?? '') ~ '')|trim|lower %}{% set _c = ((_cur.statusCategory.key ?? '') is iterable) ? '' : ((_cur.statusCategory.key ?? '') ~ '') %}{{ (_ts.byName ?? {})[_n] ?? (_ts.byCategory ?? {})[_c] ?? 'open' }}",
+        "storyPoints": "{% set f = issue.fields ?? {} %}{% set _est = null %}{% for _fid in ((settings.fields.estimate ?? []) is iterable ? (settings.fields.estimate ?? []) : []) %}{% if _est is null and (f[_fid] ?? null) is not null and f[_fid] is not iterable and (f[_fid] ~ '') matches '/^-?[0-9]+(\\\\.[0-9]+)?$/' %}{% set _est = f[_fid] ~ '' %}{% endif %}{% endfor %}{{ _est ?? '' }}",
+        "title": "{{ (issue.fields.summary ?? '') != '' ? issue.fields.summary : (issue.key ?? '') }}",
+        "zaakUuid": "{{ facts.caseUuid }}"
+    },
+    "name": "Jira issue to planninq task",
+    "passThrough": false,
+    "reference": "https://integriq.app/configurations/atlassian-jira-tempo/mappings/jira-issue-to-planninq-task",
+    "slug": "jira-issue-to-planninq-task",
+    "unset": [],
+    "version": "1.0.0"
+}

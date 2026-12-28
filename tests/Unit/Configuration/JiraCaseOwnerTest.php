@@ -282,11 +282,35 @@ final class JiraCaseOwnerTest extends TestCase {
 	public function testTheCaseWritePassesTheOwnerCandidates(): void {
 		$config = self::upsertNode(id: 'case-write');
 
-		$this->assertSame(expected: ['{{facts.behandelaar}}', '{{settings.caseOwner}}'], actual: $config['owner']);
+		$this->assertSame(expected: ['{{facts.behandelaar}}', '{{settings.unassignedOwner}}', '{{settings.caseOwner}}'], actual: $config['owner']);
 		$this->assertSame(expected: 'upsert', actual: $config['operation']);
 		$defaults = $this->engine->executeMapping(mapping: self::packageFile(path: 'mappings/jira-tempo-settings.json'), input: ['trigger' => true]);
 		$this->assertSame(expected: '', actual: $defaults['caseOwner']);
+		$this->assertSame(expected: '', actual: $defaults['unassignedOwner']);
 	}//end testTheCaseWritePassesTheOwnerCandidates()
+
+	/**
+	 * `unassignedOwner` owns an unassigned case, the name GitHub uses too, and wins over the former `caseOwner`.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/unassigned-owner-one-name/specs/jira-tempo-sync/spec.md
+	 */
+	public function testUnassignedOwnerOwnsAnUnassignedCaseAndCaseOwnerStaysAnAlias(): void {
+		$item = $this->item(issue: self::issue(assignee: null, reporter: ['accountId' => 'acc-ruth']));
+		$item['settings']['caseOwner']       = '';
+		$item['settings']['unassignedOwner'] = 'robot';
+		$this->assertSame(expected: 'robot', actual: self::ownerFor(item: $item, accounts: ['ruth', 'sync', 'robot']));
+
+		$item['settings']['caseOwner'] = self::SERVICE;
+		$this->assertSame(expected: 'robot', actual: self::ownerFor(item: $item, accounts: ['ruth', 'sync', 'robot']), message: 'the new name wins');
+
+		$item['settings']['unassignedOwner'] = '';
+		$this->assertSame(expected: self::SERVICE, actual: self::ownerFor(item: $item, accounts: ['ruth', 'sync', 'robot']), message: 'the former name still works');
+
+		$github = json_decode((string)file_get_contents(self::PACKAGE . '/../github-issues/mappings/github-issues-settings.json'), true, 512, JSON_THROW_ON_ERROR);
+		$this->assertArrayHasKey(key: 'unassignedOwner', array: $github['mapping'], message: 'GitHub uses the same name');
+	}//end testUnassignedOwnerOwnsAnUnassignedCaseAndCaseOwnerStaysAnAlias()
 
 	/**
 	 * The reporter is the case's requester and its initiator role, not a free property.
