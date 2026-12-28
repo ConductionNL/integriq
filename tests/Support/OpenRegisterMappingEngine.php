@@ -145,9 +145,10 @@ final class OpenRegisterMappingEngine {
 				$event->registerFunction(
 					new TwigFunction(name: 'lookupAll', callable: [new MappingListRuntime(lookup: $lookup), 'lookupAll'])
 				);
-				$event->registerFunction(
-					new TwigFunction(name: 'contractLinks', callable: [new MappingContractRuntime(contracts: $synchronizationContractService), 'contractLinks'])
-				);
+				$contracts = new MappingContractRuntime(contracts: $synchronizationContractService);
+				foreach (MappingContractRuntime::FUNCTIONS as $name) {
+					$event->registerFunction(new TwigFunction(name: $name, callable: [$contracts, $name]));
+				}
 				foreach (MappingFunctionRegistrationListener::transformFunctions() as $function) {
 					$event->registerFunction($function);
 				}

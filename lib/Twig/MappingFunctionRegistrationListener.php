@@ -12,6 +12,8 @@
  *   contract store, which maps an id in a source system to its counterpart here
  * - `contractLinks`: the contracts whose target an object is, so a mapping reads
  *   an outside id (a Jira key) on the contract rather than on the object
+ * - `contractExternalId` / `contractObjectId`: the outside id of an object in one
+ *   synchronization and the object of an outside id, in either direction
  * - `uuidFor`, `getFiles`, `getFileContents`: Integriq's stable connector ids
  *   and its file reads
  * - `lookup` / `lookupAll`: the administered lookup allowlist
@@ -152,7 +154,9 @@ class MappingFunctionRegistrationListener implements IEventListener {
 		}
 
 		$functions[] = new TwigFunction(name: 'lookupAll', callable: [$services['list'], 'lookupAll']);
-		$functions[] = new TwigFunction(name: 'contractLinks', callable: [$services['contracts'], 'contractLinks']);
+		foreach (MappingContractRuntime::FUNCTIONS as $name) {
+			$functions[] = new TwigFunction(name: $name, callable: [$services['contracts'], $name]);
+		}
 
 		return $functions;
 	}//end serviceFunctions()

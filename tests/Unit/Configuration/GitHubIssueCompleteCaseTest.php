@@ -104,7 +104,7 @@ final class GitHubIssueCompleteCaseTest extends TestCase {
 				'defaultCaseType'     => self::CASE_TYPE,
 				'userMap'             => ['octocat' => 'octo-nc', 'hubot' => 'hubot-nc'],
 				'resultTypes'         => [self::CASE_TYPE => ['completed' => self::RESULT_DONE, 'not_planned' => self::RESULT_DROPPED]],
-				'propertyDefinitions' => [self::CASE_TYPE => ['issueNummer' => 'pd-number'], 'mijlpaal' => 'pd-flat'],
+				'propertyDefinitions' => [self::CASE_TYPE => ['trackerStatus' => 'pd-number'], 'mijlpaal' => 'pd-flat'],
 			]
 		);
 	}//end settings()
@@ -249,9 +249,11 @@ final class GitHubIssueCompleteCaseTest extends TestCase {
 	public function testPropertyDefinitionsArePerCaseType(): void {
 		$byName = array_column($this->inbound(issue: self::issue())['case']['properties'], null, 'name');
 
-		$this->assertSame('pd-number', $byName['issueNummer']['propertyDefinition']);
+		$this->assertSame('pd-number', $byName['trackerStatus']['propertyDefinition']);
 		$this->assertSame('pd-flat', $byName['mijlpaal']['propertyDefinition']);
-		$this->assertArrayNotHasKey('propertyDefinition', $byName['repository']);
+		foreach (['externeSleutel', 'repository', 'issueNummer', 'issueUrl'] as $moved) {
+			$this->assertArrayNotHasKey($moved, $byName);
+		}
 	}//end testPropertyDefinitionsArePerCaseType()
 
 	/**
