@@ -138,36 +138,44 @@ final class AppRegistrationCallback {
 		$state = ['credentialId' => $credentialId, 'facts' => $facts, 'installed' => false];
 		$this->saveState(source: $source, state: $state, writeTo: (string) ($credential['writeTo'] ?? 'authentication.credential'));
 
-		$redirect = $this->installRedirect(source: $source, registration: $registration, userId: $userId, facts: $facts);
+		$nonce    = $this->nonces->issue(userId: $userId, sourceId: (string) $source->getUuid(), now: time());
+		$redirect = $this->withState(url: $this->installUrl(registration: $registration, facts: $facts), nonce: $nonce);
 
 		return ['outcome' => 'created', 'redirect' => $redirect];
 	}//end convert()
 
 	/**
-	 * Where the browser goes to install: the install address over the facts, with a fresh one-time `state`.
+	 * Where the browser goes to install: the install address over the facts.
 	 *
-	 * @param ObjectEntity         $source       The source.
 	 * @param RegistrationConfig   $registration The registration.
-	 * @param string               $userId       The administrator.
 	 * @param array<string,string> $facts        The public facts of the created app.
 	 *
 	 * @return string The address, or '' when the registration has no install step.
 	 */
-	private function installRedirect(ObjectEntity $source, RegistrationConfig $registration, string $userId, array $facts): string {
+	private function installUrl(RegistrationConfig $registration, array $facts): string {
 		$template = ($registration->section(name: 'install')['urlTemplate'] ?? null);
 		if (is_string($template) === false) {
 			return '';
 		}
 
-		$redirect = (string) ($this->templates->render(request: ['url' => $template], context: ['facts' => $facts])['url'] ?? '');
-		if ($redirect === '') {
+		return (string) ($this->templates->render(request: ['url' => $template], context: ['facts' => $facts])['url'] ?? '');
+	}//end installUrl()
+
+	/**
+	 * The address with the one-time `state` the install callback must hand back.
+	 *
+	 * @param string $url   The install address, '' for none.
+	 * @param string $nonce The one-time state.
+	 *
+	 * @return string The address with `state`, or '' when there is no address.
+	 */
+	private function withState(string $url, string $nonce): string {
+		if ($url === '') {
 			return '';
 		}
 
-		$nonce = $this->nonces->issue(userId: $userId, sourceId: (string) $source->getUuid(), now: time());
-
-		return $redirect.$this->stateSeparator(url: $redirect).'state='.rawurlencode($nonce);
-	}//end installRedirect()
+		return $url.$this->stateSeparator(url: $url).'state='.rawurlencode($nonce);
+	}//end withState()
 
 	/**
 	 * The character that starts the next query parameter of an address.
