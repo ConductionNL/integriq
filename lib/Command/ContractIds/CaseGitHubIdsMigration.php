@@ -4,7 +4,7 @@
  * Integriq CaseGitHubIdsMigration: moves the GitHub ids of existing dossiq cases onto their contracts.
  *
  * @category Service
- * @package  OCA\Integriq\Service
+ * @package  OCA\Integriq\Command\ContractIds
  *
  * @author    Conduction Development Team <info@conduction.nl>
  * @copyright 2026 Conduction B.V.
@@ -20,8 +20,10 @@
 
 declare(strict_types=1);
 
-namespace OCA\Integriq\Service;
+namespace OCA\Integriq\Command\ContractIds;
 
+use OCA\Integriq\Service\SynchronizationContractService;
+use OCA\Integriq\Service\SynchronizationContractServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;

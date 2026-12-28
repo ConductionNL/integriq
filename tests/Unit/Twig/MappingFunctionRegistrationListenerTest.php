@@ -90,7 +90,7 @@ class MappingFunctionRegistrationListenerTest extends TestCase {
 		$this->listener()->handle(event: $event);
 
 		$this->assertSame(
-			expected: [...MappingTransformRuntime::FUNCTIONS, ...MappingFunctionRegistrationListener::RUNTIME_FUNCTIONS, 'lookupAll', 'contractLinks'],
+			expected: [...MappingTransformRuntime::FUNCTIONS, ...MappingFunctionRegistrationListener::RUNTIME_FUNCTIONS, 'lookupAll', ...MappingContractRuntime::FUNCTIONS],
 			actual: $event->getAllowedNames()
 		);
 		foreach ($event->getFunctions() as $function) {
@@ -100,7 +100,8 @@ class MappingFunctionRegistrationListenerTest extends TestCase {
 		}
 
 		$targets = array_map(static fn (TwigFunction $function): string => get_class($function->getCallable()[0]), $event->getFunctions());
-		$this->assertSame(expected: MappingContractRuntime::class, actual: array_pop($targets));
+		$contracts = array_splice($targets, -count(MappingContractRuntime::FUNCTIONS));
+		$this->assertSame(expected: [MappingContractRuntime::class], actual: array_values(array_unique($contracts)));
 		$this->assertSame(expected: MappingListRuntime::class, actual: array_pop($targets));
 		$pure = array_splice($targets, 0, count(MappingTransformRuntime::FUNCTIONS));
 		$this->assertSame(expected: [MappingTransformRuntime::class], actual: array_values(array_unique($pure)));

@@ -4,7 +4,7 @@
  * Integriq CaseGitHubIds: reads and clears the GitHub ids a dossiq case carried before its contract held them.
  *
  * @category Service
- * @package  OCA\Integriq\Service
+ * @package  OCA\Integriq\Command\ContractIds
  *
  * @author    Conduction Development Team <info@conduction.nl>
  * @copyright 2026 Conduction B.V.
@@ -20,7 +20,7 @@
 
 declare(strict_types=1);
 
-namespace OCA\Integriq\Service;
+namespace OCA\Integriq\Command\ContractIds;
 
 /**
  * A GitHub case carried `externalReference` (`github:owner/repo#n`) and the `externeSleutel`,

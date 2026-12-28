@@ -30,7 +30,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Command;
 
-use OCA\Integriq\Service\CaseGitHubIdsMigration;
+use OCA\Integriq\Command\ContractIds\CaseGitHubIdsMigration;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;

@@ -4,7 +4,7 @@
  * Unit tests for CaseGitHubIdsMigration and CaseGitHubIds: existing GitHub cases hand their ids to their contracts.
  *
  * @category Test
- * @package  OCA\Integriq\Tests\Unit\Service
+ * @package  OCA\Integriq\Tests\Unit\Command\ContractIds
  *
  * @author    Conduction Development Team <info@conduction.nl>
  * @copyright 2026 Conduction B.V.
@@ -16,10 +16,10 @@
 
 declare(strict_types=1);
 
-namespace OCA\Integriq\Tests\Unit\Service;
+namespace OCA\Integriq\Tests\Unit\Command\ContractIds;
 
-use OCA\Integriq\Service\CaseGitHubIds;
-use OCA\Integriq\Service\CaseGitHubIdsMigration;
+use OCA\Integriq\Command\ContractIds\CaseGitHubIds;
+use OCA\Integriq\Command\ContractIds\CaseGitHubIdsMigration;
 use OCA\Integriq\Service\SynchronizationContractService;
 use OCA\Integriq\Service\SynchronizationContractServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
