@@ -5552,7 +5552,11 @@
         "Who owns the app": "Who owns the app",
         "An organisation": "An organisation",
         "My personal account": "My personal account",
-        "App name (optional)": "App name (optional)"
+        "App name (optional)": "App name (optional)",
+        "Disconnect the app": "Disconnect the app",
+        "The app is disconnected, but its credential could not be removed: {message}": "The app is disconnected, but its credential could not be removed: {message}",
+        "The app is disconnected. It stays at the provider until you delete it there.": "The app is disconnected. It stays at the provider until you delete it there.",
+        "The app could not be disconnected.": "The app could not be disconnected."
     },
     "plurals": {}
 }

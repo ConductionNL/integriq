@@ -9805,7 +9805,11 @@ OC.L10N.register(
         "Who owns the app": "Wie is eigenaar van de app",
         "An organisation": "Een organisatie",
         "My personal account": "Mijn persoonlijke account",
-        "App name (optional)": "Naam van de app (optioneel)"
+        "App name (optional)": "Naam van de app (optioneel)",
+        "Disconnect the app": "App ontkoppelen",
+        "The app is disconnected, but its credential could not be removed: {message}": "De app is ontkoppeld, maar de inloggegevens konden niet worden verwijderd: {message}",
+        "The app is disconnected. It stays at the provider until you delete it there.": "De app is ontkoppeld. Hij blijft bij de provider bestaan tot je hem daar verwijdert.",
+        "The app could not be disconnected.": "De app kon niet worden ontkoppeld."
     },
     "nplurals=2; plural=(n != 1);"
 )

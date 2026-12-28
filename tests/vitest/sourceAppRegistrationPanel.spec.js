@@ -12,10 +12,13 @@
  * @spec openspec/specs/provider-app-registration/spec.md#requirement-a-provider-app-is-registered-from-configuration-req-par-001
  */
 
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import SourceAppRegistrationPanel from '@/components/SourceAppRegistrationPanel.vue'
 
+const { del } = vi.hoisted(() => ({ del: vi.fn() }))
+vi.mock('@nextcloud/axios', () => ({ default: { delete: del } }))
+vi.mock('@nextcloud/l10n', () => ({ translate: (app, text, vars = {}) => text.replace(/{(\w+)}/g, (m, k) => vars[k] ?? m) }))
 vi.mock('@nextcloud/auth', () => ({ getRequestToken: () => 'token-1' }))
 vi.mock('@nextcloud/router', () => ({ generateUrl: (path) => '/index.php' + path }))
 vi.mock('@nextcloud/vue', async () => {
@@ -103,5 +106,33 @@ describe('SourceAppRegistrationPanel', () => {
 
 		expect(wrapper.find('[data-testid="source-app-registration-connected"]').exists()).toBe(true)
 		expect(wrapper.find('[data-testid="source-app-registration-start"]').text()).toBe('Register the app again')
+	})
+
+	it('disconnects the app and says what happened', async () => {
+		del.mockResolvedValueOnce({ data: { disconnected: true, credentialRemoved: true, brokerMessage: '' } })
+		const wrapper = mountFor({ configuration: { registration: { ...TEMPLATE, state: { credentialId: 'cred-1' } } } })
+
+		await wrapper.find('[data-testid="source-app-registration-disconnect"]').trigger('click')
+		await flushPromises()
+
+		expect(del).toHaveBeenCalledWith('/index.php/apps/integriq/api/sources/src-1/app-registration')
+		expect(wrapper.find('[data-testid="source-app-registration-none"]').exists()).toBe(true)
+		expect(wrapper.find('[data-testid="source-app-registration-disconnect"]').exists()).toBe(false)
+		expect(wrapper.find('[data-testid="source-app-registration-message"]').text()).toContain('stays at the provider')
+	})
+
+	it('names the broker refusal, and an error keeps the app connected', async () => {
+		del.mockResolvedValueOnce({ data: { disconnected: true, credentialRemoved: false, brokerMessage: 'refused (X)' } })
+		const wrapper = mountFor({ configuration: { registration: { ...TEMPLATE, state: { credentialId: 'cred-1' } } } })
+		await wrapper.find('[data-testid="source-app-registration-disconnect"]').trigger('click')
+		await flushPromises()
+		expect(wrapper.find('[data-testid="source-app-registration-message"]').text()).toContain('refused (X)')
+
+		del.mockRejectedValueOnce({ response: { data: { message: 'This source does not exist.' } } })
+		const other = mountFor({ configuration: { registration: { ...TEMPLATE, state: { credentialId: 'cred-1' } } } })
+		await other.find('[data-testid="source-app-registration-disconnect"]').trigger('click')
+		await flushPromises()
+		expect(other.find('[data-testid="source-app-registration-connected"]').exists()).toBe(true)
+		expect(other.find('[data-testid="source-app-registration-message"]').text()).toBe('This source does not exist.')
 	})
 })

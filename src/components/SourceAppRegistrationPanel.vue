@@ -25,6 +25,18 @@
 			{{ t('integriq', 'No provider app is registered for this source yet.') }}
 		</p>
 
+		<div v-if="connected">
+			<NcButton
+				:disabled="disconnecting"
+				data-testid="source-app-registration-disconnect"
+				@click="disconnect">
+				{{ t('integriq', 'Disconnect the app') }}
+			</NcButton>
+		</div>
+		<p v-if="message" role="status" data-testid="source-app-registration-message">
+			{{ message }}
+		</p>
+
 		<form
 			ref="form"
 			method="post"
@@ -82,6 +94,7 @@
 
 <script>
 import { getRequestToken } from '@nextcloud/auth'
+import axios from '@nextcloud/axios'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import { NcButton } from '@nextcloud/vue'
@@ -103,6 +116,9 @@ export default {
 			ownerType: 'organization',
 			organization: '',
 			name: '',
+			disconnecting: false,
+			disconnectedNow: false,
+			message: '',
 		}
 	},
 
@@ -162,7 +178,7 @@ export default {
 		 * @return {boolean} true when connected
 		 */
 		connected() {
-			return String(this.registration?.state?.credentialId ?? '') !== ''
+			return !this.disconnectedNow && String(this.registration?.state?.credentialId ?? '') !== ''
 		},
 
 		/**
@@ -195,6 +211,27 @@ export default {
 
 	methods: {
 		t,
+
+		/**
+		 * Disconnect the registered app: the server forgets its credential and clears the state.
+		 *
+		 * @return {Promise<void>}
+		 */
+		async disconnect() {
+			this.disconnecting = true
+			this.message = ''
+			try {
+				const { data } = await axios.delete(generateUrl('/apps/integriq/api/sources/' + encodeURIComponent(this.objectId) + '/app-registration'))
+				this.disconnectedNow = true
+				this.message = data?.credentialRemoved === false
+					? t('integriq', 'The app is disconnected, but its credential could not be removed: {message}', { message: data.brokerMessage ?? '' })
+					: t('integriq', 'The app is disconnected. It stays at the provider until you delete it there.')
+			} catch (error) {
+				this.message = error?.response?.data?.message ?? t('integriq', 'The app could not be disconnected.')
+			} finally {
+				this.disconnecting = false
+			}
+		},
 
 		/**
 		 * Send the browser to the start endpoint, which hands it on to the provider.
