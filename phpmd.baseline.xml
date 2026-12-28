@@ -210,7 +210,6 @@
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/Consumer/IntegriqConsumerSource.php"/>
   <violation rule="PHPMD\Rule\Naming\LongVariable" file="lib/Service/DSOSignatureVerifierService.php"/>
   <violation rule="PHPMD\Rule\Naming\LongVariable" file="lib/Service/Datasource/DashboardDatasourceService.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\ElseExpression" file="lib/Service/Datasource/JsonPathLiteEvaluator.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/DigitalPost/BerichtenboxProvider.php"/>
   <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/Service/DigitalPost/DigitalPostResult.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Service/DigitalPost/DigitalPostService.php"/>
