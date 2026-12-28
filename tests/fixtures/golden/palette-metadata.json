@@ -436,6 +436,7 @@
             "rule",
             "objectIdPath",
             "synchronization",
+            "requireSaved",
             "onError"
         ],
         "configForm": [
@@ -459,6 +460,12 @@
                 "type": "select",
                 "help": "t(Recorded so the run log can link back. It does not change what is fetched.)",
                 "optionsFrom": "/apps/openregister/api/objects/integriq/synchronization"
+            },
+            {
+                "key": "requireSaved",
+                "label": "t(Require the file to be saved)",
+                "type": "checkbox",
+                "help": "t(Mark a record as failed when its fetch saved no file, so a later step (a contract commit) only sees files that arrived. Needs a source that fetches inline, not \"async\".)"
             }
         ],
         "scope0": true,

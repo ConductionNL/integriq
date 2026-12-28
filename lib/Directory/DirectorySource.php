@@ -412,10 +412,7 @@ class DirectorySource implements DirectorySourceInterface {
 		foreach ($rows as $index => $row) {
 			$entry = DirectoryEntry::fromArray(row: (array)$row);
 			if ($entry->getUserId() === '') {
-				$failures[] = [
-					'index' => $index,
-					'reason' => $this->l10n->t('The directory entry carries no account name, so it cannot be matched to a Nextcloud account.'),
-				];
+				$failures[] = $this->missingAccountFailure(index: $index);
 				continue;
 			}
 
@@ -425,4 +422,19 @@ class DirectorySource implements DirectorySourceInterface {
 		return new DirectorySnapshot(entries: $entries, complete: $complete, failures: $failures);
 
 	}//end toSnapshot()
+
+	/**
+	 * The failure recorded for an entry without an account name.
+	 *
+	 * @param integer|string $index Position of the entry in the answer.
+	 *
+	 * @return array<string,mixed> The failure.
+	 */
+	private function missingAccountFailure(int|string $index): array {
+		return [
+			'index' => $index,
+			'reason' => $this->l10n->t('The directory entry carries no account name, so it cannot be matched to a Nextcloud account.'),
+		];
+
+	}//end missingAccountFailure()
 }//end class

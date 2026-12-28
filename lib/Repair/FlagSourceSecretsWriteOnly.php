@@ -97,26 +97,7 @@ class FlagSourceSecretsWriteOnly implements IRepairStep {
 		}
 
 		try {
-			$schemaMapper = $this->container->get(self::SCHEMA_MAPPER);
-
-			// The source schema is created by InitializeRegister (which runs first). Resolve
-			// it by slug; if it is not there yet, there is nothing to flag.
-			$schema = $schemaMapper->find('source');
-			$properties = $schema->getProperties();
-			if (is_array($properties) === false) {
-				return;
-			}
-
-			$flagged = $this->withWriteOnlySecrets(properties: $properties);
-			if ($flagged === null) {
-				$output->info('Integriq: source-secret write-only flags already set.');
-				return;
-			}
-
-			$schema->setProperties($flagged);
-			$schemaMapper->update($schema);
-
-			$output->info('Integriq: flagged source credential fields (apikey/secret/password/jwt/authenticationConfig) write-only.');
+			$this->flagSchema(schemaMapper: $this->container->get(self::SCHEMA_MAPPER), output: $output);
 		} catch (Throwable $e) {
 			// Never fatal: leaving the flags unset is the pre-existing state. But it is a
 			// security control, so say so loudly.
@@ -127,6 +108,36 @@ class FlagSourceSecretsWriteOnly implements IRepairStep {
 			);
 		}//end try
 	}//end run()
+
+	/**
+	 * Flag the credential fields of the source schema write-only, once.
+	 *
+	 * @param object  $schemaMapper The OpenRegister schema mapper.
+	 * @param IOutput $output       Repair output channel.
+	 *
+	 * @return void
+	 */
+	private function flagSchema(object $schemaMapper, IOutput $output): void {
+		// The source schema is created by InitializeRegister (which runs first). Resolve
+		// it by slug; if it is not there yet, there is nothing to flag.
+		$schema = $schemaMapper->find('source');
+		$properties = $schema->getProperties();
+		if (is_array($properties) === false) {
+			return;
+		}
+
+		$flagged = $this->withWriteOnlySecrets(properties: $properties);
+		if ($flagged === null) {
+			$output->info('Integriq: source-secret write-only flags already set.');
+			return;
+		}
+
+		$schema->setProperties($flagged);
+		$schemaMapper->update($schema);
+
+		$output->info('Integriq: flagged source credential fields (apikey/secret/password/jwt/authenticationConfig) write-only.');
+	}//end flagSchema()
+
 	/**
 	 * The properties with every credential field present as a map flagged
 	 * write-only, or null when every one already was.
