@@ -48,18 +48,21 @@ rewound so the full content is still written to storage.
 - WHEN the file is persisted via the streaming path
 - THEN the extension check rejects the file exactly as it would for a string upload
 - AND the file is not written to storage
+- @e2e exclude owned by OpenRegister's `FileService`, not by Integriq code: the executable-extension and magic-byte guard run in OpenRegister (`lib/Service/File/FileValidationHandler.php`). Integriq fetches the file into a stream and hands the stream over, which `tests/Unit/Service/SynchronizationServiceTest.php::testAStreamedDownloadIsSavedFromTheStreamAndTheTempFileIsReleased` (phpunit) asserts; the guard itself is OpenRegister's to test.
 
 #### Scenario: Executable magic bytes are blocked when streaming
 - GIVEN a synchronization streams a file whose leading bytes match a blocked executable signature
 - WHEN the file is persisted via the streaming path
 - THEN a bounded prefix is read from the stream and the magic-byte check rejects the file
 - AND the stream is rewound before any storage write occurs
+- @e2e exclude owned by OpenRegister's `FileService`, not by Integriq code: the executable-extension and magic-byte guard run in OpenRegister (`lib/Service/File/FileValidationHandler.php`). Integriq fetches the file into a stream and hands the stream over, which `tests/Unit/Service/SynchronizationServiceTest.php::testAStreamedDownloadIsSavedFromTheStreamAndTheTempFileIsReleased` (phpunit) asserts; the guard itself is OpenRegister's to test.
 
 #### Scenario: Safe streamed file passes and is stored intact
 - GIVEN a synchronization streams a non-executable file (for example a PDF)
 - WHEN the file is persisted via the streaming path
 - THEN both checks pass
 - AND the complete, unmodified file content is written to storage
+- @e2e exclude owned by OpenRegister's `FileService`, not by Integriq code: the executable-extension and magic-byte guard run in OpenRegister (`lib/Service/File/FileValidationHandler.php`). Integriq fetches the file into a stream and hands the stream over, which `tests/Unit/Service/SynchronizationServiceTest.php::testAStreamedDownloadIsSavedFromTheStreamAndTheTempFileIsReleased` (phpunit) asserts; the guard itself is OpenRegister's to test.
 
 ### Requirement: Unchanged streamed content SHALL NOT be rewritten
 
@@ -76,12 +79,14 @@ MUST be skipped, exactly as on the string path.
 - THEN the incoming stream's checksum is computed chunk-by-chunk without buffering the whole file into a string
 - AND the checksum matches the stored file's checksum
 - AND no storage write and no version bump occur
+- @e2e exclude owned by OpenRegister's `FileService`, not by Integriq code: the chunked checksum of the incoming stream, the comparison with the stored file and the skipped write are in OpenRegister (`lib/Service/File/FileChecksum.php`, `UpdateFileHandler.php`); Integriq has no `hash_update_stream` call. Integriq only hands the stream over, which `tests/Unit/Service/SynchronizationServiceTest.php::testAStreamedDownloadIsSavedFromTheStreamAndTheTempFileIsReleased` (phpunit) asserts.
 
 #### Scenario: Changed streamed content is written
 - GIVEN a file was previously synchronized and its content HAS changed at the source
 - WHEN the same file is fetched again and persisted via the streaming path
 - THEN the computed checksum differs from the stored file's checksum
 - AND the stream is rewound and its full content is written to storage
+- @e2e exclude owned by OpenRegister's `FileService`, not by Integriq code: the chunked checksum of the incoming stream, the comparison with the stored file and the skipped write are in OpenRegister (`lib/Service/File/FileChecksum.php`, `UpdateFileHandler.php`); Integriq has no `hash_update_stream` call. Integriq only hands the stream over, which `tests/Unit/Service/SynchronizationServiceTest.php::testAStreamedDownloadIsSavedFromTheStreamAndTheTempFileIsReleased` (phpunit) asserts.
 
 ### Requirement: base64-in-JSON content SHALL continue on the existing string path
 
