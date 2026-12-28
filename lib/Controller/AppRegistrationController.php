@@ -26,13 +26,16 @@ namespace OCA\Integriq\Controller;
 
 use InvalidArgumentException;
 use OCA\Integriq\Service\AppRegistration\AppRegistrationCallback;
+use OCA\Integriq\Service\AppRegistration\AppRegistrationDisconnect;
 use OCA\Integriq\Service\AppRegistration\AppRegistrationStart;
 use OCA\Integriq\Service\ConnectionStoreInterface;
 use OCA\Integriq\Settings\IntegriqAdmin;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http\Attribute\AuthorizedAdminSetting;
 use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
+use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\ContentSecurityPolicy;
+use OCP\AppFramework\Http\JSONResponse;
 use OCP\AppFramework\Http\RedirectResponse;
 use OCP\AppFramework\Http\TemplateResponse;
 use OCP\IL10N;
@@ -74,6 +77,7 @@ final class AppRegistrationController extends Controller {
 		private readonly IUserSession $session,
 		private readonly IURLGenerator $urls,
 		private readonly IL10N $l10n,
+		private readonly ?AppRegistrationDisconnect $disconnector = null,
 	) {
 		parent::__construct(appName: $appName, request: $request);
 	}//end __construct()
@@ -140,6 +144,31 @@ final class AppRegistrationController extends Controller {
 
 		return $this->back(query: ['appRegistration' => $result['outcome']]);
 	}//end callback()
+
+	/**
+	 * Disconnect the source from the app it registered: the credential is forgotten and
+	 * the registration state cleared; the app itself stays at the provider. Admin only.
+	 *
+	 * @param string $id The source's uuid.
+	 *
+	 * @return JSONResponse
+	 *
+	 * @spec openspec/specs/provider-app-registration/spec.md#requirement-a-provider-app-is-registered-from-configuration-req-par-001
+	 */
+	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
+	public function disconnect(string $id): JSONResponse {
+		if ($this->disconnector === null) {
+			return new JSONResponse(['message' => 'Disconnecting is not available.'], Http::STATUS_SERVICE_UNAVAILABLE);
+		}
+
+		try {
+			$source = $this->source(id: $id);
+		} catch (RuntimeException $exception) {
+			return new JSONResponse(['message' => $exception->getMessage()], Http::STATUS_NOT_FOUND);
+		}
+
+		return new JSONResponse($this->disconnector->disconnect(source: $source));
+	}//end disconnect()
 
 	/**
 	 * The source, read raw.

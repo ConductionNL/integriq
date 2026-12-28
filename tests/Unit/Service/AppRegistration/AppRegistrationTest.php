@@ -31,6 +31,7 @@ use GuzzleHttp\Psr7\Response;
 use OCA\Integriq\Controller\AppRegistrationController;
 use OCA\Integriq\Service\AppRegistration\AppRegistrationCallback;
 use OCA\Integriq\Service\AppRegistration\AppRegistrationCredentials;
+use OCA\Integriq\Service\AppRegistration\AppRegistrationDisconnect;
 use OCA\Integriq\Service\AppRegistration\AppRegistrationNonce;
 use OCA\Integriq\Service\AppRegistration\AppRegistrationStart;
 use OCA\Integriq\Service\AppRegistration\OwnerCheck;
@@ -518,5 +519,14 @@ class AppRegistrationTest extends TestCase {
 		$missing = $controller->start(id: 'missing');
 		self::assertInstanceOf(RedirectResponse::class, $missing);
 		self::assertStringContainsString('appRegistrationError=', $missing->getRedirectURL());
+
+		$unwired = $controller->disconnect(id: 'source-uuid');
+		self::assertSame(503, $unwired->getStatus());
+
+		$disconnector = $this->createMock(AppRegistrationDisconnect::class);
+		$disconnector->expects(self::once())->method('disconnect')->willReturn(['disconnected' => true, 'credentialRemoved' => true, 'brokerMessage' => '']);
+		$wired = new AppRegistrationController('integriq', $request, $this->starter(), $this->callbackStep([]), $store, $session, $this->urls(), $l10n, $disconnector);
+		self::assertSame(['disconnected' => true, 'credentialRemoved' => true, 'brokerMessage' => ''], $wired->disconnect(id: 'source-uuid')->getData());
+		self::assertSame(404, $wired->disconnect(id: 'missing')->getStatus());
 	}//end testTheController()
 }//end class

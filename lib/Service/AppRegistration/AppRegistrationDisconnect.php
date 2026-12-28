@@ -35,7 +35,7 @@ use RuntimeException;
  *
  * @spec openspec/specs/provider-app-registration/spec.md#requirement-a-provider-app-is-registered-from-configuration-req-par-001
  */
-final class AppRegistrationDisconnect {
+class AppRegistrationDisconnect {
 	/**
 	 * Constructor.
 	 *

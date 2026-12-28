@@ -13712,6 +13712,56 @@
                     }
                 }
             }
+        },
+        "/sources/{id}/app-registration": {
+            "delete": {
+                "operationId": "app-registration-disconnect",
+                "summary": "Disconnect the source from the app it registered",
+                "description": "Forgets the broker credential the registration stored, clears the registration state and the credential reference it wrote. The app itself stays at the provider. Admin-only.",
+                "tags": [
+                    "sources"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "description": "The source uuid.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Disconnected; credentialRemoved is false with the broker's brokerMessage when the credential could not be removed.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "disconnected": {
+                                            "type": "boolean"
+                                        },
+                                        "credentialRemoved": {
+                                            "type": "boolean"
+                                        },
+                                        "brokerMessage": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "The source does not exist."
+                    },
+                    "503": {
+                        "description": "Disconnecting is not available on this instance."
+                    }
+                }
+            }
         }
     },
     "components": {
