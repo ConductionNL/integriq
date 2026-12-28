@@ -4,124 +4,124 @@ parameters:
 			message: '#^Parameter \$status of method OCP\\AppFramework\\Http\\Response\<int,array\<string, mixed\>\>\:\:__construct\(\) expects 100\|101\|102\|200\|201\|202\|203\|204\|205\|206\|207\|208\|226\|300\|301\|302\|303\|304\|305\|306\|307\|400\|401\|402\|403\|404\|405\|406\|407\|408\|409\|410\|411\|412\|413\|414\|415\|416\|417\|418\|422\|423\|424\|426\|428\|429\|431\|500\|501\|502\|503\|504\|505\|506\|507\|508\|509\|510\|511, int given\.$#'
 			identifier: argument.type
 			count: 1
-			path: /root/iq/lib/Controller/XMLResponse.php
+			path: lib/Controller/XMLResponse.php
 
 		-
 			message: '#^Constant OCA\\Integriq\\EventListener\\CloudEventListener\:\:SELF_REGISTER is unused\.$#'
 			identifier: classConstant.unused
 			count: 1
-			path: /root/iq/lib/EventListener/CloudEventListener.php
+			path: lib/EventListener/CloudEventListener.php
 
 		-
 			message: '#^Constant OCA\\Integriq\\EventListener\\CloudEventListener\:\:SELF_SCHEMAS is unused\.$#'
 			identifier: classConstant.unused
 			count: 1
-			path: /root/iq/lib/EventListener/CloudEventListener.php
+			path: lib/EventListener/CloudEventListener.php
 
 		-
 			message: '#^Parameter \$className of method OCP\\EventDispatcher\\IEventDispatcher\:\:addServiceListener\(\) expects class\-string\<OCP\\EventDispatcher\\IEventListener\<OCP\\EventDispatcher\\Event\>\>, ''OCA\\\\Integriq\\\\Flow\\\\FlowNodeListener'' given\.$#'
 			identifier: argument.type
 			count: 1
-			path: /root/iq/lib/Flow/FlowBindings.php
+			path: lib/Flow/FlowBindings.php
 
 		-
 			message: '#^Method OCA\\Integriq\\Service\\AuthenticationService\:\:getRSJWK\(\) never returns null so it can be removed from the return type\.$#'
 			identifier: return.unusedType
 			count: 1
-			path: /root/iq/lib/Service/AuthenticationService.php
+			path: lib/Service/AuthenticationService.php
 
 		-
 			message: '#^Call to method export\(\) on an unknown class OCA\\Integriq\\Service\\ConfigurationHandlerInterface\.$#'
 			identifier: class.notFound
 			count: 6
-			path: /root/iq/lib/Service/ConfigurationService.php
+			path: lib/Service/ConfigurationService.php
 
 		-
 			message: '#^Call to method import\(\) on an unknown class OCA\\Integriq\\Service\\ConfigurationHandlerInterface\.$#'
 			identifier: class.notFound
 			count: 1
-			path: /root/iq/lib/Service/ConfigurationService.php
+			path: lib/Service/ConfigurationService.php
 
 		-
 			message: '#^Property OCA\\Integriq\\Service\\ConfigurationService\:\:\$handlers has unknown class OCA\\Integriq\\Service\\ConfigurationHandlerInterface as its type\.$#'
 			identifier: class.notFound
 			count: 1
-			path: /root/iq/lib/Service/ConfigurationService.php
+			path: lib/Service/ConfigurationService.php
 
 		-
 			message: '#^Strict comparison using \=\=\= between mixed and null will always evaluate to false\.$#'
 			identifier: identical.alwaysFalse
 			count: 1
-			path: /root/iq/lib/Service/DSOParserService.php
+			path: lib/Service/DSOParserService.php
 
 		-
 			message: '#^Call to an undefined method OCP\\AppFramework\\Http\\Response\:\:getData\(\)\.$#'
 			identifier: method.notFound
 			count: 1
-			path: /root/iq/lib/Service/EndpointService.php
+			path: lib/Service/EndpointService.php
 
 		-
 			message: '#^Method OCA\\Integriq\\Service\\EndpointService\:\:getObjects\(\) never returns OCP\\AppFramework\\Db\\Entity so it can be removed from the return type\.$#'
 			identifier: return.unusedType
 			count: 1
-			path: /root/iq/lib/Service/EndpointService.php
+			path: lib/Service/EndpointService.php
 
 		-
 			message: '#^PHPDoc tag @throws with type GuzzleHttp\\Exception\\GuzzleException\|OCA\\OpenRegister\\Exception\\ValidationException\|OCP\\AppFramework\\Db\\DoesNotExistException\|OCP\\AppFramework\\Db\\MultipleObjectsReturnedException\|OCP\\Files\\InvalidPathException\|OCP\\Files\\NotFoundException\|Psr\\Container\\ContainerExceptionInterface\|Twig\\Error\\LoaderError\|Twig\\Error\\SyntaxError is not subtype of Throwable$#'
 			identifier: throws.notThrowable
 			count: 1
-			path: /root/iq/lib/Service/EndpointService.php
+			path: lib/Service/EndpointService.php
 
 		-
 			message: '#^PHPDoc tag @throws with type GuzzleHttp\\Exception\\GuzzleException\|OCA\\OpenRegister\\Exception\\ValidationException\|OCP\\AppFramework\\Db\\DoesNotExistException\|OCP\\AppFramework\\Db\\MultipleObjectsReturnedException\|OCP\\DB\\Exception\|Psr\\Container\\ContainerExceptionInterface\|Twig\\Error\\LoaderError\|Twig\\Error\\SyntaxError is not subtype of Throwable$#'
 			identifier: throws.notThrowable
 			count: 1
-			path: /root/iq/lib/Service/RuleService.php
+			path: lib/Service/RuleService.php
 
 		-
 			message: '#^Property OCA\\Integriq\\Service\\RuleService\:\:\$registerMapper is never read, only written\.$#'
 			identifier: property.onlyWritten
 			count: 1
-			path: /root/iq/lib/Service/RuleService.php
+			path: lib/Service/RuleService.php
 
 		-
 			message: '#^Property OCA\\Integriq\\Service\\RuleService\:\:\$registerResolver is never read, only written\.$#'
 			identifier: property.onlyWritten
 			count: 1
-			path: /root/iq/lib/Service/RuleService.php
+			path: lib/Service/RuleService.php
 
 		-
 			message: '#^Anonymous function has an unused use \$openRegister\.$#'
 			identifier: closure.unusedUse
 			count: 1
-			path: /root/iq/lib/Service/SoftwareCatalogueService.php
+			path: lib/Service/SoftwareCatalogueService.php
 
 		-
 			message: '#^Call to an undefined method OCP\\Files\\Node\:\:get\(\)\.$#'
 			identifier: method.notFound
 			count: 1
-			path: /root/iq/lib/Service/StorageService.php
+			path: lib/Service/StorageService.php
 
 		-
 			message: '#^Call to an undefined method OCP\\Files\\Node\:\:newFile\(\)\.$#'
 			identifier: method.notFound
 			count: 1
-			path: /root/iq/lib/Service/StorageService.php
+			path: lib/Service/StorageService.php
 
 		-
 			message: '#^Binary operation "\." between ''now \+'' and array\<int\> results in an error\.$#'
 			identifier: binaryOp.invalid
 			count: 1
-			path: /root/iq/lib/Service/SynchronizationService.php
+			path: lib/Service/SynchronizationService.php
 
 		-
 			message: '#^Call to function is_array\(\) with non\-empty\-string will always evaluate to false\.$#'
 			identifier: function.impossibleType
 			count: 1
-			path: /root/iq/lib/Service/SynchronizationService.php
+			path: lib/Service/SynchronizationService.php
 
 		-
 			message: '#^Method OCA\\Integriq\\Service\\SynchronizationService\:\:getFilenameFromHeaders\(\) never returns null so it can be removed from the return type\.$#'
 			identifier: return.unusedType
 			count: 1
-			path: /root/iq/lib/Service/SynchronizationService.php
+			path: lib/Service/SynchronizationService.php
