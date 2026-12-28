@@ -24,7 +24,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Command;
 
 use OCA\Integriq\Command\AdoptCrmJiraIds;
-use OCA\Integriq\Service\CrmJiraIdsMigration;
+use OCA\Integriq\Command\ContractIds\CrmJiraIdsMigration;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Tester\CommandTester;
