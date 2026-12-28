@@ -218,7 +218,6 @@ and a truncated `error` preview. The endpoint MUST NOT carry
 - **GIVEN** failed entries for synchronizations `S1` and `S2`
 - **WHEN** an admin calls `GET /api/sync-dead-letter?synchronizationId=S1`
 - **THEN** only `S1` entries SHALL be returned
-- @e2e exclude covered by `tests/Unit/Controller/SyncDeadLetterControllerDetailTest.php::testIndexFiltersOnStatusesAndSynchronization` (phpunit); the `synchronizationId` parameter reaches the query as a `synchronization` filter; backend behaviour with no browser surface
 
 #### Scenario: A non-admin user is rejected from sync-item dead letters
 
