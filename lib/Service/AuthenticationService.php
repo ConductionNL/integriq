@@ -139,6 +139,9 @@ class AuthenticationService implements AuthenticationServiceInterface {
 	 *
 	 * @param ArrayLoader            $loader            The ArrayLoader for Twig.
 	 * @param SignedJwtExchange|null $signedJwtExchange The signed JWT exchange; a default one when null.
+	 *
+	 * @psalm-suppress InternalClass  Twig marks its sandbox extension internal; it is the only way to
+	 * @psalm-suppress InternalMethod sandbox a template, and WebhookTemplates builds its sandbox the same way.
 	 */
 	public function __construct(
 		ArrayLoader $loader,
