@@ -295,16 +295,31 @@ class ExecutionTraceService implements ExecutionTraceServiceInterface {
 		$request->force = $force;
 		$request->actorUid = $actorUid;
 
-		if ($request->entryPoint === 'job' && $force === false) {
-			throw new ReplayRefusedException(
-				message: 'A job trace can only be replayed with force: true; a job has no dry run.'
-			);
-		}
+		$this->refuseUnsafeDryRun(request: $request);
 
 		$newTrace = $this->replayTrace(request: $request, traceId: $traceId);
 
 		return $this->persist(trace: $newTrace, status: $this->replayStatus(request: $request, trace: $newTrace));
 	}//end replay()
+
+	/**
+	 * Refuse a dry-run replay of an entry point that has no side-effect-free mode.
+	 *
+	 * @param TraceReplayRequest $request The replay.
+	 *
+	 * @return void
+	 *
+	 * @throws ReplayRefusedException When a job trace is replayed without `force`.
+	 *
+	 * @spec openspec/specs/execution-trace/spec.md#requirement-dry-run-replay-performs-no-writes-req-005
+	 */
+	private function refuseUnsafeDryRun(TraceReplayRequest $request): void {
+		if ($request->entryPoint === 'job' && $request->force === false) {
+			throw new ReplayRefusedException(
+				message: 'A job trace can only be replayed with force: true; a job has no dry run.'
+			);
+		}
+	}//end refuseUnsafeDryRun()
 
 	/**
 	 * The new trace a replay records into, linked to the original by `replayOf`.
