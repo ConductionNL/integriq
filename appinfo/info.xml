@@ -666,6 +666,7 @@
 		     surfaced, never silently removed, so this is human-invoked and dry-run by
 		     default. -->
 		<command>OCA\Integriq\Command\DedupeContracts</command>
+		<command>OCA\Integriq\Command\AdoptCaseJiraIds</command>
 		<!-- stop-cloudevent-recursion section 5: deletes the CloudEvents generated from
 		     other CloudEvents (source /objects/com.nextcloud.openregister.object.*) and the
 		     event messages whose event is gone. Dry run unless the apply option is given. -->

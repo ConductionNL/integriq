@@ -282,11 +282,35 @@ final class JiraCaseOwnerTest extends TestCase {
 	public function testTheCaseWritePassesTheOwnerCandidates(): void {
 		$config = self::upsertNode(id: 'case-write');
 
-		$this->assertSame(expected: ['{{facts.behandelaar}}', '{{settings.caseOwner}}'], actual: $config['owner']);
+		$this->assertSame(expected: ['{{facts.behandelaar}}', '{{settings.unassignedOwner}}', '{{settings.caseOwner}}'], actual: $config['owner']);
 		$this->assertSame(expected: 'upsert', actual: $config['operation']);
 		$defaults = $this->engine->executeMapping(mapping: self::packageFile(path: 'mappings/jira-tempo-settings.json'), input: ['trigger' => true]);
 		$this->assertSame(expected: '', actual: $defaults['caseOwner']);
+		$this->assertSame(expected: '', actual: $defaults['unassignedOwner']);
 	}//end testTheCaseWritePassesTheOwnerCandidates()
+
+	/**
+	 * `unassignedOwner` owns an unassigned case, the name GitHub uses too, and wins over the former `caseOwner`.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/unassigned-owner-one-name/specs/jira-tempo-sync/spec.md
+	 */
+	public function testUnassignedOwnerOwnsAnUnassignedCaseAndCaseOwnerStaysAnAlias(): void {
+		$item = $this->item(issue: self::issue(assignee: null, reporter: ['accountId' => 'acc-ruth']));
+		$item['settings']['caseOwner']       = '';
+		$item['settings']['unassignedOwner'] = 'robot';
+		$this->assertSame(expected: 'robot', actual: self::ownerFor(item: $item, accounts: ['ruth', 'sync', 'robot']));
+
+		$item['settings']['caseOwner'] = self::SERVICE;
+		$this->assertSame(expected: 'robot', actual: self::ownerFor(item: $item, accounts: ['ruth', 'sync', 'robot']), message: 'the new name wins');
+
+		$item['settings']['unassignedOwner'] = '';
+		$this->assertSame(expected: self::SERVICE, actual: self::ownerFor(item: $item, accounts: ['ruth', 'sync', 'robot']), message: 'the former name still works');
+
+		$github = json_decode((string)file_get_contents(self::PACKAGE . '/../github-issues/mappings/github-issues-settings.json'), true, 512, JSON_THROW_ON_ERROR);
+		$this->assertArrayHasKey(key: 'unassignedOwner', array: $github['mapping'], message: 'GitHub uses the same name');
+	}//end testUnassignedOwnerOwnsAnUnassignedCaseAndCaseOwnerStaysAnAlias()
 
 	/**
 	 * The reporter is the case's requester and its initiator role, not a free property.
@@ -379,14 +403,16 @@ final class JiraCaseOwnerTest extends TestCase {
 	}//end testTheHistoryInventsNoActor()
 
 	/**
-	 * A resync rewrites every issue's case with its origin, so a case written before the marker gets it.
+	 * A resync writes no Jira id on the case: the issue's contract holds it.
 	 *
-	 * The case write has no skip rule and its payload always carries the origin,
-	 * so `compare: semantic` sees a stored case without `originSystem` as changed.
+	 * The case write has no skip rule and keeps no origin field, and the payload carries
+	 * neither `originSystem` nor `originIdentifier`.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/jira-ids-on-contracts/specs/jira-tempo-sync/spec.md#requirement-a-synced-jira-issues-ids-live-on-its-contract-not-on-its-case
 	 */
-	public function testAResyncStampsTheOriginOnEveryCase(): void {
+	public function testAResyncWritesNoJiraIdOnTheCase(): void {
 		$config = self::upsertNode(id: 'case-write');
 		$this->assertArrayNotHasKey(key: 'skipWhen', array: $config);
 		$this->assertSame(expected: 'case', actual: $config['payloadFrom']);
@@ -395,7 +421,8 @@ final class JiraCaseOwnerTest extends TestCase {
 
 		$case = $this->item(issue: self::issue(assignee: ['accountId' => 'acc-kees'], reporter: null))['case'];
 
-		$this->assertSame(expected: 'jira-cloud', actual: $case['originSystem']);
-		$this->assertSame(expected: 'GO-42', actual: $case['originIdentifier']);
-	}//end testAResyncStampsTheOriginOnEveryCase()
+		$this->assertArrayNotHasKey(key: 'originSystem', array: $case);
+		$this->assertArrayNotHasKey(key: 'originIdentifier', array: $case);
+		$this->assertSame(expected: 'GO-42', actual: $case['identifier'], message: 'the identifier stays the issue key, the Jira value people search by');
+	}//end testAResyncWritesNoJiraIdOnTheCase()
 }//end class

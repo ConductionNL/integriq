@@ -18,6 +18,8 @@ Keep GitHub issues and dossiq cases in step, in both directions. Everything here
 | Mapping | `github-case-changes`, `case-to-github-issue-patch` | A case change as the issue patch. |
 | Mapping | `note-to-github-comment` | A public note as an issue comment. |
 | Mapping | `case-to-github-issue`, `github-review-outcome`, `github-created-issue`, `github-publish-outcome` | Publishing a case as a new issue. |
+| Flow, mappings | `github-issue-planning`, `github-issue-plan-facts`, `github-issue-plan-objects`, `github-issue-to-planninq-task` | With `planning.enabled`: the issue's milestone as a planninq release and the issue as a planninq task linked to its case. |
+| Synchronization | `github-planning-tasks` | The contracts of those tasks: issue reference and `owner/repo#n` to task. Reads nothing itself. |
 | Flow | `github-issues-poll` | Every 15 minutes, the safety net under the webhook. |
 | Flow | `github-issue-inbound` | One issue to its case, its initiator, its result and, on the poll, its comments. The poll and the webhook both call it. |
 | Flow | `github-webhook` | GitHub's deliveries: issues, labels and comments. |
@@ -49,7 +51,8 @@ The flows import disabled, so an import never starts a timer or takes a webhook.
 | `labelCaseTypes` | Label (lower case) to case type uuid. The first matching label wins. |
 | `defaultCaseType` | The case type uuid when no label matches. Empty skips such issues. |
 | `userMap` | GitHub login (lower case) to Nextcloud user id. The first mapped assignee is the case's assignee; a case whose issue has no mapped assignee is unassigned. A login without an entry is reported and never written as a user. |
-| `unassignedOwner` | The account that owns a case nobody is assigned to. Empty keeps the run identity (the trigger's `runAs`). |
+| `unassignedOwner` | The account that owns a case nobody is assigned to. Empty keeps the run identity (the trigger's `runAs`). `jira-tempo-settings` uses the same name. |
+| `planning` | `enabled` (default `false`) plans every issue in planninq: `projects` maps a repository (`owner/name`, lower case) to a planninq project key, `*` for every repository, and a repository without an entry is not planned. A project with that key is used as it is, else one is created (`projectStatus`, default `active`). The milestone becomes a release (title, description, `due_on` as release date, closed is released), the issue a task (`taskStatus` per `open`, `closed`, `not_planned`) in that release, and the case gets no `mijlpaal` property. Install planninq first and publish `github-issue-planning`. A closed milestone stays planned in planninq until planninq accepts an import as such (ConductionNL/planninq#1910). |
 | `propertyDefinitions` | Per case type uuid, property name to property definition uuid (`{"<case type>": {"issueNummer": "<uuid>"}}`). A flat name to uuid map still works and applies to every case type. |
 | `resultTypes` | Per case type uuid, a closed issue's state reason (`completed`, `not_planned`) to the result type uuid. A closed issue without a reason counts as `completed`. Without an entry no result is written. |
 | `statusMap` | Case status uuid to `{"state": "open" or "closed", "state_reason": ...}`. A status without an entry leaves the issue state alone. |

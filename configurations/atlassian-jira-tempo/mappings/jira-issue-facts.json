@@ -11,7 +11,7 @@
         "route": "jsonToArray",
         "watched": "bool"
     },
-    "description": "What every later step of an issue needs once: the deterministic case and result uuids, the status category, whether the issue is restricted, the case type route, the assignee (`behandelaar`) and reporter (`melder`) as Nextcloud accounts, the reporter's name (`melderName`), and the status history from the changelog. A person resolves to an account through OpenRegister's `resolveUser`: the user map entry, then a unique e-mail address, then a unique display name; a person without an account gives no uid, none is invented. Reads `issue`, `settings` and `categories` from the item.",
+    "description": "What every later step of an issue needs once: the deterministic case and result uuids, the issue's key and browse address (`key`, `url`: its contract keeps them), the status category, whether the issue is restricted, the case type route, the assignee (`behandelaar`) and reporter (`melder`) as Nextcloud accounts, the reporter's name (`melderName`), and the status history from the changelog. A person resolves to an account through OpenRegister's `resolveUser`: the user map entry, then a unique e-mail address, then a unique display name; a person without an account gives no uid, none is invented. Reads `issue`, `settings` and `categories` from the item.",
     "mapping": {
         "behandelaar": "{% set _a = issue.fields.assignee ?? null %}{% set _u = null %}{% if _a is iterable and _a|length > 0 %}{% set _u = resolveUser((settings.userMap[(_a.accountId ?? '') ~ ''] ?? '') ~ '') %}{% if _u is null %}{% set _u = resolveUser((_a.emailAddress ?? '') ~ '') %}{% endif %}{% if _u is null %}{% set _u = resolveUser((_a.displayName ?? '') ~ '') %}{% endif %}{% endif %}{{ _u }}",
         "caseUuid": "{{ uuidFor('jira:case:' ~ issue.id, 'url') }}",
@@ -28,6 +28,7 @@
         "resultUuid": "{{ uuidFor('jira:result:' ~ issue.id, 'url') }}",
         "route": "{% set _name = issue.fields.issuetype.name ?? null %}{% set _route = [settings.defaultProfile, null] %}{% if settings.caseTypes == 'split' and _name is not null and _name is not iterable and (settings.routes[(_name ~ '')|trim|lower] ?? null) is not null %}{% set _route = settings.routes[(_name ~ '')|trim|lower] %}{% endif %}{{ _route|json_encode }}",
         "typeKey": "{% set _it = issue.fields.issuetype ?? {} %}{% set _name = ((_it.name ?? '') ~ '')|trim %}{{ ((_it.hierarchyLevel ?? 0) == 1 or _name|lower == 'epic') ? 'epic' : (settings.types[_name] ?? settings.defaultType) }}",
+        "url": "{% set _k = issue.key ?? '' %}{% set _site = (settings.site ?? '')|trim('/', 'right') %}{{ (_k != '' and _site != '') ? (_site ~ '/browse/' ~ _k) : '' }}",
         "watched": "{{ (issue.fields.watches.watchCount ?? 0) > 0 ? 'true' : 'false' }}"
     },
     "name": "Jira issue facts",
@@ -35,5 +36,5 @@
     "reference": "https://integriq.app/configurations/atlassian-jira-tempo/mappings/jira-issue-facts",
     "slug": "jira-issue-facts",
     "unset": [],
-    "version": "1.1.0"
+    "version": "1.2.0"
 }
