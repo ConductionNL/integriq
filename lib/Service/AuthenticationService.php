@@ -431,7 +431,7 @@ class AuthenticationService implements AuthenticationServiceInterface {
 	 * the key leaked indefinitely. Use tempnam() + chmod 0600 + try/finally so:
 	 * - the filename is unpredictable,
 	 * - the bytes are never readable to other local users,
-	 * - cleanup runs even when JWKFactory::createFromKeyFile throws.
+	 * - cleanup runs even when JWKFactory::fromKeyFile throws.
 	 *
 	 * @param array $configuration The auth configuration for the source.
 	 *
@@ -526,7 +526,6 @@ class AuthenticationService implements AuthenticationServiceInterface {
 		// the remote service.  Now we let the exception propagate so callers can log and
 		// surface a proper error response.
 		$jws = $jwsBuilder
-			->create()
 			->withPayload(json_encode($payload))
 			->addSignature($jwk, $header)
 			->build();

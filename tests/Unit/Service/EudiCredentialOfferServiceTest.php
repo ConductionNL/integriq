@@ -467,13 +467,13 @@ class EudiCredentialOfferServiceTest extends TestCase {
 	 * @return string The compact-serialized proof JWT.
 	 */
 	private function buildProofJwt(string $cNonce): string {
-		$walletKey = JWKFactory::createECKey('P-256', ['alg' => 'ES256', 'use' => 'sig']);
+		$walletKey = (new JWKFactory())->ec('P-256', ['alg' => 'ES256', 'use' => 'sig']);
 		$publicJwk = $walletKey->toPublic()->jsonSerialize();
 
 		$algorithmManager = new AlgorithmManager([new ES256()]);
 		$jwsBuilder = new JWSBuilder($algorithmManager);
 
-		$jws = $jwsBuilder->create()
+		$jws = $jwsBuilder
 			->withPayload(json_encode(['nonce' => $cNonce, 'iat' => time()], JSON_UNESCAPED_SLASHES))
 			->addSignature($walletKey, ['alg' => 'ES256', 'typ' => 'openid4vci-proof+jwt', 'jwk' => $publicJwk])
 			->build();

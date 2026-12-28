@@ -392,7 +392,7 @@ namespace OCA\Integriq\Tests\Unit\Service {
 
 		/**
 		 * TC-15 — when `configuration.secret` does not decode to valid RSA key
-		 * material, `JWKFactory::createFromKeyFile` throws, the exception
+		 * material, `JWKFactory::fromKeyFile` throws, the exception
 		 * propagates to the caller, and the temp file created for the (invalid)
 		 * key material does NOT remain on disk afterward.
 		 *

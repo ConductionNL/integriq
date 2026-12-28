@@ -269,13 +269,12 @@ class InboundCredentialCallersTest extends TestCase {
 			'PS256' => new PS256(),
 		};
 		if ($algorithm === 'HS256') {
-			$jwk = JWKFactory::createFromSecret(self::HMAC_SECRET, ['alg' => 'HS256', 'use' => 'sig']);
+			$jwk = (new JWKFactory())->fromSecret(self::HMAC_SECRET, ['alg' => 'HS256', 'use' => 'sig']);
 		} else {
-			$jwk = JWKFactory::createFromKey(($keyPem !== '' ? $keyPem : self::$privatePem), null, ['alg' => $algorithm, 'use' => 'sig']);
+			$jwk = (new JWKFactory())->fromKey(($keyPem !== '' ? $keyPem : self::$privatePem), null, ['alg' => $algorithm, 'use' => 'sig']);
 		}
 
 		$jws = (new JWSBuilder(new AlgorithmManager([$algorithmObject])))
-			->create()
 			->withPayload(json_encode($payload, JSON_THROW_ON_ERROR))
 			->addSignature($jwk, ['alg' => $algorithm, 'typ' => 'JWT'])
 			->build();

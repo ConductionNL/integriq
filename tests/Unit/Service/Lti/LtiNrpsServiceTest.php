@@ -82,7 +82,7 @@ class LtiNrpsServiceTest extends TestCase {
 
 	protected function setUp(): void {
 		parent::setUp();
-		$this->toolKey = JWKFactory::createRSAKey(2048, ['kid' => 'tool-kid-1', 'alg' => 'RS256', 'use' => 'sig']);
+		$this->toolKey = (new JWKFactory())->rsa(2048, ['kid' => 'tool-kid-1', 'alg' => 'RS256', 'use' => 'sig']);
 
 	}//end setUp()
 
@@ -123,7 +123,7 @@ class LtiNrpsServiceTest extends TestCase {
 		$algorithmManager = new AlgorithmManager([new RS256()]);
 		$jwsBuilder = new JWSBuilder($algorithmManager);
 		$serializer = new CompactSerializer();
-		$jws = $jwsBuilder->create()
+		$jws = $jwsBuilder
 			->withPayload(json_encode($claims))
 			->addSignature($this->toolKey, ['alg' => 'RS256', 'typ' => 'JWT', 'kid' => 'tool-kid-1'])
 			->build();

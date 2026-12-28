@@ -67,7 +67,7 @@ class LtiLaunchServiceTest extends TestCase {
 
 	protected function setUp(): void {
 		parent::setUp();
-		$this->platformKey = JWKFactory::createRSAKey(2048, ['kid' => 'platform-kid-1', 'alg' => 'RS256', 'use' => 'sig']);
+		$this->platformKey = (new JWKFactory())->rsa(2048, ['kid' => 'platform-kid-1', 'alg' => 'RS256', 'use' => 'sig']);
 
 	}//end setUp()
 
@@ -218,7 +218,7 @@ class LtiLaunchServiceTest extends TestCase {
 		$jwsBuilder = new JWSBuilder($algorithmManager);
 		$serializer = new CompactSerializer();
 
-		$jws = $jwsBuilder->create()
+		$jws = $jwsBuilder
 			->withPayload(json_encode($claims))
 			->addSignature($this->platformKey, ['alg' => 'RS256', 'typ' => 'JWT', 'kid' => $this->platformKey->get('kid')])
 			->build();
@@ -434,7 +434,7 @@ class LtiLaunchServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testForgedSignatureRejected(): void {
-		$wrongKey = JWKFactory::createRSAKey(2048, ['kid' => 'platform-kid-1', 'alg' => 'RS256', 'use' => 'sig']);
+		$wrongKey = (new JWKFactory())->rsa(2048, ['kid' => 'platform-kid-1', 'alg' => 'RS256', 'use' => 'sig']);
 
 		// Resolver returns the LEGITIMATE public key, but the token below is
 		// signed with a DIFFERENT private key sharing the same kid — the
@@ -452,7 +452,7 @@ class LtiLaunchServiceTest extends TestCase {
 		$algorithmManager = new AlgorithmManager([new RS256()]);
 		$jwsBuilder = new JWSBuilder($algorithmManager);
 		$serializer = new CompactSerializer();
-		$jws = $jwsBuilder->create()
+		$jws = $jwsBuilder
 			->withPayload(json_encode($this->baseLaunchClaims($login['nonce'])))
 			->addSignature($wrongKey, ['alg' => 'RS256', 'typ' => 'JWT', 'kid' => 'platform-kid-1'])
 			->build();
@@ -494,7 +494,7 @@ class LtiLaunchServiceTest extends TestCase {
 		$algorithmManager = new AlgorithmManager([new \Jose\Component\Signature\Algorithm\PS256()]);
 		$jwsBuilder = new JWSBuilder($algorithmManager);
 		$serializer = new CompactSerializer();
-		$jws = $jwsBuilder->create()
+		$jws = $jwsBuilder
 			->withPayload(json_encode($this->baseLaunchClaims($login['nonce'])))
 			->addSignature($unpinnedSigningKey, ['alg' => 'PS256', 'typ' => 'JWT', 'kid' => $this->platformKey->get('kid')])
 			->build();
@@ -1163,7 +1163,7 @@ class LtiLaunchServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testForgedSignatureRejectedRegardlessOfIdentityPolicy(): void {
-		$wrongKey = JWKFactory::createRSAKey(2048, ['kid' => 'platform-kid-1', 'alg' => 'RS256', 'use' => 'sig']);
+		$wrongKey = (new JWKFactory())->rsa(2048, ['kid' => 'platform-kid-1', 'alg' => 'RS256', 'use' => 'sig']);
 
 		$platform = new ObjectEntity();
 		$platform->setUuid(self::PLATFORM_UUID);
@@ -1208,7 +1208,7 @@ class LtiLaunchServiceTest extends TestCase {
 		$algorithmManager = new AlgorithmManager([new RS256()]);
 		$jwsBuilder = new JWSBuilder($algorithmManager);
 		$serializer = new CompactSerializer();
-		$jws = $jwsBuilder->create()
+		$jws = $jwsBuilder
 			->withPayload(json_encode($this->baseLaunchClaims($login['nonce'])))
 			->addSignature($wrongKey, ['alg' => 'RS256', 'typ' => 'JWT', 'kid' => 'platform-kid-1'])
 			->build();
