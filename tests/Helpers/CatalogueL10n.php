@@ -50,7 +50,7 @@ class CatalogueL10n {
 			$catalogue = json_decode((string)file_get_contents($path), true, flags: JSON_THROW_ON_ERROR)['translations'];
 		}
 
-		$l10n = $test->getMockBuilder(IL10N::class)->getMock();
+		$l10n = \OCA\Integriq\Tests\Helpers\MockAccess::builder($test, IL10N::class)->getMock();
 		$l10n->method('t')->willReturnCallback(
 			static function (string $text, $parameters=[]) use ($catalogue): string {
 				self::$asked[] = $text;

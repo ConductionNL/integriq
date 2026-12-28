@@ -48,16 +48,16 @@ class MaterialFileFetcherHttpTest extends TestCase {
 	 * @return MaterialFileFetcherHttp The fetcher.
 	 */
 	private function fetcher(int $status, array $headers, string $body): MaterialFileFetcherHttp {
-		$response = $this->createMock(originalClassName: IResponse::class);
+		$response = $this->createMock(type: IResponse::class);
 		$response->method('getStatusCode')->willReturn(value: $status);
 		$response->method('getHeader')->willReturnCallback(callback: fn (string $key): string => ($headers[$key] ?? ''));
 		$response->method('getBody')->willReturn(value: $body);
-		$client = $this->createMock(originalClassName: IClient::class);
+		$client = $this->createMock(type: IClient::class);
 		$client->method('get')->willReturnCallback(callback: function (string $uri, array $options) use ($response): IResponse {
 			$this->options = $options;
 			return $response;
 		});
-		$service = $this->createMock(originalClassName: IClientService::class);
+		$service = $this->createMock(type: IClientService::class);
 		$service->method('newClient')->willReturn(value: $client);
 
 		return new MaterialFileFetcherHttp(clientService: $service);
@@ -102,9 +102,9 @@ class MaterialFileFetcherHttpTest extends TestCase {
 	 * @return void
 	 */
 	public function testATransportErrorIsSourceUnavailable(): void {
-		$client = $this->createMock(originalClassName: IClient::class);
+		$client = $this->createMock(type: IClient::class);
 		$client->method('get')->willThrowException(exception: new RuntimeException(message: 'timeout'));
-		$service = $this->createMock(originalClassName: IClientService::class);
+		$service = $this->createMock(type: IClientService::class);
 		$service->method('newClient')->willReturn(value: $client);
 
 		$this->expectException(exception: SourceUnavailableException::class);

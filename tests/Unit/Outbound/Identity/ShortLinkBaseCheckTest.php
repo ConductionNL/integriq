@@ -34,15 +34,15 @@ final class ShortLinkBaseCheckTest extends TestCase {
 	 * @return ShortLinkBaseCheck
 	 */
 	private function check(string $shortBase, string $instanceUrl): ShortLinkBaseCheck {
-		$config = $this->createMock(originalClassName: IAppConfig::class);
+		$config = $this->createMock(type: IAppConfig::class);
 		$config->method('getValueString')
 			->with('integriq', UnsubscribeTokenService::CONFIG_SHORT_BASE, '')
 			->willReturn($shortBase);
 
-		$urls = $this->createMock(originalClassName: IURLGenerator::class);
+		$urls = $this->createMock(type: IURLGenerator::class);
 		$urls->method('getAbsoluteURL')->with('/')->willReturn($instanceUrl);
 
-		$l10n = $this->createMock(originalClassName: IL10N::class);
+		$l10n = $this->createMock(type: IL10N::class);
 		$l10n->method('t')->willReturnCallback(static fn (string $text, array $parameters = []): string => vsprintf($text, $parameters));
 
 		return new ShortLinkBaseCheck(appConfig: $config, urls: $urls, l10n: $l10n);

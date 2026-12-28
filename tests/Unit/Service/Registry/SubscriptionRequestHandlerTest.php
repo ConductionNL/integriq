@@ -176,7 +176,7 @@ class SubscriptionRequestHandlerTest extends TestCase {
 			)
 			->willReturn(200);
 
-		$provider = $this->createMock(originalClassName: SubscriptionProviderInterface::class);
+		$provider = $this->createMock(type: SubscriptionProviderInterface::class);
 		$provider->method('registryId')->willReturn('log');
 		$provider->expects($this->never())->method('subscribe');
 
@@ -185,7 +185,7 @@ class SubscriptionRequestHandlerTest extends TestCase {
 			registry: new SubscriptionRegistry(providers: [$provider]),
 			roster: $roster,
 			updateClient: $updateClient,
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			logger: $this->createMock(type: LoggerInterface::class)
 		);
 
 		$result = $handler->handle(['registry' => 'log', 'identity' => '*****3653', 'schema' => '12']);

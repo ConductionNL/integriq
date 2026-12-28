@@ -43,7 +43,7 @@ final class ApprovalVerdictVerifierKeyReloadTest extends TestCase {
 	 */
 	private function publicKeyOf(IAppConfig $appConfig): string {
 		$verifier = new ApprovalVerdictVerifier(
-			client: $this->createMock(originalClassName: HermiqVerdictClient::class),
+			client: $this->createMock(type: HermiqVerdictClient::class),
 			appConfig: $appConfig
 		);
 
@@ -58,7 +58,7 @@ final class ApprovalVerdictVerifierKeyReloadTest extends TestCase {
 	public function testAKeyPublishedDuringThisRequestIsFoundAfterOneReload(): void {
 		$key = sodium_crypto_sign_publickey(sodium_crypto_sign_keypair());
 		$reloaded = false;
-		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$appConfig = $this->createMock(type: IAppConfig::class);
 		$appConfig->expects($this->once())->method('clearCache')->with(true)->willReturnCallback(
 			function () use (&$reloaded): void {
 				$reloaded = true;
@@ -84,7 +84,7 @@ final class ApprovalVerdictVerifierKeyReloadTest extends TestCase {
 	 */
 	public function testACachedKeyNeedsNoReload(): void {
 		$key = sodium_crypto_sign_publickey(sodium_crypto_sign_keypair());
-		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$appConfig = $this->createMock(type: IAppConfig::class);
 		$appConfig->expects($this->never())->method('clearCache');
 		$appConfig->method('getValueString')->willReturn(base64_encode($key));
 
@@ -97,7 +97,7 @@ final class ApprovalVerdictVerifierKeyReloadTest extends TestCase {
 	 * @return void
 	 */
 	public function testNoKeyAfterTheReloadIsStillRefused(): void {
-		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$appConfig = $this->createMock(type: IAppConfig::class);
 		$appConfig->expects($this->once())->method('clearCache');
 		$appConfig->method('getValueString')->willReturn('');
 

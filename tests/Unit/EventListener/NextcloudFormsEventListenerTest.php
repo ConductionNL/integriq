@@ -105,7 +105,7 @@ class NextcloudFormsEventListenerTest extends TestCase {
 			}
 		};
 
-		$eventService = $this->createMock(originalClassName: EventService::class);
+		$eventService = $this->createMock(type: EventService::class);
 		$eventService->method('hasActiveSubscriptions')->willReturn(true);
 		$eventService->expects($this->once())
 			->method('handleNextcloudEvent')
@@ -118,7 +118,7 @@ class NextcloudFormsEventListenerTest extends TestCase {
 				)
 			);
 
-		$listener = new NextcloudFormsEventListener(eventService: $eventService, logger: $this->createMock(originalClassName: LoggerInterface::class));
+		$listener = new NextcloudFormsEventListener(eventService: $eventService, logger: $this->createMock(type: LoggerInterface::class));
 		$listener->handle($event);
 	}//end testSubjectFallsBackToTheFormWhenNoSubmissionIsSerialized()
 

@@ -72,14 +72,14 @@ final class IssueWebhookPathTest extends TestCase {
 	 * @return IssueWebhookReceiver
 	 */
 	private function receiver(string $config='{"repositories":["example-org/example-repo"],"defaultCaseType":"issue"}'): IssueWebhookReceiver {
-		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$appConfig = $this->createMock(type: IAppConfig::class);
 		$appConfig->method('getValueString')->willReturn($config);
-		$store = $this->createMock(originalClassName: IssueCaseStore::class);
+		$store = $this->createMock(type: IssueCaseStore::class);
 		$store->method('save')->willReturn('case-1');
 		$sync = new InboundIssueSync(
 			store: $store,
 			mapper: new IssueCaseMapper(),
-			deliveries: new ProcessedDeliveries(cacheFactory: $this->createMock(originalClassName: ICacheFactory::class)),
+			deliveries: new ProcessedDeliveries(cacheFactory: $this->createMock(type: ICacheFactory::class)),
 			state: $this->syncState(),
 		);
 
@@ -87,7 +87,7 @@ final class IssueWebhookPathTest extends TestCase {
 			mapper: new GitHubIssueMapper(),
 			sync: $sync,
 			settings: new IssueSyncSettings(appConfig: $appConfig),
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			logger: $this->createMock(type: LoggerInterface::class)
 		);
 	}//end receiver()
 
@@ -101,7 +101,7 @@ final class IssueWebhookPathTest extends TestCase {
 	 * @return IssueTrackerWebhookController
 	 */
 	private function controller(WebhookGateInterface $gate, IssueWebhookReceiver $receiver, string $event='issues'): IssueTrackerWebhookController {
-		$request = $this->createMock(originalClassName: IRequest::class);
+		$request = $this->createMock(type: IRequest::class);
 		$request->method('getHeader')->willReturnMap([['X-GitHub-Event', $event], ['X-GitHub-Delivery', 'd-1']]);
 
 		return new IssueTrackerWebhookController(appName: 'integriq', request: $request, gate: $gate, receiver: $receiver);
@@ -113,8 +113,8 @@ final class IssueWebhookPathTest extends TestCase {
 	 * @return WebhookGateInterface
 	 */
 	private function openGate(): WebhookGateInterface {
-		$gate = $this->createMock(originalClassName: WebhookGateInterface::class);
-		$gate->method('identify')->willReturn(new DsoIdentity(account: $this->createMock(originalClassName: IUser::class), consumerUuid: 'c-1'));
+		$gate = $this->createMock(type: WebhookGateInterface::class);
+		$gate->method('identify')->willReturn(new DsoIdentity(account: $this->createMock(type: IUser::class), consumerUuid: 'c-1'));
 		$gate->method('deliver')->willReturnCallback(static fn (DsoIdentity $identity, callable $operation): mixed => $operation());
 		$gate->method('notStored')->willReturn(new JSONResponse(['error' => 'not stored'], Http::STATUS_SERVICE_UNAVAILABLE));
 
@@ -144,7 +144,7 @@ final class IssueWebhookPathTest extends TestCase {
 	 */
 	public function testTheControllerReturnsTheGatesRefusal(): void {
 		$refusal = new JSONResponse(['error' => 'signature'], Http::STATUS_UNAUTHORIZED);
-		$gate    = $this->createMock(originalClassName: WebhookGateInterface::class);
+		$gate    = $this->createMock(type: WebhookGateInterface::class);
 		$gate->method('identify')->willReturn($refusal);
 
 		$this->assertSame(expected: $refusal, actual: $this->controller(gate: $gate, receiver: $this->receiver())->github());
@@ -180,8 +180,8 @@ final class IssueWebhookPathTest extends TestCase {
 	 */
 	public function testTheControllerAppliesADeliveryOrAnswersNotStored(): void {
 		$body = (string) file_get_contents(filename: __DIR__.'/../../../fixtures/github-issues/issues.opened.json');
-		$failingGate = $this->createMock(originalClassName: WebhookGateInterface::class);
-		$failingGate->method('identify')->willReturn(new DsoIdentity(account: $this->createMock(originalClassName: IUser::class), consumerUuid: 'c-1'));
+		$failingGate = $this->createMock(type: WebhookGateInterface::class);
+		$failingGate->method('identify')->willReturn(new DsoIdentity(account: $this->createMock(type: IUser::class), consumerUuid: 'c-1'));
 		$failingGate->method('deliver')->willThrowException(new RuntimeException('database gone'));
 		$failingGate->method('notStored')->willReturn(new JSONResponse(['error' => 'not stored'], Http::STATUS_SERVICE_UNAVAILABLE));
 
@@ -208,13 +208,13 @@ final class IssueWebhookPathTest extends TestCase {
 		$entity = new ObjectEntity();
 		$entity->setObject(['externalReference' => 'github:example-org/example-repo#42', 'title' => 'T']);
 		$entity->setUuid('uuid-42');
-		$objects = $this->createMock(originalClassName: ObjectService::class);
+		$objects = $this->createMock(type: ObjectService::class);
 		$objects->method('findAll')->willReturnOnConsecutiveCalls(
 			['results' => [$entity]],
 			[['externalReference' => 'github:example-org/example-repo#43', 'id' => 'uuid-43'], 'not a row'],
 			['results' => []]
 		);
-		$store  = new OpenRegisterIssueCaseStore(objectService: $objects, notes: $this->createMock(originalClassName: NoteWriterInterface::class));
+		$store  = new OpenRegisterIssueCaseStore(objectService: $objects, notes: $this->createMock(type: NoteWriterInterface::class));
 		$config = IssueSyncConfig::fromArray(data: []);
 
 		$found = $store->findByReference(config: $config, reference: 'github:example-org/example-repo#42');
@@ -233,9 +233,9 @@ final class IssueWebhookPathTest extends TestCase {
 	public function testTheCaseStoreSavesAndFilesNotes(): void {
 		$saved = new ObjectEntity();
 		$saved->setUuid('uuid-new');
-		$objects = $this->createMock(originalClassName: ObjectService::class);
+		$objects = $this->createMock(type: ObjectService::class);
 		$objects->expects($this->once())->method('saveObject')->willReturn($saved);
-		$notes = $this->createMock(originalClassName: NoteWriterInterface::class);
+		$notes = $this->createMock(type: NoteWriterInterface::class);
 		$notes->expects($this->once())->method('createNote');
 		$notes->expects($this->once())->method('postNote');
 		$store = new OpenRegisterIssueCaseStore(objectService: $objects, notes: $notes);
@@ -258,7 +258,7 @@ final class IssueWebhookPathTest extends TestCase {
 		$stored->setObject(['identifier' => '2026-1', 'status' => 'status-uuid', 'title' => 'Old']);
 		$saved = new ObjectEntity();
 		$saved->setUuid('uuid-42');
-		$objects = $this->createMock(originalClassName: ObjectService::class);
+		$objects = $this->createMock(type: ObjectService::class);
 		$objects->method('find')->willReturnOnConsecutiveCalls($stored, null);
 		$written = [];
 		$objects->expects($this->exactly(count: 2))->method('saveObject')
@@ -268,7 +268,7 @@ final class IssueWebhookPathTest extends TestCase {
 					return $saved;
 				}
 			);
-		$store = new OpenRegisterIssueCaseStore(objectService: $objects, notes: $this->createMock(originalClassName: NoteWriterInterface::class));
+		$store = new OpenRegisterIssueCaseStore(objectService: $objects, notes: $this->createMock(type: NoteWriterInterface::class));
 		$config = IssueSyncConfig::fromArray(data: []);
 
 		$this->assertSame(expected: 'uuid-42', actual: $store->save(config: $config, case: ['fields' => ['title' => 'New'], 'id' => 'uuid-42']));
@@ -284,26 +284,26 @@ final class IssueWebhookPathTest extends TestCase {
 	 * @return void
 	 */
 	public function testThePollJobLogsItsRun(): void {
-		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$appConfig = $this->createMock(type: IAppConfig::class);
 		$appConfig->method('getValueString')->willReturn('{"repositories":["example-org/example-repo"]}');
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$logger->expects($this->once())->method('warning');
 		$logger->expects($this->never())->method('error');
 		$runner = new IssuePollRunner(
 			settings: new IssueSyncSettings(appConfig: $appConfig),
-			adapters: new GitHubAdapterFactory(credentials: new GitHubAppCredentialReader(container: $this->createMock(originalClassName: ContainerInterface::class)), logger: $logger),
+			adapters: new GitHubAdapterFactory(credentials: new GitHubAppCredentialReader(container: $this->createMock(type: ContainerInterface::class)), logger: $logger),
 			poller: new IssuePoller(
 				inbound: new InboundIssueSync(
-					store: $this->createMock(originalClassName: IssueCaseStore::class),
+					store: $this->createMock(type: IssueCaseStore::class),
 					mapper: new IssueCaseMapper(),
-					deliveries: new ProcessedDeliveries(cacheFactory: $this->createMock(originalClassName: ICacheFactory::class)),
+					deliveries: new ProcessedDeliveries(cacheFactory: $this->createMock(type: ICacheFactory::class)),
 					state: $this->syncState(),
 				),
 				cursors: new PollCursors(appConfig: $appConfig),
 				logger: $logger
 			)
 		);
-		$job = new IssueTrackerPollJob(time: $this->createMock(originalClassName: ITimeFactory::class), runner: $runner, logger: $logger);
+		$job = new IssueTrackerPollJob(time: $this->createMock(type: ITimeFactory::class), runner: $runner, logger: $logger);
 
 		$job->run(argument: null);
 	}//end testThePollJobLogsItsRun()
@@ -314,18 +314,18 @@ final class IssueWebhookPathTest extends TestCase {
 	 * @return void
 	 */
 	public function testThePollJobSwallowsAFailure(): void {
-		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$appConfig = $this->createMock(type: IAppConfig::class);
 		$appConfig->method('getValueString')->willThrowException(new RuntimeException('config store down'));
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$logger->expects($this->once())->method('error')->with($this->stringContains(string: 'RuntimeException'));
 		$runner = new IssuePollRunner(
 			settings: new IssueSyncSettings(appConfig: $appConfig),
-			adapters: new GitHubAdapterFactory(credentials: new GitHubAppCredentialReader(container: $this->createMock(originalClassName: ContainerInterface::class)), logger: $logger),
+			adapters: new GitHubAdapterFactory(credentials: new GitHubAppCredentialReader(container: $this->createMock(type: ContainerInterface::class)), logger: $logger),
 			poller: new IssuePoller(
 				inbound: new InboundIssueSync(
-					store: $this->createMock(originalClassName: IssueCaseStore::class),
+					store: $this->createMock(type: IssueCaseStore::class),
 					mapper: new IssueCaseMapper(),
-					deliveries: new ProcessedDeliveries(cacheFactory: $this->createMock(originalClassName: ICacheFactory::class)),
+					deliveries: new ProcessedDeliveries(cacheFactory: $this->createMock(type: ICacheFactory::class)),
 					state: $this->syncState(),
 				),
 				cursors: new PollCursors(appConfig: $appConfig),
@@ -333,7 +333,7 @@ final class IssueWebhookPathTest extends TestCase {
 			)
 		);
 
-		(new IssueTrackerPollJob(time: $this->createMock(originalClassName: ITimeFactory::class), runner: $runner, logger: $logger))->run(argument: null);
+		(new IssueTrackerPollJob(time: $this->createMock(type: ITimeFactory::class), runner: $runner, logger: $logger))->run(argument: null);
 	}//end testThePollJobSwallowsAFailure()
 
 	/**
@@ -355,7 +355,7 @@ final class IssueWebhookPathTest extends TestCase {
 				return new \stdClass();
 			}//end resolveInjectable()
 		};
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturn($broker);
 
 		$this->expectException(exception: RuntimeException::class);

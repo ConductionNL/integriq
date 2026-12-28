@@ -126,7 +126,7 @@ final class IssueSyncStateTest extends TestCase {
 	 * @return InboundIssueSync
 	 */
 	private function inbound(): InboundIssueSync {
-		$store = $this->createMock(originalClassName: IssueCaseStore::class);
+		$store = $this->createMock(type: IssueCaseStore::class);
 		$store->method('findByReference')->willReturnCallback(fn (): ?array => $this->case);
 		$store->method('save')->willReturnCallback(
 			function (IssueSyncConfig $config, array $case): string {
@@ -139,7 +139,7 @@ final class IssueSyncStateTest extends TestCase {
 		return new InboundIssueSync(
 			store: $store,
 			mapper: new IssueCaseMapper(),
-			deliveries: new ProcessedDeliveries(cacheFactory: $this->createMock(originalClassName: ICacheFactory::class)),
+			deliveries: new ProcessedDeliveries(cacheFactory: $this->createMock(type: ICacheFactory::class)),
 			state: $this->state()
 		);
 	}//end inbound()
@@ -171,7 +171,7 @@ final class IssueSyncStateTest extends TestCase {
 	public function testEveryAppConfigKeyFitsNextcloudsLimit(): void {
 		foreach ([IssueSyncState::APP_CONFIG_PREFIX, IssueSyncState::PUBLISHED_CASE_PREFIX, IssueSyncState::CASE_ISSUE_PREFIX] as $prefix) {
 			$key = $prefix.sha1('example-org/example-repo#42');
-			$this->assertLessThanOrEqual(expected: IssueSyncState::MAX_KEY_LENGTH, actual: strlen($key), message: $prefix);
+			$this->assertLessThanOrEqual(maximum: IssueSyncState::MAX_KEY_LENGTH, actual: strlen($key), message: $prefix);
 		}
 	}//end testEveryAppConfigKeyFitsNextcloudsLimit()
 
@@ -237,9 +237,9 @@ final class IssueSyncStateTest extends TestCase {
 	 */
 	public function testTheEchoOfAnOutboundWriteChangesNothing(): void {
 		$this->syncedAtNine(caseTitle: 'Case title', time: '10:00');
-		$adapter = $this->createMock(originalClassName: IssueTrackerAdapter::class);
+		$adapter = $this->createMock(type: IssueTrackerAdapter::class);
 		$adapter->expects($this->once())->method('update');
-		$outbound = new OutboundIssueSync(logger: $this->createMock(originalClassName: LoggerInterface::class), state: $this->state());
+		$outbound = new OutboundIssueSync(logger: $this->createMock(type: LoggerInterface::class), state: $this->state());
 		$outbound->writeBack(target: new OutboundTarget(adapter: $adapter, config: $this->config()), change: ['repository' => 'example-org/example-repo', 'number' => 42, 'changed' => ['title' => 'Case title']]);
 
 		$outcome = $this->inbound()->applyIssue(issue: $this->issue(title: 'Case title', time: '10:01'), config: $this->config());
@@ -257,14 +257,14 @@ final class IssueSyncStateTest extends TestCase {
 	 */
 	public function testTheOutboundLegRecordsBeforeTheWriteAndNotInADryRun(): void {
 		$change  = ['repository' => 'Example-Org/Example-Repo', 'number' => 42, 'changed' => ['title' => 'New']];
-		$adapter = $this->createMock(originalClassName: IssueTrackerAdapter::class);
+		$adapter = $this->createMock(type: IssueTrackerAdapter::class);
 		$adapter->method('update')->willReturnCallback(
 			function (): array {
 				$this->assertNotSame(expected: [], actual: $this->values, message: 'hashes are recorded before the call');
 				return [];
 			}
 		);
-		$outbound = new OutboundIssueSync(logger: $this->createMock(originalClassName: LoggerInterface::class), state: $this->state());
+		$outbound = new OutboundIssueSync(logger: $this->createMock(type: LoggerInterface::class), state: $this->state());
 
 		$outbound->writeBack(target: new OutboundTarget(adapter: $adapter, config: $this->config(dryRun: true)), change: $change);
 		$this->assertSame(expected: [], actual: $this->values);

@@ -126,7 +126,7 @@ final class PayrollHandoffExchangeSetTest extends TestCase {
 	 * @return ORObjectService
 	 */
 	private function register(array $rows): ORObjectService {
-		$or = $this->createMock(originalClassName: ORObjectService::class);
+		$or = $this->createMock(type: ORObjectService::class);
 		$or->method('findAll')->willReturnCallback(
 			static function (array $config = []) use ($rows): array {
 				$filters = $config['filters'];
@@ -172,11 +172,11 @@ final class PayrollHandoffExchangeSetTest extends TestCase {
 	private function mappingService(?MappingLookup $lookup = null): MappingService {
 		return OpenRegisterMappingEngine::mappingService(
 			test: $this,
-			callService: $this->createMock(originalClassName: CallService::class),
-			fileService: $this->createMock(originalClassName: FileService::class),
-			objectService: $this->createMock(originalClassName: ObjectService::class),
-			orObjectService: $this->createMock(originalClassName: ORObjectService::class),
-			synchronizationContractService: $this->createMock(originalClassName: SynchronizationContractService::class),
+			callService: $this->createMock(type: CallService::class),
+			fileService: $this->createMock(type: FileService::class),
+			objectService: $this->createMock(type: ObjectService::class),
+			orObjectService: $this->createMock(type: ORObjectService::class),
+			synchronizationContractService: $this->createMock(type: SynchronizationContractService::class),
 			lookup: $lookup,
 		);
 	}//end mappingService()
@@ -272,7 +272,7 @@ final class PayrollHandoffExchangeSetTest extends TestCase {
 		$push = $this->seeds()['synchronization']['payroll-handoff-push-sftp'];
 		$example = $this->fixture(file: 'sftp-drop-file.json');
 		$delivered = [];
-		$client = $this->createMock(originalClassName: RemoteFileClient::class);
+		$client = $this->createMock(type: RemoteFileClient::class);
 		$client->method('deliver')->willReturnCallback(
 			static function (array $source, string $path, $stream) use (&$delivered): void {
 				$delivered[$path] = (string)stream_get_contents($stream);
@@ -361,7 +361,7 @@ final class PayrollHandoffExchangeSetTest extends TestCase {
 			'PayrollHandoff/' . self::HANDOFF_ID => ['period' => '2026-09', 'status' => 'verzonden'],
 		];
 		$saves = [];
-		$or = $this->createMock(originalClassName: ORObjectService::class);
+		$or = $this->createMock(type: ORObjectService::class);
 		$or->method('find')->willReturnCallback(
 			static function ($id, ?ObjectFindOptions $options = null) use ($store): ?ObjectEntity {
 				$data = ($store[$options->schema . '/' . $id] ?? null);
@@ -381,7 +381,7 @@ final class PayrollHandoffExchangeSetTest extends TestCase {
 			}
 		);
 
-		$moved = (new RelatedWriteBack(objectService: $or, logger: $this->createMock(originalClassName: LoggerInterface::class)))->apply(
+		$moved = (new RelatedWriteBack(objectService: $or, logger: $this->createMock(type: LoggerInterface::class)))->apply(
 			synchronization: $pull,
 			targetIds: ['slip-1', 'slip-2']
 		);
@@ -408,20 +408,20 @@ final class PayrollHandoffExchangeSetTest extends TestCase {
 			$entries = ['humaniq/hrAdministration' => $entry, 'humaniq/PayrollHandoff' => $entry];
 		}
 
-		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$appConfig = $this->createMock(type: IAppConfig::class);
 		$appConfig->method('getValueString')->willReturn((string)json_encode($entries));
-		$allowlist = new LookupAllowlist(appConfig: $appConfig, logger: $this->createMock(originalClassName: LoggerInterface::class));
+		$allowlist = new LookupAllowlist(appConfig: $appConfig, logger: $this->createMock(type: LoggerInterface::class));
 
 		[$handoff, $rows] = $this->storedHandoff();
 		$older = ['id' => 'older', 'administrationId' => $handoff['administrationId'], 'period' => '2026-08'];
 		$or = $this->register(rows: $rows + ['PayrollHandoff' => [$handoff, $older]]);
-		$objects = $this->createMock(originalClassName: SourceMappingServiceInterface::class);
+		$objects = $this->createMock(type: SourceMappingServiceInterface::class);
 		$objects->method('getOpenRegisters')->willReturn($or);
 
 		return new MappingLookup(
 			allowlist: $allowlist,
 			objectService: $objects,
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			logger: $this->createMock(type: LoggerInterface::class)
 		);
 	}//end lookup()
 }//end class

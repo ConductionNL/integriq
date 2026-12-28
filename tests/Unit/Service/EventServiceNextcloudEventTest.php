@@ -90,7 +90,7 @@ class EventServiceNextcloudEventTest extends TestCase {
 			$this->synchronizationService,
 			$this->jobService,
 			$this->createMock(CallService::class),
-			$this->createMock(originalClassName: EngineFlowRunnerInterface::class),
+			$this->createMock(type: EngineFlowRunnerInterface::class),
 		);
 	}//end setUp()
 

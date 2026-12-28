@@ -121,7 +121,7 @@ class EndpointServicePacingTest extends TestCase {
 					new AvgBsnPolicyRule(),
 					$this->createMock(ApprovalService::class),
 					$this->createMock(IRequestId::class),
-					$this->createMock(originalClassName: EngineFlowRunnerInterface::class),
+					$this->createMock(type: EngineFlowRunnerInterface::class),
 					$consumerScope,
 					$this->createMock(SchemaMapper::class),
 					$this->createMock(ORFileService::class),

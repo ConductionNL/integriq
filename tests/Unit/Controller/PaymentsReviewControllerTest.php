@@ -85,12 +85,12 @@ class PaymentsReviewControllerTest extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 
-		$this->request = $this->createMock(originalClassName: IRequest::class);
+		$this->request = $this->createMock(type: IRequest::class);
 		$this->objectService = ObjectServiceMockBuilder::make($this);
-		$this->mollieProvider = $this->createMock(originalClassName: MolliePaymentProvider::class);
-		$this->eventService = $this->createMock(originalClassName: EventService::class);
-		$this->actionAuth = $this->createMock(originalClassName: ActionAuthService::class);
-		$this->user = $this->createMock(originalClassName: IUser::class);
+		$this->mollieProvider = $this->createMock(type: MolliePaymentProvider::class);
+		$this->eventService = $this->createMock(type: EventService::class);
+		$this->actionAuth = $this->createMock(type: ActionAuthService::class);
+		$this->user = $this->createMock(type: IUser::class);
 
 	}//end setUp()
 
@@ -102,10 +102,10 @@ class PaymentsReviewControllerTest extends TestCase {
 	 * @return PaymentsController
 	 */
 	private function controller(?IUser $user): PaymentsController {
-		$l = $this->createMock(originalClassName: IL10N::class);
+		$l = $this->createMock(type: IL10N::class);
 		$l->method('t')->willReturnArgument(0);
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
-		$userSession = $this->createMock(originalClassName: IUserSession::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
+		$userSession = $this->createMock(type: IUserSession::class);
 		$userSession->method('getUser')->willReturn($user);
 
 		$service = new PaymentIntentService(
@@ -121,7 +121,7 @@ class PaymentsReviewControllerTest extends TestCase {
 			appName: 'integriq',
 			request: $this->request,
 			paymentIntentService: $service,
-			signatureService: $this->createMock(originalClassName: WebhookSignatureService::class),
+			signatureService: $this->createMock(type: WebhookSignatureService::class),
 			userSession: $userSession,
 			actionAuth: $this->actionAuth,
 			l: $l,

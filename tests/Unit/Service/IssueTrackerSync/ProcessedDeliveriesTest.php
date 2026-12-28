@@ -45,7 +45,7 @@ final class ProcessedDeliveriesTest extends TestCase {
 	 * @return ICache
 	 */
 	private function memoryCache(): ICache {
-		$cache = $this->createMock(originalClassName: ICache::class);
+		$cache = $this->createMock(type: ICache::class);
 		$cache->method('get')->willReturnCallback(fn (string $key): mixed => ($this->stored[$key] ?? null));
 		$cache->method('set')->willReturnCallback(
 			function (string $key, mixed $value): bool {
@@ -62,7 +62,7 @@ final class ProcessedDeliveriesTest extends TestCase {
 	 * @return ICache
 	 */
 	private function nullCache(): ICache {
-		$cache = $this->createMock(originalClassName: ICache::class);
+		$cache = $this->createMock(type: ICache::class);
 		$cache->method('get')->willReturn(null);
 		$cache->method('set')->willReturn(true);
 		return $cache;
@@ -74,7 +74,7 @@ final class ProcessedDeliveriesTest extends TestCase {
 	 * @return void
 	 */
 	public function testADistributedCacheRemembersADelivery(): void {
-		$factory = $this->createMock(originalClassName: ICacheFactory::class);
+		$factory = $this->createMock(type: ICacheFactory::class);
 		$factory->method('isAvailable')->willReturn(true);
 		$factory->method('isLocalCacheAvailable')->willReturn(true);
 		$factory->method('createDistributed')->willReturn($this->memoryCache());
@@ -93,7 +93,7 @@ final class ProcessedDeliveriesTest extends TestCase {
 	 * @return void
 	 */
 	public function testWithoutADistributedCacheTheLocalCacheKeepsTheIds(): void {
-		$factory = $this->createMock(originalClassName: ICacheFactory::class);
+		$factory = $this->createMock(type: ICacheFactory::class);
 		$factory->method('isAvailable')->willReturn(false);
 		$factory->method('isLocalCacheAvailable')->willReturn(true);
 		$factory->method('createDistributed')->willReturn($this->nullCache());
@@ -110,7 +110,7 @@ final class ProcessedDeliveriesTest extends TestCase {
 	 * @return void
 	 */
 	public function testWithoutAnyMemoryCacheNothingIsRemembered(): void {
-		$factory = $this->createMock(originalClassName: ICacheFactory::class);
+		$factory = $this->createMock(type: ICacheFactory::class);
 		$factory->method('isAvailable')->willReturn(false);
 		$factory->method('isLocalCacheAvailable')->willReturn(false);
 		$factory->method('createDistributed')->willReturn($this->nullCache());

@@ -74,11 +74,11 @@ class SmsStatusControllerTest extends TestCase {
 	 * @return WebhookGateInterface
 	 */
 	private function gate(?JSONResponse $refusal = null): WebhookGateInterface {
-		$gate = $this->createMock(originalClassName: WebhookGateInterface::class);
+		$gate = $this->createMock(type: WebhookGateInterface::class);
 		$gate->method('identifyAccount')->willReturnCallback(
 			function (string $profile) use ($refusal): DsoIdentity|JSONResponse {
 				$this->calls[] = 'identify ' . $profile;
-				return ($refusal ?? new DsoIdentity(account: $this->createMock(originalClassName: IUser::class), consumerUuid: 'consumer-sms'));
+				return ($refusal ?? new DsoIdentity(account: $this->createMock(type: IUser::class), consumerUuid: 'consumer-sms'));
 			}
 		);
 		$gate->method('deliver')->willReturnCallback(
@@ -212,7 +212,7 @@ class SmsStatusControllerTest extends TestCase {
 	 * @spec openspec/changes/archive/2026-11-30-sms-status-callback-on-the-consumer-model/specs/notifynl-sms-channel/spec.md#scenario-a-signed-receipt-without-a-session-is-stored-as-the-connections-account
 	 */
 	public function testTheCallbackRunsAsTheConnectionsAccount(): void {
-		$service = $this->createMock(originalClassName: SmsStatusCallbackService::class);
+		$service = $this->createMock(type: SmsStatusCallbackService::class);
 		$service->method('sourceFor')->willReturnCallback(
 			function (): ObjectEntity {
 				$this->calls[] = 'sourceFor';
@@ -244,7 +244,7 @@ class SmsStatusControllerTest extends TestCase {
 	 * @spec openspec/changes/archive/2026-11-30-sms-status-callback-on-the-consumer-model/specs/notifynl-sms-channel/spec.md#scenario-a-missing-connection-answers-503
 	 */
 	public function testAnUnusableConnectionAnswers503AndLooksAtNothing(): void {
-		$service = $this->createMock(originalClassName: SmsStatusCallbackService::class);
+		$service = $this->createMock(type: SmsStatusCallbackService::class);
 		$service->expects($this->never())->method('sourceFor');
 		$service->expects($this->never())->method('receive');
 		$refusal = new JSONResponse(data: ['error' => 'smsstatus_connection_not_configured'], statusCode: Http::STATUS_SERVICE_UNAVAILABLE);
@@ -264,7 +264,7 @@ class SmsStatusControllerTest extends TestCase {
 	 * @spec openspec/changes/archive/2026-11-30-sms-status-callback-on-the-consumer-model/specs/notifynl-sms-channel/spec.md#scenario-a-refused-write-answers-503
 	 */
 	public function testARefusedWriteAnswers503(): void {
-		$service = $this->createMock(originalClassName: SmsStatusCallbackService::class);
+		$service = $this->createMock(type: SmsStatusCallbackService::class);
 		$service->method('sourceFor')->willReturn(new ObjectEntity());
 		$service->method('receive')->willThrowException(new RuntimeException(message: 'update refused'));
 

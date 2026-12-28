@@ -58,7 +58,7 @@ final class RuleExtendExternalUrlGoldenTest extends TestCase {
 		$service = $reflection->newInstanceWithoutConstructor();
 		$reflection->getProperty('orObjectService')->setValue($service, $objects);
 		$reflection->getProperty('callService')->setValue($service, $calls);
-		$reflection->getProperty('logger')->setValue($service, ($logger ?? $this->createMock(originalClassName: LoggerInterface::class)));
+		$reflection->getProperty('logger')->setValue($service, ($logger ?? $this->createMock(type: LoggerInterface::class)));
 
 		$rule = new ObjectEntity();
 		$rule->setObject(['configuration' => ['extend_external_input' => ['validate' => false, 'properties' => [['property' => 'body.case.zaaktype', 'schema' => 7]]]]]);
@@ -114,7 +114,7 @@ final class RuleExtendExternalUrlGoldenTest extends TestCase {
 		$calls = $this->createMock(CallService::class);
 		$calls->method('call')->willReturn($log);
 
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$logger->expects($this->once())->method('warning')->with(
 			'Rule extend_external_input could not retrieve the referenced object',
 			['property' => 'body.case.zaaktype', 'exception' => 'The object on https://ztc.example/zaaktypen/1 could not be fetched']

@@ -78,8 +78,8 @@ class MailboxSourceHandlerTransportTest extends TestCase {
 	 * @return void
 	 */
 	protected function setUp(): void {
-		$this->imap    = $this->createMock(originalClassName: ImapMailboxTransport::class);
-		$this->graph   = $this->createMock(originalClassName: GraphMailboxTransport::class);
+		$this->imap    = $this->createMock(type: ImapMailboxTransport::class);
+		$this->graph   = $this->createMock(type: GraphMailboxTransport::class);
 		$this->intake  = $this->getMockBuilder(className: MailIntakeService::class)
 			->disableOriginalConstructor()
 			->onlyMethods(methods: ['findByMessageId', 'intake'])
@@ -89,10 +89,10 @@ class MailboxSourceHandlerTransportTest extends TestCase {
 		$this->handler = new MailboxSourceHandler(
 			objectService: $this->objects,
 			intakeService: $this->intake,
-			mockTransport: $this->createMock(originalClassName: MockMailboxTransport::class),
+			mockTransport: $this->createMock(type: MockMailboxTransport::class),
 			imapTransport: $this->imap,
 			graphTransport: $this->graph,
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			logger: $this->createMock(type: LoggerInterface::class),
 		);
 	}//end setUp()
 

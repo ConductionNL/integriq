@@ -47,12 +47,12 @@ class DeliveryPackageDeliverListenerTest extends TestCase {
 	 * @return DeliveryPackageDeliverListener
 	 */
 	private function listener(array $outcome, string $schemaSlug = 'publication_delivery_package'): DeliveryPackageDeliverListener {
-		$registerMapper = $this->createMock(originalClassName: RegisterMapper::class);
-		$schemaMapper = $this->createMock(originalClassName: SchemaMapper::class);
+		$registerMapper = $this->createMock(type: RegisterMapper::class);
+		$schemaMapper = $this->createMock(type: SchemaMapper::class);
 		$registerMapper->method('find')->willReturn($this->slugged(slug: 'integriq'));
 		$schemaMapper->method('find')->willReturn($this->slugged(slug: $schemaSlug));
 
-		$delivery = $this->createMock(originalClassName: DeliveryPackageDelivery::class);
+		$delivery = $this->createMock(type: DeliveryPackageDelivery::class);
 		$delivery->method('deliver')->willReturnCallback(
 			function () use ($outcome): array {
 				$this->sent++;
@@ -60,7 +60,7 @@ class DeliveryPackageDeliverListenerTest extends TestCase {
 			}
 		);
 
-		$time = $this->createMock(originalClassName: ITimeFactory::class);
+		$time = $this->createMock(type: ITimeFactory::class);
 		$time->method('getDateTime')->willReturn(new DateTime('2026-11-29T13:00:00+00:00'));
 
 		return new DeliveryPackageDeliverListener(

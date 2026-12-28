@@ -109,7 +109,7 @@ class SpanExportRequestedListenerTest extends TestCase {
 	 * @return IAppConfig
 	 */
 	private function appConfig(): IAppConfig {
-		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$appConfig = $this->createMock(type: IAppConfig::class);
 		$get = fn (string $app, string $key, $default) => ($this->config[$key] ?? $default);
 		foreach (['getValueBool', 'getValueString', 'getValueFloat', 'getValueInt'] as $getter) {
 			$appConfig->method($getter)->willReturnCallback($get);
@@ -125,7 +125,7 @@ class SpanExportRequestedListenerTest extends TestCase {
 	 * @return OtelSettings
 	 */
 	private function settings(): OtelSettings {
-		return new OtelSettings(appConfig: $this->appConfig(), l: $this->createMock(originalClassName: IL10N::class));
+		return new OtelSettings(appConfig: $this->appConfig(), l: $this->createMock(type: IL10N::class));
 
 	}//end settings()
 
@@ -138,7 +138,7 @@ class SpanExportRequestedListenerTest extends TestCase {
 	 */
 	private function listener(?TraceExportSchedulerInterface $scheduler = null): SpanExportRequestedListener {
 		if ($scheduler === null) {
-			$jobList = $this->createMock(originalClassName: IJobList::class);
+			$jobList = $this->createMock(type: IJobList::class);
 			$jobList->method('add')->willReturnCallback(
 				function (string $job, $argument): void {
 					$this->queued[] = [$job, $argument];
@@ -147,16 +147,16 @@ class SpanExportRequestedListenerTest extends TestCase {
 			$scheduler = new OtelExportJobScheduler(jobList: $jobList);
 		}
 
-		$time = $this->createMock(originalClassName: ITimeFactory::class);
+		$time = $this->createMock(type: ITimeFactory::class);
 		$time->method('getTime')->willReturn(1760000000);
 
 		return new SpanExportRequestedListener(
 			settings: $this->settings(),
 			mapper: new SpanMapper(traceParent: new TraceParent()),
 			scheduler: $scheduler,
-			breaker: new OtelExportBreaker(appConfig: $this->appConfig(), cacheFactory: $this->createMock(originalClassName: ICacheFactory::class)),
+			breaker: new OtelExportBreaker(appConfig: $this->appConfig(), cacheFactory: $this->createMock(type: ICacheFactory::class)),
 			time: $time,
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			logger: $this->createMock(type: LoggerInterface::class)
 		);
 
 	}//end listener()
@@ -172,7 +172,7 @@ class SpanExportRequestedListenerTest extends TestCase {
 	private function dispatcher(SpanExportRequestedListener $listener): IEventDispatcher {
 		$dispatcher = new ServiceListenerDispatcher(services: [SpanExportRequestedListener::class => $listener]);
 
-		$container = $this->createMock(originalClassName: $this->appContainerType());
+		$container = $this->createMock(type: $this->appContainerType());
 		$container->method('get')->willReturnCallback(
 			function (string $id) use ($dispatcher) {
 				if ($id === IEventDispatcher::class) {
@@ -185,7 +185,7 @@ class SpanExportRequestedListenerTest extends TestCase {
 
 		$app = (new ReflectionClass(Application::class))->newInstanceWithoutConstructor();
 		$this->injectAppContainer(app: $app, container: $container);
-		$app->register($this->createMock(originalClassName: IRegistrationContext::class));
+		$app->register($this->createMock(type: IRegistrationContext::class));
 
 		return $dispatcher;
 
@@ -247,23 +247,23 @@ class SpanExportRequestedListenerTest extends TestCase {
 		$this->assertSame(expected: 'opencatalogi', actual: $this->queued[0][1]['appId']);
 
 		$exported = [];
-		$exporter = $this->createMock(originalClassName: TraceExporterInterface::class);
+		$exporter = $this->createMock(type: TraceExporterInterface::class);
 		$exporter->expects($this->once())->method('export')->willReturnCallback(
 			function (array $payload) use (&$exported): void {
 				$exported = $payload;
 			}
 		);
-		$traces = $this->createMock(originalClassName: ExecutionTraceServiceInterface::class);
+		$traces = $this->createMock(type: ExecutionTraceServiceInterface::class);
 		$traces->expects($this->never())->method('findForExport');
 		$job = new OtelExportJob(
-			time: $this->createMock(originalClassName: ITimeFactory::class),
+			time: $this->createMock(type: ITimeFactory::class),
 			traces: $traces,
 			mapper: new SpanMapper(traceParent: new TraceParent()),
 			exporter: $exporter,
 			settings: $this->settings(),
-			jobList: $this->createMock(originalClassName: IJobList::class),
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
-			breaker: new OtelExportBreaker(appConfig: $this->appConfig(), cacheFactory: $this->createMock(originalClassName: ICacheFactory::class))
+			jobList: $this->createMock(type: IJobList::class),
+			logger: $this->createMock(type: LoggerInterface::class),
+			breaker: new OtelExportBreaker(appConfig: $this->appConfig(), cacheFactory: $this->createMock(type: ICacheFactory::class))
 		);
 		$job->run($this->queued[0][1]);
 
@@ -438,7 +438,7 @@ class SpanExportRequestedListenerTest extends TestCase {
 	 * @return void
 	 */
 	public function testAFailingQueueAnswersQueueFailed(): void {
-		$scheduler = $this->createMock(originalClassName: TraceExportSchedulerInterface::class);
+		$scheduler = $this->createMock(type: TraceExportSchedulerInterface::class);
 		$scheduler->method('scheduleForeignSpan')->willThrowException(new RuntimeException('database gone'));
 
 		$event = $this->dispatch(spans: [$this->span()], listener: $this->listener(scheduler: $scheduler));
@@ -466,31 +466,31 @@ class SpanExportRequestedListenerTest extends TestCase {
 	 */
 	public function testAFailedForeignSendIsRetriedWithTheSpan(): void {
 		$this->dispatch(spans: [$this->span()]);
-		$exporter = $this->createMock(originalClassName: TraceExporterInterface::class);
+		$exporter = $this->createMock(type: TraceExporterInterface::class);
 		$exporter->method('export')->willThrowException(new RuntimeException('refused'));
 		$retries = [];
-		$jobList = $this->createMock(originalClassName: IJobList::class);
+		$jobList = $this->createMock(type: IJobList::class);
 		$jobList->method('scheduleAfter')->willReturnCallback(
 			function (string $job, int $runAfter, $argument) use (&$retries): void {
 				$retries[] = $argument;
 			}
 		);
-		$time = $this->createMock(originalClassName: ITimeFactory::class);
+		$time = $this->createMock(type: ITimeFactory::class);
 		$time->method('getTime')->willReturn(1760000000);
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$logger->expects($this->once())->method('warning')->with(
 			$this->stringContains(string: 'dropped a trace after 4 failed sends'),
 			['traceId' => self::TRACE_ID]
 		);
 		$job = new OtelExportJob(
 			time: $time,
-			traces: $this->createMock(originalClassName: ExecutionTraceServiceInterface::class),
+			traces: $this->createMock(type: ExecutionTraceServiceInterface::class),
 			mapper: new SpanMapper(traceParent: new TraceParent()),
 			exporter: $exporter,
 			settings: $this->settings(),
 			jobList: $jobList,
 			logger: $logger,
-			breaker: new OtelExportBreaker(appConfig: $this->appConfig(), cacheFactory: $this->createMock(originalClassName: ICacheFactory::class))
+			breaker: new OtelExportBreaker(appConfig: $this->appConfig(), cacheFactory: $this->createMock(type: ICacheFactory::class))
 		);
 
 		$job->run($this->queued[0][1]);

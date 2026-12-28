@@ -59,7 +59,7 @@ class BackgroundJobRegistrarTest extends TestCase {
 	 */
 	public function testRegistersEachSchedulerAlias(): void {
 		$aliases = [];
-		$context = $this->createMock(originalClassName: IRegistrationContext::class);
+		$context = $this->createMock(type: IRegistrationContext::class);
 		$context->expects($this->exactly(count: count(self::EXPECTED)))->method('registerServiceAlias')->willReturnCallback(
 			function (string $alias, string $target) use (&$aliases): void {
 				$aliases[$alias] = $target;

@@ -57,8 +57,8 @@ final class EventsControllerPageWindowTest extends TestCase {
 	 * @return void
 	 */
 	protected function setUp(): void {
-		$this->objects = $this->createMock(originalClassName: OrObjectService::class);
-		$this->events  = $this->createMock(originalClassName: EventServiceInterface::class);
+		$this->objects = $this->createMock(type: OrObjectService::class);
+		$this->events  = $this->createMock(type: EventServiceInterface::class);
 	}//end setUp()
 
 	/**
@@ -173,16 +173,16 @@ final class EventsControllerPageWindowTest extends TestCase {
 	 * @return EventsController
 	 */
 	private function controller(array $params): EventsController {
-		$request = $this->createMock(originalClassName: IRequest::class);
+		$request = $this->createMock(type: IRequest::class);
 		$request->method('getParams')->willReturn($params);
 		$request->method('getParam')->willReturnCallback(
 			static fn (string $key, $default = null) => ($params[$key] ?? $default)
 		);
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn('alice');
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(type: IUserSession::class);
 		$session->method('getUser')->willReturn($user);
-		$l = $this->createMock(originalClassName: IL10N::class);
+		$l = $this->createMock(type: IL10N::class);
 		$l->method('t')->willReturnArgument(0);
 
 		return new EventsController(
@@ -192,9 +192,9 @@ final class EventsControllerPageWindowTest extends TestCase {
 			eventService: $this->events,
 			l: $l,
 			userSession: $session,
-			actionAuth: $this->createMock(originalClassName: ActionAuthServiceInterface::class),
-			signingPolicy: $this->createMock(originalClassName: SubscriptionSigningPolicyInterface::class),
-			egressGuard: $this->createMock(originalClassName: EgressGuardInterface::class)
+			actionAuth: $this->createMock(type: ActionAuthServiceInterface::class),
+			signingPolicy: $this->createMock(type: SubscriptionSigningPolicyInterface::class),
+			egressGuard: $this->createMock(type: EgressGuardInterface::class)
 		);
 	}//end controller()
 }//end class

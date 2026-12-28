@@ -63,12 +63,12 @@ class HttpHermiqVerdictClientTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		parent::setUp();
-		$this->http   = $this->createMock(originalClassName: IClient::class);
-		$clients      = $this->createMock(originalClassName: IClientService::class);
+		$this->http   = $this->createMock(type: IClient::class);
+		$clients      = $this->createMock(type: IClientService::class);
 		$clients->method('newClient')->willReturn($this->http);
-		$urls = $this->createMock(originalClassName: IURLGenerator::class);
+		$urls = $this->createMock(type: IURLGenerator::class);
 		$urls->method('getAbsoluteURL')->willReturnCallback(static fn (string $path): string => 'https://nc.example'.$path);
-		$this->apps   = $this->createMock(originalClassName: IAppManager::class);
+		$this->apps   = $this->createMock(type: IAppManager::class);
 		$this->client = new HttpHermiqVerdictClient(clientService: $clients, urlGenerator: $urls, appManager: $this->apps);
 	}//end setUp()
 
@@ -80,7 +80,7 @@ class HttpHermiqVerdictClientTest extends TestCase {
 	 * @return IResponse
 	 */
 	private function response(string $body): IResponse {
-		$response = $this->createMock(originalClassName: IResponse::class);
+		$response = $this->createMock(type: IResponse::class);
 		$response->method('getBody')->willReturn($body);
 
 		return $response;

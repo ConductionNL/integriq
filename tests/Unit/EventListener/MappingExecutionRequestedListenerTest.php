@@ -283,7 +283,7 @@ class MappingExecutionRequestedListenerTest extends TestCase {
 	 */
 	public function testAnAppEventLooksTheMappingUpWithoutTheCallersScope(): void {
 		$seen = [];
-		$orObjectService = $this->createMock(originalClassName: OrObjectService::class);
+		$orObjectService = $this->createMock(type: OrObjectService::class);
 		$orObjectService->method('find')->willReturnCallback(
 			function (...$args) use (&$seen): ObjectEntity {
 				$seen[] = ['rbac' => ($args['_rbac'] ?? $args[2] ?? true), 'multitenancy' => ($args['_multitenancy'] ?? $args[3] ?? true)];
@@ -292,11 +292,11 @@ class MappingExecutionRequestedListenerTest extends TestCase {
 		);
 		$mappingService = OpenRegisterMappingEngine::mappingService(
 			test: $this,
-			callService: $this->createMock(originalClassName: CallService::class),
-			fileService: $this->createMock(originalClassName: FileService::class),
-			objectService: $this->createMock(originalClassName: ObjectService::class),
+			callService: $this->createMock(type: CallService::class),
+			fileService: $this->createMock(type: FileService::class),
+			objectService: $this->createMock(type: ObjectService::class),
 			orObjectService: $orObjectService,
-			synchronizationContractService: $this->createMock(originalClassName: SynchronizationContractService::class),
+			synchronizationContractService: $this->createMock(type: SynchronizationContractService::class),
 		);
 		$listener = new MappingExecutionRequestedListener(mappingService: $mappingService, logger: new NullLogger());
 

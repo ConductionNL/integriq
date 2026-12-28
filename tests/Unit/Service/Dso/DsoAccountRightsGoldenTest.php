@@ -183,7 +183,7 @@ class DsoAccountRightsGoldenTest extends TestCase {
 	 */
 	private function askRights(array $granted): DsoAccountRights {
 		$schema       = new Schema();
-		$schemaMapper = $this->createMock(originalClassName: SchemaMapper::class);
+		$schemaMapper = $this->createMock(type: SchemaMapper::class);
 		$schemaMapper->method('find')->willReturn($schema);
 
 		$asks    = &$this->asks;
@@ -209,7 +209,7 @@ class DsoAccountRightsGoldenTest extends TestCase {
 			}
 		};
 
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturn($handler);
 
 		return new DsoAccountRights(schemaMapper: $schemaMapper, container: $container, logger: new NullLogger());

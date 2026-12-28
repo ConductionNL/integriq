@@ -108,7 +108,7 @@ class ObservabilityBindingsTest extends TestCase {
 		$context->expects($this->once())->method('registerEventListener')->with(BeforeMessageLoggedEvent::class, ErrorSinkListener::class);
 		(new ObservabilityRegistrar())->register(context: $context);
 
-		$dispatcher = $this->createMock(originalClassName: IEventDispatcher::class);
+		$dispatcher = $this->createMock(type: IEventDispatcher::class);
 		$dispatcher->expects($this->once())->method('addServiceListener')->with(SpanExportRequestedEvent::class, SpanExportRequestedListener::class);
 		(new ObservabilityRegistrar())->registerListeners(dispatcher: $dispatcher);
 	}//end testTheListenersAreRegistered()
@@ -122,7 +122,7 @@ class ObservabilityBindingsTest extends TestCase {
 	 */
 	private function recordingContext(?array &$aliases): IRegistrationContext {
 		$aliases = [];
-		$context = $this->createMock(originalClassName: IRegistrationContext::class);
+		$context = $this->createMock(type: IRegistrationContext::class);
 		$context->expects($this->exactly(count: 5))->method('registerServiceAlias')->willReturnCallback(
 			static function (string $alias, string $target) use (&$aliases): void {
 				$aliases[] = [$alias, $target];

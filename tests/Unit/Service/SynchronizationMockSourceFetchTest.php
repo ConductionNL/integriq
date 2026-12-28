@@ -56,20 +56,20 @@ class SynchronizationMockSourceFetchTest extends TestCase {
 	 * @return SynchronizationService
 	 */
 	private function service(CallService $callService): SynchronizationService {
-		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$appConfig = $this->createMock(type: IAppConfig::class);
 		$appConfig->method('hasKey')->willReturn(false);
 
 		return new SynchronizationService(
 			callService: $callService,
-			mappingService: $this->createMock(originalClassName: MappingService::class),
-			containerInterface: $this->createMock(originalClassName: ContainerInterface::class),
+			mappingService: $this->createMock(type: MappingService::class),
+			containerInterface: $this->createMock(type: ContainerInterface::class),
 			orObjectService: ObjectServiceMockBuilder::make($this),
-			objectService: $this->createMock(originalClassName: ObjectService::class),
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
-			synchronizationLogService: $this->createMock(originalClassName: SynchronizationLogService::class),
+			objectService: $this->createMock(type: ObjectService::class),
+			logger: $this->createMock(type: LoggerInterface::class),
+			synchronizationLogService: $this->createMock(type: SynchronizationLogService::class),
 			appConfig: $appConfig,
-			approvalGate: $this->createMock(originalClassName: \OCA\Integriq\Service\SynchronizationApprovalGate::class),
-			tablesSyncAdapter: $this->createMock(originalClassName: TablesSyncAdapter::class),
+			approvalGate: $this->createMock(type: \OCA\Integriq\Service\SynchronizationApprovalGate::class),
+			tablesSyncAdapter: $this->createMock(type: TablesSyncAdapter::class),
 		);
 	}//end service()
 
@@ -99,7 +99,7 @@ class SynchronizationMockSourceFetchTest extends TestCase {
 	 * @return void
 	 */
 	public function testAMockSourceAnswersFromItsConfigurationWithoutACall(): void {
-		$callService = $this->createMock(originalClassName: CallService::class);
+		$callService = $this->createMock(type: CallService::class);
 		$callService->expects($this->never())->method('call');
 
 		$page = $this->fetch(
@@ -118,7 +118,7 @@ class SynchronizationMockSourceFetchTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnEmptyCannedAnswerIsAnEmptyPageNotAFailure(): void {
-		$callService = $this->createMock(originalClassName: CallService::class);
+		$callService = $this->createMock(type: CallService::class);
 		$callService->expects($this->never())->method('call');
 
 		$page = $this->fetch(
@@ -137,7 +137,7 @@ class SynchronizationMockSourceFetchTest extends TestCase {
 	 * @return void
 	 */
 	public function testACannedBodyGivenAsTextIsRead(): void {
-		$callService = $this->createMock(originalClassName: CallService::class);
+		$callService = $this->createMock(type: CallService::class);
 		$callService->expects($this->never())->method('call');
 
 		$page = $this->fetch(
@@ -161,7 +161,7 @@ class SynchronizationMockSourceFetchTest extends TestCase {
 				'response' => ['statusCode' => 200, 'headers' => [], 'body' => '{"results":[{"id":"live"}]}'],
 			]
 		);
-		$callService = $this->createMock(originalClassName: CallService::class);
+		$callService = $this->createMock(type: CallService::class);
 		$callService->expects($this->atLeastOnce())->method('call')->willReturn($callLog);
 
 		$service = $this->service(callService: $callService);
@@ -194,7 +194,7 @@ class SynchronizationMockSourceFetchTest extends TestCase {
 				'response' => ['statusCode' => 200, 'headers' => [], 'body' => '{"results":[{"id":"upstream"}]}'],
 			]
 		);
-		$callService = $this->createMock(originalClassName: CallService::class);
+		$callService = $this->createMock(type: CallService::class);
 		$callService->expects($this->atLeastOnce())->method('call')->willReturn($callLog);
 
 		$method = new ReflectionMethod(SynchronizationService::class, 'fetchAllPages');

@@ -55,15 +55,15 @@ class AttachingSubmitterTest extends TestCase {
 	 * @return AttachingSubmitter
 	 */
 	private function submitter(DestinationSubmitterInterface $inner): AttachingSubmitter {
-		$jobList = $this->createMock(originalClassName: IJobList::class);
+		$jobList = $this->createMock(type: IJobList::class);
 		$jobList->method('add')->willReturnCallback(
 			function (string $job, mixed $argument): void {
 				$this->queued[] = [$job, $argument];
 			}
 		);
-		$account = $this->createMock(originalClassName: IUser::class);
+		$account = $this->createMock(type: IUser::class);
 		$account->method('getUID')->willReturn('of-account');
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(type: IUserSession::class);
 		$session->method('getUser')->willReturn($account);
 
 		return new AttachingSubmitter(
@@ -87,7 +87,7 @@ class AttachingSubmitterTest extends TestCase {
 			'id' => 'case-1',
 			'objects' => [['as' => 'case', 'id' => 'case-1', 'reference' => '2026-0042', 'register' => 'dossiq', 'schema' => 'case']],
 		];
-		$inner = $this->createMock(originalClassName: DestinationSubmitterInterface::class);
+		$inner = $this->createMock(type: DestinationSubmitterInterface::class);
 		$inner->expects($this->once())->method('submit')->with('melding', 'of-1', ['onderwerp' => 'x'], 'abc')->willReturn($answer);
 		$refs = [['key' => 'bijlage', 'url' => 'https://of.example.nl/files/1', 'filename' => 'foto.jpg']];
 
@@ -115,7 +115,7 @@ class AttachingSubmitterTest extends TestCase {
 	 * @return void
 	 */
 	public function testNothingIsQueuedForARefusalOrWithoutAttachments(): void {
-		$refused = $this->createMock(originalClassName: DestinationSubmitterInterface::class);
+		$refused = $this->createMock(type: DestinationSubmitterInterface::class);
 		$refused->method('submit')->willThrowException(new FormSubmitRefusedException(message: 'no', status: 422, findings: []));
 		$body = ['form' => ['slug' => 'melding'], 'attachments' => [['url' => 'https://of.example.nl/1']]];
 		try {
@@ -125,7 +125,7 @@ class AttachingSubmitterTest extends TestCase {
 			// Expected: the refusal passes through.
 		}
 
-		$created = $this->createMock(originalClassName: DestinationSubmitterInterface::class);
+		$created = $this->createMock(type: DestinationSubmitterInterface::class);
 		$created->expects($this->once())->method('submit')->with('', '', ['z'], 'abc')
 			->willReturn(['id' => 'case-1', 'objects' => [['id' => 'case-1', 'register' => 'dossiq', 'schema' => 'case']]]);
 		$this->submitter(inner: $created)->submit(body: ['form' => 'x', 'submission' => 'y', 'values' => 'z'], payloadHash: 'abc');

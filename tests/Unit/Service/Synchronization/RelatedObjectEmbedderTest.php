@@ -55,7 +55,7 @@ final class RelatedObjectEmbedderTest extends TestCase {
 	 * @return RelatedObjectEmbedder
 	 */
 	private function embedder(array $rows): RelatedObjectEmbedder {
-		$objects = $this->createMock(originalClassName: OrObjectService::class);
+		$objects = $this->createMock(type: OrObjectService::class);
 		$objects->method('findAll')->willReturnCallback(
 			function (array $config = [], bool $_rbac = true, bool $_multitenancy = true) use ($rows): array {
 				$this->queries[] = $config + ['_rbac' => $_rbac, '_multitenancy' => $_multitenancy];
@@ -216,7 +216,7 @@ final class RelatedObjectEmbedderTest extends TestCase {
 	 * @return void
 	 */
 	public function testAResultsValueThatIsNoListReadsAsNothing(): void {
-		$objects = $this->createMock(originalClassName: OrObjectService::class);
+		$objects = $this->createMock(type: OrObjectService::class);
 		$objects->expects($this->exactly(2))->method('findAll')->willReturn(['results' => 'not a list']);
 
 		$embedded = (new RelatedObjectEmbedder(objectService: $objects))->embed(declaration: self::DECLARATION, object: self::HANDOFF);

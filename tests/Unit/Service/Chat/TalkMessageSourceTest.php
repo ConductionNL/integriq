@@ -360,8 +360,8 @@ class TalkMessageSourceTest extends TestCase {
 	 */
 	public function testAFailingTalkSearchGivesANotice(): void {
 		$this->requireTalk();
-		$this->users->method('get')->with('pjansen')->willReturn($this->createMock(originalClassName: IUser::class));
-		$search = $this->createMock(originalClassName: \OCA\Talk\Search\MessageSearch::class);
+		$this->users->method('get')->with('pjansen')->willReturn($this->createMock(type: IUser::class));
+		$search = $this->createMock(type: \OCA\Talk\Search\MessageSearch::class);
 		$search->method('search')->willThrowException(new \RuntimeException(message: 'Talk is down'));
 		$this->talk[TalkMessageSource::SEARCH_CLASS] = $search;
 
@@ -378,7 +378,7 @@ class TalkMessageSourceTest extends TestCase {
 	 */
 	public function testAnUnknownPersonOrEmptyTermsAskTalkNothing(): void {
 		$this->requireTalk();
-		$this->users->method('get')->willReturnMap([['ghost', null], ['pjansen', $this->createMock(originalClassName: IUser::class)]]);
+		$this->users->method('get')->willReturnMap([['ghost', null], ['pjansen', $this->createMock(type: IUser::class)]]);
 		$this->container->expects(self::never())->method('get');
 
 		$empty = ['hits' => [], 'moreCount' => 0, 'notices' => []];

@@ -43,8 +43,8 @@ class SynchronizationHandlerLookupKeyTest extends TestCase {
 	 */
 	private function call(string $method, array $args): mixed {
 		$handler = new SynchronizationHandler(
-			orObjectService: $this->createMock(originalClassName: OrObjectService::class),
-			sensitiveFieldRegistry: $this->createMock(originalClassName: SensitiveFieldRegistry::class)
+			orObjectService: $this->createMock(type: OrObjectService::class),
+			sensitiveFieldRegistry: $this->createMock(type: SensitiveFieldRegistry::class)
 		);
 		$reflection = new ReflectionMethod($handler, $method);
 

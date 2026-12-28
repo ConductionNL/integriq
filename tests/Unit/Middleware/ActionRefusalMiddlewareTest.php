@@ -32,7 +32,7 @@ final class ActionRefusalMiddlewareTest extends TestCase {
 	 */
 	public function testARefusalFromAPlainControllerAnswers403(): void {
 		$response = (new ActionRefusalMiddleware())->afterException(
-			$this->createMock(originalClassName: Controller::class),
+			$this->createMock(type: Controller::class),
 			'outbound',
 			new OCSForbiddenException(message: "Action 'stuf-zkn.push' not allowed for your groups")
 		);
@@ -51,7 +51,7 @@ final class ActionRefusalMiddlewareTest extends TestCase {
 		$refusal = new OCSForbiddenException(message: 'refused');
 
 		$this->expectExceptionObject(exception: $refusal);
-		(new ActionRefusalMiddleware())->afterException($this->createMock(originalClassName: OCSController::class), 'index', $refusal);
+		(new ActionRefusalMiddleware())->afterException($this->createMock(type: OCSController::class), 'index', $refusal);
 	}//end testAnOcsControllerKeepsNextcloudsHandling()
 
 	/**
@@ -63,7 +63,7 @@ final class ActionRefusalMiddlewareTest extends TestCase {
 		$failure = new RuntimeException(message: 'database gone');
 
 		$this->expectExceptionObject(exception: $failure);
-		(new ActionRefusalMiddleware())->afterException($this->createMock(originalClassName: Controller::class), 'index', $failure);
+		(new ActionRefusalMiddleware())->afterException($this->createMock(type: Controller::class), 'index', $failure);
 	}//end testAnyOtherExceptionIsThrownOn()
 
 	/**
@@ -75,6 +75,6 @@ final class ActionRefusalMiddlewareTest extends TestCase {
 		$ocsOnly = new OCSException(message: 'ocs v1 failure', code: 997);
 
 		$this->expectExceptionObject(exception: $ocsOnly);
-		(new ActionRefusalMiddleware())->afterException($this->createMock(originalClassName: Controller::class), 'index', $ocsOnly);
+		(new ActionRefusalMiddleware())->afterException($this->createMock(type: Controller::class), 'index', $ocsOnly);
 	}//end testAnOcsCodeThatIsNoHttpErrorIsThrownOn()
 }//end class

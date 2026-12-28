@@ -53,7 +53,7 @@ class CredentialOwnerTest extends TestCase {
 		self::assertNull(actual: $this->owner(owner: 'gone', user: null)->ownerOf(credentialId: 'cred-1'));
 		self::assertNull(actual: $this->owner(owner: 'bob', user: $this->user(enabled: false))->ownerOf(credentialId: 'cred-1'));
 
-		$objects = $this->createMock(originalClassName: ObjectService::class);
+		$objects = $this->createMock(type: ObjectService::class);
 		$objects->method('find')->willThrowException(new RuntimeException('not found'));
 		self::assertNull(actual: (new CredentialOwner(container: $this->container(objects: $objects, user: null)))->ownerOf(credentialId: 'cred-9'));
 	}//end testAnUnusableOwnerRefuses()
@@ -69,7 +69,7 @@ class CredentialOwnerTest extends TestCase {
 	private function owner(?string $owner, ?IUser $user): CredentialOwner {
 		$credential = new ObjectEntity();
 		$credential->setOwner($owner);
-		$objects = $this->createMock(originalClassName: ObjectService::class);
+		$objects = $this->createMock(type: ObjectService::class);
 		$objects->method('find')->willReturn($credential);
 
 		return new CredentialOwner(container: $this->container(objects: $objects, user: $user));
@@ -83,7 +83,7 @@ class CredentialOwnerTest extends TestCase {
 	 * @return IUser
 	 */
 	private function user(bool $enabled): IUser {
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('isEnabled')->willReturn($enabled);
 
 		return $user;
@@ -98,10 +98,10 @@ class CredentialOwnerTest extends TestCase {
 	 * @return ContainerInterface
 	 */
 	private function container(ObjectService $objects, ?IUser $user): ContainerInterface {
-		$users = $this->createMock(originalClassName: IUserManager::class);
+		$users = $this->createMock(type: IUserManager::class);
 		$users->method('get')->willReturn($user);
 		$map       = [ObjectService::class => $objects, IUserManager::class => $users];
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(static fn (string $id): mixed => $map[$id]);
 
 		return $container;

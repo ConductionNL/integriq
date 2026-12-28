@@ -61,7 +61,7 @@ class ObjectServiceMockBuilder {
 	 * @return MockObject A MockObject that stubs ObjectService.
 	 */
 	public static function make(TestCase $test): MockObject {
-		$mock = $test->getMockBuilder(ObjectService::class)
+		$mock = \OCA\Integriq\Tests\Helpers\MockAccess::builder($test, ObjectService::class)
 			->disableOriginalConstructor()
 			->getMock();
 
@@ -90,7 +90,7 @@ class ObjectServiceMockBuilder {
 	 * @return MockObject
 	 */
 	public static function withFind(TestCase $test, array $object, ?string $uuid = null): MockObject {
-		$mock = $test->getMockBuilder(ObjectService::class)
+		$mock = \OCA\Integriq\Tests\Helpers\MockAccess::builder($test, ObjectService::class)
 			->disableOriginalConstructor()
 			->getMock();
 
@@ -113,7 +113,7 @@ class ObjectServiceMockBuilder {
 	 * @return MockObject
 	 */
 	public static function withFindAll(TestCase $test, array $rows): MockObject {
-		$mock = $test->getMockBuilder(ObjectService::class)
+		$mock = \OCA\Integriq\Tests\Helpers\MockAccess::builder($test, ObjectService::class)
 			->disableOriginalConstructor()
 			->getMock();
 

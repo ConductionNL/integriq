@@ -117,15 +117,15 @@ class RegistrySourceGatewayTest extends TestCase {
 	private function mockGateway(array $configuration): RegistrySourceGateway {
 		$source = new ObjectEntity();
 		$source->setObject(['configuration' => $configuration]);
-		$store = $this->createMock(originalClassName: ConnectionStore::class);
+		$store = $this->createMock(type: ConnectionStore::class);
 		$store->method('findSourceBySlug')->willReturn($source);
-		$calls = $this->createMock(originalClassName: CallService::class);
+		$calls = $this->createMock(type: CallService::class);
 		$calls->expects($this->never())->method('call');
 
 		return new RegistrySourceGateway(
 			connectionStore: $store,
 			callService: $calls,
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			logger: $this->createMock(type: LoggerInterface::class)
 		);
 	}//end mockGateway()
 

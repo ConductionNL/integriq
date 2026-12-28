@@ -54,20 +54,20 @@ final class IssueTrackerPublishControllerTest extends TestCase {
 	 * @return IssueTrackerPublishController
 	 */
 	private function controller(): IssueTrackerPublishController {
-		$logger    = $this->createMock(originalClassName: LoggerInterface::class);
-		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$logger    = $this->createMock(type: LoggerInterface::class);
+		$appConfig = $this->createMock(type: IAppConfig::class);
 		$appConfig->method('getValueString')->willReturn('{}');
 		$runner = new CasePublishRunner(
 			settings: new IssueSyncSettings(appConfig: $appConfig),
-			adapters: new GitHubAdapterFactory(credentials: new GitHubAppCredentialReader(container: $this->createMock(originalClassName: ContainerInterface::class)), logger: $logger),
-			publisher: new CasePublisher(guard: $this->createMock(originalClassName: OutboundContentGuard::class), state: $this->syncState(), logger: $logger),
+			adapters: new GitHubAdapterFactory(credentials: new GitHubAppCredentialReader(container: $this->createMock(type: ContainerInterface::class)), logger: $logger),
+			publisher: new CasePublisher(guard: $this->createMock(type: OutboundContentGuard::class), state: $this->syncState(), logger: $logger),
 			mapper: new PublishCaseMapper(),
-			store: $this->createMock(originalClassName: IssueCaseStore::class),
-			objectService: $this->createMock(originalClassName: ObjectService::class),
-			notes: $this->createMock(originalClassName: NoteReaderInterface::class)
+			store: $this->createMock(type: IssueCaseStore::class),
+			objectService: $this->createMock(type: ObjectService::class),
+			notes: $this->createMock(type: NoteReaderInterface::class)
 		);
 
-		return new IssueTrackerPublishController(appName: 'integriq', request: $this->createMock(originalClassName: IRequest::class), runner: $runner);
+		return new IssueTrackerPublishController(appName: 'integriq', request: $this->createMock(type: IRequest::class), runner: $runner);
 	}//end controller()
 
 	/**

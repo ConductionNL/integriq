@@ -44,7 +44,7 @@ final class ConnectAccountPromptTest extends TestCase {
 	 * @return ConnectAccountPrompt
 	 */
 	private function prompt(array &$asked): ConnectAccountPrompt {
-		$urls = $this->createMock(originalClassName: IURLGenerator::class);
+		$urls = $this->createMock(type: IURLGenerator::class);
 		$urls->method('linkToRouteAbsolute')->willReturnCallback(
 			function (string $route, array $parameters = []) use (&$asked): string {
 				$asked[] = [$route, $parameters];

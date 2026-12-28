@@ -93,10 +93,10 @@ class OutboundReconciliationServiceTest extends TestCase {
 	 * @return void
 	 */
 	protected function setUp(): void {
-		$this->engine = $this->createMock(originalClassName: SynchronizationServiceInterface::class);
-		$this->contracts = $this->createMock(originalClassName: SynchronizationContractServiceInterface::class);
-		$this->logs = $this->createMock(originalClassName: SynchronizationLogServiceInterface::class);
-		$this->objects = $this->createMock(originalClassName: ObjectService::class);
+		$this->engine = $this->createMock(type: SynchronizationServiceInterface::class);
+		$this->contracts = $this->createMock(type: SynchronizationContractServiceInterface::class);
+		$this->logs = $this->createMock(type: SynchronizationLogServiceInterface::class);
+		$this->objects = $this->createMock(type: ObjectService::class);
 
 		$this->logs->method('createFromArray')->willReturnCallback(
 			fn (array $object): SynchronizationRunLog => (new SynchronizationRunLog())->hydrate(object: $object + ['id' => 'log-1'])
@@ -375,7 +375,7 @@ class OutboundReconciliationServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testAFailedPushIsReportedAndTheRunGoesOn(): void {
-		$engine = $this->createMock(originalClassName: SynchronizationServiceInterface::class);
+		$engine = $this->createMock(type: SynchronizationServiceInterface::class);
 		$engine->method('getAllObjectsFromApi')->willReturnCallback(
 			function (array $synchronization, ?bool $isTest = false, ?array $data = null, ?array &$fetchInfo = null): array {
 				$fetchInfo = ['complete' => true];
@@ -410,7 +410,7 @@ class OutboundReconciliationServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testARunLogThatCannotBeStoredIsReported(): void {
-		$logs = $this->createMock(originalClassName: SynchronizationLogServiceInterface::class);
+		$logs = $this->createMock(type: SynchronizationLogServiceInterface::class);
 		$logs->method('createFromArray')->willReturn(new SynchronizationRunLog());
 		$logs->method('persist')->willThrowException(new RuntimeException(message: 'append-only'));
 		$this->logs = $logs;

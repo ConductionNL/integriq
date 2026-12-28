@@ -53,7 +53,7 @@ class CustomerContactsListingTest extends TestCase {
 	 * @return CustomerContactsListing
 	 */
 	private function handler(callable $listener): CustomerContactsListing {
-		$dispatcher = $this->createMock(originalClassName: IEventDispatcher::class);
+		$dispatcher = $this->createMock(type: IEventDispatcher::class);
 		// phpcs:ignore CustomSniffs.Functions.NamedParameters.RequireNamedParameters -- a mock's method() takes no named argument.
 		$dispatcher->method('dispatchTyped')->willReturnCallback(
 			callback: function (Event $event) use ($listener): void {

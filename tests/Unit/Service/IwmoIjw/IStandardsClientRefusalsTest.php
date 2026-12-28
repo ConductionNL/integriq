@@ -71,9 +71,9 @@ class IStandardsClientRefusalsTest extends TestCase {
 		$stack = HandlerStack::create(handler: new MockHandler(queue: $responses));
 		$this->history = [];
 		$stack->push(middleware: Middleware::history(container: $this->history));
-		$l10n = $this->createMock(originalClassName: IL10N::class);
+		$l10n = $this->createMock(type: IL10N::class);
 		$l10n->method('t')->willReturnArgument(0);
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 
 		return new IStandardsClient(
 			httpClient: new Client(config: ['handler' => $stack]),
@@ -91,7 +91,7 @@ class IStandardsClientRefusalsTest extends TestCase {
 	 * @return ICrypto
 	 */
 	private function crypto(): ICrypto {
-		$crypto = $this->createMock(originalClassName: ICrypto::class);
+		$crypto = $this->createMock(type: ICrypto::class);
 		$crypto->method('decrypt')->willReturn('raw-token-value');
 
 		return $crypto;
@@ -141,7 +141,7 @@ class IStandardsClientRefusalsTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnUndecryptableTokenIsRefusedBeforeSending(): void {
-		$crypto = $this->createMock(originalClassName: ICrypto::class);
+		$crypto = $this->createMock(type: ICrypto::class);
 		$crypto->method('decrypt')->willThrowException(new RuntimeException('HMAC does not match.'));
 		$client = $this->client(responses: [new Response(status: 200, body: 'IWMO-1')], crypto: $crypto);
 

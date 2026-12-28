@@ -644,7 +644,7 @@ class NotificatiesSubscriberServiceTest extends TestCase {
 				objectService: $objects,
 				engine: $engine,
 				logger: $logger,
-				actingUser: new ActingUser(userManager: $this->createMock(originalClassName: \OCP\IUserManager::class), userSession: $this->signedInSession())
+				actingUser: new ActingUser(userManager: $this->createMock(type: \OCP\IUserManager::class), userSession: $this->signedInSession())
 			)
 		);
 	}//end serviceWithDestruction()
@@ -655,8 +655,8 @@ class NotificatiesSubscriberServiceTest extends TestCase {
 	 * @return \OCP\IUserSession
 	 */
 	private function signedInSession(): \OCP\IUserSession {
-		$session = $this->createMock(originalClassName: \OCP\IUserSession::class);
-		$session->method('getUser')->willReturn($this->createMock(originalClassName: \OCP\IUser::class));
+		$session = $this->createMock(type: \OCP\IUserSession::class);
+		$session->method('getUser')->willReturn($this->createMock(type: \OCP\IUser::class));
 
 		return $session;
 	}//end signedInSession()

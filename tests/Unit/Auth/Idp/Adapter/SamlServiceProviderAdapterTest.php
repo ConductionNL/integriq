@@ -116,7 +116,7 @@ class SamlServiceProviderAdapterTest extends TestCase {
 		self::$sharedIdp ??= new SamlStubIdentityProvider(spEntityId: self::ENTITY_ID, acsUrl: self::ACS);
 		$this->idp = self::$sharedIdp;
 		$this->metadata = $this->idp->metadata();
-		$this->seam = $this->createMock(originalClassName: IdpSecretSeam::class);
+		$this->seam = $this->createMock(type: IdpSecretSeam::class);
 		$this->seam->method('read')->willReturnCallback(
 			fn (string $registration, string $organisation, string $role, string $reference): string => match ($role) {
 				'signing' => $this->idp->spSigningCredential(),
@@ -161,17 +161,17 @@ class SamlServiceProviderAdapterTest extends TestCase {
 	 * @return IClientService
 	 */
 	private function http(): IClientService {
-		$client = $this->createMock(originalClassName: IClient::class);
+		$client = $this->createMock(type: IClient::class);
 		$client->method('get')->willReturnCallback(
 			function (string $uri): IResponse {
 				$this->fetched[] = $uri;
-				$response = $this->createMock(originalClassName: IResponse::class);
+				$response = $this->createMock(type: IResponse::class);
 				$response->method('getBody')->willReturn($this->metadata);
 
 				return $response;
 			}
 		);
-		$http = $this->createMock(originalClassName: IClientService::class);
+		$http = $this->createMock(type: IClientService::class);
 		$http->method('newClient')->willReturn($client);
 
 		return $http;
@@ -321,7 +321,7 @@ class SamlServiceProviderAdapterTest extends TestCase {
 		$this->assertNotSame(expected: '', actual: $assertion['id']);
 		$this->assertNotSame(expected: $begun['requestId'], actual: $assertion['id']);
 
-		$caches = $this->createMock(originalClassName: ICacheFactory::class);
+		$caches = $this->createMock(type: ICacheFactory::class);
 		$caches->method('isAvailable')->willReturn(true);
 		$caches->method('createDistributed')->willReturn(new FakeMemcache());
 		$guard = new AssertionGuard(replayGuard: new EnvelopeReplayGuard(cacheFactory: $caches));
@@ -529,7 +529,7 @@ class SamlServiceProviderAdapterTest extends TestCase {
 	 * @return void
 	 */
 	public function testASigningCredentialWithoutAPrivateKeyIsRefused(): void {
-		$seam = $this->createMock(originalClassName: IdpSecretSeam::class);
+		$seam = $this->createMock(type: IdpSecretSeam::class);
 		$seam->method('read')->willReturn($this->idp->spSigningCertificate());
 		$adapter = new SamlServiceProviderAdapter(
 			registration: $this->registration(),
@@ -549,7 +549,7 @@ class SamlServiceProviderAdapterTest extends TestCase {
 	 * @return void
 	 */
 	public function testARefusedCredentialRefusesTheLogin(): void {
-		$seam = $this->createMock(originalClassName: IdpSecretSeam::class);
+		$seam = $this->createMock(type: IdpSecretSeam::class);
 		$seam->method('read')->willThrowException(new IdpSecretRefusedException(reason: 'keepiq-missing', detail: 'no keepiq'));
 		$adapter = new SamlServiceProviderAdapter(
 			registration: $this->registration(),
@@ -628,7 +628,7 @@ class SamlServiceProviderAdapterTest extends TestCase {
 	public function testARotatedSigningKeyIsUsedOnTheNextLogin(): void {
 		$rotated = new SamlStubIdentityProvider(spEntityId: self::ENTITY_ID, acsUrl: self::ACS);
 		$current = $this->idp->spSigningCredential();
-		$seam = $this->createMock(originalClassName: IdpSecretSeam::class);
+		$seam = $this->createMock(type: IdpSecretSeam::class);
 		$seam->method('read')->willReturnCallback(
 			function (string $registration, string $organisation, string $role, string $reference) use (&$current): string {
 				return match ($role) {
@@ -691,14 +691,14 @@ class SamlServiceProviderAdapterTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheFactoryBuildsTheAdapterOfARegistrationWithItsCallback(): void {
-		$urls = $this->createMock(originalClassName: IURLGenerator::class);
+		$urls = $this->createMock(type: IURLGenerator::class);
 		$urls->method('linkToRouteAbsolute')->willReturnCallback(
 			fn (string $route, array $params): string => match ($route) {
 				'integriq.idpBroker.callback' => self::ACS,
 				default => self::ENTITY_ID,
 			}
 		);
-		$metadata = $this->createMock(originalClassName: IdpMetadataService::class);
+		$metadata = $this->createMock(type: IdpMetadataService::class);
 		$metadata->method('entityId')->willReturn(self::ENTITY_ID);
 		$factory = new SamlServiceProviderAdapterFactory(
 			services: new IdpAdapterServices(secrets: $this->seam, http: $this->http(), trust: new TrustLevelMapper()),

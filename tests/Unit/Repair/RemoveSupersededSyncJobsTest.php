@@ -41,13 +41,13 @@ final class RemoveSupersededSyncJobsTest extends TestCase {
 	 */
 	public function testAnUpgradeRemovesTheOldJobs(): void {
 		$removed = [];
-		$jobList = $this->createMock(originalClassName: IJobList::class);
+		$jobList = $this->createMock(type: IJobList::class);
 		$jobList->method('remove')->willReturnCallback(static function ($job, $argument = null) use (&$removed): void {
 			$removed[] = [$job, $argument];
 		});
 
-		(new RemoveSupersededSyncJobs(jobList: $jobList, logger: $this->createMock(originalClassName: LoggerInterface::class)))
-			->run($this->createMock(originalClassName: IOutput::class));
+		(new RemoveSupersededSyncJobs(jobList: $jobList, logger: $this->createMock(type: LoggerInterface::class)))
+			->run($this->createMock(type: IOutput::class));
 
 		$this->assertSame(
 			expected: [[IssueTrackerPollJob::class, null], [IssueWriteBackJob::class, null]],
@@ -62,7 +62,7 @@ final class RemoveSupersededSyncJobsTest extends TestCase {
 	 */
 	public function testAFailedRemovalDoesNotStopTheUpgrade(): void {
 		$removed = [];
-		$jobList = $this->createMock(originalClassName: IJobList::class);
+		$jobList = $this->createMock(type: IJobList::class);
 		$jobList->method('remove')->willReturnCallback(static function ($job) use (&$removed): void {
 			if ($job === IssueTrackerPollJob::class) {
 				throw new RuntimeException('database gone');
@@ -70,10 +70,10 @@ final class RemoveSupersededSyncJobsTest extends TestCase {
 
 			$removed[] = $job;
 		});
-		$output = $this->createMock(originalClassName: IOutput::class);
+		$output = $this->createMock(type: IOutput::class);
 		$output->expects($this->once())->method('warning');
 
-		(new RemoveSupersededSyncJobs(jobList: $jobList, logger: $this->createMock(originalClassName: LoggerInterface::class)))->run($output);
+		(new RemoveSupersededSyncJobs(jobList: $jobList, logger: $this->createMock(type: LoggerInterface::class)))->run($output);
 
 		$this->assertSame(expected: [IssueWriteBackJob::class], actual: $removed);
 	}//end testAFailedRemovalDoesNotStopTheUpgrade()

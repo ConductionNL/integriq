@@ -55,7 +55,7 @@ class CustomerInteractionsApiControllerTest extends TestCase {
 	 * @return CustomerInteractionsApiController
 	 */
 	private function controller(string $page='1', bool $signedIn=true): CustomerInteractionsApiController {
-		$request = $this->createMock(originalClassName: IRequest::class);
+		$request = $this->createMock(type: IRequest::class);
 		// phpcs:ignore CustomSniffs.Functions.NamedParameters.RequireNamedParameters -- a mock's method() takes no named argument.
 		$request->method('getParam')->willReturnCallback(
 			callback: static function (string $key, mixed $default=null) use ($page): mixed {
@@ -67,14 +67,14 @@ class CustomerInteractionsApiControllerTest extends TestCase {
 			}
 		);
 
-		$urls = $this->createMock(originalClassName: IURLGenerator::class);
+		$urls = $this->createMock(type: IURLGenerator::class);
 		// phpcs:ignore CustomSniffs.Functions.NamedParameters.RequireNamedParameters -- a mock's method() takes no named argument.
 		$urls->method('linkToRouteAbsolute')->willReturn(value: 'https://nc.example/apps/integriq/klantinteracties/api/v1/klantcontacten');
 
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		// phpcs:ignore CustomSniffs.Functions.NamedParameters.RequireNamedParameters -- a mock's method() takes no named argument.
 		$user->method('getUID')->willReturn(value: 'anna');
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(type: IUserSession::class);
 		$signedInUser = null;
 		if ($signedIn === true) {
 			$signedInUser = $user;
@@ -83,7 +83,7 @@ class CustomerInteractionsApiControllerTest extends TestCase {
 		// phpcs:ignore CustomSniffs.Functions.NamedParameters.RequireNamedParameters -- a mock's method() takes no named argument.
 		$session->method('getUser')->willReturn(value: $signedInUser);
 
-		$dispatcher = $this->createMock(originalClassName: IEventDispatcher::class);
+		$dispatcher = $this->createMock(type: IEventDispatcher::class);
 		// phpcs:ignore CustomSniffs.Functions.NamedParameters.RequireNamedParameters -- a mock's method() takes no named argument.
 		$dispatcher->method('dispatchTyped')->willReturnCallback(
 			callback: static function (Event $event): void {

@@ -238,7 +238,7 @@ class SourceDestructionServiceTest extends TestCase {
 		);
 
 		$user = function (string $uid): IUser {
-			$mock = $this->createMock(originalClassName: IUser::class);
+			$mock = $this->createMock(type: IUser::class);
 			$mock->method('getUID')->willReturn($uid);
 			return $mock;
 		};
@@ -247,14 +247,14 @@ class SourceDestructionServiceTest extends TestCase {
 			$current = $user($sessionUser);
 		}
 
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(type: IUserSession::class);
 		$session->method('getUser')->willReturn($current);
 		$session->method('setVolatileActiveUser')->willReturnCallback(
 			function (?IUser $active): void {
 				$this->actingUsers[] = $active?->getUID();
 			}
 		);
-		$users = $this->createMock(originalClassName: IUserManager::class);
+		$users = $this->createMock(type: IUserManager::class);
 		$users->method('get')->willReturnCallback(
 			static function (string $uid) use ($knownUsers, $user): ?IUser {
 				if (in_array($uid, $knownUsers, true) === true) {
@@ -268,7 +268,7 @@ class SourceDestructionServiceTest extends TestCase {
 		return new SourceDestructionService(
 			objectService: $orObjectService,
 			engine: $engine,
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			logger: $this->createMock(type: LoggerInterface::class),
 			actingUser: new ActingUser(userManager: $users, userSession: $session)
 		);
 	}//end service()

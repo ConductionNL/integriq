@@ -43,7 +43,7 @@ class OutboundReconciliationJobTest extends TestCase {
 	 * @return void
 	 */
 	public function testEachSynchronizationIsReconciledAndAFailureDoesNotStopTheNext(): void {
-		$service = $this->createMock(originalClassName: OutboundReconciliationService::class);
+		$service = $this->createMock(type: OutboundReconciliationService::class);
 		$service->method('findReconcilable')->willReturn([['slug' => 'a'], ['slug' => 'b']]);
 		$seen = [];
 		$service->expects($this->exactly(count: 2))->method('reconcile')->willReturnCallback(
@@ -56,7 +56,7 @@ class OutboundReconciliationJobTest extends TestCase {
 				return ['message' => 'Reconciled: 1 created'];
 			}
 		);
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$logger->expects($this->once())->method('warning')->with('[OutboundReconciliationJob] a failed: target down');
 		$logger->expects($this->once())->method('info')->with('[OutboundReconciliationJob] b: Reconciled: 1 created');
 
@@ -71,10 +71,10 @@ class OutboundReconciliationJobTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnUnreadableStoreIsLogged(): void {
-		$service = $this->createMock(originalClassName: OutboundReconciliationService::class);
+		$service = $this->createMock(type: OutboundReconciliationService::class);
 		$service->method('findReconcilable')->willThrowException(new RuntimeException(message: 'no register'));
 		$service->expects($this->never())->method('reconcile');
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$logger->expects($this->once())->method('warning')->with('[OutboundReconciliationJob] could not read synchronizations: no register');
 
 		$this->runJob(job: $this->job(service: $service, logger: $logger));
@@ -87,8 +87,8 @@ class OutboundReconciliationJobTest extends TestCase {
 	 */
 	public function testTheJobRunsDaily(): void {
 		$job = $this->job(
-			service: $this->createMock(originalClassName: OutboundReconciliationService::class),
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			service: $this->createMock(type: OutboundReconciliationService::class),
+			logger: $this->createMock(type: LoggerInterface::class)
 		);
 
 		$this->assertSame(expected: 86400, actual: $job->getInterval());
@@ -104,7 +104,7 @@ class OutboundReconciliationJobTest extends TestCase {
 	 */
 	private function job(OutboundReconciliationService $service, LoggerInterface $logger): OutboundReconciliationJob {
 		return new OutboundReconciliationJob(
-			time: $this->createMock(originalClassName: ITimeFactory::class),
+			time: $this->createMock(type: ITimeFactory::class),
 			reconciliation: $service,
 			logger: $logger
 		);

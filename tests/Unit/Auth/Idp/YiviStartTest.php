@@ -155,7 +155,7 @@ class YiviStartTest extends TestCase {
 	 * @return ICacheFactory The factory.
 	 */
 	private function cacheFactory(): ICacheFactory {
-		$factory = $this->createMock(originalClassName: ICacheFactory::class);
+		$factory = $this->createMock(type: ICacheFactory::class);
 		$factory->method('isAvailable')->willReturn(true);
 		$factory->method('createDistributed')->willReturn($this->cache);
 		return $factory;
@@ -174,7 +174,7 @@ class YiviStartTest extends TestCase {
 				['portaliq' => ['enabled' => true, 'returnUrls' => [self::RETURN_URL], 'secretRef' => 'cred-1', 'secretOrganisation' => '']]
 			),
 		];
-		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$appConfig = $this->createMock(type: IAppConfig::class);
 		$appConfig->method('getValueString')->willReturnCallback(
 			static fn (string $app, string $key, string $default = '') => ($settings[$key] ?? $default)
 		);
@@ -188,7 +188,7 @@ class YiviStartTest extends TestCase {
 	 * @return IdpRegistrationService The registrations.
 	 */
 	private function registrations(): IdpRegistrationService {
-		$registrations = $this->createMock(originalClassName: IdpRegistrationService::class);
+		$registrations = $this->createMock(type: IdpRegistrationService::class);
 		$registrations->method('find')->willReturnCallback(
 			function (string $organisation, string $provider): ?IdpRegistration {
 				if ($organisation !== 'gemeente-x') {
@@ -217,15 +217,15 @@ class YiviStartTest extends TestCase {
 		$factory = $this->cacheFactory();
 		return new IdpLoginService(
 			config: $this->config(),
-			adapters: new IdpAdapterRegistry(boundAdapter: $adapter, logger: $this->createMock(originalClassName: LoggerInterface::class)),
+			adapters: new IdpAdapterRegistry(boundAdapter: $adapter, logger: $this->createMock(type: LoggerInterface::class)),
 			states: new IdpLoginStateStore(cacheFactory: $factory),
 			assertionGuard: new AssertionGuard(replayGuard: new EnvelopeReplayGuard(cacheFactory: $factory)),
 			trustMapper: new TrustLevelMapper(),
 			pseudonyms: new SubjectPseudonymService(),
-			exchange: $this->createMock(originalClassName: EnvelopeExchangeService::class),
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			exchange: $this->createMock(type: EnvelopeExchangeService::class),
+			logger: $this->createMock(type: LoggerInterface::class),
 			registrations: $this->registrations(),
-			secrets: $this->createMock(originalClassName: IdpSecretSeam::class)
+			secrets: $this->createMock(type: IdpSecretSeam::class)
 		);
 	}//end service()
 
@@ -236,20 +236,20 @@ class YiviStartTest extends TestCase {
 	 */
 	private function oidcAdapter(): OidcRelyingPartyAdapter {
 		$issuer = new OidcStubIssuer(clientId: 'client-yivi', now: time());
-		$client = $this->createMock(originalClassName: IClient::class);
+		$client = $this->createMock(type: IClient::class);
 		$client->method('get')->willReturnCallback(
 			function (string $uri, array $options = []) use ($issuer): IResponse {
-				$response = $this->createMock(originalClassName: IResponse::class);
+				$response = $this->createMock(type: IResponse::class);
 				$response->method('getBody')->willReturn($issuer->answer(method: 'GET', url: $uri, options: $options));
 				return $response;
 			}
 		);
-		$http = $this->createMock(originalClassName: IClientService::class);
+		$http = $this->createMock(type: IClientService::class);
 		$http->method('newClient')->willReturn($client);
 
 		return new OidcRelyingPartyAdapter(
 			registration: $this->registration,
-			secrets: $this->createMock(originalClassName: IdpSecretSeam::class),
+			secrets: $this->createMock(type: IdpSecretSeam::class),
 			http: $http,
 			logins: new OidcLoginStore(cacheFactory: $this->cacheFactory()),
 			trust: new TrustLevelMapper(),

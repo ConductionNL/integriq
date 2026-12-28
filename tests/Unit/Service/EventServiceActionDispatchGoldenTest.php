@@ -192,7 +192,7 @@ class EventServiceActionDispatchGoldenTest extends TestCase {
 			}
 		);
 
-		$flows = $this->createMock(originalClassName: EngineFlowRunnerInterface::class);
+		$flows = $this->createMock(type: EngineFlowRunnerInterface::class);
 		$flows->method('runAsUser')->willReturnCallback(
 			function ($flowId, $triggerSource, $runAs, $subject = []) {
 				$this->log[] = ['flows.runAsUser', $flowId, $triggerSource, $runAs, $this->mask(value: $subject)];

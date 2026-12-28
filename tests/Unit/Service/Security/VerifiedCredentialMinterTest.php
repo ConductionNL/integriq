@@ -75,8 +75,8 @@ class VerifiedCredentialMinterTest extends TestCase {
 	 * @return void
 	 */
 	protected function setUp(): void {
-		$this->objectService = $this->createMock(originalClassName: OrObjectService::class);
-		$this->logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$this->objectService = $this->createMock(type: OrObjectService::class);
+		$this->logger = $this->createMock(type: LoggerInterface::class);
 
 	}//end setUp()
 
@@ -88,7 +88,7 @@ class VerifiedCredentialMinterTest extends TestCase {
 	 * @return VerifiedCredentialMinter
 	 */
 	private function minter(mixed $broker): VerifiedCredentialMinter {
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$get = $container->method('get')->with(InlineSecretMigrationExecutor::BROKER_CLASS);
 		if ($broker instanceof \Throwable) {
 			$get->willThrowException($broker);

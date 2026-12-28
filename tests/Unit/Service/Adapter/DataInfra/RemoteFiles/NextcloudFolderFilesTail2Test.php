@@ -49,7 +49,7 @@ class NextcloudFolderFilesTail2Test extends TestCase {
 	 * @return NextcloudFolderFiles
 	 */
 	private function files(IRootFolder $root): NextcloudFolderFiles {
-		return new NextcloudFolderFiles(rootFolder: $root, l10n: $this->createMock(originalClassName: IL10N::class));
+		return new NextcloudFolderFiles(rootFolder: $root, l10n: $this->createMock(type: IL10N::class));
 
 	}//end files()
 
@@ -61,7 +61,7 @@ class NextcloudFolderFilesTail2Test extends TestCase {
 	 * @return IRootFolder
 	 */
 	private function root(Folder $userFolder): IRootFolder {
-		$root = $this->createMock(originalClassName: IRootFolder::class);
+		$root = $this->createMock(type: IRootFolder::class);
 		$root->method('getUserFolder')->with('alice')->willReturn($userFolder);
 
 		return $root;
@@ -76,7 +76,7 @@ class NextcloudFolderFilesTail2Test extends TestCase {
 	 * @return File
 	 */
 	private function file(string $name): File {
-		$file = $this->createMock(originalClassName: File::class);
+		$file = $this->createMock(type: File::class);
 		$file->method('getName')->willReturn($name);
 		$file->method('getId')->willReturn(7);
 		$file->method('getMimetype')->willReturn('text/plain');
@@ -93,7 +93,7 @@ class NextcloudFolderFilesTail2Test extends TestCase {
 	 * @return void
 	 */
 	public function testEmptyPatternListsEveryFile(): void {
-		$userFolder = $this->createMock(originalClassName: Folder::class);
+		$userFolder = $this->createMock(type: Folder::class);
 		$userFolder->method('getDirectoryListing')->willReturn([$this->file(name: 'b.xml'), $this->file(name: 'a.pdf')]);
 
 		$listed = $this->files(root: $this->root(userFolder: $userFolder))->listFiles(
@@ -112,7 +112,7 @@ class NextcloudFolderFilesTail2Test extends TestCase {
 	 * @return void
 	 */
 	public function testFolderPathNamingAFileIsRefused(): void {
-		$userFolder = $this->createMock(originalClassName: Folder::class);
+		$userFolder = $this->createMock(type: Folder::class);
 		$userFolder->method('get')->with('in/report.pdf')->willReturn($this->file(name: 'report.pdf'));
 
 		$this->expectException(RemoteFileException::class);
@@ -131,7 +131,7 @@ class NextcloudFolderFilesTail2Test extends TestCase {
 	 * @return void
 	 */
 	public function testUnopenableFilesAreReported(): void {
-		$root = $this->createMock(originalClassName: IRootFolder::class);
+		$root = $this->createMock(type: IRootFolder::class);
 		$root->method('getUserFolder')->willThrowException(new RuntimeException('no such user'));
 
 		$this->expectException(RemoteFileException::class);
@@ -147,7 +147,7 @@ class NextcloudFolderFilesTail2Test extends TestCase {
 	 * @return void
 	 */
 	public function testNonArrayConfigurationNamesNoOwner(): void {
-		$root = $this->createMock(originalClassName: IRootFolder::class);
+		$root = $this->createMock(type: IRootFolder::class);
 		$root->expects($this->never())->method('getUserFolder');
 
 		$this->expectException(RemoteFileException::class);

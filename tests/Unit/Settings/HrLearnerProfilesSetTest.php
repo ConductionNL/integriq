@@ -133,11 +133,11 @@ final class HrLearnerProfilesSetTest extends TestCase {
 			$entries = ['learniq/learner-profile' => ['addedBy' => 'admin', 'addedAt' => '2026-11-29T00:00:00+00:00']];
 		}
 
-		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$appConfig = $this->createMock(type: IAppConfig::class);
 		$appConfig->method('getValueString')->willReturn((string)json_encode($entries));
-		$allowlist = new LookupAllowlist(appConfig: $appConfig, logger: $this->createMock(originalClassName: LoggerInterface::class));
+		$allowlist = new LookupAllowlist(appConfig: $appConfig, logger: $this->createMock(type: LoggerInterface::class));
 
-		$or = $this->createMock(originalClassName: ORObjectService::class);
+		$or = $this->createMock(type: ORObjectService::class);
 		$or->method('findAll')->willReturnCallback(
 			static function (array $config = []): array {
 				$filters = $config['filters'];
@@ -160,10 +160,10 @@ final class HrLearnerProfilesSetTest extends TestCase {
 				return ['results' => array_slice($results, 0, $config['limit'])];
 			}
 		);
-		$objects = $this->createMock(originalClassName: SourceMappingServiceInterface::class);
+		$objects = $this->createMock(type: SourceMappingServiceInterface::class);
 		$objects->method('getOpenRegisters')->willReturn($or);
 
-		return new MappingLookup(allowlist: $allowlist, objectService: $objects, logger: $this->createMock(originalClassName: LoggerInterface::class));
+		return new MappingLookup(allowlist: $allowlist, objectService: $objects, logger: $this->createMock(type: LoggerInterface::class));
 	}//end lookup()
 
 	/**
@@ -178,11 +178,11 @@ final class HrLearnerProfilesSetTest extends TestCase {
 	private function map(string $slug, array $input, bool $allowed = true): array {
 		$service = OpenRegisterMappingEngine::mappingService(
 			test: $this,
-			callService: $this->createMock(originalClassName: CallService::class),
-			fileService: $this->createMock(originalClassName: FileService::class),
-			objectService: $this->createMock(originalClassName: ObjectService::class),
-			orObjectService: $this->createMock(originalClassName: ORObjectService::class),
-			synchronizationContractService: $this->createMock(originalClassName: SynchronizationContractService::class),
+			callService: $this->createMock(type: CallService::class),
+			fileService: $this->createMock(type: FileService::class),
+			objectService: $this->createMock(type: ObjectService::class),
+			orObjectService: $this->createMock(type: ORObjectService::class),
+			synchronizationContractService: $this->createMock(type: SynchronizationContractService::class),
 			lookup: $this->lookup(allowed: $allowed),
 		);
 

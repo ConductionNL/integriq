@@ -90,7 +90,7 @@ class SynchronizationFilePickupTest extends TestCase {
 			}
 		);
 
-		$this->client = $this->createMock(originalClassName: RemoteFileClient::class);
+		$this->client = $this->createMock(type: RemoteFileClient::class);
 		$this->client->method('listFiles')->willReturn(
 			[
 				new RemoteFileEntry(name: 'besluiten-1.csv', path: 'besluiten-1.csv', size: 10, modifiedAt: 1000),
@@ -98,22 +98,22 @@ class SynchronizationFilePickupTest extends TestCase {
 			]
 		);
 
-		$contracts = $this->createMock(originalClassName: SynchronizationContractServiceInterface::class);
+		$contracts = $this->createMock(type: SynchronizationContractServiceInterface::class);
 		$contracts->method('findAllObjects')->willReturn([]);
 
 		$pickup = new FilePickupSynchronization(
-			pickup: new FilePickup(client: $this->client, logger: $this->createMock(originalClassName: LoggerInterface::class)),
+			pickup: new FilePickup(client: $this->client, logger: $this->createMock(type: LoggerInterface::class)),
 			client: $this->client,
 			contracts: $contracts,
-			rootFolder: $this->createMock(originalClassName: IRootFolder::class)
+			rootFolder: $this->createMock(type: IRootFolder::class)
 		);
 
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			static fn (string $id): ?object => ($withPickup === true && $id === FilePickupSynchronization::class) ? $pickup : null
 		);
 
-		$logs = $this->createMock(originalClassName: SynchronizationLogService::class);
+		$logs = $this->createMock(type: SynchronizationLogService::class);
 		$logs->method('createFromArray')->willReturnCallback(
 			static fn (array $object): SynchronizationRunLog => (new SynchronizationRunLog())->hydrate($object)
 		);
@@ -124,19 +124,19 @@ class SynchronizationFilePickupTest extends TestCase {
 			}
 		);
 
-		$this->callService = $this->createMock(originalClassName: CallService::class);
+		$this->callService = $this->createMock(type: CallService::class);
 		$this->callService->method('applyConfigDot')->willReturnArgument(0);
 
 		return new SynchronizationService(
 			callService: $this->callService,
-			mappingService: $this->createMock(originalClassName: MappingService::class),
+			mappingService: $this->createMock(type: MappingService::class),
 			containerInterface: $container,
 			orObjectService: $orObjectService,
-			objectService: $this->createMock(originalClassName: ObjectService::class),
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			objectService: $this->createMock(type: ObjectService::class),
+			logger: $this->createMock(type: LoggerInterface::class),
 			synchronizationLogService: $logs,
-			appConfig: $this->createMock(originalClassName: IAppConfig::class),
-			approvalGate: $this->createMock(originalClassName: SynchronizationApprovalGate::class)
+			appConfig: $this->createMock(type: IAppConfig::class),
+			approvalGate: $this->createMock(type: SynchronizationApprovalGate::class)
 		);
 
 	}//end service()

@@ -70,9 +70,9 @@ class StUFZKNServiceTest extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
-		$this->orObjectService = $this->createMock(originalClassName: ORObjectService::class);
-		$this->xmlBuilder = $this->createMock(originalClassName: StUFXMLBuilder::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
+		$this->orObjectService = $this->createMock(type: ORObjectService::class);
+		$this->xmlBuilder = $this->createMock(type: StUFXMLBuilder::class);
 
 		$this->service = new StUFZKNService(
 			logger: $logger,

@@ -212,7 +212,7 @@ class EndpointServiceResponseCacheTest extends TestCase {
 			new AvgBsnPolicyRule(),
 			$this->createMock(\OCA\Integriq\Service\ApprovalService::class),
 			$this->createMock(IRequestId::class),
-			$this->createMock(originalClassName: EngineFlowRunnerInterface::class),
+			$this->createMock(type: EngineFlowRunnerInterface::class),
 			$scope,
 			$this->createMock(SchemaMapper::class),
 			$this->createMock(ORFileService::class),

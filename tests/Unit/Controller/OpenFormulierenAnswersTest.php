@@ -101,13 +101,13 @@ class OpenFormulierenAnswersTest extends TestCase {
 			appName: 'integriq',
 			request: $this->request,
 			connection: $this->connection,
-			alerts: $this->createMock(originalClassName: DsoConnectionAlerts::class),
+			alerts: $this->createMock(type: DsoConnectionAlerts::class),
 			l: $l,
 			logger: $logger,
 			submitter: new AttachingSubmitter(
 				submitter: $this->submitter,
-				attachments: new AttachmentHandover(jobList: $this->createMock(originalClassName: IJobList::class), logger: new NullLogger()),
-				userSession: $this->createMock(originalClassName: IUserSession::class)
+				attachments: new AttachmentHandover(jobList: $this->createMock(type: IJobList::class), logger: new NullLogger()),
+				userSession: $this->createMock(type: IUserSession::class)
 			)
 		);
 

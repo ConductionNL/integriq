@@ -79,9 +79,9 @@ class InitializeRegisterWithoutOpenRegisterTest extends TestCase {
 	#[RunInSeparateProcess]
 	public function testTheCheckAsksTheAutoloader(): void {
 		$step = new InitializeRegister(
-			container: $this->createMock(originalClassName: ContainerInterface::class),
-			appConfig: $this->createMock(originalClassName: IAppConfig::class),
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			container: $this->createMock(type: ContainerInterface::class),
+			appConfig: $this->createMock(type: IAppConfig::class),
+			logger: $this->createMock(type: LoggerInterface::class)
 		);
 		$check = new \ReflectionMethod($step, 'configurationServiceLoadable');
 

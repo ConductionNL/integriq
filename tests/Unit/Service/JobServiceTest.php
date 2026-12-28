@@ -584,7 +584,7 @@ class JobServiceTest extends TestCase {
 			'job-disabled-user'
 		);
 
-		$disabled = $this->createMock(originalClassName: IUser::class);
+		$disabled = $this->createMock(type: IUser::class);
 		$disabled->method('getUID')->willReturn('offboarded');
 		$disabled->method('isEnabled')->willReturn(false);
 		$this->session->method('getUser')->willReturn(null);

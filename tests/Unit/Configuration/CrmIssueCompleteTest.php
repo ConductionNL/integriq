@@ -348,7 +348,7 @@ final class CrmIssueCompleteTest extends TestCase {
 		$body     = str_repeat('woord ', 400);
 		$note     = $this->mapped(slug: 'crm-comment-to-note', input: ['comment' => ['id' => '9', 'body' => $body, 'author' => 'ruth'], 'settings' => $settings]);
 
-		self::assertGreaterThan(expected: 1, actual: count($note['parts']));
+		self::assertGreaterThan(minimum: 1, actual: count($note['parts']));
 		self::assertSame(expected: '9#1', actual: $note['parts'][0]['externalId']);
 		self::assertStringStartsWith(prefix: '(1/' . count($note['parts']) . ') ', string: $note['parts'][0]['message']);
 		$text = implode('', array_map(static fn (array $part): string => (string)preg_replace('/^\(\d+\/\d+\) /', '', $part['message']), $note['parts']));

@@ -64,14 +64,14 @@ class SmsProviderContractTest extends TestCase {
 		$stack = HandlerStack::create(new MockHandler($responses));
 		$this->history = [];
 		$stack->push(Middleware::history($this->history));
-		$l10n = $this->createMock(originalClassName: IL10N::class);
+		$l10n = $this->createMock(type: IL10N::class);
 		$l10n->method('t')->willReturnArgument(0);
 
 		return new RestNotifyNlProvider(
 			httpClient: new Client(['handler' => $stack]),
 			crypto: $crypto,
 			l: $l10n,
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			logger: $this->createMock(type: LoggerInterface::class)
 		);
 	}//end notifyNl()
 
@@ -81,7 +81,7 @@ class SmsProviderContractTest extends TestCase {
 	 * @return ICrypto The crypto.
 	 */
 	private function workingCrypto(): ICrypto {
-		$crypto = $this->createMock(originalClassName: ICrypto::class);
+		$crypto = $this->createMock(type: ICrypto::class);
 		$crypto->method('decrypt')->willReturn(
 			'my_key_name-11111111-1111-1111-1111-111111111111-22222222-2222-2222-2222-222222222222'
 		);
@@ -114,7 +114,7 @@ class SmsProviderContractTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnUndecryptableKeyIsRefusedBeforeDispatch(): void {
-		$crypto = $this->createMock(originalClassName: ICrypto::class);
+		$crypto = $this->createMock(type: ICrypto::class);
 		$crypto->method('decrypt')->willThrowException(exception: new RuntimeException(message: 'HMAC does not match'));
 		$provider = $this->notifyNl(responses: [], crypto: $crypto);
 

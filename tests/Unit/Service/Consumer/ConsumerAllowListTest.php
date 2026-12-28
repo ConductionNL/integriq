@@ -41,7 +41,7 @@ class ConsumerAllowListTest extends TestCase {
 	 * @return ObjectEntity
 	 */
 	private function consumer(array $data, string $uuid='uuid-1'): ObjectEntity {
-		$consumer = $this->createMock(originalClassName: ObjectEntity::class);
+		$consumer = $this->createMock(type: ObjectEntity::class);
 		$consumer->method('getObject')->willReturn($data);
 		$consumer->method('getUuid')->willReturn($uuid);
 		return $consumer;

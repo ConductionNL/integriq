@@ -71,7 +71,7 @@ final class MappingStructuredResultsTest extends TestCase {
 		$chunks = $this->rule(rule: '{{ textChunks(body, 9) }}', input: ['body' => 'alpha beta gamma']);
 
 		$this->assertIsArray(actual: $chunks);
-		$this->assertGreaterThan(expected: 1, actual: count($chunks));
+		$this->assertGreaterThan(minimum: 1, actual: count($chunks));
 		$this->assertContainsOnly(type: 'string', haystack: $chunks);
 	}//end testASplitLandsAsAList()
 

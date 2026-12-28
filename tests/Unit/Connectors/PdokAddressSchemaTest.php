@@ -109,7 +109,7 @@ class PdokAddressSchemaTest extends TestCase {
 		$saves = $register['saves']->getArrayCopy();
 		$this->assertCount(expectedCount: 1, haystack: $saves);
 		$this->assertFalse(condition: $saves[0]['rbac']);
-		$this->assertLessThanOrEqual(expected: time(), actual: strtotime(datetime: $saves[0]['object']['fetchedAt']));
+		$this->assertLessThanOrEqual(maximum: time(), actual: strtotime(datetime: $saves[0]['object']['fetchedAt']));
 	}//end testTheConnectorWriteIsAllowed()
 
 	/**
@@ -145,7 +145,7 @@ class PdokAddressSchemaTest extends TestCase {
 				return [$this->row];
 			}
 		};
-		$objectService = $this->createMock(originalClassName: ObjectService::class);
+		$objectService = $this->createMock(type: ObjectService::class);
 		$objectService->method('getMapper')->willReturn(value: $mapper);
 
 		$lookup = new ReflectionMethod(objectOrMethod: PdokConnector::class, method: 'orLookup');
@@ -181,7 +181,7 @@ class PdokAddressSchemaTest extends TestCase {
 	private function guardedRegister(array $groups): array {
 		$rules         = $this->mergedDescriptor()['components']['schemas']['addresses']['authorization'];
 		$saves         = new \ArrayObject();
-		$objectService = $this->createMock(originalClassName: ObjectService::class);
+		$objectService = $this->createMock(type: ObjectService::class);
 		$objectService->method('findAll')->willReturn(value: []);
 		$objectService->method('saveObject')->willReturnCallback(
 			function ($object, ObjectSaveOptions $options = new ObjectSaveOptions(), bool $_rbac = true) use (
@@ -220,15 +220,15 @@ class PdokAddressSchemaTest extends TestCase {
 	 * @return PdokConnector
 	 */
 	private function connector(ObjectService $objectService): PdokConnector {
-		$cacheFactory = $this->createMock(originalClassName: ICacheFactory::class);
-		$cacheFactory->method('createDistributed')->willReturn(value: $this->createMock(originalClassName: ICache::class));
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$cacheFactory = $this->createMock(type: ICacheFactory::class);
+		$cacheFactory->method('createDistributed')->willReturn(value: $this->createMock(type: ICache::class));
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturn(value: $objectService);
 
 		return new PdokConnector(
-			clientService: $this->createMock(originalClassName: IClientService::class),
+			clientService: $this->createMock(type: IClientService::class),
 			cacheFactory: $cacheFactory,
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			logger: $this->createMock(type: LoggerInterface::class),
 			container: $container
 		);
 	}//end connector()
@@ -295,7 +295,7 @@ class PdokAddressSchemaTest extends TestCase {
 	 */
 	private function savedObjects(string $fixture): array {
 		$saves = [];
-		$objectService = $this->createMock(originalClassName: ObjectService::class);
+		$objectService = $this->createMock(type: ObjectService::class);
 		$objectService->method('findAll')->willReturn(value: []);
 		$objectService->method('saveObject')->willReturnCallback(
 			function ($object, ObjectSaveOptions $options = new ObjectSaveOptions()) use (&$saves): ObjectEntity {
@@ -306,14 +306,14 @@ class PdokAddressSchemaTest extends TestCase {
 			}
 		);
 
-		$cacheFactory = $this->createMock(originalClassName: ICacheFactory::class);
-		$cacheFactory->method('createDistributed')->willReturn(value: $this->createMock(originalClassName: ICache::class));
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$cacheFactory = $this->createMock(type: ICacheFactory::class);
+		$cacheFactory->method('createDistributed')->willReturn(value: $this->createMock(type: ICache::class));
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturn(value: $objectService);
 		$connector = new PdokConnector(
-			clientService: $this->createMock(originalClassName: IClientService::class),
+			clientService: $this->createMock(type: IClientService::class),
 			cacheFactory: $cacheFactory,
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			logger: $this->createMock(type: LoggerInterface::class),
 			container: $container
 		);
 

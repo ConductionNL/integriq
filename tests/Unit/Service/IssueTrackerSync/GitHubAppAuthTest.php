@@ -84,7 +84,7 @@ final class GitHubAppAuthTest extends TestCase {
 	 */
 	public function testAppJwtIsSignedAndShortLived(): void {
 		$provider = new GitHubAppTokenProvider(
-			http: $this->createMock(originalClassName: ClientInterface::class),
+			http: $this->createMock(type: ClientInterface::class),
 			credential: ['appId' => '123', 'installationId' => '456', 'privateKeyPem' => self::$pem]
 		);
 		[$h, $p, $s] = explode('.', $provider->appJwt(now: 1000));
@@ -102,7 +102,7 @@ final class GitHubAppAuthTest extends TestCase {
 	 */
 	public function testTokenIsMintedAndCachedInMemory(): void {
 		$now  = 1_000_000;
-		$http = $this->createMock(originalClassName: ClientInterface::class);
+		$http = $this->createMock(type: ClientInterface::class);
 		$http->expects($this->exactly(count: 2))->method('request')
 			->with('POST', 'https://api.github.com/app/installations/456/access_tokens', $this->anything())
 			->willReturnCallback(
@@ -133,7 +133,7 @@ final class GitHubAppAuthTest extends TestCase {
 	 * @return void
 	 */
 	public function testRefusalThrows(): void {
-		$http = $this->createMock(originalClassName: ClientInterface::class);
+		$http = $this->createMock(type: ClientInterface::class);
 		$http->method('request')->willReturn(new Response(401, [], '{}'));
 		$provider = new GitHubAppTokenProvider(http: $http, credential: ['appId' => '1', 'installationId' => '2', 'privateKeyPem' => self::$pem]);
 		$this->expectException(exception: RuntimeException::class);
@@ -149,7 +149,7 @@ final class GitHubAppAuthTest extends TestCase {
 	 */
 	public function testABrokenTokenAnswerAndABadKeyAreRefused(): void {
 		foreach (['not json' => 'invalid JSON', '{"expires_at":"x"}' => 'without a token'] as $body => $message) {
-			$http = $this->createMock(originalClassName: ClientInterface::class);
+			$http = $this->createMock(type: ClientInterface::class);
 			$http->method('request')->willReturn(new Response(201, [], $body));
 			$provider = new GitHubAppTokenProvider(http: $http, credential: ['appId' => '1', 'installationId' => '2', 'privateKeyPem' => self::$pem]);
 			try {

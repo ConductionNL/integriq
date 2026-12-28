@@ -178,9 +178,9 @@ class OpenFormulierenConnectionIntakeTest extends TestCase {
 					fieldMapper: new FormFieldMapper(),
 					formSubmit: $this->formSubmit(),
 					userSession: $this->worldSession,
-					dispatcher: $this->createMock(originalClassName: IEventDispatcher::class)
+					dispatcher: $this->createMock(type: IEventDispatcher::class)
 				),
-				attachments: new AttachmentHandover(jobList: $this->createMock(originalClassName: IJobList::class), logger: new NullLogger()),
+				attachments: new AttachmentHandover(jobList: $this->createMock(type: IJobList::class), logger: new NullLogger()),
 				userSession: $this->worldSession
 			)
 		);

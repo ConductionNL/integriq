@@ -227,7 +227,7 @@ class EventServiceDeliveryOptOutTest extends TestCase {
 			synchronizationService: $this->createMock(SynchronizationService::class),
 			jobService: $this->createMock(JobService::class),
 			callService: $this->createMock(CallService::class),
-			engineFlowRunner: $this->createMock(originalClassName: EngineFlowRunnerInterface::class),
+			engineFlowRunner: $this->createMock(type: EngineFlowRunnerInterface::class),
 			eventDispatcher: $this->createMock(IEventDispatcher::class),
 			sendGate: ($withGate === true ? $this->fx->gate() : null),
 		);

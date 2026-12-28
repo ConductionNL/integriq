@@ -83,7 +83,7 @@ class EventServiceRequestedSourceActionTest extends TestCase {
 		parent::setUp();
 
 		$this->objectService = ObjectServiceMockBuilder::make($this);
-		$this->callService = $this->createMock(originalClassName: CallService::class);
+		$this->callService = $this->createMock(type: CallService::class);
 		$this->capturedMessage = [];
 		$this->capturedCall = null;
 	}//end setUp()
@@ -218,17 +218,17 @@ class EventServiceRequestedSourceActionTest extends TestCase {
 	 * @return EventService
 	 */
 	private function service(): EventService {
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 
 		return new EventService(
 			objectService: $this->objectService,
-			clientService: $this->createMock(originalClassName: IClientService::class),
+			clientService: $this->createMock(type: IClientService::class),
 			logger: $logger,
 			signatureService: new WebhookSignatureService(logger: $logger),
-			synchronizationService: $this->createMock(originalClassName: SynchronizationService::class),
-			jobService: $this->createMock(originalClassName: JobService::class),
+			synchronizationService: $this->createMock(type: SynchronizationService::class),
+			jobService: $this->createMock(type: JobService::class),
 			callService: $this->callService,
-			engineFlowRunner: $this->createMock(originalClassName: EngineFlowRunnerInterface::class),
+			engineFlowRunner: $this->createMock(type: EngineFlowRunnerInterface::class),
 		);
 	}//end service()
 

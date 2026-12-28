@@ -92,7 +92,7 @@ final class SynchronizationPayrollExchangeTest extends TestCase {
 	 * @return SynchronizationService
 	 */
 	private function service(): SynchronizationService {
-		$or = $this->createMock(originalClassName: ORObjectService::class);
+		$or = $this->createMock(type: ORObjectService::class);
 		$or->method('find')->willReturnCallback(
 			function ($id) {
 				$entity = new ObjectEntity();
@@ -129,7 +129,7 @@ final class SynchronizationPayrollExchangeTest extends TestCase {
 			}
 		);
 
-		$calls = $this->createMock(originalClassName: CallService::class);
+		$calls = $this->createMock(type: CallService::class);
 		$calls->method('applyConfigDot')->willReturnArgument(0);
 		$calls->method('call')->willReturnCallback(
 			function () {
@@ -139,7 +139,7 @@ final class SynchronizationPayrollExchangeTest extends TestCase {
 			}
 		);
 
-		$client = $this->createMock(originalClassName: RemoteFileClient::class);
+		$client = $this->createMock(type: RemoteFileClient::class);
 		$client->method('deliver')->willReturnCallback(
 			function (array $source, string $path, $stream): void {
 				if ($this->deliveryFailure !== null) {
@@ -149,7 +149,7 @@ final class SynchronizationPayrollExchangeTest extends TestCase {
 				$this->delivered[] = ['path' => $path, 'text' => (string)stream_get_contents($stream), 'host' => (string)($source['location'] ?? '')];
 			}
 		);
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			static function (string $id) use ($client): ?RemoteFileClient {
 				if ($id === RemoteFileClient::class) {
@@ -160,21 +160,21 @@ final class SynchronizationPayrollExchangeTest extends TestCase {
 			}
 		);
 
-		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$appConfig = $this->createMock(type: IAppConfig::class);
 		$appConfig->method('hasKey')->willReturn(false);
-		$sourceMapping = $this->createMock(originalClassName: ObjectService::class);
+		$sourceMapping = $this->createMock(type: ObjectService::class);
 		$sourceMapping->method('getOpenRegisters')->willReturn($or);
 
 		return new SynchronizationService(
 			callService: $calls,
-			mappingService: $this->createMock(originalClassName: MappingService::class),
+			mappingService: $this->createMock(type: MappingService::class),
 			containerInterface: $container,
 			orObjectService: $or,
 			objectService: $sourceMapping,
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
-			synchronizationLogService: $this->createMock(originalClassName: SynchronizationLogService::class),
+			logger: $this->createMock(type: LoggerInterface::class),
+			synchronizationLogService: $this->createMock(type: SynchronizationLogService::class),
 			appConfig: $appConfig,
-			approvalGate: $this->createMock(originalClassName: SynchronizationApprovalGate::class),
+			approvalGate: $this->createMock(type: SynchronizationApprovalGate::class),
 		);
 	}//end service()
 

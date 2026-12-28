@@ -258,9 +258,9 @@ class PdokControllerTest extends TestCase {
 	 * @return void
 	 */
 	public function testReverseWithNoMatchReturns404(): void {
-		$connector = $this->createMock(originalClassName: PdokConnector::class);
+		$connector = $this->createMock(type: PdokConnector::class);
 		$connector->method('reverse')->willReturn(value: ['docs' => [], 'numFound' => 0]);
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn(value: 'testadmin');
 
 		$response = $this->buildController(connector: $connector, authenticatedUser: $user, isAdmin: true)->reverseAction(lat: 52.37, lng: 4.89);
@@ -277,9 +277,9 @@ class PdokControllerTest extends TestCase {
 	 * @return \OCP\AppFramework\Http\JSONResponse
 	 */
 	private function lookupWith(array $payload): \OCP\AppFramework\Http\JSONResponse {
-		$connector = $this->createMock(originalClassName: PdokConnector::class);
+		$connector = $this->createMock(type: PdokConnector::class);
 		$connector->method('lookup')->willReturn(value: $payload);
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn(value: 'testadmin');
 
 		return $this->buildController(connector: $connector, authenticatedUser: $user, isAdmin: true)->lookupAction(id: 'adr-1');

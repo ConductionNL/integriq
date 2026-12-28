@@ -114,7 +114,7 @@ final class IssuePollerTest extends TestCase {
 	 * @return GitHubIssueAdapter
 	 */
 	private function adapter(array $responses): GitHubIssueAdapter {
-		$client = $this->createMock(originalClassName: ClientInterface::class);
+		$client = $this->createMock(type: ClientInterface::class);
 		$client->method('request')->willReturnCallback(
 			function (string $method, string $url) use (&$responses): Response {
 				$this->calls[] = $method.' '.$url;
@@ -154,7 +154,7 @@ final class IssuePollerTest extends TestCase {
 	 * @return IssuePoller
 	 */
 	private function poller(): IssuePoller {
-		$store = $this->createMock(originalClassName: IssueCaseStore::class);
+		$store = $this->createMock(type: IssueCaseStore::class);
 		$store->method('findByReference')->willReturnCallback(
 			function (IssueSyncConfig $config, string $reference): ?array {
 				foreach ($this->cases as $id => $case) {
@@ -179,7 +179,7 @@ final class IssuePollerTest extends TestCase {
 			}
 		);
 
-		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$appConfig = $this->createMock(type: IAppConfig::class);
 		$appConfig->method('getValueString')->willReturnCallback(
 			fn (string $app, string $key, string $default=''): string => ($this->appConfig[$key] ?? $default)
 		);
@@ -190,7 +190,7 @@ final class IssuePollerTest extends TestCase {
 			}
 		);
 
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		foreach (['info', 'warning', 'error'] as $level) {
 			$logger->method($level)->willReturnCallback(
 				function (string|\Stringable $message) use ($level): void {
@@ -202,7 +202,7 @@ final class IssuePollerTest extends TestCase {
 		$inbound = new InboundIssueSync(
 			store: $store,
 			mapper: new IssueCaseMapper(),
-			deliveries: new ProcessedDeliveries(cacheFactory: $this->createMock(originalClassName: ICacheFactory::class)),
+			deliveries: new ProcessedDeliveries(cacheFactory: $this->createMock(type: ICacheFactory::class)),
 			state: $this->syncState(),
 		);
 

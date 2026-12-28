@@ -69,7 +69,7 @@ class IdpAdapterRegistryForLoginTest extends TestCase {
 	 * @return IdpAdapterRegistry The registry.
 	 */
 	private function registry(GovernmentIdpAdapterInterface $bound): IdpAdapterRegistry {
-		$registrations = $this->createMock(originalClassName: IdpRegistrationService::class);
+		$registrations = $this->createMock(type: IdpRegistrationService::class);
 		$registrations->method('find')->willReturnCallback(
 			static function (string $organisation, string $provider): ?IdpRegistration {
 				if ($organisation !== 'gemeente-x') {

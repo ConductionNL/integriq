@@ -116,14 +116,14 @@ class IntakeRouteOnceTest extends TestCase {
 			}
 		);
 
-		$heldFiles = $this->createMock(originalClassName: HeldMessageFiles::class);
+		$heldFiles = $this->createMock(type: HeldMessageFiles::class);
 		$heldFiles->method('keep')->willReturnArgument(2);
 
 		$this->service = new IntakeRoutingService(
 			objectService: $objects,
-			eventDispatcher: $this->createMock(originalClassName: IEventDispatcher::class),
-			schemaMapper: $this->createMock(originalClassName: SchemaMapper::class),
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			eventDispatcher: $this->createMock(type: IEventDispatcher::class),
+			schemaMapper: $this->createMock(type: SchemaMapper::class),
+			logger: $this->createMock(type: LoggerInterface::class),
 			heldFiles: $heldFiles,
 		);
 

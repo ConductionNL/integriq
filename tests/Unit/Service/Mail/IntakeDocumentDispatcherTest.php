@@ -54,8 +54,8 @@ class IntakeDocumentDispatcherTest extends TestCase {
 	 * @return void
 	 */
 	protected function setUp(): void {
-		$this->events = $this->createMock(originalClassName: IEventDispatcher::class);
-		$this->logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$this->events = $this->createMock(type: IEventDispatcher::class);
+		$this->logger = $this->createMock(type: LoggerInterface::class);
 	}//end setUp()
 
 	/**

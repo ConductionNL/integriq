@@ -97,11 +97,11 @@ final class StudytubeLmsSetTest extends TestCase {
 	private function map(string $slug, array $input): array {
 		$service = OpenRegisterMappingEngine::mappingService(
 			test: $this,
-			callService: $this->createMock(originalClassName: CallService::class),
-			fileService: $this->createMock(originalClassName: FileService::class),
-			objectService: $this->createMock(originalClassName: ObjectService::class),
-			orObjectService: $this->createMock(originalClassName: ORObjectService::class),
-			synchronizationContractService: $this->createMock(originalClassName: SynchronizationContractService::class),
+			callService: $this->createMock(type: CallService::class),
+			fileService: $this->createMock(type: FileService::class),
+			objectService: $this->createMock(type: ObjectService::class),
+			orObjectService: $this->createMock(type: ORObjectService::class),
+			synchronizationContractService: $this->createMock(type: SynchronizationContractService::class),
 		);
 
 		return $service->executeMapping(mapping: $this->seeds()['mapping'][$slug], input: $input);

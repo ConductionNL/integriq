@@ -47,7 +47,7 @@ class ApplicationMetricsAccessGuardTest extends TestCase {
 		// OpenRegister's guard takes four services and the test stub takes none,
 		// so build it without its constructor: only its identity is asserted.
 		$guard     = (new ReflectionClass(objectOrClass: MetricsAccessGuard::class))->newInstanceWithoutConstructor();
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->expects($this->once())
 			->method('get')
 			->with(MetricsAccessGuard::class)

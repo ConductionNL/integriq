@@ -47,11 +47,11 @@ class CtiEventIntakeSourceAndHeadersTest extends TestCase {
 	private function intake(CtiSourceResolver $resolver): CtiEventIntake {
 		return new CtiEventIntake(
 			sources: $resolver,
-			deduplicator: $this->createMock(originalClassName: CallEventDeduplicator::class),
-			context: $this->createMock(originalClassName: CallContextService::class),
-			dispatcher: $this->createMock(originalClassName: IEventDispatcher::class),
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
-			callEvents: $this->createMock(originalClassName: CallEventLog::class)
+			deduplicator: $this->createMock(type: CallEventDeduplicator::class),
+			context: $this->createMock(type: CallContextService::class),
+			dispatcher: $this->createMock(type: IEventDispatcher::class),
+			logger: $this->createMock(type: LoggerInterface::class),
+			callEvents: $this->createMock(type: CallEventLog::class)
 		);
 
 	}//end intake()
@@ -62,7 +62,7 @@ class CtiEventIntakeSourceAndHeadersTest extends TestCase {
 	 * @return void
 	 */
 	public function testASourceIsFoundThroughTheResolver(): void {
-		$resolver = $this->createMock(originalClassName: CtiSourceResolver::class);
+		$resolver = $this->createMock(type: CtiSourceResolver::class);
 		$resolver->method('find')->willReturnMap(
 			[
 				['cti-1', ['provider' => 'webhook']],
@@ -82,7 +82,7 @@ class CtiEventIntakeSourceAndHeadersTest extends TestCase {
 	 * @return void
 	 */
 	public function testOnlyAllowlistedHeadersWithAValueAreHandedOver(): void {
-		$request = $this->createMock(originalClassName: IRequest::class);
+		$request = $this->createMock(type: IRequest::class);
 		$request->method('getHeader')->willReturnCallback(
 			static fn (string $name): string => match ($name) {
 				'authorization' => 'Bearer abc',
@@ -94,7 +94,7 @@ class CtiEventIntakeSourceAndHeadersTest extends TestCase {
 
 		$this->assertSame(
 			expected: ['authorization' => 'Bearer abc', 'x-signature' => 'sig'],
-			actual: $this->intake(resolver: $this->createMock(originalClassName: CtiSourceResolver::class))->headersFrom($request)
+			actual: $this->intake(resolver: $this->createMock(type: CtiSourceResolver::class))->headersFrom($request)
 		);
 
 	}//end testOnlyAllowlistedHeadersWithAValueAreHandedOver()

@@ -54,7 +54,7 @@ class AccountingSourcePullServiceTest extends TestCase {
 	 * @return AccountingSourcePullService
 	 */
 	private function service(?array $sourceData): AccountingSourcePullService {
-		$connections = $this->createMock(originalClassName: ConnectionCallService::class);
+		$connections = $this->createMock(type: ConnectionCallService::class);
 		$linked      = ['refusal' => ['code' => 'not-linked', 'reason' => 'not linked']];
 		if ($sourceData !== null) {
 			$source = new ObjectEntity();
@@ -63,9 +63,9 @@ class AccountingSourcePullServiceTest extends TestCase {
 		}
 
 		$connections->method('linkedSource')->willReturn($linked);
-		$this->flows = $this->createMock(originalClassName: EngineFlowRunnerInterface::class);
+		$this->flows = $this->createMock(type: EngineFlowRunnerInterface::class);
 
-		$references = $this->createMock(originalClassName: FlowReferenceResolver::class);
+		$references = $this->createMock(type: FlowReferenceResolver::class);
 		$references->method('resolve')->willReturnCallback(static fn (string $reference): ?string => match ($reference) {
 			'eboekhouden-pull' => 'flow-uuid-2',
 			'no-such-slug'     => null,
@@ -243,13 +243,13 @@ class AccountingSourcePullServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheListenerAnswersTheCommand(): void {
-		$service = $this->createMock(originalClassName: AccountingSourcePullService::class);
+		$service = $this->createMock(type: AccountingSourcePullService::class);
 		$service->method('pull')->willReturnOnConsecutiveCalls(
 			['mutations' => [], 'nextCursor' => 0],
 			['refusal' => ['code' => 'no-pull-flow', 'reason' => 'none']],
 			$this->throwException(exception: new RuntimeException(message: 'down'))
 		);
-		$listener = new AccountingSourcePullRequestedListener(service: $service, logger: $this->createMock(originalClassName: LoggerInterface::class));
+		$listener = new AccountingSourcePullRequestedListener(service: $service, logger: $this->createMock(type: LoggerInterface::class));
 
 		$events = [];
 		for ($i = 0; $i < 3; $i++) {

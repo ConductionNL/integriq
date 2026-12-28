@@ -117,13 +117,13 @@ class ErrorSinkExporterTest extends TestCase {
 	 * @return ErrorSinkSettings
 	 */
 	private function settings(): ErrorSinkSettings {
-		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$appConfig = $this->createMock(type: IAppConfig::class);
 		$get = fn (string $app, string $key, $default) => ($this->config[$key] ?? $default);
 		foreach (['getValueBool', 'getValueString', 'getValueInt'] as $getter) {
 			$appConfig->method($getter)->willReturnCallback($get);
 		}
 
-		$l10n = $this->createMock(originalClassName: IL10N::class);
+		$l10n = $this->createMock(type: IL10N::class);
 		$l10n->method('t')->willReturnArgument(0);
 
 		return new ErrorSinkSettings(appConfig: $appConfig, l: $l10n);
@@ -136,7 +136,7 @@ class ErrorSinkExporterTest extends TestCase {
 	 * @return IClientService
 	 */
 	private function clientService(): IClientService {
-		$client = $this->createMock(originalClassName: IClient::class);
+		$client = $this->createMock(type: IClient::class);
 		$client->method('post')->willReturnCallback(
 			function (string $url, array $options): IResponse {
 				$this->posted[] = [$url, $options];
@@ -144,12 +144,12 @@ class ErrorSinkExporterTest extends TestCase {
 					throw new RuntimeException('Connection refused');
 				}
 
-				$response = $this->createMock(originalClassName: IResponse::class);
+				$response = $this->createMock(type: IResponse::class);
 				$response->method('getStatusCode')->willReturn($this->answer);
 				return $response;
 			}
 		);
-		$clientService = $this->createMock(originalClassName: IClientService::class);
+		$clientService = $this->createMock(type: IClientService::class);
 		$clientService->method('newClient')->willReturn($client);
 
 		return $clientService;
@@ -166,9 +166,9 @@ class ErrorSinkExporterTest extends TestCase {
 	private function job(IJobList $jobList): ErrorSinkExportJob {
 		$settings = $this->settings();
 		$clientService = $this->clientService();
-		$credentials = $this->createMock(originalClassName: BrokeredCallServiceInterface::class);
+		$credentials = $this->createMock(type: BrokeredCallServiceInterface::class);
 		$credentials->method('resolveCredentialRef')->willReturn('Bearer collector-secret');
-		$time = $this->createMock(originalClassName: ITimeFactory::class);
+		$time = $this->createMock(type: ITimeFactory::class);
 		$time->method('getTime')->willReturn(1760000000);
 
 		return new ErrorSinkExportJob(
@@ -188,7 +188,7 @@ class ErrorSinkExporterTest extends TestCase {
 	 * @return void
 	 */
 	public function testASentryEnvelopeIsPostedToTheDsnEndpoint(): void {
-		$this->job(jobList: $this->createMock(originalClassName: IJobList::class))->run(['event' => $this->event(), 'attempt' => 0]);
+		$this->job(jobList: $this->createMock(type: IJobList::class))->run(['event' => $this->event(), 'attempt' => 0]);
 
 		$this->assertCount(expectedCount: 1, haystack: $this->posted);
 		[$url, $options] = $this->posted[0];
@@ -223,7 +223,7 @@ class ErrorSinkExporterTest extends TestCase {
 			'errorsink_credential_name' => 'otel-login',
 		];
 
-		$this->job(jobList: $this->createMock(originalClassName: IJobList::class))->run(['event' => $this->event(), 'attempt' => 0]);
+		$this->job(jobList: $this->createMock(type: IJobList::class))->run(['event' => $this->event(), 'attempt' => 0]);
 
 		$this->assertCount(expectedCount: 1, haystack: $this->posted);
 		[$url, $options] = $this->posted[0];
@@ -242,20 +242,20 @@ class ErrorSinkExporterTest extends TestCase {
 	 */
 	public function testTheRedactorRunsBeforeTheEventIsQueued(): void {
 		$queued = [];
-		$jobList = $this->createMock(originalClassName: IJobList::class);
+		$jobList = $this->createMock(type: IJobList::class);
 		$jobList->method('add')->willReturnCallback(
 			function (string $job, $argument) use (&$queued): void {
 				$queued[] = $argument;
 			}
 		);
-		$time = $this->createMock(originalClassName: ITimeFactory::class);
+		$time = $this->createMock(type: ITimeFactory::class);
 		$time->method('getTime')->willReturn(1760000000);
 		$listener = new ErrorSinkListener(
 			settings: $this->settings(),
 			redactor: new BodyRedactor(),
 			jobList: $jobList,
 			time: $time,
-			request: $this->createMock(originalClassName: IRequest::class)
+			request: $this->createMock(type: IRequest::class)
 		);
 
 		$listener->handle(
@@ -277,7 +277,7 @@ class ErrorSinkExporterTest extends TestCase {
 		$this->assertStringNotContainsString(needle: 'abcd1234efgh', haystack: (string)json_encode($queued[0]));
 		$this->assertSame(expected: 'No person found for BSN [redacted] (token: [redacted]', actual: $queued[0]['event']['message']);
 
-		$this->job(jobList: $this->createMock(originalClassName: IJobList::class))->run($queued[0]);
+		$this->job(jobList: $this->createMock(type: IJobList::class))->run($queued[0]);
 
 		$this->assertCount(expectedCount: 1, haystack: $this->posted);
 		$this->assertStringNotContainsString(needle: '999993653', haystack: $this->posted[0][1]['body']);
@@ -294,7 +294,7 @@ class ErrorSinkExporterTest extends TestCase {
 	public function testARefusedPostStopsAfterFourTriesWithoutLogging(): void {
 		$this->answer = 503;
 		$retries = [];
-		$jobList = $this->createMock(originalClassName: IJobList::class);
+		$jobList = $this->createMock(type: IJobList::class);
 		$jobList->method('scheduleAfter')->willReturnCallback(
 			function (string $job, int $runAfter, $argument) use (&$retries): void {
 				$this->assertSame(expected: ErrorSinkExportJob::class, actual: $job);
@@ -330,7 +330,7 @@ class ErrorSinkExporterTest extends TestCase {
 	 */
 	public function testAnUnreachableServiceIsRetriedAndAFailingRetryIsSwallowed(): void {
 		$this->answer = null;
-		$jobList = $this->createMock(originalClassName: IJobList::class);
+		$jobList = $this->createMock(type: IJobList::class);
 		$jobList->expects($this->once())->method('scheduleAfter')->willThrowException(new RuntimeException('database gone'));
 
 		$this->job(jobList: $jobList)->run(['event' => $this->event(), 'attempt' => 0]);
@@ -345,7 +345,7 @@ class ErrorSinkExporterTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheJobSendsNothingWhenOffEmptyOrNotDue(): void {
-		$jobList = $this->createMock(originalClassName: IJobList::class);
+		$jobList = $this->createMock(type: IJobList::class);
 		$jobList->expects($this->once())->method('scheduleAfter')->with(
 			ErrorSinkExportJob::class,
 			1760000999,
@@ -385,7 +385,7 @@ class ErrorSinkExporterTest extends TestCase {
 		}
 
 		$this->config['errorsink_endpoint'] = '';
-		$credentials = $this->createMock(originalClassName: BrokeredCallServiceInterface::class);
+		$credentials = $this->createMock(type: BrokeredCallServiceInterface::class);
 		$otlp = new OtlpLogExporter(clientService: $this->clientService(), settings: $this->settings(), credentials: $credentials);
 		$this->expectException(exception: RuntimeException::class);
 		$otlp->export(event: $this->event());
@@ -419,7 +419,7 @@ class ErrorSinkExporterTest extends TestCase {
 		$this->assertSame(expected: ['app' => 'integriq'], actual: $sentry['tags']);
 		$this->assertSame(expected: strlen($lines[2]), actual: json_decode($lines[1], true)['length']);
 
-		$credentials = $this->createMock(originalClassName: BrokeredCallServiceInterface::class);
+		$credentials = $this->createMock(type: BrokeredCallServiceInterface::class);
 		$exporter = new OtlpLogExporter(clientService: $this->clientService(), settings: $settings, credentials: $credentials);
 		$otlp = json_decode($exporter->body(event: $event), true);
 		$record = $otlp['resourceLogs'][0]['scopeLogs'][0]['logRecords'][0];

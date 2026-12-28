@@ -41,9 +41,9 @@ class ErrorSinkSettingsControllerTest extends TestCase {
 	 * @return void
 	 */
 	public function testGetConfigReturnsTheStoredSettings(): void {
-		$settings = $this->createMock(originalClassName: SettingsServiceInterface::class);
+		$settings = $this->createMock(type: SettingsServiceInterface::class);
 		$settings->method('getErrorSinkSettings')->willReturn(['enabled' => true, 'kind' => 'sentry']);
-		$controller = new ErrorSinkSettingsController(request: $this->createMock(originalClassName: IRequest::class), settings: $settings);
+		$controller = new ErrorSinkSettingsController(request: $this->createMock(type: IRequest::class), settings: $settings);
 
 		$response = $controller->getConfig();
 
@@ -58,7 +58,7 @@ class ErrorSinkSettingsControllerTest extends TestCase {
 	 * @return void
 	 */
 	public function testSetConfigPassesEveryFieldWithItsDefault(): void {
-		$request = $this->createMock(originalClassName: IRequest::class);
+		$request = $this->createMock(type: IRequest::class);
 		$request->method('getParam')->willReturnCallback(
 			static function (string $key, $default) {
 				if ($key === 'endpoint') {
@@ -68,7 +68,7 @@ class ErrorSinkSettingsControllerTest extends TestCase {
 				return $default;
 			}
 		);
-		$settings = $this->createMock(originalClassName: SettingsServiceInterface::class);
+		$settings = $this->createMock(type: SettingsServiceInterface::class);
 		$settings->expects($this->once())->method('saveErrorSinkSettings')->with(
 			[
 				'enabled' => false,
@@ -96,9 +96,9 @@ class ErrorSinkSettingsControllerTest extends TestCase {
 	 * @return void
 	 */
 	public function testARefusedValueAnswersBadRequest(): void {
-		$settings = $this->createMock(originalClassName: SettingsServiceInterface::class);
+		$settings = $this->createMock(type: SettingsServiceInterface::class);
 		$settings->method('saveErrorSinkSettings')->willThrowException(new InvalidArgumentException('The error service needs an endpoint or DSN.'));
-		$controller = new ErrorSinkSettingsController(request: $this->createMock(originalClassName: IRequest::class), settings: $settings);
+		$controller = new ErrorSinkSettingsController(request: $this->createMock(type: IRequest::class), settings: $settings);
 
 		$response = $controller->setConfig();
 

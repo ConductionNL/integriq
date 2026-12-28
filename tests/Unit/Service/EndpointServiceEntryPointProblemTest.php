@@ -87,39 +87,39 @@ class EndpointServiceEntryPointProblemTest extends TestCase {
 		parent::setUp();
 
 		$this->orObjectService = ObjectServiceMockBuilder::make(test: $this);
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$this->logger = $logger;
-		$urlGenerator = $this->createMock(originalClassName: IURLGenerator::class);
+		$urlGenerator = $this->createMock(type: IURLGenerator::class);
 		$urlGenerator->method('getBaseUrl')->willReturn('https://example.org');
-		$consumerScope = $this->createMock(originalClassName: \OCA\Integriq\Service\ConsumerScopeService::class);
+		$consumerScope = $this->createMock(type: \OCA\Integriq\Service\ConsumerScopeService::class);
 		$consumerScope->method('isAllowed')->willReturn(true);
-		$requestId = $this->createMock(originalClassName: IRequestId::class);
+		$requestId = $this->createMock(type: IRequestId::class);
 		$requestId->method('getId')->willReturn('req-replay-1');
 
 		$this->service = new EndpointService(
-			objectService: $this->createMock(originalClassName: ObjectService::class),
-			callService: $this->createMock(originalClassName: CallService::class),
+			objectService: $this->createMock(type: ObjectService::class),
+			callService: $this->createMock(type: CallService::class),
 			logger: $logger,
 			urlGenerator: $urlGenerator,
-			mappingService: $this->createMock(originalClassName: MappingService::class),
+			mappingService: $this->createMock(type: MappingService::class),
 			orObjectService: $this->orObjectService,
-			config: $this->createMock(originalClassName: IConfig::class),
-			storageService: $this->createMock(originalClassName: StorageService::class),
-			authorizationService: $this->createMock(originalClassName: OpenRegisterCredentialBridge::class),
-			containerInterface: $this->createMock(originalClassName: ContainerInterface::class),
-			synchronizationService: $this->createMock(originalClassName: SynchronizationService::class),
-			ruleService: $this->createMock(originalClassName: RuleService::class),
+			config: $this->createMock(type: IConfig::class),
+			storageService: $this->createMock(type: StorageService::class),
+			authorizationService: $this->createMock(type: OpenRegisterCredentialBridge::class),
+			containerInterface: $this->createMock(type: ContainerInterface::class),
+			synchronizationService: $this->createMock(type: SynchronizationService::class),
+			ruleService: $this->createMock(type: RuleService::class),
 			webhookSignatureService: new \OCA\Integriq\Service\WebhookSignatureService(logger: $logger),
-			rateLimitService: $this->createMock(originalClassName: \OCA\Integriq\Service\RateLimit\InboundRateLimitService::class),
+			rateLimitService: $this->createMock(type: \OCA\Integriq\Service\RateLimit\InboundRateLimitService::class),
 			compositeFanoutRule: new CompositeFanoutRule(orObjectService: $this->orObjectService, logger: $logger),
 			referenceNumberRule: new ReferenceNumberRule(),
 			avgBsnPolicyRule: new AvgBsnPolicyRule(),
-			approvalService: $this->createMock(originalClassName: \OCA\Integriq\Service\ApprovalService::class),
+			approvalService: $this->createMock(type: \OCA\Integriq\Service\ApprovalService::class),
 			requestId: $requestId,
-			engineFlowRunner: $this->createMock(originalClassName: EngineFlowRunnerInterface::class),
+			engineFlowRunner: $this->createMock(type: EngineFlowRunnerInterface::class),
 			consumerScopeService: $consumerScope,
-			schemaMapper: $this->createMock(originalClassName: \OCA\OpenRegister\Db\SchemaMapper::class),
-			orFileService: $this->createMock(originalClassName: \OCA\OpenRegister\Service\FileService::class),
+			schemaMapper: $this->createMock(type: \OCA\OpenRegister\Db\SchemaMapper::class),
+			orFileService: $this->createMock(type: \OCA\OpenRegister\Service\FileService::class),
 		);
 	}//end setUp()
 
@@ -129,7 +129,7 @@ class EndpointServiceEntryPointProblemTest extends TestCase {
 	 * @return ObjectEntity
 	 */
 	private function brokenEndpoint(): ObjectEntity {
-		$endpoint = $this->createMock(originalClassName: ObjectEntity::class);
+		$endpoint = $this->createMock(type: ObjectEntity::class);
 		$endpoint->method('getObject')->willThrowException(new Exception(message: 'storage gone'));
 		$endpoint->method('getUuid')->willReturn('endpoint-broken');
 
@@ -145,7 +145,7 @@ class EndpointServiceEntryPointProblemTest extends TestCase {
 	 * @return ObjectEntity
 	 */
 	private function endpointWithFailingRule(): ObjectEntity {
-		$rule = $this->createMock(originalClassName: ObjectEntity::class);
+		$rule = $this->createMock(type: ObjectEntity::class);
 		$rule->method('getObject')->willThrowException(new Exception(message: 'rule unreadable'));
 		$this->orObjectService->method('find')->willReturn($rule);
 
@@ -183,7 +183,7 @@ class EndpointServiceEntryPointProblemTest extends TestCase {
 	 * @return void
 	 */
 	public function testAFailedResumeIsAProblemDocument(): void {
-		$request = $this->createMock(originalClassName: IRequest::class);
+		$request = $this->createMock(type: IRequest::class);
 		$request->method('getId')->willReturn('req-resume-1');
 		$request->method('getMethod')->willReturn('POST');
 
@@ -205,7 +205,7 @@ class EndpointServiceEntryPointProblemTest extends TestCase {
 	 * @return void
 	 */
 	public function testAFailedResumeLogsTheCause(): void {
-		$request = $this->createMock(originalClassName: IRequest::class);
+		$request = $this->createMock(type: IRequest::class);
 		$request->method('getId')->willReturn('req-resume-3');
 		$request->method('getMethod')->willReturn('POST');
 
@@ -228,7 +228,7 @@ class EndpointServiceEntryPointProblemTest extends TestCase {
 	 * @return void
 	 */
 	public function testAResumedPipelineErrorIsAProblemDocument(): void {
-		$request = $this->createMock(originalClassName: IRequest::class);
+		$request = $this->createMock(type: IRequest::class);
 		$request->method('getId')->willReturn('req-resume-2');
 		$request->method('getMethod')->willReturn('POST');
 

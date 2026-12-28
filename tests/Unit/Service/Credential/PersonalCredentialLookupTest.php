@@ -38,7 +38,7 @@ class PersonalCredentialLookupTest extends TestCase {
 	 * @return void
 	 */
 	protected function setUp(): void {
-		$this->objects = $this->createMock(originalClassName: ObjectService::class);
+		$this->objects = $this->createMock(type: ObjectService::class);
 	}//end setUp()
 
 	/**
@@ -69,7 +69,7 @@ class PersonalCredentialLookupTest extends TestCase {
 	private function lookup(array $rows): PersonalCredentialLookup {
 		$this->objects->method('findAll')->willReturn(['results' => $rows]);
 
-		return new PersonalCredentialLookup(objectService: $this->objects, logger: $this->createMock(originalClassName: LoggerInterface::class));
+		return new PersonalCredentialLookup(objectService: $this->objects, logger: $this->createMock(type: LoggerInterface::class));
 	}//end lookup()
 
 	/**
@@ -90,7 +90,7 @@ class PersonalCredentialLookupTest extends TestCase {
 				]];
 			}
 		);
-		$lookup = new PersonalCredentialLookup(objectService: $this->objects, logger: $this->createMock(originalClassName: LoggerInterface::class));
+		$lookup = new PersonalCredentialLookup(objectService: $this->objects, logger: $this->createMock(type: LoggerInterface::class));
 
 		self::assertSame(expected: 'c-mine', actual: $lookup->credentialIdFor(provider: 'microsoft-entra', userId: 'pjansen'));
 		self::assertSame(
@@ -114,7 +114,7 @@ class PersonalCredentialLookupTest extends TestCase {
 
 		$this->setUp();
 		$this->objects->expects(self::never())->method('findAll');
-		$lookup = new PersonalCredentialLookup(objectService: $this->objects, logger: $this->createMock(originalClassName: LoggerInterface::class));
+		$lookup = new PersonalCredentialLookup(objectService: $this->objects, logger: $this->createMock(type: LoggerInterface::class));
 		self::assertNull(actual: $lookup->credentialIdFor(provider: 'microsoft-entra', userId: ''));
 		self::assertNull(actual: $lookup->credentialIdFor(provider: ' ', userId: 'pjansen'));
 	}//end testNoneOrTwoCredentialsAreNoGrant()
@@ -126,7 +126,7 @@ class PersonalCredentialLookupTest extends TestCase {
 	 */
 	public function testAFailingLookupIsNoGrant(): void {
 		$this->objects->method('findAll')->willThrowException(exception: new RuntimeException(message: 'register missing'));
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$logger->expects(self::once())->method('warning');
 		$lookup = new PersonalCredentialLookup(objectService: $this->objects, logger: $logger);
 
@@ -140,7 +140,7 @@ class PersonalCredentialLookupTest extends TestCase {
 	 */
 	public function testAPlainListAnswerIsRead(): void {
 		$this->objects->method('findAll')->willReturn([self::row(uuid: 'c-mine', owner: 'pjansen')]);
-		$lookup = new PersonalCredentialLookup(objectService: $this->objects, logger: $this->createMock(originalClassName: LoggerInterface::class));
+		$lookup = new PersonalCredentialLookup(objectService: $this->objects, logger: $this->createMock(type: LoggerInterface::class));
 
 		self::assertSame(expected: 'c-mine', actual: $lookup->credentialIdFor(provider: 'microsoft-entra', userId: 'pjansen'));
 	}//end testAPlainListAnswerIsRead()

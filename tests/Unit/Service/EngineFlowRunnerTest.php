@@ -58,7 +58,7 @@ class EngineFlowRunnerTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		parent::setUp();
-		$this->actingUser = $this->createMock(originalClassName: ActingUser::class);
+		$this->actingUser = $this->createMock(type: ActingUser::class);
 
 	}//end setUp()
 
@@ -119,14 +119,14 @@ class EngineFlowRunnerTest extends TestCase {
 	 * @return EngineFlowRunner
 	 */
 	private function runnerOver(mixed $flows): EngineFlowRunner {
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		if ($flows === null) {
 			$container->method('get')->willThrowException(new RuntimeException(message: 'not registered'));
 		} else {
 			$container->method('get')->with(EngineFlowRunner::FLOW_SERVICE_CLASS)->willReturn($flows);
 		}
 
-		$l10n = $this->createMock(originalClassName: IL10N::class);
+		$l10n = $this->createMock(type: IL10N::class);
 		$l10n->method('t')->willReturnCallback(
 			static function (string $text, array $params = []) {
 				return vsprintf(format: $text, values: $params);
@@ -330,7 +330,7 @@ class EngineFlowRunnerTest extends TestCase {
 	 */
 	public function testRunAsUserRunsTheFlowAsTheNamedUser(): void {
 		$flows = $this->fakeFlows(run: $this->runWith(status: 'completed'));
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$inside = false;
 		$this->actingUser->method('find')->with('flow-operator')->willReturn($user);
 		$this->actingUser->expects($this->once())

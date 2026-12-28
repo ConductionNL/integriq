@@ -121,11 +121,11 @@ final class OpenRegisterMappingEngine {
 	): MappingService {
 		self::requireEngine();
 
-		$callService                    ??= $test->getMockBuilder(CallService::class)->disableOriginalConstructor()->getMock();
-		$fileService                    ??= $test->getMockBuilder(FileService::class)->disableOriginalConstructor()->getMock();
-		$objectService                  ??= $test->getMockBuilder(ObjectService::class)->disableOriginalConstructor()->getMock();
-		$orObjectService                ??= $test->getMockBuilder(OrObjectService::class)->disableOriginalConstructor()->getMock();
-		$synchronizationContractService ??= $test->getMockBuilder(SynchronizationContractService::class)->disableOriginalConstructor()->getMock();
+		$callService                    ??= \OCA\Integriq\Tests\Helpers\MockAccess::builder($test, CallService::class)->disableOriginalConstructor()->getMock();
+		$fileService                    ??= \OCA\Integriq\Tests\Helpers\MockAccess::builder($test, FileService::class)->disableOriginalConstructor()->getMock();
+		$objectService                  ??= \OCA\Integriq\Tests\Helpers\MockAccess::builder($test, ObjectService::class)->disableOriginalConstructor()->getMock();
+		$orObjectService                ??= \OCA\Integriq\Tests\Helpers\MockAccess::builder($test, OrObjectService::class)->disableOriginalConstructor()->getMock();
+		$synchronizationContractService ??= \OCA\Integriq\Tests\Helpers\MockAccess::builder($test, SynchronizationContractService::class)->disableOriginalConstructor()->getMock();
 
 		$service    = null;
 		$dispatcher = self::dispatcher(
@@ -159,7 +159,7 @@ final class OpenRegisterMappingEngine {
 		);
 
 		$engine = new OrMappingService(
-			mappingMapper: $test->getMockBuilder(MappingMapperInterface::class)->getMock(),
+			mappingMapper: \OCA\Integriq\Tests\Helpers\MockAccess::builder($test, MappingMapperInterface::class)->getMock(),
 			cacheFactory: self::noCache($test),
 			logger: new NullLogger(),
 			events: $dispatcher,
@@ -331,8 +331,8 @@ final class OpenRegisterMappingEngine {
 	 * @return ICacheFactory The factory.
 	 */
 	private static function noCache(TestCase $test): ICacheFactory {
-		$cache   = $test->getMockBuilder(ICache::class)->getMock();
-		$factory = $test->getMockBuilder(ICacheFactory::class)->getMock();
+		$cache   = \OCA\Integriq\Tests\Helpers\MockAccess::builder($test, ICache::class)->getMock();
+		$factory = \OCA\Integriq\Tests\Helpers\MockAccess::builder($test, ICacheFactory::class)->getMock();
 		$factory->method('createDistributed')->willReturn($cache);
 		$factory->method('createLocal')->willReturn($cache);
 

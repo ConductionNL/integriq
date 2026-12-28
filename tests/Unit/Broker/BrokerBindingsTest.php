@@ -51,7 +51,7 @@ class BrokerBindingsTest extends TestCase {
 	 */
 	public function testInterfacesAreAliasedToTheirImplementations(): void {
 		$aliases = [];
-		$context = $this->createMock(originalClassName: IRegistrationContext::class);
+		$context = $this->createMock(type: IRegistrationContext::class);
 		$context->method('registerServiceAlias')->willReturnCallback(
 			callback: static function (string $alias, string $target) use (&$aliases): void {
 				$aliases[$alias] = $target;
@@ -77,7 +77,7 @@ class BrokerBindingsTest extends TestCase {
 	 */
 	public function testTheRegistryFactoryHoldsEveryTransportWithLogLast(): void {
 		$factories = [];
-		$context   = $this->createMock(originalClassName: IRegistrationContext::class);
+		$context   = $this->createMock(type: IRegistrationContext::class);
 		$context->expects($this->once())->method('registerService')->willReturnCallback(
 			callback: static function (string $name, callable $factory) use (&$factories): void {
 				$factories[$name] = $factory;
@@ -94,12 +94,12 @@ class BrokerBindingsTest extends TestCase {
 		$log = $this->transport(class: LogBrokerTransport::class, id: 'rabbitmq');
 
 		$requested = [];
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			callback: function (string $id) use (&$requested, $cloud, $kafka, $rabbit, $log) {
 				$requested[] = $id;
 				return match ($id) {
-					'Psr\Log\LoggerInterface' => $this->createMock(originalClassName: LoggerInterface::class),
+					'Psr\Log\LoggerInterface' => $this->createMock(type: LoggerInterface::class),
 					CloudEventsHttpTransport::class => $cloud,
 					KafkaRestTransport::class => $kafka,
 					RabbitMqHttpTransport::class => $rabbit,
@@ -129,7 +129,7 @@ class BrokerBindingsTest extends TestCase {
 	 * @return object
 	 */
 	private function transport(string $class, string $id): object {
-		$transport = $this->createMock(originalClassName: $class);
+		$transport = $this->createMock(type: $class);
 		$transport->method('getId')->willReturn($id);
 		return $transport;
 	}//end transport()

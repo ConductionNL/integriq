@@ -167,10 +167,10 @@ class ConnectorManifestTest extends TestCase {
 	 */
 	public function testTheS3AdapterReadsItsEntry(): void {
 		$adapter = new S3Adapter(
-			credentialBroker: $this->createMock(originalClassName: CredentialBrokerService::class),
-			appConfig: $this->createMock(originalClassName: IAppConfig::class),
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
-			l10n: $this->createMock(originalClassName: IL10N::class),
+			credentialBroker: $this->createMock(type: CredentialBrokerService::class),
+			appConfig: $this->createMock(type: IAppConfig::class),
+			logger: $this->createMock(type: LoggerInterface::class),
+			l10n: $this->createMock(type: IL10N::class),
 		);
 		$adapter = $adapter->withConnectorManifest(connectorManifest: new ConnectorManifest(manifestPath: $this->path));
 
@@ -200,12 +200,12 @@ class ConnectorManifestTest extends TestCase {
 		}
 
 		$database = new DatabaseAdapter(
-			credentialBroker: $this->createMock(originalClassName: CredentialBrokerService::class),
-			appConfig: $this->createMock(originalClassName: IAppConfig::class),
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
-			l10n: $this->createMock(originalClassName: IL10N::class),
-			connections: $this->createMock(originalClassName: DatabaseConnectionFactoryInterface::class),
-			credentials: $this->createMock(originalClassName: BrokeredCallService::class),
+			credentialBroker: $this->createMock(type: CredentialBrokerService::class),
+			appConfig: $this->createMock(type: IAppConfig::class),
+			logger: $this->createMock(type: LoggerInterface::class),
+			l10n: $this->createMock(type: IL10N::class),
+			connections: $this->createMock(type: DatabaseConnectionFactoryInterface::class),
+			credentials: $this->createMock(type: BrokeredCallService::class),
 		);
 		self::assertSame(expected: 'data-infra-database', actual: $database->getId());
 		self::assertSame(expected: ['basicAuth'], actual: $database->getAuthModes());
@@ -218,12 +218,12 @@ class ConnectorManifestTest extends TestCase {
 	 */
 	public function testWithConnectorManifestReturnsACopy(): void {
 		$database = new DatabaseAdapter(
-			credentialBroker: $this->createMock(originalClassName: CredentialBrokerService::class),
-			appConfig: $this->createMock(originalClassName: IAppConfig::class),
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
-			l10n: $this->createMock(originalClassName: IL10N::class),
-			connections: $this->createMock(originalClassName: DatabaseConnectionFactoryInterface::class),
-			credentials: $this->createMock(originalClassName: BrokeredCallService::class),
+			credentialBroker: $this->createMock(type: CredentialBrokerService::class),
+			appConfig: $this->createMock(type: IAppConfig::class),
+			logger: $this->createMock(type: LoggerInterface::class),
+			l10n: $this->createMock(type: IL10N::class),
+			connections: $this->createMock(type: DatabaseConnectionFactoryInterface::class),
+			credentials: $this->createMock(type: BrokeredCallService::class),
 		);
 		$copy = $database->withConnectorManifest(connectorManifest: new ConnectorManifest(manifestPath: $this->path));
 

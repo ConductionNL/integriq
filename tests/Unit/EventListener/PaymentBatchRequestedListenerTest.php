@@ -72,11 +72,11 @@ class PaymentBatchRequestedListenerTest extends TestCase {
 		$this->objectService = ObjectServiceMockBuilder::make($this);
 		$this->objectService->expects($this->never())->method('saveObject');
 
-		$l10n = $this->createMock(originalClassName: IL10N::class);
+		$l10n = $this->createMock(type: IL10N::class);
 		$l10n->method('t')->willReturnArgument(0);
 
 		$log      = new LogPaymentProvider();
-		$mollie   = $this->createMock(originalClassName: MolliePaymentProvider::class);
+		$mollie   = $this->createMock(type: MolliePaymentProvider::class);
 		$mollie->method('getProviderId')->willReturn('mollie');
 		$registry = new PaymentProviderRegistry(providers: [$mollie, $log]);
 		$this->listener = new PaymentBatchRequestedListener(
@@ -231,7 +231,7 @@ class PaymentBatchRequestedListenerTest extends TestCase {
 	 * @return void
 	 */
 	public function testAProviderFailureIsRefusedAndAHandledCommandIsLeftAlone(): void {
-		$batches = $this->createMock(originalClassName: PaymentBatchServiceInterface::class);
+		$batches = $this->createMock(type: PaymentBatchServiceInterface::class);
 		$batches->expects($this->once())->method('submitBatch')
 			->with($this->callback(callback: fn (array $payload): bool => $payload['sourceSlug'] === 'bank-live'))
 			->willThrowException(new PaymentProviderException(message: 'bank down'));

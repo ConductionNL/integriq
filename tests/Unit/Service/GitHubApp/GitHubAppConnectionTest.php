@@ -138,7 +138,7 @@ final class GitHubAppConnectionTest extends TestCase {
 		$pat    = 'ghp_'.str_repeat('B', 36);
 		$secret = json_encode(['appId' => 1, 'installationId' => 2, 'privateKeyPem' => $pat]);
 		$check  = new GitHubAppConnectionCheck(credentials: new GitHubAppCredentialReader(container: $this->container(secret: $secret)));
-		$result = $check->check(credentialId: 'conn-1', http: $this->createMock(originalClassName: ClientInterface::class));
+		$result = $check->check(credentialId: 'conn-1', http: $this->createMock(type: ClientInterface::class));
 
 		$this->assertFalse(condition: $result['ok']);
 		$this->assertSame(expected: 'credential', actual: $result['step']);
@@ -177,14 +177,14 @@ final class GitHubAppConnectionTest extends TestCase {
 	 */
 	public function testTheEndpointNeedsACredentialId(): void {
 		$reader     = new GitHubAppCredentialReader(container: $this->container(secret: new RuntimeException('detail')));
-		$config     = $this->createMock(originalClassName: IConfig::class);
+		$config     = $this->createMock(type: IConfig::class);
 		$disconnect = new GitHubAppDisconnect(
 			facts: new GitHubAppConnectionFacts(config: $config),
-			store: new GitHubAppCredentialStore(container: $this->createMock(originalClassName: ContainerInterface::class)),
+			store: new GitHubAppCredentialStore(container: $this->createMock(type: ContainerInterface::class)),
 			config: $config
 		);
 		$connection = new GitHubAppConnection(check: new GitHubAppConnectionCheck(credentials: $reader), disconnect: $disconnect);
-		$request    = $this->createMock(originalClassName: IRequest::class);
+		$request    = $this->createMock(type: IRequest::class);
 		$controller = new GitHubAppConnectionController(appName: 'integriq', request: $request, connection: $connection);
 
 		$this->assertSame(expected: 400, actual: $controller->test(credentialId: ' ')->getStatus());
@@ -257,7 +257,7 @@ final class GitHubAppConnectionTest extends TestCase {
 			'GET https://api.github.com/installation/repositories?per_page=100' => [200, 'repositories.json'],
 		];
 		$answers    = array_merge($answers, $override);
-		$http       = $this->createMock(originalClassName: ClientInterface::class);
+		$http       = $this->createMock(type: ClientInterface::class);
 		$http->method('request')->willReturnCallback(
 			static function (string $method, string $url, array $options) use (&$calls, $answers): Response {
 				$call    = $method.' '.$url;
@@ -311,7 +311,7 @@ final class GitHubAppConnectionTest extends TestCase {
 				return $this->secret;
 			}//end resolveInjectable()
 		};
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturn($broker);
 
 		return $container;

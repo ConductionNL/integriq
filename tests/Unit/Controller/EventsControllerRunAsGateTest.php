@@ -77,28 +77,28 @@ class EventsControllerRunAsGateTest extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 
-		$this->request = $this->createMock(originalClassName: IRequest::class);
-		$this->orObjectService = $this->createMock(originalClassName: OrObjectService::class);
-		$this->actionAuth = $this->createMock(originalClassName: ActionAuthService::class);
+		$this->request = $this->createMock(type: IRequest::class);
+		$this->orObjectService = $this->createMock(type: OrObjectService::class);
+		$this->actionAuth = $this->createMock(type: ActionAuthService::class);
 
-		$l10n = $this->createMock(originalClassName: IL10N::class);
+		$l10n = $this->createMock(type: IL10N::class);
 		$l10n->method('t')->willReturnCallback(static fn (string $text, array $parameters = []) => vsprintf(format: $text, values: $parameters));
 
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn('alice');
-		$userSession = $this->createMock(originalClassName: IUserSession::class);
+		$userSession = $this->createMock(type: IUserSession::class);
 		$userSession->method('getUser')->willReturn($user);
 
 		$this->controller = new EventsController(
 			appName: 'integriq',
 			request: $this->request,
 			orObjectService: $this->orObjectService,
-			eventService: $this->createMock(originalClassName: EventService::class),
+			eventService: $this->createMock(type: EventService::class),
 			l: $l10n,
 			userSession: $userSession,
 			actionAuth: $this->actionAuth,
-			signingPolicy: new SubscriptionSigningPolicy(signatures: $this->createMock(originalClassName: WebhookSignatureService::class)),
-			egressGuard: $this->createMock(originalClassName: EgressGuardInterface::class),
+			signingPolicy: new SubscriptionSigningPolicy(signatures: $this->createMock(type: WebhookSignatureService::class)),
+			egressGuard: $this->createMock(type: EgressGuardInterface::class),
 		);
 	}//end setUp()
 

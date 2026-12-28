@@ -69,10 +69,10 @@ class MolliePaymentProviderProbeTest extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 
-		$this->broker = $this->createMock(originalClassName: BrokeredCallService::class);
-		$l = $this->createMock(originalClassName: IL10N::class);
+		$this->broker = $this->createMock(type: BrokeredCallService::class);
+		$l = $this->createMock(type: IL10N::class);
 		$l->method('t')->willReturnArgument(0);
-		$this->logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$this->logger = $this->createMock(type: LoggerInterface::class);
 
 		$this->provider = new MolliePaymentProvider(brokeredCallService: $this->broker, l: $l, logger: $this->logger);
 

@@ -115,7 +115,7 @@ final class StaffToUntisSetTest extends TestCase {
 		array $assignments = [],
 		bool $allowed = true
 	): array {
-		$contracts = $this->createMock(originalClassName: SynchronizationContractService::class);
+		$contracts = $this->createMock(type: SynchronizationContractService::class);
 		$contracts->method('findTargetIdByOriginId')->willReturnCallback(
 			function (string $originId) use ($teacherId): ?string {
 				if ($originId === self::EMPLOYEE_ID) {
@@ -128,10 +128,10 @@ final class StaffToUntisSetTest extends TestCase {
 
 		$service = OpenRegisterMappingEngine::mappingService(
 			test: $this,
-			callService: $this->createMock(originalClassName: CallService::class),
-			fileService: $this->createMock(originalClassName: FileService::class),
-			objectService: $this->createMock(originalClassName: ObjectService::class),
-			orObjectService: $this->createMock(originalClassName: ORObjectService::class),
+			callService: $this->createMock(type: CallService::class),
+			fileService: $this->createMock(type: FileService::class),
+			objectService: $this->createMock(type: ObjectService::class),
+			orObjectService: $this->createMock(type: ORObjectService::class),
 			synchronizationContractService: $contracts,
 			lookup: $this->assignmentLookup(assignments: $assignments, allowed: $allowed),
 		);
@@ -153,11 +153,11 @@ final class StaffToUntisSetTest extends TestCase {
 			$entries = ['humaniq/OrgAssignment' => ['addedBy' => 'admin', 'addedAt' => '2026-11-25T00:00:00+00:00']];
 		}
 
-		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$appConfig = $this->createMock(type: IAppConfig::class);
 		$appConfig->method('getValueString')->willReturn((string)json_encode($entries));
-		$allowlist = new LookupAllowlist(appConfig: $appConfig, logger: $this->createMock(originalClassName: LoggerInterface::class));
+		$allowlist = new LookupAllowlist(appConfig: $appConfig, logger: $this->createMock(type: LoggerInterface::class));
 
-		$openRegister = $this->createMock(originalClassName: ORObjectService::class);
+		$openRegister = $this->createMock(type: ORObjectService::class);
 		$openRegister->method('findAll')->willReturnCallback(
 			static function (array $config = []) use ($assignments): array {
 				$filters = $config['filters'];
@@ -174,10 +174,10 @@ final class StaffToUntisSetTest extends TestCase {
 				return ['results' => array_slice($results, 0, $config['limit'])];
 			}
 		);
-		$objects = $this->createMock(originalClassName: SourceMappingServiceInterface::class);
+		$objects = $this->createMock(type: SourceMappingServiceInterface::class);
 		$objects->method('getOpenRegisters')->willReturn($openRegister);
 
-		return new MappingLookup(allowlist: $allowlist, objectService: $objects, logger: $this->createMock(originalClassName: LoggerInterface::class));
+		return new MappingLookup(allowlist: $allowlist, objectService: $objects, logger: $this->createMock(type: LoggerInterface::class));
 	}//end assignmentLookup()
 
 	/**

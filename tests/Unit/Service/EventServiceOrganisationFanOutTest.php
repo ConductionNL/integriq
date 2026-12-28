@@ -112,16 +112,16 @@ class EventServiceOrganisationFanOutTest extends TestCase {
 			}
 		);
 
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$this->service = new EventService(
 			objectService: $objectService,
-			clientService: $this->createMock(originalClassName: IClientService::class),
+			clientService: $this->createMock(type: IClientService::class),
 			logger: $logger,
 			signatureService: new WebhookSignatureService(logger: $logger),
-			synchronizationService: $this->createMock(originalClassName: SynchronizationService::class),
-			jobService: $this->createMock(originalClassName: JobService::class),
-			callService: $this->createMock(originalClassName: CallService::class),
-			engineFlowRunner: $this->createMock(originalClassName: EngineFlowRunnerInterface::class),
+			synchronizationService: $this->createMock(type: SynchronizationService::class),
+			jobService: $this->createMock(type: JobService::class),
+			callService: $this->createMock(type: CallService::class),
+			engineFlowRunner: $this->createMock(type: EngineFlowRunnerInterface::class),
 		);
 	}//end setUp()
 

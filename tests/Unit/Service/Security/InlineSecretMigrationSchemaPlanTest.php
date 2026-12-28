@@ -55,7 +55,7 @@ class InlineSecretMigrationSchemaPlanTest extends TestCase {
 		$this->objects = new RenderBoundarySimulatingObjectService();
 		$this->planner = new InlineSecretMigrationPlanner(
 			objectService: $this->objects,
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			logger: $this->createMock(type: LoggerInterface::class)
 		);
 	}//end setUp()
 

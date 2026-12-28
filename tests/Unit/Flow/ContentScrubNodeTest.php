@@ -45,15 +45,15 @@ final class ContentScrubNodeTest extends TestCase {
 	 * @return ContentScrubNode
 	 */
 	public static function node(TestCase $test, array $denylist=[]): ContentScrubNode {
-		$source = $test->getMockBuilder(DenylistSource::class)->getMock();
+		$source = \OCA\Integriq\Tests\Helpers\MockAccess::builder($test, DenylistSource::class)->getMock();
 		$source->method('entries')->willReturn($denylist);
-		$config = $test->getMockBuilder(IConfig::class)->getMock();
+		$config = \OCA\Integriq\Tests\Helpers\MockAccess::builder($test, IConfig::class)->getMock();
 		$config->method('getSystemValueString')->willReturn('test-secret');
-		$l10n = $test->getMockBuilder(IL10N::class)->getMock();
+		$l10n = \OCA\Integriq\Tests\Helpers\MockAccess::builder($test, IL10N::class)->getMock();
 		$l10n->method('t')->willReturnCallback(static fn (string $text, array $parameters=[]): string => vsprintf($text, $parameters));
 
 		return new ContentScrubNode(
-			guard: new OutboundContentGuard(denylist: $source, config: $config, logger: $test->getMockBuilder(LoggerInterface::class)->getMock()),
+			guard: new OutboundContentGuard(denylist: $source, config: $config, logger: \OCA\Integriq\Tests\Helpers\MockAccess::builder($test, LoggerInterface::class)->getMock()),
 			l10n: $l10n
 		);
 	}//end node()

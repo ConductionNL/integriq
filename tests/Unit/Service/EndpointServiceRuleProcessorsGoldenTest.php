@@ -422,7 +422,7 @@ class EndpointServiceRuleProcessorsGoldenTest extends TestCase {
 			$avgBsn,
 			$approval,
 			$this->createMock(IRequestId::class),
-			$this->createMock(originalClassName: EngineFlowRunnerInterface::class),
+			$this->createMock(type: EngineFlowRunnerInterface::class),
 			$this->createMock(ConsumerScopeService::class),
 			$schemaMapper,
 			$fileService,

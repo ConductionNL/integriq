@@ -41,7 +41,7 @@ class AttachmentHandoverTest extends TestCase {
 	 * @return IUser
 	 */
 	private function account(): IUser {
-		$account = $this->createMock(originalClassName: IUser::class);
+		$account = $this->createMock(type: IUser::class);
 		$account->method('getUID')->willReturn('of-account');
 
 		return $account;
@@ -53,7 +53,7 @@ class AttachmentHandoverTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheJobCarriesTheTargetTheAccountAndTheRefs(): void {
-		$jobList = $this->createMock(originalClassName: IJobList::class);
+		$jobList = $this->createMock(type: IJobList::class);
 		$jobList->expects($this->once())->method('add')->with(
 			FetchOpenFormulierenAttachmentsJob::class,
 			['objectId' => 'case-1', 'register' => 'dossiq', 'schema' => 'case', 'actingUserId' => 'of-account', 'attachments' => [['url' => 'https://a']]]
@@ -75,7 +75,7 @@ class AttachmentHandoverTest extends TestCase {
 	 * @return void
 	 */
 	public function testNothingIsQueuedWithoutRefsObjectOrAccount(): void {
-		$jobList = $this->createMock(originalClassName: IJobList::class);
+		$jobList = $this->createMock(type: IJobList::class);
 		$jobList->expects($this->never())->method('add');
 		$handover = new AttachmentHandover(jobList: $jobList, logger: new NullLogger());
 		$answer = ['objects' => [['id' => 'case-1', 'register' => 'dossiq', 'schema' => 'case']]];
@@ -94,7 +94,7 @@ class AttachmentHandoverTest extends TestCase {
 	 * @return void
 	 */
 	public function testAQueueFailureNeverFailsTheSubmit(): void {
-		$jobList = $this->createMock(originalClassName: IJobList::class);
+		$jobList = $this->createMock(type: IJobList::class);
 		$jobList->method('add')->willThrowException(new RuntimeException(message: 'database gone'));
 		$handover = new AttachmentHandover(jobList: $jobList, logger: new NullLogger());
 

@@ -101,12 +101,12 @@ class RemoteFileClientLiveTest extends TestCase {
 	 * @return RemoteFileClient
 	 */
 	private function client(string $password): RemoteFileClient {
-		$broker = $this->createMock(originalClassName: CredentialBrokerService::class);
+		$broker = $this->createMock(type: CredentialBrokerService::class);
 		$broker->method('resolveInjectable')->willReturn($password);
 
 		return new RemoteFileClient(
 			credentialBroker: $broker,
-			egressGuard: $this->createMock(originalClassName: EgressGuardInterface::class),
+			egressGuard: $this->createMock(type: EgressGuardInterface::class),
 			sessionFactory: new RemoteFileSessionFactory()
 		);
 	}//end client()

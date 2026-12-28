@@ -75,9 +75,9 @@ class PaymentIntentServiceReviewTest extends TestCase {
 		parent::setUp();
 
 		$this->objectService = ObjectServiceMockBuilder::make($this);
-		$this->mollieProvider = $this->createMock(originalClassName: MolliePaymentProvider::class);
-		$this->eventService = $this->createMock(originalClassName: EventService::class);
-		$l = $this->createMock(originalClassName: IL10N::class);
+		$this->mollieProvider = $this->createMock(type: MolliePaymentProvider::class);
+		$this->eventService = $this->createMock(type: EventService::class);
+		$l = $this->createMock(type: IL10N::class);
 		$l->method('t')->willReturnArgument(0);
 
 		$this->service = new PaymentIntentService(
@@ -86,7 +86,7 @@ class PaymentIntentServiceReviewTest extends TestCase {
 			mollieProvider: $this->mollieProvider,
 			eventService: $this->eventService,
 			l: $l,
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			logger: $this->createMock(type: LoggerInterface::class)
 		);
 
 	}//end setUp()
@@ -412,9 +412,9 @@ class PaymentIntentServiceReviewTest extends TestCase {
 	 * @return void
 	 */
 	public function testCheckProviderOfABindingWithoutAProbeSaysSo(): void {
-		$buckaroo = $this->createMock(originalClassName: PaymentProviderInterface::class);
+		$buckaroo = $this->createMock(type: PaymentProviderInterface::class);
 		$buckaroo->method('getProviderId')->willReturn('buckaroo');
-		$l = $this->createMock(originalClassName: IL10N::class);
+		$l = $this->createMock(type: IL10N::class);
 		$l->method('t')->willReturnArgument(0);
 		$service = new PaymentIntentService(
 			objectService: $this->objectService,
@@ -422,7 +422,7 @@ class PaymentIntentServiceReviewTest extends TestCase {
 			mollieProvider: $this->mollieProvider,
 			eventService: $this->eventService,
 			l: $l,
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			logger: $this->createMock(type: LoggerInterface::class),
 			providers: new PaymentProviderRegistry(providers: [$buckaroo])
 		);
 

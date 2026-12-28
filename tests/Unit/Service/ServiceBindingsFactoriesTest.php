@@ -243,7 +243,7 @@ class ServiceBindingsFactoriesTest extends TestCase {
 			}
 		};
 		$this->resolved[IntegrationRegistry::class] = $registry;
-		$context = $this->createMock(originalClassName: IBootContext::class);
+		$context = $this->createMock(type: IBootContext::class);
 		$context->method('getServerContainer')->willReturn($this->container());
 
 		(new ServiceBindings())->boot(context: $context);
@@ -284,7 +284,7 @@ class ServiceBindingsFactoriesTest extends TestCase {
 	 * @spec openspec/specs/repair-and-app-boot/spec.md#requirement-integrationprovider-boot-time-registration-with-or-integrationregistry-req-002
 	 */
 	public function testALoaderFailureIsLoggedNotThrown(): void {
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$logger->expects($this->once())->method('warning')->with(
 			$this->stringContains(string: 'failed to register IntegrationProviders with OR — adapter broke')
 		);
@@ -298,7 +298,7 @@ class ServiceBindingsFactoriesTest extends TestCase {
 				return true;
 			}
 		};
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			static function (string $id) use ($logger): object {
 				if ($id === 'Psr\Log\LoggerInterface') {
@@ -318,7 +318,7 @@ class ServiceBindingsFactoriesTest extends TestCase {
 			$this->stringContains('failed to register IntegrationProviders with OR — container broke'),
 			$this->callback(static fn (array $context): bool => $context['exception'] instanceof RuntimeException)
 		);
-		$container = $this->createMock(originalClassName: IServerContainer::class);
+		$container = $this->createMock(type: IServerContainer::class);
 		$container->method('get')->willReturnCallback(
 			static function (string $id) use ($logger): object {
 				if ($id === 'Psr\Log\LoggerInterface') {
@@ -335,7 +335,7 @@ class ServiceBindingsFactoriesTest extends TestCase {
 	}//end testABootFailureIsLoggedNotThrown()
 
 	public function testABootFailureWithoutALoggerIsSwallowed(): void {
-		$container = $this->createMock(originalClassName: IServerContainer::class);
+		$container = $this->createMock(type: IServerContainer::class);
 		$container->method('get')->willThrowException(new RuntimeException('no container'));
 		$context = $this->createMock(IBootContext::class);
 		$context->method('getServerContainer')->willReturn($container);
@@ -374,7 +374,7 @@ class ServiceBindingsFactoriesTest extends TestCase {
 	 * @return IServerContainer
 	 */
 	private function container(): IServerContainer {
-		$container = $this->createMock(originalClassName: IServerContainer::class);
+		$container = $this->createMock(type: IServerContainer::class);
 		$container->method('get')->willReturnCallback(
 			function (string $id): object {
 				if (isset($this->resolved[$id]) === false) {

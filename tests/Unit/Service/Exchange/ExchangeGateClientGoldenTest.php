@@ -93,7 +93,7 @@ class ExchangeGateClientGoldenTest extends TestCase {
 			dispatcher: $dispatcher,
 			appManager: $apps,
 			logger: $logger,
-			rosterRead: $this->createMock(originalClassName: OneRosterClassRosterRead::class)
+			rosterRead: $this->createMock(type: OneRosterClassRosterRead::class)
 		);
 
 	}//end client()

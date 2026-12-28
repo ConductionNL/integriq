@@ -50,7 +50,7 @@ class SeedEgressAllowedHostsTest extends TestCase {
 	 * @return SeedEgressAllowedHosts
 	 */
 	private function step(array $sources, ?\Throwable $failure = null): SeedEgressAllowedHosts {
-		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$appConfig = $this->createMock(type: IAppConfig::class);
 		$appConfig->method('getValueString')->willReturnCallback(
 			fn (string $app, string $key, string $default = ''): string => ($this->config[$key] ?? $default)
 		);
@@ -61,14 +61,14 @@ class SeedEgressAllowedHostsTest extends TestCase {
 			}
 		);
 
-		$objectService = $this->createMock(originalClassName: ObjectService::class);
+		$objectService = $this->createMock(type: ObjectService::class);
 		$objectService->method('findAll')->willReturn(['results' => $sources, 'total' => count($sources)]);
 		if ($failure !== null) {
-			$objectService = $this->createMock(originalClassName: ObjectService::class);
+			$objectService = $this->createMock(type: ObjectService::class);
 			$objectService->method('findAll')->willThrowException($failure);
 		}
 
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturn($objectService);
 
 		$guard = new class ($appConfig) extends EgressGuard {
@@ -91,7 +91,7 @@ class SeedEgressAllowedHostsTest extends TestCase {
 		return new SeedEgressAllowedHosts(
 			container: $container,
 			appConfig: $appConfig,
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			logger: $this->createMock(type: LoggerInterface::class),
 			guard: $guard,
 		);
 	}//end step()
@@ -115,7 +115,7 @@ class SeedEgressAllowedHostsTest extends TestCase {
 				['location' => 'sftp.example.nl'],
 				['location' => ''],
 			]
-		)->run($this->createMock(originalClassName: IOutput::class));
+		)->run($this->createMock(type: IOutput::class));
 
 		$this->assertSame(
 			expected: 'existing.example,xwiki,api.example.invalid',
@@ -132,7 +132,7 @@ class SeedEgressAllowedHostsTest extends TestCase {
 	public function testItRunsOnce(): void {
 		$this->config[SeedEgressAllowedHosts::SEEDED_KEY] = '1';
 
-		$this->step(sources: [['location' => 'http://xwiki:8080/xwiki']])->run($this->createMock(originalClassName: IOutput::class));
+		$this->step(sources: [['location' => 'http://xwiki:8080/xwiki']])->run($this->createMock(type: IOutput::class));
 
 		$this->assertArrayNotHasKey(key: EgressGuard::ALLOWED_HOSTS_KEY, array: $this->config);
 	}//end testItRunsOnce()
@@ -167,7 +167,7 @@ class SeedEgressAllowedHostsTest extends TestCase {
 	 * @return void
 	 */
 	public function testAFailingListDefersTheSeed(): void {
-		$output = $this->createMock(originalClassName: IOutput::class);
+		$output = $this->createMock(type: IOutput::class);
 		$output->expects($this->once())->method('info')->with($this->stringContains('could not be listed'));
 
 		$this->step(sources: [], failure: new \RuntimeException('no OpenRegister'))->run($output);
@@ -185,7 +185,7 @@ class SeedEgressAllowedHostsTest extends TestCase {
 		$entity = new \OCA\OpenRegister\Db\ObjectEntity();
 		$entity->setObject(['location' => 'http://xwiki:8080/xwiki']);
 
-		$this->step(sources: [$entity])->run($this->createMock(originalClassName: IOutput::class));
+		$this->step(sources: [$entity])->run($this->createMock(type: IOutput::class));
 
 		$this->assertSame('xwiki', $this->config[EgressGuard::ALLOWED_HOSTS_KEY]);
 	}//end testAnObjectEntitySourceIsRead()

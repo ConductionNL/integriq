@@ -80,12 +80,12 @@ class ApprovalTenantScopingTest extends TestCase {
 			'uuid-b'
 		);
 
-		$this->objects = $this->createMock(originalClassName: ORObjectService::class);
+		$this->objects = $this->createMock(type: ORObjectService::class);
 		$this->objects->method('find')->willReturnCallback(ForeignOrganisation::find(object: $foreign));
 
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn('alice');
-		$this->session = $this->createMock(originalClassName: IUserSession::class);
+		$this->session = $this->createMock(type: IUserSession::class);
 		$this->session->method('getUser')->willReturn($user);
 	}//end setUp()
 
@@ -98,10 +98,10 @@ class ApprovalTenantScopingTest extends TestCase {
 		return new ApprovalService(
 			objectService: $this->objects,
 			userSession: $this->session,
-			groupManager: $this->createMock(originalClassName: IGroupManager::class),
-			notificationManager: $this->createMock(originalClassName: INotificationManager::class),
-			urlGenerator: $this->createMock(originalClassName: IURLGenerator::class),
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			groupManager: $this->createMock(type: IGroupManager::class),
+			notificationManager: $this->createMock(type: INotificationManager::class),
+			urlGenerator: $this->createMock(type: IURLGenerator::class),
+			logger: $this->createMock(type: LoggerInterface::class),
 		);
 	}//end service()
 
@@ -134,18 +134,18 @@ class ApprovalTenantScopingTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheControllerRefusesARequestOfAnotherOrganisation(): void {
-		$decisions = $this->createMock(originalClassName: ApprovalDecisionServiceInterface::class);
+		$decisions = $this->createMock(type: ApprovalDecisionServiceInterface::class);
 		$decisions->expects($this->never())->method($this->anything());
 
-		$l = $this->createMock(originalClassName: IL10N::class);
+		$l = $this->createMock(type: IL10N::class);
 		$l->method('t')->willReturnArgument(0);
 
 		$controller = new ApprovalsController(
 			appName: 'integriq',
-			request: $this->createMock(originalClassName: IRequest::class),
+			request: $this->createMock(type: IRequest::class),
 			approvalService: $this->service(),
 			decisionService: $decisions,
-			actionAuth: $this->createMock(originalClassName: ActionAuthServiceInterface::class),
+			actionAuth: $this->createMock(type: ActionAuthServiceInterface::class),
 			userSession: $this->session,
 			l: $l,
 		);
