@@ -25,6 +25,7 @@ use OCA\Integriq\Service\BrokeredCallService;
 use OCA\Integriq\Service\Dso\DsoAccountRights;
 use OCA\Integriq\Service\Dso\DsoConnection;
 use OCA\Integriq\Service\GitHubApp\GitHubAppCredentialReader;
+use OCA\Integriq\Service\Intake\BrokerSignatureCheck;
 use OCA\Integriq\Service\Intake\WebhookConnection;
 use OCA\Integriq\Service\Intake\WebhookProfile;
 use OCA\Integriq\Service\WebhookSignatureService;
@@ -317,7 +318,7 @@ final class GitHubAppSessionlessTest extends TestCase {
 		WebhookSignatureService $signatures,
 		?ContainerInterface $container,
 		?LoggerInterface $logger=null,
-		string $hmacContract=WebhookConnection::HMAC_CONTRACT
+		string $hmacContract=BrokerSignatureCheck::HMAC_CONTRACT
 	): WebhookConnection {
 		$consumer = new ObjectEntity();
 		$consumer->setUuid('consumer-1');
@@ -332,14 +333,17 @@ final class GitHubAppSessionlessTest extends TestCase {
 		$rights = $this->createMock(originalClassName: DsoAccountRights::class);
 		$rights->method('missing')->willReturn([]);
 
+		$brokerCheck = null;
+		if ($container !== null) {
+			$brokerCheck = new BrokerSignatureCheck(container: $container, logger: $logger, hmacContract: $hmacContract);
+		}
+
 		return new WebhookConnection(
 			consumers: $connections,
 			signatureService: $signatures,
 			userManager: $users,
 			rights: $rights,
-			container: $container,
-			logger: $logger,
-			hmacContract: $hmacContract
+			brokerCheck: $brokerCheck
 		);
 	}//end receiver()
 
@@ -356,7 +360,7 @@ final class GitHubAppSessionlessTest extends TestCase {
 		$session->method('getUser')->willReturn($user);
 		$map = [
 			IUserSession::class                         => $session,
-			WebhookConnection::HMAC_CONTRACT            => $access,
+			BrokerSignatureCheck::HMAC_CONTRACT         => $access,
 			BrokeredCallService::INJECTION_CONTRACT     => $access,
 			BrokeredCallService::BROKER_CLASS           => $this->sessionBroker(),
 			ObjectService::class                        => $this->credentialObjects(),
