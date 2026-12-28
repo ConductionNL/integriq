@@ -31,7 +31,10 @@ The attachment's `content` field is an absolute URL on the Jira site (`/rest/api
 ### D5. Volume first
 
 Task 1 measures the attachment count and size per project over the `jira-cloud` source before the backfill runs, and reports it on the story, so the cloud disk can be checked first.
+<<<<<<< HEAD
 
 ### D6. The backfill reads the attachment issues, not the cases
 
 The backfill (`jira-attachments-backfill`, run by hand) reads the `jira-attachments` synchronization, which asks Jira only for the issues that have attachments, with only their attachments and restrictions. Reading the cases instead would ask Jira once per case, also for the many cases without attachments. Each issue gets its case uuid from `jira-issue-facts`, the same deterministic uuid the upsert writes, so no lookup table is needed. A restricted issue is skipped as the upsert skips it, and so is an issue whose case was never written, so no file is fetched for a case that does not exist. The rest go to `jira-issue-attachments`, which skips every attachment with a committed contract; that makes a replayed slice and a second backfill fetch nothing. The read runs in slices of at most 10 pages or 600 seconds, as the issue poll does, so a run of any size holds one page at a time.
+=======
+>>>>>>> origin/main

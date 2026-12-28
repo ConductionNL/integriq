@@ -301,7 +301,10 @@ class FetchFileNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConf
 			$json = (array)($item['json'] ?? []);
 
 			try {
-				$json = $this->fetchOne(json: $json, rule: $rule, idPath: $idPath, requireSaved: $requireSaved);
+				$json = match ($requireSaved) {
+					true => $this->fetchOneSaved(json: $json, rule: $rule, idPath: $idPath),
+					false => $this->fetchOne(json: $json, rule: $rule, idPath: $idPath),
+				};
 			} catch (Throwable $exception) {
 				$failure = $this->asNodeFailure(exception: $exception, rule: $rule);
 
@@ -347,43 +350,62 @@ class FetchFileNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConf
 	 * rule attaches files to an object; with nothing to attach them to the
 	 * service would fetch into the void and report success. That happens
 	 * legitimately — a skipped item never reaches `object-write` — so it is not
-	 * an error, but it must not look like work either. Under `requireSaved` a
-	 * record with no object id IS an error: the step promised a saved file.
+	 * an error, but it must not look like work either.
 	 *
 	 * @param array $json The record.
 	 * @param string $rule The rule reference.
 	 * @param string $idPath Dot-path to the written object's id.
-	 * @param bool $requireSaved Whether a fetch that saved no file fails the record.
 	 *
 	 * @return array The record, with placeholders applied when configured.
 	 *
-	 * @throws FlowNodeException When `requireSaved` is set and no file was saved.
-	 *
 	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
-	private function fetchOne(array $json, string $rule, string $idPath, bool $requireSaved=false): array {
-		$raw = FlowTemplate::lookup(path: $idPath, json: $json);
-		$objectId = '';
-		if (is_scalar($raw) === true) {
-			$objectId = trim((string)$raw);
-		}
+	private function fetchOne(array $json, string $rule, string $idPath): array {
+		$objectId = $this->objectIdOf(json: $json, idPath: $idPath);
 
 		// An item an earlier step failed on (the write, under onError
 		// `continue`) has no object to attach files to, and its error must
 		// reach the run log unchanged.
-		if (isset($json[FlowNodeSupport::ERROR_KEY]) === true || ($objectId === '' && $requireSaved === false)) {
+		if ($objectId === '' || isset($json[FlowNodeSupport::ERROR_KEY]) === true) {
 			return $json;
 		}
 
+		return $this->synchronizations->runFetchFileRule(
+			ruleId: $rule,
+			data: $json,
+			objectId: $objectId
+		);
+
+	}//end fetchOne()
+
+	/**
+	 * Run the rule for one record and fail it when no file was saved (`requireSaved`).
+	 *
+	 * A record with no object id is an error here, not a skip: the step
+	 * promised a saved file. A record an earlier step failed on passes on
+	 * unchanged, so its error reaches the run log.
+	 *
+	 * @param array $json The record.
+	 * @param string $rule The rule reference.
+	 * @param string $idPath Dot-path to the written object's id.
+	 *
+	 * @return array The record, with placeholders applied when configured.
+	 *
+	 * @throws FlowNodeException When there is no object, or the fetch saved no file.
+	 *
+	 * @spec openspec/changes/jira-attachments/design.md
+	 */
+	private function fetchOneSaved(array $json, string $rule, string $idPath): array {
+		if (isset($json[FlowNodeSupport::ERROR_KEY]) === true) {
+			return $json;
+		}
+
+		$objectId = $this->objectIdOf(json: $json, idPath: $idPath);
 		if ($objectId === '') {
 			throw new FlowNodeException(
 				message: $this->l10n->t('Fetch-file rule "%1$s" has no object to save the file on.', [$rule]),
 				details: ['kind' => 'fetch-file', 'rule' => $rule]
 			);
-		}
-
-		if ($requireSaved === false) {
-			return $this->synchronizations->runFetchFileRule(ruleId: $rule, data: $json, objectId: $objectId);
 		}
 
 		// Reset the tally, so what is read after the fetch is this record's alone.
@@ -402,7 +424,27 @@ class FetchFileNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConf
 
 		return $json;
 
-	}//end fetchOne()
+	}//end fetchOneSaved()
+
+	/**
+	 * The written object's id on a record, or an empty string.
+	 *
+	 * @param array $json The record.
+	 * @param string $idPath Dot-path to the written object's id.
+	 *
+	 * @return string The object id.
+	 *
+	 * @spec openspec/changes/jira-attachments/design.md
+	 */
+	private function objectIdOf(array $json, string $idPath): string {
+		$raw = FlowTemplate::lookup(path: $idPath, json: $json);
+		if (is_scalar($raw) === true) {
+			return trim((string)$raw);
+		}
+
+		return '';
+
+	}//end objectIdOf()
 
 	/**
 	 * Wrap a failure so the run log names the rule that produced it.
