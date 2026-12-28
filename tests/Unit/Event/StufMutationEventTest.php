@@ -25,6 +25,7 @@ namespace OCA\Integriq\Tests\Unit\Event;
 use OCA\Integriq\Event\StufCaseMutationEvent;
 use OCA\Integriq\Event\StufDocumentMutationEvent;
 use OCA\Integriq\Event\StufProviderQueryEvent;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -50,9 +51,8 @@ final class StufMutationEventTest extends TestCase {
 	 * @param string $class The event class.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider eventClasses
 	 */
+	#[DataProvider('eventClasses')]
 	public function testCarriesFieldsAndAcceptsWithIdentification(string $class): void {
 		$event = new $class('source-1', 'ref-9', 'W', ['identificatie' => 'X-1'], ['action' => 'update']);
 
@@ -77,9 +77,8 @@ final class StufMutationEventTest extends TestCase {
 	 * @param string $class The event class.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider eventClasses
 	 */
+	#[DataProvider('eventClasses')]
 	public function testOperationDefaultsToEmpty(string $class): void {
 		$event = new $class('source-1', 'ref-9', '', []);
 

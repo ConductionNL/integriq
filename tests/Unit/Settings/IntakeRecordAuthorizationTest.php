@@ -30,6 +30,7 @@ namespace OCA\Integriq\Tests\Unit\Settings;
 
 use OCA\Integriq\Service\Intake\IntakeGroups;
 use OCA\Integriq\Tests\Helpers\RegisterSchemaValidator;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -103,10 +104,10 @@ class IntakeRecordAuthorizationTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @dataProvider blocks
 	 *
 	 * @spec openspec/changes/archive/2026-10-07-bsn-intake-records-access-rules/specs/open-formulieren-intake/spec.md#scenario-an-ordinary-account-gets-nothing
 	 */
+	#[DataProvider('blocks')]
 	public function testTheRegisterCarriesTheBlock(string $slug, array $block): void {
 		$schema = RegisterSchemaValidator::descriptor()['components']['schemas'][$slug];
 
@@ -122,10 +123,10 @@ class IntakeRecordAuthorizationTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @dataProvider blocks
 	 *
 	 * @spec openspec/changes/archive/2026-10-07-bsn-intake-records-access-rules/specs/open-formulieren-intake/spec.md#scenario-an-ordinary-account-gets-nothing
 	 */
+	#[DataProvider('blocks')]
 	public function testTheDemoRegisterCarriesTheSameBlock(string $slug, array $block): void {
 		$mock = json_decode(
 			(string)file_get_contents(dirname(__DIR__, 3) . '/lib/Settings/integriq_mock_register.json'),
@@ -145,10 +146,10 @@ class IntakeRecordAuthorizationTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @dataProvider blocks
 	 *
 	 * @spec openspec/changes/archive/2026-10-07-bsn-intake-records-access-rules/specs/open-formulieren-intake/spec.md#scenario-an-ordinary-account-gets-nothing
 	 */
+	#[DataProvider('blocks')]
 	public function testNoRuleGrantsAPseudoGroup(string $slug, array $block): void {
 		$schema = RegisterSchemaValidator::descriptor()['components']['schemas'][$slug];
 		$named = array_merge(...array_values($schema['authorization']));

@@ -29,6 +29,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Settings;
 
 use OCA\Integriq\Service\Job\SynchronizationAction;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -179,12 +180,12 @@ class GatherContractTest extends TestCase {
 	 * fragment's own Source, through the fragment's own Mappings, and the Job
 	 * runs it through SynchronizationAction.
 	 *
-	 * @dataProvider connectorProvider
 	 *
 	 * @param string $filename The fragment's basename.
 	 *
 	 * @return void
 	 */
+	#[DataProvider('connectorProvider')]
 	public function testTheConnectorIsWiredSourceToMappingToSynchronizationToJob(string $filename): void {
 		$fragment = $this->fragment($filename);
 		$sources = $this->objects($fragment, 'source');
@@ -212,7 +213,6 @@ class GatherContractTest extends TestCase {
 	 * Every gathering fragment says, in its `$comment`, what it ingests, so a
 	 * disabled or blocked one is never an undocumented silent zero.
 	 *
-	 * @dataProvider connectorProvider
 	 *
 	 * @param string $filename The fragment's basename.
 	 *
@@ -220,6 +220,7 @@ class GatherContractTest extends TestCase {
 	 *
 	 * @spec openspec/specs/native-data-gathering-provider/spec.md#requirement-a-connector-blocked-on-an-unbuilt-capability-ships-disabled
 	 */
+	#[DataProvider('connectorProvider')]
 	public function testTheConnectorCarriesAComment(string $filename): void {
 		$comment = ($this->fragment($filename)['$comment'] ?? '');
 
@@ -249,12 +250,12 @@ class GatherContractTest extends TestCase {
 	 *
 	 * @param string $filename The fragment's basename.
 	 *
-	 * @dataProvider draftProvider
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/specs/native-data-gathering-provider/spec.md#requirement-a-connector-blocked-on-an-unbuilt-capability-ships-disabled
 	 */
+	#[DataProvider('draftProvider')]
 	public function testADraftShipsDisabledWithItsGapNamed(string $filename): void {
 		$fragment = $this->fragment(filename: $filename);
 

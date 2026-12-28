@@ -36,6 +36,7 @@ use OCA\Integriq\Service\SynchronizationContractService;
 use OCA\Integriq\Service\SynchronizationService;
 use OCA\OpenRegister\Service\FileService;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use ReflectionClass;
@@ -187,10 +188,10 @@ class OssCatalogueConnectorFragmentTest extends TestCase {
 	 * @param string $filename The fragment's basename.
 	 * @param string $source   The source value the rows carry.
 	 *
-	 * @dataProvider fragmentProvider
 	 *
 	 * @return void
 	 */
+	#[DataProvider('fragmentProvider')]
 	public function testTheConnectorWritesOssProductAndItsJobShipsOff(string $filename, string $source): void {
 		$objects = $this->objects(filename: $filename);
 
