@@ -37,6 +37,13 @@ use Twig\Extension\RuntimeExtensionInterface;
 class MappingContractRuntime implements RuntimeExtensionInterface {
 
 	/**
+	 * The mapping functions this runtime backs, each named after its method.
+	 *
+	 * @var list<string>
+	 */
+	public const FUNCTIONS = ['contractLinks', 'contractExternalId', 'contractObjectId'];
+
+	/**
 	 * Constructor.
 	 *
 	 * @param SynchronizationContractServiceInterface $contracts Reads contracts in system context.
@@ -67,6 +74,69 @@ class MappingContractRuntime implements RuntimeExtensionInterface {
 			$this->contracts->findAllObjects(filters: ['targetId' => $targetId])
 		);
 	}//end contractLinks()
+
+	/**
+	 * The outside record's id an object is linked to in one synchronization, in either direction.
+	 *
+	 * Inbound the object is the contract's target and the outside id its `originId`; outbound
+	 * (the object was published) the object is the origin and the outside id the `targetId`.
+	 * `{% set _ref = contractExternalId(case.uuid, 'github-issues') %}`.
+	 *
+	 * @param string $objectId          The object's uuid.
+	 * @param string $synchronizationId The synchronization's slug.
+	 *
+	 * @return string The outside id, '' when no contract links the object.
+	 *
+	 * @spec openspec/changes/github-ids-on-contracts/specs/issue-tracker-sync/spec.md#requirement-github-cases-hold-no-github-ids
+	 */
+	public function contractExternalId(string $objectId, string $synchronizationId): string {
+		return $this->counterpart(id: $objectId, synchronizationId: $synchronizationId, sides: [['targetId', 'originId'], ['originId', 'targetId']]);
+	}//end contractExternalId()
+
+	/**
+	 * The object an outside record's id is linked to in one synchronization, in either direction.
+	 *
+	 * The inverse of contractExternalId(): inbound the outside id is the `originId` and the object
+	 * the `targetId`; outbound the outside id is the `targetId` and the object the `originId`.
+	 *
+	 * @param string $externalId        The outside record's id.
+	 * @param string $synchronizationId The synchronization's slug.
+	 *
+	 * @return string The object's uuid, '' when no contract links the outside id.
+	 *
+	 * @spec openspec/changes/github-ids-on-contracts/specs/issue-tracker-sync/spec.md#requirement-github-cases-hold-no-github-ids
+	 */
+	public function contractObjectId(string $externalId, string $synchronizationId): string {
+		return $this->counterpart(id: $externalId, synchronizationId: $synchronizationId, sides: [['originId', 'targetId'], ['targetId', 'originId']]);
+	}//end contractObjectId()
+
+	/**
+	 * The first non-empty value on the other side of a contract that holds the id, trying each side in turn.
+	 *
+	 * @param string                    $id                The id to look up.
+	 * @param string                    $synchronizationId The synchronization's slug.
+	 * @param list<array{string, string}> $sides           Pairs of the field holding the id and the field read back.
+	 *
+	 * @return string The value, '' when none.
+	 */
+	private function counterpart(string $id, string $synchronizationId, array $sides): string {
+		$id = trim($id);
+		if ($id === '' || trim($synchronizationId) === '') {
+			return '';
+		}
+
+		foreach ($sides as [$held, $read]) {
+			foreach ($this->contracts->findAllObjects(filters: [$held => $id, 'synchronizationId' => $synchronizationId]) as $contract) {
+				$data  = $contract->jsonSerialize();
+				$value = trim((string)($data[$read] ?? ''));
+				if ($value !== '' && (string)($data['synchronizationId'] ?? '') === $synchronizationId) {
+					return $value;
+				}
+			}
+		}
+
+		return '';
+	}//end counterpart()
 
 	/**
 	 * The link one contract gives.

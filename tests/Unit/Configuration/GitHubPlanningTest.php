@@ -226,7 +226,7 @@ final class GitHubPlanningTest extends TestCase {
 
 		$settings = $this->settings();
 		$this->assertNotContains(needle: 'mijlpaal', haystack: $names($settings));
-		$this->assertContains(needle: 'issueNummer', haystack: $names($settings));
+		$this->assertContains(needle: 'trackerStatus', haystack: $names($settings));
 		$settings['planning']['enabled'] = false;
 		$this->assertContains(needle: 'mijlpaal', haystack: $names($settings));
 	}//end testPlanningMovesTheMilestoneOffTheCase()

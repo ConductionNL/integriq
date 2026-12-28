@@ -125,7 +125,7 @@ final class GitHubStoryStatusLabelTest extends TestCase {
 			['changed' => $out['changed'], 'case' => $case, 'settings' => $this->settings()]
 		);
 		$this->assertSame(['story', 'points:3', 'status:draft'], $patch['patch']['labels']);
-		$this->assertSame(['repository' => 'example-org/example-repo', 'number' => 7], $patch['target']);
+		$this->assertSame(['repository' => 'example-org/example-repo', 'number' => 7, 'reference' => 'github:example-org/example-repo#7'], $patch['target']);
 	}//end testDraftReplacesReady()
 
 	/**
@@ -137,7 +137,7 @@ final class GitHubStoryStatusLabelTest extends TestCase {
 		$out = $this->changes(self::case(['story', 'Status:Ready'], self::DRAFT));
 
 		$write = $out['labelWrite'];
-		$this->assertSame('github:example-org/example-repo#7', $write['externalReference']);
+		$this->assertArrayNotHasKey('externalReference', $write);
 		$this->assertSame(['story', 'status:draft', 'publicatie:klaar'], $write['tags']);
 		$this->assertArrayNotHasKey('properties', $write);
 	}//end testCaseKeepsTheNewLabels()
