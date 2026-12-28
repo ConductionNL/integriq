@@ -73,6 +73,7 @@ use OCA\Integriq\Service\Synchronization\RemoteFileTarget;
 use OCA\Integriq\Service\Adapter\DataInfra\RemoteFiles\RemoteFileClient;
 use OCA\Integriq\Service\Synchronization\PagedFetch;
 use OCA\Integriq\Service\Synchronization\IncrementalCursor;
+use OCA\Integriq\Service\Synchronization\CursorHeaderPaging;
 use OCA\Integriq\Service\Synchronization\PageNavigation;
 use OCA\Integriq\Service\Synchronization\SourcePageCursor;
 use OCA\Integriq\Service\Synchronization\SourceReadScope;
@@ -9139,16 +9140,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$fetch = $this->preparedApiFetch(synchronization: $synchronization, data: $data, isTest: $isTest, resolvedSource: $resolvedSource);
 
 		$pageResult = $this->fetchApiPages(fetch: $fetch);
-		$fetchInfo  = [
-			'complete' => $pageResult['complete'],
-			'pagesFetched' => $pageResult['pagesFetched'],
-			'failureReason' => $pageResult['failureReason'],
-			'failureStatus' => ($pageResult['failureStatus'] ?? null),
-			'resumePage' => ($pageResult['resumePage'] ?? null),
-			'resumeCursor' => ($pageResult['resumeCursor'] ?? null),
-			'sourceVersion' => ($pageResult['sourceVersion'] ?? null),
-			'pageLog' => ($pageResult['pageLog'] ?? []),
-		];
+		$fetchInfo  = self::apiFetchInfo(pageResult: $pageResult);
 
 		$objects = $this->shapeApiFetchObjects(fetch: $fetch, objects: $pageResult['objects']);
 
@@ -9160,6 +9152,29 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		return $objects;
 	}//end getAllObjectsFromApi()
+
+	/**
+	 * The fetch info a full read answers: completeness, the pages read and where the next run resumes.
+	 *
+	 * @param array $pageResult The fetchApiPages() result.
+	 *
+	 * @return array{complete: bool, pagesFetched: int, failureReason: ?string, failureStatus: ?int,
+	 *     resumePage: ?int, resumeCursor: ?string, sourceVersion: ?string, pageLog: array}
+	 *
+	 * @spec openspec/changes/sync-cursor-header-pagination/specs/synchronization-engine/spec.md#requirement-a-synchronization-follows-a-next-page-cursor-from-a-response-header
+	 */
+	private static function apiFetchInfo(array $pageResult): array {
+		return [
+			'complete' => $pageResult['complete'],
+			'pagesFetched' => $pageResult['pagesFetched'],
+			'failureReason' => $pageResult['failureReason'],
+			'failureStatus' => ($pageResult['failureStatus'] ?? null),
+			'resumePage' => ($pageResult['resumePage'] ?? null),
+			'resumeCursor' => ($pageResult['resumeCursor'] ?? null),
+			'sourceVersion' => ($pageResult['sourceVersion'] ?? null),
+			'pageLog' => ($pageResult['pageLog'] ?? []),
+		];
+	}//end apiFetchInfo()
 
 	/**
 	 * An API fetch with its source resolved, its request rendered and its pagination settled.
@@ -9767,55 +9782,30 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			$fetch->config['body'] = json_encode((new Dot($fetch->data))->get($fetch->useDataAsRequestBody));
 		}
 
+		$this->resumeApiFetchPosition(fetch: $fetch);
+	}//end configureApiFetch()
+
+	/**
+	 * Start a fetch where the last run stopped: at its stored page for a rate-limited, paced or
+	 * JSONL source, and at its stored cursor for a cursor-header read that stopped early.
+	 *
+	 * @param ApiFetch $fetch The fetch being configured.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/sync-cursor-header-pagination/specs/synchronization-engine/spec.md#requirement-a-synchronization-follows-a-next-page-cursor-from-a-response-header
+	 * @SuppressWarnings(PHPMD.StaticAccess) PageNavigation is the stateless paging rules, as everywhere else in this class.
+	 */
+	private function resumeApiFetchPosition(ApiFetch $fetch): void {
 		if ($this->resumesFromPageCursor(source: $fetch->source) === true || ($fetch->sourceConfig['format'] ?? null) === 'jsonl') {
 			$fetch->currentPage = (int)(($fetch->synchronization['currentPage'] ?? null) ?? 1);
 		}
 
-		$fetch->config = $this->withStoredCursor(config: $fetch->config, synchronization: $fetch->synchronization, sourceConfig: $fetch->sourceConfig);
-	}//end configureApiFetch()
-
-	/**
-	 * The cursor a cursor-header read that stopped early stored, or null when there is none to resume.
-	 *
-	 * @param array $synchronization The synchronization.
-	 * @param array $sourceConfig    The synchronization's sourceConfig.
-	 *
-	 * @return string|null
-	 *
-	 * @spec openspec/changes/sync-cursor-header-pagination/specs/synchronization-engine/spec.md#requirement-a-synchronization-follows-a-next-page-cursor-from-a-response-header
-	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) PageNavigation is the stateless paging rules, as everywhere else in this class.
-	 */
-	private function storedCursor(array $synchronization, array $sourceConfig): ?string {
-		$cursor = trim((string)($synchronization['currentCursor'] ?? ''));
-		if ($cursor === '' || PageNavigation::mode(sourceConfig: $sourceConfig) !== PageNavigation::MODE_CURSOR_HEADER) {
-			return null;
+		$cursor = trim((string)($fetch->synchronization['currentCursor'] ?? ''));
+		if ($cursor !== '' && PageNavigation::mode(sourceConfig: $fetch->sourceConfig) === PageNavigation::MODE_CURSOR_HEADER) {
+			$fetch->config = (PageNavigation::withToken(config: $fetch->config, sourceConfig: $fetch->sourceConfig, token: $cursor) ?? $fetch->config);
 		}
-
-		return $cursor;
-	}//end storedCursor()
-
-	/**
-	 * The request config with the stored cursor written in, so a cursor read that stopped early resumes there.
-	 *
-	 * @param array $config          The request config.
-	 * @param array $synchronization The synchronization.
-	 * @param array $sourceConfig    The synchronization's sourceConfig.
-	 *
-	 * @return array
-	 *
-	 * @spec openspec/changes/sync-cursor-header-pagination/specs/synchronization-engine/spec.md#requirement-a-synchronization-follows-a-next-page-cursor-from-a-response-header
-	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) PageNavigation is the stateless paging rules, as everywhere else in this class.
-	 */
-	private function withStoredCursor(array $config, array $synchronization, array $sourceConfig): array {
-		$cursor = $this->storedCursor(synchronization: $synchronization, sourceConfig: $sourceConfig);
-		if ($cursor === null) {
-			return $config;
-		}
-
-		return (PageNavigation::withCursor(config: $config, sourceConfig: $sourceConfig, cursor: $cursor) ?? $config);
-	}//end withStoredCursor()
+	}//end resumeApiFetchPosition()
 
 	/**
 	 * Fetch all pages with the call logs buffered.
@@ -10013,8 +10003,6 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	private function fetchAllPagesOptimized(PagedFetch $run): array {
 		$run->sourceConfig = ($run->synchronization['sourceConfig'] ?? []);
 		$run->maxPages = $run->sourceConfig['maxPages'] ?? $this::DEFAULT_MAX_PAGES;
-		// A run that fails on its resumed first page keeps the cursor it started from.
-		$run->cursor = $this->storedCursor(synchronization: $run->synchronization, sourceConfig: (array)$run->sourceConfig);
 
 		$this->startPagedFetch(run: $run);
 
@@ -10171,16 +10159,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			return false;
 		}
 
-		$run->endpoint = $nextInfo['endpoint'];
-		$run->config = $nextInfo['config'];
-		$run->currentPage = $nextInfo['page'];
-		$run->usesNextEndpoint = $nextInfo['usesNextEndpoint'];
-		if (isset($nextInfo['cursor']) === true) {
-			$run->cursor = (string)$nextInfo['cursor'];
-			$run->synchronization['currentCursor'] = $run->cursor;
-		}
-
-		$run->synchronization['currentPage'] = $run->currentPage;
+		$run->advanceTo(next: $nextInfo);
 		$this->persistPageCursor(synchronization: $run->synchronization, source: $run->source);
 
 		return true;
@@ -10265,36 +10244,24 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			return null;
 		}
 
-		$source           = $run->source;
-		$currentEndpoint  = $run->endpoint;
-		$config           = $run->config;
-		$synchronization  = $run->synchronization;
-		$currentPage      = $run->currentPage;
-
-		$sourceConfig = (array)($synchronization['sourceConfig'] ?? []);
+		$sourceConfig = (array)($run->synchronization['sourceConfig'] ?? []);
 		$mode = PageNavigation::mode(sourceConfig: $sourceConfig);
 		if ($mode === PageNavigation::MODE_BODY_TOKEN) {
 			return $this->nextBodyTokenPage(
-				currentEndpoint: $currentEndpoint,
-				config: $config,
-				currentPage: $currentPage,
+				currentEndpoint: $run->endpoint,
+				config: $run->config,
+				currentPage: $run->currentPage,
 				result: $result,
 				sourceConfig: $sourceConfig
 			);
 		}
 
 		if ($mode === PageNavigation::MODE_LINK_HEADER) {
-			return $this->nextLinkHeaderPage(source: $source, config: $config, currentPage: $currentPage, headers: $headers);
+			return $this->nextLinkHeaderPage(source: $run->source, config: $run->config, currentPage: $run->currentPage, headers: $headers);
 		}
 
 		if ($mode === PageNavigation::MODE_CURSOR_HEADER) {
-			return $this->nextCursorHeaderPage(
-				currentEndpoint: $currentEndpoint,
-				config: $config,
-				currentPage: $currentPage,
-				headers: $headers,
-				sourceConfig: $sourceConfig
-			);
+			return self::nextCursorHeaderPage(run: $run, headers: $headers);
 		}
 
 		return $this->nextPlainPage(run: $run, result: $result, sourceConfig: $sourceConfig);
@@ -10389,36 +10356,26 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * A cursor equal to the one just sent ends the read, so a source that keeps
 	 * answering its own cursor is not read forever.
 	 *
-	 * @param string $currentEndpoint The current page endpoint.
-	 * @param array  $config          The current request configuration.
-	 * @param int    $currentPage     The current page number.
-	 * @param array  $headers         The response headers.
-	 * @param array  $sourceConfig    The synchronization's sourceConfig.
+	 * @param PagedFetch $run     The paged fetch.
+	 * @param array      $headers The response headers of the page just read.
 	 *
 	 * @return array|null Next page information with its `cursor`, or null after the last page.
 	 *
 	 * @spec openspec/changes/sync-cursor-header-pagination/specs/synchronization-engine/spec.md#requirement-a-synchronization-follows-a-next-page-cursor-from-a-response-header
-	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) PageNavigation is the stateless paging rules, as everywhere else in this class.
 	 */
-	private function nextCursorHeaderPage(string $currentEndpoint, array $config, int $currentPage, array $headers, array $sourceConfig): ?array {
-		$cursor = PageNavigation::nextHeaderCursor(headers: $headers, sourceConfig: $sourceConfig);
-		if ($cursor === null) {
+	private static function nextCursorHeaderPage(PagedFetch $run, array $headers): ?array {
+		$paging = new CursorHeaderPaging(sourceConfig: (array)($run->synchronization['sourceConfig'] ?? []));
+		$cursor = $paging->next(headers: $headers);
+		$config = null;
+		if ($cursor !== null) {
+			$config = $paging->apply(config: $run->config, cursor: $cursor);
+		}
+
+		if ($config === null) {
 			return null;
 		}
 
-		$nextConfig = PageNavigation::withCursor(config: $config, sourceConfig: $sourceConfig, cursor: $cursor);
-		if ($nextConfig === null) {
-			return null;
-		}
-
-		return [
-			'endpoint' => $currentEndpoint,
-			'config' => $nextConfig,
-			'page' => ($currentPage + 1),
-			'usesNextEndpoint' => false,
-			'cursor' => $cursor,
-		];
+		return ['endpoint' => $run->endpoint, 'config' => $config, 'page' => ($run->currentPage + 1), 'usesNextEndpoint' => false, 'cursor' => $cursor];
 	}//end nextCursorHeaderPage()
 
 	/**

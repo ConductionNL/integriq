@@ -61,33 +61,19 @@ class PageNavigationTest extends TestCase {
 	}//end testCursorHeaderMode()
 
 	/**
-	 * The next request sends the header's cursor as the query parameter; has-more false or absent ends the read.
+	 * A resumed position goes through withToken, which writes a cursor-header cursor where that mode wants it.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/changes/sync-cursor-header-pagination/specs/synchronization-engine/spec.md#requirement-a-synchronization-follows-a-next-page-cursor-from-a-response-header
 	 */
-	public function testTheCursorHeaderIsFollowed(): void {
-		$sourceConfig = ['cursorHeader' => 'X-Next-Cursor', 'cursorParameter' => 'cursor', 'hasMoreHeader' => 'X-Has-More'];
+	public function testWithTokenWritesACursor(): void {
+		$sourceConfig = ['cursorHeader' => 'X-Next-Cursor', 'cursorParameter' => 'after'];
 
-		$this->assertSame('c-2', PageNavigation::nextHeaderCursor(headers: ['x-next-cursor' => ['c-2'], 'X-Has-More' => 'true'], sourceConfig: $sourceConfig));
-		$this->assertNull(PageNavigation::nextHeaderCursor(headers: ['X-Next-Cursor' => 'c-2', 'X-Has-More' => 'false'], sourceConfig: $sourceConfig));
-		$this->assertNull(PageNavigation::nextHeaderCursor(headers: ['X-Next-Cursor' => 'c-2'], sourceConfig: $sourceConfig));
-		$this->assertNull(PageNavigation::nextHeaderCursor(headers: ['X-Has-More' => 'true'], sourceConfig: $sourceConfig));
-
-		// Without a has-more header, a missing or empty cursor ends the read.
-		$this->assertSame('c-3', PageNavigation::nextHeaderCursor(headers: ['X-Next-Cursor' => 'c-3'], sourceConfig: ['cursorHeader' => 'X-Next-Cursor']));
-		$this->assertNull(PageNavigation::nextHeaderCursor(headers: ['X-Next-Cursor' => ''], sourceConfig: ['cursorHeader' => 'X-Next-Cursor']));
-
-		$config = PageNavigation::withCursor(config: ['query' => ['council' => 'a']], sourceConfig: $sourceConfig, cursor: 'c-2');
-		$this->assertSame(['council' => 'a', 'cursor' => 'c-2'], $config['query']);
-		$this->assertNull(PageNavigation::withCursor(config: $config, sourceConfig: $sourceConfig, cursor: 'c-2'), 'a repeated cursor ends the read');
-		$this->assertSame(['after' => 'c-9'], PageNavigation::withCursor(config: [], sourceConfig: ['cursorParameter' => 'after'], cursor: 'c-9')['query']);
-		$this->assertSame(['cursor' => 'c-9'], PageNavigation::withCursor(config: [], sourceConfig: [], cursor: 'c-9')['query']);
-
-		// A resumed position goes through withToken, which writes a cursor where the mode wants it.
-		$this->assertSame(['cursor' => 'c-5'], PageNavigation::withToken(config: [], sourceConfig: $sourceConfig, token: 'c-5')['query']);
-	}//end testTheCursorHeaderIsFollowed()
+		$this->assertSame(['after' => 'c-5'], PageNavigation::withToken(config: [], sourceConfig: $sourceConfig, token: 'c-5')['query']);
+		$this->assertSame(['nextPageToken' => 't'], PageNavigation::withToken(config: [], sourceConfig: [], token: 't')['query']);
+		$this->assertSame(['after' => 't'], PageNavigation::withToken(config: [], sourceConfig: ['pageTokenPath' => 'meta.after'], token: 't')['query']);
+	}//end testWithTokenWritesACursor()
 
 	/**
 	 * A repeated token ends the read rather than loop; a token can go into a JSON body.

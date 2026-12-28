@@ -124,13 +124,6 @@ class PagedFetch {
 	public array $pageLog = [];
 
 	/**
-	 * The cursor of the next page of a cursor-header read, or null.
-	 *
-	 * @var string|null
-	 */
-	public ?string $cursor = null;
-
-	/**
 	 * Record one page read.
 	 *
 	 * @param array $pageData The page as fetchSinglePageData() answered it.
@@ -168,6 +161,26 @@ class PagedFetch {
 	}//end __construct()
 
 	/**
+	 * Move to the next page as getNextPageInfo() described it, keeping its cursor on the synchronization.
+	 *
+	 * @param array{endpoint: string, config: array, page: int, usesNextEndpoint: bool, cursor?: string} $next The next page.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/sync-cursor-header-pagination/specs/synchronization-engine/spec.md#requirement-a-synchronization-follows-a-next-page-cursor-from-a-response-header
+	 */
+	public function advanceTo(array $next): void {
+		$this->endpoint = $next['endpoint'];
+		$this->config = $next['config'];
+		$this->currentPage = $next['page'];
+		$this->usesNextEndpoint = $next['usesNextEndpoint'];
+		$this->synchronization['currentPage'] = $this->currentPage;
+		if (isset($next['cursor']) === true) {
+			$this->synchronization['currentCursor'] = $next['cursor'];
+		}
+	}//end advanceTo()
+
+	/**
 	 * Stop the fetch before the source was fully read.
 	 *
 	 * @param string   $reason Why: `page_fetch_failed`, `max_pages_reached` or `memory_ceiling_reached`.
@@ -186,7 +199,8 @@ class PagedFetch {
 	/**
 	 * The fetch's answer: the objects and the fetch-completeness metadata.
 	 *
-	 * A read that stopped early answers the cursor of the page it did not read as
+	 * A read that stopped early answers the cursor of the page it did not read
+	 * (the synchronization's `currentCursor`, which a resumed read starts with) as
 	 * `resumeCursor`, so the next run starts there; a complete read answers null.
 	 *
 	 * @return array{objects: array, complete: bool, failureReason: ?string, failureStatus: ?int, pagesFetched: int,
@@ -197,7 +211,7 @@ class PagedFetch {
 	public function result(): array {
 		$resumeCursor = null;
 		if ($this->complete === false) {
-			$resumeCursor = $this->cursor;
+			$resumeCursor = ($this->synchronization['currentCursor'] ?? null);
 		}
 
 		return [

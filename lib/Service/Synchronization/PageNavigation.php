@@ -33,12 +33,8 @@ use Adbar\Dot;
  * - `linkHeader`: the `Link` response header's `rel="next"` URL.
  * - `nextLink`: a URL in the answer, at `nextPath` when set, else `next` or
  *   `@odata.nextLink`.
- * - `cursorHeader`: a cursor in the response header `cursorHeader` (for example
- *   `X-Next-Cursor`), sent on the next request as the query parameter
- *   `cursorParameter` (default `cursor`). With `hasMoreHeader` set (for example
- *   `X-Has-More`), reading stops when that header is absent or not true;
- *   without it, when the cursor header is absent, empty or repeated. Chosen
- *   when `cursorHeader` is set and no other mode is named.
+ * - `cursorHeader`: a cursor in a response header, chosen when `cursorHeader`
+ *   is set and no other mode is named; see {@see CursorHeaderPaging}.
  *
  * All four read one page at a time, so no page is fetched ahead by number.
  *
@@ -54,8 +50,6 @@ final class PageNavigation {
 
 	public const MODE_CURSOR_HEADER = 'cursorheader';
 
-	private const DEFAULT_CURSOR_PARAMETER = 'cursor';
-
 	private const DEFAULT_TOKEN_PATH = 'nextPageToken';
 
 	private const DEFAULT_LAST_PAGE_PATH = 'isLast';
@@ -66,6 +60,8 @@ final class PageNavigation {
 	 * @param array<string, mixed> $sourceConfig The synchronization's sourceConfig.
 	 *
 	 * @return string
+	 *
+	 * @spec openspec/changes/sync-cursor-header-pagination/specs/synchronization-engine/spec.md#requirement-a-synchronization-follows-a-next-page-cursor-from-a-response-header
 	 */
 	public static function mode(array $sourceConfig): string {
 		$mode = strtolower(trim((string)($sourceConfig['paginationMode'] ?? '')));
@@ -86,6 +82,8 @@ final class PageNavigation {
 	 * @param array<string, mixed> $sourceConfig The synchronization's sourceConfig.
 	 *
 	 * @return bool
+	 *
+	 * @spec openspec/changes/sync-cursor-header-pagination/specs/synchronization-engine/spec.md#requirement-a-synchronization-follows-a-next-page-cursor-from-a-response-header
 	 */
 	public static function isSequential(array $sourceConfig): bool {
 		$sequential = [self::MODE_BODY_TOKEN, self::MODE_LINK_HEADER, self::MODE_NEXT_LINK, self::MODE_CURSOR_HEADER];
@@ -150,16 +148,10 @@ final class PageNavigation {
 	 */
 	public static function withToken(array $config, array $sourceConfig, string $token): ?array {
 		if (self::mode(sourceConfig: $sourceConfig) === self::MODE_CURSOR_HEADER) {
-			return self::withCursor(config: $config, sourceConfig: $sourceConfig, cursor: $token);
+			return (new CursorHeaderPaging(sourceConfig: $sourceConfig))->apply(config: $config, cursor: $token);
 		}
 
-		$tokenPath = trim((string)($sourceConfig['pageTokenPath'] ?? self::DEFAULT_TOKEN_PATH));
-		$param = trim((string)($sourceConfig['pageTokenParam'] ?? ''));
-		if ($param === '') {
-			$segments = explode('.', $tokenPath);
-			$param = (string)end($segments);
-		}
-
+		$param = self::tokenParam(sourceConfig: $sourceConfig);
 		if (strtolower((string)($sourceConfig['paginationIn'] ?? 'query')) === 'body') {
 			return self::withBodyToken(config: $config, param: $param, token: $token);
 		}
@@ -174,6 +166,24 @@ final class PageNavigation {
 
 		return $config;
 	}//end withToken()
+
+	/**
+	 * The name a body token is sent under: `pageTokenParam`, else the last segment of `pageTokenPath`.
+	 *
+	 * @param array<string, mixed> $sourceConfig The synchronization's sourceConfig.
+	 *
+	 * @return string
+	 */
+	private static function tokenParam(array $sourceConfig): string {
+		$param = trim((string)($sourceConfig['pageTokenParam'] ?? ''));
+		if ($param !== '') {
+			return $param;
+		}
+
+		$segments = explode('.', trim((string)($sourceConfig['pageTokenPath'] ?? self::DEFAULT_TOKEN_PATH)));
+
+		return (string)end($segments);
+	}//end tokenParam()
 
 	/**
 	 * The `rel="next"` URL of a `Link` header, or null.
@@ -230,98 +240,6 @@ final class PageNavigation {
 
 		return $link;
 	}//end nextLinkInBody()
-
-	/**
-	 * The cursor a cursor-header answer names for its next page, or null when this page was the last.
-	 *
-	 * With `hasMoreHeader` set, the page is the last unless that header reads true
-	 * (`true`, `1` or `yes`); the cursor header must then also carry a value.
-	 *
-	 * @param array<string, mixed> $headers      The response headers; names in any case, values a string or a list.
-	 * @param array<string, mixed> $sourceConfig The synchronization's sourceConfig.
-	 *
-	 * @return string|null
-	 *
-	 * @spec openspec/changes/sync-cursor-header-pagination/specs/synchronization-engine/spec.md#requirement-a-synchronization-follows-a-next-page-cursor-from-a-response-header
-	 */
-	public static function nextHeaderCursor(array $headers, array $sourceConfig): ?string {
-		$hasMoreHeader = trim((string)($sourceConfig['hasMoreHeader'] ?? ''));
-		if ($hasMoreHeader !== '') {
-			$hasMore = strtolower(trim((string)self::header(headers: $headers, name: $hasMoreHeader)));
-			if (in_array($hasMore, ['true', '1', 'yes'], true) === false) {
-				return null;
-			}
-		}
-
-		$cursorHeader = trim((string)($sourceConfig['cursorHeader'] ?? ''));
-		if ($cursorHeader === '') {
-			return null;
-		}
-
-		$cursor = trim((string)self::header(headers: $headers, name: $cursorHeader));
-		if ($cursor === '') {
-			return null;
-		}
-
-		return $cursor;
-	}//end nextHeaderCursor()
-
-	/**
-	 * The request config with a cursor in its `cursorParameter` query parameter, or null when it already carries that cursor.
-	 *
-	 * @param array<string, mixed> $config       The request config.
-	 * @param array<string, mixed> $sourceConfig The synchronization's sourceConfig.
-	 * @param string               $cursor       The cursor.
-	 *
-	 * @return array<string, mixed>|null
-	 *
-	 * @spec openspec/changes/sync-cursor-header-pagination/specs/synchronization-engine/spec.md#requirement-a-synchronization-follows-a-next-page-cursor-from-a-response-header
-	 */
-	public static function withCursor(array $config, array $sourceConfig, string $cursor): ?array {
-		$param = trim((string)($sourceConfig['cursorParameter'] ?? ''));
-		if ($param === '') {
-			$param = self::DEFAULT_CURSOR_PARAMETER;
-		}
-
-		$query = (array)($config['query'] ?? []);
-		if ((string)($query[$param] ?? '') === $cursor) {
-			return null;
-		}
-
-		$query[$param] = $cursor;
-		$config['query'] = $query;
-
-		return $config;
-	}//end withCursor()
-
-	/**
-	 * The first value of a response header, matched case-insensitively, or null.
-	 *
-	 * @param array<string, mixed> $headers The response headers; values a string or a list.
-	 * @param string               $name    The header name.
-	 *
-	 * @return string|null
-	 */
-	private static function header(array $headers, string $name): ?string {
-		$wanted = strtolower($name);
-		foreach ($headers as $key => $value) {
-			if (strtolower((string)$key) !== $wanted) {
-				continue;
-			}
-
-			if (is_array($value) === true) {
-				$value = reset($value);
-			}
-
-			if (is_scalar($value) === false) {
-				return null;
-			}
-
-			return (string)$value;
-		}
-
-		return null;
-	}//end header()
 
 	/**
 	 * The config with the token written into its JSON body, or null when the body already carries it.
