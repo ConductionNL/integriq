@@ -28,12 +28,12 @@ use OCA\Integriq\PropertySource\PropertySourceRegistryInterface;
 use OCA\Integriq\PropertySource\PropertySourceResolver;
 use OCA\Integriq\PropertySource\PropertySourceResolverInterface;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Integriq\PropertySource\PropertySourceRegistrar
- * @uses   \OCA\Integriq\PropertySource\PropertySourceBindings
- */
+#[CoversClass(\OCA\Integriq\PropertySource\PropertySourceRegistrar::class)]
+#[UsesClass(\OCA\Integriq\PropertySource\PropertySourceBindings::class)]
 final class PropertySourceRegistrarTest extends TestCase {
 
 	/**

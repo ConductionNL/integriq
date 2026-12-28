@@ -19,13 +19,13 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service\Registration;
 
 use OCA\Integriq\Service\Registration\ZgwRegistrationRun;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * A registration run remembers the steps done so a retry skips them.
- *
- * @covers \OCA\Integriq\Service\Registration\ZgwRegistrationRun
  */
+#[CoversClass(\OCA\Integriq\Service\Registration\ZgwRegistrationRun::class)]
 class ZgwRegistrationRunTest extends TestCase {
 
 	/**

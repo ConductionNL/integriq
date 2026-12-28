@@ -22,13 +22,13 @@ namespace OCA\Integriq\Tests\Unit\Outbound\Identity;
 use OCA\Integriq\Outbound\Identity\AppSecret;
 use OCP\IAppConfig;
 use OCP\Security\ISecureRandom;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for minting and keeping the secret.
- *
- * @covers \OCA\Integriq\Outbound\Identity\AppSecret
  */
+#[CoversClass(\OCA\Integriq\Outbound\Identity\AppSecret::class)]
 class AppSecretTest extends TestCase {
 
 	/**

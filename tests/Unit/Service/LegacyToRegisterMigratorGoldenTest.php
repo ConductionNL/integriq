@@ -30,6 +30,7 @@ use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\DB\QueryBuilder\IQueryFunction;
 use OCP\IDBConnection;
 use OCP\Security\ISecureRandom;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -41,9 +42,8 @@ use RuntimeException;
  *
  * Regenerate the golden file on the code it must describe with
  * LEGACY_MIGRATOR_GOLDEN=1.
- *
- * @covers \OCA\Integriq\Service\Migration\LegacyToRegisterMigrator
  */
+#[CoversClass(\OCA\Integriq\Service\Migration\LegacyToRegisterMigrator::class)]
 class LegacyToRegisterMigratorGoldenTest extends TestCase {
 
 	private const GOLDEN = __DIR__ . '/../../fixtures/migration/legacy-to-register-migrate-all.json';

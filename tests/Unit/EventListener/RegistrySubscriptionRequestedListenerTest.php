@@ -34,15 +34,15 @@ use OCA\Integriq\EventListener\RegistrySubscriptionRequestedListener;
 use OCA\Integriq\Service\Registry\SubscriptionRequestHandler;
 use OCA\OpenRegister\Event\RegistrySubscriptionRequestedEvent;
 use OCP\EventDispatcher\Event;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use RuntimeException;
 
 /**
  * `RegistrySubscriptionRequestedListener`.
- *
- * @covers \OCA\Integriq\EventListener\RegistrySubscriptionRequestedListener
  */
+#[CoversClass(\OCA\Integriq\EventListener\RegistrySubscriptionRequestedListener::class)]
 class RegistrySubscriptionRequestedListenerTest extends TestCase {
 
 	/**

@@ -34,19 +34,20 @@ use OCA\Integriq\Exception\SynchronizationNotMigratableException;
 use OCA\Integriq\Service\JobToFlowGeneratorInterface;
 use OCA\Integriq\Service\RuleToFlowGeneratorInterface;
 use OCA\Integriq\Service\SynchronizationFlowGeneratorInterface;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Tester\CommandTester;
 use Throwable;
 
 /**
  * Recorded definitions and runs of the to-flow commands.
- *
- * @covers \OCA\Integriq\Command\JobToFlow
- * @covers \OCA\Integriq\Command\RuleToFlow
- * @covers \OCA\Integriq\Command\SynchronizationToFlow
- * @uses   \OCA\Integriq\Exception\EntityNotMigratableException
- * @uses   \OCA\Integriq\Exception\SynchronizationNotMigratableException
  */
+#[CoversClass(\OCA\Integriq\Command\JobToFlow::class)]
+#[CoversClass(\OCA\Integriq\Command\RuleToFlow::class)]
+#[CoversClass(\OCA\Integriq\Command\SynchronizationToFlow::class)]
+#[UsesClass(\OCA\Integriq\Exception\EntityNotMigratableException::class)]
+#[UsesClass(\OCA\Integriq\Exception\SynchronizationNotMigratableException::class)]
 class ToFlowCommandsGoldenTest extends TestCase {
 
 	private const GOLDEN = __DIR__ . '/../../fixtures/golden/to-flow-commands.json';

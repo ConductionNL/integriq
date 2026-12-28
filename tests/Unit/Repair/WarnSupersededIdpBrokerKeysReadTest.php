@@ -24,13 +24,12 @@ use OCA\Integriq\Auth\Idp\IdpBrokerConfig;
 use OCA\Integriq\Repair\WarnSupersededIdpBrokerKeys;
 use OCP\IAppConfig;
 use OCP\Migration\IOutput;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
-/**
- * @covers \OCA\Integriq\Repair\WarnSupersededIdpBrokerKeys
- */
+#[CoversClass(\OCA\Integriq\Repair\WarnSupersededIdpBrokerKeys::class)]
 class WarnSupersededIdpBrokerKeysReadTest extends TestCase {
 
 	/**

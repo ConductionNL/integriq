@@ -15,7 +15,7 @@
  *
  * @link https://www.integriq.nl
  *
- * @spec openspec/changes/gateway-declared-data-feeds/specs/declared-data-feeds/spec.md#requirement-an-app-declares-its-data-feeds-in-a-file-req-ddf-001
+ * @spec openspec/specs/declared-data-feeds/spec.md#requirement-an-app-declares-its-data-feeds-in-a-file-req-ddf-001
  */
 
 declare(strict_types=1);
@@ -33,7 +33,7 @@ use OCP\IRequest;
 /**
  * Admin only: re-reads every enabled app's feeds.json, or one app's.
  *
- * @spec openspec/changes/gateway-declared-data-feeds/specs/declared-data-feeds/spec.md#requirement-an-app-declares-its-data-feeds-in-a-file-req-ddf-001
+ * @spec openspec/specs/declared-data-feeds/spec.md#requirement-an-app-declares-its-data-feeds-in-a-file-req-ddf-001
  */
 class FeedsController extends Controller {
 
@@ -55,7 +55,7 @@ class FeedsController extends Controller {
 	 *
 	 * @return JSONResponse The counts and, per refused file or dataset, why.
 	 *
-	 * @spec openspec/changes/gateway-declared-data-feeds/specs/declared-data-feeds/spec.md#requirement-an-app-declares-its-data-feeds-in-a-file-req-ddf-001
+	 * @spec openspec/specs/declared-data-feeds/spec.md#requirement-an-app-declares-its-data-feeds-in-a-file-req-ddf-001
 	 */
 	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
 	public function sync(): JSONResponse {

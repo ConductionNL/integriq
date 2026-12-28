@@ -19,7 +19,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/class-roster-import-target/specs/exchange-jobs/spec.md#requirement-an-import-job-may-hand-a-schools-classes-to-learniq-as-class-roster-records
+ * @spec openspec/specs/exchange-jobs/spec.md#requirement-an-import-job-may-hand-a-schools-classes-to-learniq-as-class-roster-records
  */
 
 declare(strict_types=1);
@@ -37,7 +37,7 @@ namespace OCA\Integriq\Service\Exchange;
  * account), else by their `sourcedId`; learniq refuses a pupil it does not
  * know with ROSTER-UNKNOWN-PUPIL, naming the field.
  *
- * @spec openspec/changes/class-roster-import-target/specs/exchange-jobs/spec.md#requirement-an-import-job-may-hand-a-schools-classes-to-learniq-as-class-roster-records
+ * @spec openspec/specs/exchange-jobs/spec.md#requirement-an-import-job-may-hand-a-schools-classes-to-learniq-as-class-roster-records
  */
 class OneRosterClassRoster {
 
@@ -65,7 +65,7 @@ class OneRosterClassRoster {
 	 *
 	 * @return array<int, array<string, mixed>> One record per active class, in the source's order.
 	 *
-	 * @spec openspec/changes/class-roster-import-target/specs/exchange-jobs/spec.md#requirement-an-import-job-may-hand-a-schools-classes-to-learniq-as-class-roster-records
+	 * @spec openspec/specs/exchange-jobs/spec.md#requirement-an-import-job-may-hand-a-schools-classes-to-learniq-as-class-roster-records
 	 */
 	public function records(array $classes, array $enrollments, string $source, array $usernames=[]): array {
 		$members = $this->membersByClass(enrollments: $enrollments, usernames: $usernames);

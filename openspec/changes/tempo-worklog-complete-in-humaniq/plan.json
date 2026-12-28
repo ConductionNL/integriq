@@ -1,0 +1,21 @@
+{
+  "change": "tempo-worklog-complete-in-humaniq",
+  "project": "integriq",
+  "repo": "ConductionNL/integriq",
+  "base_branch": "main",
+  "tracking_issue": 5688,
+  "feature_branch": "feature/5688/tempo-worklog-complete",
+  "created": "2026-12-28",
+  "tasks": [
+    {"id": 1, "title": "Read the humaniq schemas", "status": "done"},
+    {"id": 2, "title": "Worklog booked only for a real Employee", "status": "done"},
+    {"id": 3, "title": "Leave request names the real Employee", "status": "done"},
+    {"id": 4, "title": "WBSO from the Tempo attribute", "status": "done"},
+    {"id": 5, "title": "Clocked start and end", "status": "done"},
+    {"id": 6, "title": "No Jira key in the description", "status": "done"},
+    {"id": 7, "title": "A resync links the case", "status": "done"},
+    {"id": 8, "title": "Project map", "status": "done"},
+    {"id": 9, "title": "Outbound author through the Employee", "status": "done"},
+    {"id": 10, "title": "Resync on cloud", "status": "todo"}
+  ]
+}

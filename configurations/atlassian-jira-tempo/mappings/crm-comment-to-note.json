@@ -1,0 +1,27 @@
+{
+    "cast": {
+        "author": "unsetIfValue==",
+        "authorName": "unsetIfValue==",
+        "createdAt": "unsetIfValue==",
+        "originalAuthor": "unsetIfValue==",
+        "originalAuthorId": "unsetIfValue==",
+        "parts": "jsonToArray",
+        "sourceVersion": "unsetIfValue=="
+    },
+    "description": "One scrubbed CRM comment as the notes of its lead or ticket, kept as synced notes. Reads `comment` (one entry of `crmText.comments`, after the scrub) and `settings`. A comment up to the note limit is one part; a longer one is cut into parts of at most `comments.chunk` characters, so nothing is lost. `parts` is exploded into one note each; each part carries its own source id (`externalId`: the comment id, or `<comment id>#<n>` for a part of a long comment), on which the note step deduplicates. The author is the account `crm-issue-text` resolved, else `jira:<accountId>`, which the note step files as an external author named `authorName`. originalAuthor and originalAuthorId keep the Jira author in the note's source link; the lead or ticket itself keeps no Jira id.",
+    "mapping": {
+        "author": "{{ (comment.author ?? '') ~ '' }}",
+        "authorName": "{{ (comment.authorName ?? '') ~ '' }}",
+        "createdAt": "{{ (comment.created ?? '') ~ '' }}",
+        "originalAuthor": "{{ (comment.authorName ?? '') ~ '' }}",
+        "originalAuthorId": "{{ (comment.authorId ?? '') ~ '' }}",
+        "parts": "{% set _id = (comment.id ?? '') ~ '' %}{% set _full = ((comment.body ?? '') ~ '')|trim %}{% if _full|length > settings.comments.maxChars %}{% set _parts = [] %}{% for _c in textChunks(_full, settings.comments.chunk) %}{% set _parts = _parts|merge([{'message': _c, 'externalId': _id ~ '#' ~ loop.index}]) %}{% endfor %}{{ _parts|json_encode(320) }}{% else %}{{ [{'message': _full, 'externalId': _id}]|json_encode(320) }}{% endif %}",
+        "sourceVersion": "{{ (comment.updated ?? '') ~ '' }}"
+    },
+    "name": "CRM comment to note",
+    "passThrough": false,
+    "reference": "https://integriq.app/configurations/atlassian-jira-tempo/mappings/crm-comment-to-note",
+    "slug": "crm-comment-to-note",
+    "unset": [],
+    "version": "1.0.0"
+}

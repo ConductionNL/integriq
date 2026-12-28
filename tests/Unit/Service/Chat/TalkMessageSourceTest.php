@@ -34,21 +34,21 @@ use OCP\IUserManager;
 use OCP\Search\ISearchQuery;
 use OCP\Search\SearchResult;
 use OCP\Search\SearchResultEntry;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
-/**
- * @covers \OCA\Integriq\Service\Chat\TalkMessageSource
- * @covers \OCA\Integriq\Service\Chat\IntegriqSearchQuery
- * @covers \OCA\Integriq\Service\Chat\TalkSearchHits
- * @uses \OCA\Integriq\Service\Chat\ThreadTranscript
- * @uses \OCA\Integriq\Service\Chat\TalkThreadReader
- * @uses \OCA\Integriq\EventListener\DocumentSearchRequestedListener
- * @uses \OCA\Integriq\Event\DocumentSearchRequestedEvent
- * @uses \OCA\Integriq\Event\DocumentConnectionRequestEvent
- */
+#[CoversClass(\OCA\Integriq\Service\Chat\TalkMessageSource::class)]
+#[CoversClass(\OCA\Integriq\Service\Chat\IntegriqSearchQuery::class)]
+#[CoversClass(\OCA\Integriq\Service\Chat\TalkSearchHits::class)]
+#[UsesClass(\OCA\Integriq\Service\Chat\ThreadTranscript::class)]
+#[UsesClass(\OCA\Integriq\Service\Chat\TalkThreadReader::class)]
+#[UsesClass(\OCA\Integriq\EventListener\DocumentSearchRequestedListener::class)]
+#[UsesClass(\OCA\Integriq\Event\DocumentSearchRequestedEvent::class)]
+#[UsesClass(\OCA\Integriq\Event\DocumentConnectionRequestEvent::class)]
 class TalkMessageSourceTest extends TestCase {
 
 	/**

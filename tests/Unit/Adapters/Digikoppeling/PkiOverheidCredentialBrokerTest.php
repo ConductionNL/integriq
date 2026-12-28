@@ -25,6 +25,8 @@ namespace OCA\Integriq\Tests\Unit\Adapters\Digikoppeling;
 
 use OCA\Integriq\Adapters\Digikoppeling\PkiOverheidCredentialResolver;
 use OCA\Integriq\Exception\DigikoppelingException;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 
@@ -34,11 +36,11 @@ use Psr\Container\ContainerInterface;
  * The unit bootstrap always declares OpenRegister's broker class (as a
  * stub), so the lookup goes to the container here.
  *
- * @covers \OCA\Integriq\Adapters\Digikoppeling\PkiOverheidCredentialResolver
- * @uses \OCA\Integriq\Exception\DigikoppelingException
  *
  * @spec openspec/specs/digikoppeling-adapter/spec.md
  */
+#[CoversClass(\OCA\Integriq\Adapters\Digikoppeling\PkiOverheidCredentialResolver::class)]
+#[UsesClass(\OCA\Integriq\Exception\DigikoppelingException::class)]
 class PkiOverheidCredentialBrokerTest extends TestCase {
 
 	/**

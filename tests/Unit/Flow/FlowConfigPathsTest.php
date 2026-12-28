@@ -20,14 +20,14 @@ namespace OCA\Integriq\Tests\Unit\Flow;
 
 use OCA\Integriq\Flow\FlowConfigPaths;
 use OCP\IL10N;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use UnexpectedValueException;
 
 /**
  * Defaults for absent paths, refusal of unusable paths, and path lists.
- *
- * @covers \OCA\Integriq\Flow\FlowConfigPaths
  */
+#[CoversClass(\OCA\Integriq\Flow\FlowConfigPaths::class)]
 class FlowConfigPathsTest extends TestCase {
 
 	private IL10N $l10n;

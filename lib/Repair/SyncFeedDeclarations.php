@@ -18,7 +18,7 @@
  *
  * @link https://www.integriq.nl
  *
- * @spec openspec/changes/gateway-declared-data-feeds/specs/declared-data-feeds/spec.md#requirement-an-app-declares-its-data-feeds-in-a-file-req-ddf-001
+ * @spec openspec/specs/declared-data-feeds/spec.md#requirement-an-app-declares-its-data-feeds-in-a-file-req-ddf-001
  */
 
 declare(strict_types=1);
@@ -34,7 +34,7 @@ use Psr\Log\LoggerInterface;
 /**
  * Syncs feed declarations; idempotent, and never throws.
  *
- * @spec openspec/changes/gateway-declared-data-feeds/specs/declared-data-feeds/spec.md#requirement-an-app-declares-its-data-feeds-in-a-file-req-ddf-001
+ * @spec openspec/specs/declared-data-feeds/spec.md#requirement-an-app-declares-its-data-feeds-in-a-file-req-ddf-001
  */
 class SyncFeedDeclarations implements IRepairStep {
 
@@ -55,7 +55,7 @@ class SyncFeedDeclarations implements IRepairStep {
 	 *
 	 * @return string The name.
 	 *
-	 * @spec openspec/changes/gateway-declared-data-feeds/specs/declared-data-feeds/spec.md#requirement-an-app-declares-its-data-feeds-in-a-file-req-ddf-001
+	 * @spec openspec/specs/declared-data-feeds/spec.md#requirement-an-app-declares-its-data-feeds-in-a-file-req-ddf-001
 	 */
 	public function getName(): string {
 		return 'Sync data feed declarations into Integriq feed endpoints (gateway-declared-data-feeds)';
@@ -68,7 +68,7 @@ class SyncFeedDeclarations implements IRepairStep {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/gateway-declared-data-feeds/specs/declared-data-feeds/spec.md#requirement-an-app-declares-its-data-feeds-in-a-file-req-ddf-001
+	 * @spec openspec/specs/declared-data-feeds/spec.md#requirement-an-app-declares-its-data-feeds-in-a-file-req-ddf-001
 	 */
 	public function run(IOutput $output): void {
 		if (class_exists('\\OCA\\OpenRegister\\Service\\ObjectService') === false) {
@@ -84,20 +84,29 @@ class SyncFeedDeclarations implements IRepairStep {
 			return;
 		}
 
+		$output->info(self::describe(summary: $summary));
+	}//end run()
+
+	/**
+	 * One line describing a sync summary.
+	 *
+	 * @param array<string, mixed> $summary The sync summary.
+	 *
+	 * @return string
+	 */
+	private static function describe(array $summary): string {
 		$refused = 'none';
 		if ($summary['refused'] !== []) {
 			$refused = implode(', ', array_keys($summary['refused']));
 		}
 
-		$output->info(
-			sprintf(
-				'Integriq: feed endpoints created %d, updated %d, deleted %d, unchanged %d; refused: %s',
-				$summary['created'],
-				$summary['updated'],
-				$summary['deleted'],
-				$summary['unchanged'],
-				$refused
-			)
+		return sprintf(
+			'Integriq: feed endpoints created %d, updated %d, deleted %d, unchanged %d; refused: %s',
+			$summary['created'],
+			$summary['updated'],
+			$summary['deleted'],
+			$summary['unchanged'],
+			$refused
 		);
-	}//end run()
+	}//end describe()
 }//end class

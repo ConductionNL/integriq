@@ -19,7 +19,7 @@
  *
  * @link https://www.integriq.nl
  *
- * @spec openspec/changes/gateway-declared-data-feeds/specs/declared-data-feeds/spec.md#requirement-an-app-declares-its-data-feeds-in-a-file-req-ddf-001
+ * @spec openspec/specs/declared-data-feeds/spec.md#requirement-an-app-declares-its-data-feeds-in-a-file-req-ddf-001
  */
 
 declare(strict_types=1);
@@ -29,7 +29,7 @@ namespace OCA\Integriq\Service\Feed;
 /**
  * Validates the fields, filter and scope of a feed; one message per problem.
  *
- * @spec openspec/changes/gateway-declared-data-feeds/specs/declared-data-feeds/spec.md#requirement-an-app-declares-its-data-feeds-in-a-file-req-ddf-001
+ * @spec openspec/specs/declared-data-feeds/spec.md#requirement-an-app-declares-its-data-feeds-in-a-file-req-ddf-001
  */
 class FeedSelectionValidator {
 
@@ -48,7 +48,7 @@ class FeedSelectionValidator {
 	 *
 	 * @return array<int, string> The problems.
 	 *
-	 * @spec openspec/changes/gateway-declared-data-feeds/specs/declared-data-feeds/spec.md#requirement-an-app-declares-its-data-feeds-in-a-file-req-ddf-001
+	 * @spec openspec/specs/declared-data-feeds/spec.md#requirement-an-app-declares-its-data-feeds-in-a-file-req-ddf-001
 	 */
 	public function fieldErrors(mixed $fields, string $where): array {
 		if ($this->isList(value: $fields) === false || $fields === []) {
@@ -77,7 +77,7 @@ class FeedSelectionValidator {
 	 *
 	 * @return array<int, string> The problems.
 	 *
-	 * @spec openspec/changes/gateway-declared-data-feeds/specs/declared-data-feeds/spec.md#requirement-an-app-declares-its-data-feeds-in-a-file-req-ddf-001
+	 * @spec openspec/specs/declared-data-feeds/spec.md#requirement-an-app-declares-its-data-feeds-in-a-file-req-ddf-001
 	 */
 	public function filterErrors(mixed $filter, string $where): array {
 		if (is_array($filter) === false || ($filter !== [] && array_is_list($filter) === true)) {
@@ -103,7 +103,7 @@ class FeedSelectionValidator {
 	 *
 	 * @return array<int, string> The problems.
 	 *
-	 * @spec openspec/changes/gateway-declared-data-feeds/specs/declared-data-feeds/spec.md#requirement-an-app-declares-its-data-feeds-in-a-file-req-ddf-001
+	 * @spec openspec/specs/declared-data-feeds/spec.md#requirement-an-app-declares-its-data-feeds-in-a-file-req-ddf-001
 	 */
 	public function scopeErrors(mixed $scope, string $where): array {
 		if (is_array($scope) === false) {
@@ -129,7 +129,7 @@ class FeedSelectionValidator {
 	 *
 	 * @return array<int, string> The problems.
 	 *
-	 * @spec openspec/changes/gateway-declared-data-feeds/specs/declared-data-feeds/spec.md#requirement-an-app-declares-its-data-feeds-in-a-file-req-ddf-001
+	 * @spec openspec/specs/declared-data-feeds/spec.md#requirement-an-app-declares-its-data-feeds-in-a-file-req-ddf-001
 	 */
 	public function unknownKeyErrors(array $data, array $known, string $prefix): array {
 		$errors = [];

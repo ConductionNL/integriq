@@ -22,15 +22,16 @@ namespace OCA\Integriq\Tests\Unit\Service\Security;
 
 use OCA\Integriq\Service\Security\SensitiveFieldRegistry;
 use OCA\Integriq\Service\Security\SensitiveValueMasker;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Masking cases for credential maps, templates and auth settings.
- *
- * @covers \OCA\Integriq\Service\Security\SensitiveValueMasker
- * @covers \OCA\Integriq\Service\Security\SensitiveFieldRegistry
- * @uses   \OCA\Integriq\Service\Security\StructuredSecretRedactor
  */
+#[CoversClass(\OCA\Integriq\Service\Security\SensitiveValueMasker::class)]
+#[CoversClass(\OCA\Integriq\Service\Security\SensitiveFieldRegistry::class)]
+#[UsesClass(\OCA\Integriq\Service\Security\StructuredSecretRedactor::class)]
 class SensitiveValueMaskerFollowUpTest extends TestCase {
 
 	private const P = SensitiveFieldRegistry::PLACEHOLDER;

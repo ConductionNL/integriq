@@ -6,7 +6,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/connectors-graph-document-search/specs/document-cms-connectors/spec.md#requirement-a-microsoft-365-source-answers-a-document-search-across-files-mail-and-chat-req-dcc-008
+ * @spec openspec/specs/document-cms-connectors/spec.md#requirement-a-microsoft-365-source-answers-a-document-search-across-files-mail-and-chat-req-dcc-008
  */
 
 declare(strict_types=1);
@@ -16,14 +16,13 @@ namespace OCA\Integriq\Tests\Unit\Service\Credential;
 use OCA\Integriq\Service\Credential\PersonalCredentialLookup;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
-/**
- * @covers \OCA\Integriq\Service\Credential\PersonalCredentialLookup
- */
+#[CoversClass(\OCA\Integriq\Service\Credential\PersonalCredentialLookup::class)]
 class PersonalCredentialLookupTest extends TestCase {
 
 	/**

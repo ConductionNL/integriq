@@ -1,0 +1,17 @@
+{
+    "cast": {
+        "role": "jsonToArray",
+        "skip": "bool"
+    },
+    "description": "The initiator role of a case: the issue's author as the case type's `genericRole: initiator` role. Reads `facts` (the author as a mapped user), `written` (the case as written) and `roleTypes` (the case type's initiator role type, read by the flow). `skip` is true when the author has no mapped user or the case type has no initiator role type, so no role is written and no GitHub login lands as a participant.",
+    "mapping": {
+        "role": "{% set _rt = roleTypes[0] ?? null %}{{ {'case': ((written.uuid ?? written.id ?? '') ~ ''), 'roleType': (_rt is iterable ? ((_rt.uuid ?? _rt.id ?? '') ~ '') : ''), 'participant': ((facts.author ?? '') ~ ''), 'name': (_rt is iterable and (_rt.name ?? null) is not null and (_rt.name ?? null) is not iterable) ? (_rt.name ~ '') : 'Initiator'}|json_encode(320) }}",
+        "skip": "{% set _rt = roleTypes[0] ?? null %}{{ (((facts.author ?? '') ~ '') == '' or _rt is not iterable or ((_rt.uuid ?? _rt.id ?? '') ~ '') == '' or ((written.uuid ?? written.id ?? '') ~ '') == '') ? 'true' : 'false' }}"
+    },
+    "name": "GitHub issue author as initiator role",
+    "passThrough": false,
+    "reference": "https://integriq.app/configurations/github-issues/mappings/github-initiator-role",
+    "slug": "github-initiator-role",
+    "unset": [],
+    "version": "1.0.0"
+}

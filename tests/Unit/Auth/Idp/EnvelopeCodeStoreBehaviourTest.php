@@ -22,14 +22,15 @@ use OCA\Integriq\Auth\Idp\EnvelopeCodeStore;
 use OCA\Integriq\Exception\IdpAssertionException;
 use OCP\ICacheFactory;
 use OCP\IMemcache;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests EnvelopeCodeStore.
- *
- * @covers \OCA\Integriq\Auth\Idp\EnvelopeCodeStore
- * @uses \OCA\Integriq\Auth\Idp\AtomicCache
  */
+#[CoversClass(\OCA\Integriq\Auth\Idp\EnvelopeCodeStore::class)]
+#[UsesClass(\OCA\Integriq\Auth\Idp\AtomicCache::class)]
 class EnvelopeCodeStoreBehaviourTest extends TestCase {
 
 	/**

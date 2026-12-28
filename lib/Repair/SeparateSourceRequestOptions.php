@@ -75,6 +75,14 @@ class SeparateSourceRequestOptions implements IRepairStep {
 	private const MAX_SOURCES = 10000;
 
 	/**
+	 * How the step lists every source: all of the source schema, up to MAX_SOURCES.
+	 */
+	private const LIST_CONFIG = [
+		'filters' => ['register' => self::REGISTER, 'schema' => self::SCHEMA],
+		'limit'   => self::MAX_SOURCES,
+	];
+
+	/**
 	 * The IAppConfig marker set once every source was handled.
 	 *
 	 * @var string
@@ -136,19 +144,9 @@ class SeparateSourceRequestOptions implements IRepairStep {
 			return;
 		}
 
-		$changed = 0;
-		$failed  = 0;
-		foreach ($uuids as $uuid) {
-			$result = $this->separateOne(objectService: $objectService, uuid: $uuid);
-			if ($result === null) {
-				$failed++;
-				continue;
-			}
-
-			if ($result === true) {
-				$changed++;
-			}
-		}
+		$tally   = $this->separateAll(objectService: $objectService, uuids: $uuids);
+		$changed = $tally['changed'];
+		$failed  = $tally['failed'];
 
 		if ($failed === 0) {
 			$this->appConfig->setValueBool(AppIdentity::APP_ID, self::MARKER_KEY, true);
@@ -187,6 +185,28 @@ class SeparateSourceRequestOptions implements IRepairStep {
 	}//end migrate()
 
 	/**
+	 * Separate every source and count what changed and what failed.
+	 *
+	 * @param OrObjectService $objectService OpenRegister's object service.
+	 * @param string[]        $uuids         The source uuids.
+	 *
+	 * @return array{changed: int, failed: int} The tally.
+	 */
+	private function separateAll(OrObjectService $objectService, array $uuids): array {
+		$tally = ['changed' => 0, 'failed' => 0];
+		foreach ($uuids as $uuid) {
+			$result = $this->separateOne(objectService: $objectService, uuid: $uuid);
+			if ($result === null) {
+				$tally['failed']++;
+			} else if ($result === true) {
+				$tally['changed']++;
+			}
+		}
+
+		return $tally;
+	}//end separateAll()
+
+	/**
 	 * Separate one source, read raw so its write-only values survive the save.
 	 *
 	 * @param OrObjectService $objectService OpenRegister's object service.
@@ -211,23 +231,7 @@ class SeparateSourceRequestOptions implements IRepairStep {
 				return false;
 			}
 
-			$object = $migrated['source'];
-			unset($object['id']);
-			$objectService->saveObject(
-				object: $object,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: self::REGISTER, schema: self::SCHEMA),
-					uuid: $uuid,
-					policy: new SavePolicy(silent: true)
-				),
-				_rbac: false,
-				_multitenancy: false
-			);
-
-			$this->logger->info(
-				'Integriq: copied undeclared request keys of a source into configuration.request',
-				['uuid' => $uuid, 'keys' => $migrated['copied']]
-			);
+			$this->saveSeparated(objectService: $objectService, migrated: $migrated + ['uuid' => $uuid]);
 
 			return true;
 		} catch (Throwable $exception) {
@@ -241,6 +245,40 @@ class SeparateSourceRequestOptions implements IRepairStep {
 	}//end separateOne()
 
 	/**
+	 * Save one separated source silently and log the copied keys.
+	 *
+	 * @param OrObjectService                                                    $objectService OpenRegister's object service.
+	 * @param array{source: array<string,mixed>, copied: string[], uuid: string} $migrated      The migrated source and its uuid.
+	 *
+	 * @return void
+	 */
+	private function saveSeparated(OrObjectService $objectService, array $migrated): void {
+		$object = $migrated['source'];
+		unset($object['id']);
+		$objectService->saveObject(object: $object, options: self::saveOptions(uuid: $migrated['uuid']), _rbac: false, _multitenancy: false);
+
+		$this->logger->info(
+			'Integriq: copied undeclared request keys of a source into configuration.request',
+			['uuid' => $migrated['uuid'], 'keys' => $migrated['copied']]
+		);
+	}//end saveSeparated()
+
+	/**
+	 * The options of a silent save of one source.
+	 *
+	 * @param string $uuid The source uuid.
+	 *
+	 * @return ObjectSaveOptions
+	 */
+	private static function saveOptions(string $uuid): ObjectSaveOptions {
+		return new ObjectSaveOptions(
+			target: new ObjectFindTarget(register: self::REGISTER, schema: self::SCHEMA),
+			uuid: $uuid,
+			policy: new SavePolicy(silent: true)
+		);
+	}//end saveOptions()
+
+	/**
 	 * The uuid of every source, or null when they cannot be listed.
 	 *
 	 * @param OrObjectService $objectService OpenRegister's object service.
@@ -248,15 +286,32 @@ class SeparateSourceRequestOptions implements IRepairStep {
 	 * @return string[]|null The uuids.
 	 */
 	private function sourceUuids(OrObjectService $objectService): ?array {
+		$sources = $this->listSources(objectService: $objectService);
+		if ($sources === null) {
+			return null;
+		}
+
+		$uuids = [];
+		foreach ($sources as $source) {
+			$uuid = $this->uuidOf(source: $source);
+			if ($uuid !== null) {
+				$uuids[] = $uuid;
+			}
+		}
+
+		return $uuids;
+	}//end sourceUuids()
+
+	/**
+	 * Every source as OpenRegister lists it, or null when they cannot be listed.
+	 *
+	 * @param OrObjectService $objectService OpenRegister's object service.
+	 *
+	 * @return array<int|string, mixed>|null The listed sources.
+	 */
+	private function listSources(OrObjectService $objectService): ?array {
 		try {
-			$sources = $objectService->findAll(
-				config: [
-					'filters' => ['register' => self::REGISTER, 'schema' => self::SCHEMA],
-					'limit' => self::MAX_SOURCES,
-				],
-				_rbac: false,
-				_multitenancy: false
-			);
+			$sources = $objectService->findAll(config: self::LIST_CONFIG, _rbac: false, _multitenancy: false);
 		} catch (Throwable $exception) {
 			$this->logger->warning(
 				'Integriq: could not list the sources to separate their request options',
@@ -267,25 +322,33 @@ class SeparateSourceRequestOptions implements IRepairStep {
 		}
 
 		if (is_array($sources['results'] ?? null) === true) {
-			$sources = $sources['results'];
+			return $sources['results'];
 		}
 
-		$uuids = [];
-		foreach ($sources as $source) {
-			$uuid = null;
-			if (is_array($source) === true) {
-				$uuid = ($source['id'] ?? ($source['uuid'] ?? null));
-			}
+		return $sources;
+	}//end listSources()
 
-			if ($source instanceof ObjectEntity) {
-				$uuid = $source->getUuid();
-			}
-
-			if (is_string($uuid) === true && $uuid !== '') {
-				$uuids[] = $uuid;
-			}
+	/**
+	 * The uuid of one listed source, or null when it has none.
+	 *
+	 * @param mixed $source A listed source, array or entity (untyped: pdepend counts a native `mixed` as a class).
+	 *
+	 * @return string|null The uuid.
+	 */
+	private function uuidOf($source): ?string {
+		$uuid = null;
+		if (is_array($source) === true) {
+			$uuid = ($source['id'] ?? ($source['uuid'] ?? null));
 		}
 
-		return $uuids;
-	}//end sourceUuids()
+		if ($source instanceof ObjectEntity) {
+			$uuid = $source->getUuid();
+		}
+
+		if (is_string($uuid) === true && $uuid !== '') {
+			return $uuid;
+		}
+
+		return null;
+	}//end uuidOf()
 }//end class

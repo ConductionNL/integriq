@@ -21,13 +21,13 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Exception;
 
 use OCA\Integriq\Exception\EudiIssuanceException;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * EudiIssuanceException.
- *
- * @covers \OCA\Integriq\Exception\EudiIssuanceException
  */
+#[CoversClass(\OCA\Integriq\Exception\EudiIssuanceException::class)]
 class EudiIssuanceExceptionTest extends TestCase {
 	/**
 	 * The exception carries its status, code and details.

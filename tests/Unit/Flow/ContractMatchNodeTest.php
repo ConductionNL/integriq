@@ -598,6 +598,35 @@ class ContractMatchNodeTest extends TestCase {
 	}//end testAContractWithALastErrorIsNeverSkipped()
 
 	/**
+	 * The decision hands on the origin key and URL the contract holds, so a later commit keeps them.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/contract-origin-key-url/specs/flow-sync-steps/spec.md#requirement-a-contract-keeps-the-origin-records-key-and-url-req-fss-008
+	 */
+	public function testTheDecisionCarriesTheStoredOriginKeyAndUrl(): void {
+		$this->givenOwner();
+
+		$json = ['id' => 'o-1', 'value' => 'changed'];
+		$payload = [
+			'uuid' => 'c-1',
+			'originId' => 'o-1',
+			'originHash' => 'an-older-hash',
+			'targetId' => 't-1',
+			'targetHash' => 'th-1',
+			'originKey' => 'CX-123',
+			'originUrl' => 'https://jira.example/browse/CX-123',
+		];
+		$this->contractService->method('findAllObjects')->willReturn([$this->contractObject(uuid: 'c-1', payload: $payload)]);
+
+		$out = $this->node->execute(new FlowNodeCall([['json' => $json]], ['synchronization' => 'demo-sync'], $this->context()));
+
+		$this->assertSame('update', $out[0]['json']['contract']['outcome']);
+		$this->assertSame('CX-123', $out[0]['json']['contract']['originKey']);
+		$this->assertSame('https://jira.example/browse/CX-123', $out[0]['json']['contract']['originUrl']);
+	}//end testTheDecisionCarriesTheStoredOriginKeyAndUrl()
+
+	/**
 	 * An EMPTY-string `targetHash` is as good as a missing one.
 	 *
 	 * A contract whose target hash is `''` never completed either, and the

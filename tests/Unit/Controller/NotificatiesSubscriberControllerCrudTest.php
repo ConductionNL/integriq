@@ -30,6 +30,7 @@ use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -37,9 +38,8 @@ use RuntimeException;
 
 /**
  * Listing, creating, updating and deleting abonnementen, and a callback whose processing fails.
- *
- * @covers \OCA\Integriq\Controller\NotificatiesSubscriberController
  */
+#[CoversClass(\OCA\Integriq\Controller\NotificatiesSubscriberController::class)]
 final class NotificatiesSubscriberControllerCrudTest extends TestCase {
 
 	/** @var IRequest&MockObject */

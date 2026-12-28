@@ -32,6 +32,8 @@ use OCA\Integriq\Service\DsoIngestService;
 use OCA\Integriq\Service\Security\RawSourceResolver;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -43,12 +45,12 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  * Covers the redelivery match, bijlage edge cases, getRequest() and
  * resolveActiveSourceAsEngine().
  *
- * @covers \OCA\Integriq\Service\DsoIngestService
- * @uses \OCA\Integriq\Exception\DsoProviderException
- * @uses \OCA\Integriq\Exception\DsoTranslationException
  *
  * @spec openspec/changes/archive/2026-07-15-dso-connector-adapter/specs/dso-connector-adapter/spec.md
  */
+#[CoversClass(\OCA\Integriq\Service\DsoIngestService::class)]
+#[UsesClass(\OCA\Integriq\Exception\DsoProviderException::class)]
+#[UsesClass(\OCA\Integriq\Exception\DsoTranslationException::class)]
 class DsoIngestServiceCoverageTest extends TestCase {
 
 	/**
@@ -206,6 +208,9 @@ class DsoIngestServiceCoverageTest extends TestCase {
 		$this->assertSame('received', $this->saves[0][0]['status']);
 		$this->assertSame(2, $this->saves[0][0]['rawRequest']['volgnummer']);
 		$this->assertSame('verzoek-new', $this->saves[1][2]);
+		$this->assertSame('', $this->saves[0][0]['correlationId']);
+		$this->assertSame('normal', $request->getObject()['mappedPriority']);
+		$this->assertSame('dso', $request->getObject()['mappedChannel']);
 
 	}//end testARedeliveryWithAnotherVolgnummerIsANewVerzoek()
 

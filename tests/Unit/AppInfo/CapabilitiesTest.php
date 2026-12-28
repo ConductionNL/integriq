@@ -19,13 +19,13 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\AppInfo;
 
 use OCA\Integriq\AppInfo\Capabilities;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The capabilities block advertises the dashboard HTTP data source.
- *
- * @covers \OCA\Integriq\AppInfo\Capabilities
  */
+#[CoversClass(\OCA\Integriq\AppInfo\Capabilities::class)]
 class CapabilitiesTest extends TestCase {
 
 	/**

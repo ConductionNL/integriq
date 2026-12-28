@@ -33,16 +33,15 @@ use OCA\Integriq\Tests\Support\OpenRegisterMappingEngine;
 use OCA\OpenRegister\Service\FileService as OrFileService;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
-/**
- * @covers \OCA\Integriq\Service\SynchronizationService
- * @covers \OCA\Integriq\Service\Synchronization\PageNavigation
- * @covers \OCA\Integriq\Service\Synchronization\IncrementalCursor
- */
+#[CoversClass(\OCA\Integriq\Service\SynchronizationService::class)]
+#[CoversClass(\OCA\Integriq\Service\Synchronization\PageNavigation::class)]
+#[CoversClass(\OCA\Integriq\Service\Synchronization\IncrementalCursor::class)]
 class SynchronizationSourceGenericsTest extends TestCase {
 
 	private const LOCATION = 'https://api.example.org/4';
@@ -273,6 +272,69 @@ class SynchronizationSourceGenericsTest extends TestCase {
 		$this->assertCount(3, $objects);
 		$this->assertTrue($info['complete']);
 	}//end testLinkHeaderPagingFollowsNext()
+
+	/**
+	 * Cursor-header paging sends each page's `X-Next-Cursor` as the `cursor` query parameter and stops when `X-Has-More` is false.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/sync-cursor-header-pagination/specs/synchronization-engine/spec.md#requirement-a-synchronization-follows-a-next-page-cursor-from-a-response-header
+	 */
+	public function testCursorHeaderPagingFollowsTheCursor(): void {
+		$this->pages = [
+			['body' => ['items' => [['id' => 1]]], 'headers' => ['X-Next-Cursor' => ['c-2'], 'X-Has-More' => ['true']]],
+			['body' => ['items' => [['id' => 2]]], 'headers' => ['x-next-cursor' => 'c-3', 'x-has-more' => 'true']],
+			['body' => ['items' => [['id' => 3]]], 'headers' => ['X-Next-Cursor' => 'c-4', 'X-Has-More' => 'false']],
+		];
+
+		[$objects, $info] = $this->read(
+			sourceConfig: ['cursorHeader' => 'X-Next-Cursor', 'cursorParameter' => 'cursor', 'hasMoreHeader' => 'X-Has-More', 'query' => ['council' => 'a']]
+		);
+
+		$this->assertCount(3, $this->calls, 'X-Has-More: false ends the read');
+		$this->assertArrayNotHasKey('cursor', ($this->calls[0]['config']['query'] ?? []));
+		$this->assertSame(['council' => 'a', 'cursor' => 'c-2'], $this->calls[1]['config']['query']);
+		$this->assertSame('c-3', $this->calls[2]['config']['query']['cursor']);
+		$this->assertSame(['/search', '/search', '/search'], array_column($this->calls, 'endpoint'));
+		$this->assertCount(3, $objects);
+		$this->assertTrue($info['complete']);
+		$this->assertNull($info['resumeCursor']);
+	}//end testCursorHeaderPagingFollowsTheCursor()
+
+	/**
+	 * A cursor read cut off by `maxPages` answers its last cursor, and a run that carries it starts there.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/sync-cursor-header-pagination/specs/synchronization-engine/spec.md#requirement-a-synchronization-follows-a-next-page-cursor-from-a-response-header
+	 */
+	public function testACursorReadResumesFromTheLastCursor(): void {
+		$sourceConfig = ['cursorHeader' => 'X-Next-Cursor', 'hasMoreHeader' => 'X-Has-More', 'maxPages' => 2];
+		$this->pages = [
+			['body' => ['items' => [['id' => 1]]], 'headers' => ['X-Next-Cursor' => 'c-2', 'X-Has-More' => 'true']],
+			['body' => ['items' => [['id' => 2]]], 'headers' => ['X-Next-Cursor' => 'c-3', 'X-Has-More' => 'true']],
+		];
+
+		[, $info] = $this->read(sourceConfig: $sourceConfig);
+
+		$this->assertCount(2, $this->calls);
+		$this->assertFalse($info['complete']);
+		$this->assertSame('max_pages_reached', $info['failureReason']);
+		$this->assertSame('c-3', $info['resumeCursor']);
+
+		$this->calls = [];
+		$this->pages = [
+			['body' => ['items' => [['id' => 3]]], 'headers' => ['X-Has-More' => 'false']],
+		];
+
+		[$objects, $info] = $this->read(sourceConfig: $sourceConfig, extra: ['currentCursor' => 'c-3']);
+
+		$this->assertCount(1, $this->calls);
+		$this->assertSame('c-3', $this->calls[0]['config']['query']['cursor'], 'the resumed run does not start from the first page');
+		$this->assertCount(1, $objects);
+		$this->assertTrue($info['complete']);
+		$this->assertNull($info['resumeCursor']);
+	}//end testACursorReadResumesFromTheLastCursor()
 
 	/**
 	 * A next link on another origin is refused and the read is incomplete.

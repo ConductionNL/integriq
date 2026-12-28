@@ -35,14 +35,14 @@ use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The rights route: the session, and the gate's answer per action.
- *
- * @covers \OCA\Integriq\Controller\IntakeChannelsController
  */
+#[CoversClass(\OCA\Integriq\Controller\IntakeChannelsController::class)]
 class IntakeChannelsControllerRightsTest extends TestCase {
 
 	/**

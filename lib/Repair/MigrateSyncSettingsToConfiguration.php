@@ -25,7 +25,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/integration-configuration-packages/specs/jira-tempo-sync/spec.md#requirement-old-settings-move-into-the-configuration-once-req-jts-035
+ * @spec openspec/specs/jira-tempo-sync/spec.md#requirement-old-settings-move-into-the-configuration-once-req-jts-035
  */
 
 declare(strict_types=1);
@@ -50,7 +50,7 @@ use Throwable;
 /**
  * Applies the packages' app-config migration plans.
  *
- * @spec openspec/changes/integration-configuration-packages/specs/jira-tempo-sync/spec.md#requirement-old-settings-move-into-the-configuration-once-req-jts-035
+ * @spec openspec/specs/jira-tempo-sync/spec.md#requirement-old-settings-move-into-the-configuration-once-req-jts-035
  */
 class MigrateSyncSettingsToConfiguration implements IRepairStep {
 
@@ -90,7 +90,7 @@ class MigrateSyncSettingsToConfiguration implements IRepairStep {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/integration-configuration-packages/specs/jira-tempo-sync/spec.md#requirement-old-settings-move-into-the-configuration-once-req-jts-035
+	 * @spec openspec/specs/jira-tempo-sync/spec.md#requirement-old-settings-move-into-the-configuration-once-req-jts-035
 	 */
 	public function getName(): string {
 		return 'Move sync settings from app config into the configuration packages that replace them';
@@ -103,7 +103,7 @@ class MigrateSyncSettingsToConfiguration implements IRepairStep {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/integration-configuration-packages/specs/jira-tempo-sync/spec.md#requirement-old-settings-move-into-the-configuration-once-req-jts-035
+	 * @spec openspec/specs/jira-tempo-sync/spec.md#requirement-old-settings-move-into-the-configuration-once-req-jts-035
 	 */
 	public function run(IOutput $output): void {
 		try {

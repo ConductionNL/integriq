@@ -284,7 +284,7 @@ class Microsoft365Adapter extends AbstractCategoryAdapterProvider implements Doc
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/connectors-graph-document-search/specs/document-cms-connectors/spec.md#requirement-a-microsoft-365-source-answers-a-document-search-across-files-mail-and-chat-req-dcc-008
+	 * @spec openspec/specs/document-cms-connectors/spec.md#requirement-a-microsoft-365-source-answers-a-document-search-across-files-mail-and-chat-req-dcc-008
 	 */
 	public function useDelegatedGrants(PersonalCredentialLookup $personalCredentials): void {
 		$this->personalCredentials = $personalCredentials;
@@ -295,7 +295,7 @@ class Microsoft365Adapter extends AbstractCategoryAdapterProvider implements Doc
 	 *
 	 * @return bool True when one is.
 	 *
-	 * @spec openspec/changes/connectors-graph-document-search/specs/document-cms-connectors/spec.md#requirement-a-sibling-app-searches-and-fetches-through-typed-commands-req-dcc-009
+	 * @spec openspec/specs/document-cms-connectors/spec.md#requirement-a-sibling-app-searches-and-fetches-through-typed-commands-req-dcc-009
 	 */
 	public function isConnected(): bool {
 		return $this->getCredentialId() !== null;
@@ -319,7 +319,7 @@ class Microsoft365Adapter extends AbstractCategoryAdapterProvider implements Doc
 	 *
 	 * @return array{hits: array<int, array<string, mixed>>, moreCount: int, notices: array<int, string>} REQ-DCC-004 hits.
 	 *
-	 * @spec openspec/changes/connectors-graph-document-search/specs/document-cms-connectors/spec.md#requirement-a-microsoft-365-source-answers-a-document-search-across-files-mail-and-chat-req-dcc-008
+	 * @spec openspec/specs/document-cms-connectors/spec.md#requirement-a-microsoft-365-source-answers-a-document-search-across-files-mail-and-chat-req-dcc-008
 	 */
 	public function search(string $terms, ?string $from, ?string $to, array $entityTypes, int $limit, string $userId): array {
 		$plan  = $this->driveSearch->plan(terms: $terms, entityTypes: $entityTypes);
@@ -364,7 +364,7 @@ class Microsoft365Adapter extends AbstractCategoryAdapterProvider implements Doc
 	 *
 	 * @return array{hits: array<int, array<string, mixed>>, total: int, notice: string|null}|null
 	 *
-	 * @spec openspec/changes/connectors-graph-document-search/specs/document-cms-connectors/spec.md#requirement-a-microsoft-365-source-answers-a-document-search-across-files-mail-and-chat-req-dcc-008
+	 * @spec openspec/specs/document-cms-connectors/spec.md#requirement-a-microsoft-365-source-answers-a-document-search-across-files-mail-and-chat-req-dcc-008
 	 */
 	private function delegatedAnswer(DriveSearchQuery $query, array $entityTypes, string $userId): ?array {
 		$types = $this->delegatedSearch->typesOf(entityTypes: $entityTypes);
@@ -401,7 +401,7 @@ class Microsoft365Adapter extends AbstractCategoryAdapterProvider implements Doc
 	 *
 	 * @return array{hits: array<int, array<string, mixed>>, moreCount: int, notices: array<int, string>}
 	 *
-	 * @spec openspec/changes/connectors-graph-document-search/specs/document-cms-connectors/spec.md#requirement-a-microsoft-365-source-answers-a-document-search-across-files-mail-and-chat-req-dcc-008
+	 * @spec openspec/specs/document-cms-connectors/spec.md#requirement-a-microsoft-365-source-answers-a-document-search-across-files-mail-and-chat-req-dcc-008
 	 */
 	private static function merged(array $drive, array $delegated, int $limit): array {
 		$all     = array_merge($drive['hits'], $delegated['hits']);
@@ -426,7 +426,7 @@ class Microsoft365Adapter extends AbstractCategoryAdapterProvider implements Doc
 	 *
 	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) $userId is for the mail fetch, which reads with the person's grant.
 	 *
-	 * @spec openspec/changes/connectors-graph-document-search/specs/document-cms-connectors/spec.md#requirement-a-sibling-app-searches-and-fetches-through-typed-commands-req-dcc-009
+	 * @spec openspec/specs/document-cms-connectors/spec.md#requirement-a-sibling-app-searches-and-fetches-through-typed-commands-req-dcc-009
 	 */
 	public function fetch(string $handle, string $userId): ?array {
 		$item = $this->driveSearch->itemPath(handle: $handle);
@@ -503,7 +503,7 @@ class Microsoft365Adapter extends AbstractCategoryAdapterProvider implements Doc
 	 *
 	 * @return string|null The credential id, or null when the person has none.
 	 *
-	 * @spec openspec/changes/connectors-graph-document-search/specs/document-cms-connectors/spec.md#requirement-a-microsoft-365-source-answers-a-document-search-across-files-mail-and-chat-req-dcc-008
+	 * @spec openspec/specs/document-cms-connectors/spec.md#requirement-a-microsoft-365-source-answers-a-document-search-across-files-mail-and-chat-req-dcc-008
 	 */
 	protected function delegatedCredentialId(string $userId): ?string {
 		if ($this->personalCredentials === null) {

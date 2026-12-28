@@ -26,6 +26,8 @@ use OCA\OpenRegister\Service\File\FileTarget;
 use OCA\OpenRegister\Service\File\FileUpload;
 use OCA\OpenRegister\Service\FileService;
 use OCP\Files\File;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -34,11 +36,11 @@ use RuntimeException;
 /**
  * Tests that a held message's bytes are kept once and read back.
  *
- * @covers \OCA\Integriq\Intake\HeldMessageFiles
- * @uses   \OCA\Integriq\Intake\InboundMessage
  *
  * @spec openspec/changes/messaging-intake-routing-rules/specs/intake-channels/spec.md#requirement-a-held-message-is-routed-again-on-request-with-its-files-req-ire-003
  */
+#[CoversClass(\OCA\Integriq\Intake\HeldMessageFiles::class)]
+#[UsesClass(\OCA\Integriq\Intake\InboundMessage::class)]
 class HeldMessageFilesTest extends TestCase {
 
 	/**

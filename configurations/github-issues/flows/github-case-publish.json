@@ -138,7 +138,20 @@
             "config": {
                 "compute": {
                     "case": {
-                        "var": "json.object"
+                        "or": [
+                            {
+                                "var": "json.object"
+                            },
+                            {
+                                "var": "json"
+                            }
+                        ]
+                    },
+                    "changedFields": {
+                        "var": [
+                            "context.changedFields",
+                            []
+                        ]
                     }
                 }
             },

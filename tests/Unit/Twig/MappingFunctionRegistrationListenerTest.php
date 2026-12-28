@@ -34,6 +34,7 @@ use OCA\Integriq\Twig\MappingTransformRuntime;
 use OCA\OpenRegister\Service\FileService;
 use OCA\OpenRegister\Service\RegisterMappingFunctionsEvent;
 use OCP\EventDispatcher\Event;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use RuntimeException;
@@ -41,9 +42,7 @@ use Twig\Environment;
 use Twig\Loader\ArrayLoader;
 use Twig\TwigFunction;
 
-/**
- * @covers \OCA\Integriq\Twig\MappingFunctionRegistrationListener
- */
+#[CoversClass(\OCA\Integriq\Twig\MappingFunctionRegistrationListener::class)]
 class MappingFunctionRegistrationListenerTest extends TestCase {
 
 	/**

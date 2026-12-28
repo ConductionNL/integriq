@@ -18,13 +18,12 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Controller;
 
 use OCA\Integriq\Controller\LogsController;
+use PHPUnit\Framework\Attributes\CoversMethod;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 
-/**
- * @covers \OCA\Integriq\Controller\LogsController::paginationFor
- * @covers \OCA\Integriq\Controller\LogsController::buildFilters
- */
+#[CoversMethod(\OCA\Integriq\Controller\LogsController::class, 'paginationFor')]
+#[CoversMethod(\OCA\Integriq\Controller\LogsController::class, 'buildFilters')]
 class LogsControllerPaginationTest extends TestCase {
 
 	private function call(string $method, array $args): array {

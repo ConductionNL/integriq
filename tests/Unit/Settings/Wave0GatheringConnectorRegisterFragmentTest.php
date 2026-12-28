@@ -29,6 +29,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Settings;
 
 use OCA\Integriq\Repair\InitializeRegister;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 
@@ -142,7 +143,6 @@ class Wave0GatheringConnectorRegisterFragmentTest extends TestCase {
 	 * so enabling the Job is all an admin does to schedule it. The Job ships
 	 * disabled: a fresh install pulls no external feed until an admin opts in.
 	 *
-	 * @dataProvider fragmentProvider
 	 *
 	 * @param string $filename Fragment basename.
 	 * @param string $syncSlug Expected synchronization `@self.slug`.
@@ -150,6 +150,7 @@ class Wave0GatheringConnectorRegisterFragmentTest extends TestCase {
 	 *
 	 * @return void
 	 */
+	#[DataProvider('fragmentProvider')]
 	public function testFragmentBundlesEnabledSourceMappingSynchronizationAndDisabledJob(
 		string $filename,
 		string $syncSlug,

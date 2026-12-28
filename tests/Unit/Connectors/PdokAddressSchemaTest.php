@@ -29,6 +29,7 @@ use OCA\OpenRegister\Service\ObjectService;
 use OCP\Http\Client\IClientService;
 use OCP\ICache;
 use OCP\ICacheFactory;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -120,9 +121,8 @@ class PdokAddressSchemaTest extends TestCase {
 	 * @param bool   $served  Whether the stored row is served.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider fetchedAtOffsets
 	 */
+	#[DataProvider('fetchedAtOffsets')]
 	public function testAStoredAddressIsServedOnlyWhileFresh(string $offset, bool $served): void {
 		$row = ['pdokId' => 'adr-1', 'fetchedAt' => gmdate(format: 'Y-m-d\TH:i:s\Z', timestamp: strtotime(datetime: $offset))];
 		$mapper = new class ($row) {
@@ -239,9 +239,8 @@ class PdokAddressSchemaTest extends TestCase {
 	 * @param string $fixture The PDOK response fixture.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider fixtures
 	 */
+	#[DataProvider('fixtures')]
 	public function testTheWriteMapsOntoTheSchema(string $fixture): void {
 		$schema = $this->mergedDescriptor()['components']['schemas']['addresses'];
 		$saved  = $this->savedObjects(fixture: $fixture);
