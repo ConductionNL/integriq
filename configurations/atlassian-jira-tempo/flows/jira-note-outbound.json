@@ -1,6 +1,6 @@
 {
     "app": "integriq",
-    "description": "A public note on a case linked to a Jira issue is posted as a comment on that issue, with a closing line naming its cloud author. The Jira comment id is then stamped on the note (an `object-note` step that only adopts), so the inbound sync recognises the comment and does not file it a second time. Notes filed by `jira-issue-upsert`, `jira-issue-children` or `jira-webhook` do not start this flow, so an inbound comment is never echoed back. A write Jira refuses leaves an internal note on the case with Jira's reason, and keeps the comment on the case in its `jiraNotesPending` property, so `jira-note-outbound-retry` posts it again at night (REQ-JTS-026).",
+    "description": "A public note on a case linked to a Jira issue is posted as a comment on that issue, with a closing line naming its cloud author. The Jira comment id is then stamped on the note (an `object-note` step that only adopts), and a `jira-comments` contract links the comment id to the note with the comment's `updated` as hash, so the inbound sync recognises the comment and does not file it a second time. Notes filed by `jira-issue-upsert`, `jira-issue-children` or `jira-webhook` do not start this flow, so an inbound comment is never echoed back. A write Jira refuses leaves an internal note on the case with Jira's reason, and keeps the comment on the case in its `jiraNotesPending` property, so `jira-note-outbound-retry` posts it again at night (REQ-JTS-026).",
     "edges": [
         {
             "from": "trigger",
@@ -47,6 +47,16 @@
             "from": "mark-changed",
             "id": "mark-changed-mark",
             "to": "mark"
+        },
+        {
+            "from": "stamp",
+            "id": "stamp-sent-contract",
+            "to": "sent-contract"
+        },
+        {
+            "from": "sent-contract",
+            "id": "sent-contract-sent-commit",
+            "to": "sent-commit"
         }
     ],
     "enabled": false,
@@ -146,7 +156,27 @@
                 "visibility": "public"
             },
             "id": "stamp",
-            "type": "openregister.object-note",
+            "type": "openregister.object-note"
+        },
+        {
+            "config": {
+                "hashPosition": "sent.updated",
+                "idPosition": "sent.id",
+                "output": "sentContract",
+                "synchronization": "jira-comments"
+            },
+            "id": "sent-contract",
+            "type": "openconnector.contract"
+        },
+        {
+            "config": {
+                "contractPosition": "sentContract",
+                "synchronization": "jira-comments",
+                "targetHashPosition": "sent.updated",
+                "targetIdPosition": "_note.noteId"
+            },
+            "id": "sent-commit",
+            "type": "openconnector.contract-commit",
             "exit": true
         },
         {

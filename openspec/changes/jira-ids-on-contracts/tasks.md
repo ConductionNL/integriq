@@ -9,7 +9,7 @@
 - [ ] 7. Run the migration on cloud (coordinator), then remove the fallbacks in a follow-up
 - [x] 8. Notes: decide the Jira comment id (`jiraCommentId`, `externalId`): a contract per synced comment (Ruben, 28 Dec 2026, option A)
 - [x] 9. `jira-comments` synchronization in the package
-- [ ] 10. `jira-issue-children`: a `jira-comments` contract per comment part before the note step; skip a committed, unchanged one; commit the contract with the note as target
+- [x] 10. `jira-issue-children`: a `jira-comments` contract per comment part before the note step; skip a committed, unchanged one; commit the contract with the note as target
 - [ ] 11. `jira-comment-to-note` stops writing `jiraCommentId` and `originalAuthorId`; the note step stops writing `externalId` and `metadata.originalAuthorId`
-- [ ] 12. `note-to-jira-comment`, `jira-note-pending` and `jira-note-outbound` read the comment id from the contract (old fields as fallback until migrated)
+- [ ] 12. `jira-note-outbound` links the comment it posts to its note through a `jira-comments` contract (done), and stops stamping `externalId` on the note once the note step updates by note id
 - [ ] 13. Tests per scenario, and a migration of existing notes' ids onto contracts
