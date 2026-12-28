@@ -268,6 +268,7 @@ and a `getCacheStats` diagnostics method.
 - **WHEN** `findByPathRegex` is called
 - **THEN** the matching endpoint is resolved from cache without an OpenRegister
   query.
+- @e2e exclude covered by `tests/Unit/Service/EndpointCacheServiceTest.php::testACachedRowResolvesWithoutAskingOpenRegisterAndBecomesAnEntity` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: cache miss refreshes once and retries once
 
@@ -275,6 +276,7 @@ and a `getCacheStats` diagnostics method.
 - **WHEN** `findByPathRegex` finds no match on the first pass
 - **THEN** it refreshes the cache once and retries exactly once before returning
   null.
+- @e2e exclude covered by `tests/Unit/Service/EndpointCacheServiceTest.php::testNoMatchRefreshesOnceAndThenGivesUp` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: multiple cached matches throw ambiguous-routing
 
@@ -282,6 +284,7 @@ and a `getCacheStats` diagnostics method.
 - **WHEN** `findByPathRegex` runs
 - **THEN** it throws an ambiguous-routing exception listing the matching
   endpoint names.
+- @e2e exclude covered by `tests/Unit/Service/EndpointCacheServiceTest.php::testAnAmbiguousRouteIsRefusedNamingTheEndpoints` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: distributed cache error falls back to direct query
 
@@ -289,6 +292,7 @@ and a `getCacheStats` diagnostics method.
 - **WHEN** `getAllEndpoints` runs
 - **THEN** it logs a warning and falls back to a direct OpenRegister query via
   `fetchEndpointsFromOr`.
+- @e2e exclude covered by `tests/Unit/Service/EndpointCacheServiceTest.php::testABrokenCacheFallsBackToOpenRegister` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: clearCache drops both cache layers
 
@@ -301,6 +305,7 @@ and a `getCacheStats` diagnostics method.
 - `createEndpointRegex` duplicates `EndpointMapper::createEndpointRegex` by
   design (the docblock notes this is "to maintain cache service independence").
   Documented as observed duplication.
+- @e2e exclude covered by `tests/Unit/Service/EndpointCacheServiceTest.php::testClearingEmptiesBothCachesAndTheStatsSaySo` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Request and Response Normalisation (REQ-EP-005)
 
@@ -337,6 +342,7 @@ OpenRegister `extend` syntax (`reduceExtendKeys`).
 - **GIVEN** a serialised object containing internal UUID references
 - **WHEN** `replaceInternalReferences` runs
 - **THEN** the UUIDs are replaced with public endpoint URLs in the output.
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceReplaceUuidsTest.php::testMappedValuesBecomeUrlsAndIdentityFieldsStay` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: public URLs are rewritten to internal UUIDs on input
 
@@ -355,6 +361,7 @@ OpenRegister `extend` syntax (`reduceExtendKeys`).
 - `getHeaders` filters `HTTP_`-prefixed server keys and conditionally excludes
   `X-Forwarded*` / `X-Real-IP` / `X-Original-Uri` proxy headers unless
   proxy-header mode is requested.
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceMessageAndExtendHelpersTest.php::testExtendKeysBecomeANestedTree` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Absolute self-URL and HAL `_links` rendering helper (REQ-EP-006)
 
@@ -371,6 +378,7 @@ Mapping.
 - GIVEN an Endpoint with the self-URL/HAL output helper enabled
 - WHEN a resource is emitted from the dispatch pipeline
 - THEN the resource carries an absolute `url` self-link built from the request host and the resolved endpoint path
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTest.php::testRenderSelfUrlAndHalStampsAbsoluteSelfLink` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: HAL `_links` reflect the resource and its relations
 - GIVEN a resource with related sub-resources
@@ -384,6 +392,7 @@ Mapping.
 
 **Implementation:** `EndpointService::renderSelfUrlAndHal()` (generic public
 helper) + a `selfurl_hal` rule type dispatched from `EndpointService::processRules()`.
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTest.php::testRenderSelfUrlAndHalReflectsItsOwnHost` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: PUT-all-mandatory vs PATCH-partial enforcement (REQ-EP-007)
 
