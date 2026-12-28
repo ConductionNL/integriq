@@ -6,7 +6,6 @@ parameters:
 			count: 1
 			path: lib/Controller/XMLResponse.php
 
-
 		-
 			message: '#^Parameter \$className of method OCP\\EventDispatcher\\IEventDispatcher\:\:addServiceListener\(\) expects class\-string\<OCP\\EventDispatcher\\IEventListener\<OCP\\EventDispatcher\\Event\>\>, ''OCA\\\\Integriq\\\\Flow\\\\FlowNodeListener'' given\.$#'
 			identifier: argument.type
