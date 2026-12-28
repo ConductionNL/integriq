@@ -50,6 +50,7 @@
 					v-else
 					v-model="manualFields[field]"
 					:type="isSecret(field) ? 'password' : 'text'"
+					:autocomplete="isSecret(field) ? 'new-password' : 'off'"
 					:data-testid="'source-app-registration-manual-' + field">
 			</label>
 			<div>
@@ -95,6 +96,7 @@
 					v-model="organization"
 					type="text"
 					name="organization"
+					autocomplete="organization"
 					required
 					data-testid="source-app-registration-organization">
 			</label>
@@ -104,6 +106,7 @@
 					v-model="name"
 					type="text"
 					name="name"
+					autocomplete="off"
 					data-testid="source-app-registration-name">
 			</label>
 			<NcButton
