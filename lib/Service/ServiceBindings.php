@@ -495,6 +495,7 @@ final class ServiceBindings {
 	 */
 	private const INJECTED_HELPERS = [
 		EgressGuardInterface::class => EgressGuard::class,
+		ExternalUrlExtenderInterface::class => RuleService::class,
 		SourceConfigurationSeparatorInterface::class => SourceConfiguration::class,
 		SecretRedactorInterface::class => SensitiveFieldRegistry::class,
 		ResponseDecoderInterface::class => ResponseDecoder::class,

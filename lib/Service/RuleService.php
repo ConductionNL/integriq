@@ -56,7 +56,7 @@ use Psr\Log\LoggerInterface;
  * @SuppressWarnings(PHPMD.UnusedFormalParameter)
  * @SuppressWarnings(PHPMD.UnusedLocalVariable)
  */
-class RuleService {
+class RuleService implements ExternalUrlExtenderInterface {
 	/**
 	 * Constructor for RuleService.
 	 *
