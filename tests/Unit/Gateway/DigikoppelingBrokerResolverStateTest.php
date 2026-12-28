@@ -23,16 +23,17 @@ namespace OCA\Integriq\Tests\Unit\Gateway;
 use OCA\Integriq\Gateway\BrokerConfigurationException;
 use OCA\Integriq\Gateway\DigikoppelingBrokerResolver;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use OCA\Integriq\Tests\Support\FunctionShadow;
 
 /**
  * How the resolver reads damaged stored state and what select() writes.
- *
- * @covers \OCA\Integriq\Gateway\DigikoppelingBrokerResolver
- * @uses   \OCA\Integriq\Gateway\BrokerConfigurationException
  */
+#[CoversClass(\OCA\Integriq\Gateway\DigikoppelingBrokerResolver::class)]
+#[UsesClass(\OCA\Integriq\Gateway\BrokerConfigurationException::class)]
 class DigikoppelingBrokerResolverStateTest extends TestCase {
 	/**
 	 * In-memory app-config store.

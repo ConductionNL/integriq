@@ -5842,7 +5842,12 @@
         "Connect this app": "Deze app koppelen",
         "The app is connected.": "De app is gekoppeld.",
         "The app could not be connected.": "De app kon niet worden gekoppeld.",
-        "The folder joins into {size}, more than the {limit} this server accepts in one request. Nothing was sent.": "De map wordt samen {size}, meer dan de {limit} die deze server in één verzoek aanneemt. Er is niets verstuurd."
+        "The folder joins into {size}, more than the {limit} this server accepts in one request. Nothing was sent.": "De map wordt samen {size}, meer dan de {limit} die deze server in één verzoek aanneemt. Er is niets verstuurd.",
+        "The folder joins into {size}, more than the {limit} this server accepts in one request. Nothing was sent.": "De map wordt samen {size}, meer dan de {limit} die deze server in één verzoek aanneemt. Er is niets verstuurd.",
+        "Origin URL": "Oorsprong-URL",
+        "Origin key": "Oorsprongsleutel",
+        "The address of the origin record in its own system, for an \"Open in\" link. Kept here so the target object never stores it.": "Het adres van het oorspronkelijke record in het eigen systeem, voor een link \"Openen in\". Het staat hier, zodat het doelobject het nooit opslaat.",
+        "The key people read for the origin record in its own system, for example a Jira issue key such as CX-123. Kept here so the target object never stores it.": "De sleutel waaronder mensen het oorspronkelijke record in het eigen systeem kennen, bijvoorbeeld een Jira-issuesleutel zoals CX-123. Het staat hier, zodat het doelobject het nooit opslaat."
     },
     "plurals": {}
 }

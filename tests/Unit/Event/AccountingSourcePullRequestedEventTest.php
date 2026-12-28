@@ -20,13 +20,13 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Event;
 
 use OCA\Integriq\Event\AccountingSourcePullRequestedEvent;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The pull command's optional bounds.
- *
- * @covers \OCA\Integriq\Event\AccountingSourcePullRequestedEvent
  */
+#[CoversClass(\OCA\Integriq\Event\AccountingSourcePullRequestedEvent::class)]
 class AccountingSourcePullRequestedEventTest extends TestCase {
 
 	/**

@@ -28,14 +28,14 @@ use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The call a connection test builds from the request, and how each test outcome is answered.
- *
- * @covers \OCA\Integriq\Controller\SourcesController
  */
+#[CoversClass(\OCA\Integriq\Controller\SourcesController::class)]
 final class SourcesControllerConnectionTestTest extends TestCase {
 
 	/** @var OrObjectService&MockObject */

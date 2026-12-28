@@ -29,16 +29,17 @@ use OCP\App\IAppManager;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
 use OCP\IAppConfig;
 use OCP\IGroupManager;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
  * What RepairRegistrar::register() tells the registration context.
- *
- * @covers \OCA\Integriq\Repair\RepairRegistrar
- * @uses   \OCA\Integriq\Repair\InitializeActions
  */
+#[CoversClass(\OCA\Integriq\Repair\RepairRegistrar::class)]
+#[UsesClass(\OCA\Integriq\Repair\InitializeActions::class)]
 class RepairRegistrarTest extends TestCase {
 
 	/**

@@ -29,6 +29,7 @@ use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Response;
 use OCP\AppFramework\Http\TextPlainResponse;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
 
@@ -40,10 +41,10 @@ if (class_exists(GenericMetricsController::class) === false) {
 /**
  * The metrics endpoint answers 503 without OpenRegister and delegates with it.
  *
- * @covers \OCA\Integriq\Controller\MetricsController
  *
  * @spec openspec/specs/apphost-adoption/spec.md
  */
+#[CoversClass(\OCA\Integriq\Controller\MetricsController::class)]
 class MetricsControllerTest extends TestCase {
 	/**
 	 * The controller over an app manager that reports OpenRegister as given.

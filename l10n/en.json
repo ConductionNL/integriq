@@ -5561,7 +5561,12 @@
         "Connect this app": "Connect this app",
         "The app is connected.": "The app is connected.",
         "The app could not be connected.": "The app could not be connected.",
-        "The folder joins into {size}, more than the {limit} this server accepts in one request. Nothing was sent.": "The folder joins into {size}, more than the {limit} this server accepts in one request. Nothing was sent."
+        "The folder joins into {size}, more than the {limit} this server accepts in one request. Nothing was sent.": "The folder joins into {size}, more than the {limit} this server accepts in one request. Nothing was sent.",
+        "The folder joins into {size}, more than the {limit} this server accepts in one request. Nothing was sent.": "The folder joins into {size}, more than the {limit} this server accepts in one request. Nothing was sent.",
+        "Origin URL": "Origin URL",
+        "Origin key": "Origin key",
+        "The address of the origin record in its own system, for an \"Open in\" link. Kept here so the target object never stores it.": "The address of the origin record in its own system, for an \"Open in\" link. Kept here so the target object never stores it.",
+        "The key people read for the origin record in its own system, for example a Jira issue key such as CX-123. Kept here so the target object never stores it.": "The key people read for the origin record in its own system, for example a Jira issue key such as CX-123. Kept here so the target object never stores it."
     },
     "plurals": {}
 }

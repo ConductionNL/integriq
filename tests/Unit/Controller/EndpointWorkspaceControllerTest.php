@@ -33,6 +33,8 @@ use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserManager;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
@@ -40,20 +42,19 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 /**
  * Devices with their owner, a session without a user, a source without a
  * credential, and the admin check.
- *
- * @covers \OCA\Integriq\Controller\EndpointWorkspaceController
- * @covers \OCA\Integriq\Service\Adapter\EndpointWorkspace\WorkspaceUserMatcher
- * @covers \OCA\Integriq\Service\Adapter\EndpointWorkspace\EndpointWorkspaceListing
- * @covers \OCA\Integriq\Service\Adapter\EndpointWorkspace\WorkspaceAdapterSet
- * @covers \OCA\Integriq\Service\Adapter\EndpointWorkspace\WorkspaceSourceReader
- * @uses   \OCA\Integriq\Service\Adapter\EndpointWorkspace\AbstractWorkspaceAdapter
- * @uses   \OCA\Integriq\Service\Adapter\EndpointWorkspace\IntuneAdapter
- * @uses   \OCA\Integriq\Service\Adapter\EndpointWorkspace\JamfProAdapter
- * @uses   \OCA\Integriq\Service\Adapter\EndpointWorkspace\CitrixDaasAdapter
- * @uses   \OCA\Integriq\Service\Adapter\EndpointWorkspace\AzureVirtualDesktopAdapter
- * @uses   \OCA\Integriq\Service\Adapter\EndpointWorkspace\SessionHostRef
- * @uses   \OCA\Integriq\Service\Adapter\AbstractCategoryAdapterProvider
  */
+#[CoversClass(\OCA\Integriq\Controller\EndpointWorkspaceController::class)]
+#[CoversClass(\OCA\Integriq\Service\Adapter\EndpointWorkspace\WorkspaceUserMatcher::class)]
+#[CoversClass(\OCA\Integriq\Service\Adapter\EndpointWorkspace\EndpointWorkspaceListing::class)]
+#[CoversClass(\OCA\Integriq\Service\Adapter\EndpointWorkspace\WorkspaceAdapterSet::class)]
+#[CoversClass(\OCA\Integriq\Service\Adapter\EndpointWorkspace\WorkspaceSourceReader::class)]
+#[UsesClass(\OCA\Integriq\Service\Adapter\EndpointWorkspace\AbstractWorkspaceAdapter::class)]
+#[UsesClass(\OCA\Integriq\Service\Adapter\EndpointWorkspace\IntuneAdapter::class)]
+#[UsesClass(\OCA\Integriq\Service\Adapter\EndpointWorkspace\JamfProAdapter::class)]
+#[UsesClass(\OCA\Integriq\Service\Adapter\EndpointWorkspace\CitrixDaasAdapter::class)]
+#[UsesClass(\OCA\Integriq\Service\Adapter\EndpointWorkspace\AzureVirtualDesktopAdapter::class)]
+#[UsesClass(\OCA\Integriq\Service\Adapter\EndpointWorkspace\SessionHostRef::class)]
+#[UsesClass(\OCA\Integriq\Service\Adapter\AbstractCategoryAdapterProvider::class)]
 final class EndpointWorkspaceControllerTest extends TestCase {
 
 	/**
