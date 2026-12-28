@@ -13,7 +13,9 @@ Sync Jira issues to dossiq cases and Tempo worklogs to humaniq. Everything here 
 | A parent or link | `parentCase`, `blockingCases`, `associatedCases` on the case | `jira-issue-relations` |
 | A Tempo worklog | One or more humaniq time entries, as plain objects | `tempo-worklog-upsert` |
 | Leave bookings | humaniq leave requests, merged across gaps of up to three days | `tempo-leave` |
-| Lead and ticket issues | pipelinq leads and tickets, scrubbed of secrets and personal data | `crm-poll`, `crm-issue-upsert` |
+| Lead and ticket issues | pipelinq leads and tickets, scrubbed of secrets and personal data, owned and assigned by the assignee, linked to the client their customer is | `crm-poll`, `crm-issue-upsert` |
+| A comment on a lead or ticket issue | A synced note on the lead or ticket, from the scrubbed text | `crm-issue-notes` |
+| An attachment of a lead or ticket issue | A file of the lead or ticket, fetched once; a `crm-attachments` contract keeps the attachment id, author and date | `crm-issue-attachments` |
 | Prepaid hour cards | shillinq retainer pools and drawdowns | `strippenkaart-sync` |
 | An issue Jira no longer lists | Tracker status `removed-in-jira` on its case | `jira-reconcile`, `jira-webhook` |
 | A worklog Tempo no longer holds | `sourceStatus` `removed-in-tempo` on its time entries, found through the `tempo-worklogs` contracts (origin id the worklog, target the entry), a page of 100 contracts per Tempo lookup | `tempo-reconcile` |
@@ -25,6 +27,25 @@ The polls and the webhooks call the same sub-flows, so both write the same. Ids 
 A case is owned by its `behandelaar` (the issue's assignee). When there is none, or it names no existing account, the case is owned by its `melder` (the reporter, or the creator). Both are the uids the case already carries: from the user map in `jira-tempo-settings`, and otherwise made from the Jira display name, so someone without an active account needs a (disabled) account with that uid. The case write passes both to OpenRegister's `owner` option as a list, and OpenRegister takes the first that names an existing account. When the assignee changes in Jira, the next write moves the case to the new owner, also when nothing else on the case changed. When neither names an account, the owner stays as it is (on a new case, the account the flow runs as) and the item reports `ownerUnresolved`.
 
 The flow's `runAs` account must be allowed to assign each case it moves: an administrator, or an account the case's authorization admits to `assign`. A case it may not hand over fails with the reason and is not written. Every owner change is an `ownership_handover` entry in the case's audit trail, written by that account. Needs OpenRegister with the `owner` option of the object-write step (openregister#17154); an older OpenRegister refuses the `jira-issue-upsert` flow on import.
+
+## What a lead or ticket gets from Jira
+
+| Jira | Lead | Ticket |
+|---|---|---|
+| The customer of the Tempo account | `submitterOrganisation`, and `client` when exactly one pipelinq client has that name | `reporterOrganisation`, and `client` likewise |
+| Reporter | `submitterName`, `submitterEmail` | `reporterName`, `reporterEmail` |
+| Assignee | `assignee` and the owner; nobody assigned stays unassigned | the same |
+| Watchers | `collaborators` (accounts only, without the assignee) | `collaborators` |
+| Comments | synced notes of the lead | synced notes of the ticket |
+| Attachments | files of the lead | files of the ticket |
+| Created | `submittedAt` | `occurredAt` |
+| Status history (changelog) | `stageEnteredAt` | `statusChanges` |
+| Due date | | `slaDeadline`, the end of that day in `timeZone` |
+| Labels and the epic | `labels` | `channelMetadata.labels` |
+
+The client match never creates a client: a customer no client has, or that two clients have, keeps only its name, and the `crmClient.match` of the item says which (`one`, `none`, `several`, `no-organisation`). `notes` holds no Jira key: on a lead it holds only a second end date when Jira holds two, on a ticket it stays empty. `channelMetadata` keeps what pipelinq has no field for: the Jira project, the WBSO value and the labels. Issue links and the parent other than an epic have no place on a lead or ticket and are not written. The Jira key stays in `externalKey` until the contracts hold it.
+
+The owner change needs a `runAs` account that may assign leads and tickets: pipelinq's lead and ticket authorization declares no `assign`, so that is an administrator.
 
 ## Flows
 
@@ -44,7 +65,7 @@ In a dry run nothing is written, so a case the dry run would create does not exi
 | `webhooks-ensure` | Daily, and from the source's Register webhook button. |
 | `jira-attachments-backfill` | By hand, once, after the attachment flow is enabled: gives cases written before it their files. Reads the issues that have attachments in the configured projects one page at a time, skips a restricted issue and one without a case, and hands the rest to `jira-issue-attachments`, in slices of at most 10 pages or 600 seconds. A second run fetches nothing. |
 | `tempo-entry-created`, `tempo-entry-edited` | When a humaniq time entry is created or edited in cloud. They call `tempo-worklog-outbound`, which writes the entry to Tempo as a worklog when its case is a Jira issue and its employee has a Jira account in the user map, and stores a new worklog's id on the entry. Before it updates a worklog it reads it from Tempo and sends back every work attribute the worklog carries, because Tempo's update replaces the whole worklog. Only the WBSO attribute and the account attribute change, and only when the entry says otherwise. Writes by the inbound Tempo flows and by the write-back itself start nothing, and neither does a delete: deleting a worklog in Tempo stays manual. |
-| `jira-issue-upsert`, `jira-issue-children`, `jira-issue-attachments`, `jira-issue-relations`, `tempo-worklog-upsert`, `tempo-worklog-outbound`, `tempo-leave`, `crm-issue-upsert` | Called by the flows above. |
+| `jira-issue-upsert`, `jira-issue-children`, `jira-issue-attachments`, `jira-issue-relations`, `tempo-worklog-upsert`, `tempo-worklog-outbound`, `tempo-leave`, `crm-issue-upsert`, `crm-issue-notes`, `crm-issue-attachments` | Called by the flows above. |
 
 Every flow arrives disabled.
 
@@ -56,7 +77,7 @@ Every flow arrives disabled.
 4. Register the credentials in the credential broker: `jira-cloud-api-token` (generic-basic), `jira-cloud-webhook-secret` (generic-apikey), `tempo-cloud-api-token` (generic-bearer) and `tempo-cloud-webhook-secrets` (generic-apikey). Register them for the organisation, not as a personal credential: polls, webhooks and `occ` runs have no session, and a personal credential is refused there. Set the location and username of `jira-cloud` and enable both sources.
    Every trigger ships with an empty `runAs`. Set it, in your overlay or on the flow screen, to the account the sync writes as, before you enable the flow.
 5. Upgrading from the hand-written sync? Run `occ maintenance:repair` after the import. Your `jira_tempo_sync` settings move into the package once; the old keys go after `jira-issues-poll` has run successfully. Secrets do not move: register them in step 4.
-6. Publish the sub-flows the polls and webhooks call: `jira-issue-upsert`, `jira-issue-relations`, `jira-issue-children`, `tempo-worklog-upsert`, `tempo-leave` and `crm-issue-upsert`. Every imported flow arrives as a draft, and a dry run only goes into a sub-flow that is published: against a draft the sub-flow step reports `performed: false` and the run shows no outcomes. They have a manual trigger, so publishing them starts nothing; they run only when a flow calls them.
+6. Publish the sub-flows the polls and webhooks call: `jira-issue-upsert`, `jira-issue-relations`, `jira-issue-children`, `tempo-worklog-upsert`, `tempo-leave`, `crm-issue-upsert`, `crm-issue-notes` and `crm-issue-attachments`. Every imported flow arrives as a draft, and a dry run only goes into a sub-flow that is published: against a draft the sub-flow step reports `performed: false` and the run shows no outcomes. They have a manual trigger, so publishing them starts nothing; they run only when a flow calls them.
 7. Run `jira-issues-poll` as a dry run from the flow screen. Open the run: every step shows what it would create, update or leave unchanged. Nothing is written.
 8. Comments become synced notes (OpenRegister's [synced notes](https://github.com/ConductionNL/openregister/blob/main/docs/features/synced-notes.md)). Each note carries its Jira comment id (`<id>#<n>` for a part of a long comment), and a comment already copied is skipped on that id. A note an earlier load wrote without an id, with the same text, is adopted: it gets the id, and its text and author stay as they are. When the case holds two or more such notes the step leaves them alone and reports them as `ambiguous` in the run, so you can tidy them by hand. A Jira author without an account is written as an external author under their Jira name; no account is created. Needs OpenRegister with synced notes.
 9. Enable the flows. Run `webhooks-ensure` once to register the Jira webhook and the Tempo subscriptions, then set `webhooksActive` to `true`.
