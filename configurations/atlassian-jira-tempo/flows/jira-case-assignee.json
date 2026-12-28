@@ -100,7 +100,8 @@
                     "jira-note-outbound",
                     "jira-note-outbound-retry",
                     "jira-webhook",
-                    "jira-issue-relations"
+                    "jira-issue-relations",
+                    "jira-reconcile"
                 ],
                 "register": "dossiq",
                 "schema": "case"

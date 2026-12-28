@@ -20,6 +20,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Tests\Unit\Configuration;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -64,7 +65,8 @@ final class OutboundFlowsSkipSyncWritesTest extends TestCase {
 	 *
 	 * An `object-write` writes its register and schema, `setStatus` writes a case, and an
 	 * `object-note` writes the note list of a case. A sub-flow is a run of its own, so the writer
-	 * is the flow that holds the write step, never the flow that calls it.
+	 * is the flow that holds the write step, never the flow that calls it. A step nested in an
+	 * iterate's source or body counts as well.
 	 *
 	 * @param array<string, array<string, mixed>> $package The flows of one package.
 	 * @param string                              $event   The trigger's event.
@@ -75,9 +77,9 @@ final class OutboundFlowsSkipSyncWritesTest extends TestCase {
 	private static function writers(array $package, string $event, string $watched): array {
 		$writers = [];
 		foreach ($package as $slug => $flow) {
-			foreach ($flow['nodes'] as $node) {
+			foreach (self::steps(value: $flow['nodes']) as $node) {
 				if (self::writes(node: $node, event: $event, watched: $watched) === true) {
-					$writers[] = $slug;
+					$writers[] = (string)$slug;
 					break;
 				}
 			}
@@ -85,6 +87,30 @@ final class OutboundFlowsSkipSyncWritesTest extends TestCase {
 
 		return $writers;
 	}//end writers()
+
+	/**
+	 * Every step in a value, at any depth: a node list, a node, or a node's configuration.
+	 *
+	 * @param mixed $value The value to walk.
+	 *
+	 * @return list<array<string, mixed>>
+	 */
+	private static function steps(mixed $value): array {
+		if (is_array($value) === false) {
+			return [];
+		}
+
+		$steps = [];
+		if (is_string($value['type'] ?? null) === true && isset($value['id']) === true) {
+			$steps[] = $value;
+		}
+
+		foreach ($value as $child) {
+			$steps = [...$steps, ...self::steps(value: $child)];
+		}
+
+		return $steps;
+	}//end steps()
 
 	/**
 	 * Whether a node writes what a trigger of this event on this object watches.
@@ -150,9 +176,8 @@ final class OutboundFlowsSkipSyncWritesTest extends TestCase {
 	 * @param list<string> $ignored The trigger's ignoreWritesFrom list.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider triggers
 	 */
+	#[DataProvider('triggers')]
 	public function testATriggerIgnoresEveryWriterOfWhatItWatches(string $package, string $slug, string $event, string $watched, array $ignored): void {
 		$missing = array_values(array_diff(self::writers(package: self::flows()[$package], event: $event, watched: $watched), $ignored));
 
@@ -168,4 +193,61 @@ final class OutboundFlowsSkipSyncWritesTest extends TestCase {
 	public function testTheOutboundTriggersAreFound(): void {
 		$this->assertGreaterThanOrEqual(expected: 9, actual: count(self::triggers()));
 	}//end testTheOutboundTriggersAreFound()
+
+	/**
+	 * A write step inside an iterate is found: the nightly retries and the reconcile write cases that way.
+	 *
+	 * @return void
+	 */
+	public function testANestedWriteStepIsAWriter(): void {
+		$jira = self::flows()['atlassian-jira-tempo'];
+
+		$writers = self::writers(package: $jira, event: 'object.updated', watched: 'dossiq/case');
+		$nested  = ['jira-case-outbound-retry', 'jira-case-transition-retry', 'jira-note-outbound-retry', 'jira-reconcile', 'jira-issue-relations'];
+		foreach ($nested as $slug) {
+			$this->assertContains(needle: $slug, haystack: $writers);
+		}
+
+		$this->assertContains(
+			needle: 'jira-note-outbound-retry',
+			haystack: self::writers(package: $jira, event: 'object.noteAdded', watched: 'dossiq/case')
+		);
+		$this->assertSame(
+			expected: ['tempo-reconcile', 'tempo-worklog-outbound', 'tempo-worklog-upsert'],
+			actual: self::writers(package: $jira, event: 'object.updated', watched: 'humaniq/timeEntry')
+		);
+	}//end testANestedWriteStepIsAWriter()
+
+	/**
+	 * A flow added later that writes a case in an iterate body is a writer every case trigger must list.
+	 *
+	 * @return void
+	 */
+	public function testANewWriterIsFound(): void {
+		$github = self::flows()['github-issues'];
+
+		$github['github-issue-labels'] = [
+			'nodes' => [
+				['id' => 'trigger', 'type' => 'openregister.trigger-manual', 'config' => []],
+				[
+					'id'     => 'pages',
+					'type'   => 'openregister.iterate',
+					'config' => [
+						'body' => [
+							['id' => 'write', 'type' => 'openregister.object-write', 'config' => ['register' => 'dossiq', 'schema' => 'case']],
+						],
+					],
+				],
+			],
+		];
+
+		$this->assertContains(
+			needle: 'github-issue-labels',
+			haystack: self::writers(package: $github, event: 'object.updated', watched: 'dossiq/case')
+		);
+		$this->assertNotContains(
+			needle: 'github-issue-labels',
+			haystack: self::writers(package: $github, event: 'object.noteAdded', watched: 'dossiq/case')
+		);
+	}//end testANewWriterIsFound()
 }//end class
