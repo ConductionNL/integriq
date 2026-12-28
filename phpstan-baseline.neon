@@ -61,18 +61,6 @@ parameters:
 			path: lib/Service/RuleService.php
 
 		-
-			message: '#^Call to an undefined method OCP\\Files\\Node\:\:get\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: lib/Service/StorageService.php
-
-		-
-			message: '#^Call to an undefined method OCP\\Files\\Node\:\:newFile\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: lib/Service/StorageService.php
-
-		-
 			message: '#^Call to function is_array\(\) with non\-empty\-string will always evaluate to false\.$#'
 			identifier: function.impossibleType
 			count: 1
