@@ -163,6 +163,35 @@ class LtiLaunchService implements LtiLaunchServiceInterface {
 	 * @spec openspec/specs/lti-platform/spec.md
 	 */
 	public function initiateLogin(string $deploymentUuid, array $params, string $launchUrl): array {
+		$issuer   = $this->requireLoginParams(params: $params);
+		$platform = $this->requireLoginPlatform(issuer: $issuer, clientId: ($params['client_id'] ?? null));
+
+		if ($this->resolver->findDeploymentByUuid(deploymentUuid: $deploymentUuid) === null) {
+			throw new LtiValidationException(message: 'Unknown LTI deployment', details: [], httpStatus: 400);
+		}
+
+		$binding = $this->loginBinding(platform: $platform, launchUrl: $launchUrl);
+		$authUrl = ($platform->getObject()['authLoginUrl'] ?? '');
+
+		return [
+			'redirectUrl'      => $authUrl . '?' . http_build_query($this->authorizationQuery(params: $params, binding: $binding)),
+			'state'            => $binding['state'],
+			'nonce'            => $binding['nonce'],
+			'registrationUuid' => $platform->getUuid(),
+		];
+
+	}//end initiateLogin()
+
+	/**
+	 * Refuse a login-initiation request that lacks `iss`, `login_hint` or `target_link_uri`.
+	 *
+	 * @param array $params The login-initiation request params.
+	 *
+	 * @return string The issuer.
+	 *
+	 * @throws LtiValidationException HTTP 400 when a required parameter is missing.
+	 */
+	private function requireLoginParams(array $params): string {
 		$issuer = ($params['iss'] ?? '');
 		if ($issuer === '') {
 			throw new LtiValidationException(message: 'Missing iss', details: [], httpStatus: 400);
@@ -176,9 +205,22 @@ class LtiLaunchService implements LtiLaunchServiceInterface {
 			);
 		}
 
-		$clientId = ($params['client_id'] ?? null);
-		$platform = $this->resolver->findPlatformByIssuer(issuer: $issuer, clientId: $clientId);
+		return $issuer;
 
+	}//end requireLoginParams()
+
+	/**
+	 * The registered platform for an issuer and client id, refused before any redirect when unknown.
+	 *
+	 * @param string      $issuer   The `iss` of the login request.
+	 * @param string|null $clientId The `client_id` of the login request, when given.
+	 *
+	 * @return ObjectEntity The registered `lti_platform`.
+	 *
+	 * @throws LtiValidationException HTTP 400 when no registered platform matches.
+	 */
+	private function requireLoginPlatform(string $issuer, ?string $clientId): ObjectEntity {
+		$platform = $this->resolver->findPlatformByIssuer(issuer: $issuer, clientId: $clientId);
 		if ($platform === null) {
 			// Reject-before-redirect (REQ-LTI-004 scenario): no redirect issued, no nonce persisted.
 			throw new LtiValidationException(
@@ -188,46 +230,51 @@ class LtiLaunchService implements LtiLaunchServiceInterface {
 			);
 		}
 
-		$deployment = $this->resolver->findDeploymentByUuid(deploymentUuid: $deploymentUuid);
-		if ($deployment === null) {
-			throw new LtiValidationException(message: 'Unknown LTI deployment', details: [], httpStatus: 400);
-		}
+		return $platform;
 
-		$platformData = $platform->getObject();
+	}//end requireLoginPlatform()
+
+	/**
+	 * Mint the state and nonce of a login, persist the nonce, and bind them to the platform's client id.
+	 *
+	 * @param ObjectEntity $platform  The registered `lti_platform`.
+	 * @param string       $launchUrl The absolute URL of this instance's launch route.
+	 *
+	 * @return array{client_id: string, redirect_uri: string, state: string, nonce: string}
+	 */
+	private function loginBinding(ObjectEntity $platform, string $launchUrl): array {
 		$state = bin2hex(random_bytes(32));
 		$nonce = bin2hex(random_bytes(32));
-
-		$this->nonceCache->set(
-			'nonce:' . $platform->getUuid() . ':' . $nonce,
-			1,
-			self::NONCE_TTL_SECONDS
-		);
-
-		$queryParams = [
-			'scope' => 'openid',
-			'response_type' => 'id_token',
-			'response_mode' => 'form_post',
-			'client_id' => ($platformData['clientId'] ?? ''),
-			'redirect_uri' => $launchUrl,
-			'state' => $state,
-			'nonce' => $nonce,
-			'prompt' => 'none',
-			'login_hint' => $params['login_hint'],
-		];
-		if (empty($params['lti_message_hint'] ?? null) === false) {
-			$queryParams['lti_message_hint'] = $params['lti_message_hint'];
-		}
-
-		$redirectUrl = ($platformData['authLoginUrl'] ?? '') . '?' . http_build_query($queryParams);
+		$this->nonceCache->set('nonce:' . $platform->getUuid() . ':' . $nonce, 1, self::NONCE_TTL_SECONDS);
 
 		return [
-			'redirectUrl' => $redirectUrl,
-			'state' => $state,
-			'nonce' => $nonce,
-			'registrationUuid' => $platform->getUuid(),
+			'client_id'    => ($platform->getObject()['clientId'] ?? ''),
+			'redirect_uri' => $launchUrl,
+			'state'        => $state,
+			'nonce'        => $nonce,
 		];
 
-	}//end initiateLogin()
+	}//end loginBinding()
+
+	/**
+	 * The query of the redirect to the platform's authorization endpoint.
+	 *
+	 * @param array                 $params  The login-initiation request params.
+	 * @param array<string, string> $binding client_id, redirect_uri, state and nonce, in that order.
+	 *
+	 * @return array<string, string> The query parameters, in the order the platform receives them.
+	 */
+	private function authorizationQuery(array $params, array $binding): array {
+		$query = ['scope' => 'openid', 'response_type' => 'id_token', 'response_mode' => 'form_post']
+			+ $binding
+			+ ['prompt' => 'none', 'login_hint' => $params['login_hint']];
+		if (empty($params['lti_message_hint'] ?? null) === false) {
+			$query['lti_message_hint'] = $params['lti_message_hint'];
+		}
+
+		return $query;
+
+	}//end authorizationQuery()
 
 	// =========================================================================
 	// REQ-LTI-005 — Launch id_token validation (Tool role)
