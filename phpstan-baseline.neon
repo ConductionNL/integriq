@@ -47,9 +47,3 @@ parameters:
 			identifier: throws.notThrowable
 			count: 1
 			path: lib/Service/RuleService.php
-
-		-
-			message: '#^Call to function is_array\(\) with non\-empty\-string will always evaluate to false\.$#'
-			identifier: function.impossibleType
-			count: 1
-			path: lib/Service/SynchronizationService.php
