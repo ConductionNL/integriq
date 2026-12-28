@@ -168,7 +168,7 @@ class MappingsControllerTestEndpointGoldenTest extends TestCase {
 
 		$openRegisters = $this->getMockBuilder(\OCA\Integriq\Tests\Helpers\ObjectServiceWithCurrentsDouble::class)
 			->disableOriginalConstructor()
-			->onlyMethods(['setSchema'])
+			->onlyMethods(['setSchema', 'getCurrentSchemaEntity', 'getValidateHandler'])
 			->getMock();
 		$openRegisters->method('setSchema')->willReturnCallback(
 			function (string $schema) use ($openRegisters, $case) {

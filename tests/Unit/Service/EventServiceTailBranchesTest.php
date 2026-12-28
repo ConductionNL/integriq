@@ -247,7 +247,7 @@ class EventServiceTailBranchesTest extends TestCase {
 		$this->assertContains(needle: 'findAll:' . RequestedSourceRoute::SUBSCRIPTION_REFERENCE, haystack: $order);
 		$this->assertContains(needle: 'save:event_subscription:' . RequestedSourceRoute::SUBSCRIPTION_REFERENCE, haystack: $order);
 		$this->assertLessThan(
-			expected: array_search('processEvent', $order, true),
+			maximum: array_search('processEvent', $order, true),
 			actual: array_search('save:event_subscription:' . RequestedSourceRoute::SUBSCRIPTION_REFERENCE, $order, true),
 			message: 'The subscription exists before the event is routed.'
 		);
