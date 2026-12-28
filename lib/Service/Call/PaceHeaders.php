@@ -110,8 +110,11 @@ final class PaceHeaders {
 	 * @param string               $name    The header name.
 	 *
 	 * @return string|null
+	 *
+	 * @spec openspec/changes/source-sync-generics/specs/source-management/spec.md#requirement-a-source-pauses-on-a-rate-limit-header-req-src-budget
+	 * @spec openspec/changes/sync-cursor-header-pagination/specs/synchronization-engine/spec.md#requirement-a-synchronization-follows-a-next-page-cursor-from-a-response-header
 	 */
-	private static function header(array $headers, string $name): ?string {
+	public static function header(array $headers, string $name): ?string {
 		$wanted = strtolower(trim($name));
 		foreach ($headers as $key => $value) {
 			if (strtolower((string)$key) !== $wanted) {

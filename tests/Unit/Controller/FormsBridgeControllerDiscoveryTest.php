@@ -33,6 +33,9 @@ use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -41,14 +44,13 @@ use Throwable;
 
 /**
  * The Forms status flag, form and question discovery for a source, and how each failure is answered.
- *
- * @covers \OCA\Integriq\Controller\FormsBridgeController
- * @uses   \OCA\Integriq\Exception\FormsConfigException
- * @uses   \OCA\Integriq\Exception\FormsFeatureDisabledException
- * @uses   \OCA\Integriq\Exception\FormsNotFoundException
- * @uses   \OCA\Integriq\Exception\FormsPermissionDeniedException
- * @uses   \OCA\Integriq\Exception\FormsUpstreamException
  */
+#[CoversClass(\OCA\Integriq\Controller\FormsBridgeController::class)]
+#[UsesClass(\OCA\Integriq\Exception\FormsConfigException::class)]
+#[UsesClass(\OCA\Integriq\Exception\FormsFeatureDisabledException::class)]
+#[UsesClass(\OCA\Integriq\Exception\FormsNotFoundException::class)]
+#[UsesClass(\OCA\Integriq\Exception\FormsPermissionDeniedException::class)]
+#[UsesClass(\OCA\Integriq\Exception\FormsUpstreamException::class)]
 final class FormsBridgeControllerDiscoveryTest extends TestCase {
 
 	/** @var FormsSyncAdapterInterface&MockObject */
@@ -190,7 +192,6 @@ final class FormsBridgeControllerDiscoveryTest extends TestCase {
 	/**
 	 * Each failure of the discovery is mapped to its status, and the noteworthy ones are logged.
 	 *
-	 * @dataProvider failures
 	 *
 	 * @param Throwable            $failure The failure.
 	 * @param int                  $status  The expected status.
@@ -199,6 +200,7 @@ final class FormsBridgeControllerDiscoveryTest extends TestCase {
 	 *
 	 * @return void
 	 */
+	#[DataProvider('failures')]
 	public function testEachFailureIsMappedToItsStatus(Throwable $failure, int $status, array $body, ?string $level): void {
 		$this->objects->method('find')->willReturn(ObjectServiceMockBuilder::objectEntity($this, [], 'src-1'));
 		$this->adapter->method('listQuestionsForEditor')->willThrowException($failure);
