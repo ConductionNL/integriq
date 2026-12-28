@@ -333,8 +333,16 @@ final class CrmIssueCompleteTest extends TestCase {
 
 		$note = self::node(flow: 'crm-issue-notes', id: 'note')['config'];
 		self::assertSame(expected: '{{crmFacts.uuid}}', actual: $note['uuid']);
-		self::assertSame(expected: 'externalId', actual: $note['dedupe']);
+		self::assertSame(expected: 'noteId', actual: $note['dedupe']);
+		self::assertSame(expected: '{{noteContract.targetId}}', actual: $note['noteId']);
+		self::assertArrayNotHasKey(key: 'externalId', array: $note, message: 'the comment id lives on the jira-comments contract');
+		self::assertArrayNotHasKey(key: 'originalAuthorId', array: $note['metadata'], message: 'the Jira account id is the contract originKey');
 		self::assertSame(expected: '{{note.createdAt}}', actual: $note['createdAt']);
+
+		$contract = self::node(flow: 'crm-issue-notes', id: 'note-contract')['config'];
+		self::assertSame(expected: ['jira-comments', 'part.externalId'], actual: [$contract['synchronization'], $contract['idPosition']]);
+		$commit = self::node(flow: 'crm-issue-notes', id: 'note-commit')['config'];
+		self::assertSame(expected: ['noteContract', '_note.noteId', 'note.originalAuthorId'], actual: [$commit['contractPosition'], $commit['targetIdPosition'], $commit['originKeyPosition']]);
 		self::assertSame(expected: 'crmText.comments', actual: self::node(flow: 'crm-issue-notes', id: 'each')['config']['path'], message: 'the notes are the scrubbed comments');
 	}//end testCommentsBecomeNotes()
 
