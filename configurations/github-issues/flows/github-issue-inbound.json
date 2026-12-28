@@ -1,6 +1,6 @@
 {
     "app": "integriq",
-    "description": "One GitHub issue to its case. Skips repositories out of scope, pull requests and issues no case type fits. Finds the case by its reference, keeps the case's own properties and case type, and merges title, body and labels (the case's tags) three-way against the contract: the later change wins, a conflict is audited. The case is written as an import (`lifecycle: import`), assigned to and owned by the first mapped assignee, unassigned and owned by `settings.unassignedOwner` or the run identity when nobody mapped is assigned. The issue's mapped author becomes the case's initiator role, and a closed issue gets the result `settings.resultTypes` names for its state reason. A story issue also gets its sections and task checklist as case properties, and its parent issue's case as its parent case. Called by the poll and the webhook; on the poll (`commentsBackfill`) an issue with comments also gets them as notes, read through the source's pacing, each once (by comment id) and with its own time. A story whose mapped status label changed moves its case to the status `labelStatuses` names for it, through dossiq's own status step (REQ-ITS-033).",
+    "description": "One GitHub issue to its case. Skips repositories out of scope, pull requests and issues no case type fits. Finds the case by its reference, keeps the case's own properties and case type, and merges title, body and labels (the case's tags) three-way against the contract: the later change wins, a conflict is audited. The case is written as an import (`lifecycle: import`), assigned to and owned by the first mapped assignee, unassigned and owned by `settings.unassignedOwner` or the run identity when nobody mapped is assigned. The issue's mapped author becomes the case's initiator role, and a closed issue gets the result `settings.resultTypes` names for its state reason. A story issue also gets its sections and task checklist as case properties, and its parent issue's case as its parent case. Called by the poll and the webhook; on the poll (`commentsBackfill`) an issue with comments also gets them as notes, read through the source's pacing, each once (by comment id) and with its own time. A story whose mapped status label changed moves its case to the status `labelStatuses` names for it, through dossiq's own status step (REQ-ITS-033). With `settings.planning.enabled` the issue is also planned in planninq (`github-issue-planning`).",
     "edges": [
         {
             "from": "trigger",
@@ -106,6 +106,11 @@
             "from": "commit",
             "id": "commit-comments-wanted",
             "to": "comments-wanted"
+        },
+        {
+            "from": "commit",
+            "id": "commit-planning",
+            "to": "planning"
         },
         {
             "from": "comments-wanted",
@@ -612,6 +617,16 @@
             },
             "id": "set-status",
             "type": "dossiq.setStatus",
+            "exit": true
+        },
+        {
+            "config": {
+                "fanOut": false,
+                "flow": "github-issue-planning",
+                "wait": true
+            },
+            "id": "planning",
+            "type": "openregister.sub-flow",
             "exit": true
         }
     ],
