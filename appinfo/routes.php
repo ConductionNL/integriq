@@ -244,14 +244,6 @@ return \OCA\Integriq\Middleware\Support\ApiPathAliases::withVersionedAliases([
 		['name' => 'notifyNl#send', 'url' => '/api/notifynl/messages', 'verb' => 'POST'],
 		['name' => 'notifyNl#status', 'url' => '/api/notifynl/messages/{id}', 'verb' => 'GET'],
 		['name' => 'notifyNl#inbound', 'url' => '/api/notifynl/inbound', 'verb' => 'POST'],
-		// Issue-tracker sync (openspec/changes/issue-tracker-sync): GitHub issue events, gated by the
-		// github-issues-webhook consumer's signature (X-Hub-Signature-256), not an NC session.
-		['name' => 'issueTrackerWebhook#github', 'url' => '/api/issue-tracker/github/webhook', 'verb' => 'POST'],
-		// Its admin screen (REQ-ITS-009): the configuration and the journal of the last run.
-		['name' => 'issueTrackerSettings#show', 'url' => '/api/issue-tracker/settings', 'verb' => 'GET'],
-		['name' => 'issueTrackerSettings#update', 'url' => '/api/issue-tracker/settings', 'verb' => 'PUT'],
-		// Publish a reviewed case as a new issue (case-publish-to-github, REQ-ITS-010), admin only.
-		['name' => 'issueTrackerPublish#publish', 'url' => '/api/issue-tracker/publish', 'verb' => 'POST'],
 		// The connection test of a GitHub App connection (openspec/changes/archive/2026-12-20-github-app-connection, REQ-GHA-002). Admin only.
 		['name' => 'gitHubAppConnection#test', 'url' => '/api/github-app/connections/test', 'verb' => 'POST'],
 		// Disconnect the GitHub App (openspec/changes/github-app-manifest-flow, REQ-GHA-010). Admin only.

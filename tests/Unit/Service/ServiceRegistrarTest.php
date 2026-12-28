@@ -170,8 +170,6 @@ use OCA\Integriq\Service\Intake\WebhookConnection;
 use OCA\Integriq\Service\Intake\WebhookConnectionInterface;
 use OCA\Integriq\Service\Intake\WebhookGate;
 use OCA\Integriq\Service\Intake\WebhookGateInterface;
-use OCA\Integriq\Service\IssueTrackerSync\IssueCaseStore;
-use OCA\Integriq\Service\IssueTrackerSync\OpenRegisterIssueCaseStore;
 use OCA\Integriq\Service\SourceWebhook\BrokerWebhookSecrets;
 use OCA\Integriq\Service\SourceWebhook\CallServiceSourceRequests;
 use OCA\Integriq\Service\SourceWebhook\OpenRegisterWebhookFlows;
@@ -518,7 +516,6 @@ class ServiceRegistrarTest extends TestCase {
 		AgentBatchGateInterface::class => AgentBatchGate::class,
 		ActivityOverviewInterface::class => ActivityOverview::class,
 		WebhookGateInterface::class => WebhookGate::class,
-		IssueCaseStore::class => OpenRegisterIssueCaseStore::class,
 		SourceRequests::class => CallServiceSourceRequests::class,
 		WebhookSecrets::class => BrokerWebhookSecrets::class,
 		WebhookFlows::class => OpenRegisterWebhookFlows::class,
