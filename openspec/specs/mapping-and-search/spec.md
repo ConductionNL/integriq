@@ -23,20 +23,16 @@ code already exists.
 
 ### Requirement: Mapping Management UI (REQ-UI-001)
 
-Integriq MUST provide a Mappings section in its SPA where administrators can
-browse, create, edit, and test mapping configurations.
+Integriq MUST provide a mapping detail page (`/mappings/:id`, the `MappingDetail`
+custom page) where administrators can edit and test a mapping configuration.
 
-#### Scenario: mappings list page mounts and shows content
-
-- GIVEN an authenticated admin visits the integriq app
-- WHEN they navigate to the Mappings section via the sidebar or direct URL
-- THEN the Mappings index page renders inside the app-content area with content visible
-
-#### Scenario: Add Mapping button opens the creation modal
-
-- GIVEN the Mappings index page is loaded
-- WHEN the user clicks the "Add Mapping" button
-- THEN a modal/dialog opens containing the mapping creation form
+Earlier versions of this requirement also described a Mappings index page and an
+"Add Mapping" creation modal. The manifest has no such page (its only mapping page is
+`MappingDetail`; checked 28 Dec 2026, integriq#5545), and integriq#1129 was closed on
+8 December 2026 because the old Mappings page was removed in favour of flows. Their two
+scenarios are removed. The wording of the detail scenario below still says "in the
+Mappings list", which is no longer a page; it is kept until the detail page is
+re-specified.
 
 #### Scenario: Mapping detail page renders for an existing mapping
 
