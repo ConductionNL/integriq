@@ -51,6 +51,8 @@ final class ContractUuid {
 	 *
 	 * @return string The contract uuid.
 	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) Uuid::v5() and Uuid::fromString() are Symfony's uuid factory; there is no instance API.
+	 *
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-the-contract-is-persisted-before-the-after-rules-run-req-021
 	 */
 	public static function derive(string $synchronizationId, string $originId): string {
