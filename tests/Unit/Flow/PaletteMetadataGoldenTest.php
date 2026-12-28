@@ -52,39 +52,39 @@ use OCA\Integriq\WorkflowEngine\FireCloudEventOperation;
 use OCA\Integriq\WorkflowEngine\RunSynchronizationOperation;
 use OCP\IL10N;
 use OCP\IURLGenerator;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use ReflectionNamedType;
 
 /**
  * Recorded palette metadata per node and operation class.
- *
- * @covers \OCA\Integriq\Flow\ApplyMappingNode
- * @covers \OCA\Integriq\Flow\ResolveReferencesNode
- * @covers \OCA\Integriq\Flow\SourceProbeNode
- * @covers \OCA\Integriq\Flow\ApprovalRequestNode
- * @covers \OCA\Integriq\Flow\ContractCommitNode
- * @covers \OCA\Integriq\Flow\ContractMatchNode
- * @covers \OCA\Integriq\Flow\ContractSweepNode
- * @covers \OCA\Integriq\Flow\EventEmitNode
- * @covers \OCA\Integriq\Flow\IBabsAgendaItemNode
- * @covers \OCA\Integriq\Flow\DsoAdviesverzoekNode
- * @covers \OCA\Integriq\Flow\DownloadNode
- * @covers \OCA\Integriq\Flow\ExtendExternalInputNode
- * @covers \OCA\Integriq\Flow\FetchFileNode
- * @covers \OCA\Integriq\Flow\AvgBsnPolicyNode
- * @covers \OCA\Integriq\Flow\CompositeFanoutNode
- * @covers \OCA\Integriq\Flow\ReferenceNumberNode
- * @covers \OCA\Integriq\Flow\SelfUrlHalNode
- * @covers \OCA\Integriq\Flow\FilePartsCreateNode
- * @covers \OCA\Integriq\Flow\FilePartUploadNode
- * @covers \OCA\Integriq\Flow\SourceCallNode
- * @covers \OCA\Integriq\Flow\SourcePaginateNode
- * @covers \OCA\Integriq\Flow\SynchronizationRunNode
- * @covers \OCA\Integriq\WorkflowEngine\CallEndpointOperation
- * @covers \OCA\Integriq\WorkflowEngine\FireCloudEventOperation
- * @covers \OCA\Integriq\WorkflowEngine\RunSynchronizationOperation
  */
+#[CoversClass(\OCA\Integriq\Flow\ApplyMappingNode::class)]
+#[CoversClass(\OCA\Integriq\Flow\ResolveReferencesNode::class)]
+#[CoversClass(\OCA\Integriq\Flow\SourceProbeNode::class)]
+#[CoversClass(\OCA\Integriq\Flow\ApprovalRequestNode::class)]
+#[CoversClass(\OCA\Integriq\Flow\ContractCommitNode::class)]
+#[CoversClass(\OCA\Integriq\Flow\ContractMatchNode::class)]
+#[CoversClass(\OCA\Integriq\Flow\ContractSweepNode::class)]
+#[CoversClass(\OCA\Integriq\Flow\EventEmitNode::class)]
+#[CoversClass(\OCA\Integriq\Flow\IBabsAgendaItemNode::class)]
+#[CoversClass(\OCA\Integriq\Flow\DsoAdviesverzoekNode::class)]
+#[CoversClass(\OCA\Integriq\Flow\DownloadNode::class)]
+#[CoversClass(\OCA\Integriq\Flow\ExtendExternalInputNode::class)]
+#[CoversClass(\OCA\Integriq\Flow\FetchFileNode::class)]
+#[CoversClass(\OCA\Integriq\Flow\AvgBsnPolicyNode::class)]
+#[CoversClass(\OCA\Integriq\Flow\CompositeFanoutNode::class)]
+#[CoversClass(\OCA\Integriq\Flow\ReferenceNumberNode::class)]
+#[CoversClass(\OCA\Integriq\Flow\SelfUrlHalNode::class)]
+#[CoversClass(\OCA\Integriq\Flow\FilePartsCreateNode::class)]
+#[CoversClass(\OCA\Integriq\Flow\FilePartUploadNode::class)]
+#[CoversClass(\OCA\Integriq\Flow\SourceCallNode::class)]
+#[CoversClass(\OCA\Integriq\Flow\SourcePaginateNode::class)]
+#[CoversClass(\OCA\Integriq\Flow\SynchronizationRunNode::class)]
+#[CoversClass(\OCA\Integriq\WorkflowEngine\CallEndpointOperation::class)]
+#[CoversClass(\OCA\Integriq\WorkflowEngine\FireCloudEventOperation::class)]
+#[CoversClass(\OCA\Integriq\WorkflowEngine\RunSynchronizationOperation::class)]
 class PaletteMetadataGoldenTest extends TestCase {
 
 	private const GOLDEN = __DIR__ . '/../../fixtures/golden/palette-metadata.json';

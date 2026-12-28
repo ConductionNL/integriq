@@ -32,6 +32,8 @@ use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IRequest;
 use OCP\IUser;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use RuntimeException;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
@@ -39,15 +41,15 @@ use Psr\Log\NullLogger;
 /**
  * The public vendor callback route.
  *
- * @covers \OCA\Integriq\Controller\SmsStatusController
- * @covers \OCA\Integriq\Service\Sms\SmsReceiptDelivery
- * @uses   \OCA\Integriq\Service\Dso\DsoIdentity
- * @uses   \OCA\Integriq\Service\Sms\SmsStatusCallback
- * @uses   \OCA\Integriq\Exception\SmsProviderException
  *
  * @spec openspec/changes/archive/2026-11-24-messaging-sms-providers-and-notifynl-mail/specs/notifynl-sms-channel/spec.md#requirement-vendor-delivery-status-reaches-the-stored-message-req-smsp-004
  * @spec openspec/changes/archive/2026-11-30-sms-status-callback-on-the-consumer-model/specs/notifynl-sms-channel/spec.md#requirement-a-vendor-delivery-receipt-acts-as-the-sms-status-connections-account-req-smsp-006
  */
+#[CoversClass(\OCA\Integriq\Controller\SmsStatusController::class)]
+#[CoversClass(\OCA\Integriq\Service\Sms\SmsReceiptDelivery::class)]
+#[UsesClass(\OCA\Integriq\Service\Dso\DsoIdentity::class)]
+#[UsesClass(\OCA\Integriq\Service\Sms\SmsStatusCallback::class)]
+#[UsesClass(\OCA\Integriq\Exception\SmsProviderException::class)]
 class SmsStatusControllerTest extends TestCase {
 
 	/**

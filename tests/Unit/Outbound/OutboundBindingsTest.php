@@ -28,11 +28,10 @@ use OCA\Integriq\Outbound\Identity\DnsResolverInterface;
 use OCA\Integriq\Outbound\Identity\SystemDnsResolver;
 use OCA\Integriq\Outbound\OutboundBindings;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Integriq\Outbound\OutboundBindings
- */
+#[CoversClass(\OCA\Integriq\Outbound\OutboundBindings::class)]
 class OutboundBindingsTest extends TestCase {
 
 	/**

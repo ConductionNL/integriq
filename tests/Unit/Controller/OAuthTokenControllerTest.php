@@ -34,6 +34,8 @@ use OCP\AppFramework\Http\Response;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
@@ -42,10 +44,9 @@ use RuntimeException;
 
 /**
  * The token endpoint, the key set and the two admin acts.
- *
- * @covers \OCA\Integriq\Controller\OAuthTokenController
- * @uses   \OCA\Integriq\Service\OAuth\OAuthError
  */
+#[CoversClass(\OCA\Integriq\Controller\OAuthTokenController::class)]
+#[UsesClass(\OCA\Integriq\Service\OAuth\OAuthError::class)]
 final class OAuthTokenControllerTest extends TestCase {
 
 	/**

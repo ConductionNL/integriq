@@ -33,6 +33,7 @@ use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\AuthorizedAdminSetting;
 use OCP\IL10N;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -41,9 +42,8 @@ use RuntimeException;
 
 /**
  * The settings routes: read, update, rebase, and who may call them.
- *
- * @covers \OCA\Integriq\Controller\SettingsController
  */
+#[CoversClass(\OCA\Integriq\Controller\SettingsController::class)]
 class SettingsControllerTest extends TestCase {
 
 	/**

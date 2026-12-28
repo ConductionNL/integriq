@@ -39,6 +39,7 @@ use OCA\Integriq\Tests\Helpers\RenderBoundarySimulatingObjectService;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
 use OCP\IAppConfig;
 use OCP\Migration\IOutput;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
@@ -300,9 +301,7 @@ class TestableRecordStep extends RecordInlineSecretMigrationStatus {
 	}//end makeExecutor()
 }//end class
 
-/**
- * @covers \OCA\Integriq\Repair\RecordInlineSecretMigrationStatus
- */
+#[CoversClass(\OCA\Integriq\Repair\RecordInlineSecretMigrationStatus::class)]
 class RecordInlineSecretMigrationStatusTest extends TestCase {
 
 	/**

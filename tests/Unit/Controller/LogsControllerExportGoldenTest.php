@@ -29,6 +29,7 @@ use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
@@ -40,9 +41,8 @@ use RuntimeException;
  *
  * Regenerate the golden file on the code it must describe with
  * LOGS_EXPORT_GOLDEN=1.
- *
- * @covers \OCA\Integriq\Controller\LogsController
  */
+#[CoversClass(\OCA\Integriq\Controller\LogsController::class)]
 class LogsControllerExportGoldenTest extends TestCase {
 
 	private const GOLDEN = __DIR__ . '/../../fixtures/controller/logs-export.json';

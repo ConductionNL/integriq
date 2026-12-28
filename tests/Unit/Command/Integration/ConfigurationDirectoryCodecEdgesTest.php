@@ -23,6 +23,8 @@ namespace OCA\Integriq\Tests\Unit\Command\Integration;
 use InvalidArgumentException;
 use OCA\Integriq\Command\Integration\ConfigurationDirectoryCodec;
 use OCA\Integriq\Service\Security\SensitiveFieldRegistry;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use OCA\Integriq\Tests\Support\FunctionShadow;
 
@@ -30,11 +32,11 @@ use OCA\Integriq\Tests\Support\FunctionShadow;
  * Malformed buckets are skipped, unusable slugs still get a file name, and
  * an index entry that is not a path is refused.
  *
- * @covers \OCA\Integriq\Command\Integration\ConfigurationDirectoryCodec
- * @uses   \OCA\Integriq\Service\Security\SensitiveFieldRegistry
  *
  * @spec openspec/changes/archive/2026-11-30-platform-integrations-as-code/specs/integrations-as-code/spec.md#requirement-a-configuration-exports-to-a-directory-of-stable-files-req-iac-002
  */
+#[CoversClass(\OCA\Integriq\Command\Integration\ConfigurationDirectoryCodec::class)]
+#[UsesClass(\OCA\Integriq\Service\Security\SensitiveFieldRegistry::class)]
 class ConfigurationDirectoryCodecEdgesTest extends TestCase {
 
 	/**

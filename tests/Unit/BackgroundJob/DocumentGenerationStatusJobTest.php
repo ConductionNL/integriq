@@ -24,15 +24,14 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use OCA\OpenRegister\Service\SystemOperationContext;
 use OCP\AppFramework\Utility\ITimeFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionMethod;
 use RuntimeException;
 
-/**
- * @covers \OCA\Integriq\BackgroundJob\DocumentGenerationStatusJob
- */
+#[CoversClass(\OCA\Integriq\BackgroundJob\DocumentGenerationStatusJob::class)]
 class DocumentGenerationStatusJobTest extends TestCase {
 
 	/** @var ObjectService&MockObject The register the jobs are read from. */

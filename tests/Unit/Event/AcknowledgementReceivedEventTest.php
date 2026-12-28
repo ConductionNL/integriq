@@ -20,11 +20,10 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Tests\Unit\Event;
 use OCA\Integriq\Event\RodAcknowledgementReceivedEvent;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Integriq\Event\AcknowledgementReceivedEvent
- */
+#[CoversClass(\OCA\Integriq\Event\AcknowledgementReceivedEvent::class)]
 class AcknowledgementReceivedEventTest extends TestCase {
 
 	public function testCarriesAnAcceptedAcknowledgement(): void {

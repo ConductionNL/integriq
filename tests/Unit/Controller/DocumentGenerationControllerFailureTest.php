@@ -32,15 +32,15 @@ use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\AppFramework\Http;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
-/**
- * @covers \OCA\Integriq\Controller\DocumentGenerationController
- * @uses   \OCA\Integriq\Exception\DocumentGenerationException
- */
+#[CoversClass(\OCA\Integriq\Controller\DocumentGenerationController::class)]
+#[UsesClass(\OCA\Integriq\Exception\DocumentGenerationException::class)]
 class DocumentGenerationControllerFailureTest extends TestCase {
 
 	/**

@@ -25,6 +25,7 @@ use OCP\IAppConfig;
 use OCP\IDBConnection;
 use OCP\Migration\IOutput;
 use OCP\Migration\IRepairStep;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionClass;
@@ -37,13 +38,13 @@ use ReflectionClass;
  *
  * phpcs:disable CustomSniffs.Functions.NamedParameters
  *
- * @covers \OCA\Integriq\Repair\MigrateRegisterSlug
- * @covers \OCA\Integriq\Repair\MigrateRegisterSlugDecisions
  *
  * @spec exclude No canonical spec covers the `openconnector` -> `integriq` register-slug
  *  migration. Pointing this at an existing spec would report conformance to a
  *  requirement that says nothing about it.
  */
+#[CoversClass(\OCA\Integriq\Repair\MigrateRegisterSlug::class)]
+#[CoversClass(\OCA\Integriq\Repair\MigrateRegisterSlugDecisions::class)]
 final class MigrateRegisterSlugTest extends TestCase {
 
 	/**

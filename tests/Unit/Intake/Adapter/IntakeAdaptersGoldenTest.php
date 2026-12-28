@@ -36,15 +36,14 @@ use OCA\Integriq\Service\Mail\CaseReferenceDetector;
 use OCP\Http\Client\IClient;
 use OCP\Http\Client\IClientService;
 use OCP\Http\Client\IResponse;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
-/**
- * @covers \OCA\Integriq\Intake\Adapter\FormSubmissionAdapter
- * @covers \OCA\Integriq\Intake\Adapter\MessagingChannelAdapter
- * @covers \OCA\Integriq\Intake\Adapter\PublicSpaceReportAdapter
- * @covers \OCA\Integriq\Intake\Adapter\TeamsChannelAdapter
- */
+#[CoversClass(\OCA\Integriq\Intake\Adapter\FormSubmissionAdapter::class)]
+#[CoversClass(\OCA\Integriq\Intake\Adapter\MessagingChannelAdapter::class)]
+#[CoversClass(\OCA\Integriq\Intake\Adapter\PublicSpaceReportAdapter::class)]
+#[CoversClass(\OCA\Integriq\Intake\Adapter\TeamsChannelAdapter::class)]
 class IntakeAdaptersGoldenTest extends TestCase {
 	private const GOLDEN = __DIR__ . '/../../../fixtures/golden/intake-adapters.json';
 

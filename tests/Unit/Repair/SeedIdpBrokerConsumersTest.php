@@ -24,12 +24,12 @@ use OCA\Integriq\Auth\Idp\IdpBrokerConfigInterface;
 use OCA\Integriq\Auth\Idp\IdpConsumer;
 use OCA\Integriq\Repair\SeedIdpBrokerConsumers;
 use OCP\Migration\IOutput;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Integriq\Repair\SeedIdpBrokerConsumers
- * @uses   \OCA\Integriq\Auth\Idp\IdpConsumer
- */
+#[CoversClass(\OCA\Integriq\Repair\SeedIdpBrokerConsumers::class)]
+#[UsesClass(\OCA\Integriq\Auth\Idp\IdpConsumer::class)]
 class SeedIdpBrokerConsumersTest extends TestCase {
 
 	/**

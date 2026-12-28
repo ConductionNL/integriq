@@ -39,12 +39,11 @@ namespace OCA\Integriq\Tests\Unit\AppInfo;
 
 use OCA\Integriq\AppInfo\Application;
 use OCP\App\IAppManager;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 
-/**
- * @covers \OCA\Integriq\AppInfo\Application
- */
+#[CoversClass(\OCA\Integriq\AppInfo\Application::class)]
 class ApplicationAppEnabledForAnyoneTest extends TestCase {
 
 	/**

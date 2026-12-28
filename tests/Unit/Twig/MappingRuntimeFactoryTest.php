@@ -30,13 +30,12 @@ use OCA\Integriq\Service\SynchronizationContractServiceInterface;
 use OCA\Integriq\Twig\MappingRuntime;
 use OCA\Integriq\Twig\MappingRuntimeFactory;
 use OCA\OpenRegister\Service\FileService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use RuntimeException;
 
-/**
- * @covers \OCA\Integriq\Twig\MappingRuntimeFactory
- */
+#[CoversClass(\OCA\Integriq\Twig\MappingRuntimeFactory::class)]
 class MappingRuntimeFactoryTest extends TestCase {
 
 	/**

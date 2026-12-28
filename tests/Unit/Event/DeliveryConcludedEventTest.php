@@ -19,11 +19,10 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Event;
 
 use OCA\Integriq\Event\DeliveryConcludedEvent;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Integriq\Event\DeliveryConcludedEvent
- */
+#[CoversClass(\OCA\Integriq\Event\DeliveryConcludedEvent::class)]
 final class DeliveryConcludedEventTest extends TestCase {
 
 	/**

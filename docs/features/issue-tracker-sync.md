@@ -111,6 +111,8 @@ occ config:app:set integriq issue_tracker_sync --value='{
 
 ### Importing issues as conduction-issues cases
 
+The `github-issues` configuration package does the same with flows: put the same `inboundStatusMap` in its `github-issues-settings` mapping (or your overlay of it), and the inbound flow moves the case through dossiq's status step (`github-story-status`).
+
 To import a repository's existing issues as cases of dossiq's `conduction-issues`
 package, map the labels onto its case types, land each issue in a status, and
 let the first poll backfill closed issues too. Case type uuids are per

@@ -39,14 +39,14 @@ use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The assign route: session, action right, the hand-on and the refusals.
- *
- * @covers \OCA\Integriq\Controller\IntakeChannelsController
  */
+#[CoversClass(\OCA\Integriq\Controller\IntakeChannelsController::class)]
 class IntakeChannelsControllerAssignTest extends TestCase {
 
 	/**

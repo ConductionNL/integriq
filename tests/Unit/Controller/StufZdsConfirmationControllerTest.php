@@ -24,11 +24,10 @@ use OCA\Integriq\Controller\StufZdsConfirmationController;
 use OCA\Integriq\Service\StufZkn\StufZdsConfirmationReceiver;
 use OCA\Integriq\Service\StufZkn\StufZknRequestBody;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Integriq\Controller\StufZdsConfirmationController
- */
+#[CoversClass(\OCA\Integriq\Controller\StufZdsConfirmationController::class)]
 class StufZdsConfirmationControllerTest extends TestCase {
 
 	/**

@@ -38,14 +38,13 @@ use OCA\Integriq\Service\Security\AuthenticationConfigRemover;
 use OCA\Integriq\Service\Security\InlineSecretMigrationPlanner;
 use OCA\Integriq\Tests\Helpers\MigrationSimulatingObjectService;
 use OCA\Integriq\Tests\Helpers\RecordingLogger;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 
-/**
- * @covers \OCA\Integriq\Command\AuthenticationConfig
- */
+#[CoversClass(\OCA\Integriq\Command\AuthenticationConfig::class)]
 class AuthenticationConfigTest extends TestCase {
 
 	/**

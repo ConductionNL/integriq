@@ -22,15 +22,15 @@ namespace OCA\Integriq\Tests\Unit\Event;
 use InvalidArgumentException;
 use OCA\Integriq\Event\IntakeMessageRoutedEvent;
 use OCA\Integriq\Event\MessageReceivedEvent;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Outcome validation on the received-message event and the created reference
  * on the routed-message event.
- *
- * @covers \OCA\Integriq\Event\MessageReceivedEvent
- * @covers \OCA\Integriq\Event\IntakeMessageRoutedEvent
  */
+#[CoversClass(\OCA\Integriq\Event\MessageReceivedEvent::class)]
+#[CoversClass(\OCA\Integriq\Event\IntakeMessageRoutedEvent::class)]
 class MessageIntakeEventsTest extends TestCase {
 
 	/**
