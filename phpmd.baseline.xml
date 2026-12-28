@@ -1,6 +1,5 @@
 <?xml version="1.0"?>
 <phpmd-baseline>
-  <violation rule="PHPMD\Rule\CleanCode\ElseExpression" file="lib/Adapters/Pdok/PdokGeocodingClientHttp.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Adapters/Roster/RosterImportClientZermelo.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Adapters/Slo/SloCurriculumTreeWalker.php"/>
   <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/Adapters/Support/SupplierSourceCall.php"/>
@@ -44,7 +43,6 @@
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Controller/DocumentGenerationController.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Controller/EndpointsController.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Controller/EudiWalletController.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\ElseExpression" file="lib/Controller/EventsController.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Controller/EventsController.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Controller/ExchangeController.php"/>
   <violation rule="PHPMD\Rule\Naming\LongVariable" file="lib/Controller/ExecutionTracesController.php"/>
@@ -53,7 +51,6 @@
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Controller/IdpBrokerController.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveParameterList" file="lib/Controller/IntakeChannelsController.php" method="__construct"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Controller/IntakeChannelsController.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\ElseExpression" file="lib/Controller/JobsController.php"/>
   <violation rule="PHPMD\Rule\CleanCode\ElseExpression" file="lib/Controller/LogsController.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Controller/LogsController.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Controller/LtiController.php"/>
@@ -71,12 +68,9 @@
   <violation rule="PHPMD\Rule\Naming\ShortVariable" file="lib/Controller/PropertySourceController.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveParameterList" file="lib/Controller/SenderIdentityController.php" method="__construct"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Controller/SourcesController.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\ElseExpression" file="lib/Controller/SyncDeadLetterController.php"/>
   <violation rule="PHPMD\Rule\Naming\LongVariable" file="lib/Controller/SyncDeadLetterController.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Controller/SynchronizationContractsController.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\ElseExpression" file="lib/Controller/SynchronizationsController.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Controller/TablesBridgeController.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\ElseExpression" file="lib/Controller/XMLResponse.php"/>
   <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/Directory/DirectoryEntry.php"/>
   <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/Directory/DirectorySnapshot.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Directory/DirectorySource.php"/>
