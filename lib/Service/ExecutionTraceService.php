@@ -33,6 +33,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Service;
 
 use DateTime;
+use OCA\Integriq\Exception\ReplayRefusedException;
 use OCA\Integriq\Service\Helper\RegisterSave;
 use OCA\Integriq\Service\Otel\TraceExportQueue;
 use OCA\Integriq\Service\Helper\ExecutionTraceContext;
@@ -279,6 +280,7 @@ class ExecutionTraceService implements ExecutionTraceServiceInterface {
 	 * @return ObjectEntity The new, linked execution_trace.
 	 *
 	 * @throws DoesNotExistException When no such trace exists (controller maps to 404).
+	 * @throws ReplayRefusedException When a job trace is replayed without `force` (controller maps to 409).
 	 *
 	 * @spec openspec/specs/execution-trace/spec.md#requirement-dry-run-replay-performs-no-writes-req-005
 	 * @spec openspec/specs/execution-trace/spec.md#requirement-forced-replay-reuses-the-original-entry-points-real-dispatch-path-req-006
@@ -292,6 +294,12 @@ class ExecutionTraceService implements ExecutionTraceServiceInterface {
 		$request = new TraceReplayRequest(original: $original->getObject());
 		$request->force = $force;
 		$request->actorUid = $actorUid;
+
+		if ($request->entryPoint === 'job' && $force === false) {
+			throw new ReplayRefusedException(
+				message: 'A job trace can only be replayed with force: true; a job has no dry run.'
+			);
+		}
 
 		$newTrace = $this->replayTrace(request: $request, traceId: $traceId);
 
@@ -455,6 +463,7 @@ class ExecutionTraceService implements ExecutionTraceServiceInterface {
 
 		unset($force);
 
+		// A dry-run replay of a job never gets here: replay() refuses it before a trace is opened.
 		try {
 			$job = $this->orObjectService->find(
 				id: $entryPointId,
