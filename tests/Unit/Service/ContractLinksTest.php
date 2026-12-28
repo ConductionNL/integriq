@@ -54,31 +54,44 @@ final class ContractLinksTest extends TestCase {
 	 */
 	public function testALinkedObjectReturnsItsLinks(): void {
 		$objects = $this->createMock(OrObjectService::class);
-		$objects->expects($this->once())->method('findAll')
+		$objects->expects($this->exactly(2))->method('findAll')
 			->willReturnCallback(function (...$args): array {
-				$this->assertSame('case-82', $args[0]['filters']['targetId']);
-				$this->assertSame('synchronization_contract', $args[0]['filters']['schema']);
+				$filters = $args[0]['filters'];
+				$this->assertSame('synchronization_contract', $filters['schema']);
+				if (isset($filters['targetId']) === true) {
+					$this->assertSame('case-82', $filters['targetId']);
+					return ['results' => [
+						$this->entity('contract-1', ['synchronizationId' => 'sync-1', 'originId' => '10007', 'targetId' => 'case-82', 'originKey' => 'JIRA-7', 'originUrl' => 'https://jira.example.org/browse/JIRA-7']),
+						$this->entity('contract-2', ['synchronizationId' => 'sync-1', 'originId' => '42', 'targetId' => 'case-82']),
+					]];
+				}
+
+				$this->assertSame('case-82', $filters['originId']);
 				return ['results' => [
-					$this->entity('contract-1', ['synchronizationId' => 'sync-1', 'originId' => 'JIRA-7', 'originKey' => 'JIRA-7', 'originUrl' => 'https://jira.example.org/browse/JIRA-7']),
-					$this->entity('contract-2', ['synchronizationId' => 'sync-1', 'originId' => '42']),
+					$this->entity('contract-3', ['synchronizationId' => 'sync-1', 'originId' => 'case-82', 'targetId' => 'o/r#5']),
 				]];
 			});
-		$objects->method('find')->willReturnCallback(fn (...$args): ObjectEntity => match ($args[0]) {
+		$objects->expects($this->exactly(2))->method('find')->willReturnCallback(fn (...$args): ObjectEntity => match ($args[0]) {
 			'sync-1' => $this->entity('sync-1', ['name' => 'Jira cases', 'sourceId' => 'src-1']),
 			'src-1' => $this->entity('src-1', ['name' => 'Jira']),
 		});
 
 		$links = (new ContractLinks(objectService: $objects))->forTarget(targetId: 'case-82');
 
-		$this->assertCount(2, $links);
+		$this->assertCount(3, $links);
+		$this->assertSame('inbound', $links[0]['direction']);
+		$this->assertSame('10007', $links[0]['externalId']);
 		$this->assertSame(['id' => 'sync-1', 'name' => 'Jira cases'], $links[0]['synchronization']);
 		$this->assertSame(['id' => 'src-1', 'name' => 'Jira'], $links[0]['source']);
-		$this->assertSame('JIRA-7', $links[0]['originId']);
+		$this->assertSame('10007', $links[0]['originId']);
 		$this->assertSame('JIRA-7', $links[0]['originKey']);
 		$this->assertSame('https://jira.example.org/browse/JIRA-7', $links[0]['originUrl']);
 		$this->assertSame('42', $links[1]['originId']);
 		$this->assertNull($links[1]['originKey']);
 		$this->assertNull($links[1]['originUrl']);
+		$this->assertSame('outbound', $links[2]['direction']);
+		$this->assertSame('o/r#5', $links[2]['externalId']);
+		$this->assertSame('case-82', $links[2]['originId']);
 	}//end testALinkedObjectReturnsItsLinks()
 
 	/**

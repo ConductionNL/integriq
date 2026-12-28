@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Unit tests for ContractLinksController: the read right on the object is checked first.
+ * Unit tests for RecordProvenanceController::links: the read right on the object is checked first.
  *
  * @category Test
  * @package  OCA\Integriq\Tests\Unit\Controller
@@ -20,7 +20,8 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Tests\Unit\Controller;
 
-use OCA\Integriq\Controller\ContractLinksController;
+use OCA\Integriq\Controller\RecordProvenanceController;
+use OCA\Integriq\Service\RecordProvenanceService;
 use OCA\Integriq\Service\ContractLinks;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
@@ -36,7 +37,7 @@ use Psr\Log\LoggerInterface;
  *
  * @spec openspec/changes/contract-links-read/specs/contract-links/spec.md#requirement-the-outside-links-of-a-core-object-are-read-from-its-contracts
  */
-final class ContractLinksControllerTest extends TestCase {
+final class RecordProvenanceLinksTest extends TestCase {
 
 	/**
 	 * Build the controller.
@@ -44,18 +45,19 @@ final class ContractLinksControllerTest extends TestCase {
 	 * @param OrObjectService $objects The object service.
 	 * @param ContractLinks   $links   The links service.
 	 *
-	 * @return ContractLinksController
+	 * @return RecordProvenanceController
 	 */
-	private function controller(OrObjectService $objects, ContractLinks $links): ContractLinksController {
+	private function controller(OrObjectService $objects, ContractLinks $links): RecordProvenanceController {
 		$l10n = $this->createMock(IL10N::class);
 		$l10n->method('t')->willReturnArgument(0);
-		return new ContractLinksController(
+		return new RecordProvenanceController(
 			appName: 'integriq',
 			request: $this->createMock(IRequest::class),
-			links: $links,
+			provenance: $this->createMock(RecordProvenanceService::class),
 			objectService: $objects,
 			l: $l10n,
 			logger: $this->createMock(LoggerInterface::class),
+			links: $links,
 		);
 	}//end controller()
 
@@ -78,7 +80,7 @@ final class ContractLinksControllerTest extends TestCase {
 		$links = $this->createMock(ContractLinks::class);
 		$links->expects($this->once())->method('forTarget')->with('case-82')->willReturn([$entry]);
 
-		$response = $this->controller(objects: $objects, links: $links)->show(uuid: 'case-82');
+		$response = $this->controller(objects: $objects, links: $links)->links(uuid: 'case-82');
 
 		$this->assertSame(Http::STATUS_OK, $response->getStatus());
 		$this->assertSame(['results' => [$entry]], $response->getData());
@@ -97,7 +99,7 @@ final class ContractLinksControllerTest extends TestCase {
 		$links = $this->createMock(ContractLinks::class);
 		$links->method('forTarget')->willReturn([]);
 
-		$response = $this->controller(objects: $objects, links: $links)->show(uuid: 'case-0');
+		$response = $this->controller(objects: $objects, links: $links)->links(uuid: 'case-0');
 
 		$this->assertSame(Http::STATUS_OK, $response->getStatus());
 		$this->assertSame(['results' => []], $response->getData());
@@ -114,7 +116,7 @@ final class ContractLinksControllerTest extends TestCase {
 		$links = $this->createMock(ContractLinks::class);
 		$links->expects($this->never())->method('forTarget');
 
-		$response = $this->controller(objects: $objects, links: $links)->show(uuid: 'case-secret');
+		$response = $this->controller(objects: $objects, links: $links)->links(uuid: 'case-secret');
 
 		$this->assertSame(Http::STATUS_NOT_FOUND, $response->getStatus());
 	}//end testAnUnreadableObjectIsNotFound()

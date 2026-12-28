@@ -2274,7 +2274,7 @@
             "get": {
                 "operationId": "contract-links-show",
                 "summary": "The outside links of one core object",
-                "description": "The outside links of one core object: per synchronization contract that targets it, the synchronization's name, its source, originId, originKey and originUrl. The caller must be able to read the object; a per-user rate limit of 120 requests a minute applies.",
+                "description": "The outside links of one core object: per synchronization contract that links it (inbound: the object is the contract's targetId; outbound: its originId), the direction, the outside record's id (externalId), the synchronization's name, its source, originId, originKey and originUrl. The caller must be able to read the object.",
                 "tags": [
                     "contract-links"
                 ],
@@ -2310,6 +2310,17 @@
                                             "items": {
                                                 "type": "object",
                                                 "properties": {
+                                                    "direction": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "inbound",
+                                                            "outbound"
+                                                        ]
+                                                    },
+                                                    "externalId": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                    },
                                                     "synchronization": {
                                                         "type": "object",
                                                         "properties": {
@@ -2361,9 +2372,6 @@
                     },
                     "404": {
                         "$ref": "#/components/responses/Problem404"
-                    },
-                    "429": {
-                        "$ref": "#/components/responses/Problem429"
                     }
                 }
             }
