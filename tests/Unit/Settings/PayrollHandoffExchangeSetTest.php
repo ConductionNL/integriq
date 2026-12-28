@@ -48,6 +48,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Service\FileService;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionMethod;
@@ -195,9 +196,8 @@ final class PayrollHandoffExchangeSetTest extends TestCase {
 	 * @param string $slug The push slug.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider pushes
 	 */
+	#[DataProvider('pushes')]
 	public function testEachPushSendsAReadyHandoffAndWritesVerzondenBack(string $slug): void {
 		$push = $this->seeds()['synchronization'][$slug];
 		$holds = new ReflectionMethod(SynchronizationService::class, 'conditionsHold');
@@ -228,9 +228,8 @@ final class PayrollHandoffExchangeSetTest extends TestCase {
 	 * @param string $slug The push slug.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider pushes
 	 */
+	#[DataProvider('pushes')]
 	public function testEachPushTargetsItsDormantBureau(string $slug): void {
 		$push = $this->seeds()['synchronization'][$slug];
 		$bureau = $this->seeds(fragment: self::PUSHES[$slug]['fragment']);
@@ -246,9 +245,8 @@ final class PayrollHandoffExchangeSetTest extends TestCase {
 	 * @param string $slug The push slug.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider pushes
 	 */
+	#[DataProvider('pushes')]
 	public function testTheEmbeddedHandoffMatchesTheBureausExample(string $slug): void {
 		$push = $this->seeds()['synchronization'][$slug];
 		[$handoff, $rows] = $this->storedHandoff();

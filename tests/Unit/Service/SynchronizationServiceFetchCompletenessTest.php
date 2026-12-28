@@ -41,6 +41,7 @@ use OCA\Integriq\Service\SynchronizationService;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -248,9 +249,8 @@ class SynchronizationServiceFetchCompletenessTest extends TestCase {
 	 * @param array<string,mixed> $override The synchronization keys to change.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider noFetchSourceTypes
 	 */
+	#[DataProvider('noFetchSourceTypes')]
 	public function testASourceTypeWithoutAFetchBlocksDeletion(array $override): void {
 		$this->stubSourceFind();
 		$this->callService->expects($this->never())->method('call');

@@ -28,6 +28,7 @@ use OCA\Integriq\Service\MessageValidation\JsonSchemaChecker;
 use OCA\Integriq\Service\MessageValidation\OpenApiReferenceResolver;
 use OCA\Integriq\Service\MessageValidation\ValidationOutcome;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -55,9 +56,7 @@ class MessageValidationEdgesTest extends TestCase {
 		];
 	}//end unusableSchemas()
 
-	/**
-	 * @dataProvider unusableSchemas
-	 */
+	#[DataProvider('unusableSchemas')]
 	public function testASchemaDocumentThatCannotBeUsedFailsTheCheckWithTheReason(string $schema, string $message): void {
 		$outcome = (new JsonSchemaChecker())->check(schema: $schema, payload: ['naam' => 'De Vries']);
 
