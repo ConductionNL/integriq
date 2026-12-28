@@ -32,6 +32,8 @@ use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\OpenRegister\Db\RegisterMapper;
 use OCA\OpenRegister\Db\SchemaMapper;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
@@ -41,16 +43,15 @@ use RuntimeException;
  * recorded against a golden file together with the register and schema
  * lookups. Regenerate it on the code it must describe with
  * CONFIGURATION_EXPORT_GOLDEN=1.
- *
- * @covers \OCA\Integriq\Service\ConfigurationService
- * @uses   \OCA\Integriq\Service\ConfigurationHandlers\EndpointHandler
- * @uses   \OCA\Integriq\Service\ConfigurationHandlers\JobHandler
- * @uses   \OCA\Integriq\Service\ConfigurationHandlers\MappingHandler
- * @uses   \OCA\Integriq\Service\ConfigurationHandlers\RuleHandler
- * @uses   \OCA\Integriq\Service\ConfigurationHandlers\SourceHandler
- * @uses   \OCA\Integriq\Service\ConfigurationHandlers\SynchronizationHandler
- * @uses   \OCA\Integriq\Service\Security\SensitiveFieldRegistry
  */
+#[CoversClass(\OCA\Integriq\Service\ConfigurationService::class)]
+#[UsesClass(\OCA\Integriq\Service\ConfigurationHandlers\EndpointHandler::class)]
+#[UsesClass(\OCA\Integriq\Service\ConfigurationHandlers\JobHandler::class)]
+#[UsesClass(\OCA\Integriq\Service\ConfigurationHandlers\MappingHandler::class)]
+#[UsesClass(\OCA\Integriq\Service\ConfigurationHandlers\RuleHandler::class)]
+#[UsesClass(\OCA\Integriq\Service\ConfigurationHandlers\SourceHandler::class)]
+#[UsesClass(\OCA\Integriq\Service\ConfigurationHandlers\SynchronizationHandler::class)]
+#[UsesClass(\OCA\Integriq\Service\Security\SensitiveFieldRegistry::class)]
 class ConfigurationServiceExportConfigurationGoldenTest extends TestCase {
 
 	private const GOLDEN = __DIR__ . '/../../fixtures/configuration/export-configuration.json';

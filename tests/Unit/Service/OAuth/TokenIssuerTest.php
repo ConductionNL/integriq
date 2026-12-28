@@ -38,6 +38,8 @@ use OCP\IAppConfig;
 use OCP\IRequest;
 use OCP\IURLGenerator;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -45,13 +47,12 @@ use RuntimeException;
 
 /**
  * The client credentials grant, end to end over an in-memory broker and consumer store.
- *
- * @covers \OCA\Integriq\Service\OAuth\IssuerKeyService
- * @covers \OCA\Integriq\Service\OAuth\TokenIssuer
- * @covers \OCA\Integriq\Service\OAuth\OAuthError
- * @covers \OCA\Integriq\Controller\OAuthTokenController
- * @uses   \OCA\Integriq\Service\Consumer\IntegriqConsumerSource
  */
+#[CoversClass(\OCA\Integriq\Service\OAuth\IssuerKeyService::class)]
+#[CoversClass(\OCA\Integriq\Service\OAuth\TokenIssuer::class)]
+#[CoversClass(\OCA\Integriq\Service\OAuth\OAuthError::class)]
+#[CoversClass(\OCA\Integriq\Controller\OAuthTokenController::class)]
+#[UsesClass(\OCA\Integriq\Service\Consumer\IntegriqConsumerSource::class)]
 final class TokenIssuerTest extends TestCase {
 
 	private const NOW = 1794000000;

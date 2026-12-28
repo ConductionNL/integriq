@@ -24,14 +24,14 @@ use OCA\Integriq\Service\CatalogRegistryService;
 use OCA\OpenRegister\Service\Integration\IntegrationRegistry;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
 /**
  * The catalogue lists Digipoort under Tax filing, backed by the dormant seeded source.
- *
- * @covers \OCA\Integriq\Service\CatalogRegistryService
  */
+#[CoversClass(\OCA\Integriq\Service\CatalogRegistryService::class)]
 class CatalogDigipoortEntryTest extends TestCase {
 	/**
 	 * The service over the shipped fragments.

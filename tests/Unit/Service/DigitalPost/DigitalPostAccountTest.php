@@ -31,19 +31,20 @@ use OCA\Integriq\Tests\Helpers\DsoConnectionWorld;
 use OCA\Integriq\Tests\Helpers\RecordingLogger;
 use OCP\IUser;
 use OCP\IUserManager;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
 
 /**
  * The account over the in-memory DSO world: real connection and rights
  * check, with OpenRegister, users and alerts as the boundaries.
- *
- * @covers \OCA\Integriq\Service\DigitalPost\DigitalPostAccount
- * @uses   \OCA\Integriq\Exception\DsoConnectionUnavailableException
- * @uses   \OCA\Integriq\Service\Dso\DsoConnection
- * @uses   \OCA\Integriq\Service\Dso\DsoAccountRights
- * @uses   \OCA\Integriq\Service\AccountRightsCheck
  */
+#[CoversClass(\OCA\Integriq\Service\DigitalPost\DigitalPostAccount::class)]
+#[UsesClass(\OCA\Integriq\Exception\DsoConnectionUnavailableException::class)]
+#[UsesClass(\OCA\Integriq\Service\Dso\DsoConnection::class)]
+#[UsesClass(\OCA\Integriq\Service\Dso\DsoAccountRights::class)]
+#[UsesClass(\OCA\Integriq\Service\AccountRightsCheck::class)]
 class DigitalPostAccountTest extends TestCase {
 	use DsoConnectionWorld;
 

@@ -21,13 +21,13 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service\ServiceFetch;
 
 use OCA\Integriq\Service\ServiceFetch\ServiceFetchRefusal;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * ServiceFetchRefusal.
- *
- * @covers \OCA\Integriq\Service\ServiceFetch\ServiceFetchRefusal
  */
+#[CoversClass(\OCA\Integriq\Service\ServiceFetch\ServiceFetchRefusal::class)]
 class ServiceFetchRefusalTest extends TestCase {
 	/**
 	 * The refusal code is the message; the detail rides along.

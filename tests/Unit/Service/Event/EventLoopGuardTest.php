@@ -21,11 +21,10 @@
 namespace OCA\Integriq\Tests\Unit\Service\Event;
 
 use OCA\Integriq\Service\Event\EventLoopGuard;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Integriq\Service\Event\EventLoopGuard
- */
+#[CoversClass(\OCA\Integriq\Service\Event\EventLoopGuard::class)]
 class EventLoopGuardTest extends TestCase {
 	/**
 	 * A plain object mutation is forwarded.

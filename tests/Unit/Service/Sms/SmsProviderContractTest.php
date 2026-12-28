@@ -30,18 +30,19 @@ use OCA\Integriq\Service\Sms\LogSmsProvider;
 use OCA\Integriq\Service\Sms\RestNotifyNlProvider;
 use OCP\IL10N;
 use OCP\Security\ICrypto;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
 /**
  * Tests for the SMS provider contract surface.
- *
- * @covers \OCA\Integriq\Service\Sms\RestNotifyNlProvider
- * @covers \OCA\Integriq\Service\Sms\LogSmsProvider
- * @covers \OCA\Integriq\Service\Sms\DeliveryResult
- * @uses   \OCA\Integriq\Exception\SmsProviderException
  */
+#[CoversClass(\OCA\Integriq\Service\Sms\RestNotifyNlProvider::class)]
+#[CoversClass(\OCA\Integriq\Service\Sms\LogSmsProvider::class)]
+#[CoversClass(\OCA\Integriq\Service\Sms\DeliveryResult::class)]
+#[UsesClass(\OCA\Integriq\Exception\SmsProviderException::class)]
 class SmsProviderContractTest extends TestCase {
 
 	/**
