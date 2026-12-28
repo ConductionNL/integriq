@@ -24,7 +24,9 @@ pipelinq when those two values live on the contract.
 - **`channelMetadata.project` and `channel: jira` stay.** They are not ids; the project is a
   category the pipelines group by. Revisit when pipelinq has its own field.
 
-## Out of scope
+## Migration
 
-- The migration command that clears the fields of existing leads and tickets and writes their
-  contract keys (`occ integriq:contracts:adopt-crm-jira-ids`, dry run by default) is the next step of this story.
+`occ integriq:contracts:adopt-crm-jira-ids [--site=<Jira address>] [--apply]` moves the key of
+existing leads and tickets onto their `crm-issues` contract (and the browse address when a site is
+given), then saves the object without `externalSystem` and `externalKey`, silently. A lead or
+ticket without a contract keeps its fields and is counted (`noContract`). Dry run unless `--apply`.
