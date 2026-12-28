@@ -28,14 +28,14 @@ use OCA\Integriq\Exception\KissProviderException;
 use OCA\Integriq\Service\Kiss\KlantinteractiesClient;
 use OCP\IL10N;
 use OCP\Security\ICrypto;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
-/**
- * @covers \OCA\Integriq\Service\Kiss\KlantinteractiesClient
- * @uses   \OCA\Integriq\Exception\KissProviderException
- */
+#[CoversClass(\OCA\Integriq\Service\Kiss\KlantinteractiesClient::class)]
+#[UsesClass(\OCA\Integriq\Exception\KissProviderException::class)]
 class KlantinteractiesClientConfigTest extends TestCase {
 
 	/**

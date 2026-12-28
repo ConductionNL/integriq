@@ -31,19 +31,20 @@ use OCA\Integriq\Service\Security\SensitiveFieldRegistry;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\AppFramework\Db\Entity;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
 /**
  * The handlers over the real redaction registry; OpenRegister is the double.
- *
- * @covers \OCA\Integriq\Service\ConfigurationHandlers\RuleHandler
- * @covers \OCA\Integriq\Service\ConfigurationHandlers\SourceHandler
- * @covers \OCA\Integriq\Service\ConfigurationHandlers\MappingHandler
- * @covers \OCA\Integriq\Service\ConfigurationHandlers\JobHandler
- * @uses   \OCA\Integriq\Service\Security\SensitiveFieldRegistry
- * @uses   \OCA\Integriq\Service\ConfigurationHandlers\ConfigurationReferenceTranslator
  */
+#[CoversClass(\OCA\Integriq\Service\ConfigurationHandlers\RuleHandler::class)]
+#[CoversClass(\OCA\Integriq\Service\ConfigurationHandlers\SourceHandler::class)]
+#[CoversClass(\OCA\Integriq\Service\ConfigurationHandlers\MappingHandler::class)]
+#[CoversClass(\OCA\Integriq\Service\ConfigurationHandlers\JobHandler::class)]
+#[UsesClass(\OCA\Integriq\Service\Security\SensitiveFieldRegistry::class)]
+#[UsesClass(\OCA\Integriq\Service\ConfigurationHandlers\ConfigurationReferenceTranslator::class)]
 class ConfigurationHandlerImportExportTest extends TestCase {
 
 	/**

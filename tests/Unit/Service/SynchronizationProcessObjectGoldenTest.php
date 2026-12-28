@@ -32,6 +32,8 @@ use OCA\Integriq\Service\SynchronizationRunLog;
 use OCA\Integriq\Service\SynchronizationService;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -46,10 +48,9 @@ use ReflectionMethod;
  *
  * Regenerate the golden file on the code it must describe with
  * SYNC_PROCESS_OBJECT_GOLDEN=1.
- *
- * @covers \OCA\Integriq\Service\SynchronizationService
- * @uses   \OCA\Integriq\Service\Synchronization\SourceItemRequest
  */
+#[CoversClass(\OCA\Integriq\Service\SynchronizationService::class)]
+#[UsesClass(\OCA\Integriq\Service\Synchronization\SourceItemRequest::class)]
 class SynchronizationProcessObjectGoldenTest extends TestCase {
 
 	private const GOLDEN = __DIR__ . '/../../fixtures/synchronization/process-object.json';

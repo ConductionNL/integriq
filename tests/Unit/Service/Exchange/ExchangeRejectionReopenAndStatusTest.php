@@ -32,6 +32,7 @@ use OCA\Integriq\Service\Exchange\ExchangeRejectionService;
 use OCA\Integriq\Service\Exchange\ExchangeTargetCatalogue;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use OCA\Integriq\Tests\Support\LegacyObjectArgs;
@@ -39,9 +40,8 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
 /**
  * Reopen, resubmit without a job, and the status mapping.
- *
- * @covers \OCA\Integriq\Service\Exchange\ExchangeRejectionService
  */
+#[CoversClass(\OCA\Integriq\Service\Exchange\ExchangeRejectionService::class)]
 class ExchangeRejectionReopenAndStatusTest extends TestCase {
 
 	/**
