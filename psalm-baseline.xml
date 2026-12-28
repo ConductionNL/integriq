@@ -125,20 +125,9 @@
       <code><![CDATA[Register|string|int|null]]></code>
     </UndefinedClass>
   </file>
-  <file src="lib/Service/Integration/SynchronizationContractProvider.php">
-    <LessSpecificImplementedReturnType>
-      <code><![CDATA[array]]></code>
-      <code><![CDATA[array]]></code>
-    </LessSpecificImplementedReturnType>
-  </file>
   <file src="lib/Service/Mtls/MtlsTransportService.php">
     <TaintedSSRF>
       <code><![CDATA[$url]]></code>
     </TaintedSSRF>
-  </file>
-  <file src="lib/Service/Payment/LogPaymentProvider.php">
-    <LessSpecificImplementedReturnType>
-      <code><![CDATA[list<array<string, string>>]]></code>
-    </LessSpecificImplementedReturnType>
   </file>
 </files>
