@@ -93,6 +93,11 @@ class ExchangeJobRunner implements ExchangeJobRunnerInterface {
 			return $stopped;
 		}
 
+		if ($this->rules->abandoned(data: $run->data) === true) {
+			$run->data = $this->rules->recordedAsFailed(data: $run->data);
+			$this->jobs->saveJob(data: $run->data, uuid: $jobId);
+		}
+
 		return $this->askAndDispatch(run: $run, jobId: $jobId);
 
 	}//end run()
@@ -190,6 +195,7 @@ class ExchangeJobRunner implements ExchangeJobRunnerInterface {
 	private function markRunning(ExchangeJobRun $run, string $jobId): void {
 		$run->data['exchangeStatus'] = ExchangeJobService::STATUS_RUNNING;
 		$run->data['startedAt'] = (new DateTime())->format('c');
+		unset($run->data['exchangeError']);
 		$this->jobs->saveJob(data: $run->data, uuid: $jobId);
 
 	}//end markRunning()
