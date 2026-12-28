@@ -213,6 +213,7 @@ subject to this requirement.
 - **GIVEN** a consumer with `ips` configured
 - **WHEN** a request arrives from an IP matching no entry
 - **THEN** the response is HTTP 403 and the endpoint target does not run
+- @e2e exclude covered by `tests/Unit/Service/ConsumerScopeServiceTest.php::testIpOutsideConfiguredAllowlistIsRejected` and `tests/Unit/Service/EndpointServiceConsumerScopeTest.php::testUnlistedSourceIsForbiddenByTheRuntime` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: unlisted domain is forbidden
 
@@ -221,6 +222,7 @@ subject to this requirement.
 - **GIVEN** a consumer with allowed `domains` configured
 - **WHEN** a request originates from an unlisted domain
 - **THEN** the response is HTTP 403
+- @e2e exclude covered by `tests/Unit/Service/ConsumerScopeServiceTest.php::testDomainOutsideConfiguredAllowlistIsRejected` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a consumer with no allowlist is unrestricted
 
@@ -229,6 +231,7 @@ subject to this requirement.
 - **GIVEN** a consumer with neither `ips` nor `domains` configured
 - **WHEN** a request arrives from any source
 - **THEN** the request SHALL NOT be rejected on source-scope grounds
+- @e2e exclude covered by `tests/Unit/Service/ConsumerScopeServiceTest.php::testConsumerWithoutAllowlistIsUnrestricted` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an empty-but-configured allowlist does not allow everything
 
@@ -237,6 +240,7 @@ subject to this requirement.
 - **GIVEN** a consumer whose `ips` (or `domains`) is present but empty
 - **WHEN** a request arrives from any source
 - **THEN** the response is HTTP 403
+- @e2e exclude covered by `tests/Unit/Service/ConsumerScopeServiceTest.php::testEmptyButPresentAllowlistDoesNotAllowAll` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a forged forwarded header cannot satisfy the allowlist
 
@@ -246,6 +250,7 @@ subject to this requirement.
 - **WHEN** a request arrives from an unlisted address carrying an
   `X-Forwarded-For` naming an allowed address, from an untrusted proxy
 - **THEN** the response is HTTP 403
+- @e2e exclude covered by `tests/Unit/Service/ConsumerScopeServiceTest.php::testForwardedHeaderCannotSpoofTheAllowlist` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: reverse DNS that does not forward-confirm cannot satisfy domains
 
@@ -255,6 +260,7 @@ subject to this requirement.
 - **WHEN** a request arrives from an IP whose PTR claims a listed hostname, but
   that hostname does not forward-resolve back to that IP
 - **THEN** the response is HTTP 403
+- @e2e exclude covered by `tests/Unit/Service/ConsumerScopeServiceTest.php::testUnconfirmedReverseDnsIsRejected` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: the scope gate runs before the rate limiter
 
@@ -325,6 +331,7 @@ no configuration surface to set it from.
 - **WHEN** it exceeds `requestsPerWindow` within the window
 - **THEN** the response is HTTP 429, keyed on that consumer — choosing apiKey auth
   over jwt SHALL NOT yield an unlimited budget
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceConsumerScopeTest.php::testApiKeyResolvedConsumerOverItsRateLimitIsThrottled` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: over the short-window limit returns 429
 
