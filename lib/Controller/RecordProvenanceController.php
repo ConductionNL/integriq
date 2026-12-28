@@ -111,6 +111,28 @@ class RecordProvenanceController extends Controller {
 	}//end links()
 
 	/**
+	 * The core objects a caller may read that a contract holding the outside key links.
+	 *
+	 * @param string $key The outside key, for example CON-1845.
+	 *
+	 * @return JSONResponse `results`: the uuids; an empty list for a key no contract holds or only for objects the caller cannot read.
+	 *
+	 * @spec openspec/changes/contract-key-lookup/specs/contract-links/spec.md#requirement-a-core-object-is-found-by-the-outside-key-its-contract-holds
+	 */
+	#[NoAdminRequired]
+	public function byKey(string $key): JSONResponse {
+		$readable = [];
+		foreach ($this->links->objectsForKey(key: $key) as $uuid) {
+			$found = $this->readable(id: $uuid, options: null);
+			if ($found !== null) {
+				$readable[] = $found;
+			}
+		}
+
+		return new JSONResponse(['results' => array_values(array_unique($readable))]);
+	}//end byKey()
+
+	/**
 	 * The uuid of a record the caller may read under OpenRegister's rights, or null for a miss, a refusal or a failed read.
 	 *
 	 * @param string                 $id      The uuid.
