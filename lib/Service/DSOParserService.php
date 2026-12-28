@@ -108,7 +108,7 @@ class DSOParserService implements PortalRequestParserInterface {
 
 		// Check required fields.
 		foreach (self::REQUIRED_FIELDS as $field) {
-			// isset() is already false for a null value.
+			// A null value already fails the isset check.
 			if (isset($payload[$field]) === false || $payload[$field] === '') {
 				$errors[] = [
 					'field' => $field,
