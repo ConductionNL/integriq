@@ -25,7 +25,8 @@
                         "endpoint": "/items",
                         "objects": 0
                     }
-                ]
+                ],
+                "resumeCursor": null
             }
         },
         "log": [
@@ -80,7 +81,8 @@
                         "endpoint": "/items",
                         "objects": 0
                     }
-                ]
+                ],
+                "resumeCursor": null
             }
         },
         "log": [
@@ -125,7 +127,8 @@
                         "endpoint": "/items",
                         "objects": 0
                     }
-                ]
+                ],
+                "resumeCursor": null
             }
         },
         "log": [
@@ -152,7 +155,8 @@
                         "failed": true,
                         "status": 500
                     }
-                ]
+                ],
+                "resumeCursor": null
             }
         },
         "log": [
@@ -191,7 +195,8 @@
                         "failed": true,
                         "status": 502
                     }
-                ]
+                ],
+                "resumeCursor": null
             }
         },
         "log": [
@@ -260,7 +265,8 @@
                         "endpoint": "/items",
                         "objects": 0
                     }
-                ]
+                ],
+                "resumeCursor": null
             }
         },
         "log": [
@@ -300,7 +306,8 @@
                         "endpoint": "/items",
                         "objects": 1
                     }
-                ]
+                ],
+                "resumeCursor": null
             }
         },
         "log": [
@@ -342,7 +349,8 @@
                         "endpoint": "/items",
                         "objects": 2
                     }
-                ]
+                ],
+                "resumeCursor": null
             }
         },
         "log": [
@@ -361,7 +369,8 @@
                 "failureReason": null,
                 "failureStatus": null,
                 "pagesFetched": 0,
-                "pageLog": []
+                "pageLog": [],
+                "resumeCursor": null
             }
         },
         "log": []
@@ -395,7 +404,8 @@
                         "endpoint": "/items?cursor=2",
                         "objects": 1
                     }
-                ]
+                ],
+                "resumeCursor": null
             }
         },
         "log": [
@@ -440,7 +450,8 @@
                         "endpoint": "/items?cursor=2",
                         "objects": 1
                     }
-                ]
+                ],
+                "resumeCursor": null
             }
         },
         "log": [
@@ -477,7 +488,8 @@
                         "endpoint": "/items",
                         "objects": 2
                     }
-                ]
+                ],
+                "resumeCursor": null
             },
             "second": {
                 "objects": [
@@ -511,7 +523,8 @@
                         "endpoint": "/items",
                         "objects": 0
                     }
-                ]
+                ],
+                "resumeCursor": null
             }
         },
         "log": [
@@ -576,7 +589,8 @@
                         "endpoint": "/items?cursor=2",
                         "objects": 1
                     }
-                ]
+                ],
+                "resumeCursor": null
             }
         },
         "log": [
@@ -613,7 +627,8 @@
                         "endpoint": "/items",
                         "objects": 2
                     }
-                ]
+                ],
+                "resumeCursor": null
             }
         },
         "log": [
@@ -650,7 +665,8 @@
                         "endpoint": "/items",
                         "objects": 0
                     }
-                ]
+                ],
+                "resumeCursor": null
             }
         },
         "log": [
@@ -697,7 +713,8 @@
                         "endpoint": "/items",
                         "objects": 0
                     }
-                ]
+                ],
+                "resumeCursor": null
             }
         },
         "log": [
@@ -753,7 +770,8 @@
                         "endpoint": "/items",
                         "objects": 2
                     }
-                ]
+                ],
+                "resumeCursor": null
             }
         },
         "log": [
@@ -795,7 +813,8 @@
                         "endpoint": "/items",
                         "objects": 2
                     }
-                ]
+                ],
+                "resumeCursor": null
             }
         },
         "log": [
@@ -840,7 +859,8 @@
                         "endpoint": "/items",
                         "objects": 0
                     }
-                ]
+                ],
+                "resumeCursor": null
             }
         },
         "log": [
@@ -890,7 +910,8 @@
                         "endpoint": "/items",
                         "objects": 0
                     }
-                ]
+                ],
+                "resumeCursor": null
             }
         },
         "log": [
@@ -940,7 +961,8 @@
                         "endpoint": "/items",
                         "objects": 0
                     }
-                ]
+                ],
+                "resumeCursor": null
             }
         },
         "log": [
@@ -1000,7 +1022,8 @@
                         "endpoint": "/items",
                         "objects": 0
                     }
-                ]
+                ],
+                "resumeCursor": null
             }
         },
         "log": [
@@ -1050,7 +1073,8 @@
                         "endpoint": "/items",
                         "objects": 2
                     }
-                ]
+                ],
+                "resumeCursor": null
             }
         },
         "log": [
@@ -1090,7 +1114,8 @@
                         "endpoint": "/items",
                         "objects": 1
                     }
-                ]
+                ],
+                "resumeCursor": null
             }
         },
         "log": [
@@ -1148,7 +1173,8 @@
                         "endpoint": "/items",
                         "objects": 0
                     }
-                ]
+                ],
+                "resumeCursor": null
             }
         },
         "log": [
@@ -1208,7 +1234,8 @@
                         "endpoint": "/items",
                         "objects": 2
                     }
-                ]
+                ],
+                "resumeCursor": null
             }
         },
         "log": [
@@ -1254,7 +1281,8 @@
                         "endpoint": "/items",
                         "objects": 0
                     }
-                ]
+                ],
+                "resumeCursor": null
             }
         },
         "log": [
@@ -1301,7 +1329,8 @@
                         "endpoint": "/items",
                         "objects": 0
                     }
-                ]
+                ],
+                "resumeCursor": null
             }
         },
         "log": [

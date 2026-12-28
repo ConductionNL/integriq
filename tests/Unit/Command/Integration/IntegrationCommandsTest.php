@@ -33,6 +33,7 @@ use OCA\Integriq\Service\SourceTestServiceInterface;
 use OCA\Integriq\Service\SynchronizationServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\SystemOperationContext;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
@@ -169,10 +170,10 @@ class IntegrationCommandsTest extends TestCase {
 	 *
 	 * @param array $answer The test service's answer.
 	 *
-	 * @dataProvider failedTests
 	 *
 	 * @return void
 	 */
+	#[DataProvider('failedTests')]
 	public function testAFailedSourceTestExits1(array $answer): void {
 		$this->resolves('source', 's-1', self::entity('s-1'));
 		$tests = $this->createMock(SourceTestServiceInterface::class);
