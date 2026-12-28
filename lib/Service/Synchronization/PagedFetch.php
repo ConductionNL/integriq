@@ -124,6 +124,13 @@ class PagedFetch {
 	public array $pageLog = [];
 
 	/**
+	 * The cursor of the next page of a cursor-header read, or null.
+	 *
+	 * @var string|null
+	 */
+	public ?string $cursor = null;
+
+	/**
 	 * Record one page read.
 	 *
 	 * @param array $pageData The page as fetchSinglePageData() answered it.
@@ -179,11 +186,20 @@ class PagedFetch {
 	/**
 	 * The fetch's answer: the objects and the fetch-completeness metadata.
 	 *
-	 * @return array{objects: array, complete: bool, failureReason: ?string, failureStatus: ?int, pagesFetched: int, pageLog: list<array<string, mixed>>}
+	 * A read that stopped early answers the cursor of the page it did not read as
+	 * `resumeCursor`, so the next run starts there; a complete read answers null.
+	 *
+	 * @return array{objects: array, complete: bool, failureReason: ?string, failureStatus: ?int, pagesFetched: int,
+	 *     pageLog: list<array<string, mixed>>, resumeCursor: ?string}
 	 *
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-fetch-completeness-tracking-during-source-pagination-req-009
 	 */
 	public function result(): array {
+		$resumeCursor = null;
+		if ($this->complete === false) {
+			$resumeCursor = $this->cursor;
+		}
+
 		return [
 			'objects'       => $this->objects,
 			'complete'      => $this->complete,
@@ -191,6 +207,7 @@ class PagedFetch {
 			'failureStatus' => $this->failureStatus,
 			'pagesFetched'  => $this->pageCount,
 			'pageLog'       => $this->pageLog,
+			'resumeCursor'  => $resumeCursor,
 		];
 	}//end result()
 }//end class

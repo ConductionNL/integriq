@@ -33,7 +33,7 @@ class PagedFetchTest extends TestCase {
 		$this->assertSame(1, $fetch->currentPage);
 		$this->assertNull($fetch->usesNextEndpoint);
 		$this->assertSame(
-			['objects' => [], 'complete' => true, 'failureReason' => null, 'failureStatus' => null, 'pagesFetched' => 0, 'pageLog' => []],
+			['objects' => [], 'complete' => true, 'failureReason' => null, 'failureStatus' => null, 'pagesFetched' => 0, 'pageLog' => [], 'resumeCursor' => null],
 			$fetch->result()
 		);
 
@@ -45,7 +45,7 @@ class PagedFetchTest extends TestCase {
 		$fetch->pageCount = 2;
 		$fetch->markIncomplete(reason: 'page 3 answered 503', status: 503);
 		$this->assertSame(
-			['objects' => [['a' => 1], ['a' => 2]], 'complete' => false, 'failureReason' => 'page 3 answered 503', 'failureStatus' => 503, 'pagesFetched' => 2, 'pageLog' => []],
+			['objects' => [['a' => 1], ['a' => 2]], 'complete' => false, 'failureReason' => 'page 3 answered 503', 'failureStatus' => 503, 'pagesFetched' => 2, 'pageLog' => [], 'resumeCursor' => null],
 			$fetch->result()
 		);
 
@@ -81,4 +81,20 @@ class PagedFetchTest extends TestCase {
 		$this->assertSame('timeout', $fetch->result()['failureReason']);
 
 	}//end testMarkIncompleteWithoutStatus()
+	/**
+	 * A cursor read that stopped early answers the cursor it stopped at; a complete one answers none.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/sync-cursor-header-pagination/specs/synchronization-engine/spec.md#requirement-a-synchronization-follows-a-next-page-cursor-from-a-response-header
+	 */
+	public function testResumeCursorOnlyForAnIncompleteRead(): void {
+		$fetch = new PagedFetch(source: [], synchronization: []);
+		$fetch->cursor = 'c-7';
+		$this->assertNull($fetch->result()['resumeCursor'], 'a complete read starts over next run');
+
+		$fetch->markIncomplete(reason: 'max_pages_reached');
+		$this->assertSame('c-7', $fetch->result()['resumeCursor']);
+	}//end testResumeCursorOnlyForAnIncompleteRead()
+
 }//end class

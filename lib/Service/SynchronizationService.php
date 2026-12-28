@@ -9145,6 +9145,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			'failureReason' => $pageResult['failureReason'],
 			'failureStatus' => ($pageResult['failureStatus'] ?? null),
 			'resumePage' => ($pageResult['resumePage'] ?? null),
+			'resumeCursor' => ($pageResult['resumeCursor'] ?? null),
 			'sourceVersion' => ($pageResult['sourceVersion'] ?? null),
 			'pageLog' => ($pageResult['pageLog'] ?? []),
 		];
@@ -9400,7 +9401,9 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			return false;
 		}
 
-		return PageNavigation::mode(sourceConfig: $fetch->sourceConfig) === PageNavigation::MODE_BODY_TOKEN;
+		$byToken = [PageNavigation::MODE_BODY_TOKEN, PageNavigation::MODE_CURSOR_HEADER];
+
+		return in_array(PageNavigation::mode(sourceConfig: $fetch->sourceConfig), $byToken, true);
 	}//end isTokenRestart()
 
 	/**
@@ -9477,7 +9480,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			return (string)$nextInfo['incomplete'];
 		}
 
-		$token = null;
+		$token = ($nextInfo['cursor'] ?? null);
 		if (PageNavigation::mode(sourceConfig: $fetch->sourceConfig) === PageNavigation::MODE_BODY_TOKEN) {
 			$token = PageNavigation::nextBodyToken(result: $result, sourceConfig: $fetch->sourceConfig);
 		}
@@ -9767,6 +9770,12 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		if ($this->resumesFromPageCursor(source: $fetch->source) === true || ($fetch->sourceConfig['format'] ?? null) === 'jsonl') {
 			$fetch->currentPage = (int)(($fetch->synchronization['currentPage'] ?? null) ?? 1);
 		}
+
+		$cursor = trim((string)($fetch->synchronization['currentCursor'] ?? ''));
+		if ($cursor !== '' && PageNavigation::mode(sourceConfig: $fetch->sourceConfig) === PageNavigation::MODE_CURSOR_HEADER) {
+			// A cursor read that stopped early resumes at the last cursor it read (sync-cursor-header-pagination).
+			$fetch->config = (PageNavigation::withCursor(config: $fetch->config, sourceConfig: $fetch->sourceConfig, cursor: $cursor) ?? $fetch->config);
+		}
 	}//end configureApiFetch()
 
 	/**
@@ -9842,6 +9851,11 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$synchronization['currentPage'] = ($fetchInfo['resumePage'] ?? 1);
 		if (($fetch->sourceConfig['format'] ?? null) === 'jsonl') {
 			$synchronization['currentPageVersion'] = ($fetchInfo['sourceVersion'] ?? '');
+		}
+
+		if (PageNavigation::mode(sourceConfig: $fetch->sourceConfig) === PageNavigation::MODE_CURSOR_HEADER) {
+			// A read that stopped early resumes at its last cursor; a complete one starts over.
+			$synchronization['currentCursor'] = ($fetchInfo['resumeCursor'] ?? null);
 		}
 
 		$this->persistSynchronization(synchronization: $synchronization);
@@ -9958,6 +9972,11 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	private function fetchAllPagesOptimized(PagedFetch $run): array {
 		$run->sourceConfig = ($run->synchronization['sourceConfig'] ?? []);
 		$run->maxPages = $run->sourceConfig['maxPages'] ?? $this::DEFAULT_MAX_PAGES;
+		$storedCursor = trim((string)($run->synchronization['currentCursor'] ?? ''));
+		if ($storedCursor !== '' && PageNavigation::mode(sourceConfig: $run->sourceConfig) === PageNavigation::MODE_CURSOR_HEADER) {
+			// A run that fails on its resumed first page keeps the cursor it started from.
+			$run->cursor = $storedCursor;
+		}
 
 		$this->startPagedFetch(run: $run);
 
@@ -10118,6 +10137,10 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$run->config = $nextInfo['config'];
 		$run->currentPage = $nextInfo['page'];
 		$run->usesNextEndpoint = $nextInfo['usesNextEndpoint'];
+		if (isset($nextInfo['cursor']) === true) {
+			$run->cursor = (string)$nextInfo['cursor'];
+			$run->synchronization['currentCursor'] = $run->cursor;
+		}
 
 		$run->synchronization['currentPage'] = $run->currentPage;
 		$this->persistPageCursor(synchronization: $run->synchronization, source: $run->source);
@@ -10226,6 +10249,16 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			return $this->nextLinkHeaderPage(source: $source, config: $config, currentPage: $currentPage, headers: $headers);
 		}
 
+		if ($mode === PageNavigation::MODE_CURSOR_HEADER) {
+			return $this->nextCursorHeaderPage(
+				currentEndpoint: $currentEndpoint,
+				config: $config,
+				currentPage: $currentPage,
+				headers: $headers,
+				sourceConfig: $sourceConfig
+			);
+		}
+
 		return $this->nextPlainPage(run: $run, result: $result, sourceConfig: $sourceConfig);
 	}//end getNextPageInfo()
 
@@ -10311,6 +10344,42 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			'usesNextEndpoint' => false,
 		];
 	}//end nextBodyTokenPage()
+
+	/**
+	 * The page after a cursor-header page: the same endpoint, the header's cursor in the query.
+	 *
+	 * A cursor equal to the one just sent ends the read, so a source that keeps
+	 * answering its own cursor is not read forever.
+	 *
+	 * @param string $currentEndpoint The current page endpoint.
+	 * @param array  $config          The current request configuration.
+	 * @param int    $currentPage     The current page number.
+	 * @param array  $headers         The response headers.
+	 * @param array  $sourceConfig    The synchronization's sourceConfig.
+	 *
+	 * @return array|null Next page information with its `cursor`, or null after the last page.
+	 *
+	 * @spec openspec/changes/sync-cursor-header-pagination/specs/synchronization-engine/spec.md#requirement-a-synchronization-follows-a-next-page-cursor-from-a-response-header
+	 */
+	private function nextCursorHeaderPage(string $currentEndpoint, array $config, int $currentPage, array $headers, array $sourceConfig): ?array {
+		$cursor = PageNavigation::nextHeaderCursor(headers: $headers, sourceConfig: $sourceConfig);
+		if ($cursor === null) {
+			return null;
+		}
+
+		$nextConfig = PageNavigation::withCursor(config: $config, sourceConfig: $sourceConfig, cursor: $cursor);
+		if ($nextConfig === null) {
+			return null;
+		}
+
+		return [
+			'endpoint' => $currentEndpoint,
+			'config' => $nextConfig,
+			'page' => ($currentPage + 1),
+			'usesNextEndpoint' => false,
+			'cursor' => $cursor,
+		];
+	}//end nextCursorHeaderPage()
 
 	/**
 	 * The page a `Link: <...>; rel="next"` header points at, when it lies under the source location.
