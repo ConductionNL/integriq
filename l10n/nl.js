@@ -9796,7 +9796,12 @@ OC.L10N.register(
         "Disconnect the GitHub App": "GitHub App loskoppelen",
         "integriq stops using {app}. Features that use this connection stop until you connect an App again. The App itself stays on GitHub.": "integriq gebruikt {app} niet meer. Functies die deze verbinding gebruiken, stoppen tot je opnieuw een App koppelt. De App zelf blijft op GitHub staan.",
         "the App": "de App",
-        "The App could not be disconnected.": "De App kon niet worden losgekoppeld."
+        "The App could not be disconnected.": "De App kon niet worden losgekoppeld.",
+        "Provider app": "Provider-app",
+        "The provider app is registered and connected to this source.": "De provider-app is geregistreerd en met deze bron verbonden.",
+        "No provider app is registered for this source yet.": "Voor deze bron is nog geen provider-app geregistreerd.",
+        "Register the app again": "App opnieuw registreren",
+        "Register app": "App registreren"
     },
     "nplurals=2; plural=(n != 1);"
 )

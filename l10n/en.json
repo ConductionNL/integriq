@@ -5543,7 +5543,12 @@
         "Disconnect the GitHub App": "Disconnect the GitHub App",
         "integriq stops using {app}. Features that use this connection stop until you connect an App again. The App itself stays on GitHub.": "integriq stops using {app}. Features that use this connection stop until you connect an App again. The App itself stays on GitHub.",
         "the App": "the App",
-        "The App could not be disconnected.": "The App could not be disconnected."
+        "The App could not be disconnected.": "The App could not be disconnected.",
+        "Provider app": "Provider app",
+        "The provider app is registered and connected to this source.": "The provider app is registered and connected to this source.",
+        "No provider app is registered for this source yet.": "No provider app is registered for this source yet.",
+        "Register the app again": "Register the app again",
+        "Register app": "Register app"
     },
     "plurals": {}
 }
