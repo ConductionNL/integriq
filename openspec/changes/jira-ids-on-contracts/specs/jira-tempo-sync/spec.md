@@ -110,3 +110,24 @@ the contract's note when the hash changed. Write-back MUST read the comment id f
 - GIVEN a note that is the target of a `jira-comments` contract with `originId` `10042`
 - WHEN the note changes and `note-to-jira-comment` maps it
 - THEN it targets Jira comment `10042`
+
+### Requirement: Existing synced notes hand their Jira comment ids to contracts
+
+`occ integriq:contracts:adopt-note-jira-ids` MUST page through every case that is the target of a
+`jira-issues` contract, read its notes (`NoteReaderInterface::getNotesForObject`), and for each
+note whose source system is `jira` and that carries a comment id (`externalId`): create a
+`jira-comments` contract with that id as `originId`, the note as target and the note's
+`metadata.originalAuthorId` as `originKey`, unless one exists already. Without `--apply` it MUST
+only count. A note people wrote in dossiq MUST be left alone.
+
+#### Scenario: A dry run changes nothing
+
+- GIVEN a Jira case with two synced notes, one of which already has a `jira-comments` contract, and one note written in dossiq
+- WHEN the command runs without `--apply`
+- THEN nothing is saved and it reports 3 notes scanned, 2 Jira notes and 1 contract to create
+
+#### Scenario: An apply links the notes
+
+- GIVEN a synced note with `externalId` `10042` and no `jira-comments` contract
+- WHEN the command runs with `--apply`
+- THEN a `jira-comments` contract with `originId` `10042` targets the note, and a second run creates none
