@@ -24,6 +24,7 @@ use OCA\Integriq\Service\Kiss\ConfiguredCallerSearch;
 use OCA\Integriq\Service\Kiss\KlantinteractiesClient;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
@@ -174,10 +175,10 @@ class ConfiguredCallerSearchTest extends TestCase {
 	 *
 	 * @param array $source The source object.
 	 *
-	 * @dataProvider unusableSources
 	 *
 	 * @return void
 	 */
+	#[DataProvider('unusableSources')]
 	public function testAnUnusableSourceSearchesNothing(array $source): void {
 		$this->sourceIs($source);
 		$this->client->expects($this->never())->method($this->anything());

@@ -196,3 +196,40 @@ export async function joinFolder(files) {
 	}
 	return { components }
 }
+
+/**
+ * The size in bytes of the request body that posts a joined document.
+ *
+ * @param {{components: object}} document The joined import document.
+ * @return {number}
+ * @spec openspec/changes/integrations-as-flow-configuration/specs/configuration-export-import/spec.md#scenario-a-folder-too-large-to-post-is-refused-in-the-browser
+ */
+export function postedSize(document) {
+	return new TextEncoder().encode(JSON.stringify({ document })).length
+}
+
+/**
+ * Whether a joined document is too large for the server to accept.
+ *
+ * @param {{components: object}} document The joined import document.
+ * @param {number} limit The server's request size limit in bytes; 0 or less when unknown.
+ * @return {{size: number, limit: number}|null} The size and the limit when it is too large, else null.
+ * @spec openspec/changes/integrations-as-flow-configuration/specs/configuration-export-import/spec.md#scenario-a-folder-too-large-to-post-is-refused-in-the-browser
+ */
+export function tooLargeToPost(document, limit) {
+	if (!Number.isFinite(limit) || limit <= 0) {
+		return null
+	}
+	const size = postedSize(document)
+	return size > limit ? { size, limit } : null
+}
+
+/**
+ * A byte count in megabytes with one decimal, as the refusal names it.
+ *
+ * @param {number} bytes The byte count.
+ * @return {string}
+ */
+export function megabytes(bytes) {
+	return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+}

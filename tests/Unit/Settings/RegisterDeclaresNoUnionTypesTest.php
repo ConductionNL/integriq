@@ -91,8 +91,6 @@ class RegisterDeclaresNoUnionTypesTest extends TestCase {
 	 * @param string $file The register file or fragment.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider registerFiles
 	 */
 	#[DataProvider('registerFiles')]
 	public function testNoPropertyDeclaresAUnionType(string $file): void {
