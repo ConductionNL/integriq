@@ -62,17 +62,25 @@ class MappingContractRuntime implements RuntimeExtensionInterface {
 			return [];
 		}
 
-		$links = [];
-		foreach ($this->contracts->findAllObjects(filters: ['targetId' => $targetId]) as $contract) {
-			$data = $contract->jsonSerialize();
-			$links[] = [
-				'synchronizationId' => (string)($data['synchronizationId'] ?? ''),
-				'originId' => (string)($data['originId'] ?? ''),
-				'originKey' => (string)($data['originKey'] ?? ''),
-				'originUrl' => (string)($data['originUrl'] ?? ''),
-			];
-		}
-
-		return $links;
+		return array_map(
+			static fn ($contract): array => self::link(data: $contract->jsonSerialize()),
+			$this->contracts->findAllObjects(filters: ['targetId' => $targetId])
+		);
 	}//end contractLinks()
+
+	/**
+	 * The link one contract gives.
+	 *
+	 * @param array<string, mixed> $data The contract's data.
+	 *
+	 * @return array{synchronizationId: string, originId: string, originKey: string, originUrl: string} The link.
+	 */
+	private static function link(array $data): array {
+		return [
+			'synchronizationId' => (string)($data['synchronizationId'] ?? ''),
+			'originId' => (string)($data['originId'] ?? ''),
+			'originKey' => (string)($data['originKey'] ?? ''),
+			'originUrl' => (string)($data['originUrl'] ?? ''),
+		];
+	}//end link()
 }//end class
