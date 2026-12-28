@@ -38,7 +38,16 @@ final class AdoptNoteIdsTest extends TestCase {
 	 * @return array<string, int>
 	 */
 	private static function counts(int $failed): array {
-		return ['objects' => 3, 'notes' => 9, 'syncedNotes' => 4, 'contractsCreated' => 3, 'contractsFound' => 1, 'notesCleared' => 4 - $failed, 'otherIds' => 2, 'failed' => $failed];
+		return [
+			'objects'          => 3,
+			'notes'            => 9,
+			'syncedNotes'      => 4,
+			'contractsCreated' => 3,
+			'contractsFound'   => 1,
+			'notesCleared'     => 4 - $failed,
+			'otherIds'         => 2,
+			'failed'           => $failed,
+		];
 	}//end counts()
 
 	/**

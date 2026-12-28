@@ -69,7 +69,13 @@ final class NoteIdsMigrationTest extends TestCase {
 		$case->method('getUuid')->willReturn(self::CASE_UUID);
 		$this->objects = $this->createMock(OrObjectService::class);
 		$this->objects->method('findAll')->willReturnCallback(
-			static fn (array $config): array => ['results' => (($config['filters']['register'] === 'dossiq' && $config['offset'] === 0) ? [$case] : [])]
+			static function (array $config) use ($case): array {
+				if ($config['filters']['register'] === 'dossiq' && $config['offset'] === 0) {
+					return ['results' => [$case]];
+				}
+
+				return ['results' => []];
+			}
 		);
 		$this->reader = $this->createMock(NoteReaderInterface::class);
 		$this->writer = $this->createMock(NoteWriterInterface::class);
@@ -98,8 +104,26 @@ final class NoteIdsMigrationTest extends TestCase {
 	 */
 	private static function notes(): array {
 		return [
-			['id' => 41, 'message' => 'From Jira', 'externalId' => '10001#2', 'sourceLink' => ['system' => 'jira', 'externalId' => '10001#2', 'metadata' => ['originalAuthor' => 'A. Person', 'originalAuthorId' => 'acc-1']]],
-			['id' => 42, 'message' => 'From GitHub', 'externalId' => '987', 'sourceLink' => ['system' => 'github', 'url' => 'https://github.com/o/r/issues/7#issuecomment-987', 'metadata' => ['githubLogin' => 'octo']]],
+			[
+				'id'         => 41,
+				'message'    => 'From Jira',
+				'externalId' => '10001#2',
+				'sourceLink' => [
+					'system'     => 'jira',
+					'externalId' => '10001#2',
+					'metadata'   => ['originalAuthor' => 'A. Person', 'originalAuthorId' => 'acc-1'],
+				],
+			],
+			[
+				'id'         => 42,
+				'message'    => 'From GitHub',
+				'externalId' => '987',
+				'sourceLink' => [
+					'system'   => 'github',
+					'url'      => 'https://github.com/o/r/issues/7#issuecomment-987',
+					'metadata' => ['githubLogin' => 'octo'],
+				],
+			],
 			['id' => 43, 'message' => 'Written here'],
 			['id' => 44, 'message' => 'Elsewhere', 'externalId' => 'x-1', 'sourceLink' => ['system' => 'mail']],
 		];
@@ -112,7 +136,13 @@ final class NoteIdsMigrationTest extends TestCase {
 	 */
 	private function caseHasNotes(): void {
 		$this->reader->method('listNotes')->willReturnCallback(
-			static fn (ObjectNotesQuery $query): array => (($query->objectUuid === self::CASE_UUID && $query->page->offset === 0) ? self::notes() : [])
+			static function (ObjectNotesQuery $query): array {
+				if ($query->objectUuid === self::CASE_UUID && $query->page->offset === 0) {
+					return self::notes();
+				}
+
+				return [];
+			}
 		);
 	}//end caseHasNotes()
 
@@ -175,7 +205,16 @@ final class NoteIdsMigrationTest extends TestCase {
 		$counts = $this->migration()->run(apply: false);
 
 		$this->assertSame(
-			expected: ['objects' => 1, 'notes' => 4, 'syncedNotes' => 2, 'contractsCreated' => 2, 'contractsFound' => 0, 'notesCleared' => 2, 'otherIds' => 1, 'failed' => 0],
+			expected: [
+				'objects'          => 1,
+				'notes'            => 4,
+				'syncedNotes'      => 2,
+				'contractsCreated' => 2,
+				'contractsFound'   => 0,
+				'notesCleared'     => 2,
+				'otherIds'         => 1,
+				'failed'           => 0,
+			],
 			actual: $counts
 		);
 	}//end testADryRunOnlyCounts()
@@ -219,7 +258,13 @@ final class NoteIdsMigrationTest extends TestCase {
 	public function testAContractThatNamesTheNoteIsKept(): void {
 		$this->caseHasNotes();
 		$this->contracts->method('findBySyncAndOrigin')->willReturnCallback(
-			static fn (string $synchronizationId, string $originId): ?array => ($originId === '10001#2' ? ['targetId' => '41'] : null)
+			static function (string $synchronizationId, string $originId): ?array {
+				if ($originId === '10001#2') {
+					return ['targetId' => '41'];
+				}
+
+				return null;
+			}
 		);
 		$this->contracts->expects($this->once())->method('claim')->willReturnArgument(0);
 		$this->writer->expects($this->exactly(2))->method('unlinkNote');
@@ -238,7 +283,13 @@ final class NoteIdsMigrationTest extends TestCase {
 	public function testAContractForAnotherNoteFailsAndKeepsTheIds(): void {
 		$this->caseHasNotes();
 		$this->contracts->method('findBySyncAndOrigin')->willReturnCallback(
-			static fn (string $synchronizationId, string $originId): ?array => ($originId === '987' ? ['targetId' => '99'] : null)
+			static function (string $synchronizationId, string $originId): ?array {
+				if ($originId === '987') {
+					return ['targetId' => '99'];
+				}
+
+				return null;
+			}
 		);
 		$this->contracts->method('claim')->willReturnArgument(0);
 		$unlinked = [];
