@@ -7,7 +7,7 @@
  * of the selected tab, and how a field value is shown. Runs on a plain
  * context built from the component's data(), computed and methods.
  *
- * @spec openspec/changes/connectors-inavigator-case-types/specs/synchronization-engine/spec.md#requirement-a-gated-run-stores-its-change-set-on-the-approval-request-req-inav-003
+ * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-gated-run-stores-its-change-set-on-the-approval-request-req-inav-003
  */
 
 import { describe, expect, it } from 'vitest'

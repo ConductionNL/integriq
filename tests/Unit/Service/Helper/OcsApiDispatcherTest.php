@@ -19,6 +19,9 @@ use OCA\Integriq\Service\Helper\OcsApi;
 use OCA\Integriq\Service\Helper\OcsApiDispatcher;
 use OCA\Integriq\Service\Helper\OcsRequest;
 use OCA\OpenRegister\Db\ObjectEntity;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -28,14 +31,13 @@ use Psr\Log\LoggerInterface;
  * exception (401/403 permission, 404 not found, other non-2xx upstream), a
  * transport failure is logged and raised as upstream, and a 2xx answer is
  * the decoded JSON body or null.
- *
- * @covers \OCA\Integriq\Service\Helper\OcsApiDispatcher
- * @uses   \OCA\Integriq\Service\Helper\OcsApi
- * @uses   \OCA\Integriq\Service\Helper\OcsRequest
- * @uses   \OCA\Integriq\Exception\TablesNotFoundException
- * @uses   \OCA\Integriq\Exception\TablesPermissionDeniedException
- * @uses   \OCA\Integriq\Exception\TablesUpstreamException
  */
+#[CoversClass(\OCA\Integriq\Service\Helper\OcsApiDispatcher::class)]
+#[UsesClass(\OCA\Integriq\Service\Helper\OcsApi::class)]
+#[UsesClass(\OCA\Integriq\Service\Helper\OcsRequest::class)]
+#[UsesClass(\OCA\Integriq\Exception\TablesNotFoundException::class)]
+#[UsesClass(\OCA\Integriq\Exception\TablesPermissionDeniedException::class)]
+#[UsesClass(\OCA\Integriq\Exception\TablesUpstreamException::class)]
 final class OcsApiDispatcherTest extends TestCase {
 
 	private CallService&MockObject $callService;
@@ -72,9 +74,7 @@ final class OcsApiDispatcherTest extends TestCase {
 		$this->assertNull($this->dispatcher()->dispatch(request: $this->request()));
 	}
 
-	/**
-	 * @dataProvider deniedStatuses
-	 */
+	#[DataProvider('deniedStatuses')]
 	public function testA401Or403IsThePermissionExceptionWithItsStatus(int $status): void {
 		$this->callService->method('call')->willReturn($this->callLog(status: $status, body: '{}'));
 
@@ -102,9 +102,7 @@ final class OcsApiDispatcherTest extends TestCase {
 		$this->dispatcher()->dispatch(request: $this->request());
 	}
 
-	/**
-	 * @dataProvider failedStatuses
-	 */
+	#[DataProvider('failedStatuses')]
 	public function testAnyOtherNon2xxIsUpstreamNamingTheCallLog(int $status): void {
 		$this->callService->method('call')->willReturn($this->callLog(status: $status, body: '{"ok":true}'));
 

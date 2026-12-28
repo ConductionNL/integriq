@@ -122,7 +122,7 @@ interface ConnectionStoreInterface {
 	 *
 	 * @return ObjectEntity The raw source, or the one passed in when the re-read fails.
 	 *
-	 * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-the-transport-certificate-is-held-encrypted-and-named-by-reference-req-dpa-004
+	 * @spec openspec/specs/digital-post-adapter/spec.md#requirement-the-transport-certificate-is-held-encrypted-and-named-by-reference-req-dpa-004
 	 */
 	public function readSourceRaw(ObjectEntity $source): ObjectEntity;
 

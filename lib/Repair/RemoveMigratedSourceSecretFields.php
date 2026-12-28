@@ -252,13 +252,11 @@ class RemoveMigratedSourceSecretFields implements IRepairStep {
 			return;
 		}
 
-		$removed = [];
-		foreach (self::AUTO_MIGRATABLE_FIELDS as $field) {
-			if (array_key_exists($field, $properties) === true) {
-				unset($properties[$field]);
-				$removed[] = $field;
-			}
-		}
+		$removed = array_values(array_filter(
+			self::AUTO_MIGRATABLE_FIELDS,
+			static fn (string $field): bool => array_key_exists($field, $properties) === true
+		));
+		$properties = array_diff_key($properties, array_flip($removed));
 
 		if ($removed === []) {
 			// Already removed on a previous run (or never present) — idempotent no-op.

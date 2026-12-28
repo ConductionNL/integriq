@@ -298,6 +298,8 @@ class LtiRegistrationResolverServiceTest extends TestCase {
 	 * (the `ltiToolId`-only shape an AGS token-issuance dispatch expects).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/lti-platform/spec.md#scenario-an-lti_deployment-references-exactly-one-registration
 	 */
 	public function testDeploymentWithSingleReferenceResolves(): void {
 		$this->registrations['dep-ok'] = ['@schema' => 'lti_deployment', 'ltiToolId' => 'tool-1'];
@@ -317,6 +319,8 @@ class LtiRegistrationResolverServiceTest extends TestCase {
 	 * platform, issuing a token scoped to an ambiguous deployment.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/lti-platform/spec.md#scenario-an-lti_deployment-references-exactly-one-registration
 	 */
 	public function testDeploymentWithBothReferencesIsRejected(): void {
 		$this->registrations['dep-both'] = [
@@ -336,6 +340,8 @@ class LtiRegistrationResolverServiceTest extends TestCase {
 	 * time rather than resolving to an unusable, un-scoped placement.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/lti-platform/spec.md#scenario-an-lti_deployment-references-exactly-one-registration
 	 */
 	public function testDeploymentWithNeitherReferenceIsRejected(): void {
 		$this->registrations['dep-none'] = ['@schema' => 'lti_deployment'];

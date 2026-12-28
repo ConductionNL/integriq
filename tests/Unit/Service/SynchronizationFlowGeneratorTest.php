@@ -51,6 +51,7 @@ use OCP\IL10N;
 use OCP\IURLGenerator;
 use OCP\IUserManager;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -728,10 +729,10 @@ class SynchronizationFlowGeneratorTest extends TestCase {
 	 * @param array $overrides The synchronization values under test.
 	 * @param string $fragment The sentence fragment the refusal must name.
 	 *
-	 * @dataProvider refusalProvider
 	 *
 	 * @return void
 	 */
+	#[DataProvider('refusalProvider')]
 	public function testUnsupportedFeaturesAreRefusedByName(array $overrides, string $fragment): void {
 		$synchronization = $this->synchronization(overrides: $overrides);
 

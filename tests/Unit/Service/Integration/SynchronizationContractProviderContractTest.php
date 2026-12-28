@@ -36,6 +36,7 @@ use OCP\AppFramework\Bootstrap\IBootContext;
 use OCP\AppFramework\Services\IAppConfig;
 use OCP\IL10N;
 use OCP\IServerContainer;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionClass;
@@ -175,9 +176,8 @@ class SynchronizationContractProviderContractTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/or-integration-provider/spec.md#scenario-mutation-verbs-are-rejected
-	 *
-	 * @dataProvider mutationVerbs
 	 */
+	#[DataProvider('mutationVerbs')]
 	public function testEveryMutationVerbIsRefused(callable $verb): void {
 		$objectService = ObjectServiceMockBuilder::make($this);
 		$objectService->expects($this->never())->method('saveObject');
@@ -439,6 +439,47 @@ class SynchronizationContractProviderContractTest extends TestCase {
 
 	}//end testBootCarriesOnWhenTheRegistryCannotBeResolved()
 
+
+	/**
+	 * REQ-OCIP-001: at boot integriq hands the provider to OpenRegister's
+	 * registry, which returns it by its id with its declared metadata.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/or-integration-provider/spec.md#scenario-provider-is-discoverable-in-the-registry
+	 */
+	public function testBootMakesTheProviderDiscoverableInTheRegistry(): void {
+		$registry  = new IntegrationRegistry();
+		$provider  = $this->provider('true');
+		$others    = 0;
+		$container = $this->createMock(IServerContainer::class);
+		$container->method('get')->willReturnCallback(
+			function (string $id) use ($registry, $provider, &$others): object {
+				if ($id === IntegrationRegistry::class) {
+					return $registry;
+				}
+
+				if ($id === SynchronizationContractProvider::class) {
+					return $provider;
+				}
+
+				$other = $this->createMock(IntegrationProvider::class);
+				$other->method('getId')->willReturn('other-'.(++$others));
+				$other->method('getStorageStrategy')->willReturn('query-time');
+				return $other;
+			}
+		);
+		$context = $this->createMock(IBootContext::class);
+		$context->method('getServerContainer')->willReturn($container);
+
+		(new ServiceRegistrar())->boot(context: $context);
+
+		$this->assertSame($provider, $registry->get('sync-contract'));
+		$this->assertSame($provider, $registry->list()[0]);
+		$this->assertSame('Synced from', $registry->get('sync-contract')?->getLabel());
+		$this->assertSame('query-time', $registry->get('sync-contract')?->getStorageStrategy());
+
+	}//end testBootMakesTheProviderDiscoverableInTheRegistry()
 
 	/**
 	 * GOLDEN: the rows of a list over object and array contracts, a repeated

@@ -30,6 +30,7 @@ use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
@@ -318,9 +319,8 @@ class FscControllerTest extends TestCase {
 	 * @param string $action   The action it asks for.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider endpointActions
 	 */
+	#[DataProvider('endpointActions')]
 	public function testEachEndpointStopsACallerRefusedItsAction(string $endpoint, string $action): void {
 		$this->request->method('getParams')->willReturn(['organisation' => 'org-a', 'service' => 'svc-a']);
 		$this->actionAuth->expects($this->once())->method('requireAction')

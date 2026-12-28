@@ -107,6 +107,29 @@ class CallServiceRateLimitEntityTest extends TestCase {
 	}
 
 	/**
+	 * An upstream that answers with rate limit headers (as iBabs does) moves the
+	 * source's own rate limit fields to those values, and a call without the
+	 * headers leaves a source with no configured limit untouched.
+	 *
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#scenario-update-rate-limit-fields-from-response-headers
+	 */
+	public function testResponseRateLimitHeadersUpdateTheSourceFields(): void {
+		$reset = (time() + 120);
+		$source = $this->afterCall(
+			['name' => 'iBabs'],
+			['X-RateLimit-Remaining' => '42', 'X-RateLimit-Reset' => (string)$reset]
+		);
+
+		$object = $source->getObject();
+		$this->assertSame(42, ($object['rateLimitRemaining'] ?? null));
+		$this->assertSame($reset, (int)($object['rateLimitReset'] ?? 0));
+
+		$untouched = $this->afterCall(['name' => 'iBabs'], []);
+		$this->assertArrayNotHasKey('rateLimitRemaining', $untouched->getObject());
+		$this->assertArrayNotHasKey('rateLimitReset', $untouched->getObject());
+	}
+
+	/**
 	 * A source with no rate-limit configuration is left alone entirely — nothing
 	 * is written and nothing is invented, so caching it is free.
 	 */

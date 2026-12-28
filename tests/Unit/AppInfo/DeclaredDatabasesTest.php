@@ -36,7 +36,7 @@ class DeclaredDatabasesTest extends TestCase {
 	 * @spec openspec/specs/platform-properties/spec.md#scenario-the-declared-databases
 	 */
 	public function testInfoXmlListsPostgresMysqlAndSqlite(): void {
-		$info = simplexml_load_file(dirname(__DIR__, 3) . '/appinfo/info.xml');
+		$info = simplexml_load_string((string)file_get_contents(dirname(__DIR__, 3) . '/appinfo/info.xml'));
 		$this->assertNotFalse($info);
 
 		$databases = [];

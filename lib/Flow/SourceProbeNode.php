@@ -27,7 +27,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/environment-status-sources/specs/environment-status-sources/spec.md#requirement-req-ess-001-a-probe-reports-a-down-source-as-data-with-latency-and-certificate-end
+ * @spec openspec/specs/environment-status-sources/spec.md#requirement-req-ess-001-a-probe-reports-a-down-source-as-data-with-latency-and-certificate-end
  */
 
 declare(strict_types=1);
@@ -52,7 +52,7 @@ use UnexpectedValueException;
 /**
  * Probes a configured source once per flow item.
  *
- * @spec openspec/changes/environment-status-sources/specs/environment-status-sources/spec.md#requirement-req-ess-001-a-probe-reports-a-down-source-as-data-with-latency-and-certificate-end
+ * @spec openspec/specs/environment-status-sources/spec.md#requirement-req-ess-001-a-probe-reports-a-down-source-as-data-with-latency-and-certificate-end
  */
 class SourceProbeNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConfigForm, IFlowReadOnly {
 	use FlowNodePaletteDefaults;
@@ -84,6 +84,14 @@ class SourceProbeNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCo
 	private const CALL_KEY = '__sourceProbeCall';
 
 	/**
+	 * The certificate end per source reference in the current run, filled as sources are met. Reset at the start of
+	 * every run, so one node instance is not re-entrant: it must not run a second flow while a first is still running.
+	 *
+	 * @var array<string, string|null>
+	 */
+	private array $certificateEnds = [];
+
+	/**
 	 * Constructor.
 	 *
 	 * @param SourceCallNode            $sourceCallNode The governed call this probe delegates to.
@@ -109,7 +117,7 @@ class SourceProbeNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCo
 	 *
 	 * @return string The display name.
 	 *
-	 * @spec openspec/changes/environment-status-sources/specs/environment-status-sources/spec.md#requirement-req-ess-001-a-probe-reports-a-down-source-as-data-with-latency-and-certificate-end
+	 * @spec openspec/specs/environment-status-sources/spec.md#requirement-req-ess-001-a-probe-reports-a-down-source-as-data-with-latency-and-certificate-end
 	 */
 	public function getDisplayName(): string {
 		return $this->l10n->t('Probe a source');
@@ -120,7 +128,7 @@ class SourceProbeNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCo
 	 *
 	 * @return string The description.
 	 *
-	 * @spec openspec/changes/environment-status-sources/specs/environment-status-sources/spec.md#requirement-req-ess-001-a-probe-reports-a-down-source-as-data-with-latency-and-certificate-end
+	 * @spec openspec/specs/environment-status-sources/spec.md#requirement-req-ess-001-a-probe-reports-a-down-source-as-data-with-latency-and-certificate-end
 	 */
 	public function getDescription(): string {
 		return $this->l10n->t(
@@ -134,7 +142,7 @@ class SourceProbeNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCo
 	 *
 	 * @return array<int, string> The accepted top-level config keys.
 	 *
-	 * @spec openspec/changes/environment-status-sources/specs/environment-status-sources/spec.md#requirement-req-ess-001-a-probe-reports-a-down-source-as-data-with-latency-and-certificate-end
+	 * @spec openspec/specs/environment-status-sources/spec.md#requirement-req-ess-001-a-probe-reports-a-down-source-as-data-with-latency-and-certificate-end
 	 */
 	public function configKeys(): array {
 		return ['source', 'endpoint', 'output', 'concurrency', 'certificate'];
@@ -145,7 +153,7 @@ class SourceProbeNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCo
 	 *
 	 * @return array<int, array<string, mixed>> The field descriptions.
 	 *
-	 * @spec openspec/changes/environment-status-sources/specs/environment-status-sources/spec.md#requirement-req-ess-001-a-probe-reports-a-down-source-as-data-with-latency-and-certificate-end
+	 * @spec openspec/specs/environment-status-sources/spec.md#requirement-req-ess-001-a-probe-reports-a-down-source-as-data-with-latency-and-certificate-end
 	 */
 	public function configForm(): array {
 		return [
@@ -187,7 +195,7 @@ class SourceProbeNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCo
 	 *
 	 * @throws UnexpectedValueException When the configuration is unusable.
 	 *
-	 * @spec openspec/changes/environment-status-sources/specs/environment-status-sources/spec.md#requirement-req-ess-001-a-probe-reports-a-down-source-as-data-with-latency-and-certificate-end
+	 * @spec openspec/specs/environment-status-sources/spec.md#requirement-req-ess-001-a-probe-reports-a-down-source-as-data-with-latency-and-certificate-end
 	 */
 	public function validateConfig(array $config): void {
 		if (array_key_exists('certificate', $config) === true && is_bool($config['certificate']) === false) {
@@ -211,7 +219,7 @@ class SourceProbeNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCo
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) FlowTemplate::write() is the shared, pure item writer every node uses.
 	 *
-	 * @spec openspec/changes/environment-status-sources/specs/environment-status-sources/spec.md#requirement-req-ess-001-a-probe-reports-a-down-source-as-data-with-latency-and-certificate-end
+	 * @spec openspec/specs/environment-status-sources/spec.md#requirement-req-ess-001-a-probe-reports-a-down-source-as-data-with-latency-and-certificate-end
 	 */
 	public function execute(FlowNodeCall $call): array {
 		if ($call->items === []) {
@@ -220,55 +228,106 @@ class SourceProbeNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCo
 
 		$this->validateConfig(config: $call->config);
 
-		$context = $call->context;
-		$context['step']['onError'] = 'continue';
-		$context['stepOnError'] = 'continue';
-
 		$called = $this->sourceCallNode->execute(
 			new FlowNodeCall(
 				items: $call->items,
 				config: $this->callConfig(config: $call->config),
-				context: $context
+				context: $this->continueContext(context: $call->context)
 			)
 		);
 
-		$checkedAt = $this->timeFactory->getDateTime()->format(DATE_ATOM);
-		$outputKey = trim((string)($call->config['output'] ?? ''));
-		if ($outputKey === '') {
-			$outputKey = self::DEFAULT_OUTPUT_KEY;
-		}
-
-		$readCertificate = (($call->config['certificate'] ?? true) !== false);
-		$certificateEnds = [];
+		$settings = [
+			'outputKey' => self::outputKey(config: $call->config),
+			'checkedAt' => $this->timeFactory->getDateTime()->format(DATE_ATOM),
+			'readCertificate' => (($call->config['certificate'] ?? true) !== false),
+		];
+		$this->certificateEnds = [];
 
 		$output = [];
 		foreach ($called as $item) {
-			$json = (array)($item['json'] ?? []);
-			$result = $this->resultOf(json: $json);
-			unset($json[self::CALL_KEY]);
-			if ($result['up'] === false) {
-				unset($json[FlowNodeSupport::ERROR_KEY]);
-			}
-
-			$reference = (string)$result['source'];
-			unset($result['source']);
-			$result['certificateValidUntil'] = null;
-			if ($readCertificate === true && $reference !== '') {
-				if (array_key_exists($reference, $certificateEnds) === false) {
-					$certificateEnds[$reference] = $this->certificateEnd(location: $this->locationOf(reference: $reference));
-				}
-
-				$result['certificateValidUntil'] = $certificateEnds[$reference];
-			}
-
-			$result['checkedAt'] = $checkedAt;
-			$item['json'] = FlowTemplate::write(json: $json, path: $outputKey, value: $result);
-			$output[] = $item;
+			$output[] = $this->probedItem(item: $item, settings: $settings);
 		}
 
 		return $output;
 
 	}//end execute()
+
+	/**
+	 * Turn one called item into its probe result item.
+	 *
+	 * @param array $item     The item the source call returned.
+	 * @param array $settings The step settings: outputKey, checkedAt, readCertificate.
+	 *
+	 * @return array The item carrying its probe result.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) FlowTemplate::write() is the shared, pure item writer every node uses.
+	 */
+	private function probedItem(array $item, array $settings): array {
+		$json = (array)($item['json'] ?? []);
+		$result = $this->resultOf(json: $json);
+		unset($json[self::CALL_KEY]);
+		if ($result['up'] === false) {
+			unset($json[FlowNodeSupport::ERROR_KEY]);
+		}
+
+		$reference = (string)$result['source'];
+		unset($result['source']);
+		$result['certificateValidUntil'] = $this->certificateValidUntil(reference: $reference, settings: $settings);
+		$result['checkedAt'] = $settings['checkedAt'];
+		$item['json'] = FlowTemplate::write(json: $json, path: $settings['outputKey'], value: $result);
+
+		return $item;
+	}//end probedItem()
+
+	/**
+	 * The end of the source's certificate, read once per source in a run, or null when it is not read.
+	 *
+	 * @param string $reference The source reference, or empty.
+	 * @param array  $settings  The step settings: readCertificate.
+	 *
+	 * @return string|null The certificate end, or null.
+	 */
+	private function certificateValidUntil(string $reference, array $settings): ?string {
+		if ($settings['readCertificate'] !== true || $reference === '') {
+			return null;
+		}
+
+		if (array_key_exists($reference, $this->certificateEnds) === false) {
+			$this->certificateEnds[$reference] = $this->certificateEnd(location: $this->locationOf(reference: $reference));
+		}
+
+		return $this->certificateEnds[$reference];
+	}//end certificateValidUntil()
+
+	/**
+	 * The dot-path the probe result is written to: the configured `output`, else the default.
+	 *
+	 * @param array $config The step configuration.
+	 *
+	 * @return string The output path.
+	 */
+	private static function outputKey(array $config): string {
+		$outputKey = trim((string)($config['output'] ?? ''));
+		if ($outputKey === '') {
+			return self::DEFAULT_OUTPUT_KEY;
+		}
+
+		return $outputKey;
+	}//end outputKey()
+
+	/**
+	 * The run context with the step's error policy forced to continue.
+	 *
+	 * @param array $context The run context.
+	 *
+	 * @return array The context, so a down source is reported as data.
+	 */
+	private function continueContext(array $context): array {
+		$context['step']['onError'] = 'continue';
+		$context['stepOnError'] = 'continue';
+
+		return $context;
+	}//end continueContext()
 
 	/**
 	 * The configuration of the delegated source call.
@@ -277,7 +336,7 @@ class SourceProbeNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCo
 	 *
 	 * @return array The source-call configuration.
 	 *
-	 * @spec openspec/changes/environment-status-sources/specs/environment-status-sources/spec.md#requirement-req-ess-001-a-probe-reports-a-down-source-as-data-with-latency-and-certificate-end
+	 * @spec openspec/specs/environment-status-sources/spec.md#requirement-req-ess-001-a-probe-reports-a-down-source-as-data-with-latency-and-certificate-end
 	 */
 	private function callConfig(array $config): array {
 		$callConfig = [
@@ -302,7 +361,7 @@ class SourceProbeNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCo
 	 *
 	 * @return array{up: bool, status: int|null, latencyMs: int|null, body: mixed, error: string|null, source: string} The result.
 	 *
-	 * @spec openspec/changes/environment-status-sources/specs/environment-status-sources/spec.md#requirement-req-ess-001-a-probe-reports-a-down-source-as-data-with-latency-and-certificate-end
+	 * @spec openspec/specs/environment-status-sources/spec.md#requirement-req-ess-001-a-probe-reports-a-down-source-as-data-with-latency-and-certificate-end
 	 */
 	private function resultOf(array $json): array {
 		$response = ($json[self::CALL_KEY] ?? null);
@@ -337,7 +396,7 @@ class SourceProbeNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCo
 	 *
 	 * @return string The base URL.
 	 *
-	 * @spec openspec/changes/environment-status-sources/specs/environment-status-sources/spec.md#requirement-req-ess-001-a-probe-reports-a-down-source-as-data-with-latency-and-certificate-end
+	 * @spec openspec/specs/environment-status-sources/spec.md#requirement-req-ess-001-a-probe-reports-a-down-source-as-data-with-latency-and-certificate-end
 	 */
 	private function locationOf(string $reference): string {
 		try {
@@ -367,7 +426,7 @@ class SourceProbeNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCo
 	 *
 	 * @return string|null The end date, or null when none could be read.
 	 *
-	 * @spec openspec/changes/environment-status-sources/specs/environment-status-sources/spec.md#requirement-req-ess-001-a-probe-reports-a-down-source-as-data-with-latency-and-certificate-end
+	 * @spec openspec/specs/environment-status-sources/spec.md#requirement-req-ess-001-a-probe-reports-a-down-source-as-data-with-latency-and-certificate-end
 	 */
 	private function certificateEnd(string $location): ?string {
 		if ($location === '') {

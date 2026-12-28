@@ -15,7 +15,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/credential-broker-webhook-verification/specs/credential-broker/spec.md#requirement-the-broker-verifies-an-inbound-hmac-without-the-secret-leaving-openregister
+ * @spec exclude Stub of an OpenRegister contract; its spec (credential-broker) lives in OpenRegister.
  */
 
 declare(strict_types=1);
@@ -35,7 +35,7 @@ use SensitiveParameter;
  *
  * Anything unknown or malformed matches nothing.
  *
- * @spec openspec/changes/credential-broker-webhook-verification/specs/credential-broker/spec.md#requirement-the-broker-verifies-an-inbound-hmac-without-the-secret-leaving-openregister
+ * @spec exclude Stub of an OpenRegister contract; its spec (credential-broker) lives in OpenRegister.
  */
 final class HmacSignature {
 
@@ -85,7 +85,7 @@ final class HmacSignature {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/credential-broker-webhook-verification/specs/credential-broker/spec.md#requirement-the-broker-verifies-an-inbound-hmac-without-the-secret-leaving-openregister
+	 * @spec exclude Stub of an OpenRegister contract; its spec (credential-broker) lives in OpenRegister.
 	 */
 	public static function isKnownSelector(string $selector): bool {
 		if ($selector === self::SELECT_PLAIN || $selector === self::SELECT_ANY_JSON_VALUE) {
@@ -103,7 +103,7 @@ final class HmacSignature {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/credential-broker-webhook-verification/specs/credential-broker/spec.md#requirement-the-broker-verifies-an-inbound-hmac-without-the-secret-leaving-openregister
+	 * @spec exclude Stub of an OpenRegister contract; its spec (credential-broker) lives in OpenRegister.
 	 */
 	public function matches(#[SensitiveParameter] string $stored): bool {
 		$given = $this->decodedGiven();

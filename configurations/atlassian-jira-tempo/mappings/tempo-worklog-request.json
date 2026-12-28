@@ -1,0 +1,15 @@
+{
+    "cast": {
+        "payload": "jsonToArray"
+    },
+    "description": "The request Tempo takes to create or update a worklog. Reads `worklog` (the output of `time-entry-to-tempo-worklog`) and `issueRef` (the Jira issue `issue-read` returned). Tempo requires `issueId` (the numeric Jira issue id, not its key) and `authorAccountId` next to the seconds, date and description, so both are added to the worklog's payload here.",
+    "mapping": {
+        "payload": "{% set _id = ((issueRef.id ?? '') ~ '')|trim %}{{ (worklog.payload ?? {})|merge({'issueId': _id matches '~^[1-9][0-9]*$~' ? _id + 0 : null, 'authorAccountId': worklog.authorAccountId ?? null})|json_encode(320) }}"
+    },
+    "name": "Tempo worklog request",
+    "passThrough": false,
+    "reference": "https://integriq.app/configurations/atlassian-jira-tempo/mappings/tempo-worklog-request",
+    "slug": "tempo-worklog-request",
+    "unset": [],
+    "version": "1.0.0"
+}

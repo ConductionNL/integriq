@@ -20,7 +20,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/connectors-digipoort-sbr-filing/specs/digipoort-sbr-connector/spec.md#requirement-a-digipoort-source-delivers-through-a-log-or-wus-provider-req-dps-001
+ * @spec openspec/specs/digipoort-sbr-connector/spec.md#requirement-a-digipoort-source-delivers-through-a-log-or-wus-provider-req-dps-001
  */
 
 declare(strict_types=1);
@@ -30,7 +30,7 @@ namespace OCA\Integriq\Service\Digipoort;
 /**
  * Delivers an XBRL instance to Digipoort and reads its processing statuses.
  *
- * @spec openspec/changes/connectors-digipoort-sbr-filing/specs/digipoort-sbr-connector/spec.md#requirement-a-digipoort-source-delivers-through-a-log-or-wus-provider-req-dps-001
+ * @spec openspec/specs/digipoort-sbr-connector/spec.md#requirement-a-digipoort-source-delivers-through-a-log-or-wus-provider-req-dps-001
  */
 interface DigipoortProviderInterface {
 	/**
@@ -43,7 +43,7 @@ interface DigipoortProviderInterface {
 	 *
 	 * @throws DigipoortException When the instance is not delivered; nothing may then be marked delivered.
 	 *
-	 * @spec openspec/changes/connectors-digipoort-sbr-filing/specs/digipoort-sbr-connector/spec.md#requirement-a-digipoort-source-delivers-through-a-log-or-wus-provider-req-dps-001
+	 * @spec openspec/specs/digipoort-sbr-connector/spec.md#requirement-a-digipoort-source-delivers-through-a-log-or-wus-provider-req-dps-001
 	 */
 	public function deliver(array $configuration, SbrDelivery $delivery): string;
 
@@ -58,7 +58,7 @@ interface DigipoortProviderInterface {
 	 *
 	 * @throws DigipoortException When the statuses cannot be read.
 	 *
-	 * @spec openspec/changes/connectors-digipoort-sbr-filing/specs/digipoort-sbr-connector/spec.md#requirement-every-status-change-is-reported-back-req-dps-003
+	 * @spec openspec/specs/digipoort-sbr-connector/spec.md#requirement-every-status-change-is-reported-back-req-dps-003
 	 */
 	public function statuses(array $configuration, string $deliveryReference): array;
 }//end interface

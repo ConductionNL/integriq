@@ -154,6 +154,8 @@ class TedEuConnectorFragmentTest extends TestCase {
 	 * administrator opts in to the external feed.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/native-data-gathering-provider/spec.md#scenario-a-live-verified-connector-ships-with-its-job-disabled
 	 */
 	public function testTheJobShipsDisabled(): void {
 		$job = $this->objects()['job'];

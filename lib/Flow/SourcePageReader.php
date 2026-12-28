@@ -22,7 +22,6 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Flow;
 
-use OCA\Integriq\Service\SynchronizationService;
 use OCA\Integriq\Service\SynchronizationServiceInterface;
 use OCA\OpenRegister\Service\Flow\FlowSuspension;
 use OCP\IL10N;
@@ -66,7 +65,7 @@ final class SourcePageReader {
 	 * @spec openspec/changes/source-paginate-page-at-a-time/specs/flow-sync-steps/spec.md#requirement-source-paginate-reads-one-page-at-a-time-req-spp-004
 	 */
 	public function readEveryPage(array $synchronization, SourcePaginateRead $read): array {
-		$limit = max(1, (int)(((array)($synchronization['sourceConfig'] ?? []))['maxPages'] ?? SynchronizationService::DEFAULT_MAX_PAGES));
+		$limit = max(1, (int)(((array)($synchronization['sourceConfig'] ?? []))['maxPages'] ?? SynchronizationServiceInterface::DEFAULT_MAX_PAGES));
 		$fetchInfo = ['complete' => true, 'pagesFetched' => 0, 'failureReason' => null];
 		$pages = [];
 		$cursor = null;

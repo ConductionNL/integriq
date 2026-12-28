@@ -280,4 +280,5 @@ contract.
   default), REQ-SPC-005 (CloudEvent normalisation),
   REQ-SPC-006 (bulk-action authorisation), and REQ-SPC-007
   (attachments via docudesk) by REQ id.
+- @e2e exclude a review checklist, not a behaviour. It asks a REVIEWER to read the proposal.md of a change folder that does not exist yet (`add-openconnector-microsoft365-adapter`), so there is no code path or DOM to drive. Verified 2026-12-27: the Microsoft 365 reference adapter ships under lib/Service/Adapter/Saas/ without a change of that name
 

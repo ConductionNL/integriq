@@ -24,6 +24,9 @@ use OCA\Integriq\PropertySource\Exception\MissingSourceConfigurationException;
 use OCA\Integriq\PropertySource\Exception\SourceUnreachableException;
 use OCA\Integriq\PropertySource\Provider\BrpRelationReader;
 use OCA\Integriq\PropertySource\RegistrySourceGateway;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
@@ -33,13 +36,13 @@ use Psr\Log\LoggerInterface;
  * v2 shape (`partners`, `ouders`, `kinderen`, each with a burgerservicenummer)
  * and not to a shape a test made up.
  *
- * @covers \OCA\Integriq\PropertySource\Provider\BrpRelationReader
- * @uses \OCA\Integriq\PropertySource\Exception\PropertySourceException
- * @uses \OCA\Integriq\PropertySource\Exception\SourceUnreachableException
- * @uses \OCA\Integriq\PropertySource\Exception\MissingSourceConfigurationException
  *
- * @spec openspec/changes/brp-relations-read/specs/registry-field-source/spec.md#requirement-brp-relations-are-read-only-where-the-source-says-the-municipality-may
+ * @spec openspec/specs/registry-field-source/spec.md#requirement-brp-relations-are-read-only-where-the-source-says-the-municipality-may
  */
+#[CoversClass(\OCA\Integriq\PropertySource\Provider\BrpRelationReader::class)]
+#[UsesClass(\OCA\Integriq\PropertySource\Exception\PropertySourceException::class)]
+#[UsesClass(\OCA\Integriq\PropertySource\Exception\SourceUnreachableException::class)]
+#[UsesClass(\OCA\Integriq\PropertySource\Exception\MissingSourceConfigurationException::class)]
 class BrpRelationReaderTest extends TestCase {
 	/**
 	 * The calls the reader made through the gateway.
@@ -133,7 +136,7 @@ class BrpRelationReaderTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/brp-relations-read/specs/registry-field-source/spec.md#requirement-brp-relations-are-read-only-where-the-source-says-the-municipality-may
+	 * @spec openspec/specs/registry-field-source/spec.md#requirement-brp-relations-are-read-only-where-the-source-says-the-municipality-may
 	 */
 	public function testThePersonAskedForIsTakenFromAnAnswerWithSeveral(): void {
 		$result = $this->reader(configuration: ['relationFields' => true], answer: self::shipped())->read('999994001');
@@ -172,9 +175,8 @@ class BrpRelationReaderTest extends TestCase {
 	 * @param array<string, mixed> $configuration The source's configuration.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider notEnabled
 	 */
+	#[DataProvider('notEnabled')]
 	public function testASourceWithoutTheSettingIsNotAsked(array $configuration): void {
 		$result = $this->reader($configuration, self::shipped())->read('999990019');
 
@@ -233,9 +235,8 @@ class BrpRelationReaderTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/registry-field-source/spec.md#scenario-pdok-that-does-not-answer-is-not-an-empty-register
-	 *
-	 * @dataProvider failures
 	 */
+	#[DataProvider('failures')]
 	public function testARegistryThatDoesNotAnswerIsNotAvailable(\Throwable $failure, string $reason): void {
 		$result = $this->reader(['relationFields' => true], $failure)->read('999990019');
 

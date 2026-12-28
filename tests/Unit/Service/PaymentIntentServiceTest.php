@@ -491,7 +491,7 @@ class PaymentIntentServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/messaging-payment-command-settlements-and-point-of-sale/specs/live-payment-providers/spec.md#requirement-a-payment-can-be-taken-on-a-registered-point-of-sale-device-req-lpp-009
+	 * @spec openspec/specs/live-payment-providers/spec.md#requirement-a-payment-can-be-taken-on-a-registered-point-of-sale-device-req-lpp-009
 	 */
 	public function testListTerminalsAsksTheSourcesBinding(): void {
 		$source = $this->entity(['slug' => 'mollie-live', 'type' => 'payment', 'configuration' => ['provider' => 'mollie']]);
@@ -510,7 +510,7 @@ class PaymentIntentServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/messaging-payment-command-settlements-and-point-of-sale/specs/live-payment-providers/spec.md#requirement-a-payment-can-be-taken-on-a-registered-point-of-sale-device-req-lpp-009
+	 * @spec openspec/specs/live-payment-providers/spec.md#requirement-a-payment-can-be-taken-on-a-registered-point-of-sale-device-req-lpp-009
 	 */
 	public function testAPointOfSalePaymentKeepsItsTerminal(): void {
 		$source = $this->entity(['slug' => 'mollie-live', 'type' => 'payment', 'configuration' => ['provider' => 'mollie']]);

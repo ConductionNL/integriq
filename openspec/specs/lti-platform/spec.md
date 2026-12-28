@@ -497,6 +497,7 @@ MUST record `provisioningMethod: auto` and the same timestamp field.
 - **THEN** the result SHALL indicate "unlinked"
 - **AND** no Nextcloud user SHALL be created or matched by email/name
 - @e2e exclude covered by `tests/Unit/Service/Lti/LtiIdentityLinkServiceTest.php::testUnlinkedSubjectUnderManualLinkOnlyReportsUnlinkedNoUserCreated` (phpunit); an unlinked subject is reported unlinked and no user is created; backend behaviour with no browser surface
+- @e2e exclude covered by LtiIdentityLinkServiceTest::testUnlinkedSubjectUnderManualLinkOnlyReportsUnlinkedNoUserCreated and LtiIdentityLinkServiceTest::testMissingIdentityPolicyDefaultsToManualLinkOnly (phpunit)
 
 #### Scenario: a first-seen subject under autoProvisionAsRole is provisioned into the configured group
 
@@ -510,6 +511,7 @@ MUST record `provisioningMethod: auto` and the same timestamp field.
 - **AND** an `lti_identity_link` row SHALL be created with
   `provisioningMethod: auto`
 - @e2e exclude covered by `tests/Unit/Service/Lti/LtiIdentityLinkServiceTest.php::testFirstSeenSubjectUnderAutoProvisionProvisionsUserIntoConfiguredGroup` (phpunit); a first-seen subject gets a user in the configured group; backend behaviour with no browser surface
+- @e2e exclude covered by LtiIdentityLinkServiceTest::testFirstSeenSubjectUnderAutoProvisionProvisionsUserIntoConfiguredGroup (phpunit)
 
 #### Scenario: the same subject from two different platforms never collides
 
@@ -519,6 +521,7 @@ MUST record `provisioningMethod: auto` and the same timestamp field.
 - **THEN** they SHALL resolve against two independent `lti_identity_link`
   rows (keyed by `(ltiPlatformId, subject)`), never the same row
 - @e2e exclude covered by `tests/Unit/Service/Lti/LtiIdentityLinkServiceTest.php::testSameSubjectFromTwoDifferentPlatformsNeverCollides` (phpunit); the same `sub` on two platforms resolves to two separate links; backend behaviour with no browser surface
+- @e2e exclude covered by LtiIdentityLinkServiceTest::testSameSubjectFromTwoDifferentPlatformsNeverCollides (phpunit)
 
 #### Scenario: identity-link policy never relaxes launch validation
 

@@ -15,7 +15,7 @@
                 "icon": "FileSendOutline",
                 "version": "1.0.0",
                 "summary": "One XBRL filing delivered to the Belastingdienst or the KvK through Digipoort",
-                "description": "A filing tracks one XBRL instance a sending app asked integriq to file, from the request through the delivery to Digipoort and every processing status the recipient reports. One filing exists per filed object and filing type. See openspec/changes/connectors-digipoort-sbr-filing/specs/digipoort-sbr-connector/spec.md.",
+                "description": "A filing tracks one XBRL instance a sending app asked integriq to file, from the request through the delivery to Digipoort and every processing status the recipient reports. One filing exists per filed object and filing type. See openspec/specs/digipoort-sbr-connector/spec.md.",
                 "required": [
                     "objectUri",
                     "filingType",

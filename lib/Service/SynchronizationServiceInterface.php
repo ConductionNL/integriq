@@ -66,6 +66,12 @@ interface SynchronizationServiceInterface extends SynchronizationLookupInterface
 	public const DESTRUCTION_NO_CONTRACT = 'no_contract';
 
 	/**
+	 * Safety cap on the pages one synchronization reads when its source
+	 * configuration sets no `maxPages`.
+	 */
+	public const DEFAULT_MAX_PAGES = 50;
+
+	/**
 	 * Minimum number of existing contracts a synchronization must have before
 	 * the deletion-ratio guard is evaluated at all.
 	 *
@@ -706,6 +712,19 @@ interface SynchronizationServiceInterface extends SynchronizationLookupInterface
 	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function runFetchFileRule(string $ruleId, array $data, ?string $objectId = null): array;
+
+	/**
+	 * Reset and read how many files the inline fetches saved, failed and skipped since the last read.
+	 *
+	 * An inline (`sync`) fetch swallows a file's failure so its siblings go on;
+	 * this tally is the only way a caller learns whether a file arrived. An
+	 * `async` fetch counts nothing here, because it runs later in a job.
+	 *
+	 * @return array{succeeded: int, failed: int, skipped: int} The tally since the last read.
+	 *
+	 * @spec openspec/changes/jira-attachments/design.md
+	 */
+	public function takeFileFetchTally(): array;
 
 	/**
 	 * Public entry point for {@see \OCA\Integriq\Service\Synchronization\FetchFilesJob}.

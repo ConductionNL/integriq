@@ -28,6 +28,7 @@ use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\OpenRegister\Service\FileService;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -280,9 +281,8 @@ class ZgwSetPullFixtureTest extends TestCase {
 	 * @spec openspec/specs/zgw-consumer-connectors/spec.md#scenario-the-zaken-set-pulls-a-1-6-store
 	 * @spec openspec/specs/zgw-consumer-connectors/spec.md#scenario-a-remote-status-change-arrives
 	 * @spec openspec/specs/zgw-consumer-connectors/spec.md#scenario-a-bound-schema-holds-the-stores-own-shape
-	 *
-	 * @dataProvider dataSets
 	 */
+	#[DataProvider('dataSets')]
 	public function testEachDataSetPullsThreeFixtureResourcesIntoTheBoundSchema(string $set, string $path): void {
 		$or = $this->or();
 		$this->installer($or)->install(slug: $set, register: 'cases', schema: 'bound');

@@ -1,19 +1,21 @@
 <?php
 
 /**
- * Unit tests for ReplyStuurgegevens
+ * Integriq — a Bv03 or Fo03 reply names the organisatie of each role.
  *
- * @category Tests
+ * @category Test
  * @package  OCA\Integriq\Tests\Unit\Service\StufZkn
  *
- * @author    Conduction B.V. <info@conduction.nl>
+ * @author    Conduction Development Team <info@conduction.nl>
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
+ * SPDX-License-Identifier: EUPL-1.2
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ *
  * @link https://www.integriq.nl
  *
- * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
- * SPDX-License-Identifier: EUPL-1.2
+ * @spec openspec/specs/stuf-zkn-bridge/spec.md#scenario-a-successfully-processed-zaklk01-replies-with-a-bv03
  */
 
 declare(strict_types=1);
@@ -21,16 +23,49 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service\StufZkn;
 
 use OCA\Integriq\Service\StufZkn\ReplyStuurgegevens;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The organisations of a StUF reply header.
+ * The reply's zender is this bridge and its ontvanger is the original sender.
  */
-class ReplyStuurgegevensTest extends TestCase {
+#[CoversClass(ReplyStuurgegevens::class)]
+final class ReplyStuurgegevensTest extends TestCase {
 
-	public function testOrganisationsAreKeyedBySenderAndReceiver(): void {
-		$header = new ReplyStuurgegevens(berichtcode: 'Bv03', crossRefnummer: 'X-1', zenderOrganisation: 'Gemeente A', ontvangerOrganisation: 'Gemeente B');
+	/**
+	 * Each organisatie code lands under its own role, not swapped.
+	 *
+	 * @return void
+	 */
+	public function testEachOrganisationLandsUnderItsOwnRole(): void {
+		$header = new ReplyStuurgegevens(
+			berichtcode: 'Bv03',
+			crossRefnummer: 'REF-1',
+			zenderOrganisation: 'BRIDGE-ORG',
+			ontvangerOrganisation: 'SENDER-ORG'
+		);
 
-		$this->assertSame(['zender' => 'Gemeente A', 'ontvanger' => 'Gemeente B'], $header->organisations());
-	}
-}
+		$this->assertSame(
+			expected: ['zender' => 'BRIDGE-ORG', 'ontvanger' => 'SENDER-ORG'],
+			actual: $header->organisations()
+		);
+	}//end testEachOrganisationLandsUnderItsOwnRole()
+
+	/**
+	 * An unknown original sender leaves the ontvanger empty and the zender intact; the other fields are kept.
+	 *
+	 * @return void
+	 */
+	public function testAnUnknownSenderLeavesTheOntvangerEmpty(): void {
+		$header = new ReplyStuurgegevens(
+			berichtcode: 'Fo03',
+			crossRefnummer: '',
+			zenderOrganisation: 'BRIDGE-ORG',
+			ontvangerOrganisation: ''
+		);
+
+		$this->assertSame(expected: ['zender' => 'BRIDGE-ORG', 'ontvanger' => ''], actual: $header->organisations());
+		$this->assertSame(expected: 'Fo03', actual: $header->berichtcode);
+		$this->assertSame(expected: '', actual: $header->crossRefnummer);
+	}//end testAnUnknownSenderLeavesTheOntvangerEmpty()
+}//end class

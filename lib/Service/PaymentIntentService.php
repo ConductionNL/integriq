@@ -487,7 +487,7 @@ class PaymentIntentService implements PaymentIntentServiceInterface {
 	 *
 	 * @throws PaymentProviderException When the provider is unreachable or errors.
 	 *
-	 * @spec openspec/changes/messaging-payment-command-settlements-and-point-of-sale/specs/live-payment-providers/spec.md#requirement-a-payment-can-be-taken-on-a-registered-point-of-sale-device-req-lpp-009
+	 * @spec openspec/specs/live-payment-providers/spec.md#requirement-a-payment-can-be-taken-on-a-registered-point-of-sale-device-req-lpp-009
 	 */
 	public function listTerminals(string $sourceSlug): ?array {
 		try {

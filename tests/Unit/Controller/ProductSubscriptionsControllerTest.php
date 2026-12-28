@@ -296,6 +296,8 @@ class ProductSubscriptionsControllerTest extends TestCase {
 	 * REQ-APG-007 scenario "a product with no recorded traffic reports
 	 * zero, not an error" — requestCount 0, errorRate 0, all percentiles 0.
 	 *
+	 * @spec openspec/specs/api-product-gateway/spec.md#scenario-a-product-with-no-recorded-traffic-reports-zero-not-an-error
+	 *
 	 * @return void
 	 */
 	public function testAnalyticsForTrafficFreeProductReportsZero(): void {
@@ -318,6 +320,8 @@ class ProductSubscriptionsControllerTest extends TestCase {
 	/**
 	 * REQ-APG-007 scenario "analytics reflect recent traffic" —
 	 * requestCount and errorRate reflect the recorded call_log rows.
+	 *
+	 * @spec openspec/specs/api-product-gateway/spec.md#scenario-analytics-reflect-recent-traffic
 	 *
 	 * @return void
 	 */

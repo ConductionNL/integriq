@@ -129,8 +129,10 @@ configurations and using a standard HTTP method — and serve them directly via
 the OpenRegister mapper, bypassing the full rule pipeline. The fast path MUST
 parse the composite `targetId` (`"{registerId}/{schemaId}"`), validate both
 parts are numeric (HTTP 500 on misconfiguration), and map GET (single/collection
-with pagination), POST (201), PUT, PATCH, and DELETE (204) to the corresponding
-mapper operations, returning HTTP 405 for unsupported methods.
+with pagination) to the mapper's read operations. Only GET takes the fast path:
+a write (POST, PUT, PATCH, DELETE) must go through the full pipeline, so it
+passes OpenRegister's RBAC layer, and the fast path itself answers HTTP 405 to
+any method other than GET.
 
 
 #### Scenario: simple endpoint bypasses the full pipeline
@@ -149,11 +151,13 @@ mapper operations, returning HTTP 405 for unsupported methods.
   `next`/`previous` links where applicable.
 - @e2e exclude covered by `tests/Unit/Controller/EndpointsControllerSimplePathTest.php::testACollectionAnswersCountResultsAndPageLinks` (phpunit); backend behaviour with no browser surface
 
-#### Scenario: simple POST creates and returns 201
+#### Scenario: a write never takes the fast path
 
-- **GIVEN** a simple POST request
-- **WHEN** the rule runs
-- **THEN** the object is created via the mapper and returned with HTTP 201.
+- **GIVEN** an endpoint that would otherwise be simple, and a POST request
+- **WHEN** `isSimpleEndpoint` is evaluated
+- **THEN** it returns false and the request runs through the full pipeline
+- AND the fast path itself, if it is handed a write method, answers HTTP 405
+- @e2e exclude covered by `tests/Unit/Controller/EndpointsControllerSimplePathTest.php::testAWriteMethodNeverTakesTheFastPath` and `::testTheDispatchRefusesAWriteMethod` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: misconfigured targetId returns 500
 
@@ -163,11 +167,12 @@ mapper operations, returning HTTP 405 for unsupported methods.
   error.
 - @e2e exclude covered by `tests/Unit/Controller/EndpointsControllerSimplePathTest.php::testAMisconfiguredTargetAnswersFiveHundred` (phpunit); backend behaviour with no browser surface
 
-#### Scenario: mutating request without id returns 400
+#### Scenario: a delete without an id returns 400
 
-- **GIVEN** a simple PUT/PATCH/DELETE request without an `id` path parameter
-- **WHEN** the fast path runs
-- **THEN** it returns HTTP 400 requiring an id.
+- **GIVEN** a DELETE request to a register/schema endpoint without an `id` path parameter
+- **WHEN** the full pipeline handles it
+- **THEN** it returns HTTP 400 "No id given to delete" and no object is deleted
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceSchemaRequestTest.php::testADeleteWithoutAnIdAnswersBadRequestAndLeavesTheAmendedResponse` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Full Pipeline and Target Dispatch (REQ-EP-003)
 
@@ -465,12 +470,14 @@ MUST NOT block or alter the response (same pattern as
 - GIVEN an endpoint that belongs to an `api_product`
 - WHEN a request to it completes with HTTP 200 in 42ms
 - THEN a `call_log` row is persisted with `direction: inbound`, `statusCode: 200`, `product: <uuid>`, `endpoint: <uuid>`, and `responseTime: 42`
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTierPolicyTest.php::testRecordInboundCallLogPersistsRowWithProductAndEndpoint` (phpunit); a 200 in 42.4ms is saved as an inbound row with the product and endpoint uuids and responseTime 42; backend behaviour with no browser surface
 
 #### Scenario: an errored product-scoped request is logged too
 
 - GIVEN an endpoint that belongs to an `api_product`
 - WHEN a request to it fails with HTTP 500
 - THEN a `call_log` row is persisted with `direction: inbound`, `statusCode: 500`, and the product/endpoint linkage, so it counts toward that product's error rate
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTierPolicyTest.php::testRecordInboundCallLogRecordsAnErroredRequest` (phpunit); a 500 is saved as an inbound row with the product and endpoint linkage; backend behaviour with no browser surface
 
 #### Scenario: a non-product endpoint's successful requests are still not logged
 
@@ -483,6 +490,7 @@ MUST NOT block or alter the response (same pattern as
 - GIVEN the `call_log` write raises an exception (e.g. OpenRegister temporarily unavailable)
 - WHEN a product-scoped request otherwise succeeds
 - THEN the response is still returned successfully and the logging failure is recorded only in the application log
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTierPolicyTest.php::testRecordInboundCallLogFailureNeverThrows` (phpunit); a failing save does not throw out of recordInboundCallLog; backend behaviour with no browser surface
 
 ### Requirement: An endpoint's output mapping reshapes its answer (REQ-GTP-001)
 
