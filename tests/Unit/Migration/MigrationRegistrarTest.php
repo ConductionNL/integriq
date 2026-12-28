@@ -16,14 +16,12 @@ use OCA\Integriq\Migration\MigrationSourceRegistry;
 use OCA\Integriq\Migration\Source\FileMigrationSource;
 use OCA\Integriq\Migration\Source\RedmineMigrationSource;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
-use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 
 /**
  * Tests for MigrationRegistrar.
  */
-#[CoversClass(MigrationRegistrar::class)]
 final class MigrationRegistrarTest extends TestCase {
 
 	/**

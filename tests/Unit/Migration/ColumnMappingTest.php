@@ -19,13 +19,11 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Migration;
 
 use OCA\Integriq\Migration\ColumnMapping;
-use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Column mappings: stored shape, getters and row mapping.
  */
-#[CoversClass(ColumnMapping::class)]
 final class ColumnMappingTest extends TestCase {
 
 	/**

@@ -26,7 +26,6 @@ use OCA\OpenRegister\Db\RegisterMapper;
 use OCA\OpenRegister\Db\SchemaMapper;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
-use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -37,7 +36,6 @@ use RuntimeException;
  * and bounds the latency window.
  */
 #[CoversClass(\OCA\Integriq\Observability\IntegriqMetricsProvider::class)]
-#[UsesClass(\OCA\OpenRegister\AppHost\Observability\MetricSample::class)]
 class IntegriqMetricsProviderEdgesTest extends TestCase {
 
 	/**

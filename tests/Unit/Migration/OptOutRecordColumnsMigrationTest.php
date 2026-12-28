@@ -25,10 +25,8 @@ use OCP\DB\ISchemaWrapper;
 use OCP\DB\Schema\IColumn;
 use OCP\DB\Schema\ITable;
 use OCP\Migration\IOutput;
-use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-#[CoversClass(\OCA\Integriq\Migration\Version2Date20261006100000::class)]
 class OptOutRecordColumnsMigrationTest extends TestCase {
 
 	/**
