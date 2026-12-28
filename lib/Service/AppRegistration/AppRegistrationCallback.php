@@ -28,6 +28,7 @@ use OCA\Integriq\Service\ConnectionStoreInterface;
 use OCA\Integriq\Service\SourceWebhook\WebhookTemplates;
 use OCA\OpenRegister\Db\ObjectEntity;
 use RuntimeException;
+use SensitiveParameter;
 
 /**
  * The provider calls back twice, both times on the same integriq route:
@@ -101,6 +102,50 @@ final class AppRegistrationCallback {
 
 		return $this->convert(source: $source, registration: $registration, userId: $userId, query: $query);
 	}//end handle()
+
+	/**
+	 * Connect an app the administrator created by hand: the form carries the credential's
+	 * own fields (the names of `credential.fieldMap` and `credential.defaults`), which are
+	 * stored in one broker credential and referenced from the source like a registered app.
+	 *
+	 * @param ObjectEntity         $source The source declaring an app registration.
+	 * @param string               $userId The administrator, who owns the credential.
+	 * @param array<string, mixed> $form   The submitted fields.
+	 *
+	 * @return array{outcome: string, redirect: string}
+	 *
+	 * @throws RuntimeException When a required field is missing.
+	 *
+	 * @spec openspec/specs/provider-app-registration/spec.md#requirement-a-provider-app-is-registered-from-configuration-req-par-001
+	 */
+	public function manual(ObjectEntity $source, string $userId, #[SensitiveParameter] array $form): array {
+		$registration = new RegistrationConfig(source: $source);
+		$credential   = $registration->section(name: 'credential');
+		$fields       = array_map('strval', (array) ($credential['defaults'] ?? []));
+		$names        = array_merge(array_keys((array) ($credential['fieldMap'] ?? [])), array_keys($fields));
+		foreach ($names as $name) {
+			$value = ($form[$name] ?? null);
+			if (is_scalar($value) === true && trim((string) $value) !== '') {
+				$fields[(string) $name] = trim((string) $value);
+			}
+		}
+
+		foreach ((array) ($credential['required'] ?? []) as $field) {
+			if (($fields[(string) $field] ?? '') === '') {
+				throw new RuntimeException(message: 'Fill in '.$field.'.');
+			}
+		}
+
+		$facts        = array_intersect_key($fields, ['appId' => true, 'installationId' => true]);
+		$rendered     = $this->templates->render(request: ['name' => (string) ($credential['name'] ?? 'App registration')], context: ['facts' => $facts]);
+		$provider     = (string) ($credential['provider'] ?? 'generic-private-key');
+		$credentialId = $this->credentials->mint(userId: $userId, name: (string) $rendered['name'], provider: $provider, fields: $fields);
+
+		$state = ['credentialId' => $credentialId, 'facts' => $facts, 'installed' => (($fields['installationId'] ?? '') !== ''), 'manual' => true];
+		$this->saveState(source: $source, state: $state, writeTo: (string) ($credential['writeTo'] ?? 'authentication.credential'));
+
+		return ['outcome' => 'connected', 'redirect' => ''];
+	}//end manual()
 
 	/**
 	 * Exchange the code, store the credential and the facts, and answer where to install.

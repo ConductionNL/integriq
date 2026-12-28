@@ -387,6 +387,45 @@ class AppRegistrationTest extends TestCase {
 	}//end testTheCodeExchangeMintsTheSameCredential()
 
 	/**
+	 * An app created by hand is stored like a registered one, from the credential's own field names.
+	 *
+	 * @return void
+	 */
+	public function testAManualAppIsStoredLikeARegisteredOne(): void {
+		$result = $this->callbackStep([])->manual(
+			source: $this->source(),
+			userId: 'admin',
+			form: ['appId' => ' 4242 ', 'privateKeyPem' => 'synthetic-pem', 'installationId' => '9', 'unknown' => 'dropped']
+		);
+
+		self::assertSame(['outcome' => 'connected', 'redirect' => ''], $result);
+		self::assertSame([['github-app', 'generic-private-key', ['installationId' => '9', 'appId' => '4242', 'privateKeyPem' => 'synthetic-pem']]], $this->minted);
+		self::assertSame([], $this->sent);
+		$configuration = $this->stored['configuration'];
+		self::assertSame(['credentialRef' => ['credentialId' => 'credential-uuid']], $configuration['authentication']['credential']);
+		self::assertSame(
+			['credentialId' => 'credential-uuid', 'facts' => ['installationId' => '9', 'appId' => '4242'], 'installed' => true, 'manual' => true],
+			$configuration['registration']['state']
+		);
+	}//end testAManualAppIsStoredLikeARegisteredOne()
+
+	/**
+	 * A manual app without a required field mints nothing.
+	 *
+	 * @return void
+	 */
+	public function testAManualAppNeedsItsRequiredFields(): void {
+		try {
+			$this->callbackStep([])->manual(source: $this->source(), userId: 'admin', form: ['appId' => '4242', 'privateKeyPem' => '  ']);
+			self::fail('A missing private key must be refused.');
+		} catch (\RuntimeException $exception) {
+			self::assertSame('Fill in privateKeyPem.', $exception->getMessage());
+		}
+
+		self::assertSame([], $this->minted);
+	}//end testAManualAppNeedsItsRequiredFields()
+
+	/**
 	 * The install callback writes the installation id into the credential and the facts.
 	 *
 	 * @return void
