@@ -116,7 +116,7 @@ class OcdsBulkConnectorFragmentTest extends TestCase {
 	 * @return void
 	 */
 	#[DataProvider('fragmentProvider')]
-	public function testTheExportIsReadAsJsonlAndTheJobShipsDisabled(string $filename): void {
+	public function testTheExportIsReadAsJsonlAndTheJobShipsDisabled(string $filename, mixed ...$providerRest): void {
 		$objects      = $this->objects(filename: $filename);
 		$sourceConfig = $objects['synchronization']['sourceConfig'];
 
@@ -183,7 +183,7 @@ class OcdsBulkConnectorFragmentTest extends TestCase {
 	 * @return void
 	 */
 	#[DataProvider('fragmentProvider')]
-	public function testASparseReleaseLeavesAbsentFieldsOut(string $filename): void {
+	public function testASparseReleaseLeavesAbsentFieldsOut(string $filename, mixed ...$providerRest): void {
 		$release = [
 			'ocid'   => 'ocds-70d2nz-000ee428',
 			'date'   => '2006-01-01T00:00:00.000Z',
