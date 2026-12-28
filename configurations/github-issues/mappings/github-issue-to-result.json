@@ -1,0 +1,17 @@
+{
+    "cast": {
+        "result": "jsonToArray",
+        "skip": "bool"
+    },
+    "description": "The result of a closed issue, written after its case. Reads `issue`, `facts`, `written` (the case as written) and `settings`. The result type is `settings.resultTypes[caseType][state_reason]` (`completed` when GitHub gives no reason); `skip` is true for an open issue or when no result type is configured, so nothing is written.",
+    "mapping": {
+        "result": "{% set _reason = ((issue.state_reason ?? '') is iterable) ? '' : ((issue.state_reason ?? '') ~ '')|lower %}{% if _reason == '' %}{% set _reason = 'completed' %}{% endif %}{% set _types = (settings.resultTypes ?? {})[(facts.caseType ?? '') ~ ''] ?? {} %}{% set _rt = ((issue.state ?? 'open') == 'closed' and _types is iterable) ? (_types[_reason] ?? '') : '' %}{% set _rt = (_rt is iterable) ? '' : (_rt ~ '') %}{{ {'case': ((written.uuid ?? written.id ?? '') ~ ''), 'resultType': _rt, 'name': (_reason == 'not_planned' ? 'Not planned' : 'Completed'), 'description': 'GitHub: ' ~ _reason}|json_encode(320) }}",
+        "skip": "{% set _reason = ((issue.state_reason ?? '') is iterable) ? '' : ((issue.state_reason ?? '') ~ '')|lower %}{% if _reason == '' %}{% set _reason = 'completed' %}{% endif %}{% set _types = (settings.resultTypes ?? {})[(facts.caseType ?? '') ~ ''] ?? {} %}{% set _rt = ((issue.state ?? 'open') == 'closed' and _types is iterable) ? (_types[_reason] ?? '') : '' %}{% set _rt = (_rt is iterable) ? '' : (_rt ~ '') %}{{ (_rt == '' or ((written.uuid ?? written.id ?? '') ~ '') == '') ? 'true' : 'false' }}"
+    },
+    "name": "GitHub issue to case result",
+    "passThrough": false,
+    "reference": "https://integriq.app/configurations/github-issues/mappings/github-issue-to-result",
+    "slug": "github-issue-to-result",
+    "unset": [],
+    "version": "1.0.0"
+}

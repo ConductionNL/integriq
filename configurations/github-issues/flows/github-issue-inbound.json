@@ -1,6 +1,6 @@
 {
     "app": "integriq",
-    "description": "One GitHub issue to its case. Skips repositories out of scope, pull requests and issues no case type fits. Finds the case by its reference, keeps the case's own properties and case type, and merges title, body and labels three-way against the contract: the later change wins, a conflict is audited. A story issue also gets its labels as case tags and its sections and task checklist as case properties, and its parent issue's case as its parent case. Called by the poll and the webhook. A story whose mapped status label changed moves its case to the status `labelStatuses` names for it, through dossiq's own status step (REQ-ITS-033).",
+    "description": "One GitHub issue to its case. Skips repositories out of scope, pull requests and issues no case type fits. Finds the case by its reference, keeps the case's own properties and case type, and merges title, body and labels (the case's tags) three-way against the contract: the later change wins, a conflict is audited. The case is written as an import (`lifecycle: import`), assigned to and owned by the first mapped assignee, unassigned and owned by `settings.unassignedOwner` or the run identity when nobody mapped is assigned. The issue's mapped author becomes the case's initiator role, and a closed issue gets the result `settings.resultTypes` names for its state reason. A story issue also gets its sections and task checklist as case properties, and its parent issue's case as its parent case. Called by the poll and the webhook; on the poll (`commentsBackfill`) an issue with comments also gets them as notes, read through the source's pacing, each once (by comment id) and with its own time. A story whose mapped status label changed moves its case to the status `labelStatuses` names for it, through dossiq's own status step (REQ-ITS-033).",
     "edges": [
         {
             "from": "trigger",
@@ -74,8 +74,68 @@
         },
         {
             "from": "commit",
-            "id": "commit-story-status",
+            "id": "commit-initiator-type",
+            "to": "initiator-type"
+        },
+        {
+            "from": "initiator-type",
+            "id": "initiator-type-initiator-map",
+            "to": "initiator-map"
+        },
+        {
+            "from": "initiator-map",
+            "id": "initiator-map-initiator-write",
+            "to": "initiator-write"
+        },
+        {
+            "from": "initiator-write",
+            "id": "initiator-write-result-map",
+            "to": "result-map"
+        },
+        {
+            "from": "result-map",
+            "id": "result-map-result-write",
+            "to": "result-write"
+        },
+        {
+            "from": "result-write",
+            "id": "result-write-story-status",
             "to": "story-status"
+        },
+        {
+            "from": "commit",
+            "id": "commit-comments-wanted",
+            "to": "comments-wanted"
+        },
+        {
+            "from": "comments-wanted",
+            "id": "comments-wanted-comments-call",
+            "to": "comments-call"
+        },
+        {
+            "from": "comments-call",
+            "id": "comments-call-comments-read",
+            "to": "comments-read"
+        },
+        {
+            "from": "comments-read",
+            "id": "comments-read-comment-each",
+            "to": "comment-each"
+        },
+        {
+            "from": "comment-each",
+            "id": "comment-each-comment-note-map",
+            "to": "comment-note-map"
+        },
+        {
+            "from": "comment-note-map",
+            "id": "comment-note-map-comment-not-own",
+            "to": "comment-not-own"
+        },
+        {
+            "from": "comment-not-own",
+            "id": "comment-not-own-comment-note",
+            "to": "comment-note"
         },
         {
             "from": "story-status",
@@ -251,6 +311,7 @@
         {
             "config": {
                 "compare": "semantic",
+                "lifecycle": "import",
                 "match": [
                     {
                         "property": "externalReference",
@@ -259,6 +320,10 @@
                 ],
                 "operation": "upsert",
                 "output": "written",
+                "owner": [
+                    "{{case.assignee}}",
+                    "{{settings.unassignedOwner}}"
+                ],
                 "payloadFrom": "case",
                 "register": "dossiq",
                 "replace": false,
@@ -276,6 +341,221 @@
             },
             "id": "commit",
             "type": "openconnector.contract-commit"
+        },
+        {
+            "config": {
+                "filters": {
+                    "caseType": "{{written.caseType}}",
+                    "genericRole": "initiator"
+                },
+                "limit": 1,
+                "output": "roleTypes",
+                "register": "dossiq",
+                "schema": "roleType"
+            },
+            "id": "initiator-type",
+            "type": "openregister.object-read"
+        },
+        {
+            "config": {
+                "mapping": "github-initiator-role",
+                "output": "initiator"
+            },
+            "id": "initiator-map",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "compare": "semantic",
+                "match": [
+                    {
+                        "property": "@self.uuid",
+                        "value": "{{facts.initiatorUuid}}"
+                    }
+                ],
+                "operation": "upsert",
+                "output": "initiatorWritten",
+                "payloadFrom": "initiator.role",
+                "register": "dossiq",
+                "replace": false,
+                "schema": "role",
+                "skipWhen": "initiator.skip"
+            },
+            "id": "initiator-write",
+            "type": "openregister.object-write"
+        },
+        {
+            "config": {
+                "mapping": "github-issue-to-result",
+                "output": "outcome"
+            },
+            "id": "result-map",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "compare": "semantic",
+                "match": [
+                    {
+                        "property": "@self.uuid",
+                        "value": "{{facts.resultUuid}}"
+                    }
+                ],
+                "operation": "upsert",
+                "output": "resultWritten",
+                "payloadFrom": "outcome.result",
+                "register": "dossiq",
+                "replace": false,
+                "schema": "result",
+                "skipWhen": "outcome.skip"
+            },
+            "id": "result-write",
+            "type": "openregister.object-write"
+        },
+        {
+            "config": {
+                "condition": {
+                    "and": [
+                        {
+                            "==": [
+                                {
+                                    "var": "json.commentsBackfill"
+                                },
+                                true
+                            ]
+                        },
+                        {
+                            "!=": [
+                                {
+                                    "var": "json.settings.pollComments"
+                                },
+                                false
+                            ]
+                        },
+                        {
+                            ">": [
+                                {
+                                    "var": [
+                                        "json.issue.comments",
+                                        0
+                                    ]
+                                },
+                                0
+                            ]
+                        },
+                        {
+                            "!!": [
+                                {
+                                    "var": "json.written.uuid"
+                                }
+                            ]
+                        }
+                    ]
+                }
+            },
+            "id": "comments-wanted",
+            "type": "openregister.filter"
+        },
+        {
+            "config": {
+                "endpoint": "/repos/{{facts.repository}}/issues/{{issue.number}}/comments",
+                "method": "GET",
+                "output": "commentPage",
+                "paginate": {
+                    "mode": "linkHeader",
+                    "maxPages": 10
+                },
+                "query": {
+                    "per_page": 100
+                },
+                "responseMapping": {
+                    "commentPage": "$"
+                },
+                "source": "github-api"
+            },
+            "id": "comments-call",
+            "onError": "continue",
+            "type": "openconnector.source-call"
+        },
+        {
+            "config": {
+                "condition": {
+                    "!": [
+                        {
+                            "var": "json.__error"
+                        }
+                    ]
+                }
+            },
+            "id": "comments-read",
+            "type": "openregister.filter"
+        },
+        {
+            "config": {
+                "as": "comment",
+                "keep": [
+                    "facts",
+                    "written"
+                ],
+                "keepRecord": true,
+                "path": "commentPage"
+            },
+            "id": "comment-each",
+            "type": "openregister.explode"
+        },
+        {
+            "config": {
+                "mapping": "github-comment-to-note",
+                "output": "note"
+            },
+            "id": "comment-note-map",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "condition": {
+                    "and": [
+                        {
+                            "==": [
+                                {
+                                    "var": "json.note.own"
+                                },
+                                false
+                            ]
+                        },
+                        {
+                            "==": [
+                                {
+                                    "var": "json.note.hasText"
+                                },
+                                true
+                            ]
+                        }
+                    ]
+                }
+            },
+            "id": "comment-not-own",
+            "type": "openregister.filter"
+        },
+        {
+            "config": {
+                "author": "{{note.author}}",
+                "createdAt": "{{note.createdAt}}",
+                "dedupe": "externalId",
+                "externalId": "{{note.externalId}}",
+                "message": "{{note.message}}",
+                "metadata": {
+                    "githubLogin": "{{note.login}}"
+                },
+                "sourceSystem": "github",
+                "sourceUrl": "{{note.url}}",
+                "sourceVersion": "{{note.sourceVersion}}",
+                "uuid": "{{written.uuid}}",
+                "visibility": "internal"
+            },
+            "exit": true,
+            "id": "comment-note",
+            "type": "openregister.object-note"
         },
         {
             "config": {

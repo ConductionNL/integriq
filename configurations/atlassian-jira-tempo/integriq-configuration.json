@@ -2,6 +2,8 @@
     "configuration": "atlassian-jira-tempo",
     "files": {
         "flows": [
+            "flows/crm-issue-attachments.json",
+            "flows/crm-issue-notes.json",
             "flows/crm-issue-upsert.json",
             "flows/crm-poll.json",
             "flows/jira-attachments-backfill.json",
@@ -37,6 +39,8 @@
             "mappings/case-to-jira-issue-fields.json",
             "mappings/case-to-jira-transition.json",
             "mappings/crm-assignee.json",
+            "mappings/crm-client.json",
+            "mappings/crm-comment-to-note.json",
             "mappings/crm-context.json",
             "mappings/crm-issue-facts.json",
             "mappings/crm-issue-text.json",
@@ -86,6 +90,7 @@
             "sources/tempo-cloud.json"
         ],
         "synchronizations": [
+            "synchronizations/crm-attachments.json",
             "synchronizations/crm-issues.json",
             "synchronizations/crm-lookups.json",
             "synchronizations/jira-attachments.json",

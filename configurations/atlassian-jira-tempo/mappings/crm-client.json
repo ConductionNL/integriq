@@ -1,0 +1,15 @@
+{
+    "cast": {
+        "#": "jsonToArray"
+    },
+    "description": "The pipelinq client a CRM issue's customer organisation is, matched by name. Reads `crmFacts` (its `organisation`, the customer of the issue's Tempo account) and `clientHits` (the pipelinq clients an object-read found for that name). A client matches when its `name`, trimmed and in lower case, equals the organisation's and it was not merged into another record. Gives `uuid` (the one matching client, else null) and `match`: `one`, `none` (no client has that name), `several` (more than one has it, so none is picked) or `no-organisation` (the issue names no customer). No client is ever created: without exactly one match the lead or ticket keeps only the organisation's name.",
+    "mapping": {
+        "#": "{% set _org = ((crmFacts.organisation ?? '') ~ '')|trim|lower %}{% set _ids = [] %}{% if _org != '' %}{% for _c in (clientHits ?? []) %}{% if _c is iterable and (((_c.name ?? '') ~ '')|trim|lower) == _org and ((_c.mergedInto ?? '') ~ '') == '' %}{% set _id = ((_c['@self'].id ?? _c.id ?? _c.uuid) ?? '') ~ '' %}{% if _id != '' and _id not in _ids %}{% set _ids = _ids|merge([_id]) %}{% endif %}{% endif %}{% endfor %}{% endif %}{% if _org == '' %}{% set _match = 'no-organisation' %}{% elseif _ids|length == 1 %}{% set _match = 'one' %}{% elseif _ids|length == 0 %}{% set _match = 'none' %}{% else %}{% set _match = 'several' %}{% endif %}{{ {'uuid': (_match == 'one' ? _ids[0] : null), 'match': _match}|json_encode(320) }}"
+    },
+    "name": "CRM client",
+    "passThrough": false,
+    "reference": "https://integriq.app/configurations/atlassian-jira-tempo/mappings/crm-client",
+    "slug": "crm-client",
+    "unset": [],
+    "version": "1.0.0"
+}
