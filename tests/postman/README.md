@@ -8,9 +8,13 @@ measures Nextcloud's login, not the route: Nextcloud verifies the password hash 
 at login and against the user's stored tokens) and opens a new session on every request
 that carries no session cookie. Measured 28 Dec 2026 on NC 35 + PG16 (integriq#5783): a
 400 from `POST /api/kiss/klantcontacten` took 351 ms with the account password and 78 ms
-with an app password, and a profile put 77% of the slower request in
-`OC\Security\Hasher::verify`. The OCS user create and delete requests keep the account
-password, which password confirmation requires, and send no cookies.
+with an app password, and over a whole run 58% of the time of every request slower than
+250 ms was `OC\Security\Hasher::verify`; `integriq-api-create-validation` went from a 652
+ms median (52 of 52 over the 300 ms budget) to 75 ms (none over). Each test user that
+signs in gets an app password right after it is created. The OCS user and group create
+and delete requests keep the account password, which password confirmation requires,
+and send no cookies, and `AO.4` keeps it because it tests the gateway's own basic-auth
+check.
 
 ## integriq-api-read and integriq-api-write-guards (route reach)
 
