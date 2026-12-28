@@ -34,7 +34,7 @@ use PHPUnit\Framework\TestCase;
  * step names ships in the same package. No organisation value (a case type uuid, a custom
  * field id, a Tempo account) is in a package: those belong in an organisation overlay.
  *
- * @spec openspec/changes/integration-configuration-packages/specs/jira-tempo-sync/spec.md#requirement-the-packages-ship-complete-and-without-organisation-values-req-jts-034
+ * @spec openspec/specs/jira-tempo-sync/spec.md#requirement-the-packages-ship-complete-and-without-organisation-values-req-jts-034
  */
 final class ConfigurationPackagesTest extends TestCase {
 
