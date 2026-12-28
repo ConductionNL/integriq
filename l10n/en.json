@@ -5560,7 +5560,8 @@
         "I already created the app at the provider": "I already created the app at the provider",
         "Connect this app": "Connect this app",
         "The app is connected.": "The app is connected.",
-        "The app could not be connected.": "The app could not be connected."
+        "The app could not be connected.": "The app could not be connected.",
+        "The folder joins into {size}, more than the {limit} this server accepts in one request. Nothing was sent.": "The folder joins into {size}, more than the {limit} this server accepts in one request. Nothing was sent."
     },
     "plurals": {}
 }

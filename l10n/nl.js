@@ -9813,7 +9813,8 @@ OC.L10N.register(
         "I already created the app at the provider": "Ik heb de app al bij de provider aangemaakt",
         "Connect this app": "Deze app koppelen",
         "The app is connected.": "De app is gekoppeld.",
-        "The app could not be connected.": "De app kon niet worden gekoppeld."
+        "The app could not be connected.": "De app kon niet worden gekoppeld.",
+        "The folder joins into {size}, more than the {limit} this server accepts in one request. Nothing was sent.": "De map wordt samen {size}, meer dan de {limit} die deze server in één verzoek aanneemt. Er is niets verstuurd."
     },
     "nplurals=2; plural=(n != 1);"
 )
