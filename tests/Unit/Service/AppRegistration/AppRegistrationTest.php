@@ -377,7 +377,18 @@ class AppRegistrationTest extends TestCase {
 		self::assertSame(['POST', 'https://api.github.com/app-manifests/abc_123/conversions'], [$request->getMethod(), (string) $request->getUri()]);
 		self::assertSame('2022-11-28', $request->getHeaderLine('X-GitHub-Api-Version'));
 		self::assertSame(['github-app', 'generic-private-key'], [$this->minted[0][0], $this->minted[0][1]]);
-		self::assertEquals(GitHubAppConversion::appSecret(app: self::conversionAnswer()), $this->minted[0][2]);
+		// What the retired GitHubAppConversion::appSecret() gave for this answer, recorded so the parity holds after it goes.
+		self::assertEquals(
+			[
+				'appId'          => '4242',
+				'installationId' => '',
+				'privateKeyPem'  => "-----BEGIN RSA PRIVATE KEY-----\nsynthetic\n-----END RSA PRIVATE KEY-----",
+				'webhookSecret'  => 'synthetic-webhook-secret',
+				'clientSecret'   => 'synthetic-client-secret',
+				'clientId'       => 'Iv1.synthetic',
+			],
+			$this->minted[0][2]
+		);
 
 		$configuration = $this->stored['configuration'];
 		self::assertSame(['credentialRef' => ['credentialId' => 'credential-uuid']], $configuration['authentication']['credential']);
