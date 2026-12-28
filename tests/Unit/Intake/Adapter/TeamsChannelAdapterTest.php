@@ -28,6 +28,7 @@ use OCA\Integriq\Intake\ReplyResult;
 use OCA\Integriq\Service\Mail\CaseReferenceDetector;
 use OCP\Http\Client\IClient;
 use OCP\Http\Client\IClientService;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
@@ -419,10 +420,10 @@ class TeamsChannelAdapterTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @dataProvider untrustedServiceUrlProvider
 	 *
 	 * @spec openspec/specs/intake-channels/spec.md#requirement-a-teams-message-arrives-as-an-intake-channel-req-ic-006
 	 */
+	#[DataProvider('untrustedServiceUrlProvider')]
 	public function testALookalikeHostIsNotTrusted(string $serviceUrl): void {
 		$client = $this->createMock(IClient::class);
 		$client->expects($this->never())->method('post');
@@ -555,10 +556,10 @@ class TeamsChannelAdapterTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @dataProvider unusableHostListProvider
 	 *
 	 * @spec openspec/specs/intake-channels/spec.md#requirement-a-teams-message-arrives-as-an-intake-channel-req-ic-006
 	 */
+	#[DataProvider('unusableHostListProvider')]
 	public function testAnUnusableHostListFallsBackToTheDefault(mixed $configured): void {
 		$seen = null;
 		$client = $this->createMock(IClient::class);

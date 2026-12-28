@@ -40,6 +40,11 @@ final class MarkdownToAdf implements FormatConverter {
 	private const LIST_ITEM = '/^( *)([-*+]|\d{1,9}[.)])\s+(.*)$/';
 
 	/**
+	 * A thematic break: three or more of the same `-`, `*` or `_`, spaces between allowed.
+	 */
+	private const RULE = '/^ {0,3}([-*_])( *\1){2,} *$/';
+
+	/**
 	 * The inline parser.
 	 *
 	 * @var MarkdownInline
@@ -54,11 +59,19 @@ final class MarkdownToAdf implements FormatConverter {
 	private MarkdownTable $table;
 
 	/**
+	 * The block rules of Jira's ADF schema.
+	 *
+	 * @var AdfBlockRules
+	 */
+	private AdfBlockRules $rules;
+
+	/**
 	 * Builds the converter.
 	 */
 	public function __construct() {
 		$this->inline = new MarkdownInline();
 		$this->table  = new MarkdownTable(inline: $this->inline);
+		$this->rules  = new AdfBlockRules();
 	}//end __construct()
 
 	/**
@@ -141,7 +154,7 @@ final class MarkdownToAdf implements FormatConverter {
 		return match (true) {
 			str_starts_with(ltrim($line), '```') => $this->code(lines: $lines, pos: $pos),
 			preg_match('/^ {0,3}(#{1,6})\s+(.*)$/', $line) === 1 => [$this->heading(line: $line), ($pos + 1)],
-			preg_match('/^ {0,3}([-*_])( *\1){2,} *$/', $line) === 1 => [['type' => 'rule'], ($pos + 1)],
+			preg_match(self::RULE, $line) === 1 => [['type' => 'rule'], ($pos + 1)],
 			str_starts_with(ltrim($line), '>') => $this->quote(lines: $lines, pos: $pos),
 			preg_match(self::LIST_ITEM, $line) === 1 => $this->listing(lines: $lines, pos: $pos),
 			$this->table->starts(lines: $lines, pos: $pos) => $this->table->read(lines: $lines, pos: $pos),
@@ -164,7 +177,7 @@ final class MarkdownToAdf implements FormatConverter {
 	}//end startsBlock()
 
 	/**
-	 * Whether a line opens a fenced code block, a quote, a heading or a list item.
+	 * Whether a line opens a fenced code block, a quote, a heading, a rule or a list item.
 	 *
 	 * @param string $line The line.
 	 *
@@ -174,6 +187,7 @@ final class MarkdownToAdf implements FormatConverter {
 		return str_starts_with(ltrim($line), '```')
 			|| str_starts_with(ltrim($line), '>')
 			|| preg_match('/^ {0,3}#{1,6}\s/', $line) === 1
+			|| preg_match(self::RULE, $line) === 1
 			|| preg_match(self::LIST_ITEM, $line) === 1;
 	}//end opensBlock()
 
@@ -247,7 +261,7 @@ final class MarkdownToAdf implements FormatConverter {
 			$next++;
 		}
 
-		return [['type' => 'blockquote', 'content' => $this->blocks(lines: $inner)], $next];
+		return [['type' => 'blockquote', 'content' => $this->rules->quoted(blocks: $this->blocks(lines: $inner))], $next];
 	}//end quote()
 
 	/**
@@ -266,7 +280,7 @@ final class MarkdownToAdf implements FormatConverter {
 		$count = count($lines);
 		while ($next < $count && $this->isItemOf(line: $lines[$next], kind: $kind) === true) {
 			[$body, $next] = $this->itemLines(lines: $lines, item: ['pos' => $next, 'indent' => $kind['indent']]);
-			$items[]       = ['type' => 'listItem', 'content' => $this->blocks(lines: $body)];
+			$items[]       = ['type' => 'listItem', 'content' => $this->rules->listItem(blocks: $this->blocks(lines: $body))];
 		}
 
 		return [self::listNode(first: $first, items: $items), $next];

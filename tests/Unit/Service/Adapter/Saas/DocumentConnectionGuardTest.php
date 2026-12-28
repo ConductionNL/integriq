@@ -10,7 +10,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
- * @spec openspec/changes/connectors-graph-document-search/design.md#d3-typed-commands
+ * @spec openspec/changes/archive/2026-12-26-connectors-graph-document-search/design.md#d3-typed-commands
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -23,13 +23,12 @@ namespace OCA\Integriq\Tests\Unit\Service\Adapter\Saas;
 use OCA\Integriq\Service\Adapter\Saas\DocumentConnectionGuard;
 use OCA\Integriq\Service\ConnectionStore;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
-/**
- * @covers \OCA\Integriq\Service\Adapter\Saas\DocumentConnectionGuard
- */
+#[CoversClass(\OCA\Integriq\Service\Adapter\Saas\DocumentConnectionGuard::class)]
 class DocumentConnectionGuardTest extends TestCase {
 
 	/**

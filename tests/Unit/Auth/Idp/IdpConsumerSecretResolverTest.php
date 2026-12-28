@@ -22,15 +22,15 @@ namespace OCA\Integriq\Tests\Unit\Auth\Idp;
 
 use OCA\Integriq\Auth\Idp\IdpConsumer;
 use OCA\Integriq\Auth\Idp\IdpConsumerSecretResolver;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
-/**
- * @covers \OCA\Integriq\Auth\Idp\IdpConsumerSecretResolver
- * @uses   \OCA\Integriq\Auth\Idp\IdpConsumer
- */
+#[CoversClass(\OCA\Integriq\Auth\Idp\IdpConsumerSecretResolver::class)]
+#[UsesClass(\OCA\Integriq\Auth\Idp\IdpConsumer::class)]
 class IdpConsumerSecretResolverTest extends TestCase {
 
 	/**

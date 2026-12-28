@@ -140,7 +140,7 @@ class DirectorySource implements DirectorySourceInterface {
 	 *
 	 * @return array<int,ObjectEntity> The directory connections.
 	 *
-	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#requirement-scim-writes-only-the-groups-a-connection-declares-it-manages-req-ds-009
+	 * @spec openspec/specs/directory-sync/spec.md#requirement-scim-writes-only-the-groups-a-connection-declares-it-manages-req-ds-009
 	 */
 	public function findConnectionsForPolicy(): array {
 		// Unscoped: directory sync and SCIM provisioning resolve connections as the system, with no user session.
@@ -412,10 +412,7 @@ class DirectorySource implements DirectorySourceInterface {
 		foreach ($rows as $index => $row) {
 			$entry = DirectoryEntry::fromArray(row: (array)$row);
 			if ($entry->getUserId() === '') {
-				$failures[] = [
-					'index' => $index,
-					'reason' => $this->l10n->t('The directory entry carries no account name, so it cannot be matched to a Nextcloud account.'),
-				];
+				$failures[] = $this->missingAccountFailure(index: $index);
 				continue;
 			}
 
@@ -425,4 +422,19 @@ class DirectorySource implements DirectorySourceInterface {
 		return new DirectorySnapshot(entries: $entries, complete: $complete, failures: $failures);
 
 	}//end toSnapshot()
+
+	/**
+	 * The failure recorded for an entry without an account name.
+	 *
+	 * @param integer|string $index Position of the entry in the answer.
+	 *
+	 * @return array<string,mixed> The failure.
+	 */
+	private function missingAccountFailure(int|string $index): array {
+		return [
+			'index' => $index,
+			'reason' => $this->l10n->t('The directory entry carries no account name, so it cannot be matched to a Nextcloud account.'),
+		];
+
+	}//end missingAccountFailure()
 }//end class

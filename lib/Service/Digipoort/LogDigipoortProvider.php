@@ -23,7 +23,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/connectors-digipoort-sbr-filing/specs/digipoort-sbr-connector/spec.md#scenario-a-filing-on-a-new-instance
+ * @spec openspec/specs/digipoort-sbr-connector/spec.md#scenario-a-filing-on-a-new-instance
  */
 
 declare(strict_types=1);
@@ -33,7 +33,7 @@ namespace OCA\Integriq\Service\Digipoort;
 /**
  * Sandbox Digipoort provider: deterministic references, scripted statuses.
  *
- * @spec openspec/changes/connectors-digipoort-sbr-filing/specs/digipoort-sbr-connector/spec.md#scenario-a-filing-on-a-new-instance
+ * @spec openspec/specs/digipoort-sbr-connector/spec.md#scenario-a-filing-on-a-new-instance
  */
 class LogDigipoortProvider implements DigipoortProviderInterface {
 	/**
@@ -68,7 +68,7 @@ class LogDigipoortProvider implements DigipoortProviderInterface {
 	 *
 	 * @return string `LOG-SBR-` and twelve hex characters, the same for the same filing.
 	 *
-	 * @spec openspec/changes/connectors-digipoort-sbr-filing/specs/digipoort-sbr-connector/spec.md#scenario-a-filing-on-a-new-instance
+	 * @spec openspec/specs/digipoort-sbr-connector/spec.md#scenario-a-filing-on-a-new-instance
 	 */
 	public function deliver(array $configuration, SbrDelivery $delivery): string {
 		$seed = implode(
@@ -90,7 +90,7 @@ class LogDigipoortProvider implements DigipoortProviderInterface {
 	 *
 	 * @return list<array{status:string,code:string,description:string,at:string,errors:list<array{code:string,text:string}>}>
 	 *
-	 * @spec openspec/changes/connectors-digipoort-sbr-filing/specs/digipoort-sbr-connector/spec.md#requirement-every-status-change-is-reported-back-req-dps-003
+	 * @spec openspec/specs/digipoort-sbr-connector/spec.md#requirement-every-status-change-is-reported-back-req-dps-003
 	 */
 	public function statuses(array $configuration, string $deliveryReference): array {
 		$script = ($configuration['mockStatuses'] ?? self::DEFAULT_SEQUENCE);

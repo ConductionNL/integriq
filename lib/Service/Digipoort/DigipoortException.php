@@ -21,7 +21,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/connectors-digipoort-sbr-filing/specs/digipoort-sbr-connector/spec.md#requirement-a-digipoort-source-delivers-through-a-log-or-wus-provider-req-dps-001
+ * @spec openspec/specs/digipoort-sbr-connector/spec.md#requirement-a-digipoort-source-delivers-through-a-log-or-wus-provider-req-dps-001
  */
 
 declare(strict_types=1);
@@ -36,7 +36,7 @@ use Throwable;
  *
  * @SuppressWarnings(PHPMD.BooleanArgumentFlag) `retryable` is a fact about the failure, not a mode of the constructor.
  *
- * @spec openspec/changes/connectors-digipoort-sbr-filing/specs/digipoort-sbr-connector/spec.md#requirement-a-digipoort-source-delivers-through-a-log-or-wus-provider-req-dps-001
+ * @spec openspec/specs/digipoort-sbr-connector/spec.md#requirement-a-digipoort-source-delivers-through-a-log-or-wus-provider-req-dps-001
  */
 class DigipoortException extends Exception {
 	/**
@@ -46,7 +46,7 @@ class DigipoortException extends Exception {
 	 * @param boolean        $retryable Whether the same delivery can succeed when tried again later.
 	 * @param Throwable|null $previous  The cause.
 	 *
-	 * @spec openspec/changes/connectors-digipoort-sbr-filing/specs/digipoort-sbr-connector/spec.md#requirement-a-digipoort-source-delivers-through-a-log-or-wus-provider-req-dps-001
+	 * @spec openspec/specs/digipoort-sbr-connector/spec.md#requirement-a-digipoort-source-delivers-through-a-log-or-wus-provider-req-dps-001
 	 */
 	public function __construct(
 		string $message,

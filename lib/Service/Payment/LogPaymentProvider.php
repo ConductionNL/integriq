@@ -180,7 +180,7 @@ class LogPaymentProvider implements PaymentProviderInterface, PaymentProviderPro
 	 *
 	 * @return list<array<string, mixed>> Always empty.
 	 *
-	 * @spec openspec/changes/messaging-payment-command-settlements-and-point-of-sale/specs/live-payment-providers/spec.md#requirement-every-provider-settlement-is-reported-once-with-its-transactions-req-lpp-008
+	 * @spec openspec/specs/live-payment-providers/spec.md#requirement-every-provider-settlement-is-reported-once-with-its-transactions-req-lpp-008
 	 */
 	public function fetchSettlements(array $sourceConfiguration, string $since): array {
 		return [];
@@ -217,7 +217,7 @@ class LogPaymentProvider implements PaymentProviderInterface, PaymentProviderPro
 	 *
 	 * @return list<array<string, string>> Always empty.
 	 *
-	 * @spec openspec/changes/messaging-payment-command-settlements-and-point-of-sale/specs/live-payment-providers/spec.md#requirement-a-payment-can-be-taken-on-a-registered-point-of-sale-device-req-lpp-009
+	 * @spec openspec/specs/live-payment-providers/spec.md#requirement-a-payment-can-be-taken-on-a-registered-point-of-sale-device-req-lpp-009
 	 */
 	public function listTerminals(array $sourceConfiguration): array {
 		return [];

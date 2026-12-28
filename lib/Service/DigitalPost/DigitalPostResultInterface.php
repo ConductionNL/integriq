@@ -90,7 +90,7 @@ interface DigitalPostResultInterface {
 	 *
 	 * @return array<string,mixed> Serialisable result.
 	 *
-	 * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-the-live-binding-speaks-the-interface-logius-publishes-req-dpa-008
+	 * @spec openspec/specs/digital-post-adapter/spec.md#requirement-the-live-binding-speaks-the-interface-logius-publishes-req-dpa-008
 	 */
 	public function toArray(): array;
 }

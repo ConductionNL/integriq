@@ -26,12 +26,11 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service;
 
 use OCA\Integriq\Service\SynchronizationService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
 
-/**
- * @covers \OCA\Integriq\Service\SynchronizationService
- */
+#[CoversClass(\OCA\Integriq\Service\SynchronizationService::class)]
 class SynchronizationChainGuardTest extends TestCase {
 
 	/**

@@ -23,14 +23,14 @@ namespace OCA\Integriq\Tests\Unit\Settings;
 use OCA\Integriq\Repair\InitializeRegister;
 use OCA\Integriq\Service\ApiDesign\ApiDesignRuleService;
 use OCA\Integriq\Service\ApiDesign\JsonPathSelector;
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 
 /**
  * The rule set and finding schemas, merged, and the seeded custom rule set.
- *
- * @coversNothing
  */
+#[CoversNothing]
 class ApiDesignRulesFragmentTest extends TestCase {
 
 	private const SETTINGS = __DIR__ . '/../../../lib/Settings';

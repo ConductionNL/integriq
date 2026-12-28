@@ -39,6 +39,8 @@ use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -46,13 +48,13 @@ use Psr\Log\LoggerInterface;
 /**
  * Tests `testRule()`, `routeAgain()` and `routeAgainMany()`.
  *
- * @covers \OCA\Integriq\Controller\IntakeChannelsController
- * @uses   \OCA\Integriq\Intake\IntakeRoutingService
- * @uses   \OCA\Integriq\Intake\InboundMessage
- * @uses   \OCA\Integriq\Exception\IntakeRoutingException
  *
  * @spec openspec/changes/messaging-intake-routing-rules/specs/intake-channels/spec.md#requirement-a-draft-rule-is-tested-against-a-sample-message-without-side-effects-req-ire-002
  */
+#[CoversClass(\OCA\Integriq\Controller\IntakeChannelsController::class)]
+#[UsesClass(\OCA\Integriq\Intake\IntakeRoutingService::class)]
+#[UsesClass(\OCA\Integriq\Intake\InboundMessage::class)]
+#[UsesClass(\OCA\Integriq\Exception\IntakeRoutingException::class)]
 class IntakeRuleTestAndRouteAgainTest extends TestCase {
 
 	/**

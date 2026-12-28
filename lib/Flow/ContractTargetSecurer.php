@@ -239,14 +239,7 @@ class ContractTargetSecurer {
 	 */
 	private function claimFor(array $decision, string $reference): array {
 		$originId = (string)$decision['originId'];
-		$contract = [
-			'uuid' => SynchronizationContractService::deriveContractUuid(synchronizationId: $reference, originId: $originId),
-			'synchronizationId' => $reference,
-			'originId' => $originId,
-			'targetId' => (string)Uuid::v4(),
-			'targetLastAction' => self::TARGET_CLAIMED,
-			'sourceLastChecked' => (new DateTime())->format(DateTime::ATOM),
-		];
+		$contract = $this->newContract(originId: $originId, reference: $reference);
 
 		try {
 			$claimed = $this->contracts->claim(contract: $contract);
@@ -266,13 +259,32 @@ class ContractTargetSecurer {
 		}
 
 		if ($claimed !== null) {
-			$decision['contractUuid'] = $contract['uuid'];
-			$decision['targetId'] = $contract['targetId'];
-			return $decision;
+			return array_merge($decision, ['contractUuid' => $contract['uuid'], 'targetId' => $contract['targetId']]);
 		}
 
 		return $this->followExisting(decision: $decision, existing: $existing, reference: $reference);
 	}//end claimFor()
+
+	/**
+	 * The contract of a new source object: derived uuid, random target uuid.
+	 *
+	 * @param string $originId  The source object's origin id.
+	 * @param string $reference The authored synchronization reference.
+	 *
+	 * @return array The contract payload to claim.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) Uuid::v4() and the shared, pure contract-uuid derivation.
+	 */
+	private function newContract(string $originId, string $reference): array {
+		return [
+			'uuid' => SynchronizationContractService::deriveContractUuid(synchronizationId: $reference, originId: $originId),
+			'synchronizationId' => $reference,
+			'originId' => $originId,
+			'targetId' => (string)Uuid::v4(),
+			'targetLastAction' => self::TARGET_CLAIMED,
+			'sourceLastChecked' => (new DateTime())->format(DateTime::ATOM),
+		];
+	}//end newContract()
 
 	/**
 	 * Follow the contract another run claimed for the same source object.

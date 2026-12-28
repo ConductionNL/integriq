@@ -21,11 +21,10 @@ namespace OCA\Integriq\Tests\Unit\Gateway;
 
 use InvalidArgumentException;
 use OCA\Integriq\Gateway\GatewayDescriptor;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Integriq\Gateway\GatewayDescriptor
- */
+#[CoversClass(\OCA\Integriq\Gateway\GatewayDescriptor::class)]
 class GatewayDescriptorFromArrayTest extends TestCase {
 
 	/**

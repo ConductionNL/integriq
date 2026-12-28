@@ -20,7 +20,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/integration-configuration-packages/specs/jira-tempo-sync/spec.md#requirement-old-settings-move-into-the-configuration-once-req-jts-035
+ * @spec openspec/specs/jira-tempo-sync/spec.md#requirement-old-settings-move-into-the-configuration-once-req-jts-035
  */
 
 declare(strict_types=1);
@@ -36,7 +36,7 @@ namespace OCA\Integriq\Service\ConfigurationHandlers;
  * `{{ value }}` is replaced by the value, a list joined with ", "). An absent,
  * null, empty-string or empty-list value writes nothing.
  *
- * @spec openspec/changes/integration-configuration-packages/specs/jira-tempo-sync/spec.md#requirement-old-settings-move-into-the-configuration-once-req-jts-035
+ * @spec openspec/specs/jira-tempo-sync/spec.md#requirement-old-settings-move-into-the-configuration-once-req-jts-035
  */
 final class AppConfigMigrationPlan {
 
@@ -53,7 +53,7 @@ final class AppConfigMigrationPlan {
 	 *
 	 * @return list<array{type: string, slug: string, to: string, value: mixed, encode: string, jsonPath: string}>
 	 *
-	 * @spec openspec/changes/integration-configuration-packages/specs/jira-tempo-sync/spec.md#requirement-old-settings-move-into-the-configuration-once-req-jts-035
+	 * @spec openspec/specs/jira-tempo-sync/spec.md#requirement-old-settings-move-into-the-configuration-once-req-jts-035
 	 */
 	public function writes(array $plan, array $stored): array {
 		$decoded = [];
@@ -96,7 +96,7 @@ final class AppConfigMigrationPlan {
 	 *
 	 * @return list<string> The `key.path` of each listed value that is set.
 	 *
-	 * @spec openspec/changes/integration-configuration-packages/specs/jira-tempo-sync/spec.md#requirement-old-settings-move-into-the-configuration-once-req-jts-035
+	 * @spec openspec/specs/jira-tempo-sync/spec.md#requirement-old-settings-move-into-the-configuration-once-req-jts-035
 	 */
 	public function setWarnings(array $plan, array $stored): array {
 		$found = [];
@@ -119,7 +119,7 @@ final class AppConfigMigrationPlan {
 	 *
 	 * @return array<string, mixed>
 	 *
-	 * @spec openspec/changes/integration-configuration-packages/specs/jira-tempo-sync/spec.md#requirement-old-settings-move-into-the-configuration-once-req-jts-035
+	 * @spec openspec/specs/jira-tempo-sync/spec.md#requirement-old-settings-move-into-the-configuration-once-req-jts-035
 	 */
 	public function apply(array $entity, array $write): array {
 		$value = $write['value'];

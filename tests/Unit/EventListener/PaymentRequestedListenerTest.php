@@ -22,7 +22,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/messaging-payment-command-settlements-and-point-of-sale/specs/live-payment-providers/spec.md#requirement-a-sibling-app-creates-a-payment-through-a-typed-command-req-lpp-007
+ * @spec openspec/specs/live-payment-providers/spec.md#requirement-a-sibling-app-creates-a-payment-through-a-typed-command-req-lpp-007
  */
 
 declare(strict_types=1);
@@ -213,7 +213,7 @@ class PaymentRequestedListenerTest extends TestCase {
 	/**
 	 * No payment source: refusal `no-source`, nothing thrown, nothing stored.
 	 *
-	 * @spec openspec/changes/messaging-payment-command-settlements-and-point-of-sale/specs/live-payment-providers/spec.md#scenario-no-payment-source-is-configured
+	 * @spec openspec/specs/live-payment-providers/spec.md#scenario-no-payment-source-is-configured
 	 *
 	 * @return void
 	 */

@@ -28,7 +28,7 @@ namespace OCA\Integriq\Service\Helper;
  * Resolves and lists provider ids for the provider registries.
  *
  * @spec openspec/specs/rod-adapter/spec.md#requirement-req-001-rod-provider-abstraction-with-log-and-edukoppeling-bindings
- * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md#requirement-one-provider-seam-with-log-berichtenbox-and-postex-bindings-req-dpa-001
+ * @spec openspec/specs/digital-post-adapter/spec.md#requirement-one-provider-seam-with-log-berichtenbox-and-postex-bindings-req-dpa-001
  */
 final class ProviderIds {
 
@@ -57,7 +57,7 @@ final class ProviderIds {
 	 * @return string The comma-separated ids, or `(none)`.
 	 *
 	 * @spec openspec/specs/rod-adapter/spec.md#requirement-req-001-rod-provider-abstraction-with-log-and-edukoppeling-bindings
-	 * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md#requirement-one-provider-seam-with-log-berichtenbox-and-postex-bindings-req-dpa-001
+	 * @spec openspec/specs/digital-post-adapter/spec.md#requirement-one-provider-seam-with-log-berichtenbox-and-postex-bindings-req-dpa-001
 	 */
 	public static function listed(array $ids): string {
 		if ($ids === []) {

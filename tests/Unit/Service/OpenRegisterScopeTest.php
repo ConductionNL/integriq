@@ -21,12 +21,11 @@ namespace OCA\Integriq\Tests\Unit\Service;
 use OCA\Integriq\Service\OpenRegisterScope;
 use OCA\Integriq\Service\SystemWrite;
 use OCA\OpenRegister\Kernel\Contracts\SystemOperationContextInterface;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 
-/**
- * @covers \OCA\Integriq\Service\OpenRegisterScope
- */
+#[CoversClass(\OCA\Integriq\Service\OpenRegisterScope::class)]
 class OpenRegisterScopeTest extends TestCase {
 
 	/**

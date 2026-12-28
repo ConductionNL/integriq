@@ -37,7 +37,7 @@ use OCP\Security\ICrypto;
  * fingerprint in `certificateRef`. {@see describe()} answers the certificate's
  * subject, OIN and expiry, never the PEM, the key or the token.
  *
- * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-the-transport-certificate-is-held-encrypted-and-named-by-reference-req-dpa-004
+ * @spec openspec/specs/digital-post-adapter/spec.md#requirement-the-transport-certificate-is-held-encrypted-and-named-by-reference-req-dpa-004
  */
 class BerichtenboxSourceSettings implements BerichtenboxSourceSettingsInterface {
 
@@ -67,7 +67,7 @@ class BerichtenboxSourceSettings implements BerichtenboxSourceSettingsInterface 
 	 *
 	 * @throws BerichtenboxSettingsRefusal When a setting is wrong; nothing is applied then.
 	 *
-	 * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-the-transport-certificate-is-held-encrypted-and-named-by-reference-req-dpa-004
+	 * @spec openspec/specs/digital-post-adapter/spec.md#requirement-the-transport-certificate-is-held-encrypted-and-named-by-reference-req-dpa-004
 	 */
 	public function apply(array $data, array $params): array {
 		$config = $this->withFields(config: $this->configurationOf(data: $data), params: $params);
@@ -154,7 +154,7 @@ class BerichtenboxSourceSettings implements BerichtenboxSourceSettingsInterface 
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-the-live-binding-speaks-the-interface-logius-publishes-req-dpa-008
+	 * @spec openspec/specs/digital-post-adapter/spec.md#requirement-the-live-binding-speaks-the-interface-logius-publishes-req-dpa-008
 	 */
 	public function live(): bool {
 		$raw = $this->appConfig->getValueString(AppIdentity::APP_ID, 'logius.berichtenbox.feature_flag', '0');
@@ -185,7 +185,7 @@ class BerichtenboxSourceSettings implements BerichtenboxSourceSettingsInterface 
 	 *
 	 * @return array<string,mixed>
 	 *
-	 * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#scenario-a-send-names-a-certificate-reference-not-a-key
+	 * @spec openspec/specs/digital-post-adapter/spec.md#scenario-a-send-names-a-certificate-reference-not-a-key
 	 */
 	public function describe(array $data): array {
 		$config = $this->configurationOf(data: $data);

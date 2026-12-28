@@ -16,6 +16,7 @@
             "failureReason": null,
             "failureStatus": null,
             "resumePage": null,
+            "resumeCursor": null,
             "sourceVersion": null,
             "pageLog": []
         },
@@ -82,6 +83,7 @@
             "failureReason": null,
             "failureStatus": null,
             "resumePage": null,
+            "resumeCursor": null,
             "sourceVersion": null,
             "pageLog": []
         },
@@ -135,6 +137,7 @@
             "failureReason": null,
             "failureStatus": null,
             "resumePage": null,
+            "resumeCursor": null,
             "sourceVersion": null,
             "pageLog": [
                 {
@@ -245,6 +248,7 @@
             "failureReason": null,
             "failureStatus": null,
             "resumePage": null,
+            "resumeCursor": null,
             "sourceVersion": null,
             "pageLog": []
         },
@@ -314,6 +318,7 @@
             "failureReason": null,
             "failureStatus": null,
             "resumePage": null,
+            "resumeCursor": null,
             "sourceVersion": null,
             "pageLog": [
                 {
@@ -424,6 +429,7 @@
             "failureReason": null,
             "failureStatus": null,
             "resumePage": null,
+            "resumeCursor": null,
             "sourceVersion": null,
             "pageLog": [
                 {
@@ -526,6 +532,7 @@
             "failureReason": null,
             "failureStatus": null,
             "resumePage": null,
+            "resumeCursor": null,
             "sourceVersion": null,
             "pageLog": []
         },
@@ -592,6 +599,7 @@
             "failureReason": null,
             "failureStatus": null,
             "resumePage": null,
+            "resumeCursor": null,
             "sourceVersion": null,
             "pageLog": []
         },
@@ -661,6 +669,7 @@
             "failureReason": null,
             "failureStatus": null,
             "resumePage": null,
+            "resumeCursor": null,
             "sourceVersion": null,
             "pageLog": []
         },
@@ -746,6 +755,7 @@
             "failureReason": null,
             "failureStatus": null,
             "resumePage": null,
+            "resumeCursor": null,
             "sourceVersion": null,
             "pageLog": []
         },
@@ -822,6 +832,7 @@
             "failureReason": null,
             "failureStatus": null,
             "resumePage": null,
+            "resumeCursor": null,
             "sourceVersion": null,
             "pageLog": []
         },
@@ -902,6 +913,7 @@
             "failureReason": null,
             "failureStatus": null,
             "resumePage": null,
+            "resumeCursor": null,
             "sourceVersion": null,
             "pageLog": []
         },
@@ -994,6 +1006,7 @@
             "failureReason": null,
             "failureStatus": null,
             "resumePage": null,
+            "resumeCursor": null,
             "sourceVersion": null,
             "pageLog": []
         },
@@ -1120,6 +1133,7 @@
             "failureReason": null,
             "failureStatus": null,
             "resumePage": null,
+            "resumeCursor": null,
             "sourceVersion": null,
             "pageLog": []
         },
@@ -1209,6 +1223,7 @@
             "failureReason": null,
             "failureStatus": null,
             "resumePage": null,
+            "resumeCursor": null,
             "sourceVersion": null,
             "pageLog": []
         },
@@ -1281,6 +1296,7 @@
             "failureReason": null,
             "failureStatus": null,
             "resumePage": null,
+            "resumeCursor": null,
             "sourceVersion": null,
             "pageLog": []
         },
@@ -1374,6 +1390,7 @@
             "failureReason": null,
             "failureStatus": null,
             "resumePage": null,
+            "resumeCursor": null,
             "sourceVersion": null,
             "pageLog": []
         },
@@ -1453,6 +1470,7 @@
             "failureReason": null,
             "failureStatus": null,
             "resumePage": null,
+            "resumeCursor": null,
             "sourceVersion": null,
             "pageLog": []
         },
@@ -1541,6 +1559,7 @@
             "failureReason": null,
             "failureStatus": null,
             "resumePage": null,
+            "resumeCursor": null,
             "sourceVersion": null,
             "pageLog": []
         },
@@ -1614,6 +1633,7 @@
             "failureReason": null,
             "failureStatus": null,
             "resumePage": null,
+            "resumeCursor": null,
             "sourceVersion": null,
             "pageLog": []
         },
@@ -1687,6 +1707,7 @@
             "failureReason": null,
             "failureStatus": null,
             "resumePage": null,
+            "resumeCursor": null,
             "sourceVersion": null,
             "pageLog": []
         },
@@ -1760,6 +1781,7 @@
             "failureReason": null,
             "failureStatus": null,
             "resumePage": null,
+            "resumeCursor": null,
             "sourceVersion": null,
             "pageLog": []
         },
@@ -1831,6 +1853,7 @@
             "failureReason": null,
             "failureStatus": null,
             "resumePage": null,
+            "resumeCursor": null,
             "sourceVersion": null,
             "pageLog": []
         },
@@ -1900,6 +1923,7 @@
             "failureReason": null,
             "failureStatus": null,
             "resumePage": null,
+            "resumeCursor": null,
             "sourceVersion": null,
             "pageLog": []
         },
@@ -1971,6 +1995,7 @@
             "failureReason": null,
             "failureStatus": null,
             "resumePage": null,
+            "resumeCursor": null,
             "sourceVersion": null,
             "pageLog": [
                 {
@@ -2097,6 +2122,7 @@
             "failureReason": null,
             "failureStatus": null,
             "resumePage": null,
+            "resumeCursor": null,
             "sourceVersion": null,
             "pageLog": [
                 {
@@ -2223,6 +2249,7 @@
             "failureReason": null,
             "failureStatus": null,
             "resumePage": null,
+            "resumeCursor": null,
             "sourceVersion": null,
             "pageLog": [
                 {
@@ -2349,6 +2376,7 @@
             "failureReason": null,
             "failureStatus": null,
             "resumePage": null,
+            "resumeCursor": null,
             "sourceVersion": null,
             "pageLog": [
                 {
@@ -2480,6 +2508,7 @@
             "failureReason": null,
             "failureStatus": null,
             "resumePage": null,
+            "resumeCursor": null,
             "sourceVersion": null,
             "pageLog": []
         },
@@ -2589,6 +2618,7 @@
             "failureReason": null,
             "failureStatus": null,
             "resumePage": 1,
+            "resumeCursor": null,
             "sourceVersion": null,
             "pageLog": []
         },
@@ -2654,6 +2684,7 @@
             "failureReason": "batch_limit_reached",
             "failureStatus": null,
             "resumePage": 3,
+            "resumeCursor": null,
             "sourceVersion": null,
             "pageLog": []
         },
@@ -2721,6 +2752,7 @@
             "failureReason": "batch_limit_reached",
             "failureStatus": null,
             "resumePage": 1,
+            "resumeCursor": null,
             "sourceVersion": null,
             "pageLog": []
         },
@@ -2775,6 +2807,7 @@
             "failureReason": null,
             "failureStatus": null,
             "resumePage": null,
+            "resumeCursor": null,
             "sourceVersion": null,
             "pageLog": []
         },

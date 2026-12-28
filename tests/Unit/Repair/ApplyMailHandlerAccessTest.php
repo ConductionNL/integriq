@@ -23,13 +23,13 @@ namespace OCA\Integriq\Tests\Unit\Repair;
 use OCA\Integriq\Repair\ApplyMailHandlerAccess;
 use OCA\Integriq\Service\Mail\MailHandlerAccess;
 use OCP\Migration\IOutput;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * An applied rule set is reported as info, a failed one as a warning.
- *
- * @covers \OCA\Integriq\Repair\ApplyMailHandlerAccess
  */
+#[CoversClass(\OCA\Integriq\Repair\ApplyMailHandlerAccess::class)]
 class ApplyMailHandlerAccessTest extends TestCase {
 
 	/**

@@ -27,14 +27,14 @@ use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Previewing, replaying and firing calls, and the call a reader cannot find.
- *
- * @covers \OCA\Integriq\Controller\CallLogController
  */
+#[CoversClass(\OCA\Integriq\Controller\CallLogController::class)]
 final class CallLogControllerReplayTest extends TestCase {
 
 	/** @var ActionAuthServiceInterface&MockObject */

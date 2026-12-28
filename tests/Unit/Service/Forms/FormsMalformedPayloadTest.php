@@ -28,20 +28,22 @@ use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\App\IAppManager;
 use OCP\IUser;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
- * @covers \OCA\Integriq\Service\Forms\FormsOcsClient
- * @covers \OCA\Integriq\Service\Forms\FormsSyncAdapter
- * @uses \OCA\Integriq\Service\Helper\OcsApi
- * @uses \OCA\Integriq\Service\Helper\OcsApiDispatcher
- * @uses \OCA\Integriq\Service\Helper\OcsPayload
- * @uses \OCA\Integriq\Service\Helper\OcsRequest
  *
  * @spec openspec/specs/nextcloud-forms-connector/spec.md#requirement-form-and-question-discovery-for-the-synchronizationrule-editor-req-005
  */
+#[CoversClass(\OCA\Integriq\Service\Forms\FormsOcsClient::class)]
+#[CoversClass(\OCA\Integriq\Service\Forms\FormsSyncAdapter::class)]
+#[UsesClass(\OCA\Integriq\Service\Helper\OcsApi::class)]
+#[UsesClass(\OCA\Integriq\Service\Helper\OcsApiDispatcher::class)]
+#[UsesClass(\OCA\Integriq\Service\Helper\OcsPayload::class)]
+#[UsesClass(\OCA\Integriq\Service\Helper\OcsRequest::class)]
 class FormsMalformedPayloadTest extends TestCase {
 
 	/**

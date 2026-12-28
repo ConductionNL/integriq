@@ -30,17 +30,19 @@ use OCP\Http\Client\IClientService;
 use OCP\Http\Client\IResponse;
 use OCP\IAppConfig;
 use OCP\IL10N;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
 /**
  * Tests for OtlpTraceExporter.
  *
- * @covers \OCA\Integriq\Observability\Otel\OtlpTraceExporter
- * @uses   \OCA\Integriq\Observability\Otel\OtelSettings
  *
  * @spec openspec/changes/archive/2026-11-17-observability-opentelemetry-export/specs/execution-trace/spec.md
  */
+#[CoversClass(\OCA\Integriq\Observability\Otel\OtlpTraceExporter::class)]
+#[UsesClass(\OCA\Integriq\Observability\Otel\OtelSettings::class)]
 class OtlpTraceExporterTest extends TestCase {
 
 	/**

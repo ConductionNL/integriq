@@ -256,10 +256,13 @@ final class TempoLeavePackageTest extends TestCase {
 	#[DataProvider('authors')]
 	public function testALeaveRequestResolvesItsUser(string $accountId, array $author, ?string $expected): void {
 		$range   = ['start' => '2026-07-01', 'end' => '2026-07-03', 'count' => 3, 'sum' => 24];
+		$person  = $this->map('tempo-leave-person', ['accountId' => $accountId, 'author' => $author, 'settings' => $this->settings([])]);
 		$request = $this->map(
 			'tempo-leave-to-leave-request',
-			['accountId' => $accountId, 'leaveType' => 'sick', 'accountKeys' => ['ILLNESS'], 'range' => $range, 'author' => $author, 'settings' => $this->settings([])]
+			['accountId' => $accountId, 'leaveType' => 'sick', 'accountKeys' => ['ILLNESS'], 'range' => $range, 'person' => $person, 'employeeFound' => [], 'settings' => $this->settings([])]
 		);
+
+		$this->assertSame($expected ?? '', (string)($person['uid'] ?? ''));
 
 		$this->assertSame($expected, $request['userId'] ?? null);
 		$this->assertSame('approved', $request['status']);
@@ -289,7 +292,7 @@ final class TempoLeavePackageTest extends TestCase {
 		$flow  = self::file('flows/tempo-leave.json');
 		$edges = array_map(static fn (array $edge): string => $edge['from'] . '>' . $edge['to'], $flow['edges']);
 
-		foreach (['tidy>year-settings', 'flatten>author-read', 'author-read>request-settings', 'request-settings>period-each', 'period-each>period-window', 'period-window>period-in-year', 'period-in-year>request-map'] as $edge) {
+		foreach (['year-read>year-settings', 'year-settings>year-each', 'year-each>tidy', 'tidy>year-row', 'flatten>author-read', 'author-read>request-settings', 'request-settings>person', 'person>person-known', 'person-known>employee-read', 'employee-read>employee-known', 'employee-known>period-each', 'period-each>period-window', 'period-window>period-in-year', 'period-in-year>request-map'] as $edge) {
 			$this->assertContains($edge, $edges);
 		}
 
@@ -302,6 +305,30 @@ final class TempoLeavePackageTest extends TestCase {
 		$write = self::node(flow: $flow, id: 'request-write')['config'];
 		$this->assertSame(['import', true], [$write['lifecycle'], $write['keep']['unmapped']]);
 	}//end testTheLeaveFlowIsWiredForTheYearWindow()
+
+	/**
+	 * A person's year of worklogs is exploded without copying the year onto every worklog.
+	 *
+	 * The settings are read once before the explode and kept as a run constant, and each
+	 * worklog item keeps only the author-year's leave row. With `keepRecord` each of up to
+	 * 5,000 items carried the whole year response and the settings, which ran a 512 MB
+	 * worker out of memory on cloud.conduction.nl (integriq#5281).
+	 *
+	 * @return void
+	 */
+	public function testTheYearIsExplodedWithoutCopyingItOntoEveryWorklog(): void {
+		$flow  = self::file('flows/tempo-leave.json');
+		$edges = array_map(static fn (array $edge): string => $edge['from'] . '>' . $edge['to'], $flow['edges']);
+
+		$this->assertNotContains('year-read>year-each', $edges, 'the settings are read before the explode, not per worklog');
+		$this->assertNotContains('tidy>year-settings', $edges, 'the settings are read before the explode, not per worklog');
+
+		$explode = self::node(flow: $flow, id: 'year-each')['config'];
+		$this->assertArrayNotHasKey('keepRecord', $explode);
+		$this->assertSame(['leaveRow'], $explode['keep']);
+
+		$this->assertSame(['settings'], self::node(flow: $flow, id: 'year-settings')['runConstants']);
+	}//end testTheYearIsExplodedWithoutCopyingItOntoEveryWorklog()
 
 	/**
 	 * A node of a flow by id.

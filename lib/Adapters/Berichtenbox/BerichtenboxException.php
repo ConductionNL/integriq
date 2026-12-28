@@ -26,7 +26,7 @@ use Throwable;
 /**
  * A Berichtenbox call that did not go through, with a stable code the sending app can act on.
  *
- * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-the-live-binding-speaks-the-interface-logius-publishes-req-dpa-008
+ * @spec openspec/specs/digital-post-adapter/spec.md#requirement-the-live-binding-speaks-the-interface-logius-publishes-req-dpa-008
  */
 class BerichtenboxException extends RuntimeException {
 	/**

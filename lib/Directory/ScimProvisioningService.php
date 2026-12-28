@@ -130,7 +130,7 @@ class ScimProvisioningService implements ScimProvisioningServiceInterface {
 	 *
 	 * @return integer A page size in [0, MAX_PAGE_SIZE].
 	 *
-	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 * @spec openspec/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
 	private function pageSize(int $requested): int {
 		return max(0, min($requested, self::MAX_PAGE_SIZE));
@@ -176,7 +176,7 @@ class ScimProvisioningService implements ScimProvisioningServiceInterface {
 	 *
 	 * @throws DirectorySyncRefusalException Always — that is the point.
 	 *
-	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#requirement-scim-must-not-write-the-administrator-group-req-ds-008
+	 * @spec openspec/specs/directory-sync/spec.md#requirement-scim-must-not-write-the-administrator-group-req-ds-008
 	 */
 	private function refuse(string $groupId, string $consumerLabel, string $reason, string $detail): never {
 		$this->logger->warning(
@@ -217,7 +217,7 @@ class ScimProvisioningService implements ScimProvisioningServiceInterface {
 	 *
 	 * @throws DirectorySyncRefusalException When the account is privileged.
 	 *
-	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#requirement-a-scim-call-is-answered-as-a-named-consumer-req-ds-007
+	 * @spec openspec/specs/directory-sync/spec.md#requirement-a-scim-call-is-answered-as-a-named-consumer-req-ds-007
 	 */
 	private function assertWritableUser(string $userId, string $consumerLabel): void {
 		$user = $this->userManager->get($userId);
@@ -256,8 +256,8 @@ class ScimProvisioningService implements ScimProvisioningServiceInterface {
 	 * @throws DirectorySyncRefusalException When the group is privileged, or no
 	 *                                       directory connection declares it managed.
 	 *
-	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#requirement-scim-must-not-write-the-administrator-group-req-ds-008
-	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#requirement-scim-writes-only-the-groups-a-connection-declares-it-manages-req-ds-009
+	 * @spec openspec/specs/directory-sync/spec.md#requirement-scim-must-not-write-the-administrator-group-req-ds-008
+	 * @spec openspec/specs/directory-sync/spec.md#requirement-scim-writes-only-the-groups-a-connection-declares-it-manages-req-ds-009
 	 */
 	private function assertWritableGroup(string $groupId, string $consumerLabel): void {
 		// Checked first and independently of the allow-list, so that an operator
@@ -308,7 +308,7 @@ class ScimProvisioningService implements ScimProvisioningServiceInterface {
 	 *
 	 * @return array<int,string> The union of declared managed groups, possibly empty.
 	 *
-	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#requirement-scim-writes-only-the-groups-a-connection-declares-it-manages-req-ds-009
+	 * @spec openspec/specs/directory-sync/spec.md#requirement-scim-writes-only-the-groups-a-connection-declares-it-manages-req-ds-009
 	 */
 	private function managedGroupUnion(): array {
 		$union = [];
@@ -435,12 +435,7 @@ class ScimProvisioningService implements ScimProvisioningServiceInterface {
 		}
 
 		if ($filterUserName !== '') {
-			$resource = $this->getUser(userId: $filterUserName);
-			if ($resource === null || $offset > 0) {
-				return [];
-			}
-
-			return [$resource];
+			return $this->exactMatch(userId: $filterUserName, offset: $offset);
 		}
 
 		return array_map(
@@ -449,6 +444,24 @@ class ScimProvisioningService implements ScimProvisioningServiceInterface {
 		);
 
 	}//end listUsers()
+
+	/**
+	 * The page an exact userName filter answers: the one resource, or none past the first page.
+	 *
+	 * @param string  $userId The userName the filter names.
+	 * @param integer $offset How many matching resources to skip.
+	 *
+	 * @return array<int,array<string,mixed>> Zero or one resource.
+	 */
+	private function exactMatch(string $userId, int $offset): array {
+		if ($offset > 0) {
+			return [];
+		}
+
+		// The array_filter() drops the null of an unknown user.
+		return array_filter([$this->getUser(userId: $userId)]);
+
+	}//end exactMatch()
 
 	/**
 	 * List groups as SCIM group resources.
@@ -592,8 +605,8 @@ class ScimProvisioningService implements ScimProvisioningServiceInterface {
 	 *                                       means "not yours to write".
 	 *
 	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
-	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#requirement-scim-must-not-write-the-administrator-group-req-ds-008
-	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#requirement-scim-writes-only-the-groups-a-connection-declares-it-manages-req-ds-009
+	 * @spec openspec/specs/directory-sync/spec.md#requirement-scim-must-not-write-the-administrator-group-req-ds-008
+	 * @spec openspec/specs/directory-sync/spec.md#requirement-scim-writes-only-the-groups-a-connection-declares-it-manages-req-ds-009
 	 */
 	public function setGroupMembers(string $groupId, array $members, string $consumerLabel): bool {
 		// Refuse before every read and every write, including the lookup below.
