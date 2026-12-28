@@ -215,7 +215,7 @@ class LogPaymentProvider implements PaymentProviderInterface, PaymentProviderPro
 	 *
 	 * @param array $sourceConfiguration The payment source's `configuration` object (unused).
 	 *
-	 * @return list<array<string, string>> Always empty.
+	 * @return list<array{terminalId: string, label: string, status: string}> Always empty.
 	 *
 	 * @spec openspec/specs/live-payment-providers/spec.md#requirement-a-payment-can-be-taken-on-a-registered-point-of-sale-device-req-lpp-009
 	 */

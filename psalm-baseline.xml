@@ -136,9 +136,4 @@
       <code><![CDATA[$url]]></code>
     </TaintedSSRF>
   </file>
-  <file src="lib/Service/Payment/LogPaymentProvider.php">
-    <LessSpecificImplementedReturnType>
-      <code><![CDATA[list<array<string, string>>]]></code>
-    </LessSpecificImplementedReturnType>
-  </file>
 </files>
