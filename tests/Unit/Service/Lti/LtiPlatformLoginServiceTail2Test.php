@@ -27,6 +27,7 @@ use OCA\Integriq\Service\Lti\LtiRegistrationResolverService;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\IURLGenerator;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
@@ -34,9 +35,8 @@ use ReflectionMethod;
 /**
  * Covers the missing-hint refusal and the guard branches of the private
  * tool, redirect-URI and AGS-claim helpers.
- *
- * @covers \OCA\Integriq\Service\Lti\LtiPlatformLoginService
  */
+#[CoversClass(\OCA\Integriq\Service\Lti\LtiPlatformLoginService::class)]
 final class LtiPlatformLoginServiceTail2Test extends TestCase {
 
 	private LtiRegistrationResolverService&MockObject $resolver;

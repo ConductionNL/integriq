@@ -25,15 +25,15 @@ namespace OCA\Integriq\Tests\Unit\Flow;
 
 use OCA\Integriq\Flow\SourceCallConfigGuard;
 use OCP\IL10N;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use UnexpectedValueException;
 
 /**
  * Accepted and refused source-call configurations, per check.
- *
- * @covers \OCA\Integriq\Flow\SourceCallConfigGuard
  */
+#[CoversClass(\OCA\Integriq\Flow\SourceCallConfigGuard::class)]
 class SourceCallConfigGuardTest extends TestCase {
 
 	private IL10N $l10n;

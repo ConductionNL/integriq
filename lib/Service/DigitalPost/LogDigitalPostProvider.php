@@ -27,7 +27,7 @@ use Psr\Log\LoggerInterface;
  * screen can show that the letter never left the instance rather than a
  * delivery nobody made.
  *
- * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md#scenario-the-log-binding-answers-delivered
+ * @spec openspec/specs/digital-post-adapter/spec.md#scenario-the-log-binding-answers-delivered
  */
 class LogDigitalPostProvider implements DigitalPostProviderInterface {
 	/**
@@ -136,7 +136,7 @@ class LogDigitalPostProvider implements DigitalPostProviderInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#scenario-a-result-is-not-lost-when-saving-fails
+	 * @spec openspec/specs/digital-post-adapter/spec.md#scenario-a-result-is-not-lost-when-saving-fails
 	 */
 	public function statusRecorded(string $providerReference, array $config): void {
 		unset($providerReference, $config);

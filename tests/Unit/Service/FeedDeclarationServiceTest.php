@@ -15,7 +15,7 @@
  *
  * @link https://www.integriq.nl
  *
- * @spec openspec/changes/gateway-declared-data-feeds/specs/declared-data-feeds/spec.md#requirement-an-app-declares-its-data-feeds-in-a-file-req-ddf-001
+ * @spec openspec/specs/declared-data-feeds/spec.md#requirement-an-app-declares-its-data-feeds-in-a-file-req-ddf-001
  */
 
 declare(strict_types=1);
@@ -267,7 +267,7 @@ class FeedDeclarationServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/gateway-declared-data-feeds/specs/declared-data-feeds/spec.md#requirement-an-app-declares-its-data-feeds-in-a-file-req-ddf-001
+	 * @spec openspec/specs/declared-data-feeds/spec.md#requirement-an-app-declares-its-data-feeds-in-a-file-req-ddf-001
 	 */
 	public function testANewProductIsDraftAndAnActivatedProductStaysActive(): void {
 		$declaration = self::fixture();
@@ -293,7 +293,7 @@ class FeedDeclarationServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/gateway-declared-data-feeds/specs/declared-data-feeds/spec.md#requirement-an-app-declares-its-data-feeds-in-a-file-req-ddf-001
+	 * @spec openspec/specs/declared-data-feeds/spec.md#requirement-an-app-declares-its-data-feeds-in-a-file-req-ddf-001
 	 */
 	public function testShillinqsDatasetShapedFileBecomesFourScopedFeeds(): void {
 		$this->apps['shillinq'] = dirname(__DIR__, 2) . '/fixtures/feeds/shillinq-datasets';
@@ -321,7 +321,7 @@ class FeedDeclarationServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/gateway-declared-data-feeds/specs/declared-data-feeds/spec.md#requirement-an-app-declares-its-data-feeds-in-a-file-req-ddf-001
+	 * @spec openspec/specs/declared-data-feeds/spec.md#requirement-an-app-declares-its-data-feeds-in-a-file-req-ddf-001
 	 */
 	public function testADatasetBoundByTwoFieldsIsRefused(): void {
 		$declaration = json_decode(

@@ -35,6 +35,7 @@ use OCP\IURLGenerator;
 use OCP\IUser;
 use OCP\IUserSession;
 use OCP\Notification\IManager as INotificationManager;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -44,11 +45,11 @@ use Psr\Log\LoggerInterface;
  * the lookup answers 404 and the request is neither shown nor decided. A
  * system read (the flow node, the engine's gate) still reaches it.
  *
- * @covers \OCA\Integriq\Service\ApprovalService
- * @covers \OCA\Integriq\Controller\ApprovalsController
  *
  * @spec openspec/changes/archive/2026-11-17-integriq-tenant-scoping/specs/tenant-scoping/spec.md#requirement-a-user-only-reaches-their-own-organisations-integriq-objects-req-ten-001
  */
+#[CoversClass(\OCA\Integriq\Service\ApprovalService::class)]
+#[CoversClass(\OCA\Integriq\Controller\ApprovalsController::class)]
 class ApprovalTenantScopingTest extends TestCase {
 
 	/**

@@ -39,6 +39,8 @@ use OCP\Http\Client\IClient;
 use OCP\Http\Client\IClientService;
 use OCP\ICache;
 use OCP\ICacheFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
@@ -51,16 +53,16 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  * organisation resolution, offer validation, unresolvable offers, proof.jwt
  * rejection reasons, credential-endpoint failures, and revocation failures.
  *
- * @covers \OCA\Integriq\Service\EudiCredentialOfferService
- * @covers \OCA\Integriq\Service\EudiOfferInput
- * @uses   \OCA\Integriq\Service\EudiIssuerKeyService
- * @uses   \OCA\Integriq\Service\EudiStatusListService
- * @uses   \OCA\Integriq\Service\WebhookSignatureService
- * @uses   \OCA\Integriq\Service\Helper\RandomUuid
- * @uses   \OCA\Integriq\Exception\EudiIssuanceException
  *
  * @spec openspec/changes/archive/2026-07-13-eudi-wallet-credential-issuance/specs/eudi-wallet-credential-issuance/spec.md
  */
+#[CoversClass(\OCA\Integriq\Service\EudiCredentialOfferService::class)]
+#[CoversClass(\OCA\Integriq\Service\EudiOfferInput::class)]
+#[UsesClass(\OCA\Integriq\Service\EudiIssuerKeyService::class)]
+#[UsesClass(\OCA\Integriq\Service\EudiStatusListService::class)]
+#[UsesClass(\OCA\Integriq\Service\WebhookSignatureService::class)]
+#[UsesClass(\OCA\Integriq\Service\Helper\RandomUuid::class)]
+#[UsesClass(\OCA\Integriq\Exception\EudiIssuanceException::class)]
 class EudiCredentialOfferServiceCoverageTest extends TestCase {
 
 	/**

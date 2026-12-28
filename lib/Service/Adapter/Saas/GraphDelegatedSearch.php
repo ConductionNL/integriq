@@ -28,7 +28,7 @@ namespace OCA\Integriq\Service\Adapter\Saas;
  * kind). A message hit's handle is `message:{id}`; a Teams hit's handle is the
  * one TeamsThreadReader reads, so a fetched chat hit comes with its thread.
  *
- * @spec openspec/changes/connectors-graph-document-search/specs/document-cms-connectors/spec.md#requirement-a-microsoft-365-source-answers-a-document-search-across-files-mail-and-chat-req-dcc-008
+ * @spec openspec/specs/document-cms-connectors/spec.md#requirement-a-microsoft-365-source-answers-a-document-search-across-files-mail-and-chat-req-dcc-008
  */
 final class GraphDelegatedSearch {
 
@@ -44,7 +44,7 @@ final class GraphDelegatedSearch {
 	 *
 	 * @return array<int,string> The delegated types to search.
 	 *
-	 * @spec openspec/changes/connectors-graph-document-search/specs/document-cms-connectors/spec.md#requirement-a-microsoft-365-source-answers-a-document-search-across-files-mail-and-chat-req-dcc-008
+	 * @spec openspec/specs/document-cms-connectors/spec.md#requirement-a-microsoft-365-source-answers-a-document-search-across-files-mail-and-chat-req-dcc-008
 	 */
 	public function typesOf(array $entityTypes): array {
 		if ($entityTypes === []) {
@@ -62,7 +62,7 @@ final class GraphDelegatedSearch {
 	 *
 	 * @return string The JSON body.
 	 *
-	 * @spec openspec/changes/connectors-graph-document-search/specs/document-cms-connectors/spec.md#requirement-a-microsoft-365-source-answers-a-document-search-across-files-mail-and-chat-req-dcc-008
+	 * @spec openspec/specs/document-cms-connectors/spec.md#requirement-a-microsoft-365-source-answers-a-document-search-across-files-mail-and-chat-req-dcc-008
 	 */
 	public function requestBody(DriveSearchQuery $query, array $types): string {
 		$request = [
@@ -84,7 +84,7 @@ final class GraphDelegatedSearch {
 	 * @return array{hits: array<int, array<string, mixed>>, total: int, notice: string|null} The notice is
 	 *         `not-permitted` or `search-failed` when the search did not answer.
 	 *
-	 * @spec openspec/changes/connectors-graph-document-search/specs/document-cms-connectors/spec.md#requirement-a-microsoft-365-source-answers-a-document-search-across-files-mail-and-chat-req-dcc-008
+	 * @spec openspec/specs/document-cms-connectors/spec.md#requirement-a-microsoft-365-source-answers-a-document-search-across-files-mail-and-chat-req-dcc-008
 	 */
 	public function answer(?array $response, string $sourceSlug): array {
 		$status = (int)($response['status'] ?? 403);

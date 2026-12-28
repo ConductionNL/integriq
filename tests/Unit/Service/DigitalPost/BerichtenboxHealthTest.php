@@ -34,7 +34,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * D7 and the certificate expiry warning.
  *
- * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-logius-results-decide-the-status-and-a-berichtenbox-letter-is-never-read-req-dpa-011
+ * @spec openspec/specs/digital-post-adapter/spec.md#requirement-logius-results-decide-the-status-and-a-berichtenbox-letter-is-never-read-req-dpa-011
  */
 class BerichtenboxHealthTest extends TestCase {
 	/**

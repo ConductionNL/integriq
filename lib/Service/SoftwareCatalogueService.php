@@ -166,8 +166,9 @@ class SoftwareCatalogueService implements SoftwareCatalogueServiceInterface {
 				}
 			);
 
+		// Marks the rejection as handled here; the caller's own handler reads the reason.
 		$deferred->promise()->catch(
-			function ($error) {
+			static function (): void {
 			}
 		);
 
@@ -216,47 +217,71 @@ class SoftwareCatalogueService implements SoftwareCatalogueServiceInterface {
 
 		// Process both objects.
 		all([$viewPromise, $modelPromise, $nodes, $connections])
-			->then(
-				function (array $results) use ($deferred, $openRegister, $id) {
-					[$view, $model, $nodes, $connections] = $results;
-
-					if ($view === null || $model === null) {
-						$deferred->reject(new DoesNotExistException('View or model not found'));
-						return;
-					}
-
-					// Process each node in parallel using ReactPHP.
-					$promisesNodes = array_map([$this, 'extendNode'], $nodes);
-					$promisesConnections = array_map([$this, 'extendConnection'], $connections);
-
-					$promises = array_merge($promisesNodes, $promisesConnections);
-
-					// Wait for all node processing to complete.
-					all($promises)
-						->then(
-							function (array $results) use ($view, $id, $model) {
-								$this->saveExtendedView(view: $view, model: $model, results: $results, id: $id);
-							}
-						)
-						->otherwise(
-							function ($error) use ($deferred) {
-								$deferred->reject($error);
-							}
-						);
-				}
-			)
-			->otherwise(
-				function ($error) use ($deferred) {
-					$deferred->reject($error);
-				}
-			);
+			->then($this->onViewAndModel(deferred: $deferred, id: $id))
+			->otherwise($this->rejecter(deferred: $deferred));
+		// Marks the rejection as handled here; the caller's own handler reads the reason.
 		$deferred->promise()->catch(
-			function ($error) {
+			function (): void {
 			}
 		);
 
 		return $deferred->promise();
 	}//end extendView()
+
+	/**
+	 * The callback that extends every node and connection once the view and model resolved, then saves the view.
+	 *
+	 * @param Deferred    $deferred The deferred to reject when the view or model is missing or a step fails.
+	 * @param string|null $id       The uuid of the already stored view, or null for a new one.
+	 *
+	 * @return callable The callback for the resolved [view, model, nodes, connections].
+	 *
+	 * @spec openspec/specs/software-catalogus-events/spec.md
+	 */
+	private function onViewAndModel(Deferred $deferred, ?string $id): callable {
+		return function (array $results) use ($deferred, $id) {
+			[$view, $model, $nodes, $connections] = $results;
+
+			if ($view === null || $model === null) {
+				$deferred->reject(new DoesNotExistException('View or model not found'));
+				return;
+			}
+
+			// Extend every node and connection in parallel, then save the view once all are done.
+			$this->extendAll(nodes: $nodes, connections: $connections)
+				->then(fn (array $extended) => $this->saveExtendedView(view: $view, model: $model, results: $extended, id: $id))
+				->otherwise($this->rejecter(deferred: $deferred));
+		};
+	}//end onViewAndModel()
+
+	/**
+	 * The promise of every node and connection extended, processed in parallel with ReactPHP.
+	 *
+	 * @param array<int, mixed> $nodes       The view's nodes.
+	 * @param array<int, mixed> $connections The view's connections.
+	 *
+	 * @return PromiseInterface Resolves with the extended nodes and connections, in that order.
+	 *
+	 * @spec openspec/specs/software-catalogus-events/spec.md
+	 */
+	private function extendAll(array $nodes, array $connections): PromiseInterface {
+		return all(array_merge(array_map([$this, 'extendNode'], $nodes), array_map([$this, 'extendConnection'], $connections)));
+	}//end extendAll()
+
+	/**
+	 * The callback that rejects a deferred with the error it receives.
+	 *
+	 * @param Deferred $deferred The deferred to reject.
+	 *
+	 * @return callable The rejection callback.
+	 *
+	 * @spec openspec/specs/software-catalogus-events/spec.md
+	 */
+	private function rejecter(Deferred $deferred): callable {
+		return function ($error) use ($deferred) {
+			$deferred->reject($error);
+		};
+	}//end rejecter()
 
 	/**
 	 * The uuid of the already stored view with this identifier, or null when there is none.

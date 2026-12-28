@@ -23,7 +23,7 @@ namespace OCA\Integriq\Adapters\Berichtenbox;
 /**
  * One GLOBE-R-BV-Request batch holding one letter, built and checked against the official XSD.
  *
- * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-the-letter-is-built-to-the-official-schema-and-its-limits-req-dpa-010
+ * @spec openspec/specs/digital-post-adapter/spec.md#requirement-the-letter-is-built-to-the-official-schema-and-its-limits-req-dpa-010
  */
 final class BerichtenboxBatch {
 	/**

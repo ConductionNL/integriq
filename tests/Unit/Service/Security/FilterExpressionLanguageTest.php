@@ -22,13 +22,13 @@ namespace OCA\Integriq\Tests\Unit\Service\Security;
 
 use DateTimeImmutable;
 use OCA\Integriq\Service\Security\FilterExpressionLanguage;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * FilterExpressionLanguage.
- *
- * @covers \OCA\Integriq\Service\Security\FilterExpressionLanguage
  */
+#[CoversClass(\OCA\Integriq\Service\Security\FilterExpressionLanguage::class)]
 class FilterExpressionLanguageTest extends TestCase {
 
 	/**

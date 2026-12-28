@@ -26,15 +26,14 @@ namespace OCA\Integriq\Tests\Unit\Command;
 use OCA\Integriq\Command\RuleToFlow;
 use OCA\Integriq\Exception\EntityNotMigratableException;
 use OCA\Integriq\Service\RuleToFlowGenerator;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Exception\RuntimeException as ConsoleRuntimeException;
 use Symfony\Component\Console\Tester\CommandTester;
 
-/**
- * @covers \OCA\Integriq\Command\RuleToFlow
- */
+#[CoversClass(\OCA\Integriq\Command\RuleToFlow::class)]
 class RuleToFlowTest extends TestCase {
 
 	/**

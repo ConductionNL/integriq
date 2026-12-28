@@ -24,6 +24,7 @@ use OCA\Integriq\Auth\Idp\IdpSecretSeam;
 use OCA\Integriq\Exception\IdpSecretRefusedException;
 use OCA\Integriq\Service\BrokeredCallServiceInterface;
 use OCP\App\IAppManager;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -31,11 +32,11 @@ use Psr\Log\LoggerInterface;
 use RuntimeException;
 
 /**
- * @covers \OCA\Integriq\Auth\Idp\IdpSecretSeam
- * @covers \OCA\Integriq\Exception\IdpSecretRefusedException
  *
  * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-identity-provider-secrets-are-read-from-keepiq-and-fail-closed-req-idpc-004
  */
+#[CoversClass(\OCA\Integriq\Auth\Idp\IdpSecretSeam::class)]
+#[CoversClass(\OCA\Integriq\Exception\IdpSecretRefusedException::class)]
 class IdpSecretSeamTest extends TestCase {
 
 	/**

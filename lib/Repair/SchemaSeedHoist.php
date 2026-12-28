@@ -61,14 +61,7 @@ class SchemaSeedHoist {
 				continue;
 			}
 
-			foreach (self::slugSeeds(seeds: $schema['x-openregister-seed']) as $seed) {
-				// An object a fragment already lists wins; two seeds of one identity would overwrite each other on every import.
-				if (isset($listed[self::seedKey(seed: $seed)]) === false) {
-					$listed[self::seedKey(seed: $seed)] = true;
-					$hoisted[] = $seed;
-				}
-			}
-
+			$hoisted = array_merge($hoisted, self::unlistedSeeds(seeds: $schema['x-openregister-seed'], listed: $listed));
 			unset($descriptor['components']['schemas'][$schemaKey]['x-openregister-seed']);
 		}
 
@@ -79,6 +72,28 @@ class SchemaSeedHoist {
 
 		return $descriptor;
 	}//end hoist()
+
+	/**
+	 * The seeds of one schema that no fragment lists yet, marking them listed.
+	 *
+	 * An object a fragment already lists wins; two seeds of one identity would overwrite each other on every import.
+	 *
+	 * @param mixed                $seeds  The schema's x-openregister-seed value.
+	 * @param array<string, bool> $listed Identities already listed, updated in place.
+	 *
+	 * @return array<int, mixed>
+	 */
+	private static function unlistedSeeds(mixed $seeds, array &$listed): array {
+		$fresh = [];
+		foreach (self::slugSeeds(seeds: $seeds) as $seed) {
+			if (isset($listed[self::seedKey(seed: $seed)]) === false) {
+				$listed[self::seedKey(seed: $seed)] = true;
+				$fresh[] = $seed;
+			}
+		}
+
+		return $fresh;
+	}//end unlistedSeeds()
 
 	/**
 	 * The seeds reordered so a seed comes after every hoisted seed its `@ref:<schema>:<slug>` values name.

@@ -29,6 +29,7 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\Credential\CredentialBrokerService;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\AppFramework\Db\DoesNotExistException;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -39,10 +40,10 @@ use OCA\Integriq\Tests\Support\LegacyObjectArgs;
 /**
  * Identity resolution and signing-key resolution.
  *
- * @covers \OCA\Integriq\Outbound\Identity\SenderIdentityService
  *
  * @spec openspec/changes/archive/2026-11-20-enrol-sender-identity-in-credential-broker/specs/outbound-sender-identity/spec.md#requirement-req-osi-011-signing-keeps-working-once-the-key-is-brokered
  */
+#[CoversClass(\OCA\Integriq\Outbound\Identity\SenderIdentityService::class)]
 class SenderIdentityResolutionTest extends TestCase {
 
 	/**

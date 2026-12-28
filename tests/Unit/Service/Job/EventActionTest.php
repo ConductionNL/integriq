@@ -13,12 +13,11 @@ namespace OCA\Integriq\Tests\Unit\Service\Job;
 
 use OCA\Integriq\Service\EventService;
 use OCA\Integriq\Service\Job\EventAction;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
-/**
- * @covers \OCA\Integriq\Service\Job\EventAction
- */
+#[CoversClass(\OCA\Integriq\Service\Job\EventAction::class)]
 class EventActionTest extends TestCase {
 
 	/**

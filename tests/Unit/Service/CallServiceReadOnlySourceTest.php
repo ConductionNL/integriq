@@ -34,6 +34,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\IAppConfig;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Clock\ClockInterface;
@@ -204,9 +205,8 @@ class CallServiceReadOnlySourceTest extends TestCase {
 	 * @param string $endpoint The endpoint.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider writes
 	 */
+	#[DataProvider('writes')]
 	public function testAWriteIsRefusedBeforeAnythingIsSent(string $method, string $endpoint): void {
 		$service = $this->service();
 		$this->client->expects($this->never())->method('request');
@@ -250,9 +250,8 @@ class CallServiceReadOnlySourceTest extends TestCase {
 	 * @param string              $method      The method the flow node asks for.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider editedAfterImport
 	 */
+	#[DataProvider('editedAfterImport')]
 	public function testAnEditedFlowCannotWrite(array $sourceExtra, array $config, string $method): void {
 		$service = $this->service();
 		$this->client->expects($this->never())->method('request');
@@ -283,9 +282,8 @@ class CallServiceReadOnlySourceTest extends TestCase {
 	 * @param string $endpoint The endpoint.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider allowed
 	 */
+	#[DataProvider('allowed')]
 	public function testAReadAndTheDeclaredSessionCallsGoOut(string $method, string $endpoint): void {
 		$service = $this->service();
 		$sent = null;
@@ -361,9 +359,8 @@ class CallServiceReadOnlySourceTest extends TestCase {
 	 * @param mixed $readOnly The source's readOnly value.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider notReadOnly
 	 */
+	#[DataProvider('notReadOnly')]
 	public function testAnUnguardedSourceStillWrites(mixed $readOnly): void {
 		$service = $this->service();
 		$this->client->expects($this->once())->method('request')->willReturn(new Response(201, [], '{}'));

@@ -22,14 +22,13 @@ use OCA\Integriq\Service\Chat\TalkMessageSource;
 use OCA\Integriq\Service\Chat\TalkThreadReader;
 use OCP\Comments\IComment;
 use OCP\Comments\ICommentsManager;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use RuntimeException;
 
-/**
- * @covers \OCA\Integriq\Service\Chat\TalkThreadReader
- */
+#[CoversClass(\OCA\Integriq\Service\Chat\TalkThreadReader::class)]
 class TalkThreadReaderTest extends TestCase {
 
 	/**

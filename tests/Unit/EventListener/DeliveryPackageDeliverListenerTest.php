@@ -19,15 +19,16 @@ use OCA\OpenRegister\Db\SchemaMapper;
 use OCA\OpenRegister\Event\ObjectCreatingEvent;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
 use OCP\AppFramework\Utility\ITimeFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
 /**
  * A built package moved to delivered is sent (REQ-WOOM-006).
- *
- * @covers \OCA\Integriq\EventListener\DeliveryPackageDeliverListener
- * @uses   \OCA\Integriq\Service\Publication\SavedObjectSchema
  */
+#[CoversClass(\OCA\Integriq\EventListener\DeliveryPackageDeliverListener::class)]
+#[UsesClass(\OCA\Integriq\Service\Publication\SavedObjectSchema::class)]
 class DeliveryPackageDeliverListenerTest extends TestCase {
 
 	/**

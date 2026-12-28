@@ -32,6 +32,7 @@ use OCA\OpenRegister\Service\Flow\FlowStop;
 use OCA\OpenRegister\Service\Flow\FlowSuspension;
 use OCP\IL10N;
 use OCP\IURLGenerator;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -220,9 +221,8 @@ class ApprovalRequestNodeGoldenTest extends TestCase {
 	 * @param array<string,mixed> $expected The outcome.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider cases
 	 */
+	#[DataProvider('cases')]
 	public function testEveryCaseAnswersAsPinned(array $case, array $expected): void {
 		$this->assertSame($expected, $this->runNode(case: $case));
 

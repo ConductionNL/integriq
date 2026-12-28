@@ -51,22 +51,22 @@ use OCP\Files\Folder;
 use OCP\SystemTag\ISystemTag;
 use OCP\SystemTag\ISystemTagManager;
 use OCP\SystemTag\ISystemTagObjectMapper;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionMethod;
 use RuntimeException;
 
-/**
- * @covers \OCA\Integriq\Service\WatchedFolder\WatchedFileIngestJob
- * @covers \OCA\Integriq\Service\WatchedFolderService
- * @covers \OCA\Integriq\Service\WatchedFolder\WatchedFileWriter
- * @covers \OCA\Integriq\Service\WatchedFolder\WatchedFileMarker
- * @covers \OCA\Integriq\Service\WatchedFolder\WatchedFileDelivery
- * @covers \OCA\Integriq\Event\WatchedFileHandOver
- * @uses   \OCA\Integriq\Event\WatchedFileArrivedEvent
- * @covers \OCA\Integriq\Service\WatchedFolder\WatchedFolder
- */
+#[CoversClass(\OCA\Integriq\Service\WatchedFolder\WatchedFileIngestJob::class)]
+#[CoversClass(\OCA\Integriq\Service\WatchedFolderService::class)]
+#[CoversClass(\OCA\Integriq\Service\WatchedFolder\WatchedFileWriter::class)]
+#[CoversClass(\OCA\Integriq\Service\WatchedFolder\WatchedFileMarker::class)]
+#[CoversClass(\OCA\Integriq\Service\WatchedFolder\WatchedFileDelivery::class)]
+#[CoversClass(\OCA\Integriq\Event\WatchedFileHandOver::class)]
+#[UsesClass(\OCA\Integriq\Event\WatchedFileArrivedEvent::class)]
+#[CoversClass(\OCA\Integriq\Service\WatchedFolder\WatchedFolder::class)]
 final class WatchedFileIngestJobTest extends TestCase {
 
 	/**

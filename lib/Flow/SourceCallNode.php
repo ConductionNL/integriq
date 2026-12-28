@@ -725,10 +725,7 @@ class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 		}
 
 		try {
-			$result = $this->outcomeOf(settled: $run->settled[$run->index], target: $this->targetOf(run: $run));
-			if (is_array($run->config['paginate'] ?? null) === true) {
-				$result = $this->followPages(run: $run, first: $result);
-			}
+			$result = $this->resultFor(run: $run);
 		} catch (FlowNodeException $exception) {
 			return $this->absorbFailure(run: $run, exception: $exception);
 		}
@@ -738,6 +735,26 @@ class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 
 		return $this->outputItem(run: $run, json: $json);
 	}//end outputFor()
+
+	/**
+	 * The current item's call result, with its later pages when the step paginates.
+	 *
+	 * @param SourceCallRun $run The step run, `index` naming the item.
+	 *
+	 * @return array The result.
+	 *
+	 * @throws FlowNodeException When the call or a later page failed.
+	 *
+	 * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/specs/flow-nodes/spec.md
+	 */
+	private function resultFor(SourceCallRun $run): array {
+		$result = $this->outcomeOf(settled: $run->settled[$run->index], target: $this->targetOf(run: $run));
+		if (is_array($run->config['paginate'] ?? null) === true) {
+			$result = $this->followPages(run: $run, first: $result);
+		}
+
+		return $result;
+	}//end resultFor()
 
 	/**
 	 * Read the pages after the first, through the same source, one after another.
@@ -1029,7 +1046,7 @@ class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 	 *
 	 * @return int|null The duration, or null when the call log holds none.
 	 *
-	 * @spec openspec/changes/environment-status-sources/specs/environment-status-sources/spec.md#requirement-req-ess-002-a-source-call-reports-how-long-it-took
+	 * @spec openspec/specs/environment-status-sources/spec.md#requirement-req-ess-002-a-source-call-reports-how-long-it-took
 	 */
 	private static function latencyOf(array $response): ?int {
 		if (is_numeric($response['responseTime'] ?? null) === false) {
