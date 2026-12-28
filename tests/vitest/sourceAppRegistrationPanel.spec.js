@@ -9,7 +9,7 @@
  * the section context CnDetailPage provides and assert when it shows, what it
  * says and where its form posts.
  *
- * @spec openspec/changes/integrations-as-flow-configuration/tasks.md
+ * @spec openspec/specs/provider-app-registration/spec.md#requirement-a-provider-app-is-registered-from-configuration-req-par-001
  */
 
 import { mount } from '@vue/test-utils'

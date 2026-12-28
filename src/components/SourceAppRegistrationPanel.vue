@@ -12,7 +12,7 @@
   sends the browser on to the provider; the callback stores the outcome in
   `configuration.registration.state`, which this panel shows.
 
-  @spec openspec/changes/integrations-as-flow-configuration/tasks.md
+  @spec openspec/specs/provider-app-registration/spec.md#requirement-a-provider-app-is-registered-from-configuration-req-par-001
 -->
 <template>
 	<section v-if="declaresRegistration" class="appRegistration" data-testid="source-app-registration-panel">

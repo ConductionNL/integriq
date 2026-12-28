@@ -143,6 +143,30 @@ class AppRegistrationCredentials {
 	}//end addField()
 
 	/**
+	 * Remove a registered app's credential from the broker.
+	 *
+	 * @param string $credentialId The credential the registration stored.
+	 *
+	 * @return void
+	 *
+	 * @throws RuntimeException When the broker cannot or will not remove it.
+	 *
+	 * @spec openspec/specs/provider-app-registration/spec.md#requirement-a-provider-app-is-registered-from-configuration-req-par-001
+	 */
+	public function forget(string $credentialId): void {
+		$broker = $this->broker();
+		if (method_exists($broker, 'forget') === false) {
+			throw new RuntimeException(message: 'The installed OpenRegister credential broker cannot remove a credential.');
+		}
+
+		try {
+			$broker->forget($credentialId, 'personal');
+		} catch (Throwable $exception) {
+			throw new RuntimeException(message: 'The credential broker refused to remove the app credential ('.$exception::class.').');
+		}
+	}//end forget()
+
+	/**
 	 * The broker.
 	 *
 	 * @return object
