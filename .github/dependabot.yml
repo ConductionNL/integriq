@@ -72,6 +72,18 @@ updates:
         - "*"
       exclude:
         - "conduction/*"
+    # Nextcloud 32 to 35 bundle Symfony 6.4 and 7.4. These three share the
+    # server's copy at runtime, so a major 8 would stop matching the API the
+    # app runs on. css-selector, options-resolver and var-exporter are not
+    # bundled and stay free to move to 8
+    # (ConductionNL/.github#1205).
+    ignore:
+      - dependency-name: "symfony/console"
+        versions: [">=8"]
+      - dependency-name: "symfony/dom-crawler"
+        versions: [">=8"]
+      - dependency-name: "symfony/http-foundation"
+        versions: [">=8"]
 
   # Keeps the commit-SHA pins of the workflow actions current; the version
   # comment next to each pin is what dependabot reads and rewrites.

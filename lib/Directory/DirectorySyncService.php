@@ -62,6 +62,25 @@ use Throwable;
 class DirectorySyncService implements DirectorySyncServiceInterface {
 
 	/**
+	 * What a run that changed nothing reports, before the run fills in its own figures.
+	 */
+	private const EMPTY_RECORD = [
+		'usersRead' => 0,
+		'groupsRead' => 0,
+		'managedGroups' => [],
+		'additions' => [],
+		'removals' => [],
+		'membershipsAdded' => 0,
+		'membershipsRemoved' => 0,
+		'failures' => [],
+		'openWork' => [],
+		'groupsCreated' => [],
+		'guard' => null,
+		'status' => 'success',
+	];
+
+
+	/**
 	 * Guard reason: the directory did not answer completely.
 	 *
 	 * @var string
@@ -300,22 +319,28 @@ class DirectorySyncService implements DirectorySyncServiceInterface {
 
 		foreach ($managedGroups as $groupId) {
 			$group = $this->groupManager->get($groupId);
-			if ($group === null) {
-				$current[$groupId] = [];
-				continue;
-			}
-
-			$members = [];
-			foreach ($group->getUsers() as $user) {
-				$members[] = $user->getUID();
-			}
-
-			$current[$groupId] = $members;
+			$current[$groupId] = $this->memberIds(group: $group);
 		}
 
 		return $current;
 
 	}//end currentMemberships()
+
+	/**
+	 * The user ids in a group, empty for a group that does not exist.
+	 *
+	 * @param \OCP\IGroup|null $group The group, or null when it is gone.
+	 *
+	 * @return array<int,string> The member user ids.
+	 */
+	private function memberIds(?\OCP\IGroup $group): array {
+		if ($group === null) {
+			return [];
+		}
+
+		return array_values(array_map(static fn ($user): string => $user->getUID(), $group->getUsers()));
+
+	}//end memberIds()
 
 	/**
 	 * Whether this run must stop before writing, and why.
@@ -591,21 +616,17 @@ class DirectorySyncService implements DirectorySyncServiceInterface {
 	private function baseRecord(DirectorySyncRun $run, DirectorySnapshot $snapshot): array {
 		$plan = $run->plan;
 
-		return [
-			'dryRun' => $run->dryRun,
-			'usersRead' => count($snapshot->getEntries()),
-			'groupsRead' => count($snapshot->getDirectoryGroups()),
-			'managedGroups' => $plan['managedGroups'],
-			'additions' => $plan['additions'],
-			'removals' => $plan['removals'],
-			'membershipsAdded' => 0,
-			'membershipsRemoved' => 0,
-			'failures' => $plan['failures'],
-			'openWork' => [],
-			'groupsCreated' => [],
-			'guard' => null,
-			'status' => 'success',
-		];
+		return array_merge(
+			$this->emptyRecord(dryRun: $run->dryRun),
+			[
+				'usersRead' => count($snapshot->getEntries()),
+				'groupsRead' => count($snapshot->getDirectoryGroups()),
+				'managedGroups' => $plan['managedGroups'],
+				'additions' => $plan['additions'],
+				'removals' => $plan['removals'],
+				'failures' => $plan['failures'],
+			]
+		);
 
 	}//end baseRecord()
 
@@ -620,24 +641,27 @@ class DirectorySyncService implements DirectorySyncServiceInterface {
 	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-the-directory-to-group-mapping-is-declared-not-coded-req-ds-002
 	 */
 	private function refusalRecord(DirectorySyncRefusalException $refusal, bool $dryRun): array {
-		return [
-			'dryRun' => $dryRun,
-			'usersRead' => 0,
-			'groupsRead' => 0,
-			'managedGroups' => [],
-			'additions' => [],
-			'removals' => [],
-			'membershipsAdded' => 0,
-			'membershipsRemoved' => 0,
-			'failures' => [],
-			'openWork' => [],
-			'groupsCreated' => [],
-			'guard' => null,
-			'status' => 'refused',
-			'refusal' => array_merge(['message' => $refusal->getMessage()], $refusal->getContext()),
-		];
+		return array_merge(
+			$this->emptyRecord(dryRun: $dryRun),
+			[
+				'status' => 'refused',
+				'refusal' => array_merge(['message' => $refusal->getMessage()], $refusal->getContext()),
+			]
+		);
 
 	}//end refusalRecord()
+
+	/**
+	 * The record of a run that changed nothing.
+	 *
+	 * @param boolean $dryRun Whether this is a preview.
+	 *
+	 * @return array<string,mixed> The record.
+	 */
+	private function emptyRecord(bool $dryRun): array {
+		return array_merge(['dryRun' => $dryRun], self::EMPTY_RECORD);
+
+	}//end emptyRecord()
 
 	/**
 	 * Write the run record and answer it.
