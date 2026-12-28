@@ -1,0 +1,14 @@
+{
+    "conditions": [],
+    "description": "The contracts of the Jira attachments of CRM issues: each links one attachment id to the pipelinq lead or ticket its file is stored on, with the file name (originKey), the Jira address (originUrl) and who added it when (note). The `crm-issue-attachments` flow writes them; an attachment whose contract is committed is not fetched again. It reads nothing itself: the attachments come with the issues of `crm-issues`.",
+    "name": "CRM attachments",
+    "slug": "crm-attachments",
+    "sourceConfig": {},
+    "sourceId": "jira-cloud",
+    "sourceTargetMapping": "",
+    "sourceType": "api",
+    "syncMode": "full",
+    "targetId": "pipelinq/ticket",
+    "targetType": "register/schema",
+    "version": "1.0.0"
+}
