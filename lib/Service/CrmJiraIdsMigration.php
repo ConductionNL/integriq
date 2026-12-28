@@ -57,11 +57,41 @@ class CrmJiraIdsMigration {
 	private const PAGE = 200;
 
 	/**
+	 * Whether this run saves (false: a dry run).
+	 *
+	 * @var boolean
+	 */
+	private bool $apply = false;
+
+	/**
+	 * The Jira site address of this run.
+	 *
+	 * @var string
+	 */
+	private string $site = '';
+
+	/**
+	 * The schema being read.
+	 *
+	 * @var string
+	 */
+	private string $current = '';
+
+	/**
+	 * The counts of this run.
+	 *
+	 * @var array<string, int>
+	 */
+	private array $counts = [];
+
+	/**
 	 * Constructor.
 	 *
 	 * @param OrObjectService                         $objects   Reads and saves leads and tickets.
 	 * @param SynchronizationContractServiceInterface $contracts Reads and persists contracts.
 	 * @param LoggerInterface                         $logger    Records an object that could not be moved.
+	 *
+	 * @spec openspec/changes/crm-ids-on-contracts/specs/jira-tempo-sync/spec.md#requirement-existing-leads-and-tickets-are-cleaned
 	 */
 	public function __construct(
 		private readonly OrObjectService $objects,
@@ -81,22 +111,12 @@ class CrmJiraIdsMigration {
 	 * @spec openspec/changes/crm-ids-on-contracts/specs/jira-tempo-sync/spec.md#requirement-existing-leads-and-tickets-are-cleaned
 	 */
 	public function run(bool $apply, string $site=''): array {
-		$counts = ['scanned' => 0, 'jiraObjects' => 0, 'noContract' => 0, 'contractsUpdated' => 0, 'objectsCleared' => 0, 'failed' => 0];
-		foreach (self::SCHEMAS as $schema) {
-			$offset = 0;
-			do {
-				$page = $this->page(schema: $schema, offset: $offset);
-				foreach ($page as $object) {
-					$counts['scanned']++;
-					$this->one(object: $object, schema: $schema, apply: $apply, site: $site, counts: $counts);
-				}
+		$this->apply  = $apply;
+		$this->site   = $site;
+		$this->counts = ['scanned' => 0, 'jiraObjects' => 0, 'noContract' => 0, 'contractsUpdated' => 0, 'objectsCleared' => 0, 'failed' => 0];
+		array_map($this->schema(...), self::SCHEMAS);
 
-				$offset += self::PAGE;
-				$full = (count($page) === self::PAGE);
-			} while ($full === true);
-		}
-
-		return $counts;
+		return $this->counts;
 	}//end run()
 
 	/**
@@ -120,23 +140,22 @@ class CrmJiraIdsMigration {
 	/**
 	 * The fields a contract still lacks: the key, and the browse address when a site is given.
 	 *
-	 * @param array<string, mixed> $contract The contract data.
-	 * @param string               $key      The Jira key.
-	 * @param string               $site     The Jira site address.
+	 * @param array<string, mixed>  $contract The contract data.
+	 * @param array<string, string> $ids      The `key` and the `site` address.
 	 *
 	 * @return array<string, string> The fields to set; empty when the contract holds them.
 	 *
 	 * @spec openspec/changes/crm-ids-on-contracts/specs/jira-tempo-sync/spec.md#requirement-existing-leads-and-tickets-are-cleaned
 	 */
-	public function contractUpdate(array $contract, string $key, string $site): array {
+	public function contractUpdate(array $contract, array $ids): array {
 		$update = [];
 		if (trim((string)($contract['originKey'] ?? '')) === '') {
-			$update['originKey'] = $key;
+			$update['originKey'] = $ids['key'];
 		}
 
-		$site = rtrim(trim($site), '/');
+		$site = rtrim(trim($ids['site']), '/');
 		if (trim((string)($contract['originUrl'] ?? '')) === '' && $site !== '') {
-			$update['originUrl'] = $site . '/browse/' . $key;
+			$update['originUrl'] = $site . '/browse/' . $ids['key'];
 		}
 
 		return $update;
@@ -158,53 +177,110 @@ class CrmJiraIdsMigration {
 	}//end cleared()
 
 	/**
-	 * One lead or ticket.
+	 * Every object of one schema, page by page.
 	 *
-	 * @param ObjectEntity     $object The object.
-	 * @param string           $schema Its schema.
-	 * @param boolean          $apply  False for a dry run.
-	 * @param string           $site   The Jira site address.
-	 * @param array<string,int> $counts The counts, updated in place.
+	 * @param string $schema The schema.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/crm-ids-on-contracts/specs/jira-tempo-sync/spec.md#requirement-existing-leads-and-tickets-are-cleaned
 	 */
-	private function one(ObjectEntity $object, string $schema, bool $apply, string $site, array &$counts): void {
-		$data = ($object->getObject() ?? []);
-		$key  = $this->keyOf(data: $data);
+	private function schema(string $schema): void {
+		$this->current = $schema;
+		$offset        = 0;
+		do {
+			$page = $this->page(schema: $schema, offset: $offset);
+			array_map(fn (ObjectEntity $object) => $this->one(object: $object), $page);
+			$offset += self::PAGE;
+		} while (count($page) === self::PAGE);
+	}//end schema()
+
+	/**
+	 * One lead or ticket: counted, and moved when it still holds a Jira key and has a contract.
+	 *
+	 * @param ObjectEntity $object The object.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/crm-ids-on-contracts/specs/jira-tempo-sync/spec.md#requirement-existing-leads-and-tickets-are-cleaned
+	 */
+	private function one(ObjectEntity $object): void {
+		$this->counts['scanned']++;
+		$key = $this->keyOf(data: ($object->getObject() ?? []));
 		if ($key === null) {
 			return;
 		}
 
-		$counts['jiraObjects']++;
+		$this->counts['jiraObjects']++;
 		$contracts = $this->crmContracts(uuid: (string)$object->getUuid());
 		if ($contracts === []) {
-			$counts['noContract']++;
+			$this->counts['noContract']++;
 			return;
 		}
 
+		$this->attempt(object: $object, contracts: $this->withKey(contracts: $contracts, key: $key));
+	}//end one()
+
+	/**
+	 * Pair each contract with the ids it should hold.
+	 *
+	 * @param list<array<string, mixed>> $contracts The contracts.
+	 * @param string                     $key       The Jira key.
+	 *
+	 * @return list<array{contract: array<string, mixed>, ids: array<string, string>}> The pairs.
+	 *
+	 * @spec openspec/changes/crm-ids-on-contracts/specs/jira-tempo-sync/spec.md#requirement-existing-leads-and-tickets-are-cleaned
+	 */
+	private function withKey(array $contracts, string $key): array {
+		$ids = ['key' => $key, 'site' => $this->site];
+
+		return array_map(static fn (array $contract): array => ['contract' => $contract, 'ids' => $ids], $contracts);
+	}//end withKey()
+
+	/**
+	 * Move one object's key; a failure is counted and logged, and the object keeps its fields.
+	 *
+	 * @param ObjectEntity                                                                     $object    The object.
+	 * @param list<array{contract: array<string, mixed>, ids: array<string, string>}> $contracts Its contracts with their ids.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/crm-ids-on-contracts/specs/jira-tempo-sync/spec.md#requirement-existing-leads-and-tickets-are-cleaned
+	 */
+	private function attempt(ObjectEntity $object, array $contracts): void {
 		try {
-			foreach ($contracts as $contract) {
-				$update = $this->contractUpdate(contract: $contract, key: $key, site: $site);
-				if ($update !== [] && $apply === true) {
-					$this->contracts->persist(contract: array_merge($contract, $update));
-				}
-
-				$counts['contractsUpdated'] += (int)($update !== []);
+			array_map($this->fill(...), $contracts);
+			if ($this->apply === true) {
+				$this->save(object: $object);
 			}
 
-			if ($apply === true) {
-				$this->save(schema: $schema, uuid: (string)$object->getUuid(), data: $this->cleared(data: $data));
-			}
-
-			$counts['objectsCleared']++;
+			$this->counts['objectsCleared']++;
 		} catch (Throwable $exception) {
-			$counts['failed']++;
+			$this->counts['failed']++;
 			$this->logger->error(
 				'[CrmJiraIdsMigration] An object kept its Jira ids: ' . $exception->getMessage(),
 				['object' => $object->getUuid(), 'exception' => $exception]
 			);
 		}
-	}//end one()
+	}//end attempt()
+
+	/**
+	 * Give one contract the key and address it lacks.
+	 *
+	 * @param array{contract: array<string, mixed>, ids: array<string, string>} $pair The contract with its ids.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/crm-ids-on-contracts/specs/jira-tempo-sync/spec.md#requirement-existing-leads-and-tickets-are-cleaned
+	 */
+	private function fill(array $pair): void {
+		$update = $this->contractUpdate(contract: $pair['contract'], ids: $pair['ids']);
+		if ($update !== [] && $this->apply === true) {
+			$this->contracts->persist(contract: array_merge($pair['contract'], $update));
+		}
+
+		$this->counts['contractsUpdated'] += (int)($update !== []);
+	}//end fill()
 
 	/**
 	 * The `crm-issues` contracts whose target is the object.
@@ -212,6 +288,8 @@ class CrmJiraIdsMigration {
 	 * @param string $uuid The object uuid.
 	 *
 	 * @return list<array<string, mixed>> Each contract's data with its `uuid`.
+	 *
+	 * @spec openspec/changes/crm-ids-on-contracts/specs/jira-tempo-sync/spec.md#requirement-existing-leads-and-tickets-are-cleaned
 	 */
 	private function crmContracts(string $uuid): array {
 		$found = [];
@@ -232,6 +310,8 @@ class CrmJiraIdsMigration {
 	 * @param integer $offset The first row.
 	 *
 	 * @return list<ObjectEntity> The objects.
+	 *
+	 * @spec openspec/changes/crm-ids-on-contracts/specs/jira-tempo-sync/spec.md#requirement-existing-leads-and-tickets-are-cleaned
 	 */
 	private function page(string $schema, int $offset): array {
 		$result = $this->objects->findAll(
@@ -244,20 +324,20 @@ class CrmJiraIdsMigration {
 	}//end page()
 
 	/**
-	 * Save an object silently: no event, so no flow starts on it.
+	 * Save an object silently, without its Jira fields: no event, so no flow starts on it.
 	 *
-	 * @param string               $schema The schema.
-	 * @param string               $uuid   The object uuid.
-	 * @param array<string, mixed> $data   The data without its Jira fields.
+	 * @param ObjectEntity $object The object.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/crm-ids-on-contracts/specs/jira-tempo-sync/spec.md#requirement-existing-leads-and-tickets-are-cleaned
 	 */
-	private function save(string $schema, string $uuid, array $data): void {
+	private function save(ObjectEntity $object): void {
 		$this->objects->saveObject(
-			object: $data,
+			object: $this->cleared(data: ($object->getObject() ?? [])),
 			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: 'pipelinq', schema: $schema),
-				uuid: $uuid,
+				target: new ObjectFindTarget(register: 'pipelinq', schema: $this->current),
+				uuid: (string)$object->getUuid(),
 				policy: new SavePolicy(silent: true)
 			),
 			_rbac: false,

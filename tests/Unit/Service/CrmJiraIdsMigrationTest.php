@@ -105,11 +105,11 @@ final class CrmJiraIdsMigrationTest extends TestCase {
 
 		$this->assertSame(
 			['originKey' => 'AQ-7', 'originUrl' => 'https://example.atlassian.net/browse/AQ-7'],
-			$migration->contractUpdate(contract: [], key: 'AQ-7', site: 'https://example.atlassian.net/')
+			$migration->contractUpdate(contract: [], ids: ['key' => 'AQ-7', 'site' => 'https://example.atlassian.net/'])
 		);
-		$this->assertSame(['originKey' => 'AQ-7'], $migration->contractUpdate(contract: ['originUrl' => 'https://x/browse/AQ-7'], key: 'AQ-7', site: 'https://x'));
-		$this->assertSame(['originKey' => 'AQ-7'], $migration->contractUpdate(contract: [], key: 'AQ-7', site: ''));
-		$this->assertSame([], $migration->contractUpdate(contract: ['originKey' => 'AQ-7', 'originUrl' => 'u'], key: 'AQ-7', site: 'https://x'));
+		$this->assertSame(['originKey' => 'AQ-7'], $migration->contractUpdate(contract: ['originUrl' => 'https://x/browse/AQ-7'], ids: ['key' => 'AQ-7', 'site' => 'https://x']));
+		$this->assertSame(['originKey' => 'AQ-7'], $migration->contractUpdate(contract: [], ids: ['key' => 'AQ-7', 'site' => '']));
+		$this->assertSame([], $migration->contractUpdate(contract: ['originKey' => 'AQ-7', 'originUrl' => 'u'], ids: ['key' => 'AQ-7', 'site' => 'https://x']));
 	}//end testAContractKeepsWhatItHolds()
 
 	/**
