@@ -28,15 +28,16 @@ use OCA\Integriq\Outbound\MessageRecorder;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\ICertificateManager;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Sign, encrypt, verify and recipient-key lookup.
  *
- * @covers \OCA\Integriq\Outbound\Identity\OutboundSecurityService
  *
  * @spec openspec/changes/archive/2026-11-26-outbound-sender-identity-and-deliverability/specs/outbound-sender-identity/spec.md
  */
+#[CoversClass(\OCA\Integriq\Outbound\Identity\OutboundSecurityService::class)]
 class OutboundSecurityCryptoTest extends TestCase {
 
 	private const MESSAGE = "Content-Type: text/plain\r\n\r\nUw aanvraag is ontvangen.\r\n";

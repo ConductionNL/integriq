@@ -21,11 +21,10 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Gateway;
 
 use OCA\Integriq\Gateway\GatewayDelivery;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Integriq\Gateway\GatewayDelivery
- */
+#[CoversClass(\OCA\Integriq\Gateway\GatewayDelivery::class)]
 class GatewayDeliveryTest extends TestCase {
 
 	/**

@@ -1,0 +1,14 @@
+{
+  "change": "class-roster-vendor-sources",
+  "project": "integriq",
+  "repo": "ConductionNL/integriq",
+  "base_branch": "main",
+  "tracking_issue": 5343,
+  "feature_branch": "feature/5343/class-roster-vendor-sources",
+  "created": "2026-12-27",
+  "tasks": [
+    { "id": 1, "title": "Magister's own API as a roster source", "status": "pending" },
+    { "id": 2, "title": "Somtoday's own API as a roster source", "status": "pending" },
+    { "id": 3, "title": "A recurring run of the class-roster import job", "status": "done" }
+  ]
+}

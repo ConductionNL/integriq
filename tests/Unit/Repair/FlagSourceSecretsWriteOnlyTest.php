@@ -24,14 +24,13 @@ namespace OCA\Integriq\Tests\Unit\Repair;
 
 use OCA\Integriq\Repair\FlagSourceSecretsWriteOnly;
 use OCP\Migration\IOutput;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
-/**
- * @covers \OCA\Integriq\Repair\FlagSourceSecretsWriteOnly
- */
+#[CoversClass(\OCA\Integriq\Repair\FlagSourceSecretsWriteOnly::class)]
 class FlagSourceSecretsWriteOnlyTest extends TestCase {
 
 	/**

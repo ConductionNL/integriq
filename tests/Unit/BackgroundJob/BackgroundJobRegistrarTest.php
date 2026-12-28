@@ -34,13 +34,13 @@ use OCA\Integriq\BackgroundJob\RetentionRebaseJobScheduler;
 use OCA\Integriq\BackgroundJob\RetentionRebaseSchedulerInterface;
 use OCA\Integriq\BackgroundJob\TraceExportSchedulerInterface;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The registrar binds every job scheduling contract to its scheduler.
- *
- * @covers \OCA\Integriq\BackgroundJob\BackgroundJobRegistrar
  */
+#[CoversClass(\OCA\Integriq\BackgroundJob\BackgroundJobRegistrar::class)]
 class BackgroundJobRegistrarTest extends TestCase {
 	private const EXPECTED = [
 		EventFanOutSchedulerInterface::class => ProcessEventJobScheduler::class,

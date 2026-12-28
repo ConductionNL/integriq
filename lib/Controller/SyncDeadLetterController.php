@@ -82,10 +82,9 @@ class SyncDeadLetterController extends Controller {
 	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
 	public function index(): JSONResponse {
 		$statusParam = (string)$this->request->getParam('status', '');
+		$statuses = ['failed'];
 		if ($statusParam !== '') {
 			$statuses = array_values(array_filter(array_map('trim', explode(',', $statusParam))));
-		} else {
-			$statuses = ['failed'];
 		}
 
 		$filters = [

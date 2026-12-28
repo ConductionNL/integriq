@@ -26,6 +26,7 @@ use OCP\DB\IPreparedStatement;
 use OCP\DB\IResult;
 use OCP\IDBConnection;
 use OCP\Migration\IOutput;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -35,9 +36,8 @@ use Psr\Log\LoggerInterface;
  * warning and leaves the data as it was: no registers or no table list means
  * nothing to do, an unreadable schema or column list skips that table, and a
  * failed statement is not counted.
- *
- * @covers \OCA\Integriq\Repair\RenameDutchColumns
  */
+#[CoversClass(\OCA\Integriq\Repair\RenameDutchColumns::class)]
 final class RenameDutchColumnsFailureTest extends TestCase {
 
 	private const SHARD = 'oc_openregister_table_7_41';

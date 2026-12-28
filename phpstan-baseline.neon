@@ -53,4 +53,3 @@ parameters:
 			identifier: function.impossibleType
 			count: 1
 			path: lib/Service/SynchronizationService.php
-

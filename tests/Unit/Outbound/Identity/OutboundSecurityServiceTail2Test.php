@@ -27,13 +27,13 @@ use OCA\Integriq\Outbound\Identity\SenderIdentityService;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\ICertificateManager;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for the exception paths of verify() and encrypt().
- *
- * @covers \OCA\Integriq\Outbound\Identity\OutboundSecurityService
  */
+#[CoversClass(\OCA\Integriq\Outbound\Identity\OutboundSecurityService::class)]
 class OutboundSecurityServiceTail2Test extends TestCase {
 
 	/**

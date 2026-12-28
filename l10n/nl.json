@@ -5825,7 +5825,11 @@
         "integriq stops using {app}. Features that use this connection stop until you connect an App again. The App itself stays on GitHub.": "integriq gebruikt {app} niet meer. Functies die deze verbinding gebruiken, stoppen tot je opnieuw een App koppelt. De App zelf blijft op GitHub staan.",
         "the App": "de App",
         "The App could not be disconnected.": "De App kon niet worden losgekoppeld.",
-        "The folder joins into {size}, more than the {limit} this server accepts in one request. Nothing was sent.": "De map wordt samen {size}, meer dan de {limit} die deze server in één verzoek aanneemt. Er is niets verstuurd."
+        "The folder joins into {size}, more than the {limit} this server accepts in one request. Nothing was sent.": "De map wordt samen {size}, meer dan de {limit} die deze server in één verzoek aanneemt. Er is niets verstuurd.",
+        "Origin URL": "Oorsprong-URL",
+        "Origin key": "Oorsprongsleutel",
+        "The address of the origin record in its own system, for an \"Open in\" link. Kept here so the target object never stores it.": "Het adres van het oorspronkelijke record in het eigen systeem, voor een link \"Openen in\". Het staat hier, zodat het doelobject het nooit opslaat.",
+        "The key people read for the origin record in its own system, for example a Jira issue key such as CX-123. Kept here so the target object never stores it.": "De sleutel waaronder mensen het oorspronkelijke record in het eigen systeem kennen, bijvoorbeeld een Jira-issuesleutel zoals CX-123. Het staat hier, zodat het doelobject het nooit opslaat."
     },
     "plurals": {}
 }

@@ -22,13 +22,13 @@ use OCA\Integriq\Auth\Idp\AtomicCache;
 use OCP\ICache;
 use OCP\ICacheFactory;
 use OCP\IMemcache;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Only a distributed cache with an atomic add is handed out.
- *
- * @covers \OCA\Integriq\Auth\Idp\AtomicCache
  */
+#[CoversClass(\OCA\Integriq\Auth\Idp\AtomicCache::class)]
 class AtomicCacheTest extends TestCase {
 
 	/**
