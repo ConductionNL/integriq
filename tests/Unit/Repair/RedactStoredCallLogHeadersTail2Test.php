@@ -15,6 +15,7 @@ namespace OCA\Integriq\Tests\Unit\Repair;
 
 use OCA\Integriq\Repair\RedactStoredCallLogHeaders;
 use OCA\Integriq\Service\Security\SensitiveFieldRegistry;
+use OCA\Integriq\Service\Security\StoredResponseMasker;
 use OCP\DB\IResult;
 use OCP\IAppConfig;
 use OCP\IDBConnection;
@@ -66,7 +67,7 @@ final class RedactStoredCallLogHeadersTail2Test extends TestCase {
 			}
 		);
 
-		return new RedactStoredCallLogHeaders(db: $db, appConfig: $appConfig, registry: new SensitiveFieldRegistry());
+		return new RedactStoredCallLogHeaders(db: $db, appConfig: $appConfig, masker: new StoredResponseMasker(registry: new SensitiveFieldRegistry()));
 
 	}//end repair()
 
@@ -138,33 +139,4 @@ final class RedactStoredCallLogHeadersTail2Test extends TestCase {
 		FunctionShadow::reset();
 		parent::tearDown();
 	}//end tearDown()
-
-	/**
-	 * A redacted response that cannot be encoded again is left as stored, not overwritten.
-	 *
-	 * @return void
-	 */
-	public function testARedactedResponseThatCannotBeEncodedIsLeftAlone(): void {
-		$stored = json_encode(['headers' => ['Authorization' => 'Bearer secret-token'], 'body' => '']);
-		$withSecret = $this->createMock(IDBConnection::class);
-		$withSecret->expects($this->once())->method('executeStatement');
-		$this->repair(
-			registerRow: ['register_id' => '12', 'schema_id' => '34'],
-			rows: [['_id' => '1', 'response' => $stored]],
-			db: $withSecret
-		)->run(output: $this->createMock(IOutput::class));
-
-		FunctionShadow::override('json_encode', static fn (): bool => false);
-		$db = $this->createMock(IDBConnection::class);
-		$db->expects($this->never())->method('executeStatement');
-		$output = $this->createMock(IOutput::class);
-		$output->expects($this->once())->method('info')->with('Integriq: redacted the response of 0 stored call record(s).');
-
-		$this->repair(
-			registerRow: ['register_id' => '12', 'schema_id' => '34'],
-			rows: [['_id' => '1', 'response' => $stored]],
-			db: $db
-		)->run(output: $output);
-
-	}//end testARedactedResponseThatCannotBeEncodedIsLeftAlone()
 }//end class

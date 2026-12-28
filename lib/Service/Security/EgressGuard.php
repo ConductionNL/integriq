@@ -56,13 +56,6 @@ use OCP\IAppConfig;
 class EgressGuard implements EgressGuardInterface {
 
 	/**
-	 * App config key holding the comma-separated list of allowed internal hosts.
-	 *
-	 * @var string
-	 */
-	public const ALLOWED_HOSTS_KEY = 'egress_allowed_hosts';
-
-	/**
 	 * Host names that serve cloud instance metadata.
 	 *
 	 * @var array<int, string>

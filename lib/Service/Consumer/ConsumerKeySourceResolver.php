@@ -28,7 +28,6 @@ declare(strict_types=1);
 namespace OCA\Integriq\Service\Consumer;
 
 use Jose\Component\Core\JWK;
-use Jose\Component\Core\Util\RSAKey;
 use OCA\Integriq\Exception\AuthenticationException;
 use OCA\Integriq\Service\CallServiceInterface;
 use OCA\Integriq\Service\Jwks\JwksLookup;
@@ -36,6 +35,7 @@ use OCA\Integriq\Service\Jwks\JwksResolver;
 use OCA\Integriq\Service\Jwks\JwksResolverProfile;
 use OCP\ICache;
 use OCP\ICacheFactory;
+use phpseclib3\Crypt\RSA;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
@@ -513,7 +513,7 @@ class ConsumerKeySourceResolver {
 		}
 
 		try {
-			return RSAKey::createFromJWK(jwk: $key->toPublic())->toPEM();
+			return RSA::loadFormat(type: 'JWK', key: json_encode(value: $key->toPublic(), flags: JSON_THROW_ON_ERROR))->toString(type: 'PKCS8');
 		} catch (Throwable $exception) {
 			throw self::refused(reason: 'The published key could not be read');
 		}
