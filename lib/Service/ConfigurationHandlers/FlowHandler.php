@@ -183,7 +183,6 @@ class FlowHandler {
 			}
 
 			$definition['nodes'] = $this->translateNodes(nodes: (array)($definition['nodes'] ?? []), lookup: $slugToId);
-			$definition['nodes'] = $this->fillRunAs(nodes: $definition['nodes']);
 			if (trim((string)($definition['slug'] ?? '')) === '') {
 				$definition['slug'] = (string)$slug;
 			}
@@ -272,7 +271,7 @@ class FlowHandler {
 			$nodes[$position] = $node;
 		}
 
-		return $nodes;
+		return $this->fillRunAs(nodes: $nodes);
 	}//end translateNodes()
 
 	/**
@@ -291,19 +290,13 @@ class FlowHandler {
 	 * @spec openspec/changes/flows-run-as-importing-admin/specs/configuration-export-import/spec.md
 	 */
 	public function fillRunAs(array $nodes): array {
-		$user = $this->userSession?->getUser();
-		if ($user === null || trim($user->getUID()) === '') {
+		$uid = $this->importingUid();
+		if ($uid === '') {
 			return $nodes;
 		}
 
-		$uid = trim($user->getUID());
-
 		foreach ($nodes as $position => $node) {
-			if (is_array($node) === false || is_array($node['config'] ?? null) === false) {
-				continue;
-			}
-
-			if (array_key_exists('runAs', $node['config']) === true && trim((string)$node['config']['runAs']) === '') {
+			if (is_array($node) === true && is_array($node['config'] ?? null) === true && trim((string)($node['config']['runAs'] ?? 'x')) === '') {
 				$node['config']['runAs'] = $uid;
 				$nodes[$position]        = $node;
 			}
@@ -311,6 +304,20 @@ class FlowHandler {
 
 		return $nodes;
 	}//end fillRunAs()
+
+	/**
+	 * The user id of the signed-in importer, or '' when no one is signed in.
+	 *
+	 * @return string
+	 */
+	private function importingUid(): string {
+		$user = $this->userSession?->getUser();
+		if ($user === null) {
+			return '';
+		}
+
+		return trim($user->getUID());
+	}//end importingUid()
 
 	/**
 	 * OpenRegister's flow portability, or null when OpenRegister (or a version with it) is not installed.

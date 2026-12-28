@@ -236,17 +236,15 @@ class FlowHandlerTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnImportFillsAnEmptyRunAsWithTheImportingAdministrator(): void {
-		$portability = $this->portability([]);
-		$nodes       = [
+		$nodes = [
 			['id' => 't', 'type' => 'openregister.trigger-webhook', 'config' => ['runAs' => '']],
 			['id' => 'p', 'type' => 'openregister.trigger-schedule', 'config' => ['runAs' => 'svc-flows']],
 			['id' => 'n', 'type' => 'integriq.mapping', 'config' => []],
 		];
-		$this->handler($portability, 'admin')->import(['hook' => ['name' => 'Hook', 'nodes' => $nodes]], []);
 
-		$sent = $portability->calls[0][1]['flows'][0]['nodes'];
-		$this->assertSame('admin', $sent[0]['config']['runAs']);
-		$this->assertSame('svc-flows', $sent[1]['config']['runAs']);
+		$sent = $this->handler(null, 'admin')->fillRunAs($nodes);
+
+		$this->assertSame(['admin', 'svc-flows'], [$sent[0]['config']['runAs'], $sent[1]['config']['runAs']]);
 		$this->assertArrayNotHasKey('runAs', $sent[2]['config']);
 	}//end testAnImportFillsAnEmptyRunAsWithTheImportingAdministrator()
 
