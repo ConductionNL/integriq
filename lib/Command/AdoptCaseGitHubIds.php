@@ -58,6 +58,8 @@ class AdoptCaseGitHubIds extends Command {
 	 * Name, description and the --apply option.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/github-ids-on-contracts/specs/issue-tracker-sync/spec.md#requirement-existing-github-cases-hand-their-ids-to-their-contracts
 	 */
 	protected function configure(): void {
 		$this->setName(name: 'integriq:contracts:adopt-case-github-ids')
@@ -76,6 +78,8 @@ class AdoptCaseGitHubIds extends Command {
 	 * @param OutputInterface $output The output.
 	 *
 	 * @return integer The exit code.
+	 *
+	 * @spec openspec/changes/github-ids-on-contracts/specs/issue-tracker-sync/spec.md#requirement-existing-github-cases-hand-their-ids-to-their-contracts
 	 */
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		$apply = ((bool)$input->getOption(name: 'apply'));
