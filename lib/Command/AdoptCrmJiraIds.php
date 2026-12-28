@@ -69,7 +69,12 @@ class AdoptCrmJiraIds extends Command {
 			description: 'Move the Jira key of existing pipelinq leads and tickets onto their crm-issues contracts, '
 			. 'and remove it from them. Dry run unless --apply is given.'
 		);
-		$this->addOption(name: 'site', mode: InputOption::VALUE_REQUIRED, description: 'The Jira site address, for the browse address. Without it only the key moves.', default: '');
+		$this->addOption(
+			name: 'site',
+			mode: InputOption::VALUE_REQUIRED,
+			description: 'The Jira site address, for the browse address. Without it only the key moves.',
+			default: ''
+		);
 		$this->addOption(name: 'apply', mode: InputOption::VALUE_NONE, description: 'Move the ids. Without it the command only counts.');
 	}//end configure()
 
@@ -94,7 +99,8 @@ class AdoptCrmJiraIds extends Command {
 		$output->writeln(messages: $mode);
 
 		$counts = $this->migration->run(apply: $apply, site: $site);
-		$output->writeln(messages: array_map(static fn (string $name, int $count): string => sprintf('%-17s %d', $name, $count), array_keys($counts), $counts));
+		$lines  = array_map(static fn (string $name, int $count): string => sprintf('%-17s %d', $name, $count), array_keys($counts), $counts);
+		$output->writeln(messages: $lines);
 
 		return (int)($counts['failed'] > 0);
 	}//end execute()
