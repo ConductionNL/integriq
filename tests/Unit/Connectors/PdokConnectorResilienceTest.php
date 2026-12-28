@@ -235,7 +235,7 @@ class PdokConnectorResilienceTest extends TestCase {
 		$state = $this->cacheStore[self::CIRCUIT_KEY];
 		$this->assertSame(expected: 'open', actual: $state['state']);
 		$this->assertSame(expected: 5, actual: $state['failures']);
-		$this->assertGreaterThan(expected: time() - 5, actual: $state['opened_at']);
+		$this->assertGreaterThan(minimum: time() - 5, actual: $state['opened_at']);
 
 		$this->assertSame(expected: ['docs' => [], 'numFound' => 0, 'stale' => true], actual: $connector->free(query: 'other'));
 	}//end testTheBreakerOpensAtTheThreshold()

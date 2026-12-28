@@ -148,7 +148,7 @@ class RemoteFileLibraryAndSchedulingTest extends TestCase {
 			}
 		}
 
-		$this->assertGreaterThan(expected: 100, actual: $scanned, message: 'The scan must read the app\'s lib/ tree.');
+		$this->assertGreaterThan(minimum: 100, actual: $scanned, message: 'The scan must read the app\'s lib/ tree.');
 		$this->assertSame(expected: [], actual: $offenders, message: 'REQ-DIC-005: no TimedJob class for SFTP or FTPS sources.');
 	}//end testNoTimedJobRunsARemoteFileSource()
 

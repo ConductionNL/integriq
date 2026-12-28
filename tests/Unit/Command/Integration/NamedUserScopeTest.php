@@ -66,7 +66,7 @@ class NamedUserScopeTest extends TestCase {
 		$user          = $this->createMock(IUser::class);
 		$objectService = $this->createMock(OrObjectService::class);
 		$objectService->expects($this->once())->method('runAs')
-			->with($user, $this->isType(type: 'callable'))
+			->with($user, $this->isCallable())
 			->willReturnCallback(static fn (IUser $user, callable $operation): mixed => $operation());
 		$scope = new NamedUserScope(
 			userManager: $this->createMock(IUserManager::class),

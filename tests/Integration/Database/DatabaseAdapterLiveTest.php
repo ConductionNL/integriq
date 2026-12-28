@@ -310,7 +310,7 @@ class DatabaseAdapterLiveTest extends TestCase {
 			$this->assertNotSame(expected: '', actual: $e->getMessage());
 		}
 
-		$this->assertLessThan(expected: 4.5, actual: (microtime(true) - $started), message: 'a 2 s timeout ends a 5 s statement');
+		$this->assertLessThan(maximum: 4.5, actual: (microtime(true) - $started), message: 'a 2 s timeout ends a 5 s statement');
 	}//end testTheTimeoutCancelsASlowStatement()
 
 	/**

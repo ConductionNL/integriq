@@ -72,7 +72,7 @@ class AppIdentityTest extends TestCase {
 			}
 		}
 
-		$this->assertGreaterThan(expected: 500, actual: $checked, message: 'the walk over lib/ found too few files to mean anything');
+		$this->assertGreaterThan(minimum: 500, actual: $checked, message: 'the walk over lib/ found too few files to mean anything');
 		$this->assertSame(expected: [], actual: $offender, message: 'read the app id from AppIdentity, not from Application');
 
 	}//end testNoComponentImportsApplication()

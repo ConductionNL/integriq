@@ -365,7 +365,7 @@ final class CasePublisherTest extends TestCase {
 		$this->assertSame(expected: 'github:example-org/example-repo#7', actual: $saved['c-1']['externalReference']);
 		// The case's public notes are folded into the body oldest first; an internal or empty note is not.
 		$this->assertStringContainsString(needle: '2 earlier comments', haystack: $bodies[0]);
-		$this->assertLessThan(expected: strpos($bodies[0], 'Second, public.'), actual: strpos($bodies[0], 'First, public.'));
+		$this->assertLessThan(maximum: strpos($bodies[0], 'Second, public.'), actual: strpos($bodies[0], 'First, public.'));
 		$this->assertStringContainsString(needle: '**ann**', haystack: $bodies[0]);
 		$this->assertStringNotContainsString(needle: 'Internal', haystack: $bodies[0]);
 		$review = array_column($saved['c-2']['properties'], 'value', 'name');

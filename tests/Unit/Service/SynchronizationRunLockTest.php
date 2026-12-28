@@ -270,7 +270,7 @@ class SynchronizationRunLockTest extends TestCase {
 	public function testAFailedRunLeavesARunLogAndReleasesItsLock(): void {
 		$this->callService->method('call')->willThrowException(new \RuntimeException('source is down'));
 		$this->progress->expects($this->once())->method('finish')
-			->with('failed', $this->isType('array'), $this->stringContains('RuntimeException: source is down'));
+			->with('failed', $this->isArray(), $this->stringContains('RuntimeException: source is down'));
 		$this->traces->expects($this->once())->method('persist')
 			->with($this->anything(), 'failed');
 		$this->lockingProvider->expects($this->once())->method('acquireLock');
@@ -335,7 +335,7 @@ class SynchronizationRunLockTest extends TestCase {
 		$service->expects($this->never())->method('updateTarget');
 		$this->callService->expects($this->never())->method('call');
 		$this->progress->expects($this->once())->method('finish')
-			->with('failed', $this->isType('array'), $this->stringContains('The Forms app is not enabled'));
+			->with('failed', $this->isArray(), $this->stringContains('The Forms app is not enabled'));
 
 		$synchronization = array_merge(
 			$this->synchronization(),

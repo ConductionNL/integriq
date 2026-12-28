@@ -267,7 +267,7 @@ class CallServiceTailBranchesTest extends TestCase {
 		$this->assertSame(expected: 409, actual: $logs[0]['statusCode']);
 		$this->assertSame(expected: 'This source is not enabled', actual: $logs[0]['statusMessage']);
 		$this->assertArrayHasKey(key: 'expires', array: $logs[0]);
-		$this->assertGreaterThan(expected: time(), actual: strtotime($logs[0]['expires']));
+		$this->assertGreaterThan(minimum: time(), actual: strtotime($logs[0]['expires']));
 		$this->assertSame(expected: 409, actual: $result->getObject()['statusCode']);
 	}//end testEarlyErrorLogCarriesExpiry()
 
@@ -297,7 +297,7 @@ class CallServiceTailBranchesTest extends TestCase {
 		$this->assertCount(expectedCount: 1, haystack: $logs);
 		$this->assertSame(expected: 200, actual: $logs[0]['statusCode']);
 		$this->assertArrayHasKey(key: 'expires', array: $logs[0]);
-		$this->assertGreaterThan(expected: time(), actual: strtotime($logs[0]['expires']));
+		$this->assertGreaterThan(minimum: time(), actual: strtotime($logs[0]['expires']));
 	}//end testSuccessLogCarriesExpiry()
 
 	/**

@@ -66,7 +66,7 @@ class ExchangeJobRequestedListenerTest extends TestCase {
 		$jobs = $this->createMock(ExchangeJobService::class);
 		$jobs->method('handleRequest')->willReturn($created);
 		$rejections = $this->createMock(ExchangeRejectionService::class);
-		$rejections->expects($this->exactly(2))->method('migrate')->with($created, $this->isType('array'));
+		$rejections->expects($this->exactly(2))->method('migrate')->with($created, $this->isArray());
 		$listener = new ExchangeJobRequestedListener($jobs, $rejections, $this->createMock(LoggerInterface::class));
 
 		$listener->handle(

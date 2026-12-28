@@ -171,7 +171,7 @@ final class IssueSyncStateTest extends TestCase {
 	public function testEveryAppConfigKeyFitsNextcloudsLimit(): void {
 		foreach ([IssueSyncState::APP_CONFIG_PREFIX, IssueSyncState::PUBLISHED_CASE_PREFIX, IssueSyncState::CASE_ISSUE_PREFIX] as $prefix) {
 			$key = $prefix.sha1('example-org/example-repo#42');
-			$this->assertLessThanOrEqual(expected: IssueSyncState::MAX_KEY_LENGTH, actual: strlen($key), message: $prefix);
+			$this->assertLessThanOrEqual(maximum: IssueSyncState::MAX_KEY_LENGTH, actual: strlen($key), message: $prefix);
 		}
 	}//end testEveryAppConfigKeyFitsNextcloudsLimit()
 

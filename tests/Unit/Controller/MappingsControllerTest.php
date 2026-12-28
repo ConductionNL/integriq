@@ -130,10 +130,9 @@ class MappingsControllerTest extends TestCase {
 			}
 		};
 
-		$openRegisters = $this->getMockBuilder(ObjectService::class)
+		$openRegisters = $this->getMockBuilder(\OCA\Integriq\Tests\Helpers\MockableWith::type(ObjectService::class, ['getCurrentSchemaEntity', 'getValidateHandler']))
 			->disableOriginalConstructor()
-			->onlyMethods(['setSchema'])
-			->addMethods(['getCurrentSchemaEntity', 'getValidateHandler'])
+			->onlyMethods(['setSchema', 'getCurrentSchemaEntity', 'getValidateHandler'])
 			->getMock();
 		$openRegisters->method('setSchema')->willReturnSelf();
 		$openRegisters->method('getCurrentSchemaEntity')->willReturn(new \stdClass());

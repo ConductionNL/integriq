@@ -270,7 +270,7 @@ class ErrorSinkListenerTest extends TestCase {
 		$this->listener()->handle(new BeforeMessageLoggedEvent('integriq', 3, ['message' => str_repeat('é', 5000)]));
 
 		$this->assertCount(expectedCount: 1, haystack: $this->queued);
-		$this->assertLessThanOrEqual(expected: 3900, actual: strlen((string)json_encode($this->queued[0][1])));
+		$this->assertLessThanOrEqual(maximum: 3900, actual: strlen((string)json_encode($this->queued[0][1])));
 		$this->assertNotSame(expected: '', actual: $this->queued[0][1]['event']['message']);
 		$this->assertSame(expected: '', actual: $this->queued[0][1]['event']['exceptionClass']);
 

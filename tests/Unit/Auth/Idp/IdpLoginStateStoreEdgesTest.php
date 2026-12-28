@@ -134,7 +134,7 @@ class IdpLoginStateStoreEdgesTest extends TestCase {
 		$cache = $this->createMock(IMemcache::class);
 		$cache->expects($this->once())
 			->method('add')
-			->with(hash(algo: 'sha256', data: 'req-1'), $this->isType(type: 'string'), IdpLoginStateStore::TTL_SECONDS)
+			->with(hash(algo: 'sha256', data: 'req-1'), $this->isString(), IdpLoginStateStore::TTL_SECONDS)
 			->willReturn(false);
 
 		$this->expectRefusal(message: 'The login state could not be stored, so no login starts.');

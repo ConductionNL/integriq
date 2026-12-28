@@ -96,7 +96,7 @@ class TedEuConnectorFragmentTest extends TestCase {
 		$this->assertSame(expected: 'integriq', actual: $source['@self']['register']);
 		$this->assertSame(expected: 'POST', actual: $source['configuration']['listMethod']);
 		$this->assertSame(expected: 1, actual: $body['page']);
-		$this->assertGreaterThan(expected: 0, actual: $body['limit']);
+		$this->assertGreaterThan(minimum: 0, actual: $body['limit']);
 		$this->assertStringEndsWith(suffix: 'SORT BY publication-number DESC', string: $body['query']);
 
 	}//end testTheSourcePostsABodyThatSortsNewestFirstByPublicationNumber()
@@ -112,7 +112,7 @@ class TedEuConnectorFragmentTest extends TestCase {
 		$this->assertTrue(condition: $sourceConfig['usesPagination']);
 		$this->assertSame(expected: 'body', actual: $sourceConfig['paginationIn']);
 		$this->assertSame(expected: 'page', actual: $sourceConfig['paginationQuery']);
-		$this->assertGreaterThan(expected: 1, actual: $sourceConfig['maxPages']);
+		$this->assertGreaterThan(minimum: 1, actual: $sourceConfig['maxPages']);
 
 	}//end testTheSynchronizationPagesThroughTheBody()
 

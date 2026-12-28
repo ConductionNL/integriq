@@ -855,14 +855,10 @@ class EndpointServiceTest extends TestCase {
 	 * @return ORObjectService
 	 */
 	private function objectServiceWithSchema(int $schemaId): ORObjectService {
-		$builder = $this->getMockBuilder(ORObjectService::class)->disableOriginalConstructor();
-		if (method_exists(ORObjectService::class, 'getSchema') === true) {
-			$builder->onlyMethods(['getSchema']);
-		} else {
-			$builder->addMethods(['getSchema']);
-		}
-
-		$mapper = $builder->getMock();
+		$mapper = $this->getMockBuilder(\OCA\Integriq\Tests\Helpers\MockableWith::type(ORObjectService::class, ['getSchema']))
+			->disableOriginalConstructor()
+			->onlyMethods(['getSchema'])
+			->getMock();
 		$mapper->method('getSchema')->willReturn($schemaId);
 		return $mapper;
 	}//end objectServiceWithSchema()

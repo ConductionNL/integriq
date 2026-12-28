@@ -303,7 +303,7 @@ class SessionLoginSourceCallTest extends TestCase {
 		$this->assertSame(expected: '5e55a0b1-0000-4000-8000-000000000001', actual: $uuid);
 		$this->assertSame(expected: ['method', 'path', 'statusCode', 'statusMessage', 'durationMs'], actual: array_keys($exchange));
 		$this->assertSame(expected: ['POST', '/v1/session', 200], actual: [$exchange['method'], $exchange['path'], $exchange['statusCode']]);
-		$this->assertGreaterThanOrEqual(expected: 0, actual: $exchange['durationMs']);
+		$this->assertGreaterThanOrEqual(minimum: 0, actual: $exchange['durationMs']);
 		$flat = json_encode($this->recorded);
 		$this->assertStringNotContainsString(needle: 'resolved-secret', haystack: $flat);
 		$this->assertStringNotContainsString(needle: 't1', haystack: $flat);

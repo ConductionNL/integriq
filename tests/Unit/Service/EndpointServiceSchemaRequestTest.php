@@ -119,13 +119,13 @@ class EndpointServiceSchemaRequestTest extends TestCase {
 		$urlGenerator = $this->createMock(IURLGenerator::class);
 		$urlGenerator->method('getBaseUrl')->willReturn('https://example.org');
 
-		$openRegisters = $this->getMockBuilder(ORObjectService::class)->disableOriginalConstructor()->onlyMethods(['getMapper'])->addMethods(['clearCurrents'])->getMock();
+		$openRegisters = $this->getMockBuilder(\OCA\Integriq\Tests\Helpers\MockableWith::type(ORObjectService::class, ['clearCurrents']))->disableOriginalConstructor()->onlyMethods(['getMapper', 'clearCurrents'])->getMock();
 		$this->objectService->method('getOpenRegisters')->willReturn($openRegisters);
 		$objectEntities = $this->createMock(SchemaMapperAdapterDouble::class);
 		$objectEntities->method('find')->willReturnCallback(fn ($id) => $this->entity(['id' => (string)$id]));
 		$openRegisters->method('getMapper')->willReturn($objectEntities);
 
-		$schema = $this->getMockBuilder(\stdClass::class)->addMethods(['getProperties', 'getTitle', 'getRequired'])->getMock();
+		$schema = $this->getMockBuilder(\OCA\Integriq\Tests\Helpers\MockableWith::type(\stdClass::class, ['getProperties', 'getTitle', 'getRequired']))->onlyMethods(['getProperties', 'getTitle', 'getRequired'])->getMock();
 		$schema->method('getProperties')->willReturn([]);
 		$schema->method('getTitle')->willReturn('Thing');
 		$schema->method('getRequired')->willReturn(['name', 'kind']);

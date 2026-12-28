@@ -109,7 +109,7 @@ class PdokAddressSchemaTest extends TestCase {
 		$saves = $register['saves']->getArrayCopy();
 		$this->assertCount(expectedCount: 1, haystack: $saves);
 		$this->assertFalse(condition: $saves[0]['rbac']);
-		$this->assertLessThanOrEqual(expected: time(), actual: strtotime(datetime: $saves[0]['object']['fetchedAt']));
+		$this->assertLessThanOrEqual(maximum: time(), actual: strtotime(datetime: $saves[0]['object']['fetchedAt']));
 	}//end testTheConnectorWriteIsAllowed()
 
 	/**

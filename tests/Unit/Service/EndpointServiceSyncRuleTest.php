@@ -111,10 +111,9 @@ class EndpointServiceSyncRuleTest extends TestCase {
 			}
 		);
 
-		$openRegisters = $this->getMockBuilder(ORObjectService::class)
+		$openRegisters = $this->getMockBuilder(\OCA\Integriq\Tests\Helpers\MockableWith::type(ORObjectService::class, ['clearCurrents']))
 			->disableOriginalConstructor()
-			->onlyMethods(['find'])
-			->addMethods(['clearCurrents'])
+			->onlyMethods(['find', 'clearCurrents'])
 			->getMock();
 		$openRegisters->method('clearCurrents')->willReturnCallback(
 			function () {
