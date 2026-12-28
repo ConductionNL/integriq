@@ -33,8 +33,10 @@ use Adbar\Dot;
  * - `linkHeader`: the `Link` response header's `rel="next"` URL.
  * - `nextLink`: a URL in the answer, at `nextPath` when set, else `next` or
  *   `@odata.nextLink`.
+ * - `cursorHeader`: a cursor in a response header, chosen when `cursorHeader`
+ *   is set and no other mode is named; see {@see CursorHeaderPaging}.
  *
- * All three read one page at a time, so no page is fetched ahead by number.
+ * All four read one page at a time, so no page is fetched ahead by number.
  *
  * @spec openspec/changes/source-sync-generics/specs/source-management/spec.md#requirement-synchronizations-page-by-body-token-and-by-link-header-req-src-page
  */
@@ -46,21 +48,29 @@ final class PageNavigation {
 
 	public const MODE_NEXT_LINK = 'nextlink';
 
+	public const MODE_CURSOR_HEADER = 'cursorheader';
+
 	private const DEFAULT_TOKEN_PATH = 'nextPageToken';
 
 	private const DEFAULT_LAST_PAGE_PATH = 'isLast';
 
 	/**
-	 * The paging mode, lowercased; `nextlink` when only `nextPath` is set.
+	 * The paging mode, lowercased; `nextlink` when only `nextPath` is set, `cursorheader` when only `cursorHeader` is.
 	 *
 	 * @param array<string, mixed> $sourceConfig The synchronization's sourceConfig.
 	 *
 	 * @return string
+	 *
+	 * @spec openspec/changes/sync-cursor-header-pagination/specs/synchronization-engine/spec.md#requirement-a-synchronization-follows-a-next-page-cursor-from-a-response-header
 	 */
 	public static function mode(array $sourceConfig): string {
 		$mode = strtolower(trim((string)($sourceConfig['paginationMode'] ?? '')));
 		if ($mode === '' && trim((string)($sourceConfig['nextPath'] ?? '')) !== '') {
 			return self::MODE_NEXT_LINK;
+		}
+
+		if ($mode === '' && trim((string)($sourceConfig['cursorHeader'] ?? '')) !== '') {
+			return self::MODE_CURSOR_HEADER;
 		}
 
 		return $mode;
@@ -72,9 +82,13 @@ final class PageNavigation {
 	 * @param array<string, mixed> $sourceConfig The synchronization's sourceConfig.
 	 *
 	 * @return bool
+	 *
+	 * @spec openspec/changes/sync-cursor-header-pagination/specs/synchronization-engine/spec.md#requirement-a-synchronization-follows-a-next-page-cursor-from-a-response-header
 	 */
 	public static function isSequential(array $sourceConfig): bool {
-		return in_array(self::mode(sourceConfig: $sourceConfig), [self::MODE_BODY_TOKEN, self::MODE_LINK_HEADER, self::MODE_NEXT_LINK], true);
+		$sequential = [self::MODE_BODY_TOKEN, self::MODE_LINK_HEADER, self::MODE_NEXT_LINK, self::MODE_CURSOR_HEADER];
+
+		return in_array(self::mode(sourceConfig: $sourceConfig), $sequential, true);
 	}//end isSequential()
 
 	/**
@@ -133,13 +147,11 @@ final class PageNavigation {
 	 * @spec openspec/changes/source-paginate-page-at-a-time/specs/flow-sync-steps/spec.md#requirement-a-synchronization-reads-one-page-from-a-cursor-req-spp-001
 	 */
 	public static function withToken(array $config, array $sourceConfig, string $token): ?array {
-		$tokenPath = trim((string)($sourceConfig['pageTokenPath'] ?? self::DEFAULT_TOKEN_PATH));
-		$param = trim((string)($sourceConfig['pageTokenParam'] ?? ''));
-		if ($param === '') {
-			$segments = explode('.', $tokenPath);
-			$param = (string)end($segments);
+		if (self::mode(sourceConfig: $sourceConfig) === self::MODE_CURSOR_HEADER) {
+			return (new CursorHeaderPaging(sourceConfig: $sourceConfig))->apply(config: $config, cursor: $token);
 		}
 
+		$param = self::tokenParam(sourceConfig: $sourceConfig);
 		if (strtolower((string)($sourceConfig['paginationIn'] ?? 'query')) === 'body') {
 			return self::withBodyToken(config: $config, param: $param, token: $token);
 		}
@@ -154,6 +166,24 @@ final class PageNavigation {
 
 		return $config;
 	}//end withToken()
+
+	/**
+	 * The name a body token is sent under: `pageTokenParam`, else the last segment of `pageTokenPath`.
+	 *
+	 * @param array<string, mixed> $sourceConfig The synchronization's sourceConfig.
+	 *
+	 * @return string
+	 */
+	private static function tokenParam(array $sourceConfig): string {
+		$param = trim((string)($sourceConfig['pageTokenParam'] ?? ''));
+		if ($param !== '') {
+			return $param;
+		}
+
+		$segments = explode('.', trim((string)($sourceConfig['pageTokenPath'] ?? self::DEFAULT_TOKEN_PATH)));
+
+		return (string)end($segments);
+	}//end tokenParam()
 
 	/**
 	 * The `rel="next"` URL of a `Link` header, or null.

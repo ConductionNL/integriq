@@ -25,6 +25,7 @@ use OCA\Integriq\PropertySource\ListResyncService;
 use OCA\Integriq\PropertySource\PropertySourceProviderInterface;
 use OCA\Integriq\PropertySource\PropertySourceRegistry;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
@@ -199,9 +200,8 @@ class ListResyncServiceTest extends TestCase {
 	 * @param int                            $changed The changes reported.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider listChanges
 	 */
+	#[DataProvider('listChanges')]
 	public function testAResyncCountsEachChange(array $before, array $after, int $changed): void {
 		$provider = $this->provider();
 		$provider->expects($this->once())->method('suggest')->with('', ['token' => 't'])->willReturn($after);
