@@ -2376,6 +2376,58 @@
                 }
             }
         },
+        "/contracts/by-key/{key}": {
+            "get": {
+                "operationId": "contract-links-by-key",
+                "summary": "The core objects an outside key is linked to",
+                "description": "The uuids of the core objects that a synchronization contract holding this outside key (originKey, for example a Jira issue key) links, kept to the objects the caller may read. An app finds a case by its Jira key this way without storing the key.",
+                "tags": [
+                    "contract-links"
+                ],
+                "parameters": [
+                    {
+                        "name": "key",
+                        "in": "path",
+                        "required": true,
+                        "description": "The outside key, for example CON-1845.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The uuids, an empty list for a key no contract holds.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "results"
+                                    ],
+                                    "properties": {
+                                        "results": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem401"
+                    }
+                }
+            }
+        },
         "/connection-monitor": {
             "get": {
                 "operationId": "connection-monitor-show",
