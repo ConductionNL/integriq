@@ -119,7 +119,6 @@
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Intake/IntakeReplyService.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Intake/IntakeRoutingService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Intake/IntakeRoutingService.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Migration/MigrationMappingPresetRegistry.php"/>
   <violation rule="PHPMD\Rule\Naming\ShortMethodName" file="lib/Migration/MigrationSourceAdapterInterface.php" method="id"/>
   <violation rule="PHPMD\Rule\Naming\ShortMethodName" file="lib/Migration/Source/FileMigrationSource.php" method="id"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Migration/Source/FileMigrationSource.php"/>
