@@ -28,6 +28,9 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Service\Exchange;
 
+use DateTimeImmutable;
+use Exception;
+
 /**
  * Pure rules of an exchange run.
  *
@@ -158,14 +161,14 @@ final class ExchangeRunRules {
 	 * run ended, whatever that run's outcome, or died: a run still going stops it.
 	 *
 	 * @param array<string, mixed>    $data The job data.
-	 * @param \DateTimeImmutable|null $now  The current time; null for the clock.
+	 * @param DateTimeImmutable|null $now  The current time; null for the clock.
 	 *
 	 * @return array{level: string, message: string}|null The job_log entry, or null.
 	 *
 	 * @spec openspec/specs/exchange-jobs/spec.md#requirement-req-003-integriq-asks-the-owning-app-before-a-job-runs-and-fails-closed
 	 * @spec openspec/changes/class-roster-vendor-sources/specs/exchange-jobs/spec.md#requirement-a-class-roster-import-job-may-run-every-day-on-its-own
 	 */
-	public function notQueued(array $data, ?\DateTimeImmutable $now=null): ?array {
+	public function notQueued(array $data, ?DateTimeImmutable $now=null): ?array {
 		$status = (string)($data['exchangeStatus'] ?? ExchangeJobService::STATUS_QUEUED);
 		if ($status === ExchangeJobService::STATUS_QUEUED) {
 			return null;
@@ -191,13 +194,13 @@ final class ExchangeRunRules {
 	 * Whether a recurring job's earlier run died: still `running` after longer than its daily interval.
 	 *
 	 * @param array<string,mixed>     $data The job data.
-	 * @param \DateTimeImmutable|null $now  The current time; null for the clock.
+	 * @param DateTimeImmutable|null $now  The current time; null for the clock.
 	 *
 	 * @return bool True when the earlier run did not finish and the job may run again.
 	 *
 	 * @spec openspec/specs/exchange-jobs/spec.md#requirement-req-003-integriq-asks-the-owning-app-before-a-job-runs-and-fails-closed
 	 */
-	public function abandoned(array $data, ?\DateTimeImmutable $now=null): bool {
+	public function abandoned(array $data, ?DateTimeImmutable $now=null): bool {
 		if ((string)($data['exchangeStatus'] ?? '') !== ExchangeJobService::STATUS_RUNNING
 			|| (new ExchangeRecurrence())->recurs(data: $data) === false
 		) {
@@ -205,12 +208,12 @@ final class ExchangeRunRules {
 		}
 
 		try {
-			$started = new \DateTimeImmutable((string)($data['startedAt'] ?? ''));
-		} catch (\Exception) {
+			$started = new DateTimeImmutable((string)($data['startedAt'] ?? ''));
+		} catch (Exception) {
 			return false;
 		}
 
-		$now ??= new \DateTimeImmutable();
+		$now ??= new DateTimeImmutable();
 
 		return ($now->getTimestamp() - $started->getTimestamp()) > ExchangeRecurrence::DAILY_INTERVAL;
 
