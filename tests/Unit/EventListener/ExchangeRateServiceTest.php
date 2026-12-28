@@ -23,15 +23,17 @@ namespace OCA\Integriq\Tests\Unit\EventListener;
 use OCA\Integriq\EventListener\ExchangeRateService;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The newest rate on or before a date, inverted or crossed through the euro.
  *
- * @covers \OCA\Integriq\EventListener\ExchangeRateService
  *
  * @spec openspec/changes/archive/2026-11-21-sources-ecb-exchange-rates/specs/exchange-rate-source/spec.md#requirement-a-sibling-app-asks-for-a-rate-on-a-date-req-fx-002
  */
+#[CoversClass(\OCA\Integriq\EventListener\ExchangeRateService::class)]
 class ExchangeRateServiceTest extends TestCase {
 
 	/**
@@ -220,10 +222,10 @@ class ExchangeRateServiceTest extends TestCase {
 	 * @param int    $age    The allowed age.
 	 * @param string $reason The expected reason.
 	 *
-	 * @dataProvider malformedQuestions
 	 *
 	 * @return void
 	 */
+	#[DataProvider('malformedQuestions')]
 	public function testAMalformedQuestionIsRefusedWithoutReading(string $base, string $quote, string $asOf, int $age, string $reason): void {
 		$answer = $this->serviceOver(['2026-09-25' => ['USD' => 1.1203]])->quote(baseCurrency: $base, quoteCurrency: $quote, asOf: $asOf, maxAgeDays: $age);
 
