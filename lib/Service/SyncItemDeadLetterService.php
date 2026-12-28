@@ -173,13 +173,7 @@ class SyncItemDeadLetterService implements SyncItemDeadLetterServiceInterface {
 	public function replayMessage(string $id, string $actorUid): ObjectEntity {
 		$entry = $this->objectService->find(id: $id, options: new ObjectFindOptions(register: 'integriq', schema: 'sync_item_dead_letter'), _rbac: false);
 		$data = $entry->getObject();
-		$status = ($data['status'] ?? '');
-
-		if ($status !== 'failed') {
-			throw new InvalidMessageStateException(
-				message: 'Cannot replay a sync item dead letter in state "' . $status . '"; only failed entries are replayable.'
-			);
-		}
+		$this->requireReplayable(data: $data);
 
 		// An exchange rejection has no synchronization to re-run: replaying it
 		// resubmits the record as a single-record exchange job
@@ -192,31 +186,9 @@ class SyncItemDeadLetterService implements SyncItemDeadLetterServiceInterface {
 		}
 
 		$nowIso = (new DateTime())->format('c');
-		$synchronizationId = ($data['synchronization'] ?? null);
-		$synchronizationSvc = $this->getSynchronizationService();
-		$replaySucceeded = false;
-		$replayErrorMessage = null;
+		$replayErrorMessage = $this->attemptReplay(data: $data, id: $id);
 
-		if ($synchronizationSvc === null || empty($synchronizationId) === true) {
-			$replayErrorMessage = 'Replay unavailable: SynchronizationService could not be resolved.';
-		} else {
-			try {
-				$synchronization = $synchronizationSvc->getSynchronization(id: $synchronizationId)->jsonSerialize();
-				$synchronizationSvc->replaySynchronizationItem(
-					synchronization: $synchronization,
-					payload: (array)($data['payload'] ?? [])
-				);
-				$replaySucceeded = true;
-			} catch (\Throwable $exception) {
-				$replayErrorMessage = $exception->getMessage();
-				$this->logger->warning(
-					'SyncItemDeadLetterService: replay attempt failed.',
-					['id' => $id, 'exception' => $exception->getMessage()]
-				);
-			}
-		}//end if
-
-		if ($replaySucceeded === true) {
+		if ($replayErrorMessage === null) {
 			$data['status'] = 'replayed';
 			$data['replayedBy'] = $actorUid;
 			$data['replayedAt'] = $nowIso;
@@ -236,6 +208,52 @@ class SyncItemDeadLetterService implements SyncItemDeadLetterServiceInterface {
 		);
 
 	}//end replayMessage()
+
+	/**
+	 * Refuse to replay a dead-letter entry that is not in the `failed` state.
+	 *
+	 * @param array $data The entry's object data.
+	 *
+	 * @return void
+	 *
+	 * @throws InvalidMessageStateException When the entry is not in `failed` state.
+	 */
+	private function requireReplayable(array $data): void {
+		$status = ($data['status'] ?? '');
+		if ($status !== 'failed') {
+			throw new InvalidMessageStateException(
+				message: 'Cannot replay a sync item dead letter in state "' . $status . '"; only failed entries are replayable.'
+			);
+		}
+
+	}//end requireReplayable()
+
+	/**
+	 * Re-run the entry's synchronization item once.
+	 *
+	 * @param array  $data The entry's object data.
+	 * @param string $id   The dead-letter entry UUID, for the log.
+	 *
+	 * @return string|null Null when the replay succeeded, otherwise why it failed.
+	 */
+	private function attemptReplay(array $data, string $id): ?string {
+		$synchronizationId  = ($data['synchronization'] ?? null);
+		$synchronizationSvc = $this->getSynchronizationService();
+		if ($synchronizationSvc === null || empty($synchronizationId) === true) {
+			return 'Replay unavailable: SynchronizationService could not be resolved.';
+		}
+
+		try {
+			$synchronization = $synchronizationSvc->getSynchronization(id: $synchronizationId)->jsonSerialize();
+			$synchronizationSvc->replaySynchronizationItem(synchronization: $synchronization, payload: (array)($data['payload'] ?? []));
+		} catch (\Throwable $exception) {
+			$this->logger->warning('SyncItemDeadLetterService: replay attempt failed.', ['id' => $id, 'exception' => $exception->getMessage()]);
+			return $exception->getMessage();
+		}
+
+		return null;
+
+	}//end attemptReplay()
 
 	/**
 	 * Discard a dead-lettered sync item into the terminal `discarded` state
