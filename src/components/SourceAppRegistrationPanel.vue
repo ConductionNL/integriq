@@ -37,6 +37,31 @@
 			{{ message }}
 		</p>
 
+		<details class="appRegistration__manual" data-testid="source-app-registration-manual">
+			<summary>{{ t('integriq', 'I already created the app at the provider') }}</summary>
+			<label v-for="field in manualFieldNames" :key="field" class="appRegistration__field">
+				<code>{{ field }}</code>
+				<textarea
+					v-if="isMultiline(field)"
+					v-model="manualFields[field]"
+					rows="4"
+					:data-testid="'source-app-registration-manual-' + field" />
+				<input
+					v-else
+					v-model="manualFields[field]"
+					:type="isSecret(field) ? 'password' : 'text'"
+					:data-testid="'source-app-registration-manual-' + field">
+			</label>
+			<div>
+				<NcButton
+					:disabled="connecting || !objectId"
+					data-testid="source-app-registration-manual-save"
+					@click="connectManually">
+					{{ t('integriq', 'Connect this app') }}
+				</NcButton>
+			</div>
+		</details>
+
 		<form
 			ref="form"
 			method="post"
@@ -117,6 +142,9 @@ export default {
 			organization: '',
 			name: '',
 			disconnecting: false,
+			connecting: false,
+			connectedNow: false,
+			manualFields: {},
 			disconnectedNow: false,
 			message: '',
 		}
@@ -178,7 +206,17 @@ export default {
 		 * @return {boolean} true when connected
 		 */
 		connected() {
-			return !this.disconnectedNow && String(this.registration?.state?.credentialId ?? '') !== ''
+			return this.connectedNow || (!this.disconnectedNow && String(this.registration?.state?.credentialId ?? '') !== '')
+		},
+
+		/**
+		 * The credential fields a hand-made app is entered with: the registration's own names.
+		 *
+		 * @return {string[]} the field names
+		 */
+		manualFieldNames() {
+			const credential = this.registration?.credential ?? {}
+			return [...new Set([...Object.keys(credential.fieldMap ?? {}), ...Object.keys(credential.defaults ?? {})])]
 		},
 
 		/**
@@ -217,12 +255,54 @@ export default {
 		 *
 		 * @return {Promise<void>}
 		 */
+		/**
+		 * Whether a field holds a multi-line value such as a PEM key.
+		 *
+		 * @param {string} field the field name
+		 * @return {boolean} true for a key or PEM field
+		 */
+		isMultiline(field) {
+			return /pem/i.test(field)
+		},
+
+		/**
+		 * Whether a field holds a secret that should not be shown.
+		 *
+		 * @param {string} field the field name
+		 * @return {boolean} true for a secret
+		 */
+		isSecret(field) {
+			return /secret|password|token/i.test(field)
+		},
+
+		/**
+		 * Store a hand-made app's fields as the source's app credential.
+		 *
+		 * @return {Promise<void>}
+		 */
+		async connectManually() {
+			this.connecting = true
+			this.message = ''
+			try {
+				await axios.post(generateUrl('/apps/integriq/api/sources/' + encodeURIComponent(this.objectId) + '/app-registration/manual'), this.manualFields)
+				this.connectedNow = true
+				this.disconnectedNow = false
+				this.manualFields = {}
+				this.message = t('integriq', 'The app is connected.')
+			} catch (error) {
+				this.message = error?.response?.data?.message ?? t('integriq', 'The app could not be connected.')
+			} finally {
+				this.connecting = false
+			}
+		},
+
 		async disconnect() {
 			this.disconnecting = true
 			this.message = ''
 			try {
 				const { data } = await axios.delete(generateUrl('/apps/integriq/api/sources/' + encodeURIComponent(this.objectId) + '/app-registration'))
 				this.disconnectedNow = true
+				this.connectedNow = false
 				this.message = data?.credentialRemoved === false
 					? t('integriq', 'The app is disconnected, but its credential could not be removed: {message}', { message: data.brokerMessage ?? '' })
 					: t('integriq', 'The app is disconnected. It stays at the provider until you delete it there.')

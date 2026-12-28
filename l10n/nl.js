@@ -9809,7 +9809,11 @@ OC.L10N.register(
         "Disconnect the app": "App ontkoppelen",
         "The app is disconnected, but its credential could not be removed: {message}": "De app is ontkoppeld, maar de inloggegevens konden niet worden verwijderd: {message}",
         "The app is disconnected. It stays at the provider until you delete it there.": "De app is ontkoppeld. Hij blijft bij de provider bestaan tot je hem daar verwijdert.",
-        "The app could not be disconnected.": "De app kon niet worden ontkoppeld."
+        "The app could not be disconnected.": "De app kon niet worden ontkoppeld.",
+        "I already created the app at the provider": "Ik heb de app al bij de provider aangemaakt",
+        "Connect this app": "Deze app koppelen",
+        "The app is connected.": "De app is gekoppeld.",
+        "The app could not be connected.": "De app kon niet worden gekoppeld."
     },
     "nplurals=2; plural=(n != 1);"
 )

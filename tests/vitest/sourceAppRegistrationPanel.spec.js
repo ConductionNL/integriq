@@ -16,8 +16,8 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import SourceAppRegistrationPanel from '@/components/SourceAppRegistrationPanel.vue'
 
-const { del } = vi.hoisted(() => ({ del: vi.fn() }))
-vi.mock('@nextcloud/axios', () => ({ default: { delete: del } }))
+const { del, post } = vi.hoisted(() => ({ del: vi.fn(), post: vi.fn() }))
+vi.mock('@nextcloud/axios', () => ({ default: { delete: del, post } }))
 vi.mock('@nextcloud/l10n', () => ({ translate: (app, text, vars = {}) => text.replace(/{(\w+)}/g, (m, k) => vars[k] ?? m) }))
 vi.mock('@nextcloud/auth', () => ({ getRequestToken: () => 'token-1' }))
 vi.mock('@nextcloud/router', () => ({ generateUrl: (path) => '/index.php' + path }))
@@ -134,5 +134,34 @@ describe('SourceAppRegistrationPanel', () => {
 		await flushPromises()
 		expect(other.find('[data-testid="source-app-registration-connected"]').exists()).toBe(true)
 		expect(other.find('[data-testid="source-app-registration-message"]').text()).toBe('This source does not exist.')
+	})
+
+	it('connects a hand-made app with the fields the registration names', async () => {
+		post.mockResolvedValueOnce({ data: { outcome: 'connected' } })
+		const credential = { fieldMap: { appId: 'id', privateKeyPem: 'pem', webhookSecret: 'webhook_secret' }, defaults: { installationId: '' } }
+		const wrapper = mountFor({ configuration: { registration: { ...TEMPLATE, credential } } })
+
+		expect(wrapper.find('[data-testid="source-app-registration-manual-privateKeyPem"]').element.tagName).toBe('TEXTAREA')
+		expect(wrapper.find('[data-testid="source-app-registration-manual-webhookSecret"]').attributes('type')).toBe('password')
+		expect(wrapper.find('[data-testid="source-app-registration-manual-installationId"]').attributes('type')).toBe('text')
+		await wrapper.find('[data-testid="source-app-registration-manual-appId"]').setValue('4242')
+		await wrapper.find('[data-testid="source-app-registration-manual-privateKeyPem"]').setValue('pem')
+		await wrapper.find('[data-testid="source-app-registration-manual-save"]').trigger('click')
+		await flushPromises()
+
+		expect(post).toHaveBeenCalledWith('/index.php/apps/integriq/api/sources/src-1/app-registration/manual', { appId: '4242', privateKeyPem: 'pem' })
+		expect(wrapper.find('[data-testid="source-app-registration-connected"]').exists()).toBe(true)
+		expect(wrapper.find('[data-testid="source-app-registration-message"]').text()).toBe('The app is connected.')
+	})
+
+	it('shows the refusal when a hand-made app cannot be connected', async () => {
+		post.mockRejectedValueOnce({ response: { data: { message: 'Fill in privateKeyPem.' } } })
+		const wrapper = mountFor({ configuration: { registration: { ...TEMPLATE, credential: { fieldMap: { appId: 'id' } } } } })
+
+		await wrapper.find('[data-testid="source-app-registration-manual-save"]').trigger('click')
+		await flushPromises()
+
+		expect(wrapper.find('[data-testid="source-app-registration-none"]').exists()).toBe(true)
+		expect(wrapper.find('[data-testid="source-app-registration-message"]').text()).toBe('Fill in privateKeyPem.')
 	})
 })
