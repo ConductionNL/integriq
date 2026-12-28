@@ -91,15 +91,6 @@
       <code><![CDATA[$url]]></code>
     </TaintedSSRF>
   </file>
-  <file src="lib/Service/Consumer/ConsumerKeySourceResolver.php">
-    <InternalClass>
-      <code><![CDATA[RSAKey::createFromJWK(jwk: $key->toPublic())]]></code>
-    </InternalClass>
-    <InternalMethod>
-      <code><![CDATA[RSAKey::createFromJWK(jwk: $key->toPublic())]]></code>
-      <code><![CDATA[toPEM]]></code>
-    </InternalMethod>
-  </file>
   <file src="lib/Service/Fsc/FscDirectoryClient.php">
     <TaintedSSRF>
       <code><![CDATA[$run->url]]></code>
