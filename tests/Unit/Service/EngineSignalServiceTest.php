@@ -24,14 +24,13 @@ namespace OCA\Integriq\Tests\Unit\Service;
 
 use OCA\Integriq\Service\EngineSignalService;
 use OCP\IUser;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
-/**
- * @covers \OCA\Integriq\Service\EngineSignalService
- */
+#[CoversClass(\OCA\Integriq\Service\EngineSignalService::class)]
 class EngineSignalServiceTest extends TestCase {
 
 	/**

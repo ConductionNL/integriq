@@ -33,6 +33,8 @@ use OCA\Integriq\Service\SmsStatusCallbackService;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\Security\ICrypto;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
@@ -40,19 +42,19 @@ use Psr\Log\NullLogger;
 /**
  * The token picks the source; the binding checks; the dispatcher applies.
  *
- * @covers \OCA\Integriq\Service\SmsStatusCallbackService
- * @uses   \OCA\Integriq\Service\Sms\SmsProviderRegistry
- * @uses   \OCA\Integriq\Service\Sms\SmsStatusCallback
- * @uses   \OCA\Integriq\Service\Sms\BrokeredSmsProvider
- * @uses   \OCA\Integriq\Service\Sms\CmComSmsProvider
- * @uses   \OCA\Integriq\Service\Sms\TwilioSmsProvider
- * @uses   \OCA\Integriq\Service\Sms\DeliveryResult
- * @uses   \OCA\Integriq\Service\Security\ActiveSourceLookup
- * @uses   \OCA\Integriq\Service\Security\RawSourceResolver
- * @uses   \OCA\Integriq\Exception\SmsProviderException
  *
  * @spec openspec/changes/archive/2026-11-24-messaging-sms-providers-and-notifynl-mail/specs/notifynl-sms-channel/spec.md#requirement-vendor-delivery-status-reaches-the-stored-message-req-smsp-004
  */
+#[CoversClass(\OCA\Integriq\Service\SmsStatusCallbackService::class)]
+#[UsesClass(\OCA\Integriq\Service\Sms\SmsProviderRegistry::class)]
+#[UsesClass(\OCA\Integriq\Service\Sms\SmsStatusCallback::class)]
+#[UsesClass(\OCA\Integriq\Service\Sms\BrokeredSmsProvider::class)]
+#[UsesClass(\OCA\Integriq\Service\Sms\CmComSmsProvider::class)]
+#[UsesClass(\OCA\Integriq\Service\Sms\TwilioSmsProvider::class)]
+#[UsesClass(\OCA\Integriq\Service\Sms\DeliveryResult::class)]
+#[UsesClass(\OCA\Integriq\Service\Security\ActiveSourceLookup::class)]
+#[UsesClass(\OCA\Integriq\Service\Security\RawSourceResolver::class)]
+#[UsesClass(\OCA\Integriq\Exception\SmsProviderException::class)]
 class SmsStatusCallbackServiceTest extends TestCase {
 
 	private const TOKEN = 'abcdefabcdefabcdefabcdefabcdefabcdef0123456789ab';

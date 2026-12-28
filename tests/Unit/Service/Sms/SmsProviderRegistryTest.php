@@ -28,23 +28,25 @@ use OCA\Integriq\Service\Sms\MessageBirdSmsProvider;
 use OCA\Integriq\Service\Sms\SmsProviderRegistry;
 use OCA\Integriq\Service\Sms\TwilioSmsProvider;
 use OCA\Integriq\Service\Sms\UnknownSmsProvider;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * The registry resolves provider values against the real bindings.
  *
- * @covers \OCA\Integriq\Service\Sms\SmsProviderRegistry
- * @covers \OCA\Integriq\Service\Sms\UnknownSmsProvider
- * @uses   \OCA\Integriq\Service\Sms\BrokeredSmsProvider
- * @uses   \OCA\Integriq\Service\Sms\CmComSmsProvider
- * @uses   \OCA\Integriq\Service\Sms\MessageBirdSmsProvider
- * @uses   \OCA\Integriq\Service\Sms\TwilioSmsProvider
- * @uses   \OCA\Integriq\Service\Sms\LogSmsProvider
- * @uses   \OCA\Integriq\Exception\SmsProviderException
  *
  * @spec openspec/changes/archive/2026-11-24-messaging-sms-providers-and-notifynl-mail/specs/notifynl-sms-channel/spec.md#requirement-an-unknown-sms-provider-value-is-refused-req-smsp-002
  */
+#[CoversClass(\OCA\Integriq\Service\Sms\SmsProviderRegistry::class)]
+#[CoversClass(\OCA\Integriq\Service\Sms\UnknownSmsProvider::class)]
+#[UsesClass(\OCA\Integriq\Service\Sms\BrokeredSmsProvider::class)]
+#[UsesClass(\OCA\Integriq\Service\Sms\CmComSmsProvider::class)]
+#[UsesClass(\OCA\Integriq\Service\Sms\MessageBirdSmsProvider::class)]
+#[UsesClass(\OCA\Integriq\Service\Sms\TwilioSmsProvider::class)]
+#[UsesClass(\OCA\Integriq\Service\Sms\LogSmsProvider::class)]
+#[UsesClass(\OCA\Integriq\Exception\SmsProviderException::class)]
 class SmsProviderRegistryTest extends TestCase {
 
 	/**

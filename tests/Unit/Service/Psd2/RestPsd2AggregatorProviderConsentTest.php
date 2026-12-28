@@ -24,18 +24,19 @@ use OCA\Integriq\Exception\Psd2ProviderException;
 use OCA\Integriq\Service\BrokeredCallService;
 use OCA\Integriq\Service\Psd2\RestPsd2AggregatorProvider;
 use OCP\IL10N;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * Covers the requisition response guard, the consent validity window and
  * account discovery of the REST PSD2 provider.
- *
- * @covers \OCA\Integriq\Service\Psd2\RestPsd2AggregatorProvider
- * @uses   \OCA\Integriq\Service\Helper\BrokeredCall
- * @uses   \OCA\Integriq\Service\Helper\BrokeredJsonDispatch
- * @uses   \OCA\Integriq\Exception\Psd2ProviderException
  */
+#[CoversClass(\OCA\Integriq\Service\Psd2\RestPsd2AggregatorProvider::class)]
+#[UsesClass(\OCA\Integriq\Service\Helper\BrokeredCall::class)]
+#[UsesClass(\OCA\Integriq\Service\Helper\BrokeredJsonDispatch::class)]
+#[UsesClass(\OCA\Integriq\Exception\Psd2ProviderException::class)]
 class RestPsd2AggregatorProviderConsentTest extends TestCase {
 
 	/**

@@ -21,6 +21,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service;
 
 use OCA\Integriq\Service\CallService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use ReflectionMethod;
@@ -29,9 +30,8 @@ use ReflectionMethod;
  * Every shipped ZGW set source declares `Content-Type: application/json`; a
  * Documenten API bestandsdeel is multipart and needs Guzzle's own
  * Content-Type with the boundary, or Open Zaak answers 415.
- *
- * @covers \OCA\Integriq\Service\CallService
  */
+#[CoversClass(\OCA\Integriq\Service\CallService::class)]
 class CallServiceMultipartContentTypeTest extends TestCase {
 
 	/**

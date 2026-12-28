@@ -65,6 +65,7 @@
             "mappings/note-to-jira-comment.json",
             "mappings/strippenkaart-build.json",
             "mappings/tempo-leave-period-window.json",
+            "mappings/tempo-leave-person.json",
             "mappings/tempo-leave-to-leave-request.json",
             "mappings/tempo-reconcile-page-ask.json",
             "mappings/tempo-time-entry-held.json",

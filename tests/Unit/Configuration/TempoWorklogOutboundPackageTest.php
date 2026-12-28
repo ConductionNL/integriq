@@ -267,7 +267,7 @@ final class TempoWorklogOutboundPackageTest extends TestCase {
 	}//end testASplitPartWithoutAContractIsNotWrittenBack()
 
 	/**
-	 * The contract of the entry is read before the worklog is mapped, by target and synchronization.
+	 * The entry's Employee and then its contract are read before the worklog is mapped.
 	 *
 	 * @return void
 	 */
@@ -278,7 +278,8 @@ final class TempoWorklogOutboundPackageTest extends TestCase {
 
 		$this->assertSame(expected: 'synchronization_contract', actual: $nodes['contract-read']['config']['schema']);
 		$this->assertSame(expected: ['synchronizationId' => 'tempo-worklogs', 'targetId' => '{{entry.uuid}}'], actual: $nodes['contract-read']['config']['filters']);
-		$this->assertContains(needle: 'entry>contract-read', haystack: $edges);
+		$this->assertContains(needle: 'entry>employee-read', haystack: $edges);
+		$this->assertContains(needle: 'employee-read>contract-read', haystack: $edges);
 		$this->assertContains(needle: 'contract>case-read', haystack: $edges);
 	}//end testTheEntrysContractIsReadFirst()
 

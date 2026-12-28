@@ -23,6 +23,7 @@ namespace OCA\Integriq\Tests\Unit\Service;
 use OCA\Integriq\Service\CallService;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use ReflectionMethod;
@@ -37,9 +38,8 @@ use OCA\Integriq\Tests\Support\LegacyObjectArgs;
  *
  * Regenerate the golden file on the code it must describe with
  * SOURCE_RATE_LIMIT_GOLDEN=1.
- *
- * @covers \OCA\Integriq\Service\CallService
  */
+#[CoversClass(\OCA\Integriq\Service\CallService::class)]
 class CallServiceSourceRateLimitGoldenTest extends TestCase {
 
 	private const GOLDEN = __DIR__ . '/../../fixtures/call/source-rate-limit.json';

@@ -24,6 +24,7 @@ use OCA\Integriq\Service\CatalogRegistryService;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\OpenRegister\Service\Integration\IntegrationRegistry;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use ReflectionMethod;
@@ -31,9 +32,8 @@ use ReflectionMethod;
 /**
  * The dormant and available fallbacks of resolveStatus(), and the standards
  * and icon each source type maps to.
- *
- * @covers \OCA\Integriq\Service\CatalogRegistryService
  */
+#[CoversClass(\OCA\Integriq\Service\CatalogRegistryService::class)]
 class CatalogRegistryStatusVocabularyTest extends TestCase {
 
 	/**
