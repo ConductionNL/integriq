@@ -55,37 +55,7 @@
 		)]]></code>
     </TaintedSSRF>
   </file>
-  <file src="lib/Service/AuthenticationService.php">
-    <InternalClass>
-      <code><![CDATA[new SandboxExtension(policy: $authSandboxPolicy, sandboxed: true)]]></code>
-    </InternalClass>
-    <InternalMethod>
-      <code><![CDATA[new SandboxExtension(policy: $authSandboxPolicy, sandboxed: true)]]></code>
-    </InternalMethod>
-  </file>
   <file src="lib/Service/CallService.php">
-    <InternalClass>
-      <code><![CDATA[new SandboxExtension(
-				policy: new SecurityPolicy(
-					allowedTags: ['if', 'for', 'set'],
-					allowedFilters: ['upper', 'lower', 'trim', 'default', 'replace'],
-					allowedFunctions: [],
-				),
-				sandboxed: true
-			)]]></code>
-      <code><![CDATA[new SandboxExtension(policy: $callSandboxPolicy, sandboxed: true)]]></code>
-    </InternalClass>
-    <InternalMethod>
-      <code><![CDATA[new SandboxExtension(
-				policy: new SecurityPolicy(
-					allowedTags: ['if', 'for', 'set'],
-					allowedFilters: ['upper', 'lower', 'trim', 'default', 'replace'],
-					allowedFunctions: [],
-				),
-				sandboxed: true
-			)]]></code>
-      <code><![CDATA[new SandboxExtension(policy: $callSandboxPolicy, sandboxed: true)]]></code>
-    </InternalMethod>
     <TaintedSSRF>
       <code><![CDATA[$request['url']]]></code>
       <code><![CDATA[$url]]></code>
