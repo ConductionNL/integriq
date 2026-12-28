@@ -38,6 +38,7 @@ use OCA\Integriq\Service\GitHubApp\GitHubAppManifestUrls;
 use OCA\Integriq\Service\GitHubApp\GitHubAppManualApp;
 use OCA\Integriq\Service\GitHubApp\GitHubAppOwner;
 use OCP\IConfig;
+use OCA\Integriq\Service\SourceWebhook\WebhookFlows;
 use OCP\IURLGenerator;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -79,7 +80,7 @@ final class GitHubAppManifestFlowTest extends TestCase {
 			name: 'Example integriq',
 			urls: new GitHubAppManifestUrls(
 				homepage: 'https://cloud.example.org/',
-				webhook: 'https://cloud.example.org/apps/integriq/api/issue-tracker/github/webhook',
+				webhook: 'https://cloud.example.org/apps/integriq/api/flows/github-webhook/hook',
 				redirect: 'https://cloud.example.org/apps/integriq/api/github-app/manifest/callback',
 				setup: 'https://cloud.example.org/apps/integriq/api/github-app/manifest/installed'
 			)
@@ -88,7 +89,7 @@ final class GitHubAppManifestFlowTest extends TestCase {
 		$this->assertSame(expected: ['issues' => 'write', 'metadata' => 'read'], actual: $manifest['default_permissions']);
 		$this->assertSame(expected: ['issues', 'issue_comment', 'label'], actual: $manifest['default_events']);
 		$this->assertFalse(condition: $manifest['public']);
-		$this->assertSame(expected: ['url' => 'https://cloud.example.org/apps/integriq/api/issue-tracker/github/webhook', 'active' => true], actual: $manifest['hook_attributes']);
+		$this->assertSame(expected: ['url' => 'https://cloud.example.org/apps/integriq/api/flows/github-webhook/hook', 'active' => true], actual: $manifest['hook_attributes']);
 		$this->assertStringEndsWith(suffix: '/apps/integriq/api/github-app/manifest/callback', string: $manifest['redirect_url']);
 		$this->assertStringEndsWith(suffix: '/apps/integriq/api/github-app/manifest/installed', string: $manifest['setup_url']);
 	}//end testTheManifestIsBuiltFromTheConsumers()
@@ -378,7 +379,8 @@ final class GitHubAppManifestFlowTest extends TestCase {
 				)
 			),
 			owners: ($this->owners ?? $this->createMock(OwnerCheck::class)),
-			http: $http
+			http: $http,
+			flows: $this->webhookFlows()
 		));
 	}//end flow()
 
@@ -476,4 +478,18 @@ final class GitHubAppManifestFlowTest extends TestCase {
 
 		return $http;
 	}//end client()
+
+	/**
+	 * A flow lookup that answers the github-webhook flow with a public hook address.
+	 *
+	 * @return WebhookFlows
+	 */
+	private function webhookFlows(): WebhookFlows {
+		$flows = $this->createMock(WebhookFlows::class);
+		$flows->method('find')->willReturnCallback(
+			static fn (string $flowId): ?array => ($flowId === 'github-webhook' ? ['enabled' => true, 'hookUrl' => 'https://cloud.example.org/apps/integriq/api/flows/github-webhook/hook'] : null)
+		);
+
+		return $flows;
+	}//end webhookFlows()
 }//end class

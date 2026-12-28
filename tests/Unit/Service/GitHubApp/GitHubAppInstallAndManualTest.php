@@ -44,6 +44,7 @@ use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use OCA\Integriq\Service\SourceWebhook\WebhookFlows;
 use OCP\IURLGenerator;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -364,7 +365,22 @@ final class GitHubAppInstallAndManualTest extends TestCase {
 				)
 			),
 			owners: $this->createMock(OwnerCheck::class),
-			http: $this->createMock(ClientInterface::class)
+			http: $this->createMock(ClientInterface::class),
+			flows: $this->webhookFlows()
 		));
 	}//end flow()
+
+	/**
+	 * A flow lookup that answers the github-webhook flow with a public hook address.
+	 *
+	 * @return WebhookFlows
+	 */
+	private function webhookFlows(): WebhookFlows {
+		$flows = $this->createMock(WebhookFlows::class);
+		$flows->method('find')->willReturnCallback(
+			static fn (string $flowId): ?array => ($flowId === 'github-webhook' ? ['enabled' => true, 'hookUrl' => 'https://cloud.example.org/apps/integriq/api/flows/github-webhook/hook'] : null)
+		);
+
+		return $flows;
+	}//end webhookFlows()
 }//end class

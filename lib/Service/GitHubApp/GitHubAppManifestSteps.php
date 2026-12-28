@@ -23,6 +23,7 @@ namespace OCA\Integriq\Service\GitHubApp;
 use GuzzleHttp\Client;
 use GuzzleHttp\ClientInterface;
 use OCA\Integriq\Service\AppRegistration\OwnerCheck;
+use OCA\Integriq\Service\SourceWebhook\WebhookFlows;
 use OCP\IConfig;
 use OCP\IURLGenerator;
 use Psr\Container\ContainerInterface;
@@ -65,6 +66,11 @@ final class GitHubAppManifestSteps {
 	private const OWNER_RULE = ['field' => 'type', 'equals' => 'Organization', 'label' => 'GitHub'];
 
 	/**
+	 * The flow that receives GitHub's webhook deliveries, as the GitHub App source template names it.
+	 */
+	private const WEBHOOK_FLOW = 'github-webhook';
+
+	/**
 	 * Constructor.
 	 *
 	 * @param IURLGenerator          $urls       The URL generator, for absolute integriq routes.
@@ -74,6 +80,7 @@ final class GitHubAppManifestSteps {
 	 * @param GitHubAppConnection    $connection The connection test.
 	 * @param OwnerCheck             $owners     Asks GitHub whether a named owner is an organisation.
 	 * @param ClientInterface|null   $http       The HTTP client for the conversion (a default one when null).
+	 * @param WebhookFlows|null    $flows      Finds the `github-webhook` flow's hook address; no webhook without it.
 	 */
 	public function __construct(
 		private readonly IURLGenerator $urls,
@@ -83,6 +90,7 @@ final class GitHubAppManifestSteps {
 		private readonly GitHubAppConnection $connection,
 		private readonly OwnerCheck $owners,
 		private readonly ?ClientInterface $http=null,
+		private readonly ?WebhookFlows $flows=null,
 	) {
 		$this->store = new GitHubAppCredentialStore(container: $container);
 		$this->facts  = new GitHubAppConnectionFacts(config: $config);
@@ -188,7 +196,7 @@ final class GitHubAppManifestSteps {
 	public function manifestUrls(): GitHubAppManifestUrls {
 		return new GitHubAppManifestUrls(
 			homepage: $this->urls->getAbsoluteURL('/'),
-			webhook: $this->urls->linkToRouteAbsolute('integriq.issueTrackerWebhook.github'),
+			webhook: $this->webhookUrl(),
 			redirect: $this->urls->linkToRouteAbsolute('integriq.gitHubAppManifest.callback'),
 			setup: $this->urls->linkToRouteAbsolute('integriq.gitHubAppManifest.installed')
 		);
@@ -202,8 +210,21 @@ final class GitHubAppManifestSteps {
 	 * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-an-administrator-creates-the-github-app-with-one-click-req-gha-005
 	 */
 	public function webhookPublic(): bool {
-		return GitHubAppManifest::isPublic(url: $this->urls->linkToRouteAbsolute('integriq.issueTrackerWebhook.github'));
+		return GitHubAppManifest::isPublic(url: $this->webhookUrl());
 	}//end webhookPublic()
+
+	/**
+	 * The hook address of the `github-webhook` flow, which receives GitHub's deliveries since
+	 * the issue sync's own webhook route was removed; '' without that flow, so the manifest
+	 * then asks for no webhook.
+	 *
+	 * @return string
+	 *
+	 * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-an-administrator-creates-the-github-app-with-one-click-req-gha-005
+	 */
+	private function webhookUrl(): string {
+		return (string) ($this->flows?->find(flowId: self::WEBHOOK_FLOW)['hookUrl'] ?? '');
+	}//end webhookUrl()
 
 	/**
 	 * The default App name: "<instance name> integriq".

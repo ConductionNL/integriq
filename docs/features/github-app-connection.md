@@ -91,8 +91,8 @@ does for you.
 5. **Homepage URL**: your Nextcloud address.
 6. **Webhook**: tick **Active**.
    - **Webhook URL**: the address of the consumer that receives the events.
-     For the issue-tracker sync this is
-     `https://<nextcloud>/index.php/apps/integriq/api/issue-tracker/github/webhook`.
+     For the GitHub issues flows this is the hook address of the `github-webhook`
+     flow, shown on that flow's page in Integriq.
    - **Webhook secret**: generate a long random value, for example with
      `openssl rand -hex 32`. Keep it for step 3.
 7. **Permissions**: set the repository permissions from the table below for
