@@ -26,15 +26,17 @@ namespace OCA\Integriq\Tests\Unit\Outbound;
 
 use OCA\Integriq\Outbound\Identity\DnsResolverInterface;
 use OCA\Integriq\Outbound\Identity\DomainAlignmentChecker;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
  * SPF/DKIM/DMARC alignment of a sender identity's domain.
  *
- * @covers \OCA\Integriq\Outbound\Identity\DomainAlignmentChecker
  *
  * @spec openspec/specs/outbound-sender-identity/spec.md
  */
+#[CoversClass(\OCA\Integriq\Outbound\Identity\DomainAlignmentChecker::class)]
 final class DomainAlignmentCheckerTest extends TestCase {
 
 	/**
@@ -160,10 +162,10 @@ final class DomainAlignmentCheckerTest extends TestCase {
 	 *
 	 * @param string $record The published DKIM record.
 	 *
-	 * @dataProvider unusableDkimProvider
 	 *
 	 * @return void
 	 */
+	#[DataProvider('unusableDkimProvider')]
 	public function testADkimRecordWithoutAKeyIsMisaligned(string $record): void {
 		$result = $this->check(['default._domainkey.gemeente.nl' => [$record]]);
 

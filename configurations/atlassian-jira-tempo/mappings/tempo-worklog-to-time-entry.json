@@ -10,7 +10,7 @@
         "projectId": "setNullIfValue==",
         "userId": "setNullIfValue=="
     },
-    "description": "One part of a Tempo worklog as a humaniq time entry, written as a plain object. Reads `worklog`, `wfacts` (from `tempo-worklog-facts`), `part` ({index, hours}), `caseUuid` and `caseExists`. The first part keeps the worklog's uuid; later parts get `jira:worklog-part:<uuid>#<n>`. The entry holds no Tempo reference: the Tempo worklog id lives on the synchronization contract of `tempo-worklogs`, whose target is the first part. `userId` is the Nextcloud uid the Jira account maps to in `settings.userMap`, so the worker's hours count for them in Launchpad and humaniq; an author outside the map gives null. humaniq re-stamps `userId` from the linked employee on every write, so the write step freezes the stored value and only a new entry takes the mapped one; otherwise every poll would rewrite an entry whose stamped value differs. `sourceStatus` is written as `active` on every write, so a new entry never depends on a schema default; the flow freezes a stored value.",
+    "description": "One part of a Tempo worklog as a humaniq time entry, written as a plain object. Reads `worklog`, `wfacts` (from `tempo-worklog-facts`), `part` ({index, hours}), `caseUuid` and `caseExists`. The first part keeps the worklog's uuid; later parts get `jira:worklog-part:<uuid>#<n>`. The entry holds no Tempo reference: the Tempo worklog id lives on the synchronization contract of `tempo-worklogs`, whose target is the first part. `userId` is the Nextcloud uid the Jira account maps to in `settings.userMap`, so the worker's hours count for them in Launchpad and humaniq; an author outside the map gives null. `employeeId` is the id of the humaniq Employee whose `nextcloudUserId` is that uid (read by the flow into `employeeFound`), else the derived `jira:employee:<accountId>` uuid. humaniq re-stamps `userId` from the linked employee on every write, so the write step freezes the stored value and only a new entry takes the mapped one; otherwise every poll would rewrite an entry whose stamped value differs. `sourceStatus` is written as `active` on every write, so a new entry never depends on a schema default; the flow freezes a stored value.",
     "mapping": {
         "allocationKey": "{% set _acc = '' %}{% for _v in (worklog.attributes['values'] ?? []) %}{% if _v is iterable and (_v.key ?? null) == settings.tempo.accountAttribute %}{% set _acc = _v.value ?? '' %}{% endif %}{% endfor %}{{ _acc }}",
         "billable": "{{ (worklog.billableSeconds ?? false) ? 'true' : 'false' }}",
@@ -18,7 +18,7 @@
         "description": "{% set _d = (worklog.description ?? '') ~ '' %}{% if _d == '' %}{% set _d = wfacts.issueKey %}{% endif %}{% if _d|length > 2000 %}{% set _d = _d|slice(0, 1994) ~ ' [...]' %}{% endif %}{{ _d }}",
         "domainObjectRef": "{% if caseExists %}{{ caseUuid }}{% endif %}",
         "domainObjectType": "{% if caseExists %}{{ settings.tempo.caseObjectType }}{% endif %}",
-        "employeeId": "{% set _a = worklog.author.accountId ?? '' %}{% if _a != '' %}{{ uuidFor('jira:employee:' ~ _a, 'url') }}{% endif %}",
+        "employeeId": "{% set _a = worklog.author.accountId ?? '' %}{% set _u = (authorUid ?? '') ~ '' %}{% set _e = (employeeFound[0] ?? null) %}{% if _u != '' and _e is not null and ((_e.nextcloudUserId ?? '') ~ '') == _u and ((_e.id ?? _e['@self'].id ?? '') ~ '') != '' %}{{ _e.id ?? _e['@self'].id }}{% elseif _a != '' %}{{ uuidFor('jira:employee:' ~ _a, 'url') }}{% endif %}",
         "hours": "{{ part.hours }}",
         "origin": "migration",
         "projectId": "{% set _k = wfacts.issueKey %}{% if _k != '' and '-' in _k %}{% set _parts = _k|split('-') %}{{ uuidFor('jira:project:' ~ (_parts|slice(0, (_parts|length) - 1)|join('-')), 'url') }}{% endif %}",
@@ -31,5 +31,5 @@
     "reference": "https://integriq.app/configurations/atlassian-jira-tempo/mappings/tempo-worklog-to-time-entry",
     "slug": "tempo-worklog-to-time-entry",
     "unset": [],
-    "version": "1.3.0"
+    "version": "1.4.0"
 }

@@ -33,6 +33,7 @@ use OCA\Integriq\Service\ObjectService;
 use OCA\Integriq\Service\SynchronizationContractService;
 use OCA\OpenRegister\Service\FileService;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Twig\Loader\ArrayLoader;
 
@@ -111,10 +112,10 @@ class OcdsBulkConnectorFragmentTest extends TestCase {
 	 *
 	 * @param string $filename The fragment's basename.
 	 *
-	 * @dataProvider fragmentProvider
 	 *
 	 * @return void
 	 */
+	#[DataProvider('fragmentProvider')]
 	public function testTheExportIsReadAsJsonlAndTheJobShipsDisabled(string $filename): void {
 		$objects      = $this->objects(filename: $filename);
 		$sourceConfig = $objects['synchronization']['sourceConfig'];
@@ -136,10 +137,10 @@ class OcdsBulkConnectorFragmentTest extends TestCase {
 	 * @param string $country  The country the connector writes.
 	 * @param string $source   The source value the connector writes.
 	 *
-	 * @dataProvider fragmentProvider
 	 *
 	 * @return void
 	 */
+	#[DataProvider('fragmentProvider')]
 	public function testAFullReleaseMapsOntoTheTender(string $filename, string $country, string $source): void {
 		$release = [
 			'ocid'   => 'ocds-70d2nz-00063171',
@@ -178,10 +179,10 @@ class OcdsBulkConnectorFragmentTest extends TestCase {
 	 *
 	 * @param string $filename The fragment's basename.
 	 *
-	 * @dataProvider fragmentProvider
 	 *
 	 * @return void
 	 */
+	#[DataProvider('fragmentProvider')]
 	public function testASparseReleaseLeavesAbsentFieldsOut(string $filename): void {
 		$release = [
 			'ocid'   => 'ocds-70d2nz-000ee428',
