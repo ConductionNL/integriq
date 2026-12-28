@@ -54,6 +54,7 @@
             "mappings/jira-issue-facts.json",
             "mappings/jira-issue-listed.json",
             "mappings/jira-issue-to-case.json",
+            "mappings/jira-issue-to-initiator.json",
             "mappings/jira-issue-to-result.json",
             "mappings/jira-note-pending.json",
             "mappings/jira-reconcile-page-ask.json",
