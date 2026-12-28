@@ -598,7 +598,10 @@ final class JiraTempoOutboundPackageTest extends TestCase {
 		$this->assertSame(expected: 'comment.payload', actual: $body['send']['config']['bodyFrom']);
 		$this->assertSame(expected: 'continue', actual: $body['send']['onError']);
 		$this->assertSame(expected: $nodes['stamp']['config'], actual: $body['stamp']['config']);
-		$this->assertSame(expected: ['send', 'taken', 'stamp', 'clear-map', 'clear'], actual: array_slice(array_keys($body), -5));
+		$this->assertSame(expected: ['send', 'taken', 'sent-contract', 'stamp', 'stamp-commit', 'clear-map', 'clear'], actual: array_slice(array_keys($body), -7));
+		$this->assertSame(expected: 'noteId', actual: $body['stamp']['config']['dedupe']);
+		$this->assertArrayNotHasKey(key: 'externalId', array: $body['stamp']['config']);
+		$this->assertSame(expected: 'jira-comments', actual: $body['sent-contract']['config']['synchronization']);
 		$this->assertSame(expected: 'jira-note-pending', actual: $body['clear-map']['config']['mapping']);
 		$this->assertSame(expected: 'cleared.payload', actual: $body['clear']['config']['payloadFrom']);
 

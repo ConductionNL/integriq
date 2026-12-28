@@ -1,6 +1,6 @@
 {
     "app": "integriq",
-    "description": "Nightly: a case whose public note Jira refused as a comment keeps that comment in its `jiraNotesPending` property (set by `jira-note-outbound`), and this flow posts the oldest one again (REQ-JTS-026). A post Jira takes stamps the Jira comment id on the note, so the inbound sync does not file the comment a second time, and removes the comment from the mark; a post Jira refuses again keeps it for the next night, next to the note `jira-note-outbound` left on the case. One comment per case per night: the mark is read from the case as the page holds it, so clearing a second comment in the same run would write back the first. The cases are read one page of 100 at a time.",
+    "description": "Nightly: a case whose public note Jira refused as a comment keeps that comment in its `jiraNotesPending` property (set by `jira-note-outbound`), and this flow posts the oldest one again (REQ-JTS-026). A post Jira takes links the new Jira comment id to the note by a `jira-comments` contract, so the note holds no Jira id and the inbound sync does not file the comment a second time, and removes the comment from the mark; a post Jira refuses again keeps it for the next night, next to the note `jira-note-outbound` left on the case. One comment per case per night: the mark is read from the case as the page holds it, so clearing a second comment in the same run would write back the first. The cases are read one page of 100 at a time.",
     "edges": [
         {
             "from": "trigger",
@@ -160,17 +160,36 @@
                         }
                     },
                     {
+                        "id": "sent-contract",
+                        "type": "openconnector.contract",
+                        "config": {
+                            "idPosition": "sent.id",
+                            "matchByOriginIdOnly": true,
+                            "output": "sentContract",
+                            "synchronization": "jira-comments"
+                        }
+                    },
+                    {
                         "id": "stamp",
                         "type": "openregister.object-note",
                         "config": {
                             "adopt": "only",
                             "adoptText": "{{comment.message}}",
-                            "dedupe": "externalId",
-                            "externalId": "{{sent.id}}",
+                            "dedupe": "noteId",
                             "message": "{{comment.message}}",
+                            "noteId": "{{sentContract.targetId}}",
                             "sourceSystem": "jira",
                             "uuid": "{{case.uuid}}",
                             "visibility": "public"
+                        }
+                    },
+                    {
+                        "id": "stamp-commit",
+                        "type": "openconnector.contract-commit",
+                        "config": {
+                            "contractPosition": "sentContract",
+                            "synchronization": "jira-comments",
+                            "targetIdPosition": "_note.noteId"
                         }
                     },
                     {
