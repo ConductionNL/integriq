@@ -122,13 +122,13 @@ class EventServiceAttemptDeliveryTraceTest extends TestCase {
 	 *
 	 * @return bool The attempt's outcome.
 	 */
-	private function attempt(EventService $service, string $kind): bool {
+	private function attemptDelivery(EventService $service, string $kind): bool {
 		$message      = ObjectServiceMockBuilder::objectEntity($this, ['status' => 'pending', 'attempts' => []], 'msg-1');
 		$subscription = ObjectServiceMockBuilder::objectEntity($this, ['action' => ['kind' => $kind, 'jobId' => 'j-1']], 'sub-1');
 		$method       = new ReflectionMethod(EventService::class, 'attemptDelivery');
 		return $method->invoke($service, $message, $subscription);
 
-	}//end attempt()
+	}//end attemptDelivery()
 
 	/**
 	 * A successful attempt persists an `event` trace for the message as success.
@@ -136,7 +136,7 @@ class EventServiceAttemptDeliveryTraceTest extends TestCase {
 	 * @return void
 	 */
 	public function testASuccessfulAttemptPersistsASuccessTrace(): void {
-		$this->assertTrue($this->attempt($this->service(false), 'job'));
+		$this->assertTrue($this->attemptDelivery($this->service(false), 'job'));
 		$this->assertSame([['event', 'msg-1', 'success']], $this->persisted);
 		$this->assertSame([], $this->warnings);
 
@@ -148,7 +148,7 @@ class EventServiceAttemptDeliveryTraceTest extends TestCase {
 	 * @return void
 	 */
 	public function testAFailedAttemptPersistsAFailedTrace(): void {
-		$this->assertFalse($this->attempt($this->service(false), 'no-such-kind'));
+		$this->assertFalse($this->attemptDelivery($this->service(false), 'no-such-kind'));
 		$this->assertSame([['event', 'msg-1', 'failed']], $this->persisted);
 
 	}//end testAFailedAttemptPersistsAFailedTrace()
@@ -159,7 +159,7 @@ class EventServiceAttemptDeliveryTraceTest extends TestCase {
 	 * @return void
 	 */
 	public function testATraceThatCannotBePersistedIsOnlyLogged(): void {
-		$this->assertTrue($this->attempt($this->service(true), 'job'));
+		$this->assertTrue($this->attemptDelivery($this->service(true), 'job'));
 		$this->assertSame(
 			[['EventService: failed to persist execution_trace.', ['traceId', 'exception'], 'trace store down']],
 			$this->warnings
