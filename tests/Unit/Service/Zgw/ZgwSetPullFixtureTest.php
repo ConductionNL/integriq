@@ -28,6 +28,7 @@ use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\OpenRegister\Service\FileService;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -276,9 +277,8 @@ class ZgwSetPullFixtureTest extends TestCase {
 	 * @param string $path The list endpoint its pull reads.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider dataSets
 	 */
+	#[DataProvider('dataSets')]
 	public function testEachDataSetPullsThreeFixtureResourcesIntoTheBoundSchema(string $set, string $path): void {
 		$or = $this->or();
 		$this->installer($or)->install(slug: $set, register: 'cases', schema: 'bound');
