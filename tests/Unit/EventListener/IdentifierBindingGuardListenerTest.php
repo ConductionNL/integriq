@@ -57,8 +57,8 @@ class IdentifierBindingGuardListenerTest extends TestCase {
 	 * @return IdentifierBindingGuardListener
 	 */
 	private function guard(string $schemaSlug = 'organisation_identifier_binding', bool $resolvable = true): IdentifierBindingGuardListener {
-		$registerMapper = $this->createMock(originalClassName: RegisterMapper::class);
-		$schemaMapper = $this->createMock(originalClassName: SchemaMapper::class);
+		$registerMapper = $this->createMock(RegisterMapper::class);
+		$schemaMapper = $this->createMock(SchemaMapper::class);
 		if ($resolvable === false) {
 			$registerMapper->method('find')->willThrowException(new RuntimeException('gone'));
 		} else {
@@ -66,7 +66,7 @@ class IdentifierBindingGuardListenerTest extends TestCase {
 			$schemaMapper->method('find')->willReturn($this->slugged(slug: $schemaSlug));
 		}
 
-		$l10n = $this->createMock(originalClassName: IL10N::class);
+		$l10n = $this->createMock(IL10N::class);
 		$l10n->method('t')->willReturnCallback(
 			static fn (string $text, array $parameters = []): string => vsprintf($text, $parameters)
 		);

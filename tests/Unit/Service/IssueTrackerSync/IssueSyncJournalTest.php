@@ -55,7 +55,7 @@ final class IssueSyncJournalTest extends TestCase {
 	 * @return IAppConfig
 	 */
 	private function appConfig(): IAppConfig {
-		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$appConfig = $this->createMock(IAppConfig::class);
 		$appConfig->method('getValueString')->willReturnCallback(
 			fn (string $app, string $key, string $default=''): string => ($this->values[$key] ?? $default)
 		);
@@ -77,7 +77,7 @@ final class IssueSyncJournalTest extends TestCase {
 	private function controller(): IssueTrackerSettingsController {
 		return new IssueTrackerSettingsController(
 			appName: 'integriq',
-			request: $this->createMock(originalClassName: IRequest::class),
+			request: $this->createMock(IRequest::class),
 			admin: new IssueSyncAdmin(settings: new IssueSyncSettings(appConfig: $this->appConfig()))
 		);
 	}//end controller()
@@ -217,9 +217,9 @@ final class IssueSyncJournalTest extends TestCase {
 				return $this->secret;
 			}//end resolveInjectable()
 		};
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturn($broker);
-		$http = $this->createMock(originalClassName: ClientInterface::class);
+		$http = $this->createMock(ClientInterface::class);
 		$http->method('request')->willReturnCallback(
 			static function (string $method, string $url): Response {
 				if (str_ends_with($url, '/access_tokens') === true) {
@@ -229,15 +229,15 @@ final class IssueSyncJournalTest extends TestCase {
 				return new Response(status: 200, body: '[]');
 			}
 		);
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(LoggerInterface::class);
 		$runner = new IssuePollRunner(
 			settings: new IssueSyncSettings(appConfig: $this->appConfig()),
 			adapters: new GitHubAdapterFactory(credentials: new GitHubAppCredentialReader(container: $container), logger: $logger),
 			poller: new IssuePoller(
 				inbound: new InboundIssueSync(
-					store: $this->createMock(originalClassName: IssueCaseStore::class),
+					store: $this->createMock(IssueCaseStore::class),
 					mapper: new IssueCaseMapper(),
-					deliveries: new ProcessedDeliveries(cacheFactory: $this->createMock(originalClassName: ICacheFactory::class)),
+					deliveries: new ProcessedDeliveries(cacheFactory: $this->createMock(ICacheFactory::class)),
 					state: $this->syncState(),
 				),
 				cursors: new PollCursors(appConfig: $this->appConfig()),

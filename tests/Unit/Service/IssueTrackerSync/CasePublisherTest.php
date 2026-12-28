@@ -75,7 +75,7 @@ final class CasePublisherTest extends TestCase {
 	 * @return OutboundTarget
 	 */
 	private function target(array $config=[]): OutboundTarget {
-		$client = $this->createMock(originalClassName: ClientInterface::class);
+		$client = $this->createMock(ClientInterface::class);
 		$client->method('request')->willReturnCallback(
 			function (string $method, string $url, array $options): Response {
 				$this->sent[] = [$method, $url, ($options['json'] ?? null)];
@@ -93,13 +93,13 @@ final class CasePublisherTest extends TestCase {
 	 * @return CasePublisher
 	 */
 	private function publisher(): CasePublisher {
-		$source = $this->createMock(originalClassName: DenylistSource::class);
+		$source = $this->createMock(DenylistSource::class);
 		$source->method('entries')->willReturn([]);
-		$config = $this->createMock(originalClassName: IConfig::class);
+		$config = $this->createMock(IConfig::class);
 		$config->method('getSystemValueString')->willReturn('test-secret');
-		$guard = new OutboundContentGuard(denylist: $source, config: $config, logger: $this->createMock(originalClassName: LoggerInterface::class));
+		$guard = new OutboundContentGuard(denylist: $source, config: $config, logger: $this->createMock(LoggerInterface::class));
 
-		return new CasePublisher(guard: $guard, state: $this->syncState(values: $this->stateValues), logger: $this->createMock(originalClassName: LoggerInterface::class));
+		return new CasePublisher(guard: $guard, state: $this->syncState(values: $this->stateValues), logger: $this->createMock(LoggerInterface::class));
 	}//end publisher()
 
 	/**
@@ -258,16 +258,16 @@ final class CasePublisherTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheRunnerDoesNothingWithoutAnAdapter(): void {
-		$logger    = $this->createMock(originalClassName: LoggerInterface::class);
-		$adapters  = new GitHubAdapterFactory(credentials: new GitHubAppCredentialReader(container: $this->createMock(originalClassName: ContainerInterface::class)), logger: $logger);
-		$objects   = $this->createMock(originalClassName: ObjectService::class);
+		$logger    = $this->createMock(LoggerInterface::class);
+		$adapters  = new GitHubAdapterFactory(credentials: new GitHubAppCredentialReader(container: $this->createMock(ContainerInterface::class)), logger: $logger);
+		$objects   = $this->createMock(ObjectService::class);
 		$objects->expects($this->never())->method('find');
-		$store = $this->createMock(originalClassName: IssueCaseStore::class);
+		$store = $this->createMock(IssueCaseStore::class);
 		$store->expects($this->never())->method('save');
 		foreach (['{}', '{"repositories": ["example-org/example-repo"]}'] as $json) {
-			$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+			$appConfig = $this->createMock(IAppConfig::class);
 			$appConfig->method('getValueString')->willReturn($json);
-			$runner = new CasePublishRunner(settings: new IssueSyncSettings(appConfig: $appConfig), adapters: $adapters, publisher: $this->publisher(), mapper: new PublishCaseMapper(), store: $store, objectService: $objects, notes: $this->createMock(originalClassName: NoteReaderInterface::class));
+			$runner = new CasePublishRunner(settings: new IssueSyncSettings(appConfig: $appConfig), adapters: $adapters, publisher: $this->publisher(), mapper: new PublishCaseMapper(), store: $store, objectService: $objects, notes: $this->createMock(NoteReaderInterface::class));
 
 			$this->assertSame(expected: [], actual: $runner->run(caseIds: ['c-1']), message: $json);
 		}
@@ -303,11 +303,11 @@ final class CasePublisherTest extends TestCase {
 				return $this->secret;
 			}//end resolveInjectable()
 		};
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturn($broker);
 		$sent   = [];
 		$bodies = [];
-		$http   = $this->createMock(originalClassName: ClientInterface::class);
+		$http   = $this->createMock(ClientInterface::class);
 		$http->method('request')->willReturnCallback(
 			static function (string $method, string $url, array $options) use (&$sent, &$bodies): Response {
 				if (str_ends_with($url, '/access_tokens') === true) {
@@ -323,7 +323,7 @@ final class CasePublisherTest extends TestCase {
 			'c-1' => ['title' => 'Export fails', 'description' => 'Clean body.', 'properties' => [['name' => 'publishTarget', 'value' => 'example-org/example-repo'], ['name' => 'publicatieStatus', 'value' => 'klaar']]],
 			'c-2' => ['title' => 'Login', 'description' => 'BSN 111222333', 'properties' => [['name' => 'publishTarget', 'value' => 'example-org/example-repo'], ['name' => 'publicatieStatus', 'value' => 'klaar']]],
 		];
-		$objects = $this->createMock(originalClassName: ObjectService::class);
+		$objects = $this->createMock(ObjectService::class);
 		$objects->method('find')->willReturnCallback(
 			static function (string $id) use ($cases): ?ObjectEntity {
 				if (isset($cases[$id]) === false) {
@@ -336,18 +336,18 @@ final class CasePublisherTest extends TestCase {
 			}
 		);
 		$saved = [];
-		$store = $this->createMock(originalClassName: IssueCaseStore::class);
+		$store = $this->createMock(IssueCaseStore::class);
 		$store->method('save')->willReturnCallback(
 			static function ($config, array $case) use (&$saved): string {
 				$saved[$case['id']] = $case['fields'];
 				return $case['id'];
 			}
 		);
-		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$appConfig = $this->createMock(IAppConfig::class);
 		$appConfig->method('getValueString')->willReturn('{"repositories": ["example-org/example-repo"], "credentialId": "cred-1"}');
-		$logger   = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger   = $this->createMock(LoggerInterface::class);
 		$adapters = new GitHubAdapterFactory(credentials: new GitHubAppCredentialReader(container: $container), logger: $logger);
-		$notes    = $this->createMock(originalClassName: NoteReaderInterface::class);
+		$notes    = $this->createMock(NoteReaderInterface::class);
 		$notes->method('getNotesForObject')->willReturnCallback(
 			static fn (string $objectUuid): array => $objectUuid !== 'c-1' ? [] : [
 				['message' => 'Second, public.', 'actorDisplayName' => 'Bea', 'createdAt' => '2026-12-02T10:00:00+00:00', 'visibility' => 'public'],

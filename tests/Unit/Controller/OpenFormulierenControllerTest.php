@@ -88,8 +88,8 @@ class OpenFormulierenControllerTest extends TestCase {
 			$this->logger,
 			new AttachingSubmitter(
 				submitter: $this->submitter,
-				attachments: new AttachmentHandover(jobList: $this->createMock(originalClassName: IJobList::class), logger: new NullLogger()),
-				userSession: $this->createMock(originalClassName: IUserSession::class)
+				attachments: new AttachmentHandover(jobList: $this->createMock(IJobList::class), logger: new NullLogger()),
+				userSession: $this->createMock(IUserSession::class)
 			)
 		);
 

@@ -60,7 +60,7 @@ class ConnectionEventListenersTest extends TestCase {
 	 * @return ContainerInterface
 	 */
 	private function container(?ConnectionRegistryService $registry): ContainerInterface {
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(ContainerInterface::class);
 		if ($registry === null) {
 			$container->method('get')->willThrowException(new \RuntimeException('OpenRegister is not installed'));
 			return $container;
@@ -83,7 +83,7 @@ class ConnectionEventListenersTest extends TestCase {
 
 		$listener = new ConnectionStatusReportedListener(
 			container: $this->container(registry: $registry),
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			logger: $this->createMock(LoggerInterface::class)
 		);
 		$listener->handle(new ConnectionStatusReportedEvent(app: 'dossiq', key: 'mailbox', status: 'configured', message: 'Logged in to imap.example.nl'));
 	}//end testReportIsPassedOn()
@@ -96,7 +96,7 @@ class ConnectionEventListenersTest extends TestCase {
 	public function testUnknownKeyReturnsNormally(): void {
 		$registry = $this->registry();
 		$registry->expects($this->once())->method('report')->willReturn(false);
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->never())->method('error');
 
 		$listener = new ConnectionStatusReportedListener(container: $this->container(registry: $registry), logger: $logger);
@@ -111,7 +111,7 @@ class ConnectionEventListenersTest extends TestCase {
 	public function testReportFailureDoesNotThrow(): void {
 		$registry = $this->registry();
 		$registry->method('report')->willThrowException(new \RuntimeException('database gone'));
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->once())->method('error');
 
 		$listener = new ConnectionStatusReportedListener(container: $this->container(registry: $registry), logger: $logger);
@@ -124,7 +124,7 @@ class ConnectionEventListenersTest extends TestCase {
 	 * @return void
 	 */
 	public function testMissingServiceDoesNotThrow(): void {
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->exactly(count: 4))->method('error');
 
 		$reported = new ConnectionStatusReportedListener(container: $this->container(registry: null), logger: $logger);
@@ -142,9 +142,9 @@ class ConnectionEventListenersTest extends TestCase {
 	 * @return void
 	 */
 	public function testOtherEventsAreIgnored(): void {
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(ContainerInterface::class);
 		$container->expects($this->never())->method('get');
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(LoggerInterface::class);
 
 		(new ConnectionStatusReportedListener(container: $container, logger: $logger))->handle(new Event());
 		(new ConnectionRefreshRequestedListener(container: $container, logger: $logger))->handle(new Event());
@@ -157,9 +157,9 @@ class ConnectionEventListenersTest extends TestCase {
 	 * @return void
 	 */
 	public function testARefreshWithoutAnAppIsIgnored(): void {
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(ContainerInterface::class);
 		$container->expects($this->never())->method('get');
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->once())->method('warning')->with('Integriq ignored a connection refresh request without an app id.');
 
 		(new ConnectionRefreshRequestedListener(container: $container, logger: $logger))->handle(new ConnectionRefreshRequestedEvent(app: ''));
@@ -179,7 +179,7 @@ class ConnectionEventListenersTest extends TestCase {
 
 		$listener = new ConnectionRefreshRequestedListener(
 			container: $this->container(registry: $registry),
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			logger: $this->createMock(LoggerInterface::class)
 		);
 		$listener->handle(new ConnectionRefreshRequestedEvent(app: 'dossiq', key: 'berichtenbox'));
 	}//end testRefreshCarriesTheKey()
@@ -195,7 +195,7 @@ class ConnectionEventListenersTest extends TestCase {
 
 		$listener = new ConnectionRefreshRequestedListener(
 			container: $this->container(registry: $registry),
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			logger: $this->createMock(LoggerInterface::class)
 		);
 		$listener->handle(new ConnectionRefreshRequestedEvent(app: 'dossiq'));
 	}//end testRefreshWithoutKeyCarriesNull()
@@ -217,7 +217,7 @@ class ConnectionEventListenersTest extends TestCase {
 
 		$listener = new ConnectionAppLifecycleListener(
 			container: $this->container(registry: $registry),
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			logger: $this->createMock(LoggerInterface::class)
 		);
 		$listener->handle(new AppEnableEvent('dossiq'));
 		$listener->handle(new AppEnableEvent('integriq'));
@@ -237,7 +237,7 @@ class ConnectionEventListenersTest extends TestCase {
 
 		$listener = new ConnectionAppLifecycleListener(
 			container: $this->container(registry: $registry),
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			logger: $this->createMock(LoggerInterface::class)
 		);
 		$listener->handle(new AppDisableEvent('dossiq'));
 	}//end testAppDisableRefreshes()

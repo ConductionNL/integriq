@@ -42,12 +42,12 @@ class NamedUserScopeTest extends TestCase {
 	 * @return void
 	 */
 	public function testResolveTrimsAndRefusesABlankUid(): void {
-		$user        = $this->createMock(originalClassName: IUser::class);
-		$userManager = $this->createMock(originalClassName: IUserManager::class);
+		$user        = $this->createMock(IUser::class);
+		$userManager = $this->createMock(IUserManager::class);
 		$userManager->expects($this->exactly(count: 2))->method('get')->willReturnMap([['admin', $user], ['nobody', null]]);
 		$scope = new NamedUserScope(
 			userManager: $userManager,
-			objectService: $this->createMock(originalClassName: OrObjectService::class)
+			objectService: $this->createMock(OrObjectService::class)
 		);
 
 		$this->assertNull(actual: $scope->resolve(uid: ''));
@@ -63,13 +63,13 @@ class NamedUserScopeTest extends TestCase {
 	 * @return void
 	 */
 	public function testRunGoesThroughOpenRegistersRunAs(): void {
-		$user          = $this->createMock(originalClassName: IUser::class);
-		$objectService = $this->createMock(originalClassName: OrObjectService::class);
+		$user          = $this->createMock(IUser::class);
+		$objectService = $this->createMock(OrObjectService::class);
 		$objectService->expects($this->once())->method('runAs')
 			->with($user, $this->isType(type: 'callable'))
 			->willReturnCallback(static fn (IUser $user, callable $operation): mixed => $operation());
 		$scope = new NamedUserScope(
-			userManager: $this->createMock(originalClassName: IUserManager::class),
+			userManager: $this->createMock(IUserManager::class),
 			objectService: $objectService
 		);
 

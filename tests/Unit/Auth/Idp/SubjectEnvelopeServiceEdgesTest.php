@@ -50,7 +50,7 @@ class SubjectEnvelopeServiceEdgesTest extends TestCase {
 	 * @return SubjectEnvelopeService
 	 */
 	private function service(): SubjectEnvelopeService {
-		$factory = $this->createMock(originalClassName: ICacheFactory::class);
+		$factory = $this->createMock(ICacheFactory::class);
 		$factory->method('isAvailable')->willReturn(true);
 		$factory->method('createDistributed')->willReturn(new FakeMemcache());
 

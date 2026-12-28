@@ -84,7 +84,7 @@ class EventServiceTailBranchesTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		parent::setUp();
-		$this->objectService = $this->createMock(originalClassName: ORObjectService::class);
+		$this->objectService = $this->createMock(ORObjectService::class);
 		$this->published = null;
 	}//end setUp()
 
@@ -96,17 +96,17 @@ class EventServiceTailBranchesTest extends TestCase {
 	 * @return array<int, mixed>
 	 */
 	private function constructorArgs(?BrokerTransportRegistry $registry = null): array {
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(LoggerInterface::class);
 
 		return [
 			$this->objectService,
-			$this->createMock(originalClassName: IClientService::class),
+			$this->createMock(IClientService::class),
 			$logger,
 			new WebhookSignatureService(logger: $logger),
-			$this->createMock(originalClassName: SynchronizationService::class),
-			$this->createMock(originalClassName: JobService::class),
-			$this->createMock(originalClassName: CallService::class),
-			$this->createMock(originalClassName: EngineFlowRunnerInterface::class),
+			$this->createMock(SynchronizationService::class),
+			$this->createMock(JobService::class),
+			$this->createMock(CallService::class),
+			$this->createMock(EngineFlowRunnerInterface::class),
 			null,
 			null,
 			null,
@@ -151,8 +151,8 @@ class EventServiceTailBranchesTest extends TestCase {
 	 * @return void
 	 */
 	public function testBrokerDispatchToleratesNonArrayShapes(): void {
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
-		$transport = $this->createMock(originalClassName: BrokerTransportInterface::class);
+		$logger = $this->createMock(LoggerInterface::class);
+		$transport = $this->createMock(BrokerTransportInterface::class);
 		$transport->method('getId')->willReturn('kafka');
 		$transport->method('describe')->willReturn(['id' => 'kafka']);
 		$transport->expects($this->once())->method('publish')->willReturnCallback(

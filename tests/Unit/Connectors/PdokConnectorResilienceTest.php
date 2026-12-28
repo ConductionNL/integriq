@@ -83,8 +83,8 @@ class PdokConnectorResilienceTest extends TestCase {
 	 * @return void
 	 */
 	protected function setUp(): void {
-		$this->client = $this->createMock(originalClassName: IClient::class);
-		$this->logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$this->client = $this->createMock(IClient::class);
+		$this->logger = $this->createMock(LoggerInterface::class);
 	}//end setUp()
 
 	/**
@@ -93,14 +93,14 @@ class PdokConnectorResilienceTest extends TestCase {
 	 * @return PdokConnector
 	 */
 	private function connector(): PdokConnector {
-		$clients = $this->createMock(originalClassName: IClientService::class);
+		$clients = $this->createMock(IClientService::class);
 		$clients->method('newClient')->willReturn($this->client);
 
-		$factory = $this->createMock(originalClassName: ICacheFactory::class);
+		$factory = $this->createMock(ICacheFactory::class);
 		if ($this->cacheStore === null) {
 			$factory->method('createDistributed')->willThrowException(new RuntimeException(message: 'no memcache'));
 		} else {
-			$cache = $this->createMock(originalClassName: ICache::class);
+			$cache = $this->createMock(ICache::class);
 			$cache->method('get')->willReturnCallback(fn (string $key): mixed => $this->cacheStore[$key] ?? null);
 			$cache->method('set')->willReturnCallback(
 				function (string $key, mixed $value, int $ttl = 0): bool {
@@ -111,7 +111,7 @@ class PdokConnectorResilienceTest extends TestCase {
 			$factory->method('createDistributed')->willReturn($cache);
 		}
 
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(ContainerInterface::class);
 		if ($this->objectService === null) {
 			$container->method('get')->willThrowException(new RuntimeException(message: 'no OR'));
 		} else {
@@ -130,7 +130,7 @@ class PdokConnectorResilienceTest extends TestCase {
 	 * @return IResponse
 	 */
 	private function response(int $status, string $body = ''): IResponse {
-		$response = $this->createMock(originalClassName: IResponse::class);
+		$response = $this->createMock(IResponse::class);
 		$response->method('getStatusCode')->willReturn($status);
 		$response->method('getBody')->willReturn($body);
 		return $response;

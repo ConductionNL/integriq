@@ -392,11 +392,11 @@ final class WatchedFileIngestJobTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheJobRunsTheIngestAndDropsABadArgument(): void {
-		$service = $this->createMock(originalClassName: WatchedFolderService::class);
+		$service = $this->createMock(WatchedFolderService::class);
 		$service->expects($this->once())->method('ingest')->with('sync-1', 42)->willReturn('ingested');
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->once())->method('warning');
-		$job = new WatchedFileIngestJob(time: $this->createMock(originalClassName: ITimeFactory::class), service: $service, logger: $logger);
+		$job = new WatchedFileIngestJob(time: $this->createMock(ITimeFactory::class), service: $service, logger: $logger);
 		$run = new ReflectionMethod(objectOrMethod: $job, method: 'run');
 
 		$run->invoke($job, ['fileId' => 42, 'synchronizationId' => 'sync-1']);
@@ -423,14 +423,14 @@ final class WatchedFileIngestJobTest extends TestCase {
 			source: ['id' => 'source-1', 'type' => 'nextcloud-folder', 'configuration' => ['ownerUid' => 'alice', 'rootPath' => '/Inbox']]
 		);
 		$inbox   = $this->inbox();
-		$folders = $this->createMock(originalClassName: WatchedFolders::class);
+		$folders = $this->createMock(WatchedFolders::class);
 		$folders->method('byId')->willReturn($watched);
 		$folders->method('fileIn')->willReturnCallback(static fn (WatchedFolder $folder, int $fileId): ?File => ($inbox->getById($fileId)[0] ?? null));
 
-		$files = $this->createMock(originalClassName: NextcloudFolderFiles::class);
+		$files = $this->createMock(NextcloudFolderFiles::class);
 		$files->method('folder')->willReturn($inbox);
 
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(LoggerInterface::class);
 		$logger->method('info')->willReturnCallback(
 			function (string|\Stringable $message): void {
 				$this->infoLogged[] = (string)$message;
@@ -454,20 +454,20 @@ final class WatchedFileIngestJobTest extends TestCase {
 	 * @return Folder&MockObject
 	 */
 	private function inbox(): Folder {
-		$inbox = $this->createMock(originalClassName: Folder::class);
+		$inbox = $this->createMock(Folder::class);
 		$inbox->method('getId')->willReturn(7);
 		$inbox->method('getPath')->willReturn('/alice/files/Inbox');
 		$inbox->method('nodeExists')->willReturn(false);
 		$inbox->method('newFolder')->willReturnCallback(
 			function (string $name): Folder {
-				$made = $this->createMock(originalClassName: Folder::class);
+				$made = $this->createMock(Folder::class);
 				$made->method('getPath')->willReturn('/alice/files/Inbox/' . $name);
 				$made->method('nodeExists')->willReturn(false);
 				return $made;
 			}
 		);
 
-		$file = $this->createMock(originalClassName: File::class);
+		$file = $this->createMock(File::class);
 		$file->method('getId')->willReturn(42);
 		$file->method('getName')->willReturn('besluit.pdf');
 		$file->method('getPath')->willReturn('/alice/files/Inbox/besluit.pdf');
@@ -493,7 +493,7 @@ final class WatchedFileIngestJobTest extends TestCase {
 	 * @return SynchronizationContractServiceInterface&MockObject
 	 */
 	private function contracts(): SynchronizationContractServiceInterface {
-		$contracts = $this->createMock(originalClassName: SynchronizationContractServiceInterface::class);
+		$contracts = $this->createMock(SynchronizationContractServiceInterface::class);
 		$contracts->method('findBySyncAndOrigin')->willReturnCallback(fn (): ?array => $this->contract);
 		$contracts->method('createFromArray')->willReturnCallback(
 			function (array $object): array {
@@ -511,7 +511,7 @@ final class WatchedFileIngestJobTest extends TestCase {
 	 * @return MappingService&MockObject
 	 */
 	private function mappings(): MappingService {
-		$mappings = $this->createMock(originalClassName: MappingService::class);
+		$mappings = $this->createMock(MappingService::class);
 		$mappings->method('executeMapping')->willReturnCallback(
 			function (mixed $mapping, array $input): array {
 				$this->assertSame(expected: 'map-1', actual: $mapping);
@@ -530,7 +530,7 @@ final class WatchedFileIngestJobTest extends TestCase {
 	 * @return ObjectService&MockObject
 	 */
 	private function objects(): ObjectService {
-		$objects = $this->createMock(originalClassName: ObjectService::class);
+		$objects = $this->createMock(ObjectService::class);
 		$objects->method('saveObject')->willReturnCallback(
 			function (array $object, ObjectSaveOptions $options): ObjectEntity {
 				$this->assertSame(expected: ['opencatalogi', 'publication'], actual: [$options->target->register, $options->target->schema]);
@@ -563,7 +563,7 @@ final class WatchedFileIngestJobTest extends TestCase {
 				}
 
 				$this->attached[] = $upload;
-				return $this->createMock(originalClassName: File::class);
+				return $this->createMock(File::class);
 			}
 		);
 
@@ -576,10 +576,10 @@ final class WatchedFileIngestJobTest extends TestCase {
 	 * @return ISystemTagManager&MockObject
 	 */
 	private function tags(): ISystemTagManager {
-		$tags = $this->createMock(originalClassName: ISystemTagManager::class);
+		$tags = $this->createMock(ISystemTagManager::class);
 		$tags->method('getTag')->willReturnCallback(
 			function (string $name): ISystemTag {
-				$tag = $this->createMock(originalClassName: ISystemTag::class);
+				$tag = $this->createMock(ISystemTag::class);
 				$tag->method('getId')->willReturn('tag-' . $name);
 				return $tag;
 			}
@@ -594,7 +594,7 @@ final class WatchedFileIngestJobTest extends TestCase {
 	 * @return ISystemTagObjectMapper&MockObject
 	 */
 	private function tagMapper(): ISystemTagObjectMapper {
-		$mapper = $this->createMock(originalClassName: ISystemTagObjectMapper::class);
+		$mapper = $this->createMock(ISystemTagObjectMapper::class);
 		$mapper->method('assignTags')->willReturnCallback(
 			function (string $objectId, string $type, array $tagIds): void {
 				$this->assertSame(expected: 'files', actual: $type);

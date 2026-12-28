@@ -98,11 +98,11 @@ class OcdsBulkConnectorFragmentTest extends TestCase {
 	private function mappingService(): MappingService {
 		return OpenRegisterMappingEngine::mappingService(
 			test: $this,
-			callService: $this->createMock(originalClassName: CallService::class),
-			fileService: $this->createMock(originalClassName: FileService::class),
-			objectService: $this->createMock(originalClassName: ObjectService::class),
-			orObjectService: $this->createMock(originalClassName: OrObjectService::class),
-			synchronizationContractService: $this->createMock(originalClassName: SynchronizationContractService::class),
+			callService: $this->createMock(CallService::class),
+			fileService: $this->createMock(FileService::class),
+			objectService: $this->createMock(ObjectService::class),
+			orObjectService: $this->createMock(OrObjectService::class),
+			synchronizationContractService: $this->createMock(SynchronizationContractService::class),
 		);
 	}//end mappingService()
 

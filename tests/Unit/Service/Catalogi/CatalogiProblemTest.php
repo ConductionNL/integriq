@@ -57,7 +57,7 @@ class CatalogiProblemTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnUnboundGateRefusesBeforeTheToken(): void {
-		$credentials = $this->createMock(originalClassName: OpenRegisterCredentialBridgeInterface::class);
+		$credentials = $this->createMock(OpenRegisterCredentialBridgeInterface::class);
 		$credentials->expects(self::never())->method(self::anything());
 		$gate = new CatalogiGate(bindingReader: static fn () => null, tokens: new CatalogiTokenService(credentials: $credentials));
 

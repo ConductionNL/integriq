@@ -521,8 +521,8 @@ class IdpRegistrationServiceTest extends TestCase {
 	public function testAReadySamlRegistrationGetsTheBuiltInSamlAdapter(): void {
 		$this->stored = [$this->object(uuid: 'reg-1', data: self::oidc(overrides: ['kind' => 'saml-sp', 'idpMetadataUrl' => 'https://idp.example/md']))];
 		$built = [];
-		$factory = $this->createMock(originalClassName: SamlServiceProviderAdapterFactory::class);
-		$adapter = $this->createMock(originalClassName: SamlServiceProviderAdapter::class);
+		$factory = $this->createMock(SamlServiceProviderAdapterFactory::class);
+		$adapter = $this->createMock(SamlServiceProviderAdapter::class);
 		$factory->expects($this->once())->method('build')->willReturnCallback(
 			function (IdpRegistration $registration) use (&$built, $adapter): SamlServiceProviderAdapter {
 				$built[] = $registration->id;

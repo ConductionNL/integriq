@@ -160,7 +160,7 @@ final class GitHubAppDisconnectTest extends TestCase {
 	 * @return GitHubAppDisconnect
 	 */
 	private function disconnect(?object $broker=null): GitHubAppDisconnect {
-		$config = $this->createMock(originalClassName: IConfig::class);
+		$config = $this->createMock(IConfig::class);
 		$config->method('getAppValue')->willReturnCallback(fn (string $app, string $key, string $default=''): string => ($this->values[$key] ?? $default));
 		$config->method('setAppValue')->willReturnCallback(function (string $app, string $key, string $value): void {
 			$this->values[$key] = $value;
@@ -168,7 +168,7 @@ final class GitHubAppDisconnectTest extends TestCase {
 		$config->method('deleteAppValue')->willReturnCallback(function (string $app, string $key): void {
 			unset($this->values[$key]);
 		});
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturn($broker ?? $this->broker);
 
 		return new GitHubAppDisconnect(

@@ -70,7 +70,7 @@ final class NextcloudFolderAdapterTest extends TestCase {
 	 * @return NextcloudFolderFiles
 	 */
 	private function files(): NextcloudFolderFiles {
-		$l10n = $this->createMock(originalClassName: IL10N::class);
+		$l10n = $this->createMock(IL10N::class);
 		$l10n->method('t')->willReturnCallback(static fn (string $text, array $parameters=[]): string => vsprintf(format: $text, values: $parameters));
 
 		return new NextcloudFolderFiles(rootFolder: $this->rootFolder, l10n: $l10n);
@@ -83,9 +83,9 @@ final class NextcloudFolderAdapterTest extends TestCase {
 	 */
 	private function adapter(): NextcloudFolderAdapter {
 		return new NextcloudFolderAdapter(
-			credentialBroker: $this->createMock(originalClassName: CredentialBrokerService::class),
-			appConfig: $this->createMock(originalClassName: IAppConfig::class),
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			credentialBroker: $this->createMock(CredentialBrokerService::class),
+			appConfig: $this->createMock(IAppConfig::class),
+			logger: $this->createMock(LoggerInterface::class),
 			files: $this->files(),
 		);
 	}//end adapter()
@@ -110,7 +110,7 @@ final class NextcloudFolderAdapterTest extends TestCase {
 	 * @return File&MockObject
 	 */
 	private function file(int $id, string $name): File {
-		$file = $this->createMock(originalClassName: File::class);
+		$file = $this->createMock(File::class);
 		$file->method('getId')->willReturn($id);
 		$file->method('getName')->willReturn($name);
 		$file->method('getMimetype')->willReturn('application/pdf');
@@ -128,7 +128,7 @@ final class NextcloudFolderAdapterTest extends TestCase {
 	 * @return Folder&MockObject
 	 */
 	private function folder(array $nodes=[]): Folder {
-		$folder = $this->createMock(originalClassName: Folder::class);
+		$folder = $this->createMock(Folder::class);
 		$folder->method('getDirectoryListing')->willReturn($nodes);
 
 		return $folder;
@@ -140,8 +140,8 @@ final class NextcloudFolderAdapterTest extends TestCase {
 	 * @return void
 	 */
 	protected function setUp(): void {
-		$this->userFolder = $this->createMock(originalClassName: Folder::class);
-		$this->rootFolder = $this->createMock(originalClassName: IRootFolder::class);
+		$this->userFolder = $this->createMock(Folder::class);
+		$this->rootFolder = $this->createMock(IRootFolder::class);
 		$this->rootFolder->method('getUserFolder')->with('woo-intake')->willReturn($this->userFolder);
 	}//end setUp()
 

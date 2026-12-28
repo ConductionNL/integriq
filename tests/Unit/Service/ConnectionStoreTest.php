@@ -94,7 +94,7 @@ class ConnectionStoreTest extends TestCase {
 	 * @return void
 	 */
 	public function testPayloadIsKeyOrderInsensitive(): void {
-		$store = new ConnectionStore(objectService: $this->createMock(originalClassName: OrObjectService::class));
+		$store = new ConnectionStore(objectService: $this->createMock(OrObjectService::class));
 
 		$this->assertSame(
 			expected: $store->payload(['declaration' => ['title' => 'A', 'key' => 'a'], 'app' => 'x']),

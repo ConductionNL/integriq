@@ -42,7 +42,7 @@ class DeliveryPackageDeliveryTest extends TestCase {
 		$source = new ObjectEntity();
 		$source->setUuid('source-1');
 
-		$connections = $this->createMock(originalClassName: ConnectionStoreInterface::class);
+		$connections = $this->createMock(ConnectionStoreInterface::class);
 		$known = [];
 		if ($answer !== null) {
 			$known['national-register'] = $source;
@@ -53,7 +53,7 @@ class DeliveryPackageDeliveryTest extends TestCase {
 		);
 		$connections->method('readSourceRaw')->willReturnArgument(0);
 
-		$calls = $this->createMock(originalClassName: CallServiceInterface::class);
+		$calls = $this->createMock(CallServiceInterface::class);
 		$calls->method('call')->willReturnCallback(
 			function (ObjectEntity $source, string $endpoint = '', string $method = 'GET', array $config = []) use ($answer): ObjectEntity {
 				$this->calls[] = ['endpoint' => $endpoint, 'method' => $method, 'config' => $config];

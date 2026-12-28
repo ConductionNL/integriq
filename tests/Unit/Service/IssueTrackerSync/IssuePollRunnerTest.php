@@ -56,15 +56,15 @@ final class IssuePollRunnerTest extends TestCase {
 	 * @return IssuePollRunner
 	 */
 	private function runner(string $config, LoggerInterface $logger, mixed $secret=null): IssuePollRunner {
-		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$appConfig = $this->createMock(IAppConfig::class);
 		$appConfig->method('getValueString')->willReturn($config);
 
 		$appConfig->expects($this->never())->method('setValueString');
 		$poller = new IssuePoller(
 			inbound: new InboundIssueSync(
-				store: $this->createMock(originalClassName: IssueCaseStore::class),
+				store: $this->createMock(IssueCaseStore::class),
 				mapper: new IssueCaseMapper(),
-				deliveries: new ProcessedDeliveries(cacheFactory: $this->createMock(originalClassName: ICacheFactory::class)),
+				deliveries: new ProcessedDeliveries(cacheFactory: $this->createMock(ICacheFactory::class)),
 				state: $this->syncState(),
 			),
 			cursors: new PollCursors(appConfig: $appConfig),
@@ -111,7 +111,7 @@ final class IssuePollRunnerTest extends TestCase {
 				return $this->secret;
 			}//end resolveInjectable()
 		};
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturn($broker);
 
 		return $container;
@@ -123,7 +123,7 @@ final class IssuePollRunnerTest extends TestCase {
 	 * @return void
 	 */
 	public function testNothingInScopeDoesNothing(): void {
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->never())->method('warning');
 
 		$this->assertSame(expected: [], actual: $this->runner(config: '{}', logger: $logger)->run());
@@ -135,7 +135,7 @@ final class IssuePollRunnerTest extends TestCase {
 	 * @return void
 	 */
 	public function testAScopeWithoutACredentialIsSkippedWithAReason(): void {
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->once())->method('warning')->with($this->stringContains(string: 'no GitHub App credential'));
 
 		$this->assertSame(expected: [], actual: $this->runner(config: '{"repositories":["example-org/example-repo"]}', logger: $logger)->run());
@@ -150,7 +150,7 @@ final class IssuePollRunnerTest extends TestCase {
 	public function testAPersonalTokenInTheBrokerIsRefusedWithoutEcho(): void {
 		$secret = json_encode(['appId' => 1, 'installationId' => 2, 'privateKeyPem' => 'ghp_exampleexampleexample']);
 		$logged = [];
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(LoggerInterface::class);
 		$logger->method('error')->willReturnCallback(
 			function (string $message) use (&$logged): void {
 				$logged[] = $message;

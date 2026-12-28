@@ -619,7 +619,7 @@ class BrokeredCallServiceTest extends TestCase {
 	public function testNoTokenValueReachesAnObjectALogOrTheAnswer(): void {
 		$this->objectService->method('findAll')->willReturn(['results' => [self::connectedAccount(uuid: 'cred-alice', owner: 'alice')]]);
 		$logged = [];
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(LoggerInterface::class);
 		foreach (['emergency', 'alert', 'critical', 'error', 'warning', 'notice', 'info', 'debug', 'log'] as $level) {
 			$logger->method($level)->willReturnCallback(
 				function (...$arguments) use (&$logged): void {
@@ -634,7 +634,7 @@ class BrokeredCallServiceTest extends TestCase {
 			$this->userSession,
 			$this->userManager,
 			$logger,
-			$this->createMock(originalClassName: ContainerInterface::class),
+			$this->createMock(ContainerInterface::class),
 		);
 		$broker = new FakeTokenHoldingBroker();
 		$broker->result = ['status' => 200, 'headers' => ['Content-Type' => 'application/json'], 'body' => '{"events":[]}'];
@@ -1874,7 +1874,7 @@ class BrokeredCallServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testSessionlessInjectionPassesTheOwnerAsActingUser(): void {
-		$this->userSession = $this->createMock(originalClassName: IUserSession::class);
+		$this->userSession = $this->createMock(IUserSession::class);
 		$this->userSession->method('getUser')->willReturn(null);
 		$service = $this->buildService();
 		$broker = new FakeInjectingBroker();
@@ -1953,7 +1953,7 @@ class BrokeredCallServiceTest extends TestCase {
 	 * @return TestableBrokeredCallService The service.
 	 */
 	private function sessionlessService(FakeSystemOperation $system): TestableBrokeredCallService {
-		$this->userSession = $this->createMock(originalClassName: IUserSession::class);
+		$this->userSession = $this->createMock(IUserSession::class);
 		$this->userSession->method('getUser')->willReturn(null);
 
 		return new TestableBrokeredCallService(
@@ -2067,7 +2067,7 @@ class BrokeredCallServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testACredentialLoadThatThrowsIsNotFound(): void {
-		$this->objectService = $this->createMock(originalClassName: ObjectService::class);
+		$this->objectService = $this->createMock(ObjectService::class);
 		$this->objectService->method('find')->willThrowException(new \RuntimeException('gone'));
 		$service = $this->buildService();
 
@@ -2083,7 +2083,7 @@ class BrokeredCallServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testSessionlessBrokerWithoutRequestIsRefused(): void {
-		$this->userSession = $this->createMock(originalClassName: IUserSession::class);
+		$this->userSession = $this->createMock(IUserSession::class);
 		$this->userSession->method('getUser')->willReturn(null);
 		$service = $this->buildService();
 		$service->brokerInstance = new \stdClass();
@@ -2101,7 +2101,7 @@ class BrokeredCallServiceTest extends TestCase {
 	 */
 	public function testTheRealSeamsResolveTheBrokerFromTheContainerOnce(): void {
 		$broker = new FakeLegacyBroker();
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(ContainerInterface::class);
 		$container->expects($this->once())
 			->method('get')
 			->with(BrokeredCallService::BROKER_CLASS)
@@ -2130,7 +2130,7 @@ class BrokeredCallServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheRealSeamRefusesWhenTheContainerCannotResolveTheBroker(): void {
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willThrowException(new \RuntimeException('no such service'));
 		$service = new BrokeredCallService(
 			objectService: $this->objectService,

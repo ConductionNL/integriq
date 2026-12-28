@@ -89,13 +89,13 @@ class ErrorSinkListenerTest extends TestCase {
 	 * @return ErrorSinkSettings
 	 */
 	private function settings(): ErrorSinkSettings {
-		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$appConfig = $this->createMock(IAppConfig::class);
 		$get = fn (string $app, string $key, $default) => ($this->config[$key] ?? $default);
 		foreach (['getValueBool', 'getValueString', 'getValueInt'] as $getter) {
 			$appConfig->method($getter)->willReturnCallback($get);
 		}
 
-		$l10n = $this->createMock(originalClassName: IL10N::class);
+		$l10n = $this->createMock(IL10N::class);
 		$l10n->method('t')->willReturnArgument(0);
 
 		return new ErrorSinkSettings(appConfig: $appConfig, l: $l10n);
@@ -111,7 +111,7 @@ class ErrorSinkListenerTest extends TestCase {
 	 */
 	private function listener(?IJobList $jobList = null): ErrorSinkListener {
 		if ($jobList === null) {
-			$jobList = $this->createMock(originalClassName: IJobList::class);
+			$jobList = $this->createMock(IJobList::class);
 			$jobList->method('add')->willReturnCallback(
 				function (string $job, $argument): void {
 					$this->queued[] = [$job, $argument];
@@ -119,9 +119,9 @@ class ErrorSinkListenerTest extends TestCase {
 			);
 		}
 
-		$time = $this->createMock(originalClassName: ITimeFactory::class);
+		$time = $this->createMock(ITimeFactory::class);
 		$time->method('getTime')->willReturn(1760000000);
-		$request = $this->createMock(originalClassName: IRequest::class);
+		$request = $this->createMock(IRequest::class);
 		$request->method('getId')->willReturn('req-1');
 
 		return new ErrorSinkListener(settings: $this->settings(), redactor: new BodyRedactor(), jobList: $jobList, time: $time, request: $request);
@@ -229,7 +229,7 @@ class ErrorSinkListenerTest extends TestCase {
 	 * @return void
 	 */
 	public function testAFailingQueueIsSwallowedWithoutLogging(): void {
-		$jobList = $this->createMock(originalClassName: IJobList::class);
+		$jobList = $this->createMock(IJobList::class);
 		$jobList->expects($this->exactly(count: 2))->method('add')->willThrowException(new RuntimeException('database gone'));
 		$listener = $this->listener(jobList: $jobList);
 
@@ -285,18 +285,18 @@ class ErrorSinkListenerTest extends TestCase {
 	 */
 	public function testApplicationRegistersTheListenerForBeforeMessageLoggedEvent(): void {
 		$listeners = [];
-		$context = $this->createMock(originalClassName: IRegistrationContext::class);
+		$context = $this->createMock(IRegistrationContext::class);
 		$context->method('registerEventListener')->willReturnCallback(
 			function (string $event, string $listener) use (&$listeners): void {
 				$listeners[] = [$event, $listener];
 			}
 		);
 
-		$container = $this->createMock(originalClassName: $this->appContainerType());
+		$container = $this->createMock($this->appContainerType());
 		$container->method('get')->willReturnCallback(
 			function (string $id) {
 				if ($id === IEventDispatcher::class) {
-					return $this->createMock(originalClassName: IEventDispatcher::class);
+					return $this->createMock(IEventDispatcher::class);
 				}
 
 				throw new RuntimeException('unexpected container id: ' . $id);
@@ -317,15 +317,15 @@ class ErrorSinkListenerTest extends TestCase {
 	 * @return void
 	 */
 	public function testNoRequestAndANonScalarFieldAreSentEmpty(): void {
-		$jobList = $this->createMock(originalClassName: IJobList::class);
+		$jobList = $this->createMock(IJobList::class);
 		$jobList->method('add')->willReturnCallback(
 			function (string $job, $argument): void {
 				$this->queued[] = [$job, $argument];
 			}
 		);
-		$time = $this->createMock(originalClassName: ITimeFactory::class);
+		$time = $this->createMock(ITimeFactory::class);
 		$time->method('getTime')->willReturn(1760000000);
-		$request = $this->createMock(originalClassName: IRequest::class);
+		$request = $this->createMock(IRequest::class);
 		$request->method('getId')->willThrowException(new \RuntimeException('no request'));
 		$listener = new ErrorSinkListener(settings: $this->settings(), redactor: new BodyRedactor(), jobList: $jobList, time: $time, request: $request);
 

@@ -122,7 +122,7 @@ final class WatchedFolderSweepActionTest extends TestCase {
 	 * @return WatchedFolderService
 	 */
 	private function service(array $watched, array $listed): WatchedFolderService {
-		$folders = $this->createMock(originalClassName: WatchedFolders::class);
+		$folders = $this->createMock(WatchedFolders::class);
 		$folders->method('all')->willReturn($watched);
 		$folders->method('listed')->willReturnCallback(
 			static fn (WatchedFolder $folder): array => $listed[$folder->synchronizationId()] ?? []
@@ -136,9 +136,9 @@ final class WatchedFolderSweepActionTest extends TestCase {
 
 		return new WatchedFolderService(
 			folders: $folders,
-			contracts: $this->createMock(originalClassName: SynchronizationContractServiceInterface::class),
-			delivery: $this->createMock(originalClassName: WatchedFileDelivery::class),
-			marker: $this->createMock(originalClassName: WatchedFileMarker::class)
+			contracts: $this->createMock(SynchronizationContractServiceInterface::class),
+			delivery: $this->createMock(WatchedFileDelivery::class),
+			marker: $this->createMock(WatchedFileMarker::class)
 		);
 	}//end service()
 }//end class
