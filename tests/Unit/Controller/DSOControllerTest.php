@@ -852,7 +852,6 @@ class DSOControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @dataProvider unavailableConnections
 	 *
 	 * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/specs/dso-omgevingsloket/spec.md#scenario-a-missing-account-fails-loud
 	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-no-dso-connection-configured

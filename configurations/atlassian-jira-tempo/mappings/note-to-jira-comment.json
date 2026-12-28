@@ -1,0 +1,19 @@
+{
+    "cast": {
+        "payload": "jsonToArray",
+        "target": "jsonToArray"
+    },
+    "description": "A public note on a case linked to a Jira issue as a comment on that issue. Reads `note` (the note the trigger reports) and `case`. `target` is the issue key, null when the case is not linked to Jira; `message` is the note's text; `payload` is the comment request: that text with a closing line naming its cloud author, as Atlassian Document Format with one paragraph per block of text.",
+    "mapping": {
+        "author": "{{ ((note.actorDisplayName ?? note.authorName ?? note.actorId ?? note.author ?? '') ~ '')|trim }}",
+        "message": "{{ ((note.message ?? '') ~ '')|trim }}",
+        "payload": "{% set _text = ((note.message ?? '') ~ '')|trim %}{% set _who = ((note.actorDisplayName ?? note.authorName ?? note.actorId ?? note.author ?? '') ~ '')|trim %}{% set _blocks = [] %}{% for _b in _text|split('\\n\\n') %}{% if _b|trim != '' %}{% set _blocks = _blocks|merge([{'type': 'paragraph', 'content': [{'type': 'text', 'text': _b|trim}]}]) %}{% endif %}{% endfor %}{% if _who != '' %}{% set _blocks = _blocks|merge([{'type': 'paragraph', 'content': [{'type': 'text', 'text': 'Written in cloud by ' ~ _who, 'marks': [{'type': 'em'}]}]}]) %}{% endif %}{{ {'body': {'version': 1, 'type': 'doc', 'content': _blocks}}|json_encode(320) }}",
+        "target": "{% set _key = ((case.originIdentifier ?? '') ~ '')|trim %}{{ ((case.originSystem ?? '') ~ '') == 'jira-cloud' and _key matches '~^[A-Z][A-Z0-9_]*-[1-9][0-9]*$~' ? _key|json_encode : 'null' }}"
+    },
+    "name": "Case note to Jira comment",
+    "passThrough": false,
+    "reference": "https://integriq.app/configurations/atlassian-jira-tempo/mappings/note-to-jira-comment",
+    "slug": "note-to-jira-comment",
+    "unset": [],
+    "version": "1.0.0"
+}

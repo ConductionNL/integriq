@@ -32,6 +32,7 @@ use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
@@ -282,9 +283,8 @@ class NotifyNlControllerTest extends TestCase {
 	 * @param int    $status The expected status.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider refusalCodes
 	 */
+	#[DataProvider('refusalCodes')]
 	public function testSendAnswersEachDecisionCode(string $code, int $status): void {
 		$this->request->method('getParams')->willReturn(['to' => '0612345678']);
 		$this->dispatchService->method('sendMessage')
@@ -634,9 +634,8 @@ class NotifyNlControllerTest extends TestCase {
 	 * @param int    $status The expected status.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider emailCodes
 	 */
+	#[DataProvider('emailCodes')]
 	public function testSendEmailAnswersEachRefusal(string $code, int $status): void {
 		$this->request->method('getParams')->willReturn(['to' => 'jan@', 'personalisation' => 'not a list']);
 		$this->emailService->expects($this->once())->method('sendEmail')

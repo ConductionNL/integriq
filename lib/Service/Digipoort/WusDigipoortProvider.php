@@ -29,7 +29,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/connectors-digipoort-sbr-filing/specs/digipoort-sbr-connector/spec.md#requirement-a-digipoort-source-delivers-through-a-log-or-wus-provider-req-dps-001
+ * @spec openspec/specs/digipoort-sbr-connector/spec.md#requirement-a-digipoort-source-delivers-through-a-log-or-wus-provider-req-dps-001
  */
 
 declare(strict_types=1);
@@ -55,7 +55,7 @@ use OCA\Integriq\Service\Security\EgressGuardInterface;
  *
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects)
  *
- * @spec openspec/changes/connectors-digipoort-sbr-filing/specs/digipoort-sbr-connector/spec.md#requirement-a-digipoort-source-delivers-through-a-log-or-wus-provider-req-dps-001
+ * @spec openspec/specs/digipoort-sbr-connector/spec.md#requirement-a-digipoort-source-delivers-through-a-log-or-wus-provider-req-dps-001
  */
 class WusDigipoortProvider implements DigipoortProviderInterface {
 	/**
@@ -116,7 +116,7 @@ class WusDigipoortProvider implements DigipoortProviderInterface {
 	 *
 	 * @throws DigipoortException When the certificate, endpoint or channel fails, or Digipoort refuses the instance.
 	 *
-	 * @spec openspec/changes/connectors-digipoort-sbr-filing/specs/digipoort-sbr-connector/spec.md#scenario-the-certificate-is-missing
+	 * @spec openspec/specs/digipoort-sbr-connector/spec.md#scenario-the-certificate-is-missing
 	 */
 	public function deliver(array $configuration, SbrDelivery $delivery): string {
 		$body = '<aan:aanleverRequest xmlns:aan="' . self::NS_KOPPELVLAK . '">'
@@ -159,7 +159,7 @@ class WusDigipoortProvider implements DigipoortProviderInterface {
 	 *
 	 * @throws DigipoortException When the statuses cannot be read.
 	 *
-	 * @spec openspec/changes/connectors-digipoort-sbr-filing/specs/digipoort-sbr-connector/spec.md#requirement-every-status-change-is-reported-back-req-dps-003
+	 * @spec openspec/specs/digipoort-sbr-connector/spec.md#requirement-every-status-change-is-reported-back-req-dps-003
 	 */
 	public function statuses(array $configuration, string $deliveryReference): array {
 		$body = '<aan:getStatussenProcesRequest xmlns:aan="' . self::NS_KOPPELVLAK . '">'
@@ -361,7 +361,7 @@ class WusDigipoortProvider implements DigipoortProviderInterface {
 	 *
 	 * @throws DigipoortException When the certificate cannot be resolved.
 	 *
-	 * @spec openspec/changes/connectors-digipoort-sbr-filing/specs/digipoort-sbr-connector/spec.md#scenario-the-certificate-is-missing
+	 * @spec openspec/specs/digipoort-sbr-connector/spec.md#scenario-the-certificate-is-missing
 	 */
 	private function sign(array $configuration, string $body): string {
 		$certificateRef = (string)($configuration['certificateRef'] ?? '');

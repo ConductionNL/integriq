@@ -82,7 +82,7 @@ final class PublishCandidate {
 	 *
 	 * @return self A copy; this candidate is unchanged.
 	 *
-	 * @spec openspec/changes/no-publish-from-other-tracker/specs/issue-tracker-sync/spec.md#requirement-a-case-synced-from-another-tracker-is-never-published-req-its-040
+	 * @spec openspec/specs/issue-tracker-sync/spec.md#requirement-a-case-synced-from-another-tracker-is-never-published-req-its-040
 	 */
 	public function withOrigin(?string $origin): self {
 		$copy         = clone $this;
@@ -99,7 +99,7 @@ final class PublishCandidate {
 	 *
 	 * @return string|null
 	 *
-	 * @spec openspec/changes/no-publish-from-other-tracker/specs/issue-tracker-sync/spec.md#requirement-a-case-synced-from-another-tracker-is-never-published-req-its-040
+	 * @spec openspec/specs/issue-tracker-sync/spec.md#requirement-a-case-synced-from-another-tracker-is-never-published-req-its-040
 	 */
 	public function origin(): ?string {
 		return $this->origin;

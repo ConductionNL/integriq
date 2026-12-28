@@ -29,7 +29,9 @@ use OCA\Integriq\PropertySource\PropertySourceResolver;
 use OCA\Integriq\PropertySource\PropertySourceResolverInterface;
 use OCA\Integriq\PropertySource\Provider\BagPropertySource;
 use OCA\Integriq\PropertySource\Provider\BrpPropertySource;
+use OCA\Integriq\PropertySource\Provider\BrkPropertySource;
 use OCA\Integriq\PropertySource\Provider\KvkPropertySource;
+use OCA\Integriq\PropertySource\Provider\WozPropertySource;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -74,7 +76,7 @@ final class PropertySourceBindingsTest extends TestCase {
 	 *
 	 * @return void
 	 */
-	public function testTheRegistryHoldsBagBrpAndKvkInOrder(): void {
+	public function testTheRegistryHoldsEveryBindingInOrder(): void {
 		$factories = [];
 		$context   = $this->createMock(IRegistrationContext::class);
 		$context->expects($this->once())->method('registerService')->willReturnCallback(
@@ -93,6 +95,10 @@ final class PropertySourceBindingsTest extends TestCase {
 		$brp->method('id')->willReturn('brp');
 		$kvk = $this->createMock(KvkPropertySource::class);
 		$kvk->method('id')->willReturn('kvk');
+		$brk = $this->createMock(BrkPropertySource::class);
+		$brk->method('id')->willReturn('brk');
+		$woz = $this->createMock(WozPropertySource::class);
+		$woz->method('id')->willReturn('woz');
 		$logger    = $this->createMock(LoggerInterface::class);
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturnMap(
@@ -100,6 +106,8 @@ final class PropertySourceBindingsTest extends TestCase {
 				[BagPropertySource::class, $bag],
 				[BrpPropertySource::class, $brp],
 				[KvkPropertySource::class, $kvk],
+				[BrkPropertySource::class, $brk],
+				[WozPropertySource::class, $woz],
 				['Psr\Log\LoggerInterface', $logger],
 			]
 		);
@@ -107,7 +115,7 @@ final class PropertySourceBindingsTest extends TestCase {
 		$registry = $factories[PropertySourceRegistry::class]($container);
 
 		$this->assertInstanceOf(PropertySourceRegistry::class, $registry);
-		$this->assertSame(['bag', 'brp', 'kvk'], $registry->ids());
+		$this->assertSame(['bag', 'brp', 'kvk', 'brk', 'woz'], $registry->ids());
 		$this->assertSame($kvk, $registry->get('kvk'));
-	}//end testTheRegistryHoldsBagBrpAndKvkInOrder()
+	}//end testTheRegistryHoldsEveryBindingInOrder()
 }//end class

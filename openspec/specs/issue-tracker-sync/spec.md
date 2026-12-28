@@ -165,3 +165,45 @@ A case with a `publishTarget` of `<owner>/<repo>` or `private:<repo>`, the statu
 - **GIVEN** a case tagged `spoed` and `publicatie:klaar`
 - **WHEN** publishing it ends in review
 - **THEN** its tags are `spoed` and `publicatie:review-nodig`, so a list view filtered on the tag finds it
+
+### Requirement: A case synced from another tracker is never published (REQ-ITS-040)
+
+A sync that writes cases from another tracker MUST record on every case it writes the connection
+it came through in the case's `originSystem` and the tracker's own identifier in
+`originIdentifier`; the Jira sync writes `jira-cloud` and the issue key. The GitHub publish
+mapping MUST give a case with a non-empty `originSystem` the skip reason "synced from another
+tracker", before any other reason, and the publish flow MUST make no GitHub call for it, also when
+a reviewer approved a proposal. A case without an `originSystem` MUST be published exactly as
+REQ-ITS-010 describes.
+
+#### Scenario: A case synced from another tracker is never published
+@e2e exclude a server-side mapping with no screen of its own; covered by PHPUnit GitHubIssuesPackageParityTest through OpenRegister's real mapping engine and PublishCaseMapperTest
+- **GIVEN** a dossiq case written by the Jira sync, so it carries `originSystem` `jira-cloud`
+- **WHEN** someone sets a `publishTarget` and `publicatieStatus` `klaar`
+- **THEN** `github-case-publish` skips it with `skipReason` "synced from another tracker", and no GitHub call is made
+
+#### Scenario: A case created in dossiq still publishes
+@e2e exclude a server-side mapping with no screen of its own; covered by PHPUnit GitHubIssuesPackageParityTest ("ready public") and PublishCaseMapperTest
+- **GIVEN** a case created in dossiq, without `originSystem`, with a target in the sync scope and status `klaar`
+- **WHEN** the flow runs
+- **THEN** it is published as before
+
+### Requirement: The GitHub package writes what the hand-written issue sync writes (REQ-ITS-021)
+
+For the same GitHub issue, comment or case change and the same settings, the mappings of `configurations/github-issues` MUST give the payloads the IssueTrackerSync classes give: the inbound case, the note, the outbound issue patch and comment, and the publish candidate and its outcome fields.
+
+#### Scenario: A labelled issue becomes the same case
+@e2e exclude covered by GitHubIssuesPackageParityTest through OpenRegister's mapping engine
+- **GIVEN** a synthetic issue with a label that maps to a case type
+- **WHEN** `github-issue-facts` and `github-issue-to-case` run
+- **THEN** the case equals what GitHubIssueMapper and IssueCaseMapper give
+
+### Requirement: Both GitHub routes are configuration (REQ-ITS-022)
+
+The package MUST work with a GitHub App (signed JWT exchange, the App's webhook) and with a fine-grained token plus an organisation webhook registered through the generic webhook registration, without code for either. Its README MUST say when to pick which.
+
+#### Scenario: The token route registers its organisation webhook
+@e2e exclude covered by the GitHub Newman collection in WP7
+- **GIVEN** the `github-api` source with a token credential and `webhook.variables.organisation`
+- **WHEN** `github-org-webhook-ensure` runs
+- **THEN** the source asks GitHub for `POST /orgs/{org}/hooks` with the flow's webhook address and keeps the hook id in its webhook state

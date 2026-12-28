@@ -9,7 +9,7 @@ These files are the official MijnOverheid Berichtenbox schemas, copied byte for 
 
 Folder names are ours (the package uses spaces, an apostrophe and the misspelling `Reponse`). File names are Logius'.
 
-One file is a copy, not a download. `GLOBEBatchRequest.xsd` imports `GLOBEBatchRequestTypes.xsd`, but the package ships that file as `GLOBEBatchRequestTypes_128ch.xsd`. `GLOBEBatchRequestTypes.xsd` here is a byte-identical copy of the `_128ch` file, so the import resolves without editing a Logius file. Which name Logius means is open question Q3 in `openspec/changes/berichtenbox-client/design.md`.
+One file is a copy, not a download. `GLOBEBatchRequest.xsd` imports `GLOBEBatchRequestTypes.xsd`, but the package ships that file as `GLOBEBatchRequestTypes_128ch.xsd`. `GLOBEBatchRequestTypes.xsd` here is a byte-identical copy of the `_128ch` file, so the import resolves without editing a Logius file. Which name Logius means is open question Q3 in `openspec/changes/archive/2026-12-27-berichtenbox-client/design.md`.
 
 `xsd0.xsd` and `xsd2.xsd` import their neighbours from an internal RDW host (`http://rdw64825.ot.tld:9002/...`). Nothing here fetches those URLs; a validator maps them to the local files.
 

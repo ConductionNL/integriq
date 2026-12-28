@@ -1,0 +1,13 @@
+{
+    "cast": {},
+    "description": "What the contract of one stored Jira attachment remembers beside its id, file name and address: who added it in Jira and when. Reads `attachment` (one entry of `issue.fields.attachment`). The case and its file keep none of it, so the Jira ids live on the integriq contract only.",
+    "mapping": {
+        "note": "{{ 'Jira attachment added by ' ~ (attachment.author.displayName ?? 'unknown') ~ ' (' ~ (attachment.author.accountId ?? 'unknown') ~ ') on ' ~ (attachment.created ?? 'an unknown date') }}"
+    },
+    "name": "Jira attachment contract note",
+    "passThrough": false,
+    "reference": "https://integriq.app/configurations/atlassian-jira-tempo/mappings/jira-attachment-contract",
+    "slug": "jira-attachment-contract",
+    "unset": [],
+    "version": "1.0.0"
+}

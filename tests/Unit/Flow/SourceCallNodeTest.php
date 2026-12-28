@@ -43,6 +43,7 @@ use OCP\IUser;
 use OCP\IUserManager;
 use OCP\IUserSession;
 use OCP\WorkflowEngine\IManager;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -292,9 +293,8 @@ class SourceCallNodeTest extends TestCase {
 	 * @param string $endpoint The offending endpoint.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider escapingEndpointProvider
 	 */
+	#[DataProvider('escapingEndpointProvider')]
 	public function testValidateRejectsEscapingEndpoint(string $endpoint): void {
 		$this->expectException(UnexpectedValueException::class);
 
@@ -326,9 +326,8 @@ class SourceCallNodeTest extends TestCase {
 	 * @param string $field The offending field name.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider forbiddenFieldProvider
 	 */
+	#[DataProvider('forbiddenFieldProvider')]
 	public function testValidateRejectsForbiddenField(string $field): void {
 		$this->expectException(UnexpectedValueException::class);
 		$this->expectExceptionMessageMatches('/' . preg_quote($field, '/') . '/');
@@ -634,6 +633,7 @@ class SourceCallNodeTest extends TestCase {
 		$this->callService->expects($this->never())->method('callAsync');
 
 		$this->expectException(UnexpectedValueException::class);
+		$this->expectExceptionMessageMatches('/rendered endpoint/');
 
 		$this->node->execute(new FlowNodeCall(
 			[['json' => ['issue' => ['ref' => '../../evil']]]],
