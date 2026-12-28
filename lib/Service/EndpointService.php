@@ -86,6 +86,7 @@ use OCP\AppFramework\Db\Entity;
 use OCP\AppFramework\Db\MultipleObjectsReturnedException;
 use OCP\AppFramework\Db\QBMapper;
 use OCP\AppFramework\Http\DataDownloadResponse;
+use OCP\AppFramework\Http\DataResponse;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\AppFramework\Http\Response;
 use OCP\IConfig;
@@ -581,7 +582,7 @@ class EndpointService implements EndpointServiceInterface {
 	 */
 	private function transformError(Response $result, IRequest $request): Response {
 		if ($result->getStatus() < 200 || $result->getStatus() >= 300) {
-			$resultData = $result->getData();
+			$resultData = ($result instanceof DataResponse || $result instanceof JSONResponse) ? $result->getData() : [];
 			if (is_array($resultData) === false) {
 				$resultData = [];
 			}
@@ -2851,7 +2852,7 @@ class EndpointService implements EndpointServiceInterface {
 	 * @param int $status The HTTP status to return.
 	 * @param array $fixedFilters The endpoint's fixed filters: a single object that fails them is not found (REQ-EP-010).
 	 *
-	 * @return Entity|array The object(s) confirming to the request.
+	 * @return array The object(s) confirming to the request.
 	 *
 	 * @throws Exception
 	 *
@@ -2864,7 +2865,7 @@ class EndpointService implements EndpointServiceInterface {
 		array $pathParams,
 		int &$status = 200,
 		array $fixedFilters = [],
-	): Entity|array {
+	): array {
 		if (isset($pathParams['id']) === true && $pathParams['id'] === end($pathParams)) {
 			return $this->getSingleObject(
 				mapper: $mapper,
