@@ -368,7 +368,7 @@ class LogCleanUpTaskTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheTaskIsRegisteredInInfoXml(): void {
-		$xml = simplexml_load_file(dirname(__DIR__, 3) . '/appinfo/info.xml');
+		$xml = simplexml_load_string((string)file_get_contents(dirname(__DIR__, 3) . '/appinfo/info.xml'));
 		$jobs = array_map('strval', iterator_to_array($xml->{'background-jobs'}->job, false));
 
 		$this->assertContains(LogCleanUpTask::class, $jobs);

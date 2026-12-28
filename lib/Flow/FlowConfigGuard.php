@@ -207,48 +207,103 @@ final class FlowConfigGuard {
 	 */
 	public static function assertNoForbiddenFields(array $config, IL10N $l10n): void {
 		foreach (array_keys($config) as $key) {
-			if (is_string($key) === false) {
-				continue;
+			if (is_string($key) === true) {
+				self::assertKeyAllowed(key: $key, l10n: $l10n);
 			}
-
-			$normalised = self::normaliseKey(key: $key);
-
-			if (in_array($normalised, self::TARGET_KEYS, true) === true) {
-				throw new UnexpectedValueException(
-					$l10n->t(
-						'The "%1$s" field is not accepted: a flow step names a configured Source and a relative '
-						. 'endpoint, never a URL, host, scheme or port.',
-						[$key]
-					)
-				);
-			}
-
-			if (in_array($normalised, self::IDENTITY_KEYS, true) === true) {
-				throw new UnexpectedValueException(
-					$l10n->t(
-						'The "%1$s" field is not accepted: a step always runs as the flow run owner, and naming '
-						. 'another identity in a flow document would be a privilege escalation.',
-						[$key]
-					)
-				);
-			}
-
-			foreach (self::CREDENTIAL_FRAGMENTS as $fragment) {
-				if (str_contains($normalised, $fragment) === true) {
-					throw new UnexpectedValueException(
-						$l10n->t(
-							'The "%1$s" field is not accepted: credentials belong on the Source, resolved through '
-							. 'the OpenRegister credential broker, never in a flow document.',
-							[$key]
-						)
-					);
-				}
-			}
-		}//end foreach
+		}
 
 		self::assertNoAuthHeaders(config: $config, l10n: $l10n);
 
 	}//end assertNoForbiddenFields()
+
+	/**
+	 * Reject one configuration key that names a target, an identity or a credential.
+	 *
+	 * @param string $key  The authored key.
+	 * @param IL10N  $l10n Translations for the rejection message.
+	 *
+	 * @return void
+	 *
+	 * @throws UnexpectedValueException When the key is forbidden.
+	 */
+	private static function assertKeyAllowed(string $key, IL10N $l10n): void {
+		self::assertNotTargetKey(key: $key, l10n: $l10n);
+		self::assertNotIdentityKey(key: $key, l10n: $l10n);
+		self::assertNoCredentialFragment(key: $key, l10n: $l10n);
+	}//end assertKeyAllowed()
+
+	/**
+	 * Reject a key that names a request target (URL, host, scheme or port).
+	 *
+	 * @param string $key  The authored key.
+	 * @param IL10N  $l10n Translations for the rejection message.
+	 *
+	 * @return void
+	 *
+	 * @throws UnexpectedValueException When the key names a target.
+	 */
+	private static function assertNotTargetKey(string $key, IL10N $l10n): void {
+		if (in_array(self::normaliseKey(key: $key), self::TARGET_KEYS, true) === false) {
+			return;
+		}
+
+		throw new UnexpectedValueException(
+			$l10n->t(
+				'The "%1$s" field is not accepted: a flow step names a configured Source and a relative '
+				. 'endpoint, never a URL, host, scheme or port.',
+				[$key]
+			)
+		);
+	}//end assertNotTargetKey()
+
+	/**
+	 * Reject a key that names another identity to run the step as.
+	 *
+	 * @param string $key  The authored key.
+	 * @param IL10N  $l10n Translations for the rejection message.
+	 *
+	 * @return void
+	 *
+	 * @throws UnexpectedValueException When the key names an identity.
+	 */
+	private static function assertNotIdentityKey(string $key, IL10N $l10n): void {
+		if (in_array(self::normaliseKey(key: $key), self::IDENTITY_KEYS, true) === false) {
+			return;
+		}
+
+		throw new UnexpectedValueException(
+			$l10n->t(
+				'The "%1$s" field is not accepted: a step always runs as the flow run owner, and naming '
+				. 'another identity in a flow document would be a privilege escalation.',
+				[$key]
+			)
+		);
+	}//end assertNotIdentityKey()
+
+	/**
+	 * Reject a key whose name carries a credential fragment.
+	 *
+	 * @param string $key  The authored key.
+	 * @param IL10N  $l10n Translations for the rejection message.
+	 *
+	 * @return void
+	 *
+	 * @throws UnexpectedValueException When the key looks like a credential field.
+	 */
+	private static function assertNoCredentialFragment(string $key, IL10N $l10n): void {
+		$normalised = self::normaliseKey(key: $key);
+		foreach (self::CREDENTIAL_FRAGMENTS as $fragment) {
+			if (str_contains($normalised, $fragment) === true) {
+				throw new UnexpectedValueException(
+					$l10n->t(
+						'The "%1$s" field is not accepted: credentials belong on the Source, resolved through '
+						. 'the OpenRegister credential broker, never in a flow document.',
+						[$key]
+					)
+				);
+			}
+		}
+	}//end assertNoCredentialFragment()
 
 	/**
 	 * Reject an authentication header set from node configuration.
@@ -346,24 +401,62 @@ final class FlowConfigGuard {
 			return;
 		}
 
-		if ($rendered === true) {
-			throw new UnexpectedValueException(
-				$l10n->t(
-					'The rendered endpoint "%1$s" is refused before any request is made: it must stay relative '
-					. 'to the Source location (%2$s).',
-					[$subject, $reason]
-				)
-			);
-		}
-
-		throw new UnexpectedValueException(
-			$l10n->t(
-				'The "endpoint" field must be a path relative to the Source, not "%1$s" (%2$s).',
-				[$subject, $reason]
-			)
-		);
+		throw self::escapeRefusal(refusal: ['parts' => [$subject, $reason], 'rendered' => $rendered], l10n: $l10n);
 
 	}//end assertEndpointContained()
+
+	/**
+	 * The rejection for an endpoint that escapes its Source.
+	 *
+	 * @param array{parts: array{0: string, 1: string}, rendered: bool} $refusal The trimmed endpoint and why it
+	 *                                                                           escapes, and whether this is the
+	 *                                                                           execute-time rendered pass.
+	 * @param IL10N                                                     $l10n    Translations for the rejection message.
+	 *
+	 * @return UnexpectedValueException The rejection.
+	 */
+	private static function escapeRefusal(array $refusal, IL10N $l10n): UnexpectedValueException {
+		if ($refusal['rendered'] === true) {
+			return self::renderedEscapeRefusal(parts: $refusal['parts'], l10n: $l10n);
+		}
+
+		return self::literalEscapeRefusal(parts: $refusal['parts'], l10n: $l10n);
+	}//end escapeRefusal()
+
+	/**
+	 * The rejection for a rendered endpoint that escapes its Source (execute-time pass).
+	 *
+	 * @param array{0: string, 1: string} $parts The trimmed endpoint and why it escapes.
+	 * @param IL10N                       $l10n  Translations for the rejection message.
+	 *
+	 * @return UnexpectedValueException The rejection.
+	 */
+	private static function renderedEscapeRefusal(array $parts, IL10N $l10n): UnexpectedValueException {
+		return new UnexpectedValueException(
+			$l10n->t(
+				'The rendered endpoint "%1$s" is refused before any request is made: it must stay relative '
+				. 'to the Source location (%2$s).',
+				$parts
+			)
+		);
+	}//end renderedEscapeRefusal()
+
+	/**
+	 * The rejection for an authored endpoint that escapes its Source (save-time pass).
+	 *
+	 * @param array{0: string, 1: string} $parts The trimmed endpoint and why it escapes.
+	 * @param IL10N                       $l10n  Translations for the rejection message.
+	 *
+	 * @return UnexpectedValueException The rejection.
+	 */
+	private static function literalEscapeRefusal(array $parts, IL10N $l10n): UnexpectedValueException {
+		return new UnexpectedValueException(
+			$l10n->t(
+				'The "endpoint" field must be a path relative to the Source, not "%1$s" (%2$s).',
+				$parts
+			)
+		);
+	}//end literalEscapeRefusal()
 
 	/**
 	 * Name the reason an endpoint escapes its Source, or null when contained.

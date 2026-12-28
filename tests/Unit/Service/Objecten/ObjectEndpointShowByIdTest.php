@@ -22,6 +22,7 @@ use OCA\Integriq\Service\Objecten\NarrowedObjectReads;
 use OCA\Integriq\Service\Objecten\ObjectEndpointHandler;
 use OCA\Integriq\Service\Objecten\ObjectRecordTranslator;
 use OCA\Integriq\Service\Objecten\ObjecttypeRegistry;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
@@ -137,9 +138,8 @@ class ObjectEndpointShowByIdTest extends TestCase {
 	 * @param string $principal The principal.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider reads
 	 */
+	#[DataProvider('reads')]
 	public function testAReadAsksForOneIdAndAnswersWhatTheFullReadAnswers(string $type, string $uuid, string $principal): void {
 		$expected = $this->handler(idRead: false)->show($type, $uuid, 'https://example.test', $principal);
 		$this->reads = [];
@@ -192,9 +192,8 @@ class ObjectEndpointShowByIdTest extends TestCase {
 	 * @param callable $idRead The failing id read.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider failingIdReads
 	 */
+	#[DataProvider('failingIdReads')]
 	public function testAFailedIdReadFallsBackToTheFullRead(callable $idRead): void {
 		$expected = $this->handler(idRead: false)->show('aaa', 'm-2', 'https://example.test', 'alice');
 		$this->reads = [];

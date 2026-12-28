@@ -22,6 +22,7 @@ namespace OCA\Integriq\Tests\Unit\Service\StufZkn;
 
 use OCA\Integriq\Exception\StufZknTranslationException;
 use OCA\Integriq\Service\StufZkn\InboundMessageTranslator;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -218,9 +219,8 @@ XML;
 	 * @param string $processingKind The verwerkingssoort code under test.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider verwerkingssoortProvider
 	 */
+	#[DataProvider('verwerkingssoortProvider')]
 	public function testEachVerwerkingssoortIsAccepted(string $processingKind): void {
 		$result = $this->translator->translate($this->zakLk01(processingKind: $processingKind));
 		$this->assertSame($processingKind, $result['verwerkingssoort']);

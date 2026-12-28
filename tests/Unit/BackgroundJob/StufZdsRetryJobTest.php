@@ -21,14 +21,14 @@ namespace OCA\Integriq\Tests\Unit\BackgroundJob;
 use OCA\Integriq\BackgroundJob\StufZdsRetryJob;
 use OCA\Integriq\Service\StufZkn\StufZdsOutboundInterface;
 use OCP\AppFramework\Utility\ITimeFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionMethod;
 use RuntimeException;
 
-/**
- * @covers \OCA\Integriq\BackgroundJob\StufZdsRetryJob
- */
+#[CoversClass(\OCA\Integriq\BackgroundJob\StufZdsRetryJob::class)]
 class StufZdsRetryJobTest extends TestCase {
 
 	private function runJob(StufZdsOutboundInterface $outbound, LoggerInterface $logger, mixed $argument): void {
@@ -57,9 +57,7 @@ class StufZdsRetryJobTest extends TestCase {
 		];
 	}
 
-	/**
-	 * @dataProvider argumentsWithoutAMessage
-	 */
+	#[DataProvider('argumentsWithoutAMessage')]
 	public function testAnArgumentWithoutAMessageIdRetriesNothing(mixed $argument): void {
 		$outbound = $this->createMock(StufZdsOutboundInterface::class);
 		$outbound->expects($this->never())->method('retry');
