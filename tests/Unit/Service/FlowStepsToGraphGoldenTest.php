@@ -27,11 +27,10 @@ namespace OCA\Integriq\Tests\Unit\Service;
 use OCA\Integriq\Exception\EntityNotMigratableException;
 use OCA\Integriq\Service\FlowStepsToGraphTranslator;
 use OCP\IL10N;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Integriq\Service\FlowStepsToGraphTranslator
- */
+#[CoversClass(\OCA\Integriq\Service\FlowStepsToGraphTranslator::class)]
 class FlowStepsToGraphGoldenTest extends TestCase {
 	private const GOLDEN = __DIR__ . '/../../fixtures/golden/flow-steps-to-graph.json';
 

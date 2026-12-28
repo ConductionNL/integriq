@@ -21,14 +21,14 @@ namespace OCA\Integriq\Tests\Unit\Outbound\Call;
 use OCA\Integriq\Outbound\Call\MappingVersionService;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Covers an unversioned snapshot, a malformed stored snapshot, a mapping
  * row of another slug and a findAll answer whose results are not a list.
- *
- * @covers \OCA\Integriq\Outbound\Call\MappingVersionService
  */
+#[CoversClass(\OCA\Integriq\Outbound\Call\MappingVersionService::class)]
 final class MappingVersionServiceTail2Test extends TestCase {
 
 	/**

@@ -22,6 +22,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Controller;
 
+use OCA\Integriq\Service\ContractLinks;
 use OCA\Integriq\Service\RecordProvenanceServiceInterface;
 use OCA\OpenRegister\Exception\NotAuthorizedException;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
@@ -52,6 +53,7 @@ class RecordProvenanceController extends Controller {
 	 * @param OrObjectService         $objectService Checks the caller may read the record.
 	 * @param IL10N                   $l             Translations.
 	 * @param LoggerInterface         $logger        Records a failed read that is not a plain miss.
+	 * @param ContractLinks           $links         Reads a core object's outside links.
 	 */
 	public function __construct(
 		$appName,
@@ -60,6 +62,7 @@ class RecordProvenanceController extends Controller {
 		private readonly OrObjectService $objectService,
 		private readonly IL10N $l,
 		private readonly LoggerInterface $logger,
+		private readonly ContractLinks $links,
 	) {
 		parent::__construct(appName: $appName, request: $request);
 	}//end __construct()
@@ -80,29 +83,81 @@ class RecordProvenanceController extends Controller {
 			return new JSONResponse(['error' => $this->l->t('Name the register, the schema and the record.')], Http::STATUS_BAD_REQUEST);
 		}
 
+		$uuid = $this->readable(id: $id, options: new ObjectFindOptions(register: $register, schema: $schema));
+		if ($uuid === null) {
+			return new JSONResponse(['error' => $this->l->t('There is no such record.')], Http::STATUS_NOT_FOUND);
+		}
+
+		return new JSONResponse($this->provenance->provenance(recordId: $uuid));
+	}//end show()
+
+	/**
+	 * The outside links of one core object, read from the contracts that link it.
+	 *
+	 * @param string $uuid The core object's uuid.
+	 *
+	 * @return JSONResponse The links (an empty list for an unlinked object), 404 for an object the caller cannot read.
+	 *
+	 * @spec openspec/changes/contract-links-read/specs/contract-links/spec.md#requirement-the-outside-links-of-a-core-object-are-read-from-its-contracts
+	 */
+	#[NoAdminRequired]
+	public function links(string $uuid): JSONResponse {
+		$readable = $this->readable(id: trim($uuid), options: null);
+		if ($readable === null) {
+			return new JSONResponse(['error' => $this->l->t('There is no such record.')], Http::STATUS_NOT_FOUND);
+		}
+
+		return new JSONResponse(['results' => $this->links->forTarget(targetId: $readable)]);
+	}//end links()
+
+	/**
+	 * The core objects a caller may read that a contract holding the outside key links.
+	 *
+	 * @param string $key The outside key, for example CON-1845.
+	 *
+	 * @return JSONResponse `results`: the uuids; an empty list for a key no contract holds or only for objects the caller cannot read.
+	 *
+	 * @spec openspec/changes/contract-key-lookup/specs/contract-links/spec.md#requirement-a-core-object-is-found-by-the-outside-key-its-contract-holds
+	 */
+	#[NoAdminRequired]
+	public function byKey(string $key): JSONResponse {
+		$readable = [];
+		foreach ($this->links->objectsForKey(key: $key) as $uuid) {
+			$found = $this->readable(id: $uuid, options: null);
+			if ($found !== null) {
+				$readable[] = $found;
+			}
+		}
+
+		return new JSONResponse(['results' => array_values(array_unique($readable))]);
+	}//end byKey()
+
+	/**
+	 * The uuid of a record the caller may read under OpenRegister's rights, or null for a miss, a refusal or a failed read.
+	 *
+	 * @param string                 $id      The uuid.
+	 * @param ObjectFindOptions|null $options The register and schema, when known.
+	 *
+	 * @return string|null The record's uuid.
+	 */
+	private function readable(string $id, ?ObjectFindOptions $options): ?string {
+		if ($id === '') {
+			return null;
+		}
+
 		try {
-			$record = $this->objectService->find(
-				id: $id,
-				options: new ObjectFindOptions(register: $register, schema: $schema),
-				_rbac: true,
-				_multitenancy: true
-			);
+			$record = $this->objectService->find(id: $id, options: $options, _rbac: true, _multitenancy: true);
+			return $record?->getUuid();
 		} catch (DoesNotExistException | NotAuthorizedException) {
 			// A miss and a refused read look the same to the caller: the record does not exist for them.
-			$record = null;
+			return null;
 		} catch (Throwable $exception) {
 			// Fail closed, but leave a trace: a database or OpenRegister error is not a missing record.
 			$this->logger->error(
 				'RecordProvenanceController: reading the record failed: ' . $exception->getMessage(),
-				['exception' => $exception, 'register' => $register, 'schema' => $schema, 'id' => $id]
+				['exception' => $exception, 'id' => $id]
 			);
-			$record = null;
+			return null;
 		}
-
-		if ($record === null) {
-			return new JSONResponse(['error' => $this->l->t('There is no such record.')], Http::STATUS_NOT_FOUND);
-		}
-
-		return new JSONResponse($this->provenance->provenance(recordId: (string)$record->getUuid()));
-	}//end show()
+	}//end readable()
 }//end class

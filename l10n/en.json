@@ -5544,7 +5544,11 @@
         "integriq stops using {app}. Features that use this connection stop until you connect an App again. The App itself stays on GitHub.": "integriq stops using {app}. Features that use this connection stop until you connect an App again. The App itself stays on GitHub.",
         "the App": "the App",
         "The App could not be disconnected.": "The App could not be disconnected.",
-        "The folder joins into {size}, more than the {limit} this server accepts in one request. Nothing was sent.": "The folder joins into {size}, more than the {limit} this server accepts in one request. Nothing was sent."
+        "The folder joins into {size}, more than the {limit} this server accepts in one request. Nothing was sent.": "The folder joins into {size}, more than the {limit} this server accepts in one request. Nothing was sent.",
+        "Origin URL": "Origin URL",
+        "Origin key": "Origin key",
+        "The address of the origin record in its own system, for an \"Open in\" link. Kept here so the target object never stores it.": "The address of the origin record in its own system, for an \"Open in\" link. Kept here so the target object never stores it.",
+        "The key people read for the origin record in its own system, for example a Jira issue key such as CX-123. Kept here so the target object never stores it.": "The key people read for the origin record in its own system, for example a Jira issue key such as CX-123. Kept here so the target object never stores it."
     },
     "plurals": {}
 }

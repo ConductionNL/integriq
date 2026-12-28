@@ -24,6 +24,8 @@ use OCA\Integriq\Event\LtiLaunchRequestedEvent;
 use OCA\Integriq\EventListener\LtiLaunchRequestedListener;
 use OCA\Integriq\Service\Lti\LtiPlatformLoginServiceInterface;
 use OCP\EventDispatcher\Event;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -31,10 +33,9 @@ use RuntimeException;
 
 /**
  * A launch request reaches the login service; a failure is logged by class only and refused without its detail.
- *
- * @covers \OCA\Integriq\EventListener\LtiLaunchRequestedListener
- * @uses   \OCA\Integriq\Event\LtiLaunchRequestedEvent
  */
+#[CoversClass(\OCA\Integriq\EventListener\LtiLaunchRequestedListener::class)]
+#[UsesClass(\OCA\Integriq\Event\LtiLaunchRequestedEvent::class)]
 class LtiLaunchRequestedListenerTest extends TestCase {
 
 	private LtiPlatformLoginServiceInterface&MockObject $login;

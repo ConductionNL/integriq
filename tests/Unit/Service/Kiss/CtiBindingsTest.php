@@ -24,15 +24,15 @@ use OCA\Integriq\Service\Kiss\CallEventNormaliser;
 use OCA\Integriq\Service\Kiss\LogCtiProvider;
 use OCA\Integriq\Service\Kiss\WebhookCtiProvider;
 use OCA\Integriq\Service\WebhookSignatureService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
-/**
- * @covers \OCA\Integriq\Service\Kiss\LogCtiProvider
- * @covers \OCA\Integriq\Service\Kiss\WebhookCtiProvider
- * @uses   \OCA\Integriq\Service\Kiss\CallEventNormaliser
- * @uses   \OCA\Integriq\Service\Kiss\MappedPayload
- */
+#[CoversClass(\OCA\Integriq\Service\Kiss\LogCtiProvider::class)]
+#[CoversClass(\OCA\Integriq\Service\Kiss\WebhookCtiProvider::class)]
+#[UsesClass(\OCA\Integriq\Service\Kiss\CallEventNormaliser::class)]
+#[UsesClass(\OCA\Integriq\Service\Kiss\MappedPayload::class)]
 class CtiBindingsTest extends TestCase {
 
 	/**

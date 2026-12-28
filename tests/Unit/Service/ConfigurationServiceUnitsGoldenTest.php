@@ -30,6 +30,7 @@ use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Db\RegisterMapper;
 use OCA\OpenRegister\Db\SchemaMapper;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
@@ -46,9 +47,8 @@ use RuntimeException;
  *
  * Regenerate the golden file on the code it must describe with
  * CONFIGURATION_UNITS_GOLDEN=1.
- *
- * @covers \OCA\Integriq\Service\ConfigurationService
  */
+#[CoversClass(\OCA\Integriq\Service\ConfigurationService::class)]
 class ConfigurationServiceUnitsGoldenTest extends TestCase {
 
 	private const GOLDEN = __DIR__ . '/../../fixtures/configuration/configuration-service-units.json';

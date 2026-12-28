@@ -21,15 +21,16 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service;
 
 use OCA\Integriq\Service\A2aAgentCardRewriter;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests that every agent address in a card is moved onto the gateway.
  *
- * @covers \OCA\Integriq\Service\A2aAgentCardRewriter
  *
  * @spec openspec/changes/archive/2026-11-17-gateway-a2a-agent-card/specs/endpoint-runtime/spec.md#requirement-an-a2a-agents-card-points-at-the-gateway-req-a2a-001
  */
+#[CoversClass(\OCA\Integriq\Service\A2aAgentCardRewriter::class)]
 class A2aAgentCardRewriterTest extends TestCase {
 
 	/**

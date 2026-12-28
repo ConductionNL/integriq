@@ -1,0 +1,229 @@
+{
+    "app": "integriq",
+    "description": "The planning of one GitHub issue in planninq, when `settings.planning.enabled` and `settings.planning.projects` names a project key for its repository (or `*`). Called by `github-issue-inbound` after the case is written, with its item. A planninq project with that key is reused as it is, else one is created. The issue's milestone becomes a release of that project, updated from GitHub on every sync (a release's `releasedAt` stays planninq's own), and the issue a planninq task linked to its case (`zaakUuid`) in that release. A project key planninq does not accept (a capital letter and one to nine capitals or digits) is not planned. The issue reference and key live on the `github-planning-tasks` contract of the task, not on the task.",
+    "edges": [
+        {
+            "from": "trigger",
+            "id": "trigger-enabled",
+            "to": "enabled"
+        },
+        {
+            "from": "enabled",
+            "id": "enabled-plan",
+            "to": "plan"
+        },
+        {
+            "from": "plan",
+            "id": "plan-plannable",
+            "to": "plannable"
+        },
+        {
+            "from": "plannable",
+            "id": "plannable-project-read",
+            "to": "project-read"
+        },
+        {
+            "from": "project-read",
+            "id": "project-read-objects",
+            "to": "objects"
+        },
+        {
+            "from": "objects",
+            "id": "objects-project-write",
+            "to": "project-write"
+        },
+        {
+            "from": "project-write",
+            "id": "project-write-release-write",
+            "to": "release-write"
+        },
+        {
+            "from": "release-write",
+            "id": "release-write-task-map",
+            "to": "task-map"
+        },
+        {
+            "from": "task-map",
+            "id": "task-map-task-contract",
+            "to": "task-contract"
+        },
+        {
+            "from": "task-contract",
+            "id": "task-contract-task-write",
+            "to": "task-write"
+        },
+        {
+            "from": "task-write",
+            "id": "task-write-task-commit",
+            "to": "task-commit"
+        }
+    ],
+    "enabled": false,
+    "name": "github-issue-planning",
+    "nodes": [
+        {
+            "config": {},
+            "id": "trigger",
+            "type": "openregister.trigger-manual"
+        },
+        {
+            "config": {
+                "condition": {
+                    "and": [
+                        {
+                            "==": [
+                                {
+                                    "var": "json.settings.planning.enabled"
+                                },
+                                true
+                            ]
+                        },
+                        {
+                            "!!": [
+                                {
+                                    "var": "json.written.uuid"
+                                }
+                            ]
+                        }
+                    ]
+                }
+            },
+            "id": "enabled",
+            "type": "openregister.filter"
+        },
+        {
+            "config": {
+                "mapping": "github-issue-plan-facts",
+                "output": "plan"
+            },
+            "id": "plan",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "condition": {
+                    "==": [
+                        {
+                            "var": "json.plan.plannable"
+                        },
+                        true
+                    ]
+                }
+            },
+            "id": "plannable",
+            "type": "openregister.filter"
+        },
+        {
+            "config": {
+                "filters": {
+                    "key": "{{plan.projectKey}}"
+                },
+                "limit": 1,
+                "output": "projectFound",
+                "register": "planninq",
+                "schema": "project"
+            },
+            "id": "project-read",
+            "type": "openregister.object-read"
+        },
+        {
+            "config": {
+                "mapping": "github-issue-plan-objects",
+                "output": "planned"
+            },
+            "id": "objects",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "match": [
+                    {
+                        "property": "@self.uuid",
+                        "value": "{{planned.projectUuid}}"
+                    }
+                ],
+                "operation": "upsert",
+                "output": "projectWritten",
+                "payloadFrom": "planned.project",
+                "register": "planninq",
+                "replace": false,
+                "schema": "project",
+                "skipWhen": "planned.projectExists"
+            },
+            "id": "project-write",
+            "type": "openregister.object-write"
+        },
+        {
+            "config": {
+                "compare": "semantic",
+                "lifecycle": "import",
+                "match": [
+                    {
+                        "property": "@self.uuid",
+                        "value": "{{plan.releaseUuid}}"
+                    }
+                ],
+                "operation": "upsert",
+                "output": "releaseWritten",
+                "payloadFrom": "planned.release",
+                "register": "planninq",
+                "replace": false,
+                "schema": "projectRelease",
+                "skipWhen": "plan.noRelease"
+            },
+            "id": "release-write",
+            "type": "openregister.object-write"
+        },
+        {
+            "config": {
+                "mapping": "github-issue-to-planninq-task",
+                "output": "task"
+            },
+            "id": "task-map",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "idPosition": "plan.reference",
+                "matchByOriginIdOnly": true,
+                "output": "taskContract",
+                "synchronization": "github-planning-tasks"
+            },
+            "id": "task-contract",
+            "type": "openconnector.contract"
+        },
+        {
+            "config": {
+                "compare": "semantic",
+                "lifecycle": "import",
+                "match": [
+                    {
+                        "property": "@self.uuid",
+                        "value": "{{plan.taskUuid}}"
+                    }
+                ],
+                "operation": "upsert",
+                "output": "taskWritten",
+                "payloadFrom": "task",
+                "register": "planninq",
+                "replace": false,
+                "schema": "task"
+            },
+            "id": "task-write",
+            "type": "openregister.object-write"
+        },
+        {
+            "config": {
+                "contractPosition": "taskContract",
+                "originKeyPosition": "plan.key",
+                "synchronization": "github-planning-tasks",
+                "targetIdPosition": "taskWritten.uuid"
+            },
+            "id": "task-commit",
+            "type": "openconnector.contract-commit",
+            "exit": true
+        }
+    ],
+    "slug": "github-issue-planning",
+    "trigger": "manual"
+}

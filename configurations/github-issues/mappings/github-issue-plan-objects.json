@@ -1,0 +1,20 @@
+{
+    "cast": {
+        "project": "jsonToArray",
+        "projectExists": "bool",
+        "release": "jsonToArray"
+    },
+    "description": "The planninq project and release of one issue. Reads `plan` (from `github-issue-plan-facts`), `projectFound` (the planninq project with the key, when there is one) and `settings`. `projectUuid` is the found project's uuid, else the uuid a new one gets; `projectExists` tells the write step to leave a found project as it is. A new project has `plan.projectTitle`, the key and `settings.planning.projectStatus` (default `active`). The release carries the milestone's title, description, due date and status. planninq keeps a released release to its own ship action for a person's write, so a closed milestone lands as released only where planninq accepts an import as such.",
+    "mapping": {
+        "project": "{{ {'title': plan.projectTitle, 'key': plan.projectKey, 'status': settings.planning.projectStatus ?? 'active'}|json_encode(320) }}",
+        "projectExists": "{% set _f = projectFound[0] ?? null %}{% set _fid = '' %}{% if _f is iterable and ((_f.key ?? '') ~ '')|upper == plan.projectKey %}{% set _fid = (_f.id ?? _f['@self'].id ?? _f.uuid ?? '') ~ '' %}{% endif %}{% set _pid = _fid != '' ? _fid : plan.projectUuid %}{{ _fid != '' ? 'true' : 'false' }}",
+        "projectUuid": "{% set _f = projectFound[0] ?? null %}{% set _fid = '' %}{% if _f is iterable and ((_f.key ?? '') ~ '')|upper == plan.projectKey %}{% set _fid = (_f.id ?? _f['@self'].id ?? _f.uuid ?? '') ~ '' %}{% endif %}{% set _pid = _fid != '' ? _fid : plan.projectUuid %}{{ _pid }}",
+        "release": "{% set _f = projectFound[0] ?? null %}{% set _fid = '' %}{% if _f is iterable and ((_f.key ?? '') ~ '')|upper == plan.projectKey %}{% set _fid = (_f.id ?? _f['@self'].id ?? _f.uuid ?? '') ~ '' %}{% endif %}{% set _pid = _fid != '' ? _fid : plan.projectUuid %}{% set _o = {'title': plan.releaseTitle, 'project': _pid, 'status': plan.releaseStatus} %}{% for _k, _f in {'description': 'releaseDescription', 'releaseDate': 'releaseDate'} %}{% if (plan[_f] ?? '') != '' %}{% set _o = _o|merge({(_k): plan[_f]}) %}{% endif %}{% endfor %}{{ _o|json_encode(320) }}"
+    },
+    "name": "GitHub planning objects",
+    "passThrough": false,
+    "reference": "https://integriq.app/configurations/github-issues/mappings/github-issue-plan-objects",
+    "slug": "github-issue-plan-objects",
+    "unset": [],
+    "version": "1.0.0"
+}

@@ -50,6 +50,7 @@ use OCP\AppFramework\Http\JSONResponse;
 use OCP\IConfig;
 use OCP\IRequestId;
 use OCP\IURLGenerator;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -59,9 +60,8 @@ use ReflectionMethod;
 /**
  * Pins what handleSchemaRequest() answers, and what it writes on the flow
  * token, for every HTTP method a schema endpoint serves.
- *
- * @covers \OCA\Integriq\Service\EndpointService
  */
+#[CoversClass(\OCA\Integriq\Service\EndpointService::class)]
 class EndpointServiceSchemaRequestTest extends TestCase {
 
 	/**

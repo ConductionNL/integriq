@@ -10,11 +10,10 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Exception;
 
 use OCA\Integriq\Exception\IdpMetadataUnavailableException;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Integriq\Exception\IdpMetadataUnavailableException
- */
+#[CoversClass(\OCA\Integriq\Exception\IdpMetadataUnavailableException::class)]
 final class IdpMetadataUnavailableExceptionTest extends TestCase {
 
 	public function testTheDetailIsTheMessage(): void {

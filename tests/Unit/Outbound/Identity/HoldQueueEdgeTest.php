@@ -23,15 +23,15 @@ use OCA\Integriq\Outbound\Identity\HoldQueue;
 use OCA\Integriq\Outbound\MessageRecorder;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\AppFramework\Utility\ITimeFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
 /**
  * Tests for withdrawing and releasing messages outside the normal window.
- *
- * @covers \OCA\Integriq\Outbound\Identity\HoldQueue
  */
+#[CoversClass(\OCA\Integriq\Outbound\Identity\HoldQueue::class)]
 class HoldQueueEdgeTest extends TestCase {
 
 	/**

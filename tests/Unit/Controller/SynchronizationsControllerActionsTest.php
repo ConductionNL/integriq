@@ -30,6 +30,7 @@ use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -38,9 +39,8 @@ use OCA\Integriq\Tests\Support\LegacyObjectArgs;
 
 /**
  * The test and run actions, the statistics, the log statistics and the log export.
- *
- * @covers \OCA\Integriq\Controller\SynchronizationsController
  */
+#[CoversClass(\OCA\Integriq\Controller\SynchronizationsController::class)]
 final class SynchronizationsControllerActionsTest extends TestCase {
 
 	/** @var OrObjectService&MockObject */

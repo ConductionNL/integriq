@@ -27,15 +27,15 @@ use OCA\OpenRegister\Service\Flow\FlowResumeState;
 use OCA\OpenRegister\Service\Flow\FlowSuspension;
 use OCP\IL10N;
 use OCP\IURLGenerator;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use UnexpectedValueException;
 
 /**
  * Covers the ttlSeconds guard and the heartbeat floor.
- *
- * @covers \OCA\Integriq\Flow\ApprovalRequestNode
  */
+#[CoversClass(\OCA\Integriq\Flow\ApprovalRequestNode::class)]
 class ApprovalRequestNodeTail2Test extends TestCase {
 
 	private $approvalService;

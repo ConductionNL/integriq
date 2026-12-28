@@ -23,11 +23,10 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Event;
 
 use OCA\Integriq\Event\ExchangeRecordsReceivedEvent;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Integriq\Event\ExchangeJobRunEvent
- */
+#[CoversClass(\OCA\Integriq\Event\ExchangeJobRunEvent::class)]
 class ExchangeJobRunEventTest extends TestCase {
 
 	public function testExposesEveryConstructorValue(): void {

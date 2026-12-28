@@ -23,14 +23,14 @@ use OCA\Integriq\Sections\SectionsBindings;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
 use OCP\IL10N;
 use OCP\IURLGenerator;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 
 /**
  * The admin settings section factory translates the name and places the section.
- *
- * @covers \OCA\Integriq\Sections\SectionsBindings
  */
+#[CoversClass(\OCA\Integriq\Sections\SectionsBindings::class)]
 class SectionsBindingsTest extends TestCase {
 
 	/**

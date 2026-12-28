@@ -31,14 +31,14 @@ use OCA\Integriq\Service\RetentionDefaultsInterface;
 use OCP\IAppConfig;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Clock\ClockInterface;
 
 /**
  * Withheld records, the window limit and the replay expiry.
- *
- * @covers \OCA\Integriq\Outbound\Call\BodyCapturePolicy
  */
+#[CoversClass(\OCA\Integriq\Outbound\Call\BodyCapturePolicy::class)]
 final class BodyCapturePolicyWithholdTest extends TestCase {
 
 	private const NOW = '2026-06-01T12:00:00+00:00';

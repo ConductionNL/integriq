@@ -23,6 +23,7 @@ use OCA\Integriq\Service\Mail\IntakeDocumentDispatcher;
 use OCA\Integriq\Service\Mail\ParsedMessage;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventDispatcher;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -32,10 +33,9 @@ use RuntimeException;
  * The dispatcher builds the intake event reflectively from one payload array,
  * and declines with a log line when the inbox app is absent or its event
  * class does not fit; a parsed message can carry a warning in a copy.
- *
- * @covers \OCA\Integriq\Service\Mail\IntakeDocumentDispatcher
- * @covers \OCA\Integriq\Service\Mail\ParsedMessage
  */
+#[CoversClass(\OCA\Integriq\Service\Mail\IntakeDocumentDispatcher::class)]
+#[CoversClass(\OCA\Integriq\Service\Mail\ParsedMessage::class)]
 class IntakeDocumentDispatcherTest extends TestCase {
 
 	/**

@@ -27,15 +27,15 @@ use OCA\Integriq\Outbound\MessageRecorder;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\ICertificateManager;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use OCA\Integriq\Tests\Support\FunctionShadow;
 
 /**
  * Tests for signing, encryption, verification and recipient-key lookup.
- *
- * @covers \OCA\Integriq\Outbound\Identity\OutboundSecurityService
  */
+#[CoversClass(\OCA\Integriq\Outbound\Identity\OutboundSecurityService::class)]
 class OutboundSecurityServiceTest extends TestCase {
 
 	/**

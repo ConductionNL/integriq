@@ -28,16 +28,17 @@ use OCA\Integriq\Db\UnsubscribeShortLink;
 use OCA\Integriq\Db\UnsubscribeShortLinkMapper;
 use OCA\Integriq\Tests\Helpers\RecordingQueryBuilder;
 use OCP\DB\QueryBuilder\IQueryBuilder;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Log page, purge, address lookup and redaction; short link store and lookup.
- *
- * @covers \OCA\Integriq\Db\OptOutLogMapper
- * @covers \OCA\Integriq\Db\UnsubscribeShortLinkMapper
- * @uses   \OCA\Integriq\Db\OptOutLogEntry
- * @uses   \OCA\Integriq\Db\UnsubscribeShortLink
  */
+#[CoversClass(\OCA\Integriq\Db\OptOutLogMapper::class)]
+#[CoversClass(\OCA\Integriq\Db\UnsubscribeShortLinkMapper::class)]
+#[UsesClass(\OCA\Integriq\Db\OptOutLogEntry::class)]
+#[UsesClass(\OCA\Integriq\Db\UnsubscribeShortLink::class)]
 class OptOutLogAndShortLinkMapperQueryTest extends TestCase {
 
 	private RecordingQueryBuilder $recorder;
