@@ -110,11 +110,6 @@
       <code><![CDATA[$response->addHeader(EndpointResponseCache::HEADER, 'MISS')]]></code>
     </InvalidTemplateParam>
   </file>
-  <file src="lib/Service/EngineSignalService.php">
-    <UndefinedClass>
-      <code><![CDATA[RunSignal]]></code>
-    </UndefinedClass>
-  </file>
   <file src="lib/Service/Fsc/FscDirectoryClient.php">
     <TaintedSSRF>
       <code><![CDATA[$run->url]]></code>
