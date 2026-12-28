@@ -1,0 +1,711 @@
+{
+    "config": {
+        "adapter": "github",
+        "repositories": [
+            "example-org/example-repo"
+        ],
+        "labelCaseTypes": {
+            "bug": "ct-bug",
+            "wens": "ct-wish"
+        },
+        "defaultCaseType": "ct-default",
+        "userMap": {
+            "hubot": "hubot-nc",
+            "octocat": "octo-nc"
+        },
+        "propertyDefinitions": {
+            "issueNummer": "d-9",
+            "publicatieStatus": "d-pub"
+        },
+        "statusMap": {
+            "s-done": {
+                "state": "closed",
+                "state_reason": "completed"
+            },
+            "s-open": {
+                "state": "open"
+            }
+        },
+        "privateOwner": "private-org"
+    },
+    "caseFields": {
+        "issues.opened.json new": {
+            "fields": {
+                "title": "Example issue title",
+                "description": "Example issue body.",
+                "caseType": "ct-bug",
+                "externalReference": "github:example-org/example-repo#42",
+                "properties": [
+                    {
+                        "name": "externeSleutel",
+                        "value": "github:example-org/example-repo#42"
+                    },
+                    {
+                        "name": "repository",
+                        "value": "example-org/example-repo"
+                    },
+                    {
+                        "propertyDefinition": "d-9",
+                        "name": "issueNummer",
+                        "value": "42"
+                    },
+                    {
+                        "name": "issueUrl",
+                        "value": "https://github.com/example-org/example-repo/issues/42"
+                    },
+                    {
+                        "name": "trackerStatus",
+                        "value": "open"
+                    },
+                    {
+                        "name": "labels",
+                        "value": "[\"bug\"]"
+                    },
+                    {
+                        "name": "toegewezen",
+                        "value": "[\"hubot-nc\"]"
+                    },
+                    {
+                        "name": "mijlpaal",
+                        "value": "Example milestone"
+                    }
+                ]
+            },
+            "unmapped": []
+        },
+        "issues.opened.json stored": {
+            "fields": {
+                "title": "Example issue title",
+                "description": "Example issue body.",
+                "caseType": "ct-kept",
+                "externalReference": "github:example-org/example-repo#42",
+                "properties": [
+                    {
+                        "name": "eigen",
+                        "value": "own value"
+                    },
+                    {
+                        "name": "externeSleutel",
+                        "value": "github:example-org/example-repo#42"
+                    },
+                    {
+                        "name": "repository",
+                        "value": "example-org/example-repo"
+                    },
+                    {
+                        "propertyDefinition": "d-9",
+                        "name": "issueNummer",
+                        "value": "42"
+                    },
+                    {
+                        "name": "issueUrl",
+                        "value": "https://github.com/example-org/example-repo/issues/42"
+                    },
+                    {
+                        "name": "trackerStatus",
+                        "value": "open"
+                    },
+                    {
+                        "name": "labels",
+                        "value": "[\"bug\"]"
+                    },
+                    {
+                        "name": "toegewezen",
+                        "value": "[\"hubot-nc\"]"
+                    },
+                    {
+                        "name": "mijlpaal",
+                        "value": "Example milestone"
+                    }
+                ]
+            },
+            "unmapped": []
+        },
+        "issues.edited.json new": {
+            "fields": {
+                "title": "Example issue title, edited",
+                "description": "Example issue body.",
+                "caseType": "ct-bug",
+                "externalReference": "github:example-org/example-repo#42",
+                "properties": [
+                    {
+                        "name": "externeSleutel",
+                        "value": "github:example-org/example-repo#42"
+                    },
+                    {
+                        "name": "repository",
+                        "value": "example-org/example-repo"
+                    },
+                    {
+                        "propertyDefinition": "d-9",
+                        "name": "issueNummer",
+                        "value": "42"
+                    },
+                    {
+                        "name": "issueUrl",
+                        "value": "https://github.com/example-org/example-repo/issues/42"
+                    },
+                    {
+                        "name": "trackerStatus",
+                        "value": "open"
+                    },
+                    {
+                        "name": "labels",
+                        "value": "[\"bug\"]"
+                    },
+                    {
+                        "name": "toegewezen",
+                        "value": "[\"hubot-nc\"]"
+                    },
+                    {
+                        "name": "mijlpaal",
+                        "value": "Example milestone"
+                    }
+                ]
+            },
+            "unmapped": []
+        },
+        "issues.edited.json stored": {
+            "fields": {
+                "title": "Example issue title, edited",
+                "description": "Example issue body.",
+                "caseType": "ct-kept",
+                "externalReference": "github:example-org/example-repo#42",
+                "properties": [
+                    {
+                        "name": "eigen",
+                        "value": "own value"
+                    },
+                    {
+                        "name": "externeSleutel",
+                        "value": "github:example-org/example-repo#42"
+                    },
+                    {
+                        "name": "repository",
+                        "value": "example-org/example-repo"
+                    },
+                    {
+                        "propertyDefinition": "d-9",
+                        "name": "issueNummer",
+                        "value": "42"
+                    },
+                    {
+                        "name": "issueUrl",
+                        "value": "https://github.com/example-org/example-repo/issues/42"
+                    },
+                    {
+                        "name": "trackerStatus",
+                        "value": "open"
+                    },
+                    {
+                        "name": "labels",
+                        "value": "[\"bug\"]"
+                    },
+                    {
+                        "name": "toegewezen",
+                        "value": "[\"hubot-nc\"]"
+                    },
+                    {
+                        "name": "mijlpaal",
+                        "value": "Example milestone"
+                    }
+                ]
+            },
+            "unmapped": []
+        },
+        "issues.closed.json new": {
+            "fields": {
+                "title": "Example issue title",
+                "description": "Example issue body.",
+                "caseType": "ct-bug",
+                "externalReference": "github:example-org/example-repo#42",
+                "properties": [
+                    {
+                        "name": "externeSleutel",
+                        "value": "github:example-org/example-repo#42"
+                    },
+                    {
+                        "name": "repository",
+                        "value": "example-org/example-repo"
+                    },
+                    {
+                        "propertyDefinition": "d-9",
+                        "name": "issueNummer",
+                        "value": "42"
+                    },
+                    {
+                        "name": "issueUrl",
+                        "value": "https://github.com/example-org/example-repo/issues/42"
+                    },
+                    {
+                        "name": "trackerStatus",
+                        "value": "gesloten"
+                    },
+                    {
+                        "name": "labels",
+                        "value": "[\"bug\"]"
+                    },
+                    {
+                        "name": "toegewezen",
+                        "value": "[\"hubot-nc\"]"
+                    },
+                    {
+                        "name": "mijlpaal",
+                        "value": "Example milestone"
+                    }
+                ]
+            },
+            "unmapped": []
+        },
+        "issues.closed.json stored": {
+            "fields": {
+                "title": "Example issue title",
+                "description": "Example issue body.",
+                "caseType": "ct-kept",
+                "externalReference": "github:example-org/example-repo#42",
+                "properties": [
+                    {
+                        "name": "eigen",
+                        "value": "own value"
+                    },
+                    {
+                        "name": "externeSleutel",
+                        "value": "github:example-org/example-repo#42"
+                    },
+                    {
+                        "name": "repository",
+                        "value": "example-org/example-repo"
+                    },
+                    {
+                        "propertyDefinition": "d-9",
+                        "name": "issueNummer",
+                        "value": "42"
+                    },
+                    {
+                        "name": "issueUrl",
+                        "value": "https://github.com/example-org/example-repo/issues/42"
+                    },
+                    {
+                        "name": "trackerStatus",
+                        "value": "gesloten"
+                    },
+                    {
+                        "name": "labels",
+                        "value": "[\"bug\"]"
+                    },
+                    {
+                        "name": "toegewezen",
+                        "value": "[\"hubot-nc\"]"
+                    },
+                    {
+                        "name": "mijlpaal",
+                        "value": "Example milestone"
+                    }
+                ]
+            },
+            "unmapped": []
+        },
+        "issues.labeled.json new": {
+            "fields": {
+                "title": "Example issue title",
+                "description": "Example issue body.",
+                "caseType": "ct-bug",
+                "externalReference": "github:example-org/example-repo#42",
+                "properties": [
+                    {
+                        "name": "externeSleutel",
+                        "value": "github:example-org/example-repo#42"
+                    },
+                    {
+                        "name": "repository",
+                        "value": "example-org/example-repo"
+                    },
+                    {
+                        "propertyDefinition": "d-9",
+                        "name": "issueNummer",
+                        "value": "42"
+                    },
+                    {
+                        "name": "issueUrl",
+                        "value": "https://github.com/example-org/example-repo/issues/42"
+                    },
+                    {
+                        "name": "trackerStatus",
+                        "value": "open"
+                    },
+                    {
+                        "name": "labels",
+                        "value": "[\"bug\",\"enhancement\"]"
+                    },
+                    {
+                        "name": "toegewezen",
+                        "value": "[\"hubot-nc\"]"
+                    },
+                    {
+                        "name": "mijlpaal",
+                        "value": "Example milestone"
+                    }
+                ]
+            },
+            "unmapped": []
+        },
+        "issues.labeled.json stored": {
+            "fields": {
+                "title": "Example issue title",
+                "description": "Example issue body.",
+                "caseType": "ct-kept",
+                "externalReference": "github:example-org/example-repo#42",
+                "properties": [
+                    {
+                        "name": "eigen",
+                        "value": "own value"
+                    },
+                    {
+                        "name": "externeSleutel",
+                        "value": "github:example-org/example-repo#42"
+                    },
+                    {
+                        "name": "repository",
+                        "value": "example-org/example-repo"
+                    },
+                    {
+                        "propertyDefinition": "d-9",
+                        "name": "issueNummer",
+                        "value": "42"
+                    },
+                    {
+                        "name": "issueUrl",
+                        "value": "https://github.com/example-org/example-repo/issues/42"
+                    },
+                    {
+                        "name": "trackerStatus",
+                        "value": "open"
+                    },
+                    {
+                        "name": "labels",
+                        "value": "[\"bug\",\"enhancement\"]"
+                    },
+                    {
+                        "name": "toegewezen",
+                        "value": "[\"hubot-nc\"]"
+                    },
+                    {
+                        "name": "mijlpaal",
+                        "value": "Example milestone"
+                    }
+                ]
+            },
+            "unmapped": []
+        },
+        "issue_comment.created.json new": {
+            "fields": {
+                "title": "Example issue title",
+                "description": "Example issue body.",
+                "caseType": "ct-bug",
+                "externalReference": "github:example-org/example-repo#42",
+                "properties": [
+                    {
+                        "name": "externeSleutel",
+                        "value": "github:example-org/example-repo#42"
+                    },
+                    {
+                        "name": "repository",
+                        "value": "example-org/example-repo"
+                    },
+                    {
+                        "propertyDefinition": "d-9",
+                        "name": "issueNummer",
+                        "value": "42"
+                    },
+                    {
+                        "name": "issueUrl",
+                        "value": "https://github.com/example-org/example-repo/issues/42"
+                    },
+                    {
+                        "name": "trackerStatus",
+                        "value": "open"
+                    },
+                    {
+                        "name": "labels",
+                        "value": "[\"bug\"]"
+                    },
+                    {
+                        "name": "toegewezen",
+                        "value": "[\"hubot-nc\"]"
+                    },
+                    {
+                        "name": "mijlpaal",
+                        "value": "Example milestone"
+                    }
+                ]
+            },
+            "unmapped": []
+        },
+        "issue_comment.created.json stored": {
+            "fields": {
+                "title": "Example issue title",
+                "description": "Example issue body.",
+                "caseType": "ct-kept",
+                "externalReference": "github:example-org/example-repo#42",
+                "properties": [
+                    {
+                        "name": "eigen",
+                        "value": "own value"
+                    },
+                    {
+                        "name": "externeSleutel",
+                        "value": "github:example-org/example-repo#42"
+                    },
+                    {
+                        "name": "repository",
+                        "value": "example-org/example-repo"
+                    },
+                    {
+                        "propertyDefinition": "d-9",
+                        "name": "issueNummer",
+                        "value": "42"
+                    },
+                    {
+                        "name": "issueUrl",
+                        "value": "https://github.com/example-org/example-repo/issues/42"
+                    },
+                    {
+                        "name": "trackerStatus",
+                        "value": "open"
+                    },
+                    {
+                        "name": "labels",
+                        "value": "[\"bug\"]"
+                    },
+                    {
+                        "name": "toegewezen",
+                        "value": "[\"hubot-nc\"]"
+                    },
+                    {
+                        "name": "mijlpaal",
+                        "value": "Example milestone"
+                    }
+                ]
+            },
+            "unmapped": []
+        }
+    },
+    "commentNote": {
+        "message": "Example comment text.\n\noctocat on GitHub: https://github.com/example-org/example-repo/issues/42#issuecomment-5001",
+        "author": "octo-nc"
+    },
+    "issuePatch": {
+        "title only": {
+            "title": "New title"
+        },
+        "description": {
+            "body": "New body"
+        },
+        "labels": {
+            "labels": [
+                "bug",
+                "wens",
+                "3"
+            ]
+        },
+        "status mapped": {
+            "state": "closed",
+            "state_reason": "completed"
+        },
+        "status with no state": {
+            "title": "T",
+            "state": "open"
+        },
+        "status unmapped": [],
+        "bad state": [],
+        "everything": {
+            "title": "A",
+            "body": "B",
+            "labels": [],
+            "state": "closed",
+            "state_reason": "completed"
+        }
+    },
+    "publishCandidate": {
+        "ready public": {
+            "skipReason": "",
+            "body": "Body text\n\n<details>\n<summary>2 earlier comments</summary>\n\n**Ruth** (2026-12-01):\n\nfirst\n\n---\n\n**Bob** (2026-12-02):\n\nsecond\n\n</details>\n\n<sub>Imported from EX-1.</sub>",
+            "labels": [
+                "bug"
+            ],
+            "repository": "example-org/example-repo",
+            "approved": false,
+            "proposal": null
+        },
+        "ready private": {
+            "skipReason": "repository not in the sync scope",
+            "body": "Body text",
+            "labels": [
+                "a",
+                "b"
+            ],
+            "repository": "private-org/example-repo",
+            "approved": false,
+            "proposal": null
+        },
+        "not ready": {
+            "skipReason": "not ready to publish",
+            "body": "Body text",
+            "labels": [],
+            "repository": "example-org/example-repo",
+            "approved": false,
+            "proposal": null
+        },
+        "no target": {
+            "skipReason": "no publish target",
+            "body": "Body text",
+            "labels": [],
+            "repository": "",
+            "approved": false,
+            "proposal": null
+        },
+        "archived": {
+            "skipReason": "archived",
+            "body": "Body text",
+            "labels": [],
+            "repository": "",
+            "approved": false,
+            "proposal": null
+        },
+        "linked": {
+            "skipReason": "already linked",
+            "body": "Body text",
+            "labels": [],
+            "repository": "example-org/example-repo",
+            "approved": false,
+            "proposal": null
+        },
+        "other tracker": {
+            "skipReason": "synced from another tracker",
+            "body": "Body text\n\n<sub>Imported from EX-2.</sub>",
+            "labels": [],
+            "repository": "example-org/example-repo",
+            "approved": false,
+            "proposal": null
+        },
+        "other tracker, approved": {
+            "skipReason": "synced from another tracker",
+            "body": "Body text",
+            "labels": [],
+            "repository": "example-org/example-repo",
+            "approved": true,
+            "proposal": {
+                "title": "T2",
+                "body": "B2"
+            }
+        },
+        "bad target": {
+            "skipReason": "publish target names no repository",
+            "body": "Body text",
+            "labels": [],
+            "repository": "",
+            "approved": false,
+            "proposal": null
+        },
+        "out of scope": {
+            "skipReason": "repository not in the sync scope",
+            "body": "Body text",
+            "labels": [],
+            "repository": "other-org/repo",
+            "approved": false,
+            "proposal": null
+        },
+        "approved proposal": {
+            "skipReason": "",
+            "body": "Body text",
+            "labels": [],
+            "repository": "example-org/example-repo",
+            "approved": true,
+            "proposal": {
+                "title": "T2",
+                "body": "B2"
+            }
+        }
+    },
+    "publishOutcome": {
+        "published": {
+            "properties": [
+                {
+                    "name": "publishTarget",
+                    "value": "example-org/example-repo"
+                },
+                {
+                    "name": "externeSleutel",
+                    "value": "EX-1"
+                },
+                {
+                    "name": "labels",
+                    "value": "[\"bug\"]"
+                },
+                {
+                    "propertyDefinition": "d-pub",
+                    "name": "publicatieStatus",
+                    "value": "gepubliceerd"
+                },
+                {
+                    "name": "repository",
+                    "value": "Example-Org/example-repo"
+                },
+                {
+                    "propertyDefinition": "d-9",
+                    "name": "issueNummer",
+                    "value": "7"
+                },
+                {
+                    "name": "issueUrl",
+                    "value": "https://github.com/example-org/example-repo/issues/7"
+                },
+                {
+                    "name": "trackerStatus",
+                    "value": "open"
+                }
+            ],
+            "tags": [
+                "other",
+                "publicatie:gepubliceerd"
+            ],
+            "externalReference": "github:example-org/example-repo#7"
+        },
+        "needs review": {
+            "properties": [
+                {
+                    "name": "publishTarget",
+                    "value": "example-org/example-repo"
+                },
+                {
+                    "name": "externeSleutel",
+                    "value": "EX-1"
+                },
+                {
+                    "name": "labels",
+                    "value": "[\"bug\"]"
+                },
+                {
+                    "propertyDefinition": "d-pub",
+                    "name": "publicatieStatus",
+                    "value": "review-nodig"
+                },
+                {
+                    "name": "publicatieVoorstel",
+                    "value": {
+                        "title": "T [redacted]",
+                        "body": "B [redacted]"
+                    }
+                },
+                {
+                    "name": "publicatieGoedgekeurd",
+                    "value": false
+                }
+            ],
+            "tags": [
+                "other",
+                "publicatie:review-nodig"
+            ]
+        }
+    }
+}
