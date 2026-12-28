@@ -8,12 +8,12 @@
         "author": "{{ ((note.actorDisplayName ?? note.authorName ?? note.actorId ?? note.author ?? '') ~ '')|trim }}",
         "message": "{{ ((note.message ?? '') ~ '')|trim }}",
         "payload": "{% set _text = ((note.message ?? '') ~ '')|trim %}{% set _who = ((note.actorDisplayName ?? note.authorName ?? note.actorId ?? note.author ?? '') ~ '')|trim %}{% set _blocks = [] %}{% for _b in _text|split('\\n\\n') %}{% if _b|trim != '' %}{% set _blocks = _blocks|merge([{'type': 'paragraph', 'content': [{'type': 'text', 'text': _b|trim}]}]) %}{% endif %}{% endfor %}{% if _who != '' %}{% set _blocks = _blocks|merge([{'type': 'paragraph', 'content': [{'type': 'text', 'text': 'Written in cloud by ' ~ _who, 'marks': [{'type': 'em'}]}]}]) %}{% endif %}{{ {'body': {'version': 1, 'type': 'doc', 'content': _blocks}}|json_encode(320) }}",
-        "target": "{% set _key = ((case.originIdentifier ?? '') ~ '')|trim %}{{ ((case.originSystem ?? '') ~ '') == 'jira-cloud' and _key matches '~^[A-Z][A-Z0-9_]*-[1-9][0-9]*$~' ? _key|json_encode : 'null' }}"
+        "target": "{% set _key = '' %}{% for _link in contractLinks(((case.uuid ?? case.id ?? '') ~ '')) %}{% set _lk = ((_link.originKey ?? '') ~ '')|trim %}{% if _key == '' and _lk matches '~^[A-Z][A-Z0-9_]*-[1-9][0-9]*$~' %}{% set _key = _lk %}{% endif %}{% endfor %}{% if _key == '' and ((case.originSystem ?? '') ~ '') == 'jira-cloud' %}{% set _key = ((case.originIdentifier ?? '') ~ '')|trim %}{% endif %}{{ _key matches '~^[A-Z][A-Z0-9_]*-[1-9][0-9]*$~' ? _key|json_encode : 'null' }}"
     },
     "name": "Case note to Jira comment",
     "passThrough": false,
     "reference": "https://integriq.app/configurations/atlassian-jira-tempo/mappings/note-to-jira-comment",
     "slug": "note-to-jira-comment",
     "unset": [],
-    "version": "1.0.0"
+    "version": "1.1.0"
 }
