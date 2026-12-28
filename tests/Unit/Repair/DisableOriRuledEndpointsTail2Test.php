@@ -22,15 +22,15 @@ use OCA\Integriq\Repair\DisableOriRuledEndpoints;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\IAppConfig;
 use OCP\Migration\IOutput;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use stdClass;
 
 /**
  * Covers the step name and a bare findAll list holding non-entity rows.
- *
- * @covers \OCA\Integriq\Repair\DisableOriRuledEndpoints
  */
+#[CoversClass(\OCA\Integriq\Repair\DisableOriRuledEndpoints::class)]
 final class DisableOriRuledEndpointsTail2Test extends TestCase {
 
 	/**

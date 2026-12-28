@@ -25,13 +25,13 @@ use OCP\AppFramework\Http\Events\BeforeTemplateRenderedEvent;
 use OCP\AppFramework\Http\TemplateResponse;
 use OCP\AppFramework\Services\IInitialState;
 use OCP\EventDispatcher\Event;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The index page learns whether the script runner is there.
- *
- * @covers \OCA\Integriq\EventListener\ScriptRuntimeStateListener
  */
+#[CoversClass(\OCA\Integriq\EventListener\ScriptRuntimeStateListener::class)]
 class ScriptRuntimeStateListenerTest extends TestCase {
 
 	/**

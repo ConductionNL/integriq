@@ -10,11 +10,10 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Event;
 
 use OCA\Integriq\Event\ConnectionCallRequestedEvent;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Integriq\Event\ConnectionCallRequestedEvent
- */
+#[CoversClass(\OCA\Integriq\Event\ConnectionCallRequestedEvent::class)]
 final class ConnectionCallRequestedEventTest extends TestCase {
 
 	public function testItCarriesTheCorrelationId(): void {

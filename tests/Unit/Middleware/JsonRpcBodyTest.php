@@ -19,11 +19,10 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Middleware;
 
 use OCA\Integriq\Middleware\JsonRpcBody;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Integriq\Middleware\JsonRpcBody
- */
+#[CoversClass(\OCA\Integriq\Middleware\JsonRpcBody::class)]
 final class JsonRpcBodyTest extends TestCase {
 
 	/**

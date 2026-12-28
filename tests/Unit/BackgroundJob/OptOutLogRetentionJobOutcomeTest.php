@@ -21,14 +21,13 @@ namespace OCA\Integriq\Tests\Unit\BackgroundJob;
 use OCA\Integriq\BackgroundJob\OptOutLogRetentionJob;
 use OCA\Integriq\Db\OptOutLogMapperInterface;
 use OCP\AppFramework\Utility\ITimeFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionMethod;
 use RuntimeException;
 
-/**
- * @covers \OCA\Integriq\BackgroundJob\OptOutLogRetentionJob
- */
+#[CoversClass(\OCA\Integriq\BackgroundJob\OptOutLogRetentionJob::class)]
 class OptOutLogRetentionJobOutcomeTest extends TestCase {
 
 	private function runJob(OptOutLogMapperInterface $log, LoggerInterface $logger): void {

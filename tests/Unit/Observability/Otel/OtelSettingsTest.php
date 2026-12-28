@@ -25,13 +25,13 @@ use InvalidArgumentException;
 use OCA\Integriq\Observability\Otel\OtelSettings;
 use OCP\IAppConfig;
 use OCP\IL10N;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Settings over an in-memory IAppConfig.
- *
- * @covers \OCA\Integriq\Observability\Otel\OtelSettings
  */
+#[CoversClass(\OCA\Integriq\Observability\Otel\OtelSettings::class)]
 class OtelSettingsTest extends TestCase {
 
 	/**

@@ -21,6 +21,7 @@ namespace OCA\Integriq\Tests\Unit\Repair;
 use OCA\Integriq\Repair\MigrateEolSchemaSlugs;
 use OCP\IDBConnection;
 use OCP\Migration\IRepairStep;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
@@ -36,10 +37,10 @@ use Psr\Log\LoggerInterface;
  *
  * phpcs:disable CustomSniffs.Functions.NamedParameters
  *
- * @covers \OCA\Integriq\Repair\MigrateEolSchemaSlugs
  *
  * @spec openspec/specs/endoflife-date-source/spec.md
  */
+#[CoversClass(\OCA\Integriq\Repair\MigrateEolSchemaSlugs::class)]
 final class MigrateEolSchemaSlugsTest extends TestCase {
 
 	/**

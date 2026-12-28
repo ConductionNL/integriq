@@ -28,6 +28,8 @@ use OCA\Integriq\PropertySource\PropertySourceResolver;
 use OCA\Integriq\PropertySource\RegistrySourceGateway;
 use OCP\ICache;
 use OCP\ICacheFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
@@ -35,17 +37,16 @@ use Psr\Log\LoggerInterface;
  * REQ-RFS-009: BRK and WOZ resolve a record by identifier and suggest from their search.
  *
  * @spec openspec/specs/registry-field-source/spec.md#requirement-brk-and-woz-bind-to-their-hal-registries-req-rfs-009
- *
- * @covers \OCA\Integriq\PropertySource\Provider\HalRecordPropertySource
- * @covers \OCA\Integriq\PropertySource\Provider\BrkPropertySource
- * @covers \OCA\Integriq\PropertySource\Provider\WozPropertySource
- * @uses   \OCA\Integriq\PropertySource\Provider\HalRegistry
- * @uses   \OCA\Integriq\PropertySource\Exception\SourceUnreachableException
- * @uses   \OCA\Integriq\PropertySource\Exception\PropertySourceException
- * @uses   \OCA\Integriq\PropertySource\PropertySourceRegistry
- * @uses   \OCA\Integriq\PropertySource\PropertySourceResolver
- * @uses   \OCA\Integriq\PropertySource\ResolvedValue
  */
+#[CoversClass(\OCA\Integriq\PropertySource\Provider\HalRecordPropertySource::class)]
+#[CoversClass(\OCA\Integriq\PropertySource\Provider\BrkPropertySource::class)]
+#[CoversClass(\OCA\Integriq\PropertySource\Provider\WozPropertySource::class)]
+#[UsesClass(\OCA\Integriq\PropertySource\Provider\HalRegistry::class)]
+#[UsesClass(\OCA\Integriq\PropertySource\Exception\SourceUnreachableException::class)]
+#[UsesClass(\OCA\Integriq\PropertySource\Exception\PropertySourceException::class)]
+#[UsesClass(\OCA\Integriq\PropertySource\PropertySourceRegistry::class)]
+#[UsesClass(\OCA\Integriq\PropertySource\PropertySourceResolver::class)]
+#[UsesClass(\OCA\Integriq\PropertySource\ResolvedValue::class)]
 class HalRecordPropertySourceTest extends TestCase {
 	/**
 	 * A gateway that records each read and answers the given body.

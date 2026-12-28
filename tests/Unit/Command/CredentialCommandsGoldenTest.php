@@ -33,15 +33,14 @@ use OCA\Integriq\Service\Security\AuthenticationConfigRemoverInterface;
 use OCA\Integriq\Service\Security\InlineSecretMigrationExecutorInterface;
 use OCA\Integriq\Service\Security\InlineSecretMigrationPlannerInterface;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use RuntimeException;
 use Symfony\Component\Console\Tester\CommandTester;
 
-/**
- * @covers \OCA\Integriq\Command\AuthenticationConfig
- * @covers \OCA\Integriq\Command\MigrateInlineSecrets
- */
+#[CoversClass(\OCA\Integriq\Command\AuthenticationConfig::class)]
+#[CoversClass(\OCA\Integriq\Command\MigrateInlineSecrets::class)]
 class CredentialCommandsGoldenTest extends TestCase {
 	private const GOLDEN = __DIR__ . '/../../fixtures/golden/credential-commands.json';
 

@@ -30,16 +30,16 @@ use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
-/**
- * @covers \OCA\Integriq\Controller\MappingsController
- * @uses   \OCA\Integriq\Service\Format\MappingOutput
- * @uses   \OCA\Integriq\Service\Format\ArrayToXml
- * @uses   \OCA\Integriq\Service\Format\XmlElementBuilder
- */
+#[CoversClass(\OCA\Integriq\Controller\MappingsController::class)]
+#[UsesClass(\OCA\Integriq\Service\Format\MappingOutput::class)]
+#[UsesClass(\OCA\Integriq\Service\Format\ArrayToXml::class)]
+#[UsesClass(\OCA\Integriq\Service\Format\XmlElementBuilder::class)]
 class MappingsControllerRenderedOutputTest extends TestCase {
 
 	/**

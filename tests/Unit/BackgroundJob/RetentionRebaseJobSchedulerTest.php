@@ -25,13 +25,13 @@ use OCA\Integriq\BackgroundJob\RetentionRebaseJobScheduler;
 use OCA\Integriq\BackgroundJob\RetentionRebaseSchedulerInterface;
 use OCA\Integriq\Service\RetentionSettings;
 use OCP\BackgroundJob\IJobList;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The scheduler queues the first run of a rebase, from the first page of the first kind.
- *
- * @covers \OCA\Integriq\BackgroundJob\RetentionRebaseJobScheduler
  */
+#[CoversClass(\OCA\Integriq\BackgroundJob\RetentionRebaseJobScheduler::class)]
 class RetentionRebaseJobSchedulerTest extends TestCase {
 
 	/**

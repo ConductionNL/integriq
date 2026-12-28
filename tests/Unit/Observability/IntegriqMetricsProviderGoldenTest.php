@@ -30,6 +30,7 @@ namespace OCA\Integriq\Tests\Unit\Observability;
 use OCA\Integriq\Observability\IntegriqMetricsProvider;
 use OCA\OpenRegister\Db\RegisterMapper;
 use OCA\OpenRegister\Db\SchemaMapper;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -37,9 +38,8 @@ use RuntimeException;
 
 /**
  * Recorded metrics() output per scripted OpenRegister world.
- *
- * @covers \OCA\Integriq\Observability\IntegriqMetricsProvider
  */
+#[CoversClass(\OCA\Integriq\Observability\IntegriqMetricsProvider::class)]
 class IntegriqMetricsProviderGoldenTest extends TestCase {
 
 	private const GOLDEN = __DIR__ . '/../../fixtures/golden/integriq-metrics-provider.json';

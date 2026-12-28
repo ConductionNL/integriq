@@ -31,16 +31,17 @@ use OCA\Integriq\Outbound\Identity\SenderIdentityService;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\ICertificateManager;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Signing, encryption, verification and recipient-key lookup.
  *
- * @covers \OCA\Integriq\Outbound\Identity\OutboundSecurityService
  *
  * @spec openspec/changes/archive/2026-11-20-enrol-sender-identity-in-credential-broker/specs/outbound-sender-identity/spec.md
  */
+#[CoversClass(\OCA\Integriq\Outbound\Identity\OutboundSecurityService::class)]
 final class OutboundSecurityCryptoFallbackTest extends TestCase {
 
 	/**
