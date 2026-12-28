@@ -298,6 +298,7 @@ class DownloadNodeTest extends TestCase {
 
 		$this->assertCount(2, $items);
 		$this->assertSame('download', $items[0]['json'][FlowNodeSupport::ERROR_KEY]['kind']);
+		$this->assertSame('besluit-pdf', $items[0]['json'][FlowNodeSupport::ERROR_KEY]['rule']);
 		$this->assertStringContainsString('no object id at "id"', $items[0]['json'][FlowNodeSupport::ERROR_KEY]['message']);
 		$this->assertArrayNotHasKey('data', $items[0]['binary']);
 		$this->assertSame('x.pdf', $items[1]['binary']['data']['fileName']);
