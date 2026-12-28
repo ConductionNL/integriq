@@ -308,6 +308,9 @@ class CallService implements CallServiceInterface {
 	 * and three optional source kinds); every call site names its arguments, so a
 	 * parameter object would only move the list.
 	 *
+	 * @psalm-suppress InternalClass  Twig marks its sandbox extension internal; it is the only way to
+	 * @psalm-suppress InternalMethod sandbox a template, and WebhookTemplates builds its sandbox the same way.
+	 *
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-brokered-dispatch-through-credentialbrokerservice-req-sbc-002
 	 */
 	public function __construct(
