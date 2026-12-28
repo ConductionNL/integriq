@@ -94,6 +94,124 @@ Every flow arrives disabled.
 
 13. The write-back keeps a worklog's work attributes (since 28 Dec 2026). An edit on cloud reads the worklog from Tempo first, so it costs one more Tempo call. The WBSO attribute changes only when the entry's `wbso` differs, and is written as `tempo.wbsoWrite.yes` or `.no` (default `true` / `false`): set those in the overlay when your WBSO attribute is a list with other values. Run the resync of step 12 before you enable `tempo-entry-edited`, because entries imported earlier carry `wbso` false and an edit would write that to Tempo.
 
+### Values for dossiq's conduction-issues case types
+
+The package holds no uuids. On an instance with dossiq's `conduction-issues` package 1.3.0 or later (its ids are fixed), put these values in your overlay of `jira-tempo-settings`, next to `caseType` (`0be24be1-2157-58fb-9e70-3757dbe32f61`, Issue, for an issue type `typeCaseTypes` does not name). Taak, Bug, Wens and Vraag each have their own property definitions, so `propertyDefinitions` is keyed by case type uuid; Issue alone defines `type`, which a routed case does not get. `eersteReactie` and `vergaderdatum` have no definition on these types and stay name-only. `components.values` maps Jira component names, in lower case, to the app ids of the component choice list, the former app names included; extend it with your own Jira component names, and any other name lands as `overig`.
+
+```json
+{
+    "typeCaseTypes": {
+        "taak": "d38663fc-6869-5748-95ed-b0ba11d79186",
+        "bug": "8e7b10a0-a178-599c-a996-dc27f51958d3",
+        "wens": "4e67e4da-2c88-5260-8211-4cb03f438648",
+        "vraag": "3ded704c-3a9b-5a22-b963-0934cf4c404e",
+        "epic": "703bd5fe-11be-5800-8bdd-ae1b72671b49"
+    },
+    "propertyDefinitions": {
+        "0be24be1-2157-58fb-9e70-3757dbe32f61": {
+            "externeSleutel": "f18d026b-191f-5475-9ee3-125ed58c8be1",
+            "type": "160367e8-8a4d-5c19-ae08-9053aba079d3",
+            "component": "35be5195-3b52-54a0-a055-63858aedaa56",
+            "issueUrl": "883c7e24-48e2-539d-9152-27d54e15d567",
+            "trackerStatus": "7e6ae187-97c7-5866-bc6d-35a0d3a2fd44",
+            "sprint": "63c5192a-e480-529c-bb8f-ef76d1d33fb2",
+            "publicatieStatus": "a511570e-b3cd-50ee-8579-244601e4d860",
+            "acceptatiecriteria": "95bf992e-89f7-55ce-9c06-484124f645b0",
+            "schatting": "54bf9dcc-794e-50ce-8271-1a17ddc4f11a",
+            "tshirt": "91bc9d35-6e52-577e-a618-6c4fdbf31e08"
+        },
+        "d38663fc-6869-5748-95ed-b0ba11d79186": {
+            "externeSleutel": "74a00537-c207-5fec-8298-ff5a47a558d8",
+            "component": "0fab4fb5-4f97-58d5-8f5b-c0f43b9e65f5",
+            "issueUrl": "b7aff080-5b35-58fe-b68e-d01a2c74b7a2",
+            "trackerStatus": "12d67428-aaac-5725-b534-dbf2267a4dd5",
+            "sprint": "90c8e93f-5ab1-5904-8c81-ff370836e18c",
+            "publicatieStatus": "cd769683-9042-5b27-b024-00fc4aefd6d4",
+            "acceptatiecriteria": "b35a5c69-3d4f-51c0-a459-bf311a7eebf9",
+            "schatting": "8e70d819-c3b5-518f-b88b-804b98fa53d1",
+            "tshirt": "91d4844b-5426-530d-a791-dd66ba1ba7eb"
+        },
+        "8e7b10a0-a178-599c-a996-dc27f51958d3": {
+            "externeSleutel": "2bcdec9a-a2d6-5867-9978-fc8954e39a70",
+            "component": "deb44f49-e22c-5005-aca3-8662069d2255",
+            "issueUrl": "87e0d00e-2fae-5e08-8cd3-ebffb7eeed76",
+            "trackerStatus": "9cd3dbd2-5ae1-5782-974a-e7df628b0a4d",
+            "sprint": "606716c5-4128-5822-a0db-2dab0817b877",
+            "publicatieStatus": "a2f76417-9b2b-5247-8f44-ed7b1659f6b8",
+            "acceptatiecriteria": "69b83c59-cb19-5019-9255-7a27a83acd3e",
+            "schatting": "7cc7850f-7d19-5808-b1fb-dc51a15a17b7",
+            "tshirt": "cce61397-a4c1-5c1a-b27e-631f41eaa4ff"
+        },
+        "4e67e4da-2c88-5260-8211-4cb03f438648": {
+            "externeSleutel": "a3cbbb75-9dec-55ba-b300-72225837a4c7",
+            "component": "71d5b356-e747-57a8-8e34-db228c41e73f",
+            "issueUrl": "672d326e-045b-5887-98e7-61ace5b7a5f8",
+            "trackerStatus": "03876c6b-f9cf-5e64-b53d-348953eecdf2",
+            "sprint": "56cc4882-3c18-5f19-9e5a-bd32e7e46b11",
+            "publicatieStatus": "ca8eb76f-18cf-5c6f-be34-93eacd46a4ec",
+            "acceptatiecriteria": "4eec3c34-0226-5cee-91c2-092a4b0d7280",
+            "schatting": "6cde4706-a9c0-5ec0-bb98-cb47f4e6d563",
+            "tshirt": "1ef3a4c7-9901-5e18-9a8d-fc33cd1e1c6e"
+        },
+        "3ded704c-3a9b-5a22-b963-0934cf4c404e": {
+            "externeSleutel": "66430257-bbaf-5fbf-bd3d-f209ed7b8ee6",
+            "component": "87658dc3-c8cc-5f5d-982c-80ac7865a6d7",
+            "issueUrl": "dfd16ffb-afb8-5152-84e6-52931e49933d",
+            "trackerStatus": "3aec8156-c10b-5189-9d7d-cda85492ef82",
+            "sprint": "72dc7740-aa96-542d-ac3e-0a428b13a348",
+            "publicatieStatus": "eeaa2075-e957-51d1-8fd2-d697770ea369",
+            "acceptatiecriteria": "afeb95dc-10ca-59ef-b78f-677ecc424298",
+            "schatting": "9a73235d-f40f-58ef-9783-d970f2f8a56b",
+            "tshirt": "7be363ac-eb50-5078-a004-6b07a7b981e2"
+        },
+        "703bd5fe-11be-5800-8bdd-ae1b72671b49": {
+            "externeSleutel": "8a738287-3bc7-588a-9588-0df027a75550",
+            "component": "f544e171-a157-5559-978c-09b2d6d7ecc5"
+        }
+    },
+    "components": {
+        "unknown": "overig",
+        "values": {
+            "app-versions": "versioniq",
+            "buildiq": "buildiq",
+            "decidesk": "decidiq",
+            "decidiq": "decidiq",
+            "docudesk": "filinq",
+            "doriath": "keepiq",
+            "dossiq": "dossiq",
+            "filinq": "filinq",
+            "hermiq": "hermiq",
+            "hrmq": "humaniq",
+            "humaniq": "humaniq",
+            "integriq": "integriq",
+            "keepiq": "keepiq",
+            "larpingapp": "larpinq",
+            "larpinq": "larpinq",
+            "launchpad": "launchpad",
+            "learniq": "learniq",
+            "mydash": "launchpad",
+            "nextcloud-vue": "nextcloud-vue",
+            "nldesign": "thematiq",
+            "openbuild": "buildiq",
+            "opencatalogi": "opencatalogi",
+            "openconnector": "integriq",
+            "openregister": "openregister",
+            "pipelinq": "pipelinq",
+            "planix": "planninq",
+            "planninq": "planninq",
+            "portaliq": "portaliq",
+            "procest": "dossiq",
+            "scholiq": "learniq",
+            "shillinq": "shillinq",
+            "softwarecatalog": "stackiq",
+            "stackiq": "stackiq",
+            "thematiq": "thematiq",
+            "versioniq": "versioniq"
+        }
+    }
+}
+```
+
 ## Test it
 
 `tests/postman/integriq-jira-tempo-flows.postman_collection.json` runs the dry run, a real run and a second run that changes nothing, against `tests/mocks/atlassian/server.py`.
