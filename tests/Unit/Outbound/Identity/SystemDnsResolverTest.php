@@ -20,26 +20,27 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Outbound\Identity;
 
 use OCA\Integriq\Outbound\Identity\SystemDnsResolver;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 require_once __DIR__ . '/Fixtures/dns_get_record.php';
 
 /**
  * Tests for the host-resolver binding's refusals.
- *
- * @covers \OCA\Integriq\Outbound\Identity\SystemDnsResolver
  */
+#[CoversClass(\OCA\Integriq\Outbound\Identity\SystemDnsResolver::class)]
 class SystemDnsResolverTest extends TestCase {
 
 	/**
 	 * An empty or blank host answers no records without a lookup.
 	 *
-	 * @dataProvider blankHosts
 	 *
 	 * @param string $host The host.
 	 *
 	 * @return void
 	 */
+	#[DataProvider('blankHosts')]
 	public function testABlankHostAnswersNoRecords(string $host): void {
 		$this->assertSame([], (new SystemDnsResolver())->txt($host));
 	}//end testABlankHostAnswersNoRecords()

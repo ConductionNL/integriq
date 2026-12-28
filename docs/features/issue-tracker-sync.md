@@ -105,8 +105,39 @@ occ config:app:set integriq issue_tracker_sync --value='{
 | `credentialId` | The credential broker entry that holds the GitHub App (see below). Without it the poll job logs why and makes no call. | none |
 | `dryRun` | Compute and log every planned write, write nothing, keep no cursor. | `false` |
 | `backfillClosed` | On a repository's first poll, backfill closed issues too, not only open ones. | `false` |
+| `inboundStatusMap` | Per case type uuid, `label:<name>` or `state:open` / `state:closed` to the case status an incoming issue lands in. The first mapped label wins, else the state. Written on a case's first sync, and later only when the issue's state or mapped label changed, so a status a handler sets in the case is kept. | none |
 | `register`, `schema` | Where the cases live. | `dossiq`, `case` |
 | `propertyDefinitions` | Tracker property name to the id of its property definition, added to each entry. | none |
+
+### Importing issues as conduction-issues cases
+
+To import a repository's existing issues as cases of dossiq's `conduction-issues`
+package, map the labels onto its case types, land each issue in a status, and
+let the first poll backfill closed issues too. Case type uuids are per
+instance; read them from dossiq.
+
+```json
+{
+  "repositories": ["example-org/example-repo"],
+  "labelCaseTypes": {
+    "epic": "<conduction-epic uuid>",
+    "beheermelding": "<conduction-beheermelding uuid>",
+    "partnerbesluit": "<conduction-partnerbesluit uuid>",
+    "iso-registratie": "<conduction-iso-registratie uuid>"
+  },
+  "defaultCaseType": "<conduction-issue uuid>",
+  "inboundStatusMap": {
+    "<conduction-issue uuid>": {"label:in-review": "In review", "state:open": "Nieuw", "state:closed": "Gesloten"},
+    "<conduction-epic uuid>": {"state:closed": "<the epic's final status>"}
+  },
+  "backfillClosed": true,
+  "dryRun": true
+}
+```
+
+Run it once with `dryRun` to read the planned writes in the journal, then
+switch `dryRun` off. A second run matches each issue on `externeSleutel` and
+updates its case instead of making a new one.
 
 Administrators can also read and write it over the API:
 `GET /index.php/apps/integriq/api/issue-tracker/settings` answers the stored

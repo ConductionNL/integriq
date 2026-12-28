@@ -26,22 +26,25 @@ use OCA\Integriq\Service\Sms\CmComSmsProvider;
 use OCA\Integriq\Service\Sms\MessageBirdSmsProvider;
 use OCA\Integriq\Service\Sms\SmsStatusCallback;
 use OCA\Integriq\Service\Sms\TwilioSmsProvider;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * Signature checks and status mapping of the three vendors' callbacks.
  *
- * @covers \OCA\Integriq\Service\Sms\BrokeredSmsProvider
- * @covers \OCA\Integriq\Service\Sms\CmComSmsProvider
- * @covers \OCA\Integriq\Service\Sms\MessageBirdSmsProvider
- * @covers \OCA\Integriq\Service\Sms\TwilioSmsProvider
- * @covers \OCA\Integriq\Service\Sms\SmsStatusCallback
- * @uses   \OCA\Integriq\Service\Sms\DeliveryResult
- * @uses   \OCA\Integriq\Exception\SmsProviderException
  *
  * @spec openspec/changes/archive/2026-11-24-messaging-sms-providers-and-notifynl-mail/specs/notifynl-sms-channel/spec.md#requirement-vendor-delivery-status-reaches-the-stored-message-req-smsp-004
  */
+#[CoversClass(\OCA\Integriq\Service\Sms\BrokeredSmsProvider::class)]
+#[CoversClass(\OCA\Integriq\Service\Sms\CmComSmsProvider::class)]
+#[CoversClass(\OCA\Integriq\Service\Sms\MessageBirdSmsProvider::class)]
+#[CoversClass(\OCA\Integriq\Service\Sms\TwilioSmsProvider::class)]
+#[CoversClass(\OCA\Integriq\Service\Sms\SmsStatusCallback::class)]
+#[UsesClass(\OCA\Integriq\Service\Sms\DeliveryResult::class)]
+#[UsesClass(\OCA\Integriq\Exception\SmsProviderException::class)]
 class SmsStatusCallbacksTest extends TestCase {
 
 	private const URL = 'https://cloud.example.nl/apps/integriq/api/sms/twilio/status/abc123?x=1';
@@ -185,9 +188,8 @@ class SmsStatusCallbacksTest extends TestCase {
 	 * @param string      $signature The signature header.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider badTwilioCallbacks
 	 */
+	#[DataProvider('badTwilioCallbacks')]
 	public function testABadTwilioSignatureIsRefused(string $body, ?string $key, string $signature): void {
 		$callback = new SmsStatusCallback(url: self::URL, rawBody: $body, params: [], headers: ['x-twilio-signature' => $signature], signingKey: $key);
 
@@ -276,9 +278,8 @@ class SmsStatusCallbacksTest extends TestCase {
 	 * @param string $jwt  The signature header.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider badMessageBirdReports
 	 */
+	#[DataProvider('badMessageBirdReports')]
 	public function testABadMessageBirdSignatureIsRefused(string $body, string $jwt): void {
 		$callback = new SmsStatusCallback(url: self::URL, rawBody: $body, params: ['id' => 'mb-1', 'status' => 'delivered'], headers: ['messagebird-signature-jwt' => $jwt], signingKey: self::KEY);
 
@@ -320,9 +321,8 @@ class SmsStatusCallbacksTest extends TestCase {
 	 * @param string $detail    The expected detail.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider cmComReports
 	 */
+	#[DataProvider('cmComReports')]
 	public function testACmComReportReadsItsStatus(array $params, string $reference, string $status, string $detail): void {
 		$binding = $this->binding(class: CmComSmsProvider::class);
 		$result = $binding->readStatusCallback(sourceConfiguration: [], callback: new SmsStatusCallback(url: self::URL, rawBody: '', params: $params));

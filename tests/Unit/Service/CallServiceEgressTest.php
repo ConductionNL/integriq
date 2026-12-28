@@ -34,6 +34,7 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\IAppConfig;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Clock\ClockInterface;
@@ -190,9 +191,8 @@ class CallServiceEgressTest extends TestCase {
 	 * @param string $endpoint The endpoint.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider refusedTargets
 	 */
+	#[DataProvider('refusedTargets')]
 	public function testARefusedTargetIsNotCalled(string $location, string $endpoint): void {
 		$service = $this->service();
 		$this->client->expects($this->never())->method('request');

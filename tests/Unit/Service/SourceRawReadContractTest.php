@@ -77,6 +77,7 @@ use OCA\Integriq\Service\StufZknSyncService;
 use OCA\Integriq\Tests\Helpers\NestedWriteOnlyRenderBoundaryObjectService;
 use OCP\BackgroundJob\IJobList;
 use OCP\IL10N;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
@@ -251,9 +252,8 @@ class SourceRawReadContractTest extends TestCase {
 	 * @param string $type The source type discriminator.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider clientProvider
 	 */
+	#[DataProvider('clientProvider')]
 	public function testResolveActiveSourceSurvivesTheWriteOnlyBoundary(string $client, string $type): void {
 		$fake = $this->objectService($type);
 		$service = $this->buildService($client, $fake);
@@ -293,9 +293,8 @@ class SourceRawReadContractTest extends TestCase {
 	 * @param string $type The source type discriminator.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider clientProvider
 	 */
+	#[DataProvider('clientProvider')]
 	public function testRawReReadUsesRenderFalseAndDoesNotWidenAccess(string $client, string $type): void {
 		$fake = $this->objectService($type);
 		$service = $this->buildService($client, $fake);

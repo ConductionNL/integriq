@@ -23,6 +23,7 @@ namespace OCA\Integriq\Tests\Unit\Service\StufZkn;
 use OCA\Integriq\Exception\StufZknTranslationException;
 use OCA\Integriq\Service\StufZkn\InboundMessageTranslator;
 use OCA\Integriq\Service\StufZkn\OutboundNotificationTranslator;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -133,9 +134,8 @@ class OutboundNotificationTranslatorTest extends TestCase {
 	 * @param string $processingKind The verwerkingssoort code under test.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider verwerkingssoortProvider
 	 */
+	#[DataProvider('verwerkingssoortProvider')]
 	public function testEachSupportedVerwerkingssoortIsAccepted(string $processingKind): void {
 		$result = $this->translator->translate($this->case(), $processingKind, 'Procest', 'Gemeente X');
 		$this->assertStringContainsString('StUF:verwerkingssoort="' . $processingKind . '"', $result['xml']);
