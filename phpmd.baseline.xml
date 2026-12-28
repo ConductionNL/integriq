@@ -149,7 +149,6 @@
   <violation rule="PHPMD\Rule\Naming\ShortVariable" file="lib/PropertySource/PropertySourceRegistry.php"/>
   <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/PropertySource/PropertySourceResolver.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/PropertySource/PropertySourceResolver.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\MissingImport" file="lib/PropertySource/PropertySourceResolver.php"/>
   <violation rule="PHPMD\Rule\Naming\ShortMethodName" file="lib/PropertySource/Provider/BagPropertySource.php" method="id"/>
   <violation rule="PHPMD\Rule\Naming\ShortMethodName" file="lib/PropertySource/Provider/BrpPropertySource.php" method="id"/>
   <violation rule="PHPMD\Rule\Naming\ShortMethodName" file="lib/PropertySource/Provider/KvkPropertySource.php" method="id"/>

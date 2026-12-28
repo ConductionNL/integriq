@@ -20,6 +20,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\PropertySource;
 
+use InvalidArgumentException;
 use OCA\Integriq\PropertySource\Exception\SourceUnreachableException;
 use OCP\ICache;
 use OCP\ICacheFactory;
@@ -191,7 +192,7 @@ class PropertySourceResolver implements PropertySourceResolverInterface {
 	public function resolveSuggestion(string $providerId, array $suggestion, array $config = []): ResolvedValue {
 		$identifier = (string)($suggestion['identifier'] ?? '');
 		if ($identifier === '') {
-			throw new \InvalidArgumentException('A suggestion without an identifier cannot be stored as a value.');
+			throw new InvalidArgumentException('A suggestion without an identifier cannot be stored as a value.');
 		}
 
 		return $this->resolve(providerId: $providerId, identifier: $identifier, config: $config, fresh: true);
