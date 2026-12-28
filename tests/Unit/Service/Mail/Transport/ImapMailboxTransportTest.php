@@ -24,9 +24,6 @@
 declare(strict_types=1);
 
 namespace OCA\Integriq\Service\Mail\Transport {
-
-use PHPUnit\Framework\Attributes\CoversClass;
-use PHPUnit\Framework\Attributes\UsesClass;
 	if (function_exists(__NAMESPACE__ . '\\imap_open') === false) {
 
 		/**
@@ -113,6 +110,8 @@ namespace OCA\Integriq\Tests\Unit\Service\Mail\Transport {
 	use OCA\Integriq\Service\Mail\MessageParser;
 	use OCA\Integriq\Service\Mail\MsgParser;
 	use OCA\Integriq\Service\Mail\Transport\ImapMailboxTransport;
+	use PHPUnit\Framework\Attributes\CoversClass;
+	use PHPUnit\Framework\Attributes\UsesClass;
 	use PHPUnit\Framework\TestCase;
 	use RuntimeException;
 
