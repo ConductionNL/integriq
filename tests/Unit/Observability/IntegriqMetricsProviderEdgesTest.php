@@ -24,6 +24,9 @@ use OCA\Integriq\Observability\IntegriqMetricsProvider;
 use OCA\OpenRegister\AppHost\Observability\MetricSample;
 use OCA\OpenRegister\Db\RegisterMapper;
 use OCA\OpenRegister\Db\SchemaMapper;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -32,10 +35,9 @@ use RuntimeException;
 /**
  * How the provider reads entity shapes, degrades when a service is missing,
  * and bounds the latency window.
- *
- * @covers \OCA\Integriq\Observability\IntegriqMetricsProvider
- * @uses \OCA\OpenRegister\AppHost\Observability\MetricSample
  */
+#[CoversClass(\OCA\Integriq\Observability\IntegriqMetricsProvider::class)]
+#[UsesClass(\OCA\OpenRegister\AppHost\Observability\MetricSample::class)]
 class IntegriqMetricsProviderEdgesTest extends TestCase {
 
 	/**
@@ -99,10 +101,10 @@ class IntegriqMetricsProviderEdgesTest extends TestCase {
 	 *
 	 * @param string $id The service that throws.
 	 *
-	 * @dataProvider missing
 	 *
 	 * @return void
 	 */
+	#[DataProvider('missing')]
 	public function testAMissingServiceDegradesToPlaceholders(string $id): void {
 		$searched = 0;
 		$objectService = new class ($searched) {

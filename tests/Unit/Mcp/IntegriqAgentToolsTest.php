@@ -51,6 +51,7 @@ use OCP\IAppConfig;
 use OCP\IGroupManager;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
@@ -509,9 +510,7 @@ class IntegriqAgentToolsTest extends TestCase {
 		];
 	}
 
-	/**
-	 * @dataProvider refusals
-	 */
+	#[DataProvider('refusals')]
 	public function testPhaseTwoRefusesAndTheBatchStaysStaged(callable $pick): void {
 		$tools = $this->tools();
 		$a     = $tools->replayDeadLetters(ids: [self::DL_A], agentId: self::AGENT);

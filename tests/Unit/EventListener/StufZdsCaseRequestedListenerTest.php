@@ -25,13 +25,13 @@ use OCA\Integriq\EventListener\StufZdsCaseRequestedListener;
 use OCA\Integriq\Exception\StufZknTranslationException;
 use OCA\Integriq\Service\StufZkn\StufZdsCaseClient;
 use OCP\EventDispatcher\Event;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
-/**
- * @covers \OCA\Integriq\EventListener\StufZdsCaseRequestedListener
- * @covers \OCA\Integriq\Event\StufZdsCaseRequestedEvent
- */
+#[CoversClass(\OCA\Integriq\EventListener\StufZdsCaseRequestedListener::class)]
+#[CoversClass(\OCA\Integriq\Event\StufZdsCaseRequestedEvent::class)]
 class StufZdsCaseRequestedListenerTest extends TestCase {
 
 	/**
@@ -122,9 +122,8 @@ class StufZdsCaseRequestedListenerTest extends TestCase {
 	 * @param array<int,mixed>    $expected  The arguments it receives.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider operations
 	 */
+	#[DataProvider('operations')]
 	public function testEachOperationReachesItsClientCall(string $operation, array $arguments, string $method, array $expected): void {
 		$client = $this->createMock(StufZdsCaseClient::class);
 		$client->expects($this->once())->method($method)

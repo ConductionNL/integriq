@@ -435,4 +435,32 @@ final class InboundIssueSyncTest extends TestCase {
 		$this->assertSame(expected: [], actual: $this->notes);
 		$this->assertCount(expectedCount: 1, haystack: $this->cases);
 	}//end testARepeatedDeliveryIsIgnored()
+
+	/**
+	 * A backfilled issue lands in its mapped status; a second run updates the
+	 * same case, writes no status while nothing changed, and a close moves it.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/conduction-issues-import/specs/issue-tracker-sync/spec.md#scenario-an-issue-is-imported-onto-the-packages-fields
+	 * @spec openspec/changes/conduction-issues-import/specs/issue-tracker-sync/spec.md#scenario-a-second-run-updates-instead-of-duplicating
+	 */
+	public function testAnImportedIssueLandsInItsMappedStatusAndARerunUpdates(): void {
+		$sync   = $this->sync();
+		$config = $this->config(overrides: ['inboundStatusMap' => ['conduction-issue' => ['state:open' => 'Nieuw', 'state:closed' => 'Gesloten']]]);
+
+		$first = $sync->apply(event: $this->event(event: 'issues', fixture: 'issues.opened.json', delivery: 'd-1'), config: $config);
+		$this->assertSame('Nieuw', $this->cases[$first->caseId]['status']);
+		$this->assertNotNull($this->property(case: $this->cases[$first->caseId], name: 'externeSleutel'));
+
+		$again = $sync->apply(event: $this->event(event: 'issues', fixture: 'issues.opened.json', delivery: 'd-2'), config: $config);
+		$this->assertSame($first->caseId, $again->caseId);
+		$this->assertCount(1, $this->cases);
+		$this->assertSame('Nieuw', $this->cases[$first->caseId]['status']);
+
+		$closed = $sync->apply(event: $this->event(event: 'issues', fixture: 'issues.closed.json', delivery: 'd-3'), config: $config);
+		$this->assertSame($first->caseId, $closed->caseId);
+		$this->assertCount(1, $this->cases);
+		$this->assertSame('Gesloten', $this->cases[$first->caseId]['status']);
+	}//end testAnImportedIssueLandsInItsMappedStatusAndARerunUpdates()
 }//end class

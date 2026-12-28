@@ -21,11 +21,11 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service\Call;
 
 use OCA\Integriq\Service\Call\SourceRelativeUrl;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Integriq\Service\Call\SourceRelativeUrl
- */
+#[CoversClass(\OCA\Integriq\Service\Call\SourceRelativeUrl::class)]
 class SourceRelativeUrlTest extends TestCase {
 
 	private const LOCATION = 'https://api.example.org/4';
@@ -56,7 +56,6 @@ class SourceRelativeUrlTest extends TestCase {
 	/**
 	 * Each link resolves to its endpoint, or to null when the location cannot reach it.
 	 *
-	 * @dataProvider links
 	 *
 	 * @param string      $link     The link.
 	 * @param string      $location The source location.
@@ -64,6 +63,7 @@ class SourceRelativeUrlTest extends TestCase {
 	 *
 	 * @return void
 	 */
+	#[DataProvider('links')]
 	public function testTheLinkBecomesAnEndpointRelativeToTheLocation(string $link, string $location, ?string $expected): void {
 		$this->assertSame($expected, SourceRelativeUrl::endpoint(link: $link, location: $location));
 	}//end testTheLinkBecomesAnEndpointRelativeToTheLocation()

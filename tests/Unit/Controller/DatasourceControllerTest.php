@@ -27,6 +27,7 @@ use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Http;
 use OCP\IL10N;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
@@ -185,9 +186,8 @@ class DatasourceControllerTest extends TestCase {
 	 * @param int|null            $ttl    The ttl the service sees.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider requestReadings
 	 */
+	#[DataProvider('requestReadings')]
 	public function testTheRequestReachesTheService(array $body, array $params, ?int $ttl): void {
 		$this->request->method('getParams')->willReturn(['valueExpr' => '$.ok'] + $body);
 		$this->service->expects($this->once())->method('resolve')
