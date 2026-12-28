@@ -74,7 +74,6 @@
   <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/Directory/GroupMappingResolver.php"/>
   <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/Event/DigitalPostDeliveredEvent.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/EventListener/ExchangeAcknowledgementListener.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/EventListener/ExchangeRateService.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Flow/ApplyMappingNode.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Flow/ApplyMappingNode.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Flow/ApprovalRequestNode.php"/>
