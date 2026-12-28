@@ -84,7 +84,7 @@
     "@nextcloud/prettier-config": "^1.2.0",
     "@nextcloud/webpack-vue-config": "^7.1.0",
     "@pinia/testing": "^2.0.3",
-    "@playwright/test": "^1.66.0",
+    "@playwright/test": "^1.66.1",
     "@types/jest": "^30.0.0",
     "@types/lodash": "^4.17.28",
     "@types/node": "^26.6.12",
