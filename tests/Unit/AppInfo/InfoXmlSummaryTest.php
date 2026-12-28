@@ -35,7 +35,7 @@ class InfoXmlSummaryTest extends TestCase {
 	 * @return array<string, string[]>
 	 */
 	private function summaries(): array {
-		$xml = simplexml_load_file(__DIR__ . '/../../../appinfo/info.xml');
+		$xml = simplexml_load_string((string) file_get_contents(__DIR__ . '/../../../appinfo/info.xml'));
 		$this->assertInstanceOf(expected: SimpleXMLElement::class, actual: $xml);
 
 		$byLang = [];
