@@ -71,6 +71,15 @@ class OcdsBulkConnectorFragmentTest extends TestCase {
 	}//end fragmentProvider()
 
 	/**
+	 * The first 1 argument(s) of each case of fragmentProvider(), for the tests that need no more.
+	 *
+	 * @return array<string, array<int, mixed>>
+	 */
+	public static function fragmentProviderFirst1(): array {
+		return array_map(static fn (array $case): array => array_slice($case, 0, 1), self::fragmentProvider());
+	}//end fragmentProviderFirst1()
+
+	/**
 	 * A fragment's objects, by schema.
 	 *
 	 * @param string $filename The fragment's basename.
@@ -115,7 +124,7 @@ class OcdsBulkConnectorFragmentTest extends TestCase {
 	 *
 	 * @return void
 	 */
-	#[DataProvider('fragmentProvider')]
+	#[DataProvider('fragmentProviderFirst1')]
 	public function testTheExportIsReadAsJsonlAndTheJobShipsDisabled(string $filename): void {
 		$objects      = $this->objects(filename: $filename);
 		$sourceConfig = $objects['synchronization']['sourceConfig'];
@@ -182,7 +191,7 @@ class OcdsBulkConnectorFragmentTest extends TestCase {
 	 *
 	 * @return void
 	 */
-	#[DataProvider('fragmentProvider')]
+	#[DataProvider('fragmentProviderFirst1')]
 	public function testASparseReleaseLeavesAbsentFieldsOut(string $filename): void {
 		$release = [
 			'ocid'   => 'ocds-70d2nz-000ee428',

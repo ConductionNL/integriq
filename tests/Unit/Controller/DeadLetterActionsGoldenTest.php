@@ -64,6 +64,24 @@ final class DeadLetterActionsGoldenTest extends TestCase {
 	}//end controllers()
 
 	/**
+	 * The first 3 argument(s) of each case of controllers(), for the tests that need no more.
+	 *
+	 * @return array<string, array<int, mixed>>
+	 */
+	public static function controllersFirst3(): array {
+		return array_map(static fn (array $case): array => array_slice($case, 0, 3), self::controllers());
+	}//end controllersFirst3()
+
+	/**
+	 * The first 4 argument(s) of each case of controllers(), for the tests that need no more.
+	 *
+	 * @return array<string, array<int, mixed>>
+	 */
+	public static function controllersFirst4(): array {
+		return array_map(static fn (array $case): array => array_slice($case, 0, 4), self::controllers());
+	}//end controllersFirst4()
+
+	/**
 	 * A controller over the given service, session user and request ids.
 	 *
 	 * @param class-string $class    The controller.
@@ -116,7 +134,7 @@ final class DeadLetterActionsGoldenTest extends TestCase {
 	 *
 	 * @return void
 	 */
-	#[DataProvider('controllers')]
+	#[DataProvider('controllersFirst3')]
 	public function testSingleActionsAnswerTheUpdatedObject(string $class, string $service, string $property): void {
 		$updated = new ObjectEntity();
 		$updated->setObject(['status' => 'replayed']);
@@ -142,7 +160,7 @@ final class DeadLetterActionsGoldenTest extends TestCase {
 	 *
 	 * @return void
 	 */
-	#[DataProvider('controllers')]
+	#[DataProvider('controllersFirst4')]
 	public function testSingleActionsRefuse(string $class, string $service, string $property, string $notFound): void {
 		$double = $this->createMock($service);
 		$double->method('replayMessage')->willThrowException(new DoesNotExistException('gone'));
@@ -192,7 +210,7 @@ final class DeadLetterActionsGoldenTest extends TestCase {
 	 *
 	 * @return void
 	 */
-	#[DataProvider('controllers')]
+	#[DataProvider('controllersFirst3')]
 	public function testBulkReportsEachOutcome(string $class, string $service, string $property): void {
 		$user = $this->createMock(IUser::class);
 		$user->expects($this->exactly(2))->method('getUID')->willReturn('bob');

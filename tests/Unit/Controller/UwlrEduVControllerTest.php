@@ -301,6 +301,15 @@ class UwlrEduVControllerTest extends TestCase {
 	}//end sendEndpointProvider()
 
 	/**
+	 * The first 2 argument(s) of each case of sendEndpointProvider(), for the tests that need no more.
+	 *
+	 * @return array<string, array<int, mixed>>
+	 */
+	public static function sendEndpointProviderFirst2(): array {
+		return array_map(static fn (array $case): array => array_slice($case, 0, 2), self::sendEndpointProvider());
+	}//end sendEndpointProviderFirst2()
+
+	/**
 	 * A missing kenmerk is a 400 that names the field, and the service is not called.
 	 *
 	 * @param string $endpoint      The controller method.
@@ -308,7 +317,7 @@ class UwlrEduVControllerTest extends TestCase {
 	 *
 	 * @return void
 	 */
-	#[\PHPUnit\Framework\Attributes\DataProvider('sendEndpointProvider')]
+	#[\PHPUnit\Framework\Attributes\DataProvider('sendEndpointProviderFirst2')]
 	public function testEachEndpointRequiresKenmerk(string $endpoint, string $serviceMethod): void {
 		$this->request->method('getParams')->willReturn(['kenmerk' => '', 'payload' => []]);
 		$this->uwlrEduVService->expects($this->never())->method($serviceMethod);
@@ -328,7 +337,7 @@ class UwlrEduVControllerTest extends TestCase {
 	 *
 	 * @return void
 	 */
-	#[\PHPUnit\Framework\Attributes\DataProvider('sendEndpointProvider')]
+	#[\PHPUnit\Framework\Attributes\DataProvider('sendEndpointProviderFirst2')]
 	public function testEachEndpointMapsATranslationFailureTo400(string $endpoint, string $serviceMethod): void {
 		$this->request->method('getParams')->willReturn(['kenmerk' => 'k1', 'payload' => []]);
 		$this->uwlrEduVService->method($serviceMethod)->willThrowException(new UwlrEduVTranslationException(message: 'eckId is missing'));

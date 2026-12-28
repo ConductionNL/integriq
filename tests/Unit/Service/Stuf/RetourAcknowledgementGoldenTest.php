@@ -53,13 +53,22 @@ class RetourAcknowledgementGoldenTest extends TestCase {
 	}//end translatorProvider()
 
 	/**
+	 * The first 1 argument(s) of each case of translatorProvider(), for the tests that need no more.
+	 *
+	 * @return array<string, array<int, mixed>>
+	 */
+	public static function translatorProviderFirst1(): array {
+		return array_map(static fn (array $case): array => array_slice($case, 0, 1), self::translatorProvider());
+	}//end translatorProviderFirst1()
+
+	/**
 	 * An accepted retour (signaalcode 0) with an omschrijving.
 	 *
 	 * @param string $translatorClass The translator under test.
 	 *
 	 * @return void
 	 */
-	#[DataProvider('translatorProvider')]
+	#[DataProvider('translatorProviderFirst1')]
 	public function testAcceptedRetour(string $translatorClass): void {
 		$xml = '<retour><stuurgegevens><kenmerk> k-1 </kenmerk><signaalcode> 0 </signaalcode></stuurgegevens>'
 			. '<body><omschrijving> Verwerkt </omschrijving></body></retour>';
@@ -78,7 +87,7 @@ class RetourAcknowledgementGoldenTest extends TestCase {
 	 *
 	 * @return void
 	 */
-	#[DataProvider('translatorProvider')]
+	#[DataProvider('translatorProviderFirst1')]
 	public function testRejectedRetourWithoutBody(string $translatorClass): void {
 		$xml = '<retour><stuurgegevens><kenmerk>k-2</kenmerk><signaalcode>7</signaalcode></stuurgegevens></retour>';
 
@@ -96,7 +105,7 @@ class RetourAcknowledgementGoldenTest extends TestCase {
 	 *
 	 * @return void
 	 */
-	#[DataProvider('translatorProvider')]
+	#[DataProvider('translatorProviderFirst1')]
 	public function testBlankOmschrijvingAndMissingSignaalcode(string $translatorClass): void {
 		$xml = '<retour><stuurgegevens><kenmerk>k-3</kenmerk></stuurgegevens><body><omschrijving>  </omschrijving></body></retour>';
 

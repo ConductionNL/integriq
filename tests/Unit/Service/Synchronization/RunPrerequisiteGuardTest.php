@@ -95,6 +95,15 @@ class RunPrerequisiteGuardTest extends TestCase {
 	}//end marketplaceSynchronizations()
 
 	/**
+	 * The first 2 argument(s) of each case of marketplaceSynchronizations(), for the tests that need no more.
+	 *
+	 * @return array<string, array<int, mixed>>
+	 */
+	public static function marketplaceSynchronizationsFirst2(): array {
+		return array_map(static fn (array $case): array => array_slice($case, 0, 2), self::marketplaceSynchronizations());
+	}//end marketplaceSynchronizationsFirst2()
+
+	/**
 	 * Without a deployment no synchronization of the set runs, and the refusal names the deployment.
 	 *
 	 *
@@ -123,7 +132,7 @@ class RunPrerequisiteGuardTest extends TestCase {
 	 *
 	 * @return void
 	 */
-	#[DataProvider('marketplaceSynchronizations')]
+	#[DataProvider('marketplaceSynchronizationsFirst2')]
 	public function testWithTheDeploymentSetTheSynchronizationRuns(string $slug, string $provider): void {
 		$this->seeds['mapping']['course-marketplace-' . $provider . '-placement']['mapping']['openconnectorDeploymentId'] = 'deployment-uuid-1';
 

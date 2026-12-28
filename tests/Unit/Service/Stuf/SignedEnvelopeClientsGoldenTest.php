@@ -107,6 +107,33 @@ class SignedEnvelopeClientsGoldenTest extends TestCase {
 	}//end clients()
 
 	/**
+	 * The first 1 argument(s) of each case of clients(), for the tests that need no more.
+	 *
+	 * @return array<string, array<int, mixed>>
+	 */
+	public static function clientsFirst1(): array {
+		return array_map(static fn (array $case): array => array_slice($case, 0, 1), self::clients());
+	}//end clientsFirst1()
+
+	/**
+	 * The first 3 argument(s) of each case of clients(), for the tests that need no more.
+	 *
+	 * @return array<string, array<int, mixed>>
+	 */
+	public static function clientsFirst3(): array {
+		return array_map(static fn (array $case): array => array_slice($case, 0, 3), self::clients());
+	}//end clientsFirst3()
+
+	/**
+	 * The first 5 argument(s) of each case of clients(), for the tests that need no more.
+	 *
+	 * @return array<string, array<int, mixed>>
+	 */
+	public static function clientsFirst5(): array {
+		return array_map(static fn (array $case): array => array_slice($case, 0, 5), self::clients());
+	}//end clientsFirst5()
+
+	/**
 	 * Build a client whose signing material resolves, over the given responses.
 	 *
 	 * @param string $class     The client class.
@@ -188,7 +215,7 @@ class SignedEnvelopeClientsGoldenTest extends TestCase {
 	 *
 	 * @return void
 	 */
-	#[DataProvider('clients')]
+	#[DataProvider('clientsFirst3')]
 	public function testBlankEndpointIsRefused(string $class, string $exception, string $missing): void {
 		$failure = $this->failure($this->buildClient($class, []), ['certificateRef' => 'cert-1', 'endpoint' => '/']);
 
@@ -247,7 +274,7 @@ class SignedEnvelopeClientsGoldenTest extends TestCase {
 	 *
 	 * @return void
 	 */
-	#[DataProvider('clients')]
+	#[DataProvider('clientsFirst1')]
 	public function testEmptyAnswerFallsBackToKenmerk(string $class): void {
 		$client = $this->buildClient($class, [new Response(204, [], "  \n")]);
 
@@ -266,7 +293,7 @@ class SignedEnvelopeClientsGoldenTest extends TestCase {
 	 *
 	 * @return void
 	 */
-	#[DataProvider('clients')]
+	#[DataProvider('clientsFirst5')]
 	public function testNonSuccessStatusIsRefused(string $class, string $exception, string $missing, string $transport, string $status): void {
 		foreach ([199, 300, 500] as $code) {
 			$failure = $this->failure(
@@ -288,7 +315,7 @@ class SignedEnvelopeClientsGoldenTest extends TestCase {
 	 *
 	 * @return void
 	 */
-	#[DataProvider('clients')]
+	#[DataProvider('clientsFirst1')]
 	public function testConfigSchemaMatchesTheGoldenFile(string $class): void {
 		$golden = json_decode((string) file_get_contents(__DIR__.'/../../../fixtures/stuf/signed-envelope-schemas.json'), true);
 
