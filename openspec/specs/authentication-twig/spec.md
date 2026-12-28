@@ -159,18 +159,19 @@ back to a lower-safety path.
 
 ### Requirement: Decos non-standard OAuth token fetch (REQ-003)
 
-`AuthenticationService::fetchDecosToken(array $configuration)` MUST extract `tokenUrl`
-+ `tokenLocation` from the configuration, then POST the remaining configuration as a
-JSON body to `tokenUrl`. The response MUST be JSON-decoded; the token MUST be
-returned from `$result[$tokenLocation]` if specified, else from `$result['token']`.
+`AuthenticationService::fetchDecosToken(array $configuration)` MUST read `tokenUrl`
+and `tokenLocation` from the configuration, refuse an unsafe `tokenUrl`, then POST the
+configuration without `tokenUrl` (and so still holding `tokenLocation`) as a JSON body
+to `tokenUrl`. The response MUST be JSON-decoded; the token MUST be returned from
+`$result[$tokenLocation]` when `tokenLocation` is set, else from `$result['token']`.
 
-#### Scenario: Decos token fetch returns the token field by default
+#### Scenario: Decos token fetch returns the field named by tokenLocation
 
-- **GIVEN** `configuration = {tokenUrl: '...', username: '...', password: '...'}`
+- **GIVEN** `configuration = {tokenUrl: '...', tokenLocation: 'access', username: '...', password: '...'}`
 - **WHEN** `fetchDecosToken(...)` runs
-- **THEN** a POST SHALL be issued to `tokenUrl` with the remaining configuration as
-  JSON body
-- **AND** the method SHALL return `$response['token']`
+- **THEN** a POST SHALL be issued to `tokenUrl` with the rest of the configuration as JSON body
+- **AND** the method SHALL return `$response['access']`
+- @e2e exclude covered by no test yet: `fetchDecosToken` builds its own Guzzle `Client`, so no unit test can answer the POST without a network; `tests/Unit/Twig/AuthenticationRuntimeTest.php` only mocks it. The story that adds a seam and the test is integriq#5600.
 
 #### Notes
 
@@ -178,6 +179,11 @@ returned from `$result[$tokenLocation]` if specified, else from `$result['token'
   `tokenLocation`) as the JSON body, not just credentials. Sources whose `auth`
   block contains unrelated config keys leak those keys to the Decos endpoint.
   Observed.
+- A configuration without a `tokenLocation` key does not reach the `token` default
+  cleanly: `$configuration['tokenLocation']` is read without a default, so PHP raises an
+  undefined-key warning before the `$result['token']` fallback runs. The default `token`
+  return this requirement used to promise is therefore not a supported path today.
+  Observed 28 Dec 2026 (integriq#5545).
 
 ### Requirement: Twig authentication runtime — token injection into sources (REQ-004)
 
