@@ -1,6 +1,6 @@
 {
     "app": "integriq",
-    "description": "One CRM issue: skip it unless it is a lead or ticket Jira does not restrict, read its comments, scrub secrets, BSNs, IBANs and birth dates from its text, read its watchers when it has any, resolve the assignee and the watchers, match its customer to one pipelinq client by name, and write the pipelinq lead or ticket, owned by the assignee. Then its comments become notes of the lead or ticket (`crm-issue-notes`) and its attachments files of it (`crm-issue-attachments`). A ticket keeps the agreement a person set. An issue whose Jira status or type the tables do not know is not written.",
+    "description": "One CRM issue: skip it unless it is a lead or ticket Jira does not restrict, read its comments, scrub secrets, BSNs, IBANs and birth dates from its text, read its watchers when it has any, resolve the assignee and the watchers, match its customer to one pipelinq client by name, write the pipelinq lead or ticket, owned by the assignee, and keep the issue's Jira key and browse address on its contract (`originKey`, `originUrl`), never on the lead or ticket. Then its comments become notes of the lead or ticket (`crm-issue-notes`) and its attachments files of it (`crm-issue-attachments`). A ticket keeps the agreement a person set. An issue whose Jira status or type the tables do not know is not written.",
     "edges": [
         {
             "from": "trigger",
@@ -68,11 +68,6 @@
             "to": "client"
         },
         {
-            "from": "client",
-            "id": "client-kind-route",
-            "to": "kind-route"
-        },
-        {
             "from": "kind-route",
             "id": "kind-route-lead-map",
             "to": "lead-map"
@@ -113,13 +108,28 @@
             "to": "written-join"
         },
         {
-            "from": "written-join",
-            "id": "written-join-notes",
-            "to": "notes"
+            "from": "client",
+            "id": "client-contract",
+            "to": "contract"
+        },
+        {
+            "from": "contract",
+            "id": "contract-kind-route",
+            "to": "kind-route"
         },
         {
             "from": "written-join",
-            "id": "written-join-attachments",
+            "id": "written-join-commit",
+            "to": "commit"
+        },
+        {
+            "from": "commit",
+            "id": "commit-notes",
+            "to": "notes"
+        },
+        {
+            "from": "commit",
+            "id": "commit-attachments",
             "to": "attachments"
         }
     ],
@@ -324,6 +334,16 @@
         },
         {
             "config": {
+                "idPosition": "issue.id",
+                "matchByOriginIdOnly": true,
+                "output": "contract",
+                "synchronization": "crm-issues"
+            },
+            "id": "contract",
+            "type": "openconnector.contract"
+        },
+        {
+            "config": {
                 "rules": [
                     {
                         "condition": {
@@ -453,6 +473,18 @@
             "config": {},
             "id": "written-join",
             "type": "openregister.join"
+        },
+        {
+            "config": {
+                "contractPosition": "contract",
+                "notePosition": "written._write.note",
+                "originKeyPosition": "crmFacts.key",
+                "originUrlPosition": "crmFacts.url",
+                "synchronization": "crm-issues",
+                "targetIdPosition": "written.uuid"
+            },
+            "id": "commit",
+            "type": "openconnector.contract-commit"
         },
         {
             "config": {

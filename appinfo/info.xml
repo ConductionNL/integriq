@@ -675,6 +675,7 @@
 		     default. -->
 		<command>OCA\Integriq\Command\DedupeContracts</command>
 		<command>OCA\Integriq\Command\AdoptCaseJiraIds</command>
+		<command>OCA\Integriq\Command\AdoptCaseGitHubIds</command>
 		<!-- stop-cloudevent-recursion section 5: deletes the CloudEvents generated from
 		     other CloudEvents (source /objects/com.nextcloud.openregister.object.*) and the
 		     event messages whose event is gone. Dry run unless the apply option is given. -->
@@ -706,6 +707,7 @@
 		<command>OCA\Integriq\Command\Integration\SynchronizationRun</command>
 		<command>OCA\Integriq\Command\Integration\JobList</command>
 		<command>OCA\Integriq\Command\Integration\JobRun</command>
+		<command>OCA\Integriq\Command\AdoptCrmJiraIds</command>
 		<!-- platform-integrations-as-code: a configuration as a directory of files
 		     for git; import previews and writes only when confirmed. -->
 		<command>OCA\Integriq\Command\Integration\ConfigExport</command>

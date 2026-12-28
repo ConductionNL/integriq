@@ -53,7 +53,7 @@ The flows import disabled, so an import never starts a timer or takes a webhook.
 | `userMap` | GitHub login (lower case) to Nextcloud user id. The first mapped assignee is the case's assignee; a case whose issue has no mapped assignee is unassigned. A login without an entry is reported and never written as a user. |
 | `unassignedOwner` | The account that owns a case nobody is assigned to. The package ships `integriq-sync`, the service account integriq creates. Empty keeps the run identity (the trigger's `runAs`). `jira-tempo-settings` uses the same name. |
 | `planning` | `enabled` (default `false`) plans every issue in planninq: `projects` maps a repository (`owner/name`, lower case) to a planninq project key, `*` for every repository, and a repository without an entry is not planned. A project with that key is used as it is, else one is created (`projectStatus`, default `active`). The milestone becomes a release (title, description, `due_on` as release date, closed is released), the issue a task (`taskStatus` per `open`, `closed`, `not_planned`) in that release, and the case gets no `mijlpaal` property. Install planninq first and publish `github-issue-planning`. A closed milestone stays planned in planninq until planninq accepts an import as such (ConductionNL/planninq#1910). |
-| `propertyDefinitions` | Per case type uuid, property name to property definition uuid (`{"<case type>": {"issueNummer": "<uuid>"}}`). A flat name to uuid map still works and applies to every case type. |
+| `propertyDefinitions` | Per case type uuid, property name to property definition uuid (`{"<case type>": {"trackerStatus": "<uuid>"}}`). A flat name to uuid map still works and applies to every case type. |
 | `resultTypes` | Per case type uuid, a closed issue's state reason (`completed`, `not_planned`) to the result type uuid. A closed issue without a reason counts as `completed`. Without an entry no result is written. |
 | `statusMap` | Case status uuid to `{"state": "open" or "closed", "state_reason": ...}`. A status without an entry leaves the issue state alone. |
 | `privateOwner` | The owner that a `private:<name>` publish target resolves under. |
@@ -76,20 +76,16 @@ The flows import disabled, so an import never starts a timer or takes a webhook.
 | initiator role | The issue's author, when `userMap` maps it: a `role` of the case type's role type with `genericRole: initiator`. No role for an unmapped author. |
 | notes | The comments: from the webhook as they come, and on the poll for every changed issue with comments. Each comment is filed once (by comment id), with its own time. |
 
-The case is written as an import (`lifecycle: import`), so its state is taken as it comes. The external ids (`externalReference`, `externeSleutel`, `repository`, `issueNummer`, `issueUrl`) stay on the case for now.
+The case is written as an import (`lifecycle: import`), so its state is taken as it comes. The case holds no GitHub ids: the issue's `github-issues` contract keeps the reference (`originId`), the readable key `owner/repo#n` (`originKey`) and the issue's address (`originUrl`). A published case is the origin of its publish contract, the issue its target. Inbound finds the case, and outbound the issue, through the contract in either direction (`contractObjectId`, `contractExternalId`); a case written before this keeps working from its old `externalReference` until `occ integriq:contracts:adopt-case-github-ids --apply` moves it.
 
 ### Values for dossiq's conduction-issues case types
 
-The package holds no uuids. On an instance with dossiq's `conduction-issues` package (its ids are fixed), put these values in your overlay of `github-issues-settings`. The Issue case type defines every tracker property except `definitionOfDone`, `specificatie`, `branch` and `taken`; the other case types define only `externeSleutel`.
+The package holds no uuids. On an instance with dossiq's `conduction-issues` package (its ids are fixed), put these values in your overlay of `github-issues-settings`. The Issue case type defines every tracker property except `definitionOfDone`, `specificatie`, `branch` and `taken`. The package no longer writes `externeSleutel`, `repository`, `issueNummer` or `issueUrl`, so those definitions are unused.
 
 ```json
 {
     "propertyDefinitions": {
         "0be24be1-2157-58fb-9e70-3757dbe32f61": {
-            "externeSleutel": "f18d026b-191f-5475-9ee3-125ed58c8be1",
-            "repository": "f24e79f4-1d1b-589d-a702-5dcb9fde9862",
-            "issueNummer": "5d1aa06a-2140-5700-8a16-a04def31947e",
-            "issueUrl": "883c7e24-48e2-539d-9152-27d54e15d567",
             "trackerStatus": "7e6ae187-97c7-5866-bc6d-35a0d3a2fd44",
             "mijlpaal": "2e2ca972-e090-59a3-91b5-dc9ea9b0811a",
             "acceptatiecriteria": "95bf992e-89f7-55ce-9c06-484124f645b0",
@@ -98,18 +94,10 @@ The package holds no uuids. On an instance with dossiq's `conduction-issues` pac
             "publicatieVoorstel": "b779ff2a-e33a-5813-bdc5-ab06e790bca8",
             "publicatieGoedgekeurd": "4e6a6e7a-2b93-5dc2-a449-c6073384b71d"
         },
-        "703bd5fe-11be-5800-8bdd-ae1b72671b49": {
-            "externeSleutel": "8a738287-3bc7-588a-9588-0df027a75550"
-        },
-        "a09be2c7-b170-52c7-8f59-596ae03daf9b": {
-            "externeSleutel": "5659342f-f9bd-5eca-a532-3bf01e6dcfc5"
-        },
-        "176d44f4-b235-5397-bdd2-c01a19e12a7c": {
-            "externeSleutel": "2e597702-5fcd-5f2d-9b0d-61889ffee67e"
-        },
-        "0c56a54e-9bdf-55d2-b1fd-c9aa09ec4bb5": {
-            "externeSleutel": "9b31b03d-63eb-5b10-9c72-5d10b1d1c07c"
-        }
+        "703bd5fe-11be-5800-8bdd-ae1b72671b49": {},
+        "a09be2c7-b170-52c7-8f59-596ae03daf9b": {},
+        "176d44f4-b235-5397-bdd2-c01a19e12a7c": {},
+        "0c56a54e-9bdf-55d2-b1fd-c9aa09ec4bb5": {}
     },
     "resultTypes": {
         "0be24be1-2157-58fb-9e70-3757dbe32f61": {
