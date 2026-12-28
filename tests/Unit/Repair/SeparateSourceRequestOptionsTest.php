@@ -19,6 +19,7 @@ namespace OCA\Integriq\Tests\Unit\Repair;
 
 use OCA\Integriq\Kernel\AppIdentity;
 use OCA\Integriq\Repair\SeparateSourceRequestOptions;
+use OCA\Integriq\Service\Call\SourceConfiguration;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
 use OCP\IAppConfig;
@@ -149,7 +150,7 @@ final class SeparateSourceRequestOptionsTest extends TestCase {
 		$output = $this->createMock(IOutput::class);
 		$output->expects($this->once())->method('info')->with($this->stringContains('not available'));
 
-		$step = new SeparateSourceRequestOptions($container, $this->appConfig(false), $this->createMock(LoggerInterface::class));
+		$step = new SeparateSourceRequestOptions($container, $this->appConfig(false), $this->createMock(LoggerInterface::class), new SourceConfiguration());
 		$step->run($output);
 
 		$this->assertFalse($this->marked);
@@ -189,7 +190,7 @@ final class SeparateSourceRequestOptionsTest extends TestCase {
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->with(OrObjectService::class)->willReturn($objects);
 
-		return new SeparateSourceRequestOptions($container, $this->appConfig($marked), $logger);
+		return new SeparateSourceRequestOptions($container, $this->appConfig($marked), $logger, new SourceConfiguration());
 	}//end stepWith()
 
 	/**
