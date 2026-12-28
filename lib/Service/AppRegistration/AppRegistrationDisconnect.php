@@ -65,20 +65,35 @@ class AppRegistrationDisconnect {
 		$refusal = $this->forget(credentialId: $credentialId);
 
 		unset($registration['state']);
-		$changes = ['registration' => $registration];
-		$writeTo = (string) ($registration['credential']['writeTo'] ?? 'authentication.credential');
-		$path    = explode('.', $writeTo);
-		$top     = $path[0];
-		if ($credentialId !== '' && $top !== '' && $top !== 'registration'
-			&& self::valueAt(data: $configuration, path: $path) === ['credentialRef' => ['credentialId' => $credentialId]]
-		) {
-			$changes[$top] = self::without(data: (array) ($configuration[$top] ?? []), path: array_slice($path, 1));
-		}
+		$changes = ['registration' => $registration] + $this->writtenReferenceCleared(configuration: $configuration, credentialId: $credentialId);
 
 		$this->store->updateSource(uuid: (string) $source->getUuid(), changes: ['configuration' => $changes]);
 
 		return ['disconnected' => true, 'credentialRemoved' => ($refusal === ''), 'brokerMessage' => $refusal];
 	}//end disconnect()
+
+	/**
+	 * The change that clears the credential reference the registration wrote, when it is still the one stored.
+	 *
+	 * @param array<string, mixed> $configuration The source's configuration.
+	 * @param string               $credentialId  The credential that was stored, '' when none.
+	 *
+	 * @return array<string, array<string, mixed>> The top-level key to replace, or an empty array.
+	 *
+	 * @spec openspec/specs/provider-app-registration/spec.md#requirement-a-provider-app-is-registered-from-configuration-req-par-001
+	 */
+	private function writtenReferenceCleared(array $configuration, string $credentialId): array {
+		$registration = (array) ($configuration['registration'] ?? []);
+		$path         = explode('.', (string) ($registration['credential']['writeTo'] ?? 'authentication.credential'));
+		$top          = $path[0];
+		if ($credentialId === '' || $top === '' || $top === 'registration'
+			|| self::valueAt(data: $configuration, path: $path) !== ['credentialRef' => ['credentialId' => $credentialId]]
+		) {
+			return [];
+		}
+
+		return [$top => self::without(data: (array) ($configuration[$top] ?? []), path: array_slice($path, 1))];
+	}//end writtenReferenceCleared()
 
 	/**
 	 * Forget the credential, answering the broker's refusal or ''.

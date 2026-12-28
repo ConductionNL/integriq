@@ -126,6 +126,23 @@ import axios from '@nextcloud/axios'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import { NcButton } from '@nextcloud/vue'
+import { sectionContextValue } from '../utils/sectionContext.js'
+
+/**
+ * What to tell the administrator after a disconnect.
+ *
+ * @param {object|undefined} data The disconnect answer.
+ *
+ * @return {string} the message
+ *
+ * @spec openspec/specs/provider-app-registration/spec.md#requirement-a-provider-app-is-registered-from-configuration-req-par-001
+ */
+function disconnectMessage(data) {
+	if (data?.credentialRemoved === false) {
+		return t('integriq', 'The app is disconnected, but its credential could not be removed: {message}', { message: data.brokerMessage ?? '' })
+	}
+	return t('integriq', 'The app is disconnected. It stays at the provider until you delete it there.')
+}
 
 export default {
 	name: 'SourceAppRegistrationPanel',
@@ -158,34 +175,36 @@ export default {
 		 * The loaded source object.
 		 *
 		 * @return {object} the source
+		 *
+		 * @spec openspec/specs/provider-app-registration/spec.md#requirement-a-provider-app-is-registered-from-configuration-req-par-001
 		 */
 		source() {
-			const ctx = this.cnSectionContext
-			const value = ctx && ctx.value !== undefined ? ctx.value : ctx
-			return (value && value.object) || {}
+			return sectionContextValue(this.cnSectionContext).object || {}
 		},
 
 		/**
 		 * The source's id for the start URL.
 		 *
 		 * @return {string} the id, or ''
+		 *
+		 * @spec openspec/specs/provider-app-registration/spec.md#requirement-a-provider-app-is-registered-from-configuration-req-par-001
 		 */
 		objectId() {
-			const ctx = this.cnSectionContext
-			const value = ctx && ctx.value !== undefined ? ctx.value : ctx
-			return String(
-				(value && value.objectId)
-					|| this.source['@self']?.id
-					|| this.source.uuid
-					|| this.source.id
-					|| '',
-			)
+			const ids = [
+				sectionContextValue(this.cnSectionContext).objectId,
+				this.source['@self']?.id,
+				this.source.uuid,
+				this.source.id,
+			]
+			return String(ids.find(Boolean) || '')
 		},
 
 		/**
 		 * The source's app registration block, when its template declares one.
 		 *
 		 * @return {object|null} the registration, or null
+		 *
+		 * @spec openspec/specs/provider-app-registration/spec.md#requirement-a-provider-app-is-registered-from-configuration-req-par-001
 		 */
 		registration() {
 			const registration = this.source.configuration?.registration
@@ -198,6 +217,8 @@ export default {
 		 * Whether this source can register a provider app.
 		 *
 		 * @return {boolean} true when a registration is declared
+		 *
+		 * @spec openspec/specs/provider-app-registration/spec.md#requirement-a-provider-app-is-registered-from-configuration-req-par-001
 		 */
 		declaresRegistration() {
 			return this.registration !== null
@@ -207,6 +228,8 @@ export default {
 		 * Whether a registration completed: the callback stored a credential.
 		 *
 		 * @return {boolean} true when connected
+		 *
+		 * @spec openspec/specs/provider-app-registration/spec.md#requirement-a-provider-app-is-registered-from-configuration-req-par-001
 		 */
 		connected() {
 			return this.connectedNow || (!this.disconnectedNow && String(this.registration?.state?.credentialId ?? '') !== '')
@@ -216,6 +239,8 @@ export default {
 		 * The credential fields a hand-made app is entered with: the registration's own names.
 		 *
 		 * @return {string[]} the field names
+		 *
+		 * @spec openspec/specs/provider-app-registration/spec.md#requirement-a-provider-app-is-registered-from-configuration-req-par-001
 		 */
 		manualFieldNames() {
 			const credential = this.registration?.credential ?? {}
@@ -226,6 +251,8 @@ export default {
 		 * Whether the form is complete: a source, and an organisation unless the app is personal.
 		 *
 		 * @return {boolean} true when it can be sent
+		 *
+		 * @spec openspec/specs/provider-app-registration/spec.md#requirement-a-provider-app-is-registered-from-configuration-req-par-001
 		 */
 		canStart() {
 			return this.objectId !== '' && (this.ownerType === 'user' || this.organization.trim() !== '')
@@ -235,6 +262,8 @@ export default {
 		 * The start endpoint of this source's registration.
 		 *
 		 * @return {string} the URL
+		 *
+		 * @spec openspec/specs/provider-app-registration/spec.md#requirement-a-provider-app-is-registered-from-configuration-req-par-001
 		 */
 		startUrl() {
 			return generateUrl('/apps/integriq/api/sources/' + encodeURIComponent(this.objectId) + '/app-registration/start')
@@ -244,6 +273,8 @@ export default {
 		 * The CSRF token the start endpoint checks.
 		 *
 		 * @return {string} the token
+		 *
+		 * @spec openspec/specs/provider-app-registration/spec.md#requirement-a-provider-app-is-registered-from-configuration-req-par-001
 		 */
 		requestToken() {
 			return getRequestToken() ?? ''
@@ -257,12 +288,16 @@ export default {
 		 * Disconnect the registered app: the server forgets its credential and clears the state.
 		 *
 		 * @return {Promise<void>}
+		 *
+		 * @spec openspec/specs/provider-app-registration/spec.md#requirement-a-provider-app-is-registered-from-configuration-req-par-001
 		 */
 		/**
 		 * Whether a field holds a multi-line value such as a PEM key.
 		 *
 		 * @param {string} field the field name
 		 * @return {boolean} true for a key or PEM field
+		 *
+		 * @spec openspec/specs/provider-app-registration/spec.md#requirement-a-provider-app-is-registered-from-configuration-req-par-001
 		 */
 		isMultiline(field) {
 			return /pem/i.test(field)
@@ -273,6 +308,8 @@ export default {
 		 *
 		 * @param {string} field the field name
 		 * @return {boolean} true for a secret
+		 *
+		 * @spec openspec/specs/provider-app-registration/spec.md#requirement-a-provider-app-is-registered-from-configuration-req-par-001
 		 */
 		isSecret(field) {
 			return /secret|password|token/i.test(field)
@@ -282,6 +319,8 @@ export default {
 		 * Store a hand-made app's fields as the source's app credential.
 		 *
 		 * @return {Promise<void>}
+		 *
+		 * @spec openspec/specs/provider-app-registration/spec.md#requirement-a-provider-app-is-registered-from-configuration-req-par-001
 		 */
 		async connectManually() {
 			this.connecting = true
@@ -299,6 +338,13 @@ export default {
 			}
 		},
 
+		/**
+		 * Forget the registered app, saying whether its credential could be removed too.
+		 *
+		 * @return {Promise<void>}
+		 *
+		 * @spec openspec/specs/provider-app-registration/spec.md#requirement-a-provider-app-is-registered-from-configuration-req-par-001
+		 */
 		async disconnect() {
 			this.disconnecting = true
 			this.message = ''
@@ -306,9 +352,7 @@ export default {
 				const { data } = await axios.delete(generateUrl('/apps/integriq/api/sources/' + encodeURIComponent(this.objectId) + '/app-registration'))
 				this.disconnectedNow = true
 				this.connectedNow = false
-				this.message = data?.credentialRemoved === false
-					? t('integriq', 'The app is disconnected, but its credential could not be removed: {message}', { message: data.brokerMessage ?? '' })
-					: t('integriq', 'The app is disconnected. It stays at the provider until you delete it there.')
+				this.message = disconnectMessage(data)
 			} catch (error) {
 				this.message = error?.response?.data?.message ?? t('integriq', 'The app could not be disconnected.')
 			} finally {
@@ -320,6 +364,8 @@ export default {
 		 * Send the browser to the start endpoint, which hands it on to the provider.
 		 *
 		 * @return {void}
+		 *
+		 * @spec openspec/specs/provider-app-registration/spec.md#requirement-a-provider-app-is-registered-from-configuration-req-par-001
 		 */
 		start() {
 			if (this.canStart) {
