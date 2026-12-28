@@ -120,7 +120,15 @@ class CrmJiraIdsMigration {
 	public function run(bool $apply, string $site=''): array {
 		$this->apply  = $apply;
 		$this->site   = $site;
-		$this->counts = ['scanned' => 0, 'jiraObjects' => 0, 'noContract' => 0, 'contractsCreated' => 0, 'contractsUpdated' => 0, 'objectsCleared' => 0, 'failed' => 0];
+		$this->counts = [
+			'scanned' => 0,
+			'jiraObjects' => 0,
+			'noContract' => 0,
+			'contractsCreated' => 0,
+			'contractsUpdated' => 0,
+			'objectsCleared' => 0,
+			'failed' => 0,
+		];
 		array_map($this->schema(...), self::SCHEMAS);
 
 		return $this->counts;
@@ -199,7 +207,8 @@ class CrmJiraIdsMigration {
 			$page = $this->page(schema: $schema, offset: $offset);
 			array_map(fn (ObjectEntity $object) => $this->one(object: $object), $page);
 			$offset += self::PAGE;
-		} while (count($page) === self::PAGE);
+			$full    = (count($page) === self::PAGE);
+		} while ($full === true);
 	}//end schema()
 
 	/**
@@ -301,17 +310,18 @@ class CrmJiraIdsMigration {
 			$site = $issue['site'];
 		}
 
-		return array_filter(
-			[
-				'uuid' => SynchronizationContractService::deriveContractUuid(synchronizationId: self::SYNCHRONIZATION, originId: $issue['id']),
-				'synchronizationId' => self::SYNCHRONIZATION,
-				'originId' => $issue['id'],
-				'targetId' => $uuid,
-				'originKey' => $key,
-				'originUrl' => ($site === '') ? '' : $site . '/browse/' . $key,
-			],
-			static fn (string $value): bool => $value !== ''
-		);
+		$contract = [
+			'uuid' => SynchronizationContractService::deriveContractUuid(synchronizationId: self::SYNCHRONIZATION, originId: $issue['id']),
+			'synchronizationId' => self::SYNCHRONIZATION,
+			'originId' => $issue['id'],
+			'targetId' => $uuid,
+			'originKey' => $key,
+		];
+		if ($site !== '') {
+			$contract['originUrl'] = $site . '/browse/' . $key;
+		}
+
+		return $contract;
 	}//end newContract()
 
 	/**
