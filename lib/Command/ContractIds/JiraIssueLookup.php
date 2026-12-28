@@ -4,7 +4,7 @@
  * Integriq JiraIssueLookup: asks the Jira source for the id and site of an issue by its key.
  *
  * @category Service
- * @package  OCA\Integriq\Service
+ * @package  OCA\Integriq\Command\ContractIds
  *
  * @author    Conduction Development Team <info@conduction.nl>
  * @copyright 2026 Conduction B.V.
@@ -20,8 +20,9 @@
 
 declare(strict_types=1);
 
-namespace OCA\Integriq\Service;
+namespace OCA\Integriq\Command\ContractIds;
 
+use OCA\Integriq\Service\ConnectionStoreInterface;
 use OCA\Integriq\Service\SourceWebhook\SourceRequests;
 use OCA\OpenRegister\Db\ObjectEntity;
 

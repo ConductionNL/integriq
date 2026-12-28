@@ -30,7 +30,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Command;
 
-use OCA\Integriq\Service\CrmJiraIdsMigration;
+use OCA\Integriq\Command\ContractIds\CrmJiraIdsMigration;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
@@ -58,6 +58,8 @@ class AdoptCrmJiraIds extends Command {
 	 * Name, description and the options.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/crm-ids-on-contracts/specs/jira-tempo-sync/spec.md#requirement-existing-leads-and-tickets-are-cleaned
 	 */
 	protected function configure(): void {
 		$this->setName(name: 'integriq:contracts:adopt-crm-jira-ids')
@@ -83,6 +85,8 @@ class AdoptCrmJiraIds extends Command {
 	 * @param OutputInterface $output The output.
 	 *
 	 * @return integer The exit code.
+	 *
+	 * @spec openspec/changes/crm-ids-on-contracts/specs/jira-tempo-sync/spec.md#requirement-existing-leads-and-tickets-are-cleaned
 	 */
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		$apply = ((bool)$input->getOption(name: 'apply'));
