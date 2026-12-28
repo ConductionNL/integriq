@@ -40,7 +40,7 @@ use Throwable;
  *
  * @spec openspec/changes/github-ids-on-contracts/specs/issue-tracker-sync/spec.md#requirement-existing-github-cases-hand-their-ids-to-their-contracts
  */
-class CaseGitHubIdsMigration extends ObjectIdsMigration implements CaseIdsMigrationInterface {
+class CaseGitHubIdsMigration extends ObjectIdsMigration {
 
 	/**
 	 * The synchronization of GitHub issues and cases, both directions.

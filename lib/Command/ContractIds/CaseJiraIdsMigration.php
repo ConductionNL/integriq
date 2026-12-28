@@ -38,7 +38,7 @@ use Throwable;
  *
  * @spec openspec/changes/jira-ids-on-contracts/specs/jira-tempo-sync/spec.md#requirement-existing-cases-hand-their-jira-ids-to-their-contracts
  */
-class CaseJiraIdsMigration extends ObjectIdsMigration implements CaseIdsMigrationInterface {
+class CaseJiraIdsMigration extends ObjectIdsMigration {
 
 	/**
 	 * The synchronization of Jira issues to cases.
@@ -123,12 +123,24 @@ class CaseJiraIdsMigration extends ObjectIdsMigration implements CaseIdsMigratio
 			return;
 		}
 
-		try {
-			$this->move(case: $object, contracts: $contracts);
-		} catch (Throwable $exception) {
-			$this->failed(exception: $exception, object: ['case' => $object->getUuid()]);
-		}
+		$this->attempt(case: $object, contracts: $contracts);
 	}//end one()
+
+	/**
+	 * Move one case's ids; a failure is counted and logged, and the case keeps its ids.
+	 *
+	 * @param ObjectEntity               $case      The case.
+	 * @param list<array<string, mixed>> $contracts Its `jira-issues` contracts.
+	 *
+	 * @return void
+	 */
+	private function attempt(ObjectEntity $case, array $contracts): void {
+		try {
+			$this->move(case: $case, contracts: $contracts);
+		} catch (Throwable $exception) {
+			$this->failed(exception: $exception, object: ['case' => $case->getUuid()]);
+		}
+	}//end attempt()
 
 	/**
 	 * Hand the ids to the contracts, then clear them from the case; a dry run only counts.

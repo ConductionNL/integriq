@@ -20,7 +20,8 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Command;
 
-use OCA\Integriq\Command\ContractIds\CaseIdsMigrationInterface;
+use OCA\Integriq\Command\ContractIds\CaseGitHubIdsMigration;
+use OCA\Integriq\Command\ContractIds\CaseJiraIdsMigration;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
@@ -37,12 +38,12 @@ abstract class AdoptIdsCommand extends Command {
 	/**
 	 * Constructor.
 	 *
-	 * @param CaseIdsMigrationInterface $migration The migration.
+	 * @param CaseJiraIdsMigration|CaseGitHubIdsMigration $migration The migration.
 	 *
 	 * @spec openspec/changes/jira-ids-on-contracts/specs/jira-tempo-sync/spec.md#requirement-existing-cases-hand-their-jira-ids-to-their-contracts
 	 */
 	public function __construct(
-		private readonly CaseIdsMigrationInterface $migration,
+		private readonly CaseJiraIdsMigration|CaseGitHubIdsMigration $migration,
 	) {
 		parent::__construct();
 	}//end __construct()
