@@ -229,6 +229,8 @@ use OCA\Integriq\Service\Security\AuthenticationConfigAuditor;
 use OCA\Integriq\Service\Security\AuthenticationConfigAuditorInterface;
 use OCA\Integriq\Service\Security\AuthenticationConfigRemover;
 use OCA\Integriq\Service\Security\AuthenticationConfigRemoverInterface;
+use OCA\Integriq\Service\ConfigurationHandlers\AppConfigMigrationPlan;
+use OCA\Integriq\Service\ConfigurationHandlers\AppConfigMigrationPlannerInterface;
 use OCA\Integriq\Service\Call\SourceConfiguration;
 use OCA\Integriq\Service\Call\SourceConfigurationSeparatorInterface;
 use OCA\Integriq\Service\Security\EgressGuard;
@@ -495,6 +497,7 @@ final class ServiceBindings {
 	 */
 	private const INJECTED_HELPERS = [
 		EgressGuardInterface::class => EgressGuard::class,
+		AppConfigMigrationPlannerInterface::class => AppConfigMigrationPlan::class,
 		ExternalUrlExtenderInterface::class => RuleService::class,
 		SourceConfigurationSeparatorInterface::class => SourceConfiguration::class,
 		SecretRedactorInterface::class => SensitiveFieldRegistry::class,
