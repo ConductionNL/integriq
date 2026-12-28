@@ -160,7 +160,7 @@
     {
       "id": 31,
       "title": "6.4 Repair step migrating `jira_tempo_sync*` and `issue_tracker_sync*`. Verify: PHPUnit (idempotent, old keys removed only after a successful flow run).",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": 32,
