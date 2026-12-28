@@ -39,7 +39,6 @@ use OCA\Integriq\Service\AppRegistration\PublicUrl;
 use OCA\Integriq\Service\Authentication\SignedJwtExchange;
 use OCA\Integriq\Service\AuthenticationService;
 use OCA\Integriq\Service\ConnectionStoreInterface;
-use OCA\Integriq\Service\GitHubApp\GitHubAppConversion;
 use OCA\Integriq\Service\GitHubApp\GitHubAppManifest;
 use OCA\Integriq\Service\GitHubApp\GitHubAppManifestUrls;
 use OCA\Integriq\Service\GitHubApp\GitHubAppOwner;
