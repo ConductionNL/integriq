@@ -25,7 +25,6 @@ use OCA\Integriq\Service\ObjectService;
 use OCA\Integriq\Service\RuleService;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\OpenRegister\Db\ObjectEntity;
-use OCA\OpenRegister\Db\RegisterMapper;
 use OCA\OpenRegister\Db\SchemaMapper;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\AppFramework\Http\JSONResponse;
@@ -82,7 +81,6 @@ class RuleServiceCoverageTest extends TestCase {
 		$this->schemaMapper = $this->createMock(SchemaMapper::class);
 		$this->service = new RuleService(
 			$this->objectService,
-			$this->createMock(RegisterMapper::class),
 			$this->schemaMapper,
 			$this->callService,
 			$this->orObjectService,
