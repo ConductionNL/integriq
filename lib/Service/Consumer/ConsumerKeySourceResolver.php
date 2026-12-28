@@ -27,6 +27,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Service\Consumer;
 
+use InvalidArgumentException;
 use Jose\Component\Core\JWK;
 use OCA\Integriq\Exception\AuthenticationException;
 use OCA\Integriq\Service\CallServiceInterface;
@@ -516,6 +517,11 @@ class ConsumerKeySourceResolver {
 		}
 
 		try {
+			// The JWK loader accepts an empty modulus or exponent; a key without them cannot verify anything.
+			if ($key->has('n') === false || $key->has('e') === false || $key->get('n') === '' || $key->get('e') === '') {
+				throw new InvalidArgumentException(message: 'The key has no modulus or exponent');
+			}
+
 			return RSA::loadFormat(type: 'JWK', key: json_encode(value: $key->toPublic(), flags: JSON_THROW_ON_ERROR))->toString(type: 'PKCS8');
 		} catch (Throwable $exception) {
 			throw self::refused(reason: 'The published key could not be read');
