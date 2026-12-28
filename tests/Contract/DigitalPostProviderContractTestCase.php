@@ -77,7 +77,7 @@ abstract class DigitalPostProviderContractTestCase extends TestCase {
 	public function testAValidConfigurationIsNotRefused(): void {
 		$provider = $this->createProvider();
 		$this->assertSame([], $provider->activationRefusals($this->validConfig()));
-		$this->assertContainsOnly('string', $provider->activationRefusals([]));
+		$this->assertContainsOnlyString($provider->activationRefusals([]));
 	}//end testAValidConfigurationIsNotRefused()
 
 	/**

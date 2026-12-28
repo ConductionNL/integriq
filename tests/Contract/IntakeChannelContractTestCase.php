@@ -82,7 +82,7 @@ abstract class IntakeChannelContractTestCase extends TestCase {
 		$capabilities = $adapter->describe();
 		$this->assertSame($adapter->getChannelId(), $capabilities->getChannelId());
 		$this->assertNotSame('', trim($capabilities->getLabel()));
-		$this->assertContainsOnly('string', $capabilities->getFields());
+		$this->assertContainsOnlyString($capabilities->getFields());
 	}//end testTheCapabilitiesDescribeThisChannel()
 
 	/**

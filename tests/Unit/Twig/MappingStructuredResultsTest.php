@@ -72,7 +72,7 @@ final class MappingStructuredResultsTest extends TestCase {
 
 		$this->assertIsArray(actual: $chunks);
 		$this->assertGreaterThan(expected: 1, actual: count($chunks));
-		$this->assertContainsOnly(type: 'string', haystack: $chunks);
+		$this->assertContainsOnlyString($chunks);
 	}//end testASplitLandsAsAList()
 
 	/**
