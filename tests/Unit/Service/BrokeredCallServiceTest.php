@@ -1935,8 +1935,8 @@ class BrokeredCallServiceTest extends TestCase {
 			$this->userSession,
 			$this->userManager,
 			$this->logger,
-			$this->createMock(ContainerInterface::class),
-			$system->credentials(),
+			$system,
+			FakeSystemOperation::owner(container: $system),
 		);
 		$broker = new FakeInjectingBroker();
 		$service->brokerInstance = $broker;
@@ -1962,8 +1962,8 @@ class BrokeredCallServiceTest extends TestCase {
 			$this->userSession,
 			$this->userManager,
 			$this->logger,
-			$this->createMock(ContainerInterface::class),
-			$system->credentials(),
+			$system,
+			FakeSystemOperation::owner(container: $system),
 		);
 	}//end sessionlessService()
 

@@ -20,14 +20,12 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service\JiraTempoSync\Doubles;
 
 use OCA\Integriq\Service\CredentialOwner;
-use OCA\Integriq\Service\SessionlessCredentials;
 use OCA\OpenRegister\Kernel\Contracts\Integrations\HmacCheck;
 use Psr\Container\ContainerInterface;
-use Psr\Log\NullLogger;
 use RuntimeException;
 
 /**
- * Serves SessionlessCredentials the way OpenRegister's broker does: the HMAC is
+ * Serves integriq's background callers the way OpenRegister's broker does: the HMAC is
  * checked with OpenRegister's own HmacSignature against the secret held under the
  * credential, and a secret is resolved, only for integriq and only as the
  * credential's owner ({@see OWNER}).
@@ -39,9 +37,12 @@ final class FakeSystemOperation implements ContainerInterface {
 	public const OWNER = 'owner-1';
 
 	/**
-	 * A contract name no OpenRegister serves: how an OpenRegister without the broker contracts looks to integriq.
+	 * The OpenRegister broker contracts this double serves.
 	 */
-	public const ABSENT_CLASS = 'OCA\\OpenRegister\\Kernel\\Contracts\\Integrations\\NoSuchCredentialBrokerContract';
+	public const CONTRACTS = [
+		'OCA\\OpenRegister\\Kernel\\Contracts\\Integrations\\CredentialBrokerHmacInterface',
+		'OCA\\OpenRegister\\Kernel\\Contracts\\Integrations\\CredentialBrokerInjectionInterface',
+	];
 
 	/**
 	 * Every call: [method, credentialId, appId, actingUserId] plus the selector for a verify.
@@ -59,22 +60,6 @@ final class FakeSystemOperation implements ContainerInterface {
 		private readonly array $secrets,
 	) {
 	}//end __construct()
-
-	/**
-	 * SessionlessCredentials over this double.
-	 *
-	 * @param string $credentialsClass The contract it looks for; {@see ABSENT_CLASS} plays an OpenRegister without the contracts.
-	 *
-	 * @return SessionlessCredentials
-	 */
-	public function credentials(string $credentialsClass=SessionlessCredentials::HMAC_CONTRACT): SessionlessCredentials {
-		$contracts = SessionlessCredentials::CONTRACTS;
-		if ($credentialsClass !== SessionlessCredentials::HMAC_CONTRACT) {
-			$contracts = ['hmac' => $credentialsClass, 'injection' => $credentialsClass];
-		}
-
-		return new SessionlessCredentials(container: $this, logger: new NullLogger(), contracts: $contracts, owner: self::owner(container: $this));
-	}//end credentials()
 
 	/**
 	 * An owner reader that answers {@see OWNER} for every non-empty credential id.
@@ -121,7 +106,7 @@ final class FakeSystemOperation implements ContainerInterface {
 	 * @return bool
 	 */
 	public function has(string $id): bool {
-		return in_array($id, SessionlessCredentials::CONTRACTS, true);
+		return in_array($id, self::CONTRACTS, true);
 	}//end has()
 
 	/**

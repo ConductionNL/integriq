@@ -41,13 +41,23 @@ namespace OCA\Integriq\Service\Intake;
 use OCA\Integriq\Exception\DsoConnectionUnavailableException;
 use OCA\Integriq\Exception\DsoSignatureException;
 use OCA\Integriq\Service\Dso\DsoAccountRights;
-use OCA\Integriq\Service\SessionlessCredentials;
+use OCA\Integriq\Service\CredentialOwner;
 use OCA\Integriq\Service\Dso\DsoConnection;
 use OCA\Integriq\Service\Dso\DsoIdentity;
+use OCA\Integriq\Service\WebhookSignatureProfile;
 use OCA\Integriq\Service\WebhookSignatureService;
+use OCA\Integriq\Service\BrokeredCallServiceInterface;
+use OCA\OpenRegister\Kernel\Contracts\Integrations\HmacCheck;
+use OCA\OpenRegister\Kernel\Contracts\Integrations\HmacScheme;
+use OCA\OpenRegister\Kernel\Contracts\Integrations\HmacSignature;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\IUser;
 use OCP\IUserManager;
+use OCP\IUserSession;
+use Psr\Container\ContainerInterface;
+use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
+use Throwable;
 
 /**
  * Resolves, verifies and checks the identity of a signed webhook delivery.
@@ -57,13 +67,37 @@ use OCP\IUserManager;
 class WebhookConnection implements WebhookConnectionInterface {
 
 	/**
+	 * OpenRegister's contract that checks an HMAC against a broker-held secret without a session.
+	 *
+	 * @var string
+	 */
+	public const HMAC_CONTRACT = 'OCA\\OpenRegister\\Kernel\\Contracts\\Integrations\\CredentialBrokerHmacInterface';
+
+	/**
+	 * Why the broker cannot check a signature: OpenRegister does not offer the contract.
+	 *
+	 * @var string
+	 */
+	public const NO_API = 'OpenRegister has no sessionless HMAC contract (CredentialBrokerHmacInterface)';
+
+	/**
+	 * Why the broker cannot check a signature: the request carries a user session.
+	 *
+	 * @var string
+	 */
+	public const SESSION = 'a user session is present';
+
+	/**
 	 * Constructor.
 	 *
 	 * @param DsoConnection           $consumers        The raw consumer read and runAs(), shared with DSO.
 	 * @param WebhookSignatureService $signatureService Verifies a delivery against the consumer's trust.
 	 * @param IUserManager            $userManager      Resolves the consumer's account.
 	 * @param DsoAccountRights        $rights           Checks the account's rights on the profile's schema.
-	 * @param SessionlessCredentials|null $sessionless  Verifies a signature against a broker credential.
+	 * @param ContainerInterface|null $container        Serves OpenRegister's HMAC contract; without it the broker is not asked.
+	 * @param LoggerInterface|null    $logger           Logs why a broker check refused a delivery.
+	 * @param CredentialOwner|null    $credentialOwner  The credential's owner the check runs as; read from the container when absent.
+	 * @param string                  $hmacContract     OpenRegister's HMAC contract; another name only in tests, for an OpenRegister without it.
 	 *
 	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/design.md
 	 */
@@ -72,7 +106,10 @@ class WebhookConnection implements WebhookConnectionInterface {
 		private readonly WebhookSignatureService $signatureService,
 		private readonly IUserManager $userManager,
 		private readonly DsoAccountRights $rights,
-		private readonly ?SessionlessCredentials $sessionless = null,
+		private readonly ?ContainerInterface $container = null,
+		private readonly ?LoggerInterface $logger = null,
+		private readonly ?CredentialOwner $credentialOwner = null,
+		private readonly string $hmacContract = self::HMAC_CONTRACT,
 	) {
 
 	}//end __construct()
@@ -121,10 +158,10 @@ class WebhookConnection implements WebhookConnectionInterface {
 	 * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-background-jobs-and-the-webhook-use-the-app-credential-without-a-session-req-gha-008
 	 */
 	private function signatureVerified(string $rawBody, array $check): bool {
-		if ($this->sessionless !== null && $this->brokerVerifies(check: $check) === true) {
-			$delivery = ['payload' => $rawBody, 'signature' => (string)$check['headerValue']];
+		if ($this->container !== null && $this->brokerVerifies(check: $check) === true) {
+			$delivery = ['scheme' => 'github', 'body' => $rawBody, 'headers' => ['X-Hub-Signature-256' => (string)$check['headerValue']]];
 
-			return $this->sessionless->verifyGitHub(credentialId: (string)$check['credentialRef'], delivery: $delivery);
+			return $this->brokerSignatureMatches(credentialId: (string)$check['credentialRef'], delivery: $delivery);
 		}
 
 		$config = array_diff_key($check, ['headerValue' => true, 'credentialRef' => true]);
@@ -148,9 +185,106 @@ class WebhookConnection implements WebhookConnectionInterface {
 			return false;
 		}
 
-		return ($check['secret'] ?? '') === '' || $this->sessionless?->unavailableReason() === null;
+		return ($check['secret'] ?? '') === '' || $this->brokerUnavailableReason() === null;
 
 	}//end brokerVerifies()
+
+	/**
+	 * Whether OpenRegister's broker accepts a GitHub delivery's signature for the credential, as its owner.
+	 *
+	 * Refused, and logged, when there is a session, when OpenRegister has no HMAC
+	 * contract, when the credential has no owner, or when the check itself fails.
+	 *
+	 * @param string                                                              $credentialId The broker credential id.
+	 * @param array{scheme: string, body: string, headers: array<string, string>} $delivery     The delivery.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-background-jobs-and-the-webhook-use-the-app-credential-without-a-session-req-gha-008
+	 */
+	private function brokerSignatureMatches(string $credentialId, array $delivery): bool {
+		$logger = ($this->logger ?? new NullLogger());
+		$reason = $this->brokerUnavailableReason();
+		if ($reason !== null) {
+			$logger->warning('integriq.webhook: GitHub signature not verified, '.$reason);
+			return false;
+		}
+
+		$actingUser = $this->ownerOf(credentialId: $credentialId);
+		$parts      = (new WebhookSignatureProfile())->partsOf(scheme: $delivery['scheme'], delivery: $delivery);
+		if ($actingUser === null || $parts === null) {
+			$logger->warning('integriq.webhook: delivery refused, no credential, owner or signature to check it', ['scheme' => $delivery['scheme']]);
+			return false;
+		}
+
+		try {
+			return $this->anySelectorMatches(check: ['credentialId' => $credentialId, 'actingUser' => $actingUser], parts: $parts);
+		} catch (Throwable $exception) {
+			$logger->warning('integriq.webhook: signature check failed', ['scheme' => $delivery['scheme'], 'error' => $exception::class]);
+			return false;
+		}
+	}//end brokerSignatureMatches()
+
+	/**
+	 * Whether any of the profile's secret selectors makes the broker accept the signature.
+	 *
+	 * @param array{credentialId: string, actingUser: string}                      $check The credential and its owner.
+	 * @param array{message: string, given: string, selectors: list<string>}      $parts The signed message, the given signature and the selectors.
+	 *
+	 * @return bool
+	 */
+	private function anySelectorMatches(array $check, array $parts): bool {
+		$broker = $this->container->get($this->hmacContract);
+		foreach ($parts['selectors'] as $selector) {
+			$signature = new HmacSignature(scheme: new HmacScheme(secretSelector: $selector), message: $parts['message'], given: $parts['given']);
+			if ($broker->verifyHmac(new HmacCheck($check['credentialId'], BrokeredCallServiceInterface::APP_ID, $check['actingUser'], $signature)) === true) {
+				return true;
+			}
+		}
+
+		return false;
+	}//end anySelectorMatches()
+
+	/**
+	 * The owner a broker check runs as, or null for a blank credential or one without an owner.
+	 *
+	 * @param string $credentialId The broker credential id.
+	 *
+	 * @return string|null
+	 */
+	private function ownerOf(string $credentialId): ?string {
+		if (trim($credentialId) === '' || $this->container === null) {
+			return null;
+		}
+
+		return ($this->credentialOwner ?? new CredentialOwner(container: $this->container))->ownerOf(credentialId: $credentialId);
+	}//end ownerOf()
+
+	/**
+	 * Why OpenRegister's broker cannot check a signature now, or null when it can.
+	 *
+	 * A session means the delivery is not a background webhook, and an unreadable
+	 * session counts as one, so the broker is never asked as someone else.
+	 *
+	 * @return string|null {@see self::SESSION}, {@see self::NO_API} or null.
+	 */
+	private function brokerUnavailableReason(): ?string {
+		try {
+			$session = $this->container?->get(IUserSession::class);
+		} catch (Throwable) {
+			return self::SESSION;
+		}
+
+		if (($session instanceof IUserSession) === false || $session->getUser() !== null) {
+			return self::SESSION;
+		}
+
+		if (interface_exists($this->hmacContract) === false) {
+			return self::NO_API;
+		}
+
+		return null;
+	}//end brokerUnavailableReason()
 
 	/**
 	 * Resolve the webhook's consumer, account and rights, without a body signature.
