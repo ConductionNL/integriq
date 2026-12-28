@@ -170,11 +170,7 @@ final class ExchangeRunRules {
 	 */
 	public function notQueued(array $data, ?DateTimeImmutable $now=null): ?array {
 		$status = (string)($data['exchangeStatus'] ?? ExchangeJobService::STATUS_QUEUED);
-		if ($status === ExchangeJobService::STATUS_QUEUED) {
-			return null;
-		}
-
-		if ($this->abandoned(data: $data, now: $now) === true) {
+		if ($status === ExchangeJobService::STATUS_QUEUED || $this->abandoned(data: $data, now: $now) === true) {
 			return null;
 		}
 
@@ -201,15 +197,8 @@ final class ExchangeRunRules {
 	 * @spec openspec/specs/exchange-jobs/spec.md#requirement-req-003-integriq-asks-the-owning-app-before-a-job-runs-and-fails-closed
 	 */
 	public function abandoned(array $data, ?DateTimeImmutable $now=null): bool {
-		if ((string)($data['exchangeStatus'] ?? '') !== ExchangeJobService::STATUS_RUNNING
-			|| (new ExchangeRecurrence())->recurs(data: $data) === false
-		) {
-			return false;
-		}
-
-		try {
-			$started = new DateTimeImmutable((string)($data['startedAt'] ?? ''));
-		} catch (Exception) {
+		$started = $this->runningSince(data: $data);
+		if ($started === null) {
 			return false;
 		}
 
@@ -218,6 +207,32 @@ final class ExchangeRunRules {
 		return ($now->getTimestamp() - $started->getTimestamp()) > ExchangeRecurrence::DAILY_INTERVAL;
 
 	}//end abandoned()
+
+	/**
+	 * When a recurring job's current run started, or null for a job that is not running, does not recur or has no readable start.
+	 *
+	 * @param array<string,mixed> $data The job data.
+	 *
+	 * @return DateTimeImmutable|null The start of the run.
+	 *
+	 * @spec openspec/specs/exchange-jobs/spec.md#requirement-req-003-integriq-asks-the-owning-app-before-a-job-runs-and-fails-closed
+	 */
+	private function runningSince(array $data): ?DateTimeImmutable {
+		if ((string)($data['exchangeStatus'] ?? '') !== ExchangeJobService::STATUS_RUNNING) {
+			return null;
+		}
+
+		if ((new ExchangeRecurrence())->recurs(data: $data) === false) {
+			return null;
+		}
+
+		try {
+			return new DateTimeImmutable((string)($data['startedAt'] ?? ''));
+		} catch (Exception) {
+			return null;
+		}
+
+	}//end runningSince()
 
 	/**
 	 * The job data with the run that did not finish recorded as failed.
