@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Pass-through shadows of global functions for OCA\Integriq\Service\GitHubApp, switched by FunctionShadow.
+ * Pass-through shadows of global functions for OCA\Integriq\Service\IssueTrackerSync, switched by FunctionShadow.
  *
  * @category Test
  * @package  OCA\Integriq\Tests\Support
@@ -20,11 +20,11 @@
 
 declare(strict_types=1);
 
-namespace OCA\Integriq\Service\GitHubApp;
+namespace OCA\Integriq\Service\IssueTrackerSync;
 
 use OCA\Integriq\Tests\Support\FunctionShadow;
 
-if (function_exists('OCA\\Integriq\\Service\\GitHubApp\\openssl_sign') === false) {
+if (function_exists('OCA\\Integriq\\Service\\IssueTrackerSync\\openssl_sign') === false) {
 	/**
 	 * Shadow of \openssl_sign(); the signature stays by reference.
 	 *

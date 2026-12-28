@@ -502,7 +502,7 @@ class AppRegistrationTest extends TestCase {
 	}//end testARefusedConversionMintsNothing()
 
 	/**
-	 * The template's token exchange sends what GitHubAppTokenProvider sent, as recorded at the same clock.
+	 * The template's token exchange sends what GitHubInstallationTokens sent, as recorded at the same clock.
 	 *
 	 * @return void
 	 */
