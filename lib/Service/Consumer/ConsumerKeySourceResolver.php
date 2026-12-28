@@ -499,6 +499,9 @@ class ConsumerKeySourceResolver {
 	 * @return string The PEM.
 	 *
 	 * @throws AuthenticationException When the key is not RSA or names another algorithm.
+	 *
+	 * @psalm-suppress InternalClass  The JWT framework marks its RSA key converter internal; it is the
+	 * @psalm-suppress InternalMethod only converter from a published JWK to a PEM the verifier accepts.
 	 */
 	private static function publicPem(JWK $key, string $algorithm): string {
 		if ($key->has('alg') === true && $key->get('alg') !== $algorithm) {
