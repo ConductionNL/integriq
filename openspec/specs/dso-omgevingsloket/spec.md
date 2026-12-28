@@ -109,6 +109,7 @@ The adapter MUST parse the DSO-verzoek XML/JSON payload into structured data inc
 #### Scenario: Locatie validated and geometry converted
 - **WHEN** a verzoek payload contains a locatie with BAG-adresgegevens and GML-geometrie and the parser extracts locatie data
 - **THEN** the BAG-adres is validated against the BAG register (via Integriq source), the GML geometry is converted to GeoJSON, and both are stored on the zaak
+- @e2e exclude covered in part by `tests/Unit/Service/DSOParserServiceTest.php::testParseLocatieConvertsGMLPoint` (phpunit); the GML point is converted to GeoJSON, the BAG validation and the store on the zaak are not asserted; backend behaviour with no browser surface
 
 #### Scenario: Activiteiten array tagged with zaaktypen
 - **WHEN** a verzoek payload contains multiple activiteiten and the parser processes the activiteiten array
@@ -271,6 +272,7 @@ The adapter MUST handle unmapped activiteiten gracefully: creating a zaak with a
 #### Scenario: Unmapped activiteit creates triage zaak
 - **WHEN** a verzoek contains activiteitcode "experimenteel-gebruik-2025" which has no mapping and the adapter processes the verzoek
 - **THEN** a zaak is created with zaaktype "Onbekend DSO-activiteit", the activiteitcode is stored as zaak-eigenschap, and a Nextcloud notification is sent to the configured DSO-triage user
+- @e2e exclude covered in part by `tests/Unit/Service/DsoIngestServiceTest.php::testAnInactiveRowIsIgnoredAndAnUnmappedActiviteitFlagsTheVerzoek` (phpunit); the unmapped activiteit flags the verzoek, the triage zaak and the notification are not asserted; backend behaviour with no browser surface
 
 #### Scenario: Mixed mapped and unmapped activiteiten
 - **WHEN** a verzoek contains 3 activiteiten of which 2 are mapped and 1 is unmapped and the adapter processes the verzoek
@@ -318,6 +320,7 @@ The adapter MUST support coordination with other bevoegde gezagen (provincies, w
 #### Scenario: Advies received and linked
 - **WHEN** an adviesverzoek was sent to the provincie and the provincie sends back an advies via DSO-SWF and the adapter receives the advies
 - **THEN** it is stored as a document linked to the zaak, the samenwerkingsstatus is updated to "Advies ontvangen", and the behandelaar receives a notification
+- @e2e exclude covered in part by `tests/Unit/Service/DsoOutboundPostGoldenTest.php::testCompleteAdviesIsStored` and `tests/Unit/Service/DSOSamenwerkingServiceTest.php::testReceiveAdviesStoresValidAdvies` (phpunit); the advies is stored; I found no assertion of the link to the zaak; backend behaviour with no browser surface
 
 #### Scenario: Samenwerking tab shows per-partner status
 - **WHEN** a zaak involves 3 ketenpartners and the behandelaar views the samenwerking tab
@@ -491,6 +494,7 @@ Every OpenRegister write of the STAM intake and of its attachment job MUST run a
 - **WHEN** cron runs the queued `FetchDsoAttachmentsJob`
 - **THEN** the downloads and the outcome save run as `dso-intake`
 - **AND** the job reads the DSO source as an engine read, so `dso-intake` needs no admin rights
+- @e2e exclude covered in part by `tests/Unit/Service/DsoIngestServiceTest.php::testIngestHandsTheActingAccountToTheJobAndRecordsReceivedVia` (phpunit); the job is queued with the acting account, the job's own run as that account is not asserted; backend behaviour with no browser surface
 
 #### Scenario: The attachment job refuses a vanished account
 - **GIVEN** a queued `FetchDsoAttachmentsJob` whose account was deleted

@@ -22,6 +22,7 @@ namespace OCA\Integriq\Tests\Unit\Service\StufZkn;
 
 use OCA\Integriq\Exception\StufZknTranslationException;
 use OCA\Integriq\Service\StufZkn\InboundMessageTranslator;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -225,9 +226,8 @@ XML;
 	 * @return void
 	 *
 	 * @spec openspec/specs/stuf-zkn-bridge/spec.md#scenario-each-recognised-verwerkingssoort-t-w-i-v-is-accepted
-	 *
-	 * @dataProvider verwerkingssoortProvider
 	 */
+	#[DataProvider('verwerkingssoortProvider')]
 	public function testEachVerwerkingssoortIsAccepted(string $processingKind): void {
 		$result = $this->translator->translate($this->zakLk01(processingKind: $processingKind));
 		$this->assertSame($processingKind, $result['verwerkingssoort']);

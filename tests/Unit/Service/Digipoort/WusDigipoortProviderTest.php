@@ -10,7 +10,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/connectors-digipoort-sbr-filing/tasks.md#task-1-source-type-and-providers
+ * @spec openspec/changes/archive/2026-12-26-connectors-digipoort-sbr-filing/tasks.md#task-1-source-type-and-providers
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2

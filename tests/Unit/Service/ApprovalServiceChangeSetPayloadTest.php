@@ -38,7 +38,7 @@ use OCA\Integriq\Tests\Support\LegacyObjectArgs;
  * Every write of the preview must be one OpenRegister accepts, or the gate
  * cannot store a change set live.
  *
- * @spec openspec/changes/connectors-inavigator-case-types/specs/synchronization-engine/spec.md#requirement-a-gated-run-stores-its-change-set-on-the-approval-request-req-inav-003
+ * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-gated-run-stores-its-change-set-on-the-approval-request-req-inav-003
  */
 class ApprovalServiceChangeSetPayloadTest extends TestCase {
 
@@ -134,7 +134,7 @@ class ApprovalServiceChangeSetPayloadTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/connectors-inavigator-case-types/specs/synchronization-engine/spec.md#requirement-accepting-writes-the-previewed-change-set-or-asks-again-req-inav-004
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-accepting-writes-the-previewed-change-set-or-asks-again-req-inav-004
 	 */
 	public function testASupersededRequestIsAcceptedByTheRegister(): void {
 		$approved = ObjectServiceMockBuilder::objectEntity(

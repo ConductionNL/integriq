@@ -30,7 +30,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * REQ-DPA-010.
  *
- * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-the-letter-is-built-to-the-official-schema-and-its-limits-req-dpa-010
+ * @spec openspec/specs/digital-post-adapter/spec.md#requirement-the-letter-is-built-to-the-official-schema-and-its-limits-req-dpa-010
  */
 class BerichtenboxLetterBuilderTest extends TestCase {
 
@@ -97,7 +97,7 @@ class BerichtenboxLetterBuilderTest extends TestCase {
 	 * The letter batch carries no XML signature and no WS-Security header:
 	 * Berichtenbox is authenticated on the transport, not in the payload.
 	 *
-	 * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#scenario-nothing-is-signed
+	 * @spec openspec/specs/digital-post-adapter/spec.md#scenario-nothing-is-signed
 	 *
 	 * @return void
 	 */
@@ -125,7 +125,7 @@ class BerichtenboxLetterBuilderTest extends TestCase {
 	/**
 	 * Fifty-one characters of subject are refused, not cut.
 	 *
-	 * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#scenario-a-subject-that-is-too-long-is-refused-not-cut
+	 * @spec openspec/specs/digital-post-adapter/spec.md#scenario-a-subject-that-is-too-long-is-refused-not-cut
 	 *
 	 * @return void
 	 */
@@ -139,7 +139,7 @@ class BerichtenboxLetterBuilderTest extends TestCase {
 	/**
 	 * Two PDFs of 300 kB are over the 500 kB limit.
 	 *
-	 * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#scenario-attachments-over-500-kb-are-refused
+	 * @spec openspec/specs/digital-post-adapter/spec.md#scenario-attachments-over-500-kb-are-refused
 	 *
 	 * @return void
 	 */

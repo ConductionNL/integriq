@@ -14,7 +14,7 @@
  *
  * @link https://www.OpenRegister.nl
  *
- * @spec openspec/changes/credential-broker-webhook-verification/specs/credential-broker/spec.md#requirement-the-broker-verifies-an-inbound-hmac-without-the-secret-leaving-openregister
+ * @spec exclude Stub of an OpenRegister contract; its spec (credential-broker) lives in OpenRegister.
  */
 
 declare(strict_types=1);
@@ -28,7 +28,7 @@ namespace OCA\OpenRegister\Kernel\Contracts\Integrations;
  * broker (ADR-013 Rule 1). Internal: not HTTP-routed and not part of
  * {@see CredentialBrokerInterface}.
  *
- * @spec openspec/changes/credential-broker-webhook-verification/specs/credential-broker/spec.md#requirement-the-broker-verifies-an-inbound-hmac-without-the-secret-leaving-openregister
+ * @spec exclude Stub of an OpenRegister contract; its spec (credential-broker) lives in OpenRegister.
  */
 interface CredentialBrokerHmacInterface {
 
@@ -39,7 +39,7 @@ interface CredentialBrokerHmacInterface {
 	 *
 	 * @return bool True only when the signature matches; false on a mismatch and on every refusal.
 	 *
-	 * @spec openspec/changes/credential-broker-webhook-verification/specs/credential-broker/spec.md#requirement-the-broker-verifies-an-inbound-hmac-without-the-secret-leaving-openregister
+	 * @spec exclude Stub of an OpenRegister contract; its spec (credential-broker) lives in OpenRegister.
 	 */
 	public function verifyHmac(HmacCheck $check): bool;
 }//end interface

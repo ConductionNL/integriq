@@ -164,7 +164,7 @@ class ExchangeGateClient {
 	 * @return array{records: array<int, array<string, mixed>>, failure: array{code: string, detail: string}|null}|null
 	 *     The read records, or the failure that ends the job; null when the job does not read a source.
 	 *
-	 * @spec openspec/changes/class-roster-import-target/specs/exchange-jobs/spec.md#requirement-a-class-roster-import-job-reads-the-schools-classes-from-the-oneroster-source-its-scope-names
+	 * @spec openspec/specs/exchange-jobs/spec.md#requirement-a-class-roster-import-job-reads-the-schools-classes-from-the-oneroster-source-its-scope-names
 	 */
 	public function sourceRecords(array $job): ?array {
 		if ((string)($job['exchangeTarget'] ?? '') !== 'class-roster' || (string)($job['exchangeDirection'] ?? '') !== 'import') {
@@ -191,7 +191,7 @@ class ExchangeGateClient {
 	 *
 	 * @return array{0: string, 1: string} The slug (empty when none) and the external source (the slug when none).
 	 *
-	 * @spec openspec/changes/class-roster-import-target/specs/exchange-jobs/spec.md#requirement-a-class-roster-import-job-reads-the-schools-classes-from-the-oneroster-source-its-scope-names
+	 * @spec openspec/specs/exchange-jobs/spec.md#requirement-a-class-roster-import-job-reads-the-schools-classes-from-the-oneroster-source-its-scope-names
 	 */
 	private function scopeSources(mixed $scope): array {
 		$slug = '';

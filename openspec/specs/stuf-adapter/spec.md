@@ -347,8 +347,8 @@ The adapter MUST support value transformations in field mappings: date format co
 
 #### Scenario: Date transformation to ISO 8601
 - **WHEN** a date transformation is configured for geboortedatum and the adapter maps StUF "19900515" to OpenRegister
-- **THEN** the stored value is "1990-05-15T00:00:00Z" in ISO 8601 format
-- @e2e exclude covered in part by `tests/Unit/Service/StUFFieldMapperTest.php::testStufDateToISO` and `::testInvalidStUFDateReturnsUnchanged` (phpunit); the test asserts the date `1990-05-15`, not the `T00:00:00Z` form this scenario names; backend behaviour with no browser surface
+- **THEN** the stored value is the date "1990-05-15" in ISO 8601 format, the form the person schemas' `format: date` (JSON Schema) and `xs:date` (XSD) expect for geboortedatum
+- @e2e exclude covered by `tests/Unit/Service/StUFFieldMapperTest.php::testStufDateToISO` and `::testInvalidStUFDateReturnsUnchanged` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: Code list lookup both directions
 - **WHEN** a code list transformation maps geslachtsaanduiding and StUF sends "V"

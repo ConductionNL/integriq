@@ -31,6 +31,7 @@ use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
@@ -295,9 +296,8 @@ class PromotionControllerTest extends TestCase {
 	 * @param array<int,mixed>|null $bindings The bindings the service sees (null: not called).
 	 *
 	 * @return void
-	 *
-	 * @dataProvider previewRequests
 	 */
+	#[DataProvider('previewRequests')]
 	public function testPreviewAnswers(array $params, mixed $outcome, int $status, array $data, ?array $bindings): void {
 		$mock = $this->promotionService->expects($bindings === null ? $this->never() : $this->once())->method('preview');
 		if ($bindings !== null) {
@@ -342,9 +342,8 @@ class PromotionControllerTest extends TestCase {
 	 * @param string|null         $origin  The origin slug the service sees (null: not called).
 	 *
 	 * @return void
-	 *
-	 * @dataProvider confirmRequests
 	 */
+	#[DataProvider('confirmRequests')]
 	public function testConfirmAnswers(array $params, mixed $outcome, int $status, array $data, ?string $origin): void {
 		$mock = $this->promotionService->expects($origin === null ? $this->never() : $this->once())->method('promote');
 		if ($origin !== null) {

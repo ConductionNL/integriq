@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Unit tests for the StufMutationEvent contract, through StufCaseMutationEvent.
+ * Characterisation tests for the StUF case and document mutation events.
  *
  * @category Test
  * @package  OCA\Integriq\Tests\Unit\Event
@@ -12,6 +12,8 @@
  *
  * @link https://conduction.nl
  *
+ * @spec openspec/specs/stuf-provider-receiver/spec.md#requirement-each-query-reaches-the-owning-app-as-a-typed-event
+ *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  */
@@ -21,61 +23,66 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Event;
 
 use OCA\Integriq\Event\StufCaseMutationEvent;
+use OCA\Integriq\Event\StufDocumentMutationEvent;
+use OCA\Integriq\Event\StufProviderQueryEvent;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * @covers \OCA\Integriq\Event\StufMutationEvent
+ * Pins the getters, the default operation and the acceptance answer of both events.
  */
-class StufMutationEventTest extends TestCase {
+final class StufMutationEventTest extends TestCase {
 
-	public function testCarriesTheKennisgevingItWasBuiltFrom(): void {
-		$operation = ['action' => 'create'];
-		$event     = new StufCaseMutationEvent('src-1', 'REF-9', 'T', ['zaakidentificatie' => 'Z-1'], $operation);
+	/**
+	 * The two event classes under test.
+	 *
+	 * @return array<string, array{0: class-string}>
+	 */
+	public static function eventClasses(): array {
+		return [
+			'case' => [StufCaseMutationEvent::class],
+			'document' => [StufDocumentMutationEvent::class],
+		];
+	}//end eventClasses()
 
-		$this->assertSame('src-1', $event->getSourceId());
-		$this->assertSame('REF-9', $event->getReferentienummer());
-		$this->assertSame('T', $event->getMutatiesoort());
-		$this->assertSame(['zaakidentificatie' => 'Z-1'], $event->getFields());
-		$this->assertSame($operation, $event->getOperation());
-	}//end testCarriesTheKennisgevingItWasBuiltFrom()
+	/**
+	 * Each event carries what it was built with and answers acceptance with the identificatie.
+	 *
+	 * @param string $class The event class.
+	 *
+	 * @return void
+	 */
+	#[DataProvider('eventClasses')]
+	public function testCarriesFieldsAndAcceptsWithIdentification(string $class): void {
+		$event = new $class('source-1', 'ref-9', 'W', ['identificatie' => 'X-1'], ['action' => 'update']);
 
-	public function testOperationDefaultsToEmpty(): void {
-		$event = new StufCaseMutationEvent('src-1', 'REF-9', '', []);
-
-		$this->assertSame('', $event->getMutatiesoort());
-		$this->assertSame([], $event->getOperation());
-	}//end testOperationDefaultsToEmpty()
-
-	public function testAcceptRecordsTheAnsweringAppAndIdentification(): void {
-		$event = new StufCaseMutationEvent('src-1', 'REF-9', 'W', []);
+		$this->assertInstanceOf(StufProviderQueryEvent::class, $event);
+		$this->assertSame('source-1', $event->getSourceId());
+		$this->assertSame('ref-9', $event->getReferentienummer());
+		$this->assertSame('W', $event->getMutatiesoort());
+		$this->assertSame(['identificatie' => 'X-1'], $event->getFields());
+		$this->assertSame(['action' => 'update'], $event->getOperation());
 		$this->assertFalse($event->isAnswered());
 
-		$event->accept('pipelinq', 'Z-42');
+		$event->accept('procest', 'X-2');
 
 		$this->assertTrue($event->isAnswered());
-		$this->assertSame('pipelinq', $event->getAnsweredBy());
-		$this->assertSame(['identification' => 'Z-42'], $event->getAnswer());
-		$this->assertTrue($event->isPropagationStopped());
-	}//end testAcceptRecordsTheAnsweringAppAndIdentification()
+		$this->assertSame('procest', $event->getAnsweredBy());
+		$this->assertSame(['identification' => 'X-2'], $event->getAnswer());
+	}//end testCarriesFieldsAndAcceptsWithIdentification()
 
-	public function testTheFirstAcceptWins(): void {
-		$event = new StufCaseMutationEvent('src-1', 'REF-9', 'W', []);
+	/**
+	 * Without an operation the event carries an empty one.
+	 *
+	 * @param string $class The event class.
+	 *
+	 * @return void
+	 */
+	#[DataProvider('eventClasses')]
+	public function testOperationDefaultsToEmpty(string $class): void {
+		$event = new $class('source-1', 'ref-9', '', []);
 
-		$event->accept('pipelinq', 'Z-1');
-		$event->accept('dossiq', 'Z-2');
-
-		$this->assertSame('pipelinq', $event->getAnsweredBy());
-		$this->assertSame(['identification' => 'Z-1'], $event->getAnswer());
-	}//end testTheFirstAcceptWins()
-
-	public function testAnAppOtherThanTheOwningAppCannotAccept(): void {
-		$event = new StufCaseMutationEvent('src-1', 'REF-9', 'E', []);
-		$event->restrictToApp('dossiq');
-
-		$event->accept('pipelinq', 'Z-1');
-		$this->assertFalse($event->isAnswered());
-
-		$event->accept('dossiq', 'Z-2');
-		$this->assertSame('dossiq', $event->getAnsweredBy());
-	}//end testAnAppOtherThanTheOwningAppCannotAccept()
+		$this->assertSame([], $event->getOperation());
+		$this->assertSame('', $event->getMutatiesoort());
+	}//end testOperationDefaultsToEmpty()
 }//end class

@@ -20,7 +20,7 @@
  *
  * @link https://www.integriq.nl
  *
- * @spec openspec/changes/gateway-declared-data-feeds/specs/declared-data-feeds/spec.md#requirement-an-app-declares-its-data-feeds-in-a-file-req-ddf-001
+ * @spec openspec/specs/declared-data-feeds/spec.md#requirement-an-app-declares-its-data-feeds-in-a-file-req-ddf-001
  */
 
 declare(strict_types=1);
@@ -43,7 +43,7 @@ use Psr\Log\LoggerInterface;
  * served the refused dataset keeps answering until the declaration is fixed.
  * An endpoint whose dataset no declaration names any more is removed.
  *
- * @spec openspec/changes/gateway-declared-data-feeds/specs/declared-data-feeds/spec.md#requirement-an-app-declares-its-data-feeds-in-a-file-req-ddf-001
+ * @spec openspec/specs/declared-data-feeds/spec.md#requirement-an-app-declares-its-data-feeds-in-a-file-req-ddf-001
  */
 class FeedDeclarationService {
 
@@ -104,7 +104,7 @@ class FeedDeclarationService {
 	 *
 	 * @return string The path.
 	 *
-	 * @spec openspec/changes/gateway-declared-data-feeds/specs/declared-data-feeds/spec.md#requirement-an-app-declares-its-data-feeds-in-a-file-req-ddf-001
+	 * @spec openspec/specs/declared-data-feeds/spec.md#requirement-an-app-declares-its-data-feeds-in-a-file-req-ddf-001
 	 */
 	public static function endpointPath(string $app, string $key): string {
 		return 'feeds/' . $app . '/' . $key;
@@ -117,7 +117,7 @@ class FeedDeclarationService {
 	 *
 	 * @return string The slug.
 	 *
-	 * @spec openspec/changes/gateway-declared-data-feeds/specs/declared-data-feeds/spec.md#requirement-an-app-declares-its-data-feeds-in-a-file-req-ddf-001
+	 * @spec openspec/specs/declared-data-feeds/spec.md#requirement-an-app-declares-its-data-feeds-in-a-file-req-ddf-001
 	 */
 	public static function productSlug(string $app): string {
 		return $app . '-data-feeds';
@@ -134,7 +134,7 @@ class FeedDeclarationService {
 	 * @return array{created:int,updated:int,deleted:int,unchanged:int,refused:array<string,string>}
 	 *         The counts, and per refused file or dataset (`app` or `app/key`) why.
 	 *
-	 * @spec openspec/changes/gateway-declared-data-feeds/specs/declared-data-feeds/spec.md#requirement-an-app-declares-its-data-feeds-in-a-file-req-ddf-001
+	 * @spec openspec/specs/declared-data-feeds/spec.md#requirement-an-app-declares-its-data-feeds-in-a-file-req-ddf-001
 	 */
 	public function sync(?string $app = null): array {
 		$summary = ['created' => 0, 'updated' => 0, 'deleted' => 0, 'unchanged' => 0, 'refused' => []];
@@ -314,7 +314,7 @@ class FeedDeclarationService {
 	 *
 	 * @return array<string, mixed> The endpoint.
 	 *
-	 * @spec openspec/changes/gateway-declared-data-feeds/specs/declared-data-feeds/spec.md#requirement-an-app-declares-its-data-feeds-in-a-file-req-ddf-001
+	 * @spec openspec/specs/declared-data-feeds/spec.md#requirement-an-app-declares-its-data-feeds-in-a-file-req-ddf-001
 	 */
 	public function endpointData(string $app, array $entry): array {
 		$key = (string)$entry['key'];
@@ -359,7 +359,7 @@ class FeedDeclarationService {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/gateway-declared-data-feeds/specs/declared-data-feeds/spec.md#requirement-an-app-declares-its-data-feeds-in-a-file-req-ddf-001
+	 * @spec openspec/specs/declared-data-feeds/spec.md#requirement-an-app-declares-its-data-feeds-in-a-file-req-ddf-001
 	 */
 	private function keepProduct(string $app, array $endpointUuids): void {
 		$slug = self::productSlug(app: $app);

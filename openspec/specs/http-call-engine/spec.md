@@ -414,7 +414,6 @@ Guzzle/SOAP path, since both converge on `buildResponseData()` /
 - WHEN the resulting CallLog is persisted
 - THEN `call_log.request.url` SHALL be `https://api.example.test/things?api_key=***REDACTED***&page=2`
 - AND non-secret query parameters (e.g. `page`) SHALL be retained unmodified
-- @e2e exclude covered by `tests/Unit/Service/CallServiceTest.php::testGuzzlePathRedactsSecretQueryParameterFromPersistedUrl` and `::testRedactSecretsFromUrlRedactsOnlyTheSecretParameters` (phpunit); a service rule with no browser surface
 
 #### Scenario: the brokered-dispatch path redacts identically to the legacy Guzzle path
 @e2e exclude covered by `tests/Unit/Service/CallServiceTest.php::testBrokeredCallLogRedactsSecretsLikeGuzzlePath` (phpunit); an outbound-delivery rule (BrokeredCallService call_log redaction matches the Guzzle path) with no screen of its own
@@ -580,7 +579,6 @@ endpoints MUST return `404` for an unknown source id and MUST NOT carry
 - **THEN** the Source's `circuitBreakerState` SHALL become `open`
 - **AND** subsequent calls to that Source SHALL short-circuit per REQ-008
   until the cooldown elapses or an admin resets it
-- @e2e exclude covered by `tests/Unit/Service/CallServiceTest.php::testTripCircuitBreakerForcesOpenRegardlessOfPriorState` and `tests/Unit/Controller/SourcesControllerTest.php::testTripCircuitBreakerReturnsOpenState` (phpunit); a service rule with no browser surface
 
 #### Scenario: an admin manually resets an open breaker
 
@@ -589,7 +587,6 @@ endpoints MUST return `404` for an unknown source id and MUST NOT carry
 - **THEN** the Source's `circuitBreakerState` SHALL become `closed` with
   `circuitBreakerFailureCount = 0`
 - **AND** the next call SHALL dispatch normally (no short-circuit)
-- @e2e exclude covered by `tests/Unit/Service/CallServiceTest.php::testResetCircuitBreakerRestoresClosedState` and `tests/Unit/Controller/SourcesControllerTest.php::testResetCircuitBreakerReturnsClosedState` (phpunit); a service rule with no browser surface
 
 #### Scenario: a non-admin is rejected
 @e2e exclude an HTTP contract (non-admin POST /api/sources/{id}/circuit-breaker/trip and /reset rejected by the admin requirement) with no screen of its own; asserted by PHPUnit

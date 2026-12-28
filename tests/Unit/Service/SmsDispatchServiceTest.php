@@ -35,6 +35,7 @@ use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\IL10N;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
@@ -737,10 +738,10 @@ class SmsDispatchServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @dataProvider notAnSmsSource
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-messaging-sms-providers-and-notifynl-mail/specs/notifynl-sms-channel/spec.md#requirement-a-caller-picks-the-sms-source-and-the-form-picks-the-provider-req-smsp-003
 	 */
+	#[DataProvider('notAnSmsSource')]
 	public function testANamedSourceThatIsNotAnEnabledSmsSourceIsRefused(array $found): void {
 		$this->objectService->method('findAll')->willReturn(['results' => $found, 'total' => count($found)]);
 		$this->objectService->expects($this->never())->method('saveObject');

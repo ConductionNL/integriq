@@ -63,6 +63,7 @@ decoded back afterward.
 - WHEN `executeMapping()` runs with OpenRegister unavailable
 - THEN the output is `{ "fullName": "John" }`
 - @e2e exclude covered by `tests/Unit/Service/MappingServiceTest.php::testExecuteMappingRendersTwigTemplate` (phpunit); backend behaviour with no browser surface
+- @e2e exclude covered in part by `tests/Unit/Service/MappingServiceTest.php::testExecuteMappingRendersTwigTemplate` (phpunit); a `{{ name | upper }}` recipe renders, the scenario's own recipe and the unavailable-OpenRegister condition are not the test's; backend behaviour with no browser surface
 
 #### Scenario: Direct dot-path copy takes precedence over Twig
 
@@ -142,6 +143,7 @@ when present.
 - WHEN `getMappings()` is called
 - THEN the inner `results` array is returned
 - @e2e exclude covered by `tests/Unit/Service/MappingServiceTest.php::testGetMappingsHydratesAllResults` (phpunit); backend behaviour with no browser surface
+- @e2e exclude covered by `tests/Unit/Service/MappingServiceTest.php::testGetMappingsHydratesAllResults` (phpunit); the mock answers `{results, total}` and the inner rows come back; backend behaviour with no browser surface
 
 ### Requirement: Test, persist, and list mappings via the controller (REQ-004)
 

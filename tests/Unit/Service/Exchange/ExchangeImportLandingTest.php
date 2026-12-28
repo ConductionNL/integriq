@@ -223,7 +223,7 @@ final class ExchangeImportLandingTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/class-roster-import-target/specs/exchange-jobs/spec.md#scenario-the-job-reads-its-source-and-hands-the-classes-to-learniq
+	 * @spec openspec/specs/exchange-jobs/spec.md#scenario-the-job-reads-its-source-and-hands-the-classes-to-learniq
 	 */
 	public function testAClassRosterImportReadsItsSourceAndHandsTheClassesToLearniq(): void {
 		$this->listener = static fn (ExchangeRecordsReceivedEvent $event) => $event->accept(acceptedCount: 1);
@@ -270,7 +270,7 @@ final class ExchangeImportLandingTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/class-roster-import-target/specs/exchange-jobs/spec.md#scenario-a-job-without-a-source-or-with-a-failing-source-hands-nothing-over
+	 * @spec openspec/specs/exchange-jobs/spec.md#scenario-a-job-without-a-source-or-with-a-failing-source-hands-nothing-over
 	 */
 	public function testAClassRosterImportWithoutASourceFails(): void {
 		$this->runner(target: 'class-roster')->run(jobId: 'job-1');
@@ -285,7 +285,7 @@ final class ExchangeImportLandingTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/class-roster-import-target/specs/exchange-jobs/spec.md#scenario-a-job-without-a-source-or-with-a-failing-source-hands-nothing-over
+	 * @spec openspec/specs/exchange-jobs/spec.md#scenario-a-job-without-a-source-or-with-a-failing-source-hands-nothing-over
 	 */
 	public function testAFailingSourceEndsTheClassRosterImportFailed(): void {
 		$read = $this->rosterRead(status: 401, collections: []);

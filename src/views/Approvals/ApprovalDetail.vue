@@ -190,7 +190,7 @@ export default {
 		/**
 		 * Opening the request that replaced this one reuses this page.
 		 *
-		 * @spec openspec/changes/connectors-inavigator-case-types/specs/synchronization-engine/spec.md#requirement-accepting-writes-the-previewed-change-set-or-asks-again-req-inav-004
+		 * @spec openspec/specs/synchronization-engine/spec.md#requirement-accepting-writes-the-previewed-change-set-or-asks-again-req-inav-004
 		 */
 		requestId() {
 			this.load()
@@ -216,7 +216,7 @@ export default {
 		/**
 		 * Open another approval request, such as the one that replaced this.
 		 *
-		 * @spec openspec/changes/connectors-inavigator-case-types/specs/synchronization-engine/spec.md#requirement-accepting-writes-the-previewed-change-set-or-asks-again-req-inav-004
+		 * @spec openspec/specs/synchronization-engine/spec.md#requirement-accepting-writes-the-previewed-change-set-or-asks-again-req-inav-004
 		 * @param {string} id The approval_request id.
 		 */
 		openRequest(id) {
@@ -227,7 +227,7 @@ export default {
 		 * Say that the source changed after the preview, and open the request
 		 * that carries the new change set.
 		 *
-		 * @spec openspec/changes/connectors-inavigator-case-types/specs/synchronization-engine/spec.md#requirement-accepting-writes-the-previewed-change-set-or-asks-again-req-inav-004
+		 * @spec openspec/specs/synchronization-engine/spec.md#requirement-accepting-writes-the-previewed-change-set-or-asks-again-req-inav-004
 		 * @param {string} id The replacing approval_request id.
 		 */
 		openReplacement(id) {

@@ -1,0 +1,205 @@
+{
+    "app": "integriq",
+    "description": "A public note on a case linked to a Jira issue is posted as a comment on that issue, with a closing line naming its cloud author. The Jira comment id is then stamped on the note (an `object-note` step that only adopts), so the inbound sync recognises the comment and does not file it a second time. Notes filed by `jira-issue-upsert`, `jira-issue-children` or `jira-webhook` do not start this flow, so an inbound comment is never echoed back. A write Jira refuses leaves an internal note on the case with Jira's reason, and keeps the comment on the case in its `jiraNotesPending` property, so `jira-note-outbound-retry` posts it again at night (REQ-JTS-026).",
+    "edges": [
+        {
+            "from": "trigger",
+            "id": "trigger-case",
+            "to": "case"
+        },
+        {
+            "from": "case",
+            "id": "case-comment-map",
+            "to": "comment-map"
+        },
+        {
+            "from": "comment-map",
+            "id": "comment-map-linked",
+            "to": "linked"
+        },
+        {
+            "from": "linked",
+            "id": "linked-send",
+            "to": "send"
+        },
+        {
+            "from": "send",
+            "id": "send-stamp",
+            "to": "stamp"
+        },
+        {
+            "from": "send",
+            "fromExit": "error",
+            "id": "send-refused",
+            "to": "refused"
+        },
+        {
+            "from": "refused",
+            "id": "refused-mark-map",
+            "to": "mark-map"
+        },
+        {
+            "from": "mark-map",
+            "id": "mark-map-changed",
+            "to": "mark-changed"
+        },
+        {
+            "from": "mark-changed",
+            "id": "mark-changed-mark",
+            "to": "mark"
+        }
+    ],
+    "enabled": false,
+    "name": "jira-note-outbound",
+    "nodes": [
+        {
+            "config": {
+                "event": "object.noteAdded",
+                "ignoreWritesFrom": [
+                    "jira-issue-upsert",
+                    "jira-issue-children",
+                    "jira-webhook",
+                    "jira-note-outbound",
+                    "jira-note-outbound-retry"
+                ],
+                "register": "dossiq",
+                "schema": "case",
+                "visibility": [
+                    "public"
+                ]
+            },
+            "id": "trigger",
+            "type": "openregister.trigger-object"
+        },
+        {
+            "config": {
+                "compute": {
+                    "case": {
+                        "var": "json.object"
+                    }
+                }
+            },
+            "id": "case",
+            "type": "openregister.set-fields"
+        },
+        {
+            "config": {
+                "mapping": "note-to-jira-comment",
+                "output": "comment"
+            },
+            "id": "comment-map",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "condition": {
+                    "and": [
+                        {
+                            "!!": [
+                                {
+                                    "var": "json.comment.target"
+                                }
+                            ]
+                        },
+                        {
+                            "!=": [
+                                {
+                                    "var": "json.comment.message"
+                                },
+                                ""
+                            ]
+                        }
+                    ]
+                }
+            },
+            "id": "linked",
+            "type": "openregister.filter"
+        },
+        {
+            "config": {
+                "bodyFrom": "comment.payload",
+                "endpoint": "/rest/api/3/issue/{{comment.target}}/comment",
+                "method": "POST",
+                "output": "sent",
+                "source": "jira-cloud",
+                "responseMapping": {
+                    "sent": "$"
+                }
+            },
+            "id": "send",
+            "type": "openconnector.source-call",
+            "onError": "branch"
+        },
+        {
+            "config": {
+                "adopt": "only",
+                "adoptText": "{{comment.message}}",
+                "dedupe": "externalId",
+                "externalId": "{{sent.id}}",
+                "message": "{{comment.message}}",
+                "sourceSystem": "jira",
+                "uuid": "{{case.uuid}}",
+                "visibility": "public"
+            },
+            "id": "stamp",
+            "type": "openregister.object-note",
+            "exit": true
+        },
+        {
+            "config": {
+                "dedupe": "message",
+                "message": "Jira refused the public note change to {{comment.target}}, so it was not written: {{error.message}}",
+                "uuid": "{{case.uuid}}",
+                "visibility": "internal"
+            },
+            "id": "refused",
+            "type": "openregister.object-note"
+        },
+        {
+            "config": {
+                "mapping": "jira-note-pending",
+                "output": "mark"
+            },
+            "id": "mark-map",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "condition": {
+                    "==": [
+                        {
+                            "var": "json.mark.changed"
+                        },
+                        true
+                    ]
+                }
+            },
+            "id": "mark-changed",
+            "type": "openregister.filter"
+        },
+        {
+            "config": {
+                "compare": "semantic",
+                "match": [
+                    {
+                        "property": "@self.uuid",
+                        "value": "{{case.uuid}}"
+                    }
+                ],
+                "operation": "update",
+                "output": "marked",
+                "payloadFrom": "mark.payload",
+                "register": "dossiq",
+                "replace": false,
+                "schema": "case"
+            },
+            "id": "mark",
+            "type": "openregister.object-write",
+            "exit": true
+        }
+    ],
+    "slug": "jira-note-outbound",
+    "trigger": "object",
+    "triggerRegister": "dossiq",
+    "triggerSchema": "case"
+}

@@ -36,6 +36,7 @@ use OCP\AppFramework\Bootstrap\IBootContext;
 use OCP\AppFramework\Services\IAppConfig;
 use OCP\IL10N;
 use OCP\IServerContainer;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionClass;
@@ -175,9 +176,8 @@ class SynchronizationContractProviderContractTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/or-integration-provider/spec.md#scenario-mutation-verbs-are-rejected
-	 *
-	 * @dataProvider mutationVerbs
 	 */
+	#[DataProvider('mutationVerbs')]
 	public function testEveryMutationVerbIsRefused(callable $verb): void {
 		$objectService = ObjectServiceMockBuilder::make($this);
 		$objectService->expects($this->never())->method('saveObject');

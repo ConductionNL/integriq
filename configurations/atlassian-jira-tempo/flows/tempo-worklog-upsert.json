@@ -34,7 +34,17 @@
         },
         {
             "from": "case-known",
-            "id": "case-known-parts",
+            "id": "case-known-author-user",
+            "to": "author-user"
+        },
+        {
+            "from": "author-user",
+            "id": "author-user-employee-read",
+            "to": "employee-read"
+        },
+        {
+            "from": "employee-read",
+            "id": "employee-read-parts",
             "to": "parts"
         },
         {
@@ -145,6 +155,37 @@
         },
         {
             "config": {
+                "compute": {
+                    "authorUid": {
+                        "var": {
+                            "cat": [
+                                "json.settings.userMap.",
+                                {
+                                    "var": "json.worklog.author.accountId"
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "id": "author-user",
+            "type": "openregister.set-fields"
+        },
+        {
+            "config": {
+                "filters": {
+                    "nextcloudUserId": "{{authorUid}}"
+                },
+                "limit": 1,
+                "output": "employeeFound",
+                "register": "humaniq",
+                "schema": "employee"
+            },
+            "id": "employee-read",
+            "type": "openregister.object-read"
+        },
+        {
+            "config": {
                 "as": "part",
                 "keepRecord": true,
                 "path": "wfacts.parts"
@@ -165,7 +206,8 @@
                 "compare": "semantic",
                 "keep": {
                     "fields": [
-                        "sourceStatus"
+                        "sourceStatus",
+                        "userId"
                     ],
                     "unmapped": true
                 },
