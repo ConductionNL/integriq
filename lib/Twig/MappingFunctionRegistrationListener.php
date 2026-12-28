@@ -10,6 +10,8 @@
  * - `callSource`: CallService, the governed outbound HTTP client
  * - `getTargetIdByOriginId` / `getOriginIdByTargetId`: the synchronisation
  *   contract store, which maps an id in a source system to its counterpart here
+ * - `contractLinks`: the contracts whose target an object is, so a mapping reads
+ *   an outside id (a Jira key) on the contract rather than on the object
  * - `uuidFor`, `getFiles`, `getFileContents`: Integriq's stable connector ids
  *   and its file reads
  * - `lookup` / `lookupAll`: the administered lookup allowlist
@@ -109,6 +111,7 @@ class MappingFunctionRegistrationListener implements IEventListener {
 			$factory = new MappingRuntimeFactory(container: $this->container);
 			$lookup  = $factory->lookup();
 			$runtime = $factory->create(lookup: $lookup);
+			$contracts = $factory->contracts();
 		} catch (Throwable $e) {
 			// OpenRegister then answers "unknown function" inside the mapping, which names the gap.
 			$this->logger?->warning(
@@ -125,6 +128,7 @@ class MappingFunctionRegistrationListener implements IEventListener {
 		$event->registerFunction(
 			new TwigFunction(name: 'lookupAll', callable: [new MappingListRuntime(lookup: $lookup), 'lookupAll'])
 		);
+		$event->registerFunction(new TwigFunction(name: 'contractLinks', callable: [$contracts, 'contractLinks']));
 
 	}//end handle()
 

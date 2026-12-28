@@ -94,6 +94,8 @@ Every flow arrives disabled.
 
 13. The write-back keeps a worklog's work attributes (since 28 Dec 2026). An edit on cloud reads the worklog from Tempo first, so it costs one more Tempo call. The WBSO attribute changes only when the entry's `wbso` differs, and is written as `tempo.wbsoWrite.yes` or `.no` (default `true` / `false`): set those in the overlay when your WBSO attribute is a list with other values. Run the resync of step 12 before you enable `tempo-entry-edited`, because entries imported earlier carry `wbso` false and an edit would write that to Tempo.
 
+14. Upgrading a package from before 29 Dec 2026? Cases hold no Jira id any more: the issue key and browse address live on the issue's `jira-issues` contract (`originKey`, `originUrl`), and the write-back, Tempo, reconcile and the GitHub publish guard read them there. Cases written earlier still carry `originSystem`, `originIdentifier`, `externeSleutel` and `issueUrl`, and the mappings fall back to them until they are moved. Move them with `occ integriq:contracts:adopt-case-jira-ids` (a dry run that only counts), then the same command with `--apply`, then the dry run once more: `casesCleared` reads 0. A Jira case without a `jira-issues` contract is left as it is and counted in `noContract`. The case's `identifier` stays the issue key.
+
 ## Test it
 
 `tests/postman/integriq-jira-tempo-flows.postman_collection.json` runs the dry run, a real run and a second run that changes nothing, against `tests/mocks/atlassian/server.py`.

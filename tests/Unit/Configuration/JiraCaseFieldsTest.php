@@ -245,7 +245,7 @@ final class JiraCaseFieldsTest extends TestCase {
 	 */
 	public function testSingleModeWritesThePropertyDefinitions(): void {
 		$settings                        = $this->settings();
-		$settings['propertyDefinitions'] = ['type' => '160367e8-8a4d-5c19-ae08-9053aba079d3', 'issueUrl' => 'aaaaaaaa-8a4d-5c19-ae08-9053aba079d3'];
+		$settings['propertyDefinitions'] = ['type' => '160367e8-8a4d-5c19-ae08-9053aba079d3', 'issueUrl' => 'aaaaaaaa-8a4d-5c19-ae08-9053aba079d3', 'trackerStatus' => 'bbbbbbbb-8a4d-5c19-ae08-9053aba079d3'];
 		$settings['site']                = 'https://example.atlassian.net';
 
 		$props = self::properties(case: $this->map(issue: self::issue(), settings: $settings)['case']);
@@ -254,8 +254,9 @@ final class JiraCaseFieldsTest extends TestCase {
 			expected: ['propertyDefinition' => '160367e8-8a4d-5c19-ae08-9053aba079d3', 'name' => 'type', 'value' => 'taak'],
 			actual: $props['type']
 		);
-		$this->assertSame(expected: 'aaaaaaaa-8a4d-5c19-ae08-9053aba079d3', actual: $props['issueUrl']['propertyDefinition']);
-		$this->assertSame(expected: ['name' => 'externeSleutel', 'value' => 'GO-42'], actual: $props['externeSleutel']);
+		$this->assertSame(expected: 'bbbbbbbb-8a4d-5c19-ae08-9053aba079d3', actual: $props['trackerStatus']['propertyDefinition']);
+		$this->assertArrayNotHasKey(key: 'issueUrl', array: $props, message: 'the browse address lives on the contract');
+		$this->assertArrayNotHasKey(key: 'externeSleutel', array: $props, message: 'the issue key lives on the contract');
 	}//end testSingleModeWritesThePropertyDefinitions()
 
 	/**
