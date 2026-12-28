@@ -78,7 +78,8 @@
                 "event": "object.updated",
                 "ignoreWritesFrom": [
                     "github-issue-inbound",
-                    "github-case-outbound"
+                    "github-case-outbound",
+                    "github-case-publish"
                 ],
                 "register": "dossiq",
                 "schema": "case"
