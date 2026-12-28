@@ -31,7 +31,7 @@
         "watchers": "jsonToArray",
         "webhooksActive": "jsonToArray"
     },
-    "description": "The values of one organisation's Jira and Tempo: site, projects, time zone, user map, case types and statuses, custom field ids and Tempo accounts. Applied at the start of every flow under `settings`. The package ships it with generic defaults only; an organisation overlay replaces this mapping as a whole (same slug). `transitions` maps a case status to the id of the Jira transition that reaches it, per project key, with `*` for every project: `{\"*\": {\"<status>\": \"<transition id>\"}, \"CON\": {...}}`; `jira-case-transition` reads it. `tempo.wbsoAttribute` is the key of the Tempo work attribute that marks a WBSO hour, and `tempo.wbsoValues` the lower-case values that count as yes; `tempo.wbsoCaseTags` (empty: off) lets a worklog without that attribute take WBSO from a tag on its case. `tempo.projectMap` maps a Jira project key to the uuid of the project its hours book to.",
+    "description": "The values of one organisation's Jira and Tempo: site, projects, time zone, user map, case types and statuses, custom field ids and Tempo accounts. Applied at the start of every flow under `settings`. The package ships it with generic defaults only; an organisation overlay replaces this mapping as a whole (same slug). `transitions` maps a case status to the id of the Jira transition that reaches it, per project key, with `*` for every project: `{\"*\": {\"<status>\": \"<transition id>\"}, \"CON\": {...}}`; `jira-case-transition` reads it. `tempo.wbsoAttribute` is the key of the Tempo work attribute that marks a WBSO hour, and `tempo.wbsoValues` the lower-case values that count as yes; `tempo.wbsoWrite` (`{\"yes\": \"true\", \"no\": \"false\"}`) holds the values the write-back sends when cloud changes an entry's WBSO; `tempo.wbsoCaseTags` (empty: off) lets a worklog without that attribute take WBSO from a tag on its case. `tempo.projectMap` maps a Jira project key to the uuid of the project its hours book to.",
     "mapping": {
         "caseType": "\"\"",
         "caseTypes": "\"single\"",
@@ -54,7 +54,7 @@
         "status": "{\"byCategory\": {}, \"byName\": {}}",
         "strippenkaart": "{\"accountAttribute\": \"\", \"accountField\": \"\", \"administrationId\": \"\", \"budgetField\": \"\", \"budgetIssueType\": \"\", \"cardCategory\": \"\", \"currency\": \"EUR\", \"enabled\": false, \"lowBalanceRatio\": 0.1}",
         "tagFields": "{}",
-        "tempo": "{\"accountAttribute\": \"\", \"caseObjectType\": \"dossiq:case\", \"leaveAccounts\": {}, \"leaveGapDays\": 3, \"leaveReasonLabels\": {}, \"maxDescriptionChars\": 2000, \"maxHoursPerBooking\": 24, \"wbsoAttribute\": \"\", \"leaveAccountIssues\": {}, \"wbsoValues\": [\"true\", \"yes\", \"ja\", \"1\", \"wbso\"], \"wbsoCaseTags\": [], \"projectMap\": {}}",
+        "tempo": "{\"accountAttribute\": \"\", \"caseObjectType\": \"dossiq:case\", \"leaveAccounts\": {}, \"leaveGapDays\": 3, \"leaveReasonLabels\": {}, \"maxDescriptionChars\": 2000, \"maxHoursPerBooking\": 24, \"wbsoAttribute\": \"\", \"leaveAccountIssues\": {}, \"wbsoValues\": [\"true\", \"yes\", \"ja\", \"1\", \"wbso\"], \"wbsoCaseTags\": [], \"projectMap\": {}, \"wbsoWrite\": {\"yes\": \"true\", \"no\": \"false\"}}",
         "timeZone": "\"Europe/Amsterdam\"",
         "trackerStatus": "{\"done\": \"gesloten\", \"indeterminate\": \"in behandeling\", \"new\": \"open\"}",
         "transitions": "{\"*\": {}}",
@@ -69,5 +69,5 @@
     "reference": "https://integriq.app/configurations/atlassian-jira-tempo/mappings/jira-tempo-settings",
     "slug": "jira-tempo-settings",
     "unset": [],
-    "version": "1.1.0"
+    "version": "1.2.0"
 }
