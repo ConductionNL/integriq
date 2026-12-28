@@ -22,6 +22,7 @@ use OCA\Integriq\Service\Objecten\NarrowedObjectReads;
 use OCA\Integriq\Service\Objecten\ObjectEndpointHandler;
 use OCA\Integriq\Service\Objecten\ObjectRecordTranslator;
 use OCA\Integriq\Service\Objecten\ObjecttypeRegistry;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
@@ -164,9 +165,8 @@ class ObjectEndpointPagedReadTest extends TestCase {
 	 * @param string               $principal The principal.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider plainLists
 	 */
+	#[DataProvider('plainLists')]
 	public function testAPlainListReadsOnePageAndAnswersWhatTheFullReadAnswers(array $query, string $principal): void {
 		$expected = $this->handler(pageRead: false)->index($query, 'https://example.test', $principal);
 		$this->reads = [];
@@ -214,9 +214,8 @@ class ObjectEndpointPagedReadTest extends TestCase {
 	 * @param array<string, mixed> $query The query.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider filteredLists
 	 */
+	#[DataProvider('filteredLists')]
 	public function testAFilteredOrOrderedListKeepsTheFullRead(array $query): void {
 		$expected = $this->handler(pageRead: false)->index($query, 'https://example.test', 'alice');
 		$this->reads = [];
@@ -248,9 +247,8 @@ class ObjectEndpointPagedReadTest extends TestCase {
 	 * @param array<string, string> $sort  The sort OpenRegister is asked for.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider pushedOrderings
 	 */
+	#[DataProvider('pushedOrderings')]
 	public function testAnOrderedListReadsOneOrderedPageAndAnswersWhatTheFullReadAnswers(array $query, array $sort): void {
 		$expected = $this->handler(pageRead: false)->index($query, 'https://example.test', 'alice');
 		$this->reads = [];
@@ -286,9 +284,8 @@ class ObjectEndpointPagedReadTest extends TestCase {
 	 * @param callable $pageRead The failing page read.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider failingPageReads
 	 */
+	#[DataProvider('failingPageReads')]
 	public function testAFailedPageReadFallsBackToTheFullRead(callable $pageRead): void {
 		$query = ['type' => 'aaa', 'pageSize' => 3, 'page' => 2];
 		$expected = $this->handler(pageRead: false)->index($query, 'https://example.test', 'alice');

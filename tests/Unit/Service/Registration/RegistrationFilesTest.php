@@ -195,7 +195,6 @@ class RegistrationFilesTest extends TestCase {
 	 * @param bool|null                  $user      Null: the account is unknown; true: it is disabled; false: never asked.
 	 * @param string                     $message   Part of the refusal message.
 	 *
-	 * @dataProvider unusableAccounts
 	 *
 	 * @return void
 	 */

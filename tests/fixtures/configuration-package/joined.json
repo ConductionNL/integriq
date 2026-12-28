@@ -1,0 +1,80 @@
+{
+    "components": {
+        "sources": {
+            "crm": {
+                "slug": "crm",
+                "name": "CRM",
+                "location": "https://crm.example.org/api",
+                "type": "api"
+            },
+            "no-slug": {
+                "name": "A source without a slug",
+                "type": "api"
+            }
+        },
+        "mappings": {
+            "contact-to-person": {
+                "slug": "contact-to-person",
+                "name": "Contact to person",
+                "mapping": {
+                    "name": "{{ fullName }}"
+                },
+                "unset": [
+                    "internalId"
+                ]
+            }
+        },
+        "rules": {
+            "only-active": {
+                "slug": "only-active",
+                "name": "Only active",
+                "conditions": {
+                    "==": [
+                        {
+                            "var": "active"
+                        },
+                        true
+                    ]
+                }
+            }
+        },
+        "endpoints": {
+            "contacts": {
+                "slug": "contacts",
+                "name": "Contacts",
+                "endpoint": "/contacts",
+                "methods": [
+                    "GET"
+                ]
+            }
+        },
+        "synchronizations": {
+            "crm-contacts": {
+                "slug": "crm-contacts",
+                "name": "CRM contacts",
+                "sourceId": "crm",
+                "targetType": "register/schema"
+            }
+        },
+        "jobs": {
+            "nightly": {
+                "slug": "nightly",
+                "name": "Nightly",
+                "interval": 86400,
+                "isEnabled": false
+            }
+        },
+        "flows": {
+            "on-contact": {
+                "slug": "on-contact",
+                "name": "On contact",
+                "steps": [
+                    {
+                        "type": "map",
+                        "mapping": "contact-to-person"
+                    }
+                ]
+            }
+        }
+    }
+}
