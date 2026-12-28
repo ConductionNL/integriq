@@ -110,6 +110,26 @@ class DsoIngestService implements PortalRequestIntakeInterface {
 	private const OUTBOUND_TYPES = ['status', 'besluit'];
 
 	/**
+	 * The translator fields a `mapped` verzoek takes over.
+	 */
+	private const MAPPED_FIELDS = ['mappedTitle', 'mappedSummary', 'mappedChannel', 'mappedPriority', 'requester'];
+
+	/**
+	 * The translator fields of a first delivery, empty until it is mapped and routed.
+	 */
+	private const UNMAPPED_FIELDS = [
+		'mappedTitle' => '',
+		'mappedSummary' => '',
+		'mappedChannel' => '',
+		'mappedPriority' => '',
+		'requester' => [],
+		'status' => 'received',
+		'errorDetail' => null,
+		'correlationId' => '',
+		'targetCase' => [],
+	];
+
+	/**
 	 * Constructor.
 	 *
 	 * @param ORObjectService $objectService OR object service for source/verzoek/message persistence.
@@ -156,10 +176,7 @@ class DsoIngestService implements PortalRequestIntakeInterface {
 	 * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/tasks.md#task-2
 	 */
 	public function ingest(array $parsedRequest, ?DsoIdentity $identity = null): ObjectEntity {
-		$actingUserId = '';
-		if ($identity !== null) {
-			$actingUserId = $identity->account->getUID();
-		}
+		$actingUserId = ($identity?->account->getUID() ?? '');
 
 		$existing = $this->findDelivered(parsedRequest: $parsedRequest);
 		if ($existing !== null && ($existing->getObject()['status'] ?? null) !== 'received') {
@@ -175,44 +192,66 @@ class DsoIngestService implements PortalRequestIntakeInterface {
 		try {
 			$mapped = $this->translator->translate(request: $parsedRequest);
 		} catch (DsoTranslationException $exception) {
-			$this->logger->warning(
-				'[DsoIngestService] translation failed for verzoek ' . $request->getUuid(),
-				['exception' => $exception->getMessage()]
-			);
-
 			return $this->enqueueAttachmentFetch(
-				request: $this->objectService->saveObject(
-					object: array_merge(
-						$request->getObject(),
-						['status' => 'failed', 'errorDetail' => $exception->getMessage()]
-					),
-					options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_VERZOEK, uuid: $request->getUuid())
-				),
+				request: $this->saveFailed(request: $request, exception: $exception),
 				actingUserId: $actingUserId
 			);
 		}
 
-		$data = $request->getObject();
-		$data['mappedTitle'] = $mapped['mappedTitle'];
-		$data['mappedSummary'] = $mapped['mappedSummary'];
-		$data['mappedChannel'] = $mapped['mappedChannel'];
-		$data['mappedPriority'] = $mapped['mappedPriority'];
-		$data['requester'] = $mapped['requester'];
-		$data = array_merge(
-			$data,
-			$this->activityMapper->mapRequest(activiteiten: (array)($parsedRequest['activiteiten'] ?? []))
-		);
-		$data['status'] = 'mapped';
-
 		return $this->enqueueAttachmentFetch(
-			request: $this->objectService->saveObject(
-				object: $data,
-				options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_VERZOEK, uuid: $request->getUuid())
-			),
+			request: $this->saveMapped(request: $request, translation: ['mapped' => $mapped, 'parsedRequest' => $parsedRequest]),
 			actingUserId: $actingUserId
 		);
 
 	}//end ingest()
+
+	/**
+	 * Mark a verzoek `failed` with the translation failure.
+	 *
+	 * @param ObjectEntity            $request   The stored `received` record.
+	 * @param DsoTranslationException $exception The translation failure.
+	 *
+	 * @return ObjectEntity The saved record.
+	 *
+	 * @spec openspec/changes/archive/2026-07-15-dso-connector-adapter/specs/dso-connector-adapter/spec.md#requirement-dso_verzoek-lifecycle-with-per-verzoek-isolation-req-003
+	 */
+	private function saveFailed(ObjectEntity $request, DsoTranslationException $exception): ObjectEntity {
+		$this->logger->warning(
+			'[DsoIngestService] translation failed for verzoek ' . $request->getUuid(),
+			['exception' => $exception->getMessage()]
+		);
+
+		return $this->objectService->saveObject(
+			object: array_merge($request->getObject(), ['status' => 'failed', 'errorDetail' => $exception->getMessage()]),
+			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_VERZOEK, uuid: $request->getUuid())
+		);
+	}//end saveFailed()
+
+	/**
+	 * Save a translated verzoek as `mapped`.
+	 *
+	 * @param ObjectEntity         $request     The stored `received` record.
+	 * @param array<string, mixed> $translation The translator output (`mapped`) and the parsed verzoek (`parsedRequest`).
+	 *
+	 * @return ObjectEntity The saved record.
+	 *
+	 * @spec openspec/changes/archive/2026-07-15-dso-connector-adapter/specs/dso-connector-adapter/spec.md#requirement-dso_verzoek-lifecycle-with-per-verzoek-isolation-req-003
+	 */
+	private function saveMapped(ObjectEntity $request, array $translation): ObjectEntity {
+		$data = $request->getObject();
+		foreach (self::MAPPED_FIELDS as $field) {
+			$data[$field] = $translation['mapped'][$field];
+		}
+
+		$activities = (array)($translation['parsedRequest']['activiteiten'] ?? []);
+		$data = array_merge($data, $this->activityMapper->mapRequest(activiteiten: $activities));
+		$data['status'] = 'mapped';
+
+		return $this->objectService->saveObject(
+			object: $data,
+			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_VERZOEK, uuid: $request->getUuid())
+		);
+	}//end saveMapped()
 
 	/**
 	 * Find a verzoek DSO-LV delivered before, under the acting account's rights.
@@ -267,24 +306,7 @@ class DsoIngestService implements PortalRequestIntakeInterface {
 	 * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/tasks.md#task-2
 	 */
 	private function createReceived(array $parsedRequest, ?DsoIdentity $identity): ObjectEntity {
-		$object = [
-			'verzoekId' => (string)($parsedRequest['verzoekId'] ?? ''),
-			'bronorganisatie' => (string)($parsedRequest['bronorganisatie'] ?? ''),
-			'type' => (string)($parsedRequest['type'] ?? ''),
-			'submissionDate' => (string)($parsedRequest['submissionDate'] ?? ''),
-			'rawRequest' => $parsedRequest,
-			'mappedTitle' => '',
-			'mappedSummary' => '',
-			'mappedChannel' => '',
-			'mappedPriority' => '',
-			'requester' => [],
-			'status' => 'received',
-			'errorDetail' => null,
-			'correlationId' => '',
-			'targetCase' => [],
-			'receivedAt' => (new DateTime())->format('c'),
-			'attachments' => $this->pendingAttachments(references: ($parsedRequest['bijlagen'] ?? [])),
-		];
+		$object = $this->receivedObject(parsedRequest: $parsedRequest);
 
 		if ($identity !== null) {
 			$object['receivedVia'] = [
@@ -299,6 +321,43 @@ class DsoIngestService implements PortalRequestIntakeInterface {
 		);
 
 	}//end createReceived()
+
+	/**
+	 * The `received` shape of a first delivery.
+	 *
+	 * @param array<string, mixed> $parsedRequest The parsed verzoek.
+	 *
+	 * @return array<string, mixed> The verzoek object before it is saved.
+	 *
+	 * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/tasks.md#task-2
+	 */
+	private function receivedObject(array $parsedRequest): array {
+		return array_merge(
+			self::identityOf(parsedRequest: $parsedRequest),
+			self::UNMAPPED_FIELDS,
+			[
+				'receivedAt' => (new DateTime())->format('c'),
+				'attachments' => $this->pendingAttachments(references: ($parsedRequest['bijlagen'] ?? [])),
+			]
+		);
+	}//end receivedObject()
+
+	/**
+	 * The fields that name a verzoek, taken from the parsed delivery.
+	 *
+	 * @param array<string, mixed> $parsedRequest The parsed verzoek.
+	 *
+	 * @return array<string, mixed> The verzoek id, bronorganisatie, type, submission date and the raw request.
+	 */
+	private static function identityOf(array $parsedRequest): array {
+		return [
+			'verzoekId' => (string)($parsedRequest['verzoekId'] ?? ''),
+			'bronorganisatie' => (string)($parsedRequest['bronorganisatie'] ?? ''),
+			'type' => (string)($parsedRequest['type'] ?? ''),
+			'submissionDate' => (string)($parsedRequest['submissionDate'] ?? ''),
+			'rawRequest' => $parsedRequest,
+		];
+	}//end identityOf()
 
 	/**
 	 * Queue one {@see \OCA\Integriq\BackgroundJob\FetchDsoAttachmentsJob} for a request that has bijlagen.
@@ -479,6 +538,74 @@ class DsoIngestService implements PortalRequestIntakeInterface {
 	 * @spec openspec/changes/archive/2026-07-15-dso-connector-adapter/specs/dso-connector-adapter/spec.md#requirement-outbound-status-besluit-post-with-per-message-audit-req-006
 	 */
 	public function postOutbound(string $requestUuid, string $type, array $fields = []): array {
+		$request = $this->outboundVerzoek(requestUuid: $requestUuid, type: $type);
+
+		$requestId = (string)($request->getObject()['verzoekId'] ?? '');
+		$configuration = ($this->resolveActiveSource()->getObject()['configuration'] ?? []);
+		$provider = $this->resolveProvider(configuration: $configuration);
+
+		$payload = array_merge(['verzoekId' => $requestId, 'timestamp' => (new DateTime())->format('c')], $fields);
+
+		$sent = $this->dispatch(
+			provider: $provider,
+			message: ['configuration' => $configuration, 'requestId' => $requestId, 'type' => $type, 'payload' => $payload]
+		);
+		$ref = $sent['ref'];
+		$error = $sent['error'];
+		$status = 'sent';
+		if ($error !== null) {
+			$status = 'failed';
+		}
+
+		$this->saveMessage(
+			message: ['ref' => $ref, 'type' => $type, 'status' => $status, 'payload' => $payload, 'error' => $error],
+			requestUuid: $requestUuid
+		);
+
+		if ($status === 'failed') {
+			throw new DsoProviderException(message: (string)$error);
+		}
+
+		return ['ref' => $ref, 'type' => $type, 'status' => $status];
+	}//end postOutbound()
+
+	/**
+	 * Hand one outbound message to the provider, turning a transport failure into data.
+	 *
+	 * @param DsoConnectorProviderInterface $provider The outbound provider.
+	 * @param array<string, mixed>          $message  The source `configuration`, the verzoek id (`requestId`),
+	 *                                                the message kind (`type`) and the message `payload`.
+	 *
+	 * @return array{ref: string, error: string|null} The provider reference, or the failure message.
+	 */
+	private function dispatch(DsoConnectorProviderInterface $provider, array $message): array {
+		try {
+			$ref = $provider->send(
+				sourceConfiguration: $message['configuration'],
+				requestId: $message['requestId'],
+				type: $message['type'],
+				payload: $message['payload']
+			);
+		} catch (DsoProviderException $exception) {
+			return ['ref' => '', 'error' => $exception->getMessage()];
+		}
+
+		return ['ref' => $ref, 'error' => null];
+	}//end dispatch()
+
+	/**
+	 * Check the outbound type and load the verzoek the message concerns.
+	 *
+	 * @param string $requestUuid The `dso_verzoek` uuid.
+	 * @param string $type        The message kind.
+	 *
+	 * @return ObjectEntity The verzoek.
+	 *
+	 * @throws DsoTranslationException When the type is unknown or the verzoek is not found.
+	 *
+	 * @spec openspec/changes/archive/2026-07-15-dso-connector-adapter/specs/dso-connector-adapter/spec.md#requirement-outbound-status-besluit-post-with-per-message-audit-req-006
+	 */
+	private function outboundVerzoek(string $requestUuid, string $type): ObjectEntity {
 		if (in_array($type, self::OUTBOUND_TYPES, true) === false) {
 			throw new DsoTranslationException(
 				message: 'Unknown outbound DSO message type "' . $type . '" (must be `status` or `besluit`).'
@@ -493,48 +620,26 @@ class DsoIngestService implements PortalRequestIntakeInterface {
 			throw new DsoTranslationException(message: 'No dso_verzoek found for uuid "' . $requestUuid . '".');
 		}
 
-		$requestId = (string)($request->getObject()['verzoekId'] ?? '');
-		$source = $this->resolveActiveSource();
-		$configuration = ($source->getObject()['configuration'] ?? []);
-		$provider = $this->resolveProvider(configuration: $configuration);
+		return $request;
+	}//end outboundVerzoek()
 
-		$payload = array_merge(['verzoekId' => $requestId, 'timestamp' => (new DateTime())->format('c')], $fields);
-
-		$status = 'sent';
-		$error = null;
-		$ref = '';
-		try {
-			$ref = $provider->send(
-				sourceConfiguration: $configuration,
-				requestId: $requestId,
-				type: $type,
-				payload: $payload
-			);
-		} catch (DsoProviderException $exception) {
-			$status = 'failed';
-			$error = $exception->getMessage();
-		}
-
+	/**
+	 * Persist the `dso_message` audit row of one outbound dispatch.
+	 *
+	 * @param array<string, mixed> $message     ref, type, status, payload and error of the dispatch.
+	 * @param string               $requestUuid The `dso_verzoek` uuid.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-07-15-dso-connector-adapter/specs/dso-connector-adapter/spec.md#requirement-outbound-status-besluit-post-with-per-message-audit-req-006
+	 */
+	private function saveMessage(array $message, string $requestUuid): void {
 		$this->objectService->saveObject(
-			object: [
-				'ref' => $ref,
-				'type' => $type,
-				'status' => $status,
-				'payload' => $payload,
-				'verzoekUuid' => $requestUuid,
-				'error' => $error,
-				'syncedAt' => (new DateTime())->format('c'),
-			],
+			object: $message + ['verzoekUuid' => $requestUuid, 'syncedAt' => (new DateTime())->format('c')],
 			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_MESSAGE),
 			_rbac: false
 		);
-
-		if ($status === 'failed') {
-			throw new DsoProviderException(message: (string)$error);
-		}
-
-		return ['ref' => $ref, 'type' => $type, 'status' => $status];
-	}//end postOutbound()
+	}//end saveMessage()
 
 	/**
 	 * Resolve the single active `dso` outbound source
