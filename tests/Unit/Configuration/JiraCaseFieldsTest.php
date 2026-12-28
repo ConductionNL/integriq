@@ -245,7 +245,7 @@ final class JiraCaseFieldsTest extends TestCase {
 	 */
 	public function testSingleModeWritesThePropertyDefinitions(): void {
 		$settings                        = $this->settings();
-		$settings['propertyDefinitions'] = ['type' => '160367e8-8a4d-5c19-ae08-9053aba079d3', 'issueUrl' => 'aaaaaaaa-8a4d-5c19-ae08-9053aba079d3'];
+		$settings['propertyDefinitions'] = ['type' => '160367e8-8a4d-5c19-ae08-9053aba079d3', 'issueUrl' => 'aaaaaaaa-8a4d-5c19-ae08-9053aba079d3', 'trackerStatus' => 'bbbbbbbb-8a4d-5c19-ae08-9053aba079d3'];
 		$settings['site']                = 'https://example.atlassian.net';
 
 		$props = self::properties(case: $this->map(issue: self::issue(), settings: $settings)['case']);
@@ -254,8 +254,9 @@ final class JiraCaseFieldsTest extends TestCase {
 			expected: ['propertyDefinition' => '160367e8-8a4d-5c19-ae08-9053aba079d3', 'name' => 'type', 'value' => 'taak'],
 			actual: $props['type']
 		);
-		$this->assertSame(expected: 'aaaaaaaa-8a4d-5c19-ae08-9053aba079d3', actual: $props['issueUrl']['propertyDefinition']);
-		$this->assertSame(expected: ['name' => 'externeSleutel', 'value' => 'GO-42'], actual: $props['externeSleutel']);
+		$this->assertSame(expected: 'bbbbbbbb-8a4d-5c19-ae08-9053aba079d3', actual: $props['trackerStatus']['propertyDefinition']);
+		$this->assertArrayNotHasKey(key: 'issueUrl', array: $props, message: 'the browse address lives on the contract');
+		$this->assertArrayNotHasKey(key: 'externeSleutel', array: $props, message: 'the issue key lives on the contract');
 	}//end testSingleModeWritesThePropertyDefinitions()
 
 	/**
@@ -291,17 +292,17 @@ final class JiraCaseFieldsTest extends TestCase {
 		$settings['site']                = 'https://example.atlassian.net';
 		$settings['typeCaseTypes']       = ['bug' => self::BUG_TYPE];
 		$settings['propertyDefinitions'] = [
-			self::BUG_TYPE  => ['issueUrl' => 'bbbbbbbb-0000-5000-8000-000000000001', 'component' => 'bbbbbbbb-0000-5000-8000-000000000002'],
-			self::CASE_TYPE => ['issueUrl' => 'cccccccc-0000-5000-8000-000000000001', 'type' => 'cccccccc-0000-5000-8000-000000000003'],
+			self::BUG_TYPE  => ['trackerStatus' => 'bbbbbbbb-0000-5000-8000-000000000001', 'component' => 'bbbbbbbb-0000-5000-8000-000000000002'],
+			self::CASE_TYPE => ['trackerStatus' => 'cccccccc-0000-5000-8000-000000000001', 'type' => 'cccccccc-0000-5000-8000-000000000003'],
 		];
 		$fields = ['components' => [['name' => 'API']]];
 
 		$bug = self::properties(case: $this->map(issue: self::issue(fields: $fields + ['issuetype' => ['name' => 'Bug']]), settings: $settings)['case']);
-		$this->assertSame(expected: 'bbbbbbbb-0000-5000-8000-000000000001', actual: $bug['issueUrl']['propertyDefinition']);
+		$this->assertSame(expected: 'bbbbbbbb-0000-5000-8000-000000000001', actual: $bug['trackerStatus']['propertyDefinition']);
 		$this->assertSame(expected: 'bbbbbbbb-0000-5000-8000-000000000002', actual: $bug['component']['propertyDefinition']);
 
 		$task = self::properties(case: $this->map(issue: self::issue(fields: $fields), settings: $settings)['case']);
-		$this->assertSame(expected: 'cccccccc-0000-5000-8000-000000000001', actual: $task['issueUrl']['propertyDefinition'], message: 'the default case type has its own definitions');
+		$this->assertSame(expected: 'cccccccc-0000-5000-8000-000000000001', actual: $task['trackerStatus']['propertyDefinition'], message: 'the default case type has its own definitions');
 		$this->assertSame(expected: 'cccccccc-0000-5000-8000-000000000003', actual: $task['type']['propertyDefinition']);
 		$this->assertSame(expected: ['name' => 'component', 'value' => 'API'], actual: $task['component'], message: 'a name the type does not define stays name-only');
 	}//end testDefinitionsPerCaseTypeFollowTheRoutedCaseType()
@@ -316,10 +317,10 @@ final class JiraCaseFieldsTest extends TestCase {
 	public function testAFlatDefinitionMapStillWorksForARoutedType(): void {
 		$settings                        = $this->settings();
 		$settings['typeCaseTypes']       = ['bug' => self::BUG_TYPE];
-		$settings['propertyDefinitions'] = ['externeSleutel' => 'dddddddd-0000-5000-8000-000000000001'];
+		$settings['propertyDefinitions'] = ['trackerStatus' => 'dddddddd-0000-5000-8000-000000000001'];
 
 		$bug = self::properties(case: $this->map(issue: self::issue(fields: ['issuetype' => ['name' => 'Bug']]), settings: $settings)['case']);
-		$this->assertSame(expected: 'dddddddd-0000-5000-8000-000000000001', actual: $bug['externeSleutel']['propertyDefinition']);
+		$this->assertSame(expected: 'dddddddd-0000-5000-8000-000000000001', actual: $bug['trackerStatus']['propertyDefinition']);
 	}//end testAFlatDefinitionMapStillWorksForARoutedType()
 
 	/**
