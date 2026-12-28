@@ -175,5 +175,7 @@
   - `SessionlessCredentials` and its tests
   - the `ServiceBindings` entries
 
+  - [x] GitHub issue sync: `Service/IssueTrackerSync/**`, `IssueTrackerPollJob`, `IssueWriteBackJob`, the three IssueTracker controllers, their routes, the `IssueCaseStore` binding, the unused `issueSyncForm.js`/`issueSyncSections.js` and the `integriq-issue-tracker-sync` Newman collection are deleted. Both parity tests compare against frozen outputs (`tests/fixtures/parity/`). Replacement: the `configurations/github-issues` package and its flows.
+
   The PR lists, per deleted class, its replacement (design D2). Then check that `grep -rliE 'jira|tempo|github' lib/` finds only generic code and examples.
 - [ ] 7.6 OpenRegister PR B (beta.7): remove the deprecated #16509 facade, `WebhookDelivery` and `WebhookSignatures`, after a fleet-wide grep shows no callers.
