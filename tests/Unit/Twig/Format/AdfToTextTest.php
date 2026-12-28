@@ -62,8 +62,28 @@ class AdfToTextTest extends TestCase {
 	 * @return void
 	 */
 	public function testADocumentFlattens(): void {
-		$this->assertSame(expected: "Hallo @Jan\n- een\na | b\n[media:m1]```\nx=1\n```", actual: (new AdfToText())->convert(value: self::document()));
+		$this->assertSame(expected: "Hallo @Jan\n- een\na | b\n[attachment: m1]```\nx=1\n```", actual: (new AdfToText())->convert(value: self::document()));
 	}//end testADocumentFlattens()
+
+	/**
+	 * Inline media name the attachment's file, the name it is stored under with its case.
+	 *
+	 * @return void
+	 */
+	public function testMediaNameTheStoredFile(): void {
+		$document = [
+			'type' => 'doc',
+			'content' => [
+				['type' => 'mediaSingle', 'content' => [['type' => 'media', 'attrs' => ['id' => '6e1f-uuid', 'alt' => 'screenshot.png']]]],
+				[
+					'type' => 'paragraph',
+					'content' => [['type' => 'text', 'text' => 'zie '], ['type' => 'mediaInline', 'attrs' => ['id' => 'a2', 'alt' => 'offerte.pdf']]],
+				],
+			],
+		];
+
+		$this->assertSame(expected: "[attachment: screenshot.png]zie [attachment: offerte.pdf]", actual: (new AdfToText())->convert(value: $document));
+	}//end testMediaNameTheStoredFile()
 
 	/**
 	 * A scalar passes through as text; nothing is empty.

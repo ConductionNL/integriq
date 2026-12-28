@@ -98,9 +98,11 @@ class StUFFieldMapperTest extends TestCase {
 	}//end testIsoDateToStUF()
 
 	/**
-	 * Test StUF date to ISO date conversion.
+	 * Test StUF date to ISO date conversion: "19900515" is stored as the date "1990-05-15".
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/stuf-adapter/spec.md#scenario-date-transformation-to-iso-8601
 	 */
 	public function testStufDateToISO(): void {
 		$this->assertSame('1990-05-15', $this->mapper->stufDateToISO('19900515'));

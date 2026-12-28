@@ -5,7 +5,7 @@
   - [x] Status: flow `jira-case-transition`; a status without a transition leaves an internal note on the case with the reason. Verify: `JiraTempoOutboundPackageTest::testStatusRunsTheMappedTransition`.
   - [x] Title as the issue summary. Verify: `JiraTempoOutboundPackageTest::testTitleBecomesSummary`.
   - [x] Description: the case's Markdown as Atlassian Document Format through the new `markdown` to `adf` converter (`MarkdownToAdf`, REQ-FSS-002 delta), an emptied description clearing the issue's. Verify: `JiraTempoOutboundPackageTest::testDescriptionBecomesAdf`, `MarkdownToAdfTest` (round trip of the converter fixture).
-  - [ ] Assignee by e-mail (`/rest/api/3/user/search`), an unmatched user recorded on the case.
+  - [x] Assignee by e-mail (`/rest/api/3/user/search`), an unmatched user recorded on the case: flow `jira-case-assignee` and mapping `case-to-jira-assignee` (`userEmail` of the case's `behandelaar`). Verify: `JiraTempoOutboundPackageTest::testAssigneeIsLookedUpByEmail`, `testAssigneeFlowWritesOrRecordsTheUnmatchedUser`.
 - [x] 3. `jira-note-outbound`: public note to comment, storing the comment id (REQ-JTS-023). Verify: `tests/Unit/Configuration/JiraTempoOutboundPackageTest.php` (target, comment request, author line).
   - Not verified on a stack: the field that carries the note's author in the `object.noteAdded` payload (the mapping reads `actorDisplayName`, `authorName`, `actorId`, `author` in that order), and the `adopt: only` stamp. A note longer than the inbound `comments.maxChars` comes back split in parts whose ids carry `#n`, so the stamp on the whole note does not match them yet.
 - [ ] 4. `tempo-worklog-outbound`: timesheet entry to worklog, storing the worklog id (REQ-JTS-024)
