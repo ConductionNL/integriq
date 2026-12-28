@@ -254,6 +254,8 @@ class FlowHandler {
 	 * @param array<string, array<string, string>> $lookup Per entity type, slugs mapped to ids.
 	 *
 	 * @return array<int, mixed>
+	 *
+	 * @spec openspec/changes/portable-flows/specs/configuration-export-import/spec.md#requirement-an-import-onto-a-published-flow-becomes-a-new-draft-version
 	 */
 	public function translateNodes(array $nodes, array $lookup): array {
 		foreach ($nodes as $position => $node) {
@@ -296,7 +298,7 @@ class FlowHandler {
 		}
 
 		foreach ($nodes as $position => $node) {
-			if (is_array($node) === true && is_array($node['config'] ?? null) === true && trim((string)($node['config']['runAs'] ?? 'x')) === '') {
+			if (self::hasEmptyRunAs(node: $node) === true) {
 				$node['config']['runAs'] = $uid;
 				$nodes[$position]        = $node;
 			}
@@ -306,9 +308,28 @@ class FlowHandler {
 	}//end fillRunAs()
 
 	/**
+	 * Whether a node declares a `runAs` and leaves it empty.
+	 *
+	 * @param mixed $node A flow node.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/changes/flows-run-as-importing-admin/specs/configuration-export-import/spec.md
+	 */
+	private static function hasEmptyRunAs(mixed $node): bool {
+		if (is_array($node) === false || is_array($node['config'] ?? null) === false) {
+			return false;
+		}
+
+		return array_key_exists('runAs', $node['config']) === true && trim((string)$node['config']['runAs']) === '';
+	}//end hasEmptyRunAs()
+
+	/**
 	 * The user id of the signed-in importer, or '' when no one is signed in.
 	 *
 	 * @return string
+	 *
+	 * @spec openspec/changes/flows-run-as-importing-admin/specs/configuration-export-import/spec.md
 	 */
 	private function importingUid(): string {
 		$user = $this->userSession?->getUser();
