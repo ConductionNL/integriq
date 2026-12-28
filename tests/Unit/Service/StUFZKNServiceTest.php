@@ -145,6 +145,8 @@ class StUFZKNServiceTest extends TestCase {
 	/**
 	 * Test that a valid zakLk01 creates a zaak and returns Bv03.
 	 *
+	 * @spec openspec/specs/stuf-adapter/spec.md#scenario-create-zaak-from-zaklk01-returns-bv03
+	 *
 	 * @return void
 	 */
 	public function testHandleZakLk01CreatesZaakAndReturnsBv03(): void {

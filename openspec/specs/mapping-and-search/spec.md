@@ -23,20 +23,16 @@ code already exists.
 
 ### Requirement: Mapping Management UI (REQ-UI-001)
 
-Integriq MUST provide a Mappings section in its SPA where administrators can
-browse, create, edit, and test mapping configurations.
+Integriq MUST provide a mapping detail page (`/mappings/:id`, the `MappingDetail`
+custom page) where administrators can edit and test a mapping configuration.
 
-#### Scenario: mappings list page mounts and shows content
-
-- GIVEN an authenticated admin visits the integriq app
-- WHEN they navigate to the Mappings section via the sidebar or direct URL
-- THEN the Mappings index page renders inside the app-content area with content visible
-
-#### Scenario: Add Mapping button opens the creation modal
-
-- GIVEN the Mappings index page is loaded
-- WHEN the user clicks the "Add Mapping" button
-- THEN a modal/dialog opens containing the mapping creation form
+Earlier versions of this requirement also described a Mappings index page and an
+"Add Mapping" creation modal. The manifest has no such page (its only mapping page is
+`MappingDetail`; checked 28 Dec 2026, integriq#5545), and integriq#1129 was closed on
+8 December 2026 because the old Mappings page was removed in favour of flows. Their two
+scenarios are removed. The wording of the detail scenario below still says "in the
+Mappings list", which is no longer a page; it is kept until the detail page is
+re-specified.
 
 #### Scenario: Mapping detail page renders for an existing mapping
 
@@ -107,21 +103,21 @@ checks.
 - GIVEN a value of `"yes"`, `"true"`, or `1` with a `bool` cast
 - WHEN `handleCast()` runs
 - THEN the value becomes boolean `true`; any other value becomes `false`
-- @e2e exclude covered by `tests/Unit/Service/MappingServiceCastTest.php::testValueCast` (phpunit), the `bool` and `boolean` data sets: `1`, `YES` and `True` give true, `no` gives false; backend behaviour with no browser surface
+- @e2e exclude covered by `tests/Unit/Service/MappingServiceCastTest.php::testValueCast` (phpunit), whose cases turn `YES`, `True` and `1` into true and `no` into false under the `bool` and `boolean` casts; backend behaviour with no browser surface
 
 #### Scenario: unsetIfValue removes a matching key
 
 - GIVEN a `unsetIfValue==X` cast and the mapped value equals `X`
 - WHEN `handleCast()` runs
 - THEN the key is deleted from the output and not re-set
-- @e2e exclude covered by `tests/Unit/Service/MappingServiceCastTest.php::testDeletingCast` (phpunit), which asserts the key is gone and the sibling key stays; backend behaviour with no browser surface
+- @e2e exclude covered by `tests/Unit/Service/MappingServiceCastTest.php::testDeletingCast` (phpunit), whose `unsetIfValue==x` case with the value `x` removes the key from the output, while `testValueCast` keeps a key whose value does not match; backend behaviour with no browser surface
 
 #### Scenario: Unknown cast leaves the value unchanged
 
 - GIVEN a `cast` directive that matches no known case
 - WHEN `handleCast()` runs
 - THEN the value passes through unmodified (default branch)
-- @e2e exclude covered by `tests/Unit/Service/MappingServiceCastTest.php::testValueCast` (phpunit), the `unknown cast keeps value` data set; backend behaviour with no browser surface
+- @e2e exclude covered by `tests/Unit/Service/MappingServiceCastTest.php::testValueCast` (phpunit), whose `doesNotExist` case returns `x` unmodified; backend behaviour with no browser surface
 
 ### Requirement: Resolve mappings through the OpenRegister object shim (REQ-003)
 
@@ -185,28 +181,17 @@ registers via `RegisterMapper::findAll()`.
 - THEN it returns HTTP 412 (no OpenRegister) or HTTP 400 (missing object) respectively
 - @e2e exclude covered by `tests/Unit/Controller/MappingsControllerTest.php::testSaveObjectWithoutOpenRegisterIs412` and `tests/Unit/Controller/MappingsControllerTest.php::testSaveObjectWithoutAnObjectIs400` (phpunit); 412 'OpenRegister is not installed' and 400 'Missing required `object` field'
 
-### Requirement: Compile request filters into search queries and merge facets (REQ-005)
+### Requirement: Parse request query strings into filters (REQ-005)
 
-The system MUST translate request query parameters into backend-specific query fragments
-and merge results from multiple sources. `parseQueryString()` (with
-`recursiveRequestQueryKey()`) parses a raw query string into a nested filter array,
-honouring bracketed keys (`a[b][]`). `createMongoDBSearchFilter()` builds a `$or` regex
-clause from `_search` across the supplied fields and rewrites `IS NULL`/`IS NOT NULL`
-sentinels into `$eq`/`$ne`. `createMySQLSearchConditions()`/`createMySQLSearchParams()`
-build `LOWER(field) LIKE :search` conditions and the bound parameter.
-`createSortForMySQL()`/`createSortForMongoDB()` translate the `_order` directive into
-`ASC`/`DESC` or `1`/`-1`. `unsetSpecialQueryParams()` strips every `_`-prefixed key.
-`search()` fans out to peer directory search endpoints, merges hits, re-sorts by
-descending `_score` (`sortResultArray()`), and merges facet aggregations
-(`mergeAggregations()` / `mergeFacets()`, summing counts by `_id`), returning a paginated
-envelope.
+The system MUST translate a raw request query string into a nested filter array.
+`parseQueryString()` (with `recursiveRequestQueryKey()`) parses it into a nested filter
+array, honouring bracketed keys (`a[b][]`). `unsetSpecialQueryParams()` strips every
+`_`-prefixed key from a filter array.
 
-
-#### Scenario: Free-text search compiles to a regex OR clause
-
-- GIVEN filters containing `_search` and a list of searchable fields
-- WHEN `createMongoDBSearchFilter()` runs
-- THEN a `$or` array of `{ field: { $regex, $options: 'i' } }` is produced and `_search` is removed
+Earlier versions of this requirement also described `createMongoDBSearchFilter()`,
+`createMySQLSearchConditions()`, `createSortForMySQL()`/`createSortForMongoDB()`,
+`search()` and `mergeFacets()`. `SearchService` no longer has them (checked 28 Dec 2026,
+integriq#5545), so their scenarios are removed.
 
 #### Scenario: Special query params are stripped from filters
 
@@ -214,12 +199,6 @@ envelope.
 - WHEN `unsetSpecialQueryParams()` runs
 - THEN every `_`-prefixed key is removed and the domain field remains
 - @e2e exclude covered by `tests/Unit/Service/SearchServiceGoldenTest.php::testSpecialQueryParamsAreStrippedAndTheDomainFieldStays` (phpunit); backend behaviour with no browser surface
-
-#### Scenario: Facet counts are summed across sources
-
-- GIVEN two aggregation sets sharing a facet `_id`
-- WHEN `mergeFacets()` runs
-- THEN the merged entry's `count` is the sum of both sources' counts
 
 ### Requirement: Translate VNG list-filter operators onto OpenRegister search (REQ-006)
 
@@ -237,16 +216,19 @@ nested identifier filters (e.g.
 - GIVEN a request query `achternaam__icontains=moulin`
 - WHEN the compiler translates it
 - THEN it produces an OpenRegister case-insensitive contains filter on the mapped field
+- @e2e exclude covered by `tests/Unit/Service/VngQueryTest.php::testTranslateVngFilterOperatorsHandlesIcontains` (phpunit); `achternaam__icontains=moulin` becomes `achternaam => [icontains => moulin]`; backend behaviour with no browser surface
 
 #### Scenario: partijIdentificator filter resolves against hashed identity
 - GIVEN a request query `partijIdentificator__codeSoortObjectId=bsn`
 - WHEN the compiler translates it
 - THEN it constrains the search to BSN-typed identities and matches on the stored hash, never requiring a raw BSN in the query path
+- @e2e exclude covered by `tests/Unit/Service/VngQueryTest.php::testTranslateVngFilterOperatorsHashesBsnIdentityFilter` (phpunit); a bsn identity pair is matched on the sha256 hash and the raw number never reaches the filter; backend behaviour with no browser surface
 
 #### Scenario: Unknown operator is rejected, not silently ignored
 - GIVEN a request query with an unsupported lookup operator
 - WHEN the compiler translates it
 - THEN it returns a clear error rather than dropping the filter and returning an over-broad result set
+- @e2e exclude covered by `tests/Unit/Service/VngQueryTest.php::testTranslateVngFilterOperatorsRejectsUnknownOperator` (phpunit); `achternaam__bogus` throws an Unsupported VNG filter operator exception; backend behaviour with no browser surface
 
 **Implementation:** `MappingService::translateVngFilterOperators()` +
 `MappingService::translatePartijIdentificatorFilter()`, wired into
@@ -267,11 +249,13 @@ search cost predictable.
 - GIVEN a request `GET /partijen?expand=digitaleAdressen`
 - WHEN the compiler resolves the response
 - THEN each partij carries its `digitaleAdressen` embedded inline rather than as bare references
+- @e2e exclude covered by `tests/Unit/Service/VngQueryTest.php::testExpandRelationsEmbedsNamedRelationInline` (phpunit); a `digitaleAdressen` reference is replaced by the related object inline; backend behaviour with no browser surface
 
 #### Scenario: expand depth is bounded
 - GIVEN a request that requests nested expansion beyond the documented depth cap
 - WHEN the compiler resolves it
 - THEN expansion stops at the cap and the response documents the truncation rather than fanning out unboundedly
+- @e2e exclude covered by `tests/Unit/Service/VngQueryTest.php::testExpandRelationsStopsAtDepthCap` (phpunit) and `testNestedExpandAtDepthOneIsTruncated`; expansion stops at the cap and the truncated keys are listed under `_truncatedExpand`; backend behaviour with no browser surface
 
 **Implementation:** `MappingService::expandRelations()` — default depth cap 2
 (orchestrator ruling), same opt-in flag as REQ-006.
@@ -404,24 +388,16 @@ recorded with the administrator and the time.
 - [x] Mapping delegation to OpenRegister with local fallback is exercised
 - [x] All documented cast directives behave as observed
 - [x] Mapping controller endpoints return the documented status codes
-- [x] Filter compilation and facet merging behave as observed
+- [x] Query-string parsing and special-parameter stripping behave as observed
 
 ## Notes
 
 - **Delegation/deprecation:** `MappingService` is marked `@deprecated` — the engine has
   moved to OpenRegister (ADR-022). The local engine is a fallback only. New work should
   target the OpenRegister mapping engine, not extend this fallback.
-- **Observed-but-suspicious — `SearchService::search()` references undefined properties.**
-  `search()` calls `$this->elasticService`, `$this->directoryService`, and
-  `$this->objectService`, none of which are injected by the constructor (only
-  `IURLGenerator` is). The class carries `@SuppressWarnings(PHPMD.UndefinedVariable)`.
-  As written, `search()` will fatal at runtime the moment `elasticConfig['location']` is
-  non-empty or the directory branch is reached. This REQ documents the *intended* behavior
-  observed from the code shape; the method appears to be dead/broken plumbing carried over
-  from a federated-catalog feature. Flagged for follow-up — do not treat REQ-005's
-  `search()` scenarios as a guarantee of a working runtime path until the missing
-  dependencies are wired. The pure helper methods (filter/sort/facet compilation) are
-  sound and independently testable.
+- **`SearchService` is two helpers now.** `search()`, the filter compilers for MongoDB and MySQL,
+  the sort helpers and the facet merge are gone from the class (checked 28 Dec 2026). What is left,
+  `parseQueryString()` and `unsetSpecialQueryParams()`, is pinned by `SearchServiceGoldenTest`.
 - **Security — mapping endpoints accept arbitrary user payloads.** `test()` and
   `saveObject()` are `@NoAdminRequired`; any authenticated user can execute an arbitrary
   Twig mapping against arbitrary input (`test()`) or persist a mapping object

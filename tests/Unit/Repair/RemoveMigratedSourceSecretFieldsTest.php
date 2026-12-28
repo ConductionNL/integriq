@@ -381,6 +381,8 @@ class RemoveMigratedSourceSecretFieldsTest extends TestCase {
 	 * is retained, and the schema version is bumped.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/source-credential-custody/spec.md#scenario-a-clean-instance-loses-the-four-properties
 	 */
 	public function testRemovesFourFieldsWhenFleetClean(): void {
 		$appConfig = new RemoveStepAppConfig();
@@ -407,6 +409,8 @@ class RemoveMigratedSourceSecretFieldsTest extends TestCase {
 	 * schema keeps all five fields and nothing is written.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/source-credential-custody/spec.md#scenario-one-remaining-inline-secret-keeps-every-property
 	 */
 	public function testDirtyApikeyBlocksRemoval(): void {
 		$appConfig = new RemoveStepAppConfig();
@@ -554,6 +558,8 @@ class RemoveMigratedSourceSecretFieldsTest extends TestCase {
 	 * closed, and does not throw.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/source-credential-custody/spec.md#scenario-openregister-absent-or-any-error-leaves-the-schema-alone
 	 */
 	public function testSchemaReadFailureIsNonFatal(): void {
 		$appConfig = new RemoveStepAppConfig();

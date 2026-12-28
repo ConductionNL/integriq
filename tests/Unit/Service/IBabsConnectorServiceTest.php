@@ -821,4 +821,28 @@ class IBabsConnectorServiceTest extends TestCase {
 
 	}//end testPushProposalPayloadTooLargeAsksForCompression()
 
+	/**
+	 * A 401 on the proposal upload names the key as invalid and gives no vergaderstuk id.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#scenario-handle-expired-or-revoked-api-key
+	 */
+	public function testPushProposalWithAnExpiredKeyAnswersInvalidKey(): void {
+		$source = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['configuration' => ['organisatieId' => 'org-123']],
+			'ibabs-source-34'
+		);
+		$unauthorised = ObjectServiceMockBuilder::objectEntity($this, ['statusCode' => 401], 'call-log-34');
+		$this->callService->method('call')->willReturn($unauthorised);
+
+		$result = $this->service->pushProposal($source, ['onderwerp' => 'Voorstel met verlopen sleutel']);
+
+		$this->assertFalse($result['success']);
+		$this->assertNull($result['vergaderstukId']);
+		$this->assertSame('Invalid API key', $result['message']);
+
+	}//end testPushProposalWithAnExpiredKeyAnswersInvalidKey()
+
 }//end class

@@ -25,11 +25,13 @@ without ever returning, logging, or embedding a secret value.
 - **WHEN** a source holds `apikey`, `password`, `secret`, and `jwt`
 - **THEN** they map to `generic-apikey`, `generic-basic`, `generic-oauth2`, and `generic-bearer` respectively
 - **AND** the plan carries field names and provider ids only — never a secret value
+- @e2e exclude covered by `tests/Unit/Service/Security/InlineSecretMigrationPlannerTest.php::testProviderMappingMatchesTheInjectOnlyCatalogue` and `::testThePlanNeverCarriesASecretValue` (phpunit); an occ command has no browser surface
 
 #### Scenario: authenticationConfig is flagged, not guessed
 
 - **WHEN** a source holds an `authenticationConfig` object
 - **THEN** the field is classified `needs-manual-review` with no provider
+- @e2e exclude covered by `tests/Unit/Service/Security/InlineSecretMigrationPlannerTest.php::testAuthenticationConfigIsFlaggedForManualReviewNotGuessed` (phpunit); an occ command has no browser surface
 
 ### Requirement: Raw Secret Read
 
@@ -41,6 +43,7 @@ boundary. A rendered read strips the secret and MUST NOT be used.
 
 - **WHEN** the planner reads a source that holds a writeOnly `apikey`
 - **THEN** the read is issued with `_render: false` and returns the secret intact
+- @e2e exclude covered by `tests/Unit/Service/Security/InlineSecretMigrationPlannerTest.php::testRawReadSeesSecretsThroughTheRenderBoundary` and `::testRawReadDeclaresTheRawReadContract` (phpunit); an occ command has no browser surface
 
 ### Requirement: Inline Secret Migration Executor
 
@@ -61,21 +64,25 @@ nothing) when the installed broker lacks `mint()` or the 4-argument
 - **THEN** `configuration.authentication.apikey` becomes `{credentialRef: {credentialId}}`
 - **AND** the top-level `apikey` is nulled
 - **AND** `resolveInjectable` was called with the source's organisation as `actingOrganisationId`
+- @e2e exclude covered by `tests/Unit/Service/Security/InlineSecretMigrationExecutorTest.php::testHappyPathWritesNestedRefAndNullsInlineField` and `::testVerifyAssertsSourceOrganisationAndMintIsOrganisationScoped` (phpunit); an occ command has no browser surface
 
 #### Scenario: A failed verify never nulls the inline secret
 
 - **WHEN** the minted credential resolves to a different value than the inline secret
 - **THEN** the inline value is left intact, no ref is written, and the source is not saved
+- @e2e exclude covered by `tests/Unit/Service/Security/InlineSecretMigrationExecutorTest.php::testFailedVerifyDoesNotNullAndLeavesSourceCallable` (phpunit); an occ command has no browser surface
 
 #### Scenario: A source with no organisation is blocked, never minted at personal scope
 
 - **WHEN** a source with an inline secret has no organisation
 - **THEN** the field is blocked, no credential is minted, and the inline value is intact
+- @e2e exclude covered by `tests/Unit/Service/Security/InlineSecretMigrationExecutorTest.php::testEmptyOrganisationIsBlockedNeverMintedAtPersonalScope` (phpunit); an occ command has no browser surface
 
 #### Scenario: The run fails closed on an old broker
 
 - **WHEN** the installed broker lacks `mint()` or the `actingOrganisationId` parameter
 - **THEN** the run refuses with an upgrade hint and rewrites nothing
+- @e2e exclude covered by `tests/Unit/Service/Security/InlineSecretMigrationExecutorTest.php::testFailsClosedWhenBrokerCannotMint` and `::testFailsClosedWhenBrokerCannotResolveOrganisationSessionlessly`, and `tests/Unit/Service/Security/InlineSecretMigrationExecutorBrokerTest.php::testABrokerWithoutResolveInjectableIsRefused` (phpunit); an occ command has no browser surface
 
 ### Requirement: Real Run Fails Closed
 
@@ -87,6 +94,7 @@ and SHALL NOT downgrade the scope to make the run "work".
 
 - **WHEN** a real run cannot mint or resolve organisation-scoped credentials sessionlessly
 - **THEN** the command exits non-zero, prints the upgrade hint, and no source is modified
+- @e2e exclude covered by `tests/Unit/Command/MigrateInlineSecretsTest.php::testRealRunFailsClosedWhenExecutorRefuses` (phpunit): the command exits non-zero with an upgrade hint and writes no appconfig; that no source object is written is the executor's, see `tests/Unit/Service/Security/InlineSecretMigrationExecutorTest.php::testFailsClosedWhenBrokerUnavailable`; an occ command has no browser surface
 
 ### Requirement: Phase D Gate Signal
 
@@ -99,6 +107,7 @@ status. A real run SHALL re-report the true post-run gate from fresh raw reads.
 
 - **WHEN** any source still holds an inline secret or an unmappable field after a run
 - **THEN** `inline_secrets_clean` is `'0'` and Phase D must not remove the schema properties
+- @e2e exclude covered by `tests/Unit/Service/Security/InlineSecretMigrationPlannerTest.php::testPhaseDGateIsNotCleanWhileAnInlineSecretRemains` and `::testManualReviewFieldAloneStillBlocksPhaseD`, and `tests/Unit/Command/MigrateInlineSecretsTest.php::testRealRunKeepsGateClosedWhenNotClean` (phpunit); an occ command has no browser surface
 
 ### Requirement: Phase D Remove Migrated Fields
 
@@ -163,17 +172,20 @@ offer `--json`, and SHALL be read-only.
 - **WHEN** a source holds `authenticationConfig: {client_id, client_secret}`
 - **THEN** the report carries the key names, a shape hint (e.g. `string(36)`) and a truncated sha256 prefix
 - **AND** no report field or log line contains the secret value
+- @e2e exclude covered by `tests/Unit/Service/Security/AuthenticationConfigAuditorTest.php::testTheAuditNeverEmitsAValue`, `::testTheAuditReportsKeyNames` and `::testTheAuditReportsShapesAndNonReversibleFingerprints` (phpunit); an occ command has no browser surface
 
 #### Scenario: The audit reads raw, not through the render boundary
 
 - **WHEN** the audit inspects a source holding a `writeOnly` `authenticationConfig`
 - **THEN** the read passes `_render: false` and the source is reported as holding a value, never as clear
+- @e2e exclude covered by `tests/Unit/Service/Security/AuthenticationConfigAuditorTest.php::testTheAuditReadsRawAndNotThroughTheRenderBoundary` (phpunit); an occ command has no browser surface
 
 #### Scenario: A Twig template referencing the field makes it live
 
 - **WHEN** a source's `configuration` contains a template referencing `source.authenticationConfig`
 - **THEN** the source is reported `referenced` with the configuration path, because `CallService::renderValue()` renders `configuration` against the RAW source and the reference resolves to a live secret
 - **AND** the field is not reported as safely removable
+- @e2e exclude covered by `tests/Unit/Service/Security/AuthenticationConfigAuditorTest.php::testASourceWhoseTwigTemplateReferencesTheFieldIsFlagged` and `tests/Unit/Service/Security/AuthenticationConfigRemoverTest.php::testASourceReferencedFromATwigTemplateIsRefused` (phpunit); an occ command has no browser surface
 
 ### Requirement: Authentication Config Removal
 
@@ -193,16 +205,19 @@ the property fleet-wide and ungated on the next version-bumping import.
 
 - **WHEN** the command is run without `--remove-authentication-config`
 - **THEN** it audits only and no source object is written
+- @e2e exclude covered by `tests/Unit/Service/Security/AuthenticationConfigRemoverTest.php::testRemovalRefusesWithoutTheExplicitOptIn` and `::testRemovalRefusesOnAnExplicitlyFalseOptIn` (phpunit); an occ command has no browser surface
 
 #### Scenario: One failing source does not abort the batch
 
 - **WHEN** one source's save throws during a removal run
 - **THEN** that source keeps its value, the remaining sources are still cleared, and the outcome is reported per source
+- @e2e exclude covered by `tests/Unit/Service/Security/AuthenticationConfigRemoverTest.php::testOneFailingSaveDoesNotAbortOrHalfWriteTheBatch` (phpunit); an occ command has no browser surface
 
 #### Scenario: A second run is a no-op
 
 - **WHEN** the removal is run again after a successful run
 - **THEN** every source is skipped as already clear and no save is issued
+- @e2e exclude covered by `tests/Unit/Service/Security/AuthenticationConfigRemoverTest.php::testASecondRunIsANoOp` and `::testAnAlreadyClearSourceIsSkippedWithoutAWrite` (phpunit); an occ command has no browser surface
 
 ### Requirement: A source's secrets are never read back (REQ-SCB-002)
 
