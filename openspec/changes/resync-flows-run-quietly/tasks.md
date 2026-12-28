@@ -1,0 +1,3 @@
+- [x] Declare `suppressEvents: true` on the reconcile flows
+- [x] README: resync and backfill steps start the run with `context.suppressEvents: true`
+- [x] Tests on the flow declarations

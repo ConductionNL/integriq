@@ -66,13 +66,23 @@ The owner change needs a `runAs` account that may assign leads and tickets: pipe
 
 In a dry run nothing is written, so a case the dry run would create does not exist for the relations pass. The run's summary says so under `counts`: `relationsOfUnstoredCases` (issues whose own case would only be created by the real run, so their relations are not set in the dry run) and `relationsUnresolved` (a parent or link whose case is not stored, in a real run an issue outside the synchronized projects).
 | `jira-webhook`, `tempo-webhook` | On a signed delivery. A repeated delivery starts no second run. The delivery's JSON is the run's item (`issue`, `comment`, `webhookEvent`; `eventType`, `payload`); the request itself is at `context.request`. `jira-webhook` reads the issue back for `jira:issue_*` and `comment_*` events, so a Jira comment becomes exactly one synced note through `jira-issue-upsert`. Any other event ends the run without a step. The Jira webhook does not subscribe to worklogs: Tempo's own webhook carries them. |
-| `jira-reconcile`, `tempo-reconcile`, `strippenkaart-sync` | Weekly. |
+| `jira-reconcile`, `tempo-reconcile` | Weekly. Their trigger declares `suppressEvents: true`, so what they write (and what their sub-flows write) notifies nobody and echoes nothing back. |
+| `strippenkaart-sync` | Weekly. |
 | `webhooks-ensure` | Daily, and from the source's Register webhook button. |
-| `jira-attachments-backfill` | By hand, once, after the attachment flow is enabled: gives cases written before it their files. Reads the issues that have attachments in the configured projects one page at a time, skips a restricted issue and one without a case, and hands the rest to `jira-issue-attachments`, in slices of at most 10 pages or 600 seconds. A second run fetches nothing. |
+| `jira-attachments-backfill` | By hand, once, after the attachment flow is enabled: gives cases written before it their files. Reads the issues that have attachments in the configured projects one page at a time, skips a restricted issue and one without a case, and hands the rest to `jira-issue-attachments`, in slices of at most 10 pages or 600 seconds. A second run fetches nothing. Its trigger declares `suppressEvents: true`. |
 | `tempo-entry-created`, `tempo-entry-edited` | When a humaniq time entry is created or edited in cloud. They call `tempo-worklog-outbound`, which writes the entry to Tempo as a worklog when its case is a Jira issue and its employee has a Jira account in the user map, and stores a new worklog's id on the entry. Before it updates a worklog it reads it from Tempo and sends back every work attribute the worklog carries, because Tempo's update replaces the whole worklog. Only the WBSO attribute and the account attribute change, and only when the entry says otherwise. Writes by the inbound Tempo flows and by the write-back itself start nothing, and neither does a delete: deleting a worklog in Tempo stays manual. |
 | `jira-issue-upsert`, `jira-issue-children`, `jira-issue-attachments`, `jira-issue-relations`, `tempo-worklog-upsert`, `tempo-worklog-outbound`, `tempo-leave`, `crm-issue-upsert`, `crm-issue-notes`, `crm-issue-attachments` | Called by the flows above. |
 
 Every flow arrives disabled.
+
+### Resync and backfill without notifying
+
+A resync or backfill re-writes thousands of records that already existed, so it should not notify anyone or echo every record back to Jira or GitHub. A flow says so by declaring `suppressEvents: true` on its trigger step; a single run says so with `context.suppressEvents: true` on `POST /api/flows/{id}/run`. Every write of that run, and of the sub-flows it starts, is quiet: no notification, activity entry, webhook or object-triggered flow. The audit trail, the search index and the rest of the data keeping still run.
+
+- `jira-reconcile`, `tempo-reconcile` and `jira-attachments-backfill` declare it.
+- `jira-issues-poll`, `tempo-worklogs-poll`, `crm-poll` and `github-issues-poll` do not: the regular scheduled sync still notifies, for example a case assigned to someone.
+- To resync (the upgrade steps above), start the poll by hand with `context.suppressEvents: true` and leave the scheduled poll as it is.
+
 
 ## Set it up
 
