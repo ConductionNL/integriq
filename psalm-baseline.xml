@@ -110,11 +110,6 @@
       <code><![CDATA[$run->url]]></code>
     </TaintedSSRF>
   </file>
-  <file src="lib/Service/Helper/RegisterSave.php">
-    <UndefinedClass>
-      <code><![CDATA[Register|string|int|null]]></code>
-    </UndefinedClass>
-  </file>
   <file src="lib/Service/Mtls/MtlsTransportService.php">
     <TaintedSSRF>
       <code><![CDATA[$url]]></code>
