@@ -90,9 +90,3 @@ parameters:
 			count: 1
 			path: lib/Service/SynchronizationService.php
 
-		-
-			message: '#^Method OCA\\Integriq\\Service\\SynchronizationService\:\:getFilenameFromHeaders\(\) never returns null so it can be removed from the return type\.$#'
-			identifier: return.unusedType
-			count: 1
-			path: lib/Service/SynchronizationService.php
-
