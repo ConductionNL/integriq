@@ -474,6 +474,8 @@ class ApprovalServiceTest extends TestCase {
 	 * assertActionable() throws 409 on an already-expired pending request,
 	 * even before the sweep job has run — REQ-005 (race close).
 	 *
+	 * @spec openspec/specs/approval-workflow/spec.md#scenario-approving-an-already-expired-request-is-refused
+	 *
 	 * @return void
 	 */
 	public function testAssertActionableRejectsExpiredPending(): void {

@@ -1,21 +1,19 @@
 <?php
 
 /**
- * Tests for WebhookRefresh.
+ * WebhookRefresh: which kept webhook registrations are refreshed at the provider.
  *
- * @category Tests
+ * @category Test
  * @package  OCA\Integriq\Tests\Unit\Service\SourceWebhook
  *
  * @author    Conduction Development Team <info@conduction.nl>
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
- * @version GIT: <git_id>
- *
- * @link https://www.Integriq.nl
- *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
+ *
+ * @link https://www.Integriq.nl
  */
 
 declare(strict_types=1);
@@ -31,95 +29,148 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * A kept registration is refreshed when `refresh.when` holds on its `read` answer, or always without a condition.
- *
- * @spec openspec/changes/source-webhook-registration/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
  */
-final class WebhookRefreshTest extends TestCase {
+class WebhookRefreshTest extends TestCase {
 
 	/**
-	 * The requests sent, in order.
+	 * The requests sent, as rendered.
 	 *
-	 * @var list<array<string, mixed>>
+	 * @var array<int, array<string, mixed>>
 	 */
-	public array $sent = [];
+	private array $sent = [];
 
 	/**
-	 * Without a refresh request the registration is kept and nothing is sent.
+	 * The answer each `read` request gets, by path.
 	 *
-	 * @return void
+	 * @var array<string, array{status: int, body: array<mixed>, error: string}>
 	 */
-	public function testWithoutARefreshRequestItIsKept(): void {
-		$refresh = new WebhookRefresh(requests: $this->requests(answers: []), templates: new WebhookTemplates());
-		$run     = $this->registration(registration: [], ids: ['push' => 'a']);
-
-		$this->assertSame(expected: ['outcome' => 'kept'], actual: $refresh->refresh(run: $run, context: []));
-		$this->assertSame(expected: [], actual: $this->sent);
-	}//end testWithoutARefreshRequestItIsKept()
+	private array $answers = [];
 
 	/**
-	 * Without a condition every kept id is refreshed, its id rendered into the path.
+	 * Without a `refresh` request every registration is kept and nothing is sent.
 	 *
 	 * @return void
 	 */
-	public function testWithoutAConditionEveryIdIsRefreshed(): void {
-		$refresh = new WebhookRefresh(requests: $this->requests(answers: []), templates: new WebhookTemplates());
-		$renew   = ['refresh' => ['method' => 'PUT', 'path' => '/hooks/{{ id }}/renew']];
-		$run     = $this->registration(registration: $renew, ids: ['push' => 'a', 'tag' => 'b']);
+	public function testWithoutARefreshRequestTheRegistrationIsKept(): void {
+		$run = $this->registration(registration: ['read' => ['method' => 'GET', 'path' => '/hooks/{{ id }}']], ids: ['push' => 'h-1']);
 
-		$this->assertSame(expected: ['outcome' => 'refreshed'], actual: $refresh->refresh(run: $run, context: []));
-		$this->assertSame(expected: ['/hooks/a/renew', '/hooks/b/renew'], actual: array_column($this->sent, 'path'));
-	}//end testWithoutAConditionEveryIdIsRefreshed()
+		$this->assertSame(['outcome' => 'kept'], $this->refresher()->refresh(run: $run, context: []));
+		$this->assertSame([], $this->sent);
+	}//end testWithoutARefreshRequestTheRegistrationIsKept()
 
 	/**
-	 * With a condition only the id whose read answer matches it is refreshed.
+	 * A refresh without a `when` condition refreshes every kept id, rendered with its id and key.
 	 *
 	 * @return void
 	 */
-	public function testOnlyTheIdWhoseReadAnswerMatchesIsRefreshed(): void {
-		$answers = [
-			'/hooks/a' => ['status' => 200, 'body' => ['state' => ['active' => false]], 'error' => ''],
-			'/hooks/b' => ['status' => 200, 'body' => ['state' => ['active' => true]], 'error' => ''],
+	public function testARefreshWithoutAConditionRefreshesEveryId(): void {
+		$run = $this->registration(
+			registration: ['refresh' => ['method' => 'PATCH', 'path' => '/hooks/{{ id }}', 'body' => ['event' => '{{ event }}', 'by' => '{{ who }}']]],
+			ids: ['push' => 'h-1', 'issues' => 'h-2', 'empty' => '']
+		);
+
+		$this->assertSame(['outcome' => 'refreshed'], $this->refresher()->refresh(run: $run, context: ['who' => 'integriq']));
+		$this->assertSame(
+			[
+				['method' => 'PATCH', 'path' => '/hooks/h-1', 'body' => ['event' => 'push', 'by' => 'integriq']],
+				['method' => 'PATCH', 'path' => '/hooks/h-2', 'body' => ['event' => 'issues', 'by' => 'integriq']],
+			],
+			$this->sent
+		);
+	}//end testARefreshWithoutAConditionRefreshesEveryId()
+
+	/**
+	 * With a `when` condition, only the id whose `read` answer holds the value is refreshed.
+	 *
+	 * @return void
+	 */
+	public function testOnlyTheIdWhoseReadAnswerHoldsTheConditionIsRefreshed(): void {
+		$this->answers = [
+			'/hooks/h-1' => ['status' => 200, 'body' => ['config' => ['active' => false]], 'error' => ''],
+			'/hooks/h-2' => ['status' => 200, 'body' => ['config' => ['active' => true]], 'error' => ''],
 		];
-		$refresh = new WebhookRefresh(requests: $this->requests(answers: $answers), templates: new WebhookTemplates());
-		$run     = $this->registration(registration: $this->conditional(), ids: ['push' => 'a', 'tag' => 'b']);
+		$run = $this->registration(
+			registration: [
+				'read'    => ['method' => 'GET', 'path' => '/hooks/{{ id }}'],
+				'refresh' => ['method' => 'PATCH', 'path' => '/hooks/{{ id }}', 'when' => ['path' => 'config.active', 'equals' => false]],
+			],
+			ids: ['push' => 'h-1', 'issues' => 'h-2']
+		);
 
-		$this->assertSame(expected: ['outcome' => 'refreshed'], actual: $refresh->refresh(run: $run, context: []));
-		$this->assertSame(expected: ['/hooks/a', '/hooks/a/renew', '/hooks/b'], actual: array_column($this->sent, 'path'));
-	}//end testOnlyTheIdWhoseReadAnswerMatchesIsRefreshed()
+		$this->assertSame(['outcome' => 'refreshed'], $this->refresher()->refresh(run: $run, context: []));
+		$this->assertSame(['GET /hooks/h-1', 'PATCH /hooks/h-1', 'GET /hooks/h-2'], $this->sentLines());
+	}//end testOnlyTheIdWhoseReadAnswerHoldsTheConditionIsRefreshed()
 
 	/**
-	 * A read that fails refreshes nothing, and no matching answer keeps the registration.
+	 * A `read` that fails, or a condition that holds nowhere, keeps the registration.
 	 *
 	 * @return void
 	 */
-	public function testAFailedOrNonMatchingReadKeepsIt(): void {
-		$answers = [
-			'/hooks/a' => ['status' => 500, 'body' => ['state' => ['active' => false]], 'error' => 'Server error'],
-			'/hooks/b' => ['status' => 200, 'body' => ['state' => ['active' => true]], 'error' => ''],
+	public function testAFailedReadOrAConditionThatDoesNotHoldKeepsTheRegistration(): void {
+		$this->answers = [
+			'/hooks/h-1' => ['status' => 500, 'body' => ['config' => ['active' => false]], 'error' => 'Server error'],
+			'/hooks/h-2' => ['status' => 200, 'body' => ['config' => ['active' => true]], 'error' => ''],
 		];
-		$refresh = new WebhookRefresh(requests: $this->requests(answers: $answers), templates: new WebhookTemplates());
-		$run     = $this->registration(registration: $this->conditional(), ids: ['push' => 'a', 'tag' => 'b']);
+		$run = $this->registration(
+			registration: [
+				'read'    => ['method' => 'GET', 'path' => '/hooks/{{ id }}'],
+				'refresh' => ['method' => 'PATCH', 'path' => '/hooks/{{ id }}', 'when' => ['path' => 'config.active', 'equals' => false]],
+			],
+			ids: ['push' => 'h-1', 'issues' => 'h-2']
+		);
 
-		$this->assertSame(expected: ['outcome' => 'kept'], actual: $refresh->refresh(run: $run, context: []));
-		$this->assertSame(expected: ['/hooks/a', '/hooks/b'], actual: array_column($this->sent, 'path'));
-	}//end testAFailedOrNonMatchingReadKeepsIt()
+		$this->assertSame(['outcome' => 'kept'], $this->refresher()->refresh(run: $run, context: []));
+		$this->assertSame(['GET /hooks/h-1', 'GET /hooks/h-2'], $this->sentLines());
+	}//end testAFailedReadOrAConditionThatDoesNotHoldKeepsTheRegistration()
 
 	/**
-	 * A refresh when the hook's `state.active` reads false, read from `/hooks/{{ id }}`.
+	 * A `when` condition without a `read` request to check it on refreshes as if there were none.
 	 *
-	 * @return array<string, mixed>
+	 * @return void
 	 */
-	private function conditional(): array {
-		return [
-			'read'    => ['method' => 'GET', 'path' => '/hooks/{{ id }}'],
-			'refresh' => ['method' => 'PUT', 'path' => '/hooks/{{ id }}/renew', 'when' => ['path' => 'state.active', 'equals' => false]],
-		];
-	}//end conditional()
+	public function testAConditionWithoutAReadRequestRefreshes(): void {
+		$run = $this->registration(
+			registration: ['refresh' => ['method' => 'PATCH', 'path' => '/hooks/{{ id }}', 'when' => ['path' => 'active', 'equals' => false]]],
+			ids: ['push' => 'h-1']
+		);
+
+		$this->assertSame(['outcome' => 'refreshed'], $this->refresher()->refresh(run: $run, context: []));
+		$this->assertSame(['PATCH /hooks/h-1'], $this->sentLines());
+	}//end testAConditionWithoutAReadRequestRefreshes()
 
 	/**
-	 * A registration with its request templates and kept ids.
+	 * No kept ids: nothing to refresh.
 	 *
-	 * @param array<string, mixed>  $registration The request templates.
+	 * @return void
+	 */
+	public function testNoKeptIdsIsKept(): void {
+		$run = $this->registration(registration: ['refresh' => ['method' => 'PATCH', 'path' => '/hooks/{{ id }}']], ids: []);
+
+		$this->assertSame(['outcome' => 'kept'], $this->refresher()->refresh(run: $run, context: []));
+		$this->assertSame([], $this->sent);
+	}//end testNoKeptIdsIsKept()
+
+	/**
+	 * The refresher over real templates and recorded source requests.
+	 *
+	 * @return WebhookRefresh
+	 */
+	private function refresher(): WebhookRefresh {
+		$requests = $this->createMock(SourceRequests::class);
+		$requests->method('send')->willReturnCallback(
+			function (ObjectEntity $source, array $request): array {
+				$this->sent[] = $request;
+				return ($this->answers[(string) ($request['path'] ?? '')] ?? ['status' => 200, 'body' => [], 'error' => '']);
+			}
+		);
+
+		return new WebhookRefresh(requests: $requests, templates: new WebhookTemplates());
+	}//end refresher()
+
+	/**
+	 * A registration being ensured, with its request templates and kept ids.
+	 *
+	 * @param array<string, mixed>  $registration The `create`, `read`, `refresh` and `delete` templates.
 	 * @param array<string, string> $ids          The kept ids by key.
 	 *
 	 * @return WebhookRun
@@ -129,36 +180,11 @@ final class WebhookRefreshTest extends TestCase {
 	}//end registration()
 
 	/**
-	 * A source that answers by path and records what it was sent.
+	 * The requests sent as `METHOD path` lines.
 	 *
-	 * @param array<string, array{status: int, body: array<mixed>, error: string}> $answers The answer per path.
-	 *
-	 * @return SourceRequests
+	 * @return array<int, string>
 	 */
-	private function requests(array $answers): SourceRequests {
-		$test = $this;
-		return new class($answers, $test) implements SourceRequests {
-			/**
-			 * Constructor.
-			 *
-			 * @param array<string, array<string, mixed>> $answers The answer per path.
-			 * @param WebhookRefreshTest                  $test    Records the requests.
-			 */
-			public function __construct(private readonly array $answers, private readonly WebhookRefreshTest $test) {
-			}//end __construct()
-
-			/**
-			 * Records the request and answers it.
-			 *
-			 * @param ObjectEntity         $source  The source.
-			 * @param array<string, mixed> $request The request.
-			 *
-			 * @return array{status: int, body: array<mixed>, error: string}
-			 */
-			public function send(ObjectEntity $source, array $request): array {
-				$this->test->sent[] = $request;
-				return ($this->answers[$request['path']] ?? ['status' => 200, 'body' => [], 'error' => '']);
-			}//end send()
-		};
-	}//end requests()
+	private function sentLines(): array {
+		return array_map(static fn (array $request): string => $request['method'].' '.$request['path'], $this->sent);
+	}//end sentLines()
 }//end class

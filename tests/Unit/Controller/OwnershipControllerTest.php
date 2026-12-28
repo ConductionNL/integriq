@@ -145,6 +145,13 @@ class OwnershipControllerTest extends TestCase {
 		$this->assertNull($data['originId']);
 	}//end testAnObjectTheCallerCannotReadAnswersLocalRatherThanItsOwnership()
 
+	/**
+	 * One read answers the mode, the source, the origin identifier and the absence state.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/source-owned-records/spec.md#scenario-dossiq-renders-a-party-as-the-registrys
+	 */
 	public function testOneReadAnswersOwnership(): void {
 		$data = $this->controller($this->owned(), $this->readable())->show('obj-1')->getData();
 

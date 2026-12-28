@@ -43,6 +43,7 @@ After dispatch the method MUST decode the JSON response and return either
 - **WHEN** `fetchOAuthTokens(...)` runs
 - **THEN** `BadRequestException` SHALL be thrown with message
   `"Grant type not set, cannot request token"`
+- @e2e exclude covered by `tests/Unit/Service/AuthenticationServiceTokenRequestTest.php::testFetchOAuthTokensRefuses` (phpunit), whose `no grant type` case throws with `Grant type not set, cannot request token`; backend behaviour with no browser surface
 
 #### Notes
 
@@ -105,6 +106,7 @@ back to a lower-safety path.
 - **THEN** a compact-serialised JWS SHALL be returned whose signature is
   HMAC-SHA256 over the signing input with the raw secret
 - **AND** an empty secret SHALL throw `BadRequestException`
+- @e2e exclude covered by `tests/Unit/Service/AuthenticationServiceJwtTest.php::testAShortHs256SecretStillSigns` (phpunit), which checks the HMAC-SHA256 signature with the raw short secret, and `testAnEmptyHmacSecretIsRefused` (phpunit) for the empty secret; backend behaviour with no browser surface
 
 #### Scenario: an unsupported algorithm throws
 
@@ -112,6 +114,7 @@ back to a lower-safety path.
 - **WHEN** `getJWK(...)` runs
 - **THEN** `BadRequestException` SHALL be thrown with message
   `"Algorithm not supported by key generator"`
+- @e2e exclude covered by `tests/Unit/Service/AuthenticationServiceJwtTest.php::testAnUnknownAlgorithmIsRefused` (phpunit); an algorithm the key generator does not know (the test uses ES256) throws `Algorithm not supported by key generator`; backend behaviour with no browser surface
 
 #### Scenario: the private-key temp file is created with 0600 permissions and an unpredictable name
 
@@ -156,18 +159,19 @@ back to a lower-safety path.
 
 ### Requirement: Decos non-standard OAuth token fetch (REQ-003)
 
-`AuthenticationService::fetchDecosToken(array $configuration)` MUST extract `tokenUrl`
-+ `tokenLocation` from the configuration, then POST the remaining configuration as a
-JSON body to `tokenUrl`. The response MUST be JSON-decoded; the token MUST be
-returned from `$result[$tokenLocation]` if specified, else from `$result['token']`.
+`AuthenticationService::fetchDecosToken(array $configuration)` MUST read `tokenUrl`
+and `tokenLocation` from the configuration, refuse an unsafe `tokenUrl`, then POST the
+configuration without `tokenUrl` (and so still holding `tokenLocation`) as a JSON body
+to `tokenUrl`. The response MUST be JSON-decoded; the token MUST be returned from
+`$result[$tokenLocation]` when `tokenLocation` is set, else from `$result['token']`.
 
-#### Scenario: Decos token fetch returns the token field by default
+#### Scenario: Decos token fetch returns the field named by tokenLocation
 
-- **GIVEN** `configuration = {tokenUrl: '...', username: '...', password: '...'}`
+- **GIVEN** `configuration = {tokenUrl: '...', tokenLocation: 'access', username: '...', password: '...'}`
 - **WHEN** `fetchDecosToken(...)` runs
-- **THEN** a POST SHALL be issued to `tokenUrl` with the remaining configuration as
-  JSON body
-- **AND** the method SHALL return `$response['token']`
+- **THEN** a POST SHALL be issued to `tokenUrl` with the rest of the configuration as JSON body
+- **AND** the method SHALL return `$response['access']`
+- @e2e exclude covered by no test yet: `fetchDecosToken` builds its own Guzzle `Client`, so no unit test can answer the POST without a network; `tests/Unit/Twig/AuthenticationRuntimeTest.php` only mocks it. The story that adds a seam and the test is integriq#5600.
 
 #### Notes
 
@@ -175,6 +179,11 @@ returned from `$result[$tokenLocation]` if specified, else from `$result['token'
   `tokenLocation`) as the JSON body, not just credentials. Sources whose `auth`
   block contains unrelated config keys leak those keys to the Decos endpoint.
   Observed.
+- A configuration without a `tokenLocation` key does not reach the `token` default
+  cleanly: `$configuration['tokenLocation']` is read without a default, so PHP raises an
+  undefined-key warning before the `$result['token']` fallback runs. The default `token`
+  return this requirement used to promise is therefore not a supported path today.
+  Observed 28 Dec 2026 (integriq#5545).
 
 ### Requirement: Twig authentication runtime — token injection into sources (REQ-004)
 
@@ -217,9 +226,9 @@ templates and by the mapping engine:
 - `executeMapping(mapping, input, list=false)` → accepts `\OCA\OpenRegister\Db\Mapping`
   / array / string / int; hydrates an array or resolves a string/int via OR `find`;
   delegates to `MappingService::executeMapping`
-- `getFileContents(fileId, objectId)` → resolves the object's files via `FileService`,
-  filters to the matching `fileId`, returns the file contents (or `null` when not
-  exactly one match)
+- `getFileContents(fileId, objectId)` → finds the object as the caller, resolves its
+  files via `FileService`, and returns the contents of the file whose Nextcloud file id
+  is `fileId` (or `null` when the object is not found or holds no file with that id)
 - `getFiles(objectId)` → returns the formatted file metadata list for the object via
   `FileService::getFiles` + `formatFile`
 
@@ -236,11 +245,14 @@ templates and by the mapping engine:
 - **WHEN** `callSource(...)` runs
 - **THEN** the effective endpoint passed to `CallService::call` SHALL be `'/things'`
 
-#### Scenario: getFileContents returns null on ambiguous matches
+#### Scenario: getFileContents returns the contents of the file with that id
 
-- **GIVEN** an object with TWO files sharing the same `fileId`
-- **WHEN** `getFileContents($fileId, $objectId)` runs
-- **THEN** the method SHALL return `null` (count !== 1)
+- **GIVEN** an object with a file whose Nextcloud file id is 12
+- **WHEN** a mapping calls `getFileContents(12, $objectId)`
+- **THEN** the helper SHALL return that file's contents
+- **AND** it SHALL return `null` when the object is not found or holds no file with that id
+
+A Nextcloud file id is unique, so two matches cannot occur; the code returns the first match.
 
 #### Notes
 

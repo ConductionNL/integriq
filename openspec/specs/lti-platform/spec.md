@@ -489,6 +489,7 @@ MUST record `provisioningMethod: auto` and the same timestamp field.
   identity
 - **THEN** the result SHALL indicate "unlinked"
 - **AND** no Nextcloud user SHALL be created or matched by email/name
+- @e2e exclude covered by LtiIdentityLinkServiceTest::testUnlinkedSubjectUnderManualLinkOnlyReportsUnlinkedNoUserCreated and LtiIdentityLinkServiceTest::testMissingIdentityPolicyDefaultsToManualLinkOnly (phpunit)
 
 #### Scenario: a first-seen subject under autoProvisionAsRole is provisioned into the configured group
 
@@ -501,6 +502,7 @@ MUST record `provisioningMethod: auto` and the same timestamp field.
   `scholiq-lti-learners`
 - **AND** an `lti_identity_link` row SHALL be created with
   `provisioningMethod: auto`
+- @e2e exclude covered by LtiIdentityLinkServiceTest::testFirstSeenSubjectUnderAutoProvisionProvisionsUserIntoConfiguredGroup (phpunit)
 
 #### Scenario: the same subject from two different platforms never collides
 
@@ -509,6 +511,7 @@ MUST record `provisioningMethod: auto` and the same timestamp field.
 - **WHEN** each is resolved by `LtiIdentityLinkService`
 - **THEN** they SHALL resolve against two independent `lti_identity_link`
   rows (keyed by `(ltiPlatformId, subject)`), never the same row
+- @e2e exclude covered by LtiIdentityLinkServiceTest::testSameSubjectFromTwoDifferentPlatformsNeverCollides (phpunit)
 
 #### Scenario: identity-link policy never relaxes launch validation
 

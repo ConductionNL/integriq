@@ -98,6 +98,33 @@ class ApprovalServiceListingTest extends TestCase {
 		$this->assertSame([$forInkoop, $ownElsewhere], $visible);
 	}//end testOthersSeeTheirGroupsRequestsAndTheirOwn()
 
+	/**
+	 * An administrator who filters on `dead_letter` gets the dead-lettered request itself,
+	 * with the requester and the timestamps the audit trail needs, not a summary or nothing.
+	 *
+	 * @spec openspec/specs/approval-workflow/spec.md#scenario-dead-lettered-requests-are-discoverable-not-silently-dropped
+	 *
+	 * @return void
+	 */
+	public function testADeadLetteredRequestIsListedWithItsAuditFields(): void {
+		$dead = $this->request('r9', 'inkoop', 'piet');
+		$dead->setObject(
+			array_merge($dead->getObject(), ['status' => 'dead_letter', 'createdAt' => '2026-12-01T09:00:00+00:00', 'expiresAt' => '2026-12-02T09:00:00+00:00'])
+		);
+		$this->objects->expects($this->once())->method('findAll')->with(
+			['filters' => ['register' => 'integriq', 'schema' => 'approval_request', 'status' => ['dead_letter']], 'limit' => 500]
+		)->willReturn(['results' => [$dead]]);
+
+		$listed = $this->service()->listFor(user: $this->user('admin'), statusFilter: 'dead_letter');
+
+		$this->assertCount(1, $listed);
+		$data = $listed[0]->getObject();
+		$this->assertSame('dead_letter', $data['status']);
+		$this->assertSame('piet', $data['requesterUserId']);
+		$this->assertSame('2026-12-01T09:00:00+00:00', $data['createdAt']);
+		$this->assertSame('2026-12-02T09:00:00+00:00', $data['expiresAt']);
+	}//end testADeadLetteredRequestIsListedWithItsAuditFields()
+
 	public function testAnEmptyStatusFilterFiltersNothing(): void {
 		$this->objects->expects($this->once())->method('findAll')->with(
 			['filters' => ['register' => 'integriq', 'schema' => 'approval_request'], 'limit' => 500]
