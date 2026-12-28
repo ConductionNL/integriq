@@ -249,6 +249,21 @@ class FlowHandlerTest extends TestCase {
 	}//end testAnImportFillsAnEmptyRunAsWithTheImportingAdministrator()
 
 	/**
+	 * An import through the handler hands OpenRegister the importing administrator as `runAs`, so the flow can be published.
+	 *
+	 * @spec openspec/changes/flows-run-as-importing-admin/specs/configuration-export-import/spec.md
+	 *
+	 * @return void
+	 */
+	public function testAnImportHandsTheFlowToOpenRegisterWithTheImporterAsRunAs(): void {
+		$portability = $this->portability([]);
+		$nodes       = [['id' => 't', 'type' => 'openregister.trigger-webhook', 'config' => ['runAs' => '']]];
+		$this->handler($portability, 'admin')->import(['hook' => ['name' => 'Hook', 'nodes' => $nodes]], []);
+
+		$this->assertSame('admin', $portability->calls[0][1]['flows'][0]['nodes'][0]['config']['runAs']);
+	}//end testAnImportHandsTheFlowToOpenRegisterWithTheImporterAsRunAs()
+
+	/**
 	 * Without a signed-in user the import leaves `runAs` empty rather than guessing one.
 	 *
 	 * @return void
