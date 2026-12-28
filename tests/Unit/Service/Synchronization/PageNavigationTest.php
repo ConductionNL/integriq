@@ -47,6 +47,35 @@ class PageNavigationTest extends TestCase {
 	}//end testTheMode()
 
 	/**
+	 * `cursorHeader` alone means cursor-header paging, which is read one page at a time.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/sync-cursor-header-pagination/specs/synchronization-engine/spec.md#requirement-a-synchronization-follows-a-next-page-cursor-from-a-response-header
+	 */
+	public function testCursorHeaderMode(): void {
+		$this->assertSame('cursorheader', PageNavigation::mode(sourceConfig: ['cursorHeader' => 'X-Next-Cursor']));
+		$this->assertSame('cursorheader', PageNavigation::mode(sourceConfig: ['paginationMode' => 'cursorHeader']));
+		$this->assertSame('offset', PageNavigation::mode(sourceConfig: ['paginationMode' => 'offset', 'cursorHeader' => 'X-Next-Cursor']));
+		$this->assertTrue(PageNavigation::isSequential(sourceConfig: ['cursorHeader' => 'X-Next-Cursor']));
+	}//end testCursorHeaderMode()
+
+	/**
+	 * A resumed position goes through withToken, which writes a cursor-header cursor where that mode wants it.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/sync-cursor-header-pagination/specs/synchronization-engine/spec.md#requirement-a-synchronization-follows-a-next-page-cursor-from-a-response-header
+	 */
+	public function testWithTokenWritesACursor(): void {
+		$sourceConfig = ['cursorHeader' => 'X-Next-Cursor', 'cursorParameter' => 'after'];
+
+		$this->assertSame(['after' => 'c-5'], PageNavigation::withToken(config: [], sourceConfig: $sourceConfig, token: 'c-5')['query']);
+		$this->assertSame(['nextPageToken' => 't'], PageNavigation::withToken(config: [], sourceConfig: [], token: 't')['query']);
+		$this->assertSame(['after' => 't'], PageNavigation::withToken(config: [], sourceConfig: ['pageTokenPath' => 'meta.after'], token: 't')['query']);
+	}//end testWithTokenWritesACursor()
+
+	/**
 	 * A repeated token ends the read rather than loop; a token can go into a JSON body.
 	 *
 	 * @return void
