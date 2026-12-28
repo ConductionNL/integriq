@@ -19,7 +19,6 @@
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/BackgroundJob/ErrorSinkExportJob.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/BackgroundJob/ExchangeRate/ExchangeRateImportService.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/BackgroundJob/RetentionRebaseJob.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Bridge/BridgeTransport.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Broker/Transport/CloudEventsHttpTransport.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Broker/Transport/KafkaRestTransport.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Broker/Transport/LogBrokerTransport.php"/>
