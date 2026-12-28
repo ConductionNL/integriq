@@ -88,6 +88,7 @@ class PdokConnectorTest extends TestCase {
 	 * `normalize` maps every documented PDOK field to the canonical shape on a full address.
 	 *
 	 * @spec openspec/specs/pdok-adapter/spec.md#scenario-wkt-centroide_ll-is-parsed-into-a-geojson-point
+	 * @spec openspec/specs/pdok-adapter/spec.md#scenario-fixture-normalization-is-verified-by-unit-tests
 	 *
 	 * @return void
 	 */
@@ -116,6 +117,7 @@ class PdokConnectorTest extends TestCase {
 	 * Woonplaats-only fixture maps optional fields to null (never absent).
 	 *
 	 * @spec openspec/specs/pdok-adapter/spec.md#scenario-missing-upstream-fields-are-null-not-absent
+	 * @spec openspec/specs/pdok-adapter/spec.md#scenario-fixture-normalization-is-verified-by-unit-tests
 	 *
 	 * @return void
 	 */

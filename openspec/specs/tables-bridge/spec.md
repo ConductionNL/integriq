@@ -152,6 +152,7 @@ attempting any HTTP call to a Tables endpoint.
 - **WHEN** the synchronization editor requests the list of available
   source/target types
 - **THEN** `nextcloud-table` is not present in the returned list
+- @e2e exclude covered by `tests/vitest/syncDraft.spec.js` 'offers the three base kinds, and the bridge kinds as separate options' and the three `fetchBridgeStatus` cases (vitest); the editor's base list has no `nextcloud-table`, and the option is appended only when the tables-bridge status endpoint says enabled, which reads absent, falsy or failing as disabled
 
 #### Scenario: run against nextcloud-table fails cleanly when Tables is disabled
 

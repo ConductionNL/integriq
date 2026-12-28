@@ -140,6 +140,8 @@ class EventServiceDeliverySeamTest extends TestCase {
 	 * Ingesting a delivery request persists a provenance-carrying CloudEvent
 	 * and fans it out through processEvent.
 	 *
+	 * @spec openspec/specs/delivery-intake/spec.md#scenario-the-persisted-event-carries-provenance
+	 *
 	 * @return void
 	 */
 	public function testIngestDeliveryRequestPersistsProvenanceEvent(): void {
@@ -183,6 +185,8 @@ class EventServiceDeliverySeamTest extends TestCase {
 	 * A successful delivery of a provenance-carrying message dispatches the
 	 * delivered conclusion.
 	 *
+	 * @spec openspec/specs/delivery-intake/spec.md#scenario-success-concludes-delivered
+	 *
 	 * @return void
 	 */
 	public function testRecordDeliverySuccessDispatchesConcluded(): void {
@@ -215,6 +219,8 @@ class EventServiceDeliverySeamTest extends TestCase {
 	/**
 	 * Spending the retry budget dispatches the abandoned conclusion with the
 	 * last error.
+	 *
+	 * @spec openspec/specs/delivery-intake/spec.md#scenario-a-spent-retry-budget-concludes-abandoned
 	 *
 	 * @return void
 	 */
@@ -260,6 +266,8 @@ class EventServiceDeliverySeamTest extends TestCase {
 	/**
 	 * Ordinary CloudEvent traffic — no provenance block — never produces a
 	 * conclusion.
+	 *
+	 * @spec openspec/specs/delivery-intake/spec.md#scenario-ordinary-traffic-never-concludes
 	 *
 	 * @return void
 	 */

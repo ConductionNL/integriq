@@ -357,6 +357,8 @@ class StufZdsCaseClientTest extends TestCase {
 	 * A confirmed creeerZaak: sent row, envelope erased, referentienummer reported and in the envelope, conclusion announced.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/stuf-zds-case-client/spec.md#scenario-a-concluded-row-keeps-no-envelope
 	 */
 	public function testConfirmedCreeerZaakIsSentAndConcluded(): void {
 		$result = $this->client([self::bevestiging('0363-Z-1')])->creeerZaak('zsh', ['omschrijving' => 'Melding'], 'Melding openbare ruimte', ['sourceApp' => 'dossiq', 'correlationId' => 'case-1']);
@@ -506,6 +508,8 @@ class StufZdsCaseClientTest extends TestCase {
 	 * After the fourth retry the message fails for good.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/stuf-zds-case-client/spec.md#scenario-retries-stop-after-the-schedule
 	 */
 	public function testRetriesStopAfterTheSchedule(): void {
 		$client = $this->client(array_fill(0, 5, new Response(502, [], '')));
@@ -558,6 +562,8 @@ class StufZdsCaseClientTest extends TestCase {
 	 * With caseIdentificationStrategy vooraf, the identificatie is asked first and used in the Lk01.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/stuf-zds-case-client/spec.md#scenario-vooraf-allocates-the-identificatie-first
 	 */
 	public function testVoorafAllocatesTheIdentificatieFirst(): void {
 		$this->sources['zsh']['configuration']['caseIdentificationStrategy'] = 'vooraf';
@@ -592,6 +598,8 @@ class StufZdsCaseClientTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/stuf-zds-case-client/spec.md#requirement-case-operations
+	 *
+	 * @spec openspec/specs/stuf-zds-case-client/spec.md#scenario-the-old-values-are-asked-first
 	 */
 	public function testUpdateZaakAsksTheOldValuesFirst(): void {
 		$la01   = new Response(200, [], '<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:zkn="http://www.egem.nl/StUF/sector/zkn/0310"><soapenv:Body><zkn:zakLa01><zkn:antwoord><zkn:object><zkn:identificatie>Z-1</zkn:identificatie><zkn:omschrijving>Klacht</zkn:omschrijving><zkn:resultaat><zkn:toelichting>Open</zkn:toelichting></zkn:resultaat></zkn:object></zkn:antwoord></zkn:zakLa01></soapenv:Body></soapenv:Envelope>');
@@ -615,6 +623,8 @@ class StufZdsCaseClientTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/stuf-zds-case-client/spec.md#requirement-case-operations
+	 *
+	 * @spec openspec/specs/stuf-zds-case-client/spec.md#scenario-a-failed-question-sends-no-update
 	 */
 	public function testUpdateZaakSendsNothingWhenTheOldValuesCannotBeRead(): void {
 		$result = $this->client([self::fout(500, 'StUF064')])->updateZaak('zsh', 'Z-1', ['omschrijving' => 'Nieuw'], ['sourceApp' => 'dossiq']);
@@ -629,6 +639,8 @@ class StufZdsCaseClientTest extends TestCase {
 	 * The deprecated actualiseerZaak sends an updateZaak, never a zakLk02.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/stuf-zds-case-client/spec.md#scenario-the-deprecated-name-sends-an-updatezaak
 	 */
 	public function testActualiseerZaakSendsAnUpdateZaak(): void {
 		$la01   = new Response(200, [], '<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:zkn="http://www.egem.nl/StUF/sector/zkn/0310"><soapenv:Body><zkn:zakLa01><zkn:antwoord><zkn:object><zkn:identificatie>Z-1</zkn:identificatie></zkn:object></zkn:antwoord></zkn:zakLa01></soapenv:Body></soapenv:Envelope>');
@@ -688,6 +700,8 @@ class StufZdsCaseClientTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/stuf-zds-case-client/spec.md#requirement-case-messages-are-a-cross-app-command
+	 *
+	 * @spec openspec/specs/stuf-zds-case-client/spec.md#scenario-a-command-for-another-apps-source-is-refused
 	 */
 	public function testACommandFromAnotherAppIsRefusedWhenTheSourceNamesItsOwner(): void {
 		$this->sources['zsh']['configuration']['owningApp'] = 'pipelinq';
@@ -729,6 +743,8 @@ class StufZdsCaseClientTest extends TestCase {
 	 * A plain-HTTP address is refused by the transport: a permanent failure, nothing sent.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/stuf-zds-case-client/spec.md#scenario-a-plain-http-address-is-never-sent-to
 	 */
 	public function testAPlainHttpAddressIsNeverSentTo(): void {
 		$this->sources['zsh']['configuration']['ontvangAsynchroonUrl'] = 'http://zsh.example.nl/OntvangAsynchroon';

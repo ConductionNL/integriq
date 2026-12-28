@@ -208,12 +208,16 @@ subject to this requirement.
 
 #### Scenario: a source IP outside a configured allowlist is forbidden
 
+@e2e exclude A server-side gate on inbound requests, not a browser journey. `ConsumerScopeServiceTest::testIpOutsideConfiguredAllowlistIsRejected` (phpunit) rejects an address that matches no entry, and `EndpointServiceConsumerScopeTest::testUnlistedSourceIsForbiddenByTheRuntime` (phpunit) shows a rejection becoming HTTP 403 with `source_not_allowed`. That the endpoint target does not run is not asserted separately.
+
 - **GIVEN** a consumer with `ips` configured
 - **WHEN** a request arrives from an IP matching no entry
 - **THEN** the response is HTTP 403 and the endpoint target does not run
 - @e2e exclude covered by `tests/Unit/Service/ConsumerScopeServiceTest.php::testIpOutsideConfiguredAllowlistIsRejected` and `tests/Unit/Service/EndpointServiceConsumerScopeTest.php::testUnlistedSourceIsForbiddenByTheRuntime` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: unlisted domain is forbidden
+
+@e2e exclude A server-side gate on inbound requests, not a browser journey. `ConsumerScopeServiceTest::testDomainOutsideConfiguredAllowlistIsRejected` (phpunit) rejects a client whose confirmed hostname is not listed; the 403 itself is shown for the IP case by `EndpointServiceConsumerScopeTest::testUnlistedSourceIsForbiddenByTheRuntime`, which uses the same gate.
 
 - **GIVEN** a consumer with allowed `domains` configured
 - **WHEN** a request originates from an unlisted domain
@@ -222,6 +226,8 @@ subject to this requirement.
 
 #### Scenario: a consumer with no allowlist is unrestricted
 
+@e2e exclude A server-side gate on inbound requests, not a browser journey. `ConsumerScopeServiceTest::testConsumerWithoutAllowlistIsUnrestricted` (phpunit) lets a consumer with neither `ips` nor `domains` through.
+
 - **GIVEN** a consumer with neither `ips` nor `domains` configured
 - **WHEN** a request arrives from any source
 - **THEN** the request SHALL NOT be rejected on source-scope grounds
@@ -229,12 +235,16 @@ subject to this requirement.
 
 #### Scenario: an empty-but-configured allowlist does not allow everything
 
+@e2e exclude A server-side gate on inbound requests, not a browser journey. `ConsumerScopeServiceTest::testEmptyButPresentAllowlistDoesNotAllowAll` (phpunit) rejects a consumer whose list is present but empty, and `testMalformedAllowlistEntriesAreIgnoredNotAllowAll` does the same for entries that are not usable.
+
 - **GIVEN** a consumer whose `ips` (or `domains`) is present but empty
 - **WHEN** a request arrives from any source
 - **THEN** the response is HTTP 403
 - @e2e exclude covered by `tests/Unit/Service/ConsumerScopeServiceTest.php::testEmptyButPresentAllowlistDoesNotAllowAll` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a forged forwarded header cannot satisfy the allowlist
+
+@e2e exclude A server-side gate on inbound requests, not a browser journey. `ConsumerScopeServiceTest::testForwardedHeaderCannotSpoofTheAllowlist` (phpunit) reads the address only from `getRemoteAddress()` and rejects an unlisted one that carries a forged `X-Forwarded-For`. Which proxies Nextcloud trusts is core's setting and is not driven here.
 
 - **GIVEN** a consumer with `ips` configured
 - **WHEN** a request arrives from an unlisted address carrying an
@@ -244,6 +254,8 @@ subject to this requirement.
 
 #### Scenario: reverse DNS that does not forward-confirm cannot satisfy domains
 
+@e2e exclude A server-side gate on inbound requests, not a browser journey. `ConsumerScopeServiceTest::testUnconfirmedReverseDnsIsRejected` (phpunit) rejects a client whose reverse name is not confirmed by a forward lookup. The lookups themselves are faked there.
+
 - **GIVEN** a consumer with `domains` configured
 - **WHEN** a request arrives from an IP whose PTR claims a listed hostname, but
   that hostname does not forward-resolve back to that IP
@@ -251,6 +263,8 @@ subject to this requirement.
 - @e2e exclude covered by `tests/Unit/Service/ConsumerScopeServiceTest.php::testUnconfirmedReverseDnsIsRejected` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: the scope gate runs before the rate limiter
+
+@e2e exclude A server-side gate on inbound requests, not a browser journey. `EndpointServiceConsumerScopeTest::testScopeGateIsReachedFromTheDispatchPath` (phpunit) gives a consumer both an `ips` allowlist and a `rateLimit`, sends an unlisted source through the dispatch path, expects HTTP 403 and asserts the rate limiter is never called, so no budget is spent.
 
 - **GIVEN** a consumer with a configured allowlist and a configured `rateLimit`
 - **WHEN** a request arrives from an unlisted source
@@ -274,14 +288,14 @@ does not set them.
 - **GIVEN** a consumer whose `rateLimit` and `quota` are both absent
 - **WHEN** it calls an endpoint any number of times
 - **THEN** no request SHALL be throttled on rate-limit or quota grounds
-- @e2e exclude covered by `tests/Unit/Service/RateLimit/InboundRateLimitServiceTest.php::testUnlimitedWhenUnconfigured` (phpunit); backend behaviour with no browser surface
+- @e2e exclude covered by `tests/Unit/Service/RateLimit/InboundRateLimitServiceTest.php::testUnlimitedWhenUnconfigured` (phpunit); with neither limit configured the decision is allowed and carries no headers; backend behaviour with no browser surface
 
 #### Scenario: rate-limit and quota are independent
 
 - **GIVEN** a consumer with only `rateLimit` set (no `quota`)
 - **WHEN** it calls within the window limit
 - **THEN** no quota check SHALL reject the call
-- @e2e exclude covered by `tests/Unit/Service/RateLimit/InboundRateLimitServiceTest.php::testRateLimitAndQuotaAreIndependent` (phpunit); backend behaviour with no browser surface
+- @e2e exclude covered by `tests/Unit/Service/RateLimit/InboundRateLimitServiceTest.php::testRateLimitAndQuotaAreIndependent` (phpunit); ten calls with only a rateLimit are all allowed with no rejection reason; backend behaviour with no browser surface
 
 ### Requirement: Inbound rate-limit enforcement after authentication (REQ-CON-RL-002)
 
@@ -324,7 +338,7 @@ no configuration surface to set it from.
 - **GIVEN** a consumer with `rateLimit {requestsPerWindow: 2, windowSeconds: 60}`
 - **WHEN** it makes 3 requests within the same 60-second window
 - **THEN** the first 2 SHALL succeed and the 3rd SHALL receive HTTP 429
-- @e2e exclude covered by `tests/Unit/Service/RateLimit/InboundRateLimitServiceTest.php::testOverLimitReturns429WithRetryAfter` (phpunit); backend behaviour with no browser surface
+- @e2e exclude covered by `tests/Unit/Service/RateLimit/InboundRateLimitServiceTest.php::testOverLimitReturns429WithRetryAfter` (phpunit), where the first two calls are allowed and the third is rejected with a Retry-After header, and `tests/Unit/Service/EndpointServiceTierPolicyTest.php::testOverTierRequestReturns429WithRetryAfter` (phpunit), where a rejected decision becomes HTTP 429; backend behaviour with no browser surface
 
 #### Scenario: over the quota returns 429 until the period rolls over
 
@@ -334,7 +348,7 @@ no configuration surface to set it from.
 - **THEN** the response SHALL be HTTP 429
 - **AND** after the day rolls over the quota counter SHALL reset and requests
   SHALL succeed again
-- @e2e exclude covered in part by `tests/Unit/Service/RateLimit/InboundRateLimitServiceTest.php::testOverQuotaReturns429` (phpunit); the 429 is asserted, the roll-over of the period is not; backend behaviour with no browser surface
+- @e2e exclude partly covered by `tests/Unit/Service/RateLimit/InboundRateLimitServiceTest.php::testOverQuotaReturns429` (phpunit): the call past the quota is rejected with reason quota and a Retry-After header. That the counter resets when the period rolls over is not asserted yet; backend behaviour with no browser surface
 
 #### Scenario: rate limiting never precedes authentication
 
@@ -494,12 +508,14 @@ and is specified by `api-product-gateway` `REQ-APG-005`.
 - GIVEN a Consumer with `rateLimit {requestsPerWindow: 1000, windowSeconds: 60}` AND an `active` subscription to a product's `free` tier `{requestsPerWindow: 2, windowSeconds: 60}`
 - WHEN that consumer calls the product's endpoint
 - THEN the `free` tier's 2-requests-per-window limit is enforced, not the consumer's 1000-requests-per-window limit
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTierPolicyTest.php::testOverTierRequestReturns429WithRetryAfter` (phpunit); a consumer limit of 1000 and a free tier of 2 reach the limiter as 2; backend behaviour with no browser surface
 
 #### Scenario: the consumer's own rate limit still governs non-product endpoints
 
 - GIVEN the same Consumer as above, also calling an unrelated `Endpoint` that belongs to no `api_product`
 - WHEN that consumer calls the unrelated endpoint
 - THEN the consumer's own `rateLimit {requestsPerWindow: 1000, windowSeconds: 60}` is enforced unchanged
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTierPolicyTest.php::testNonProductEndpointUsesConsumerLevelPolicyUnchanged` (phpunit); an endpoint in no product reaches the limiter with the consumer's own 1000 limit; backend behaviour with no browser surface
 
 ### Requirement: The consumer credential is write-only in the editor (REQ-CON-UI-002)
 
@@ -523,6 +539,7 @@ retired rather than left unreachable at rest.
 - WHEN the operator edits only its description and saves
 - THEN the payload OMITS `authorizationConfiguration`
 - AND the stored key still authenticates inbound calls afterwards
+- @e2e exclude covered by `tests/vitest/consumerDraft.spec.js::OMITS the credential when it was not touched` (vitest) and `tests/Unit/Service/Consumer/OpenRegisterCredentialBridgeApiKeyTest.php::testValidConsumerApiKeyAuthenticatesAndResolvesConsumer` (phpunit); the payload leaves the credential out, so OpenRegister's preserve rule keeps the stored key, and that stored key authenticates
 
 #### Scenario: the credential field opens empty on edit
 
@@ -530,6 +547,7 @@ retired rather than left unreachable at rest.
 - WHEN the operator opens it for editing
 - THEN the credential editor is empty, and its help text states that this is the write-only
   boundary rather than a missing value
+- @e2e exclude covered by `tests/vitest/editorModalsGolden.spec.js::opens the credential empty on edit and hides it for a type without one` (vitest) and `tests/vitest/consumerDraft.spec.js::never seeds the write-only credential` (vitest); the editor opens with an empty credential and the help text says it always opens empty
 
 #### Scenario: clearing the credential is explicit
 
@@ -545,6 +563,7 @@ retired rather than left unreachable at rest.
 - THEN the credential editor is no longer shown
 - AND the payload carries `authorizationConfiguration: null`, so the key is not left stored and
   unreachable
+- @e2e exclude covered by `tests/vitest/editorModalsGolden.spec.js::opens the credential empty on edit and hides it for a type without one` (vitest) and `tests/vitest/consumerDraft.spec.js::nulls the credential for an authorization type that carries none` (vitest); type `none` hides the editor and buildConsumerPayload sends the null
 
 #### Scenario: invalid credential JSON blocks the save
 
@@ -552,6 +571,7 @@ retired rather than left unreachable at rest.
 - WHEN the operator attempts to save
 - THEN the save is refused with an inline parse error, rather than persisting a value the engine
   cannot read
+- @e2e exclude covered by `tests/vitest/editorModalsGolden.spec.js::refuses to save a credential that is not a JSON object, with an inline error` (vitest); broken JSON and a list both set the inline error, disable Save and never reach confirm
 
 ### Requirement: A signed webhook acts as its consumer's account (REQ-CM-020)
 
@@ -612,12 +632,14 @@ The integriq admin settings MUST list every webhook in `WebhookProfiles`, with w
 - WHEN an administrator opens the webhook connections section
 - THEN every webhook is listed with its account state
 - AND no secret appears in the response
+- @e2e exclude covered by `tests/Unit/Controller/WebhookConnectionsSettingsControllerTest.php::testGetListsEveryWebhookWithoutItsSecret` (phpunit); every profile in WebhookProfiles is listed with configured, secretConfigured and the account state, and the stored secret appears nowhere in the response; `::testTheListNamesDisabledAndMissingAccounts` covers the other account states
 
 #### Scenario: An administrator chooses a webhook's account
 
 - GIVEN a webhook consumer without an account
 - WHEN an administrator chooses an account that may write the webhook's schema and saves
 - THEN the consumer names that account and keeps its secret
+- @e2e exclude covered by `tests/Unit/Controller/WebhookConnectionsSettingsControllerTest.php::testChoosingAValidAccountSavesTheConsumer` (phpunit); saving with a valid account and a blank secret stores the account on the consumer and keeps the stored secret; backend behaviour with no browser surface
 
 #### Scenario: An account that cannot write is refused
 
@@ -654,16 +676,19 @@ A `consumer` with `authorizationType` `dso-stam` MUST authenticate a call by ver
 - **GIVEN** a `dso-stam` consumer in `hmac` mode with secret S and `userId` `dso-intake`
 - **WHEN** a call arrives with a valid HMAC-SHA256 signature over its raw body under S
 - **THEN** authentication succeeds and resolves to the user `dso-intake`
+- @e2e exclude covered by `tests/Unit/Service/Dso/DsoConnectionTest.php::testValidSignatureResolvesToTheConsumersAccount` (phpunit); a body signed under the consumer's secret authenticates to the account dso-intake and writes nothing; `::testBadSignatureThrowsSignatureException` is the refused control
 
 #### Scenario: A second dso-stam consumer is refused
 - **GIVEN** a `dso-stam` consumer exists
 - **WHEN** an administrator saves another consumer with `authorizationType` `dso-stam`
 - **THEN** the save is refused with an error saying only one DSO connection is allowed
+- @e2e exclude covered by `tests/Unit/EventListener/DsoStamConsumerListenerTest.php::testASecondDsoStamConsumerIsRefused` (phpunit); a second dso-stam consumer is stopped with dso_connection_exists and "Only one DSO connection"; `::testEditingTheExistingConsumerPasses` shows the existing one still saves
 
 #### Scenario: The trust configuration is never returned
 - **GIVEN** a `dso-stam` consumer with an HMAC secret
 - **WHEN** any API reads the consumer
 - **THEN** the response carries no `authorizationConfiguration` secret
+- @e2e exclude covered by `tests/vitest/consumerDraft.spec.js::does not clobber the write-only flag on the credential` (vitest) and `tests/Unit/Service/Consumer/IntegriqConsumerSourceWriteOnlyTest.php::testAnApiKeyMatchesTheStoredCredentialTheListLeavesOut` (phpunit); the merged register keeps `authorizationConfiguration` writeOnly, so OpenRegister strips it from every read, and engine readers take the stored value unrendered
 
 ### Requirement: A consumer holds several credentials and no plaintext key (REQ-CRED-001)
 
