@@ -115,4 +115,16 @@ interface NoteWriterInterface {
 	 * @see   OpenRegister openspec/specs/file-actions/spec.md
 	 */
 	public function editNote(int $noteId, NoteEdit $edit): array;
+
+	/**
+	 * Remove a note's source link: its source id, the source link and the text it was synced to.
+	 * The note keeps its text, author, visibility and the rest of its metadata.
+	 *
+	 * @param int $noteId The note.
+	 *
+	 * @return array<string, mixed> The note.
+	 *
+	 * @see   OpenRegister openspec/changes/synced-notes/specs/flow-object-notes-and-follows/spec.md
+	 */
+	public function unlinkNote(int $noteId): array;
 }//end interface
