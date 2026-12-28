@@ -531,6 +531,7 @@ final class ServiceBindings {
 		CloudEventEmitterInterface::class => EventService::class,
 		LookupAllowlistInterface::class => LookupAllowlist::class,
 		XmlEncoderInterface::class => ArrayToXml::class,
+		MappingLookupInterface::class => MappingLookup::class,
 	];
 	/**
 	 * Register the contract aliases on the app's registration context.
