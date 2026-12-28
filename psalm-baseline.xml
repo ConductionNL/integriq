@@ -105,11 +105,6 @@
       <code><![CDATA[extend]]></code>
     </InvalidNamedArgument>
   </file>
-  <file src="lib/Service/EngineSignalService.php">
-    <UndefinedClass>
-      <code><![CDATA[RunSignal]]></code>
-    </UndefinedClass>
-  </file>
   <file src="lib/Service/Fsc/FscDirectoryClient.php">
     <TaintedSSRF>
       <code><![CDATA[$run->url]]></code>
