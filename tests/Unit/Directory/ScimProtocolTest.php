@@ -26,11 +26,10 @@ use OCA\Integriq\Directory\ScimDiscovery;
 use OCA\Integriq\Directory\ScimProtocol;
 use OCA\Integriq\Directory\ScimQuery;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Integriq\Directory\ScimProtocol
- */
+#[CoversClass(\OCA\Integriq\Directory\ScimProtocol::class)]
 class ScimProtocolTest extends TestCase {
 
 	/**

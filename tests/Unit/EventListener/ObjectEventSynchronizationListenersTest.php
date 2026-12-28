@@ -29,17 +29,17 @@ use OCA\OpenRegister\Event\ObjectCreatedEvent;
 use OCA\OpenRegister\Event\ObjectDeletedEvent;
 use OCA\OpenRegister\Event\ObjectUpdatedEvent;
 use OCP\EventDispatcher\Event;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use OCA\Integriq\Tests\Support\FunctionShadow;
 
 /**
  * Each object listener synchronises its own event's object with its own mutation type and ignores every other event.
- *
- * @covers \OCA\Integriq\EventListener\ObjectCreatedEventListener
- * @covers \OCA\Integriq\EventListener\ObjectUpdatedEventListener
- * @covers \OCA\Integriq\EventListener\ObjectDeletedEventListener
  */
+#[CoversClass(\OCA\Integriq\EventListener\ObjectCreatedEventListener::class)]
+#[CoversClass(\OCA\Integriq\EventListener\ObjectUpdatedEventListener::class)]
+#[CoversClass(\OCA\Integriq\EventListener\ObjectDeletedEventListener::class)]
 class ObjectEventSynchronizationListenersTest extends TestCase {
 
 	private SynchronizationServiceInterface&MockObject $sync;

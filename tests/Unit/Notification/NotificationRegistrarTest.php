@@ -26,15 +26,15 @@ use OCA\Integriq\Notification\ConnectionAlertRecipientResolver;
 use OCA\Integriq\Notification\DsoConnectionNotifier;
 use OCA\Integriq\Notification\NotificationRegistrar;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * NotificationRegistrar binds the alert-recipient resolver and registers
  * both notifiers; without a registered notifier Nextcloud drops the
  * app's notifications when preparing them.
- *
- * @covers \OCA\Integriq\Notification\NotificationRegistrar
  */
+#[CoversClass(\OCA\Integriq\Notification\NotificationRegistrar::class)]
 class NotificationRegistrarTest extends TestCase {
 	/**
 	 * The resolver interface is aliased to the connection resolver.

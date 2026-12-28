@@ -32,6 +32,7 @@ use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -44,9 +45,8 @@ use Psr\Log\LoggerInterface;
  *
  * Regenerate the golden file on the code it must describe with
  * MAPPINGS_TEST_GOLDEN=1.
- *
- * @covers \OCA\Integriq\Controller\MappingsController
  */
+#[CoversClass(\OCA\Integriq\Controller\MappingsController::class)]
 class MappingsControllerTestEndpointGoldenTest extends TestCase {
 
 	private const GOLDEN = __DIR__ . '/../../fixtures/mappings/test-endpoint.json';

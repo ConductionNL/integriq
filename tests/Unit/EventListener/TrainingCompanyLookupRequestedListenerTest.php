@@ -30,18 +30,20 @@ use OCA\Integriq\Service\ConnectionStore;
 use OCA\Integriq\EventListener\TrainingCompanyLookupService;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\EventDispatcher\Event;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
 /**
- * @covers \OCA\Integriq\EventListener\TrainingCompanyLookupRequestedListener
- * @covers \OCA\Integriq\Event\TrainingCompanyLookupRequestedEvent
- * @covers \OCA\Integriq\EventListener\TrainingCompanyLookupService
- * @uses   \OCA\Integriq\PropertySource\RegistrySourceGateway
  *
  * @spec openspec/changes/archive/2026-11-28-sources-sbb-training-company-lookup/specs/training-company-lookup/spec.md#requirement-a-sibling-app-asks-whether-a-company-is-a-recognised-training-company-req-tcl-001
  */
+#[CoversClass(\OCA\Integriq\EventListener\TrainingCompanyLookupRequestedListener::class)]
+#[CoversClass(\OCA\Integriq\Event\TrainingCompanyLookupRequestedEvent::class)]
+#[CoversClass(\OCA\Integriq\EventListener\TrainingCompanyLookupService::class)]
+#[UsesClass(\OCA\Integriq\PropertySource\RegistrySourceGateway::class)]
 class TrainingCompanyLookupRequestedListenerTest extends TestCase {
 
 	/**

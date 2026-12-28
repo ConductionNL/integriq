@@ -25,14 +25,14 @@ use DOMDocument;
 use OCA\Integriq\Auth\Idp\Adapter\SamlSchemaLoader;
 use OCA\Integriq\Tests\Fixtures\Idp\SamlStubIdentityProvider;
 use OneLogin\Saml2\Utils;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Under a loader that answers null for everything, as Nextcloud installs one,
  * a Response only validates while the bundled schemas are admitted.
- *
- * @covers \OCA\Integriq\Auth\Idp\Adapter\SamlSchemaLoader
  */
+#[CoversClass(\OCA\Integriq\Auth\Idp\Adapter\SamlSchemaLoader::class)]
 class SamlSchemaLoaderTest extends TestCase {
 
 	/**

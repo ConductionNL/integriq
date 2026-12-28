@@ -24,11 +24,10 @@ namespace OCA\Integriq\Tests\Unit\Flow;
 
 use OCA\Integriq\Flow\SynchronizationRunConfigForm;
 use OCP\IL10N;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Integriq\Flow\SynchronizationRunConfigForm
- */
+#[CoversClass(\OCA\Integriq\Flow\SynchronizationRunConfigForm::class)]
 class SynchronizationRunConfigFormTest extends TestCase {
 
 	private function form(): SynchronizationRunConfigForm {

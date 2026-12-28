@@ -26,14 +26,13 @@ use OCP\Http\Client\IClient;
 use OCP\Http\Client\IClientService;
 use OCP\Http\Client\IResponse;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
-/**
- * @covers \OCA\Integriq\Gateway\ZgwRegistryBinding
- */
+#[CoversClass(\OCA\Integriq\Gateway\ZgwRegistryBinding::class)]
 class ZgwRegistryBindingTest extends TestCase {
 
 	/**

@@ -24,15 +24,15 @@ use OCA\Integriq\Service\DigitalPost\DigitalPostProviderRegistry;
 use OCA\Integriq\Service\Mail\IntakeDocumentDispatcherInterface;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
 use OCP\AppFramework\Utility\ITimeFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionMethod;
 
-/**
- * @covers \OCA\Integriq\BackgroundJob\DigitalPostInboundJob
- * @uses \OCA\Integriq\Service\DigitalPost\DigitalPostProviderRegistry
- * @uses \OCA\Integriq\Service\Helper\ProviderIndex
- */
+#[CoversClass(\OCA\Integriq\BackgroundJob\DigitalPostInboundJob::class)]
+#[UsesClass(\OCA\Integriq\Service\DigitalPost\DigitalPostProviderRegistry::class)]
+#[UsesClass(\OCA\Integriq\Service\Helper\ProviderIndex::class)]
 class DigitalPostInboundJobRunTest extends TestCase {
 
 	public function testARunOffersEveryItemOfEveryActiveSource(): void {

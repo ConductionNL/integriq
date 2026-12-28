@@ -27,14 +27,14 @@ use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Middleware;
 use GuzzleHttp\Psr7\Response;
 use OCA\Integriq\Adapters\Pdok\PdokGeocodingClientHttp;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
 /**
  * Base URI, unusable answers and coordinate parsing.
- *
- * @covers \OCA\Integriq\Adapters\Pdok\PdokGeocodingClientHttp
  */
+#[CoversClass(\OCA\Integriq\Adapters\Pdok\PdokGeocodingClientHttp::class)]
 class PdokGeocodingClientHttpEdgeTest extends TestCase {
 
 	/**

@@ -20,12 +20,11 @@ namespace OCA\Integriq\Tests\Unit\Controller;
 
 use OCA\Integriq\Controller\RulesController;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
 
-/**
- * @covers \OCA\Integriq\Controller\RulesController
- */
+#[CoversClass(\OCA\Integriq\Controller\RulesController::class)]
 final class RulesControllerTest extends TestCase {
 
 	/**

@@ -26,12 +26,11 @@ use OCP\DB\Exception;
 use OCP\DB\IResult;
 use OCP\IDBConnection;
 use OCP\Migration\IOutput;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
-/**
- * @covers \OCA\Integriq\Repair\MigrateEolSchemaSlugs
- */
+#[CoversClass(\OCA\Integriq\Repair\MigrateEolSchemaSlugs::class)]
 class MigrateEolSchemaSlugsRunTest extends TestCase {
 
 	/**

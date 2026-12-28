@@ -33,6 +33,8 @@ use OCA\OpenRegister\Service\FileService;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\EventDispatcher\IEventDispatcher;
 use OCP\Files\File;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -42,14 +44,14 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  * Tests the held-message half of the routing engine: files kept on hold,
  * nothing kept on a route, and a held message routed again onto itself.
  *
- * @covers \OCA\Integriq\Intake\IntakeRoutingService
- * @uses   \OCA\Integriq\Intake\HeldMessageFiles
- * @uses   \OCA\Integriq\Intake\InboundMessage
- * @uses   \OCA\Integriq\Event\IntakeMessageRoutedEvent
- * @uses   \OCA\Integriq\Exception\IntakeRoutingException
  *
  * @spec openspec/changes/messaging-intake-routing-rules/specs/intake-channels/spec.md#requirement-a-held-message-is-routed-again-on-request-with-its-files-req-ire-003
  */
+#[CoversClass(\OCA\Integriq\Intake\IntakeRoutingService::class)]
+#[UsesClass(\OCA\Integriq\Intake\HeldMessageFiles::class)]
+#[UsesClass(\OCA\Integriq\Intake\InboundMessage::class)]
+#[UsesClass(\OCA\Integriq\Event\IntakeMessageRoutedEvent::class)]
+#[UsesClass(\OCA\Integriq\Exception\IntakeRoutingException::class)]
 class IntakeRerouteTest extends TestCase {
 
 	/**
