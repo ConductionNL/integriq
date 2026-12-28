@@ -23,14 +23,15 @@ namespace OCA\Integriq\Tests\Unit\Repair;
 use OCA\Integriq\Repair\WarnSupersededIdpBrokerKeys;
 use OCP\IAppConfig;
 use OCP\Migration\IOutput;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
- * @covers \OCA\Integriq\Repair\WarnSupersededIdpBrokerKeys
  *
  * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-each-organisation-has-its-own-registration-per-provider-req-idpc-002
  */
+#[CoversClass(\OCA\Integriq\Repair\WarnSupersededIdpBrokerKeys::class)]
 class WarnSupersededIdpBrokerKeysTest extends TestCase {
 
 	/**

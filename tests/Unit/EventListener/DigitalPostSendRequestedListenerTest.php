@@ -24,6 +24,8 @@ use OCA\Integriq\Event\DigitalPostSendRequestedEvent;
 use OCA\Integriq\EventListener\DigitalPostSendRequestedListener;
 use OCA\Integriq\Service\DigitalPost\DigitalPostServiceInterface;
 use OCP\EventDispatcher\Event;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -31,10 +33,9 @@ use RuntimeException;
 
 /**
  * A send request reaches the digital-post service; a failure is logged and written back as a handled refusal.
- *
- * @covers \OCA\Integriq\EventListener\DigitalPostSendRequestedListener
- * @uses   \OCA\Integriq\Event\DigitalPostSendRequestedEvent
  */
+#[CoversClass(\OCA\Integriq\EventListener\DigitalPostSendRequestedListener::class)]
+#[UsesClass(\OCA\Integriq\Event\DigitalPostSendRequestedEvent::class)]
 class DigitalPostSendRequestedListenerTest extends TestCase {
 
 	private DigitalPostServiceInterface&MockObject $service;

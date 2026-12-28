@@ -32,14 +32,14 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\IConfig;
 use OCP\IL10N;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
-/**
- * @covers \OCA\Integriq\Controller\EndpointsController
- * @uses \OCA\Integriq\Service\EndpointCorsPolicy
- */
+#[CoversClass(\OCA\Integriq\Controller\EndpointsController::class)]
+#[UsesClass(\OCA\Integriq\Service\EndpointCorsPolicy::class)]
 class EndpointsControllerProductAndPreflightTest extends TestCase {
 
 	/** @var IRequest&MockObject */

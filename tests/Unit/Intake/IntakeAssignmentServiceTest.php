@@ -35,15 +35,16 @@ use OCA\OpenRegister\Service\ObjectService;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\EventDispatcher\IEventDispatcher;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Assign a held message, hand it to the case's app, and refuse what cannot be assigned.
- *
- * @covers \OCA\Integriq\Intake\IntakeAssignmentService
- * @uses   \OCA\Integriq\Event\IntakeMessageAssignedEvent
  */
+#[CoversClass(\OCA\Integriq\Intake\IntakeAssignmentService::class)]
+#[UsesClass(\OCA\Integriq\Event\IntakeMessageAssignedEvent::class)]
 class IntakeAssignmentServiceTest extends TestCase {
 
 	private const UUID = 'msg-1';

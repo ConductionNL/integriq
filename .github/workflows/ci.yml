@@ -84,7 +84,7 @@ jobs:
   # required check reports skipped instead of pending (ADR-144).
   branch-protection:
     if: github.event_name == 'pull_request'
-    uses: ConductionNL/.github/.github/workflows/branch-protection.yml@3211f2901012f44baf16aebdd61dae64b870139c
+    uses: ConductionNL/.github/.github/workflows/branch-protection.yml@07aa956e0bacd059af5179066f058a88fcc48552
     with:
       branch-model: main
 
@@ -97,7 +97,7 @@ jobs:
       contents: read
       issues: read
       pull-requests: read
-    uses: ConductionNL/.github/.github/workflows/issue-keywords.yml@3211f2901012f44baf16aebdd61dae64b870139c
+    uses: ConductionNL/.github/.github/workflows/issue-keywords.yml@07aa956e0bacd059af5179066f058a88fcc48552
 
   checks:
     # A draft pull request runs no CI (ADR-144).

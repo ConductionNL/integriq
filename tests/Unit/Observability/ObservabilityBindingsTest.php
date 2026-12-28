@@ -36,15 +36,15 @@ use OCA\Integriq\Observability\Errors\ErrorSinkListener;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
 use OCP\EventDispatcher\IEventDispatcher;
 use OCP\Log\BeforeMessageLoggedEvent;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The observability registrar binds every interface to its one implementation
  * and the metrics provider under the engine's per-app alias.
- *
- * @covers \OCA\Integriq\Observability\ObservabilityBindings
- * @covers \OCA\Integriq\Observability\ObservabilityRegistrar
  */
+#[CoversClass(\OCA\Integriq\Observability\ObservabilityBindings::class)]
+#[CoversClass(\OCA\Integriq\Observability\ObservabilityRegistrar::class)]
 class ObservabilityBindingsTest extends TestCase {
 
 	/**

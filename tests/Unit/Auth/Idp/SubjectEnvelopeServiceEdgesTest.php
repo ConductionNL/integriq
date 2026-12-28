@@ -30,14 +30,14 @@ use OCA\Integriq\Auth\Idp\SubjectEnvelope;
 use OCA\Integriq\Auth\Idp\SubjectEnvelopeService;
 use OCA\Integriq\Exception\IdpAssertionException;
 use OCP\ICacheFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Integriq\Auth\Idp\SubjectEnvelopeService
- * @uses   \OCA\Integriq\Auth\Idp\SubjectEnvelope
- * @uses   \OCA\Integriq\Auth\Idp\EnvelopeReplayGuard
- * @uses   \OCA\Integriq\Auth\Idp\AtomicCache
- */
+#[CoversClass(\OCA\Integriq\Auth\Idp\SubjectEnvelopeService::class)]
+#[UsesClass(\OCA\Integriq\Auth\Idp\SubjectEnvelope::class)]
+#[UsesClass(\OCA\Integriq\Auth\Idp\EnvelopeReplayGuard::class)]
+#[UsesClass(\OCA\Integriq\Auth\Idp\AtomicCache::class)]
 class SubjectEnvelopeServiceEdgesTest extends TestCase {
 
 	private const KEY = '0123456789abcdef0123456789abcdef';

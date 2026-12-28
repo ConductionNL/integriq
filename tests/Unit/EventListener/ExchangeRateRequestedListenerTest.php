@@ -27,17 +27,19 @@ use OCA\Integriq\EventListener\ExchangeRateRequestedListener;
 use OCA\Integriq\EventListener\ExchangeRateService;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\EventDispatcher\Event;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
 /**
- * @covers \OCA\Integriq\EventListener\ExchangeRateRequestedListener
- * @covers \OCA\Integriq\Event\ExchangeRateRequestedEvent
- * @uses   \OCA\Integriq\EventListener\ExchangeRateService
  *
  * @spec openspec/changes/archive/2026-11-21-sources-ecb-exchange-rates/specs/exchange-rate-source/spec.md#requirement-a-sibling-app-asks-for-a-rate-on-a-date-req-fx-002
  */
+#[CoversClass(\OCA\Integriq\EventListener\ExchangeRateRequestedListener::class)]
+#[CoversClass(\OCA\Integriq\Event\ExchangeRateRequestedEvent::class)]
+#[UsesClass(\OCA\Integriq\EventListener\ExchangeRateService::class)]
 class ExchangeRateRequestedListenerTest extends TestCase {
 
 	/**

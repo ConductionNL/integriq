@@ -154,15 +154,24 @@ final class ExchangeRunRules {
 	/**
 	 * The warning for a job that is no longer queued, or null when it is.
 	 *
+	 * A recurring job (a daily class-roster import) runs again once its last
+	 * run ended, whatever that run's outcome; only a run still going stops it.
+	 *
 	 * @param array<string, mixed> $data The job data.
 	 *
 	 * @return array{level: string, message: string}|null The job_log entry, or null.
 	 *
 	 * @spec openspec/specs/exchange-jobs/spec.md#requirement-req-003-integriq-asks-the-owning-app-before-a-job-runs-and-fails-closed
+	 * @spec openspec/changes/class-roster-vendor-sources/specs/exchange-jobs/spec.md#requirement-a-class-roster-import-job-may-run-every-day-on-its-own
 	 */
 	public function notQueued(array $data): ?array {
 		$status = (string)($data['exchangeStatus'] ?? ExchangeJobService::STATUS_QUEUED);
 		if ($status === ExchangeJobService::STATUS_QUEUED) {
+			return null;
+		}
+
+		$ended = in_array($status, ExchangeJobService::TERMINAL, true);
+		if ($ended === true && (new ExchangeRecurrence())->recurs(data: $data) === true) {
 			return null;
 		}
 

@@ -26,14 +26,14 @@ use OCP\IAppConfig;
 use OCP\ICache;
 use OCP\ICacheFactory;
 use OCP\IMemcache;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
 /**
  * The breaker over an in-memory IAppConfig and a cache double.
- *
- * @covers \OCA\Integriq\Observability\Otel\OtelExportBreaker
  */
+#[CoversClass(\OCA\Integriq\Observability\Otel\OtelExportBreaker::class)]
 class OtelExportBreakerTest extends TestCase {
 
 	/**

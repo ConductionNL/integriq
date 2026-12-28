@@ -21,13 +21,13 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Controller;
 
 use OCA\Integriq\Controller\TimeWindow;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * TimeWindow.
- *
- * @covers \OCA\Integriq\Controller\TimeWindow
  */
+#[CoversClass(\OCA\Integriq\Controller\TimeWindow::class)]
 class TimeWindowTest extends TestCase {
 	/**
 	 * A bounded window refuses a blank or unparseable timestamp and accepts one inside it.
