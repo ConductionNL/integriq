@@ -1,6 +1,6 @@
 {
     "app": "integriq",
-    "description": "One Jira issue: write its result when it is done, write its case (the stored identifier, relations and publication fields are kept; the owner is the assignee's account, else `settings.caseOwner`, never the reporter), stamp the contract, write the reporter's initiator role and sync its comments and watchers. A restricted issue is written too, its case marked `vertrouwelijk` and without a reporter role. Called by the poll and by the webhook, so both write the same.",
+    "description": "One Jira issue: write its result when it is done, write its case (the stored identifier, relations and publication fields are kept; the owner is the assignee's account, else `settings.unassignedOwner` (formerly `caseOwner`), never the reporter), stamp the contract, write the reporter's initiator role and sync its comments and watchers. A restricted issue is written too, its case marked `vertrouwelijk` and without a reporter role. Called by the poll and by the webhook, so both write the same.",
     "edges": [
         {
             "from": "trigger",
@@ -154,6 +154,7 @@
                 "output": "written",
                 "owner": [
                     "{{facts.behandelaar}}",
+                    "{{settings.unassignedOwner}}",
                     "{{settings.caseOwner}}"
                 ],
                 "payloadFrom": "case",
