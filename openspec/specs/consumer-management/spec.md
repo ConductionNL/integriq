@@ -539,7 +539,6 @@ retired rather than left unreachable at rest.
 - WHEN the operator edits only its description and saves
 - THEN the payload OMITS `authorizationConfiguration`
 - AND the stored key still authenticates inbound calls afterwards
-- @e2e exclude covered by `tests/vitest/consumerDraft.spec.js::OMITS the credential when it was not touched` (vitest) and `tests/Unit/Service/Consumer/OpenRegisterCredentialBridgeApiKeyTest.php::testValidConsumerApiKeyAuthenticatesAndResolvesConsumer` (phpunit); the payload leaves the credential out, so OpenRegister's preserve rule keeps the stored key, and that stored key authenticates
 
 #### Scenario: the credential field opens empty on edit
 
@@ -547,7 +546,6 @@ retired rather than left unreachable at rest.
 - WHEN the operator opens it for editing
 - THEN the credential editor is empty, and its help text states that this is the write-only
   boundary rather than a missing value
-- @e2e exclude covered by `tests/vitest/editorModalsGolden.spec.js::opens the credential empty on edit and hides it for a type without one` (vitest) and `tests/vitest/consumerDraft.spec.js::never seeds the write-only credential` (vitest); the editor opens with an empty credential and the help text says it always opens empty
 
 #### Scenario: clearing the credential is explicit
 
@@ -563,7 +561,6 @@ retired rather than left unreachable at rest.
 - THEN the credential editor is no longer shown
 - AND the payload carries `authorizationConfiguration: null`, so the key is not left stored and
   unreachable
-- @e2e exclude covered by `tests/vitest/editorModalsGolden.spec.js::opens the credential empty on edit and hides it for a type without one` (vitest) and `tests/vitest/consumerDraft.spec.js::nulls the credential for an authorization type that carries none` (vitest); type `none` hides the editor and buildConsumerPayload sends the null
 
 #### Scenario: invalid credential JSON blocks the save
 
@@ -571,7 +568,6 @@ retired rather than left unreachable at rest.
 - WHEN the operator attempts to save
 - THEN the save is refused with an inline parse error, rather than persisting a value the engine
   cannot read
-- @e2e exclude covered by `tests/vitest/editorModalsGolden.spec.js::refuses to save a credential that is not a JSON object, with an inline error` (vitest); broken JSON and a list both set the inline error, disable Save and never reach confirm
 
 ### Requirement: A signed webhook acts as its consumer's account (REQ-CM-020)
 
@@ -632,14 +628,12 @@ The integriq admin settings MUST list every webhook in `WebhookProfiles`, with w
 - WHEN an administrator opens the webhook connections section
 - THEN every webhook is listed with its account state
 - AND no secret appears in the response
-- @e2e exclude covered by `tests/Unit/Controller/WebhookConnectionsSettingsControllerTest.php::testGetListsEveryWebhookWithoutItsSecret` (phpunit); every profile in WebhookProfiles is listed with configured, secretConfigured and the account state, and the stored secret appears nowhere in the response; `::testTheListNamesDisabledAndMissingAccounts` covers the other account states
 
 #### Scenario: An administrator chooses a webhook's account
 
 - GIVEN a webhook consumer without an account
 - WHEN an administrator chooses an account that may write the webhook's schema and saves
 - THEN the consumer names that account and keeps its secret
-- @e2e exclude covered by `tests/Unit/Controller/WebhookConnectionsSettingsControllerTest.php::testChoosingAValidAccountSavesTheConsumer` (phpunit); saving with a valid account and a blank secret stores the account on the consumer and keeps the stored secret; backend behaviour with no browser surface
 
 #### Scenario: An account that cannot write is refused
 
