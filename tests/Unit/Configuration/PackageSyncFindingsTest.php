@@ -190,7 +190,8 @@ final class PackageSyncFindingsTest extends TestCase {
 	}//end testEachPartOfALongCommentHasItsOwnSourceId()
 
 	/**
-	 * The note step keeps the comment as a synced note: dedupe on the Jira comment id,
+	 * The note step keeps the comment as a synced note: dedupe on the note id the comment's
+	 * `jira-comments` contract names (the note itself holds no Jira id),
 	 * adopt the note an earlier load wrote with the same text (stamping it, text and author
 	 * untouched) or cut off (matched on `adoptText`, then rewritten to part 1), and file an
 	 * unknown author as an external author. Embedded and fetched comments meet at one join
@@ -198,12 +199,13 @@ final class PackageSyncFindingsTest extends TestCase {
 	 *
 	 * @return void
 	 */
-	public function testTheNoteStepsDedupeOnTheCommentIdAndAdoptLoadedNotes(): void {
+	public function testTheNoteStepsDedupeOnTheContractsNoteAndAdoptLoadedNotes(): void {
 		foreach (['note'] as $id) {
 			$config = self::node(flow: 'atlassian-jira-tempo/flows/jira-issue-children.json', id: $id)['config'];
 
-			self::assertSame('externalId', $config['dedupe'], $id);
-			self::assertSame('{{part.externalId}}', $config['externalId'], $id);
+			self::assertSame('noteId', $config['dedupe'], $id);
+			self::assertSame('{{noteContract.targetId}}', $config['noteId'], $id);
+			self::assertArrayNotHasKey('externalId', $config, $id.': the comment id lives on the contract');
 			self::assertSame('{{part.message}}', $config['message'], $id);
 			self::assertTrue($config['adopt'], $id);
 			self::assertSame('{{part.adoptText}}', $config['adoptText'], $id.': part 1 is matched on the whole comment');
@@ -217,7 +219,7 @@ final class PackageSyncFindingsTest extends TestCase {
 			$config = self::node(flow: 'atlassian-jira-tempo/flows/jira-issue-children.json', id: $id)['config'];
 			self::assertSame(['note.parts', 'part'], [$config['path'], $config['as']], $id);
 		}
-	}//end testTheNoteStepsDedupeOnTheCommentIdAndAdoptLoadedNotes()
+	}//end testTheNoteStepsDedupeOnTheContractsNoteAndAdoptLoadedNotes()
 
 	/**
 	 * A CRM assignee is an existing account, else empty.
