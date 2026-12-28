@@ -24,6 +24,7 @@ use OCA\Integriq\Repair\InitializeRegister;
 use OCA\Integriq\Service\TranslationService;
 use Opis\JsonSchema\Errors\ErrorFormatter;
 use Opis\JsonSchema\Validator;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionClassConstant;
 use ReflectionMethod;
@@ -93,9 +94,8 @@ class TranslationSourceTemplatesTest extends TestCase {
 	 * @param string $provider The provider shape.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider templates
 	 */
+	#[DataProvider('templates')]
 	public function testTemplateValidatesAgainstTheSourceSchema(string $slug, string $file, string $provider): void {
 		$object = self::seededObject(file: $file);
 		$self   = $object['@self'];
@@ -124,9 +124,8 @@ class TranslationSourceTemplatesTest extends TestCase {
 	 * @param string $provider The provider shape.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider templates
 	 */
+	#[DataProvider('templates')]
 	public function testTemplateIsDormantAndTriedByTheService(string $slug, string $file, string $provider): void {
 		$object = self::seededObject(file: $file);
 
@@ -161,9 +160,8 @@ class TranslationSourceTemplatesTest extends TestCase {
 	 * @param string $provider The provider shape.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider templates
 	 */
+	#[DataProvider('templates')]
 	public function testTemplateIsListedUnderLanguage(string $slug, string $file, string $provider): void {
 		$overrides = (new ReflectionClassConstant(\OCA\Integriq\Service\CatalogRegistryService::class, 'SLUG_CATEGORY_OVERRIDES'))->getValue();
 

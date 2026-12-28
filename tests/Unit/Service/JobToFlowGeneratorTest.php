@@ -48,6 +48,9 @@ use OCP\IURLGenerator;
 use OCP\IUser;
 use OCP\IUserManager;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -55,14 +58,13 @@ use RuntimeException;
 
 /**
  * Tests for the Job → flow migration generator.
- *
- * @covers \OCA\Integriq\Service\JobToFlowGenerator
- * @covers \OCA\Integriq\Service\JobIntervalCron
- * @covers \OCA\Integriq\Service\MigrationSubject
- * @covers \OCA\Integriq\Service\MigrationEntityReader
- * @covers \OCA\Integriq\Exception\EntityNotMigratableException
- * @uses   \OCA\Integriq\Service\Job\MovedJobClasses
  */
+#[CoversClass(\OCA\Integriq\Service\JobToFlowGenerator::class)]
+#[CoversClass(\OCA\Integriq\Service\JobIntervalCron::class)]
+#[CoversClass(\OCA\Integriq\Service\MigrationSubject::class)]
+#[CoversClass(\OCA\Integriq\Service\MigrationEntityReader::class)]
+#[CoversClass(\OCA\Integriq\Exception\EntityNotMigratableException::class)]
+#[UsesClass(\OCA\Integriq\Service\Job\MovedJobClasses::class)]
 class JobToFlowGeneratorTest extends TestCase {
 
 	/**
@@ -512,9 +514,8 @@ class JobToFlowGeneratorTest extends TestCase {
 	 * @param mixed $interval The interval as stored.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider unusableIntervals
 	 */
+	#[DataProvider('unusableIntervals')]
 	public function testAJobWithNoUsableIntervalIsRefused(mixed $interval): void {
 		$this->assertStringContainsString(
 			'a schedule trigger needs a cadence',
@@ -579,9 +580,8 @@ class JobToFlowGeneratorTest extends TestCase {
 	 * @param string $key The property name the flag is stored under.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider singleRunSpellings
 	 */
+	#[DataProvider('singleRunSpellings')]
 	public function testAOneShotJobIsRefusedUnderEitherSpelling(string $key): void {
 		$this->assertStringContainsString(
 			'run once and disable myself',
@@ -894,9 +894,8 @@ class JobToFlowGeneratorTest extends TestCase {
 	 * @param array  $config  The step config it must get.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider oldActionNames
 	 */
+	#[DataProvider('oldActionNames')]
 	public function testAJobHoldingAnOldActionNameIsMigratedLikeItsCurrentName(string $oldName, string $node, array $config): void {
 		$arguments = ['synchronizationId' => 's1'];
 		if (isset($config['flowId']) === true) {

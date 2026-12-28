@@ -38,6 +38,9 @@ use OCP\DB\QueryBuilder\IExpressionBuilder;
 use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\IDBConnection;
 use OCP\Migration\IOutput;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -48,12 +51,11 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
 /**
  * Tests the moved-class rewrite on job objects and on queued background jobs.
- *
- * @covers \OCA\Integriq\Repair\MigrateMovedJobClasses
- * @uses   \OCA\Integriq\Repair\MigrateStoredJobClasses
- * @uses   \OCA\Integriq\Service\Job\MovedJobClasses
- * @uses   \OCA\Integriq\Service\SystemWrite
  */
+#[CoversClass(\OCA\Integriq\Repair\MigrateMovedJobClasses::class)]
+#[UsesClass(\OCA\Integriq\Repair\MigrateStoredJobClasses::class)]
+#[UsesClass(\OCA\Integriq\Service\Job\MovedJobClasses::class)]
+#[UsesClass(\OCA\Integriq\Service\SystemWrite::class)]
 class MigrateMovedJobClassesTest extends TestCase {
 	/**
 	 * Every old name with the name it must be rewritten to.
@@ -191,9 +193,8 @@ class MigrateMovedJobClassesTest extends TestCase {
 	 * @param string $newName The expected name
 	 *
 	 * @return void
-	 *
-	 * @dataProvider movedNames
 	 */
+	#[DataProvider('movedNames')]
 	public function testRewritesTheOldNameOnAJobObject(string $oldName, string $newName): void {
 		$rows = ['job-1' => ['name' => 'Nightly', 'jobClass' => $oldName, 'arguments' => ['x' => 1]]];
 		$updates = [];
