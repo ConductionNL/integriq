@@ -90,11 +90,6 @@ function inboundConnectionSections() {
 function outboundConnectionSections() {
 	return [
 		section('OutlookAddinSettings', t('integriq', 'Outlook add-in')),
-		// The shared GitHub App connection every GitHub feature uses (board IqGitHubAppConnection).
-		section(
-			'GitHubAppConnectionSettings',
-			t('integriq', 'GitHub App connection'),
-		),
 		// The old sync screen is retired: GitHub issues sync as flows (REQ-ITS-021).
 		section('IssueSyncPointer', t('integriq', 'Issue sync')),
 	]
