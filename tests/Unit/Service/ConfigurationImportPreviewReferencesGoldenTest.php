@@ -22,16 +22,17 @@ namespace OCA\Integriq\Tests\Unit\Service;
 
 use OCA\Integriq\Service\ConfigurationImportPreviewService;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * One entity per case, previewed against one target environment; the
  * unresolved references of each are recorded against a golden file.
  * Regenerate it on the code it must describe with PREVIEW_REFERENCES_GOLDEN=1.
- *
- * @covers \OCA\Integriq\Service\ConfigurationImportPreviewService
- * @uses   \OCA\Integriq\Service\ConfigurationImportPreviewRun
  */
+#[CoversClass(\OCA\Integriq\Service\ConfigurationImportPreviewService::class)]
+#[UsesClass(\OCA\Integriq\Service\ConfigurationImportPreviewRun::class)]
 class ConfigurationImportPreviewReferencesGoldenTest extends TestCase {
 
 	private const GOLDEN = __DIR__ . '/../../fixtures/configuration/import-preview-references.json';

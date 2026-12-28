@@ -21,15 +21,16 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service\Synchronization;
 
 use OCA\Integriq\Service\Synchronization\WildcardResultsPath;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Pins which objects a `*` or `**` resultsPosition reaches, and in what order.
  *
- * @covers \OCA\Integriq\Service\Synchronization\WildcardResultsPath
  *
  * @spec openspec/changes/archive/2026-12-05-native-data-gathering-provider/tasks.md
  */
+#[CoversClass(\OCA\Integriq\Service\Synchronization\WildcardResultsPath::class)]
 class WildcardResultsPathTest extends TestCase {
 
 	/**

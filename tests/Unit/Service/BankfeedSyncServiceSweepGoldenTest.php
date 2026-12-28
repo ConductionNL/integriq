@@ -31,6 +31,8 @@ use OCA\Integriq\Service\Psd2\RestPsd2AggregatorProvider;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\IL10N;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -44,10 +46,9 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  * so the consent state of each connection alone decides whether the
  * aggregator is called. Regenerate the file on the code it must describe
  * with BANKFEED_SWEEP_GOLDEN=1.
- *
- * @covers \OCA\Integriq\Service\BankfeedSyncService
- * @uses   \OCA\Integriq\Service\BankfeedSyncRun
  */
+#[CoversClass(\OCA\Integriq\Service\BankfeedSyncService::class)]
+#[UsesClass(\OCA\Integriq\Service\BankfeedSyncRun::class)]
 class BankfeedSyncServiceSweepGoldenTest extends TestCase {
 
 	private const GOLDEN = __DIR__ . '/../../fixtures/bankfeed/sync-sweep.json';

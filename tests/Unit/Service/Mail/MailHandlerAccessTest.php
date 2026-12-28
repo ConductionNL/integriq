@@ -22,16 +22,17 @@ namespace OCA\Integriq\Tests\Unit\Service\Mail;
 
 use OCA\Integriq\Service\Mail\MailHandlerAccess;
 use OCA\OpenRegister\Db\ObjectEntity;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
 /**
- * @covers \OCA\Integriq\Service\Mail\MailHandlerAccess
  *
  * @spec openspec/specs/mail-intake/spec.md#requirement-a-mailbox-s-handler-group-reads-that-mailbox-s-mail-req-mail-011
  */
+#[CoversClass(\OCA\Integriq\Service\Mail\MailHandlerAccess::class)]
 class MailHandlerAccessTest extends TestCase {
 
 	/**
