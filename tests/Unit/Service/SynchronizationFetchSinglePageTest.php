@@ -25,6 +25,7 @@ use OCA\Integriq\Service\Synchronization\ApiFetch;
 use OCA\Integriq\Service\SynchronizationService;
 use OCA\Integriq\Tests\Support\FunctionShadow;
 use OCA\OpenRegister\Db\ObjectEntity;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionClass;
@@ -34,9 +35,8 @@ use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 /**
  * Pins how one fetched page is read: where its call log comes from, which
  * answers fail the page, how the body is decoded and which parser reads it.
- *
- * @covers \OCA\Integriq\Service\SynchronizationService
  */
+#[CoversClass(\OCA\Integriq\Service\SynchronizationService::class)]
 class SynchronizationFetchSinglePageTest extends TestCase {
 
 	/**

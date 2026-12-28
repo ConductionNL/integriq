@@ -24,12 +24,11 @@ namespace OCA\Integriq\Tests\Unit\Service\Synchronization;
 use InvalidArgumentException;
 use OCA\Integriq\Service\Synchronization\IncrementalCursor;
 use OCA\Integriq\Service\Synchronization\PageNavigation;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Integriq\Service\Synchronization\PageNavigation
- * @covers \OCA\Integriq\Service\Synchronization\IncrementalCursor
- */
+#[CoversClass(\OCA\Integriq\Service\Synchronization\PageNavigation::class)]
+#[CoversClass(\OCA\Integriq\Service\Synchronization\IncrementalCursor::class)]
 class PageNavigationTest extends TestCase {
 
 	/**

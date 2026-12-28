@@ -22,13 +22,13 @@ namespace OCA\Integriq\Tests\Unit\Service\Call;
 
 use OCA\Integriq\Service\Call\SecretRedactor;
 use OCA\Integriq\Service\Security\SensitiveFieldRegistry;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The config copy and the URL lose their secrets; the caller's own config is untouched.
- *
- * @covers \OCA\Integriq\Service\Call\SecretRedactor
  */
+#[CoversClass(\OCA\Integriq\Service\Call\SecretRedactor::class)]
 class SecretRedactorTest extends TestCase
 {
 

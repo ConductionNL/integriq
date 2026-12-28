@@ -34,6 +34,7 @@ use OCP\EventDispatcher\IEventDispatcher;
 use OCP\IAppConfig;
 use OCP\ISession;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -48,9 +49,8 @@ use Psr\Log\LoggerInterface;
  *
  * Regenerate the golden file on the code it must describe with
  * SYNC_EXTERN_RUN_GOLDEN=1.
- *
- * @covers \OCA\Integriq\Service\SynchronizationService
  */
+#[CoversClass(\OCA\Integriq\Service\SynchronizationService::class)]
 class SynchronizationExternRunGoldenTest extends TestCase {
 
 	private const GOLDEN = __DIR__ . '/../../fixtures/synchronization/extern-run-options.json';

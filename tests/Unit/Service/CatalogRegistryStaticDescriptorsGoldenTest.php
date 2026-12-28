@@ -21,6 +21,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service;
 
 use OCA\Integriq\Service\CatalogRegistryService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 
@@ -28,9 +29,8 @@ use ReflectionClass;
  * The built-in adapter descriptors the catalog lists, recorded against a
  * golden file. Regenerate it on the code it must describe with
  * CATALOG_STATIC_GOLDEN=1.
- *
- * @covers \OCA\Integriq\Service\CatalogRegistryService
  */
+#[CoversClass(\OCA\Integriq\Service\CatalogRegistryService::class)]
 class CatalogRegistryStaticDescriptorsGoldenTest extends TestCase {
 
 	private const GOLDEN = __DIR__ . '/../../fixtures/catalog/static-descriptors.json';

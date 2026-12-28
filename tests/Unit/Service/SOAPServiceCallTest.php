@@ -19,14 +19,14 @@ use GuzzleHttp\Promise\PromiseInterface;
 use GuzzleHttp\Psr7\Response;
 use OCA\Integriq\Service\SOAPService;
 use OCA\OpenRegister\Db\ObjectEntity;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\RequestInterface;
 
 /**
  * Tests for SOAPService::callSoapSource body and result handling.
- *
- * @covers \OCA\Integriq\Service\SOAPService
  */
+#[CoversClass(\OCA\Integriq\Service\SOAPService::class)]
 final class SOAPServiceCallTest extends TestCase {
 
 	private const WSDL = <<<'XML'

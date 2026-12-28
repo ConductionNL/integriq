@@ -21,17 +21,18 @@ use OCA\Integriq\Service\PromotionRegressionCheck;
 use OCA\Integriq\Service\PromotionService;
 use OCA\Integriq\Service\RegressionSuiteService;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\CoversMethod;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The preview lists failing cases; a confirmed promotion with failures needs
  * the override, is refused before anything is sent without it, and the audit
  * records the count and the override.
- *
- * @covers \OCA\Integriq\Service\PromotionRegressionCheck
- * @covers \OCA\Integriq\Service\PromotionService
- * @covers \OCA\Integriq\Service\RegressionSuiteService::failures
  */
+#[CoversClass(\OCA\Integriq\Service\PromotionRegressionCheck::class)]
+#[CoversClass(\OCA\Integriq\Service\PromotionService::class)]
+#[CoversMethod(\OCA\Integriq\Service\RegressionSuiteService::class, 'failures')]
 final class PromotionRegressionCheckTest extends TestCase {
 
 	private const DOCUMENT = [

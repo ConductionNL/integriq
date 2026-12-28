@@ -24,6 +24,7 @@ namespace OCA\Integriq\Tests\Unit\Service;
 use OCA\Integriq\Service\SynchronizationRunProgressService;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -35,10 +36,10 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 /**
  * Covers the throttle, the no-op paths and the failure counter.
  *
- * @covers \OCA\Integriq\Service\SynchronizationRunProgressService
  *
  * @spec openspec/specs/synchronization-engine/spec.md#requirement-mid-run-progress-is-observable-without-slowing-the-run-req-022
  */
+#[CoversClass(\OCA\Integriq\Service\SynchronizationRunProgressService::class)]
 final class SynchronizationRunProgressServiceCoverageTest extends TestCase {
 
 	private const RUN_UUID = '7f1c1d2e-0000-4000-8000-000000000001';

@@ -24,6 +24,9 @@
 declare(strict_types=1);
 
 namespace OCA\Integriq\Service\Mail\Transport {
+
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 	if (function_exists(__NAMESPACE__ . '\\imap_open') === false) {
 
 		/**
@@ -115,17 +118,16 @@ namespace OCA\Integriq\Tests\Unit\Service\Mail\Transport {
 
 	/**
 	 * The IMAP binding against a scripted IMAP function boundary.
-	 *
-	 * @covers \OCA\Integriq\Service\Mail\Transport\ImapMailboxTransport
-	 * @uses   \OCA\Integriq\Service\Mail\MessageParser
-	 * @uses   \OCA\Integriq\Service\Mail\EmlParser
-	 * @uses   \OCA\Integriq\Service\Mail\MsgParser
-	 * @uses   \OCA\Integriq\Service\Mail\CompoundFileReader
-	 * @uses   \OCA\Integriq\Service\Mail\MailHeaders
-	 * @uses   \OCA\Integriq\Service\Mail\MimePart
-	 * @uses   \OCA\Integriq\Service\Mail\HtmlSanitizer
-	 * @uses   \OCA\Integriq\Service\Mail\ParsedMessage
 	 */
+	#[CoversClass(\OCA\Integriq\Service\Mail\Transport\ImapMailboxTransport::class)]
+	#[UsesClass(\OCA\Integriq\Service\Mail\MessageParser::class)]
+	#[UsesClass(\OCA\Integriq\Service\Mail\EmlParser::class)]
+	#[UsesClass(\OCA\Integriq\Service\Mail\MsgParser::class)]
+	#[UsesClass(\OCA\Integriq\Service\Mail\CompoundFileReader::class)]
+	#[UsesClass(\OCA\Integriq\Service\Mail\MailHeaders::class)]
+	#[UsesClass(\OCA\Integriq\Service\Mail\MimePart::class)]
+	#[UsesClass(\OCA\Integriq\Service\Mail\HtmlSanitizer::class)]
+	#[UsesClass(\OCA\Integriq\Service\Mail\ParsedMessage::class)]
 	class ImapMailboxTransportTest extends TestCase {
 
 		/**
