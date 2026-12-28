@@ -62,14 +62,16 @@ class AdoptCrmJiraIds extends Command {
 	protected function configure(): void {
 		$this->setName(name: 'integriq:contracts:adopt-crm-jira-ids')
 			->setDescription(
-				description: 'Move the Jira key of existing pipelinq leads and tickets onto their crm-issues contracts and remove it from them. '
+				description: 'Move the Jira key of existing pipelinq leads and tickets onto their crm-issues contracts and remove it from them; '
+				. 'one without a contract gets it from the issue id Jira gives for its key. '
 				. 'Dry run unless --apply is given.'
 			)
 			->addOption(name: 'apply', mode: InputOption::VALUE_NONE, description: 'Move the ids. Without it the command only counts.')
 			->addOption(
 				name: 'site',
 				mode: InputOption::VALUE_REQUIRED,
-				description: 'The Jira site address, for the browse address of a contract that has none. Without it only the key moves.',
+				description: 'The Jira site address, for the browse address of a contract that has none. '
+				. 'Without it a new contract takes the site Jira answers from.',
 				default: ''
 			);
 	}//end configure()

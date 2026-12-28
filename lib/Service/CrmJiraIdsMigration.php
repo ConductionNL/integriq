@@ -28,14 +28,17 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\SavePolicy;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
 use Psr\Log\LoggerInterface;
+use RuntimeException;
 use Throwable;
 
 /**
  * Pages through every pipelinq lead and ticket. One that still holds a Jira key (`externalSystem`
  * `jira`) hands the key, and the browse address when a site is given, to its `crm-issues` contract
  * (where the contract does not hold them yet) and is then saved without `externalSystem` and
- * `externalKey`, silently, so no flow runs. One without such a contract keeps its fields and is
- * counted. A dry run only counts.
+ * `externalKey`, silently, so no flow runs. An object written before the flow kept contracts has
+ * none: Jira gives the issue id for its key and the contract is created, under the uuid the flow's
+ * contract step derives, so the next poll updates that contract. An object whose issue Jira does
+ * not give keeps its fields and is counted. A dry run reads Jira but writes nothing.
  *
  * @spec openspec/changes/crm-ids-on-contracts/specs/jira-tempo-sync/spec.md#requirement-existing-leads-and-tickets-are-cleaned
  */
@@ -61,11 +64,13 @@ class CrmJiraIdsMigration {
 	 *
 	 * @param OrObjectService                         $objects   Reads and saves leads and tickets.
 	 * @param SynchronizationContractServiceInterface $contracts Reads and persists contracts.
+	 * @param JiraIssueLookup                         $issues    Gives the issue id of a key that has no contract yet.
 	 * @param LoggerInterface                         $logger    Records an object that could not be moved.
 	 */
 	public function __construct(
 		private readonly OrObjectService $objects,
 		private readonly SynchronizationContractServiceInterface $contracts,
+		private readonly JiraIssueLookup $issues,
 		private readonly LoggerInterface $logger,
 	) {
 	}//end __construct()
@@ -76,12 +81,20 @@ class CrmJiraIdsMigration {
 	 * @param boolean $apply False for a dry run.
 	 * @param string  $site  The Jira site address, for the browse address of a contract that has none; empty keeps the key only.
 	 *
-	 * @return array<string, int> `scanned`, `jiraObjects`, `noContract`, `contractsUpdated`, `objectsCleared`, `failed`.
+	 * @return array<string, int> `scanned`, `jiraObjects`, `noContract`, `contractsCreated`, `contractsUpdated`, `objectsCleared`, `failed`.
 	 *
 	 * @spec openspec/changes/crm-ids-on-contracts/specs/jira-tempo-sync/spec.md#requirement-existing-leads-and-tickets-are-cleaned
 	 */
 	public function run(bool $apply, string $site=''): array {
-		$counts = ['scanned' => 0, 'jiraObjects' => 0, 'noContract' => 0, 'contractsUpdated' => 0, 'objectsCleared' => 0, 'failed' => 0];
+		$counts = [
+			'scanned' => 0,
+			'jiraObjects' => 0,
+			'noContract' => 0,
+			'contractsCreated' => 0,
+			'contractsUpdated' => 0,
+			'objectsCleared' => 0,
+			'failed' => 0,
+		];
 		foreach (self::SCHEMAS as $schema) {
 			$offset = 0;
 			do {
@@ -176,13 +189,20 @@ class CrmJiraIdsMigration {
 		}
 
 		$counts['jiraObjects']++;
-		$contracts = $this->crmContracts(uuid: (string)$object->getUuid());
-		if ($contracts === []) {
-			$counts['noContract']++;
-			return;
-		}
-
+		$uuid = (string)$object->getUuid();
 		try {
+			$contracts = $this->crmContracts(uuid: $uuid);
+			if ($contracts === []) {
+				$issue = $this->issues->find(key: $key);
+				if ($issue === null) {
+					$counts['noContract']++;
+					return;
+				}
+
+				$this->create(contract: $this->newContract(uuid: $uuid, key: $key, issue: $issue, site: $site), apply: $apply);
+				$counts['contractsCreated']++;
+			}
+
 			foreach ($contracts as $contract) {
 				$update = $this->contractUpdate(contract: $contract, key: $key, site: $site);
 				if ($update !== [] && $apply === true) {
@@ -193,7 +213,7 @@ class CrmJiraIdsMigration {
 			}
 
 			if ($apply === true) {
-				$this->save(schema: $schema, uuid: (string)$object->getUuid(), data: $this->cleared(data: $data));
+				$this->save(schema: $schema, uuid: $uuid, data: $this->cleared(data: $data));
 			}
 
 			$counts['objectsCleared']++;
@@ -201,10 +221,60 @@ class CrmJiraIdsMigration {
 			$counts['failed']++;
 			$this->logger->error(
 				'[CrmJiraIdsMigration] An object kept its Jira ids: ' . $exception->getMessage(),
-				['object' => $object->getUuid(), 'exception' => $exception]
+				['object' => $uuid, 'exception' => $exception]
 			);
 		}
 	}//end one()
+
+	/**
+	 * The contract of an object that has none: the one the flow's contract step would claim for the issue.
+	 *
+	 * @param string                           $uuid  The object uuid.
+	 * @param string                           $key   The Jira key.
+	 * @param array{id: string, site: string}  $issue The issue id and site from Jira.
+	 * @param string                           $site  The Jira site address given; empty uses the issue's own.
+	 *
+	 * @return array<string, mixed> The contract, under its derived uuid.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) The flow's contract step derives the uuid through the same static.
+	 *
+	 * @spec openspec/changes/crm-ids-on-contracts/specs/jira-tempo-sync/spec.md#requirement-existing-leads-and-tickets-are-cleaned
+	 */
+	public function newContract(string $uuid, string $key, array $issue, string $site): array {
+		$contract = [
+			'uuid' => SynchronizationContractService::deriveContractUuid(synchronizationId: self::SYNCHRONIZATION, originId: $issue['id']),
+			'synchronizationId' => self::SYNCHRONIZATION,
+			'originId' => $issue['id'],
+			'targetId' => $uuid,
+			'originKey' => $key,
+		];
+		$site = rtrim(trim($site), '/');
+		if ($site === '') {
+			$site = $issue['site'];
+		}
+
+		if ($site !== '') {
+			$contract['originUrl'] = $site . '/browse/' . $key;
+		}
+
+		return $contract;
+	}//end newContract()
+
+	/**
+	 * Claim a new contract on an apply.
+	 *
+	 * @param array<string, mixed> $contract The contract.
+	 * @param boolean              $apply    False for a dry run.
+	 *
+	 * @return void
+	 *
+	 * @throws RuntimeException When the issue's contract exists for another object.
+	 */
+	private function create(array $contract, bool $apply): void {
+		if ($apply === true && $this->contracts->claim(contract: $contract) === null) {
+			throw new RuntimeException('Issue ' . $contract['originId'] . ' already has a crm-issues contract for another object.');
+		}
+	}//end create()
 
 	/**
 	 * The `crm-issues` contracts whose target is the object.

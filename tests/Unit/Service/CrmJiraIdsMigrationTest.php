@@ -19,6 +19,8 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service;
 
 use OCA\Integriq\Service\CrmJiraIdsMigration;
+use OCA\Integriq\Service\JiraIssueLookup;
+use OCA\Integriq\Service\SynchronizationContractService;
 use OCA\Integriq\Service\SynchronizationContractServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
@@ -54,10 +56,11 @@ final class CrmJiraIdsMigrationTest extends TestCase {
 	 * @param array<string, list<array<string, mixed>>> $contracts Contract data by target uuid, each with a `uuid`.
 	 * @param OrObjectService                           $objects   The object service mock.
 	 * @param SynchronizationContractServiceInterface   $store     The contract service mock.
+	 * @param array<string, array{id: string, site: string}> $issues What Jira gives per key.
 	 *
 	 * @return CrmJiraIdsMigration
 	 */
-	private function migration(array $leads, array $contracts, OrObjectService $objects, SynchronizationContractServiceInterface $store): CrmJiraIdsMigration {
+	private function migration(array $leads, array $contracts, OrObjectService $objects, SynchronizationContractServiceInterface $store, array $issues=[]): CrmJiraIdsMigration {
 		$entities = [];
 		foreach ($leads as $uuid => $data) {
 			$entities[] = $this->entity(uuid: $uuid, data: $data);
@@ -73,7 +76,10 @@ final class CrmJiraIdsMigrationTest extends TestCase {
 			)
 		);
 
-		return new CrmJiraIdsMigration(objects: $objects, contracts: $store, logger: new NullLogger());
+		$lookup = $this->createMock(JiraIssueLookup::class);
+		$lookup->method('find')->willReturnCallback(static fn (string $key): ?array => ($issues[$key] ?? null));
+
+		return new CrmJiraIdsMigration(objects: $objects, contracts: $store, issues: $lookup, logger: new NullLogger());
 	}//end migration()
 
 	/**
@@ -127,7 +133,7 @@ final class CrmJiraIdsMigrationTest extends TestCase {
 		$contracts = ['lead-1' => [['uuid' => 'c-1', 'synchronizationId' => 'crm-issues']]];
 		$counts    = $this->migration(leads: $leads, contracts: $contracts, objects: $objects, store: $store)->run(apply: false, site: 'https://x');
 
-		$this->assertSame(['scanned' => 2, 'jiraObjects' => 1, 'noContract' => 0, 'contractsUpdated' => 1, 'objectsCleared' => 1, 'failed' => 0], $counts);
+		$this->assertSame(['scanned' => 2, 'jiraObjects' => 1, 'noContract' => 0, 'contractsCreated' => 0, 'contractsUpdated' => 1, 'objectsCleared' => 1, 'failed' => 0], $counts);
 	}//end testADryRunOnlyCounts()
 
 	/**
@@ -152,6 +158,65 @@ final class CrmJiraIdsMigrationTest extends TestCase {
 		$contracts = ['lead-1' => [['uuid' => 'c-1', 'synchronizationId' => 'crm-issues'], ['uuid' => 'c-9', 'synchronizationId' => 'jira-issues']]];
 		$counts    = $this->migration(leads: $leads, contracts: $contracts, objects: $objects, store: $store)->run(apply: true, site: 'https://x');
 
-		$this->assertSame(['scanned' => 2, 'jiraObjects' => 2, 'noContract' => 1, 'contractsUpdated' => 1, 'objectsCleared' => 1, 'failed' => 0], $counts);
+		$this->assertSame(['scanned' => 2, 'jiraObjects' => 2, 'noContract' => 1, 'contractsCreated' => 0, 'contractsUpdated' => 1, 'objectsCleared' => 1, 'failed' => 0], $counts);
 	}//end testAnApplyMovesTheKeyAndLeavesAnUncontractedLeadAlone()
+
+	/**
+	 * A lead written before the flow kept contracts gets the contract the flow would claim for its issue.
+	 *
+	 * @return void
+	 */
+	public function testALeadWithoutAContractGetsTheOneTheFlowWouldClaim(): void {
+		$objects = $this->createMock(OrObjectService::class);
+		$store   = $this->createMock(SynchronizationContractServiceInterface::class);
+		$store->expects($this->never())->method('persist');
+		$store->expects($this->once())->method('claim')->with(
+			$this->identicalTo(
+				[
+					'uuid' => SynchronizationContractService::deriveContractUuid(synchronizationId: 'crm-issues', originId: '10042'),
+					'synchronizationId' => 'crm-issues',
+					'originId' => '10042',
+					'targetId' => 'lead-1',
+					'originKey' => 'AQ-7',
+					'originUrl' => 'https://example.atlassian.net/browse/AQ-7',
+				]
+			)
+		)->willReturn(['uuid' => 'new']);
+		$objects->expects($this->once())->method('saveObject')->with($this->identicalTo(['title' => 'Lead']));
+
+		$leads  = [
+			'lead-1' => ['title' => 'Lead', 'externalSystem' => 'jira', 'externalKey' => 'AQ-7'],
+			'lead-2' => ['title' => 'Gone', 'externalSystem' => 'jira', 'externalKey' => 'AQ-9'],
+		];
+		$issues = ['AQ-7' => ['id' => '10042', 'site' => 'https://example.atlassian.net']];
+		$counts = $this->migration(leads: $leads, contracts: [], objects: $objects, store: $store, issues: $issues)->run(apply: true, site: '');
+
+		$this->assertSame(['scanned' => 2, 'jiraObjects' => 2, 'noContract' => 1, 'contractsCreated' => 1, 'contractsUpdated' => 0, 'objectsCleared' => 1, 'failed' => 0], $counts);
+	}//end testALeadWithoutAContractGetsTheOneTheFlowWouldClaim()
+
+	/**
+	 * A dry run creates no contract, and a claim that loses to a contract of another object fails the lead.
+	 *
+	 * @return void
+	 */
+	public function testADryRunCreatesNothingAndALostClaimFails(): void {
+		$leads  = ['lead-1' => ['title' => 'Lead', 'externalSystem' => 'jira', 'externalKey' => 'AQ-7']];
+		$issues = ['AQ-7' => ['id' => '10042', 'site' => '']];
+
+		$objects = $this->createMock(OrObjectService::class);
+		$store   = $this->createMock(SynchronizationContractServiceInterface::class);
+		$store->expects($this->never())->method('claim');
+		$objects->expects($this->never())->method('saveObject');
+		$counts = $this->migration(leads: $leads, contracts: [], objects: $objects, store: $store, issues: $issues)->run(apply: false, site: '');
+		$this->assertSame(1, $counts['contractsCreated']);
+		$this->assertSame(1, $counts['objectsCleared']);
+
+		$objects = $this->createMock(OrObjectService::class);
+		$store   = $this->createMock(SynchronizationContractServiceInterface::class);
+		$store->method('claim')->willReturn(null);
+		$objects->expects($this->never())->method('saveObject');
+		$counts = $this->migration(leads: $leads, contracts: [], objects: $objects, store: $store, issues: $issues)->run(apply: true, site: '');
+		$this->assertSame(1, $counts['failed']);
+		$this->assertSame(0, $counts['objectsCleared']);
+	}//end testADryRunCreatesNothingAndALostClaimFails()
 }//end class
