@@ -26,6 +26,17 @@ Every attachment of a synced Jira issue SHALL be stored as a file of the issue's
 - WHEN the case or note is written
 - THEN the reference names the stored file of the case (`[attachment: <file name>]`), not a Jira media id
 
+#### Scenario: Existing cases get their files
+- GIVEN a case written before the attachment flow, whose Jira issue has attachments
+- WHEN the `jira-attachments-backfill` flow runs
+- THEN each attachment is stored as a file of the case and has a committed `jira-attachments` contract
+- AND an issue Jira restricts, or whose case was never written, is skipped
+
+#### Scenario: A second backfill downloads nothing
+- GIVEN the backfill has finished
+- WHEN it runs again
+- THEN every attachment decides `skip` and no file is fetched
+
 #### Scenario: A large backfill fits in 512 MB
 - GIVEN the full history with all attachments
 - WHEN the backfill runs on cloud.conduction.nl
