@@ -1,0 +1,16 @@
+{
+  "change": "crm-ids-on-contracts",
+  "project": "integriq",
+  "repo": "ConductionNL/integriq",
+  "base_branch": "main",
+  "tracking_issue": 5733,
+  "feature_branch": "feature/5733/crm-ids-on-contracts",
+  "created": "2026-12-28",
+  "tasks": [
+    {"id": 1, "title": "The issue's contract keeps the key and browse address.", "status": "done"},
+    {"id": 2, "title": "Stop writing the Jira fields on leads and tickets.", "status": "done"},
+    {"id": 3, "title": "Lookups read contractLinks().", "status": "done"},
+    {"id": 4, "title": "Migration command, dry run by default.", "status": "todo"},
+    {"id": 5, "title": "Tests per scenario.", "status": "todo"}
+  ]
+}
