@@ -103,7 +103,7 @@
         "symfony/var-exporter": "^8.2.2",
         "symfony/yaml": "^6.4.40",
         "twig/twig": "^3.31.1",
-        "web-token/jwt-library": "^4.2.1"
+        "web-token/jwt-library": "^5.0.0"
     },
     "require-dev": {
         "conduction/coding-standard": "^1.0",
