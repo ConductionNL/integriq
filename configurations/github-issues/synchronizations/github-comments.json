@@ -1,0 +1,14 @@
+{
+    "conditions": [],
+    "description": "The contracts of GitHub comments: each links one comment id to the note it became, with the author's login as originKey and the comment address as originUrl. The `github-issue-inbound` and `github-webhook` flows write them; a note holds no GitHub id or login, so the tracker can be replaced without touching the notes. Nothing is read through this synchronization.",
+    "name": "GitHub comments",
+    "slug": "github-comments",
+    "sourceConfig": {},
+    "sourceId": "github-api",
+    "sourceTargetMapping": "",
+    "sourceType": "api",
+    "syncMode": "full",
+    "targetId": "dossiq/case",
+    "targetType": "register/schema",
+    "version": "1.0.0"
+}

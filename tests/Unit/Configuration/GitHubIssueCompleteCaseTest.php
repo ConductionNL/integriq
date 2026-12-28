@@ -425,7 +425,18 @@ final class GitHubIssueCompleteCaseTest extends TestCase {
 		$nodes = array_column($flow['nodes'], null, 'id');
 		$edges = array_map(static fn (array $edge): string => $edge['from'] . '>' . $edge['to'], $flow['edges']);
 
-		foreach (['commit>comments-wanted', 'comments-wanted>comments-call', 'comments-call>comments-read', 'comments-read>comment-each', 'comment-each>comment-note-map', 'comment-note-map>comment-not-own', 'comment-not-own>comment-note'] as $edge) {
+		$path = [
+			'commit>comments-wanted',
+			'comments-wanted>comments-call',
+			'comments-call>comments-read',
+			'comments-read>comment-each',
+			'comment-each>comment-note-map',
+			'comment-note-map>comment-not-own',
+			'comment-not-own>comment-note-contract',
+			'comment-note-contract>comment-note',
+			'comment-note>comment-note-commit',
+		];
+		foreach ($path as $edge) {
 			$this->assertContains($edge, $edges);
 		}
 
@@ -439,15 +450,33 @@ final class GitHubIssueCompleteCaseTest extends TestCase {
 		$this->assertSame('/repos/{{facts.repository}}/issues/{{issue.number}}/comments', $call['config']['endpoint']);
 		$this->assertSame('github-api', $call['config']['source']);
 		$this->assertSame('linkHeader', $call['config']['paginate']['mode']);
-		$this->assertTrue($nodes['comment-note']['exit']);
+		$this->assertTrue(condition: $nodes['comment-note-commit']['exit']);
 
-		$webhook = array_column(self::packageFile('flows/github-webhook.json')['nodes'], null, 'id')['note']['config'];
-		$backfill = $nodes['comment-note']['config'];
+		$webhookNodes = array_column(self::packageFile(path: 'flows/github-webhook.json')['nodes'], null, 'id');
+		$webhook      = $webhookNodes['note']['config'];
+		$backfill     = $nodes['comment-note']['config'];
 		foreach ([$webhook, $backfill] as $step) {
 			$this->assertSame('{{note.createdAt}}', $step['createdAt']);
-			$this->assertSame(['githubLogin' => '{{note.login}}'], $step['metadata']);
+			$this->assertArrayNotHasKey(key: 'metadata', array: $step, message: 'the login is the github-comments contract originKey');
+			$this->assertArrayNotHasKey(key: 'externalId', array: $step, message: 'the comment id lives on the github-comments contract');
 			$this->assertSame('{{note.url}}', $step['sourceUrl']);
-			$this->assertSame('externalId', $step['dedupe']);
+			$this->assertSame(expected: 'noteId', actual: $step['dedupe']);
+			$this->assertSame(expected: '{{noteContract.targetId}}', actual: $step['noteId']);
+		}
+
+		$pairs = [
+			[$webhookNodes['note-contract']['config'], $webhookNodes['note-commit']['config']],
+			[$nodes['comment-note-contract']['config'], $nodes['comment-note-commit']['config']],
+		];
+		foreach ($pairs as [$contract, $commit]) {
+			$this->assertSame(
+				expected: ['github-comments', 'note.externalId'],
+				actual: [$contract['synchronization'], $contract['idPosition']]
+			);
+			$this->assertSame(
+				expected: ['noteContract', '_note.noteId', 'note.login'],
+				actual: [$commit['contractPosition'], $commit['targetIdPosition'], $commit['originKeyPosition']]
+			);
 		}
 
 		$this->assertSame('{{written.uuid}}', $backfill['uuid']);

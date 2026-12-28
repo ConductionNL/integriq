@@ -37,6 +37,7 @@
             "sources/github-api.json"
         ],
         "synchronizations": [
+            "synchronizations/github-comments.json",
             "synchronizations/github-issues.json",
             "synchronizations/github-planning-tasks.json"
         ]

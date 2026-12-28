@@ -203,9 +203,9 @@ final class PackageSyncFindingsTest extends TestCase {
 		foreach (['note'] as $id) {
 			$config = self::node(flow: 'atlassian-jira-tempo/flows/jira-issue-children.json', id: $id)['config'];
 
-			self::assertSame('noteId', $config['dedupe'], $id);
-			self::assertSame('{{noteContract.targetId}}', $config['noteId'], $id);
-			self::assertArrayNotHasKey('externalId', $config, $id.': the comment id lives on the contract');
+			self::assertSame(expected: 'noteId', actual: $config['dedupe'], message: $id);
+			self::assertSame(expected: '{{noteContract.targetId}}', actual: $config['noteId'], message: $id);
+			self::assertArrayNotHasKey(key: 'externalId', array: $config, message: $id.': the comment id lives on the contract');
 			self::assertSame('{{part.message}}', $config['message'], $id);
 			self::assertTrue($config['adopt'], $id);
 			self::assertSame('{{part.adoptText}}', $config['adoptText'], $id.': part 1 is matched on the whole comment');

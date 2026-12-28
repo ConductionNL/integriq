@@ -113,7 +113,7 @@ final class GitHubContractLinkTest extends TestCase {
 	public function testTheInboundCommitStoresThemOnTheContract(): void {
 		$commit = null;
 		foreach (self::packageFile(path: 'flows/github-issue-inbound.json')['nodes'] as $node) {
-			if ($node['type'] === 'openconnector.contract-commit') {
+			if ($node['type'] === 'openconnector.contract-commit' && $node['id'] === 'commit') {
 				$commit = $node['config'];
 			}
 		}

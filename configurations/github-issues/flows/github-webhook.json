@@ -59,8 +59,18 @@
         },
         {
             "from": "has-case",
-            "id": "has-case-note",
+            "id": "has-case-note-contract",
+            "to": "note-contract"
+        },
+        {
+            "from": "note-contract",
+            "id": "note-contract-note",
             "to": "note"
+        },
+        {
+            "from": "note",
+            "id": "note-note-commit",
+            "to": "note-commit"
         }
     ],
     "enabled": false,
@@ -268,14 +278,21 @@
         },
         {
             "config": {
+                "idPosition": "note.externalId",
+                "matchByOriginIdOnly": true,
+                "output": "noteContract",
+                "synchronization": "github-comments"
+            },
+            "id": "note-contract",
+            "type": "openconnector.contract"
+        },
+        {
+            "config": {
                 "author": "{{note.author}}",
                 "createdAt": "{{note.createdAt}}",
-                "dedupe": "externalId",
-                "externalId": "{{note.externalId}}",
+                "dedupe": "noteId",
                 "message": "{{note.message}}",
-                "metadata": {
-                    "githubLogin": "{{note.login}}"
-                },
+                "noteId": "{{noteContract.targetId}}",
                 "sourceSystem": "github",
                 "sourceUrl": "{{note.url}}",
                 "sourceVersion": "{{note.sourceVersion}}",
@@ -283,7 +300,18 @@
                 "visibility": "internal"
             },
             "id": "note",
-            "type": "openregister.object-note",
+            "type": "openregister.object-note"
+        },
+        {
+            "config": {
+                "contractPosition": "noteContract",
+                "originKeyPosition": "note.login",
+                "originUrlPosition": "note.url",
+                "synchronization": "github-comments",
+                "targetIdPosition": "_note.noteId"
+            },
+            "id": "note-commit",
+            "type": "openconnector.contract-commit",
             "exit": true
         }
     ],
