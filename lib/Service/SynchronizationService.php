@@ -2027,7 +2027,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * Calculates the used retention for created logs. Consists of the maximum of the retention from the
 	 * source, and the global retention, unless either of both is 0, in which case retention is indefinite.
 	 *
-	 * @param int[] ...$retentions The list of retentions in milliseconds to find the maximum duration for.
+	 * @param int ...$retentions The retentions in milliseconds to find the maximum duration for.
 	 *
 	 * @return DateTime|null The calculated expiry.
 	 *
@@ -2035,7 +2035,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @TODO: At a later point in time this should be changed to using the most specific source for expiration
 	 */
-	private function calculateExpires(...$retentions): ?\DateTime {
+	private function calculateExpires(int ...$retentions): ?\DateTime {
 		if (in_array(0, $retentions, true) === true) {
 			return null;
 		}
