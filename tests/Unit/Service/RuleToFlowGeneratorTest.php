@@ -48,6 +48,8 @@ use OCP\IL10N;
 use OCP\IURLGenerator;
 use OCP\IUserManager;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -55,12 +57,11 @@ use RuntimeException;
 
 /**
  * Tests for the Rule → flow migration generator.
- *
- * @covers \OCA\Integriq\Service\RuleToFlowGenerator
- * @covers \OCA\Integriq\Service\RuleConditionTranslator
- * @covers \OCA\Integriq\Service\RuleEndpointScope
- * @covers \OCA\Integriq\Service\MigrationSubject
  */
+#[CoversClass(\OCA\Integriq\Service\RuleToFlowGenerator::class)]
+#[CoversClass(\OCA\Integriq\Service\RuleConditionTranslator::class)]
+#[CoversClass(\OCA\Integriq\Service\RuleEndpointScope::class)]
+#[CoversClass(\OCA\Integriq\Service\MigrationSubject::class)]
 class RuleToFlowGeneratorTest extends TestCase {
 
 	/**
@@ -254,9 +255,8 @@ class RuleToFlowGeneratorTest extends TestCase {
 	 * @param string $event The object event.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider writeMethods
 	 */
+	#[DataProvider('writeMethods')]
 	public function testEachWriteMethodMapsToItsObjectEvent(string $method, string $event): void {
 		$flow = $this->generator->generateFrom(
 			rule: $this->rule(),
@@ -337,9 +337,8 @@ class RuleToFlowGeneratorTest extends TestCase {
 	 * @param mixed $conditions The conditions as stored.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider absentConditions
 	 */
+	#[DataProvider('absentConditions')]
 	public function testARuleWithNoConditionsGetsNoSwitch(mixed $conditions): void {
 		$flow = $this->generator->generateFrom(
 			rule: $this->rule(['conditions' => $conditions]),
@@ -678,9 +677,8 @@ class RuleToFlowGeneratorTest extends TestCase {
 	 * @param string $operator The scope-rebinding operator.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider scopeOperators
 	 */
+	#[DataProvider('scopeOperators')]
 	public function testSubScopeOperatorsAreRefused(string $operator): void {
 		$reasons = $this->refusal(
 			rule: $this->rule(
@@ -716,9 +714,8 @@ class RuleToFlowGeneratorTest extends TestCase {
 	 * @param string $type The rule type.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider envelopeOnlyRuleTypes
 	 */
+	#[DataProvider('envelopeOnlyRuleTypes')]
 	public function testEnvelopeOnlyRuleKindsAreRefused(string $type): void {
 		$reasons = $this->refusal(rule: $this->rule(['type' => $type, 'configuration' => []]));
 

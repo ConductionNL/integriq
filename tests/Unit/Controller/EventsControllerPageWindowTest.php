@@ -32,16 +32,17 @@ use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
 /**
  * OpenRegister reads a limit of 0 or less as "no limit": `?limit=0` returned
  * every row the caller may see, and `?offset=-5` reached the query (#2634).
- *
- * @covers \OCA\Integriq\Controller\EventsController
- * @covers \OCA\Integriq\Controller\PageWindow
  */
+#[CoversClass(\OCA\Integriq\Controller\EventsController::class)]
+#[CoversClass(\OCA\Integriq\Controller\PageWindow::class)]
 final class EventsControllerPageWindowTest extends TestCase {
 
 	/** @var OrObjectService&MockObject */
@@ -114,10 +115,10 @@ final class EventsControllerPageWindowTest extends TestCase {
 	 * @param int                  $limit    The expected limit.
 	 * @param int                  $offset   The expected offset.
 	 *
-	 * @dataProvider cases
 	 *
 	 * @return void
 	 */
+	#[DataProvider('cases')]
 	public function testListReadsAreBounded(string $endpoint, array $params, int $limit, int $offset): void {
 		$this->objects->method('find')->willReturn(ObjectServiceMockBuilder::objectEntity($this, ['style' => 'push'], 'sub-1'));
 

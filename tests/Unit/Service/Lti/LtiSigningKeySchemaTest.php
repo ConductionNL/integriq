@@ -37,6 +37,7 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use Opis\JsonSchema\Errors\ErrorFormatter;
 use Opis\JsonSchema\Validator;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use ReflectionMethod;
@@ -183,9 +184,8 @@ class LtiSigningKeySchemaTest extends TestCase {
 	 * @param string $type The registration schema.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider registrationTypes
 	 */
+	#[DataProvider('registrationTypes')]
 	public function testGeneratedKeyValidatesAgainstRegisterSchema(string $type): void {
 		$this->registrations['reg-1'] = array_merge(['@schema' => $type, 'signingKeys' => []], self::SEEDS[$type]);
 
@@ -201,9 +201,8 @@ class LtiSigningKeySchemaTest extends TestCase {
 	 * @param string $type The registration schema.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider registrationTypes
 	 */
+	#[DataProvider('registrationTypes')]
 	public function testRotatedKeysValidateAgainstRegisterSchema(string $type): void {
 		$this->registrations['reg-2'] = array_merge(['@schema' => $type, 'signingKeys' => []], self::SEEDS[$type]);
 		$service = $this->makeService();
@@ -222,9 +221,8 @@ class LtiSigningKeySchemaTest extends TestCase {
 	 * @param string $type The registration schema.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider registrationTypes
 	 */
+	#[DataProvider('registrationTypes')]
 	public function testSchemaRefusesANullRotatedAt(string $type): void {
 		$object = self::SEEDS[$type];
 		$object['signingKeys'] = [['kid' => 'k', 'algorithm' => 'RS256', 'publicJwk' => ['kty' => 'RSA'], 'status' => 'active', 'rotatedAt' => null]];

@@ -117,6 +117,8 @@ final class EventListenerBindings {
 		$context->registerEventListener(BeforeTemplateRenderedEvent::class, SetupStatusInitialStateListener::class);
 		// REQ-GTP-006 (sandboxed-tenant-scripts): the rule editor offers `script` only when the runner is there.
 		$context->registerEventListener(BeforeTemplateRenderedEvent::class, ScriptRuntimeStateListener::class);
+		// Configuration-export-import: the import screen refuses a joined folder larger than the server accepts.
+		$context->registerEventListener(BeforeTemplateRenderedEvent::class, ImportLimitStateListener::class);
 	}//end register()
 
 	/**

@@ -23,6 +23,7 @@ namespace OCA\Integriq\Tests\Unit\Adapters\Slo;
 use OCA\Integriq\Adapters\Slo\JsonTagReader;
 use OCA\Integriq\Adapters\Slo\SloCurriculumClientMock;
 use OCA\Integriq\Adapters\Slo\SloCurriculumException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -108,12 +109,12 @@ class JsonTagReaderTest extends TestCase {
 	}//end malformedProvider()
 
 	/**
-	 * @dataProvider malformedProvider
 	 *
 	 * @param string $body A malformed body.
 	 *
 	 * @return void
 	 */
+	#[DataProvider('malformedProvider')]
 	public function testMalformedInputThrows(string $body): void {
 		$this->expectException(SloCurriculumException::class);
 

@@ -21,6 +21,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service\Mail;
 
 use OCA\Integriq\Service\Mail\HtmlSanitizer;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -58,9 +59,8 @@ class HtmlSanitizerTest extends TestCase {
 	 * @param string $html The body.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider scriptLinks
 	 */
+	#[DataProvider('scriptLinks')]
 	public function testAScriptUrlIsNeutralised(string $html): void {
 		$clean = HtmlSanitizer::sanitize(html: $html);
 

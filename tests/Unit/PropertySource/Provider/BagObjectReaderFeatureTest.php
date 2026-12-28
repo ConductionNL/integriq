@@ -22,6 +22,7 @@ namespace OCA\Integriq\Tests\Unit\PropertySource\Provider;
 use OCA\Integriq\Adapters\Pdok\PdokGeocodingClientMock;
 use OCA\Integriq\Adapters\Pdok\PdokWfsClient;
 use OCA\Integriq\PropertySource\Provider\BagObjectReader;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use RuntimeException;
@@ -125,9 +126,8 @@ class BagObjectReaderFeatureTest extends TestCase {
 	 * @param array<string,mixed>            $expected The reader's answer, without its type.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider answers
 	 */
+	#[DataProvider('answers')]
 	public function testEachReplyIsReadTheSameWay(array|\Throwable $answer, string $flavour, array $expected): void {
 		$asked = [];
 		$result = $this->reader($answer, $flavour, $asked)->read('pand', self::ID);
