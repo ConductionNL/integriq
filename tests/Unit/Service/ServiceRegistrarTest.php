@@ -311,6 +311,8 @@ use OCA\Integriq\Service\Security\AuthenticationConfigAuditor;
 use OCA\Integriq\Service\Security\AuthenticationConfigAuditorInterface;
 use OCA\Integriq\Service\Security\AuthenticationConfigRemover;
 use OCA\Integriq\Service\Security\AuthenticationConfigRemoverInterface;
+use OCA\Integriq\Service\Call\SourceConfiguration;
+use OCA\Integriq\Service\Call\SourceConfigurationSeparatorInterface;
 use OCA\Integriq\Service\Security\EgressGuard;
 use OCA\Integriq\Service\Security\EgressGuardInterface;
 use OCA\Integriq\Service\Security\InlineSecretMigrationExecutor;
@@ -546,6 +548,7 @@ class ServiceRegistrarTest extends TestCase {
 		RegistrationStoreInterface::class => RegistrationStore::class,
 		EndpointWorkspaceListingInterface::class => EndpointWorkspaceListing::class,
 		EgressGuardInterface::class => EgressGuard::class,
+		SourceConfigurationSeparatorInterface::class => SourceConfiguration::class,
 		SecretRedactorInterface::class => SensitiveFieldRegistry::class,
 		ResponseDecoderInterface::class => ResponseDecoder::class,
 		OpenRegisterCredentialBridgeInterface::class => OpenRegisterCredentialBridge::class,

@@ -1,0 +1,1 @@
+{"slug": "contact-to-person", "name": "Contact to person", "mapping": {"name": "{{ fullName }}"}, "unset": ["internalId"]}

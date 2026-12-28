@@ -40,6 +40,8 @@ use OCP\AppFramework\Db\Entity;
  * @SuppressWarnings(PHPMD.UnusedFormalParameter)
  */
 class JobHandler implements ConfigurationHandlerInterface {
+	use ReadsEntityFields;
+
 	/**
 	 * The job argument that references another entity, and that entity's type.
 	 *
@@ -76,11 +78,7 @@ class JobHandler implements ConfigurationHandlerInterface {
 	 * @spec openspec/specs/configuration-export-import/spec.md#requirement-req-005--redact-source-credentials-from-exported-configurations
 	 */
 	public function export(Entity $entity, array $mappings, array &$mappingIds = []): array {
-		if ($entity instanceof ObjectEntity) {
-			$jobArray = $entity->getObject();
-		} else {
-			$jobArray = $entity->jsonSerialize();
-		}
+		$jobArray = $this->entityFields(entity: $entity);
 
 		unset($jobArray['id'], $jobArray['uuid']);
 

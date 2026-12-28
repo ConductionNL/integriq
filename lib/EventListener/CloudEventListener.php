@@ -62,13 +62,6 @@ class CloudEventListener implements IEventListener {
 	private const SELF_SCHEMAS = ['event', 'event_message', 'event_subscription'];
 
 	/**
-	 * The register whose objects are exempted by {@see self::SELF_SCHEMAS}.
-	 *
-	 * @var string
-	 */
-	private const SELF_REGISTER = 'integriq';
-
-	/**
 	 * Resolved ids of {@see self::SELF_SCHEMAS}, or null until first use.
 	 *
 	 * Static so the lookup happens once per PHP process rather than once per
@@ -332,7 +325,7 @@ class CloudEventListener implements IEventListener {
 
 	/**
 	 * Resolve {@see self::SELF_SCHEMAS} to schema ids owned by the
-	 * {@see self::SELF_REGISTER} register.
+	 * `integriq` register.
 	 *
 	 * Cached for the process. Fails OPEN (empty set) so a resolution problem
 	 * degrades to the previous behaviour rather than silently swallowing every

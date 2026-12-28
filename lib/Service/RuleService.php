@@ -33,11 +33,9 @@ use Exception;
 use OCA\Integriq\Rule\Plugin\EndpointRulePluginRegistryInterface;
 use OCA\Integriq\Service\Helper\RegisterSave;
 use OCA\OpenRegister\Db\ObjectEntity;
-use OCA\OpenRegister\Db\RegisterMapper;
 use OCA\OpenRegister\Db\SchemaMapper;
 use OCA\OpenRegister\Exception\ValidationException;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
-use OCA\OpenRegister\Service\RegisterResolverService;
 use OCP\AppFramework\Http\JSONResponse;
 use Psr\Log\LoggerInterface;
 
@@ -63,15 +61,10 @@ class RuleService {
 	 * Constructor for RuleService.
 	 *
 	 * @param ObjectService $objectService Integriq object-service facade.
-	 * @param RegisterMapper $registerMapper Mapper used to resolve register IDs.
 	 * @param SchemaMapper $schemaMapper Mapper used to resolve schema IDs.
 	 * @param CallService $callService Service used for outbound HTTP calls during rule evaluation.
 	 * @param ORObjectService $orObjectService OpenRegister object-service used by extend / save rules.
 	 * @param EndpointRulePluginRegistryInterface $pluginRegistry The rule plug-ins a `custom` rule names.
-	 * @param RegisterResolverService|null $registerResolver Resolves `<context>_property` config keys to property
-	 *                                                       identifiers; nullable so unit tests that don't
-	 *                                                       exercise the catalogue rule path can omit the
-	 *                                                       dependency.
 	 * @param LoggerInterface|null $logger Logs the internal reason a rule step failed, which the
 	 *                                     endpoint caller does not get to see.
 	 *
@@ -79,12 +72,10 @@ class RuleService {
 	 */
 	public function __construct(
 		private readonly ObjectService $objectService,
-		private readonly RegisterMapper $registerMapper,
 		private readonly SchemaMapper $schemaMapper,
 		private readonly CallService $callService,
 		private readonly ORObjectService $orObjectService,
 		private readonly EndpointRulePluginRegistryInterface $pluginRegistry,
-		private readonly ?RegisterResolverService $registerResolver = null,
 		private readonly ?LoggerInterface $logger = null,
 	) {
 	}//end __construct()

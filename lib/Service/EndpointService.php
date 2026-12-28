@@ -86,6 +86,7 @@ use OCP\AppFramework\Db\Entity;
 use OCP\AppFramework\Db\MultipleObjectsReturnedException;
 use OCP\AppFramework\Db\QBMapper;
 use OCP\AppFramework\Http\DataDownloadResponse;
+use OCP\AppFramework\Http\DataResponse;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\AppFramework\Http\Response;
 use OCP\IConfig;
@@ -581,7 +582,11 @@ class EndpointService implements EndpointServiceInterface {
 	 */
 	private function transformError(Response $result, IRequest $request): Response {
 		if ($result->getStatus() < 200 || $result->getStatus() >= 300) {
-			$resultData = $result->getData();
+			$resultData = [];
+			if ($result instanceof DataResponse || $result instanceof JSONResponse) {
+				$resultData = $result->getData();
+			}
+
 			if (is_array($resultData) === false) {
 				$resultData = [];
 			}
@@ -2851,7 +2856,7 @@ class EndpointService implements EndpointServiceInterface {
 	 * @param int $status The HTTP status to return.
 	 * @param array $fixedFilters The endpoint's fixed filters: a single object that fails them is not found (REQ-EP-010).
 	 *
-	 * @return Entity|array The object(s) confirming to the request.
+	 * @return array The object(s) confirming to the request.
 	 *
 	 * @throws Exception
 	 *
@@ -2864,7 +2869,7 @@ class EndpointService implements EndpointServiceInterface {
 		array $pathParams,
 		int &$status = 200,
 		array $fixedFilters = [],
-	): Entity|array {
+	): array {
 		if (isset($pathParams['id']) === true && $pathParams['id'] === end($pathParams)) {
 			return $this->getSingleObject(
 				mapper: $mapper,
@@ -2980,10 +2985,15 @@ class EndpointService implements EndpointServiceInterface {
 		$pathParams = ['id' => $lookup['id']];
 
 		try {
-			$serializedObject = $mapper->find(
-				$pathParams['id'],
-				extend: ($parameters['extend'] ?? $parameters['_extend'] ?? null)
-			)->jsonSerialize();
+			$extend = ($parameters['extend'] ?? $parameters['_extend'] ?? null);
+			// OpenRegister's service takes the extend list in its find options; the mapper adapter takes it directly.
+			if ($mapper instanceof ORObjectService) {
+				$entity = $mapper->find($pathParams['id'], options: new ObjectFindOptions(extend: $extend));
+			} else {
+				$entity = $mapper->find($pathParams['id'], extend: $extend);
+			}
+
+			$serializedObject = $entity->jsonSerialize();
 		} catch (DoesNotExistException $e) {
 			$status = 404;
 			return ['error' => 'not found', 'message' => "the object with id {$pathParams['id']} does not exist"];
@@ -3877,7 +3887,7 @@ class EndpointService implements EndpointServiceInterface {
 	 * @return JSONResponse
 	 */
 	private function storedAnswer(EndpointProxiedCall $call, array $answer, mixed $status): JSONResponse {
-		$response = new JSONResponse($answer, $status);
+		$headers = [];
 		if ($call->cache !== null) {
 			$this->responseCache?->store(
 				endpointId: (string)$call->endpoint->getUuid(),
@@ -3886,10 +3896,10 @@ class EndpointService implements EndpointServiceInterface {
 				status: (int)$status,
 				answer: $answer
 			);
-			$response->addHeader(EndpointResponseCache::HEADER, 'MISS');
+			$headers[EndpointResponseCache::HEADER] = 'MISS';
 		}
 
-		return $response;
+		return new JSONResponse($answer, $status, $headers);
 
 	}//end storedAnswer()
 
@@ -4203,13 +4213,11 @@ class EndpointService implements EndpointServiceInterface {
 	 * @spec openspec/changes/archive/2026-11-25-sources-outbound-rate-limit-pacing/specs/http-call-engine/spec.md#requirement-a-live-call-waits-briefly-background-work-waits-for-the-window-req-rlpc-002
 	 */
 	private function pacedRefusal(int $retryAfter): JSONResponse {
-		$response = new JSONResponse(
+		return new JSONResponse(
 			['error' => 'The source behind this endpoint is busy. Try again later.'],
-			Http::STATUS_TOO_MANY_REQUESTS
+			Http::STATUS_TOO_MANY_REQUESTS,
+			['Retry-After' => (string)max(1, $retryAfter)]
 		);
-		$response->addHeader('Retry-After', (string)max(1, $retryAfter));
-
-		return $response;
 	}//end pacedRefusal()
 
 	/**
@@ -5606,13 +5614,11 @@ class EndpointService implements EndpointServiceInterface {
 			return null;
 		}
 
-		$response = new JSONResponse(
+		return new JSONResponse(
 			['error' => 'unauthorized', 'details' => 'This endpoint requires a bearer token'],
-			Http::STATUS_UNAUTHORIZED
+			Http::STATUS_UNAUTHORIZED,
+			['WWW-Authenticate' => $challenge]
 		);
-		$response->addHeader('WWW-Authenticate', $challenge);
-
-		return $response;
 	}//end missingTokenResponse()
 
 	/**
