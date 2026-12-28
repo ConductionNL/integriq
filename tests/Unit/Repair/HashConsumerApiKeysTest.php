@@ -20,6 +20,8 @@ use OCA\OpenRegister\Service\ObjectService;
 use OCP\IAppConfig;
 use OCP\Migration\IOutput;
 use OCP\Security\ISecureRandom;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -29,11 +31,10 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
 /**
  * Hash first, then null the plaintext; a failure halfway keeps the consumer working.
- *
- * @covers \OCA\Integriq\Repair\HashConsumerApiKeys
- * @uses   \OCA\Integriq\Service\Consumer\ConsumerCredentials
- * @uses   \OCA\Integriq\Service\Helper\RandomUuid
  */
+#[CoversClass(\OCA\Integriq\Repair\HashConsumerApiKeys::class)]
+#[UsesClass(\OCA\Integriq\Service\Consumer\ConsumerCredentials::class)]
+#[UsesClass(\OCA\Integriq\Service\Helper\RandomUuid::class)]
 final class HashConsumerApiKeysTest extends TestCase {
 
 	/**

@@ -26,14 +26,14 @@ namespace OCA\Integriq\Tests\Unit\Flow;
 
 use OCA\Integriq\Flow\FlowConfigGuard;
 use OCP\IL10N;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use UnexpectedValueException;
 
 /**
  * Numeric keys, odd headers, and blank output and endpoint values.
- *
- * @covers \OCA\Integriq\Flow\FlowConfigGuard
  */
+#[CoversClass(\OCA\Integriq\Flow\FlowConfigGuard::class)]
 class FlowConfigGuardEdgesTest extends TestCase {
 
 	private IL10N $l10n;

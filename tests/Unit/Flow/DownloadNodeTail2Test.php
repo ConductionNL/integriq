@@ -30,6 +30,7 @@ use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\Files\File;
 use OCP\IL10N;
 use OCP\IURLGenerator;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -37,9 +38,8 @@ use RuntimeException;
 /**
  * Covers a rule lookup that throws, an object id that resolves to nothing and
  * a FlowNodeException passed through unwrapped.
- *
- * @covers \OCA\Integriq\Flow\DownloadNode
  */
+#[CoversClass(\OCA\Integriq\Flow\DownloadNode::class)]
 class DownloadNodeTail2Test extends TestCase {
 
 	private $objects;

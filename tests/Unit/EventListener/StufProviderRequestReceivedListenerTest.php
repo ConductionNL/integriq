@@ -24,12 +24,11 @@ use OCA\Integriq\Event\StufProviderRequestReceivedEvent;
 use OCA\Integriq\EventListener\StufProviderRequestReceivedListener;
 use OCA\Integriq\Service\StufZkn\StufProviderReceiver;
 use OCP\EventDispatcher\Event;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Integriq\EventListener\StufProviderRequestReceivedListener
- * @covers \OCA\Integriq\Event\StufProviderRequestReceivedEvent
- */
+#[CoversClass(\OCA\Integriq\EventListener\StufProviderRequestReceivedListener::class)]
+#[CoversClass(\OCA\Integriq\Event\StufProviderRequestReceivedEvent::class)]
 class StufProviderRequestReceivedListenerTest extends TestCase {
 
 	/**

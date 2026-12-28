@@ -21,13 +21,13 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Event;
 
 use OCA\Integriq\Event\LtiLaunchRequestedEvent;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * LtiLaunchRequestedEvent.
- *
- * @covers \OCA\Integriq\Event\LtiLaunchRequestedEvent
  */
+#[CoversClass(\OCA\Integriq\Event\LtiLaunchRequestedEvent::class)]
 class LtiLaunchRequestedEventTest extends TestCase {
 	/**
 	 * The event answers the app that asked.

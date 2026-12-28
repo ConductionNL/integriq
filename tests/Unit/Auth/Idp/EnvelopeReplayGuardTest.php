@@ -24,12 +24,12 @@ use OCA\Integriq\Auth\Idp\EnvelopeReplayGuard;
 use OCA\Integriq\Exception\IdpAssertionException;
 use OCP\ICacheFactory;
 use OCP\IMemcache;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Integriq\Auth\Idp\EnvelopeReplayGuard
- * @uses   \OCA\Integriq\Auth\Idp\AtomicCache
- */
+#[CoversClass(\OCA\Integriq\Auth\Idp\EnvelopeReplayGuard::class)]
+#[UsesClass(\OCA\Integriq\Auth\Idp\AtomicCache::class)]
 class EnvelopeReplayGuardTest extends TestCase {
 
 	/**

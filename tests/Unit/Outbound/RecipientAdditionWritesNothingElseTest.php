@@ -27,15 +27,15 @@ use OCA\Integriq\Outbound\RecipientResolver;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCP\IL10N;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Resolving, recording and handing over a message with an addition touches
  * only that message's own outbound_message record.
- *
- * @covers \OCA\Integriq\Outbound\RecipientResolver
- * @covers \OCA\Integriq\Outbound\MessageRecorder
  */
+#[CoversClass(\OCA\Integriq\Outbound\RecipientResolver::class)]
+#[CoversClass(\OCA\Integriq\Outbound\MessageRecorder::class)]
 class RecipientAdditionWritesNothingElseTest extends TestCase {
 
 	/**

@@ -42,17 +42,17 @@ use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
 use OCP\Security\ISecureRandom;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
-/**
- * @covers \OCA\Integriq\Controller\PortalKeysController
- * @covers \OCA\Integriq\Controller\DeveloperApplications
- * @uses   \OCA\Integriq\Service\DeveloperPortalAccess
- * @uses   \OCA\Integriq\Service\Consumer\ConsumerCredentialList
- * @uses   \OCA\Integriq\Service\Consumer\ConsumerCredentials
- * @uses   \OCA\Integriq\Service\Helper\RandomUuid
- */
+#[CoversClass(\OCA\Integriq\Controller\PortalKeysController::class)]
+#[CoversClass(\OCA\Integriq\Controller\DeveloperApplications::class)]
+#[UsesClass(\OCA\Integriq\Service\DeveloperPortalAccess::class)]
+#[UsesClass(\OCA\Integriq\Service\Consumer\ConsumerCredentialList::class)]
+#[UsesClass(\OCA\Integriq\Service\Consumer\ConsumerCredentials::class)]
+#[UsesClass(\OCA\Integriq\Service\Helper\RandomUuid::class)]
 final class PortalKeysControllerTest extends TestCase {
 
 	/**

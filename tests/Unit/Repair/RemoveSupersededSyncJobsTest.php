@@ -22,15 +22,16 @@ use OCA\Integriq\BackgroundJob\IssueWriteBackJob;
 use OCA\Integriq\Repair\RemoveSupersededSyncJobs;
 use OCP\BackgroundJob\IJobList;
 use OCP\Migration\IOutput;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
 /**
- * @covers \OCA\Integriq\Repair\RemoveSupersededSyncJobs
  *
  * @spec openspec/changes/integrations-as-flow-configuration/specs/issue-tracker-sync/spec.md#requirement-the-old-github-issue-sync-runs-no-more-req-its-021
  */
+#[CoversClass(\OCA\Integriq\Repair\RemoveSupersededSyncJobs::class)]
 final class RemoveSupersededSyncJobsTest extends TestCase {
 
 	/**

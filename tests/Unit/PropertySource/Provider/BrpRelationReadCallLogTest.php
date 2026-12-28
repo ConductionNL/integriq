@@ -39,6 +39,8 @@ use OCP\ICache;
 use OCP\ICacheFactory;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionClass;
@@ -54,13 +56,12 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  *
  * The source has an OPEN investigation window, the worst case: a recorded
  * read would store both bodies there.
- *
- * @covers \OCA\Integriq\PropertySource\Provider\BrpRelationReader
- * @covers \OCA\Integriq\PropertySource\RegistrySourceGateway
- * @uses \OCA\Integriq\Service\CallService
- * @uses \OCA\Integriq\Outbound\Call\BodyCapturePolicy
- * @uses \OCA\Integriq\Service\Security\SensitiveFieldRegistry
  */
+#[CoversClass(\OCA\Integriq\PropertySource\Provider\BrpRelationReader::class)]
+#[CoversClass(\OCA\Integriq\PropertySource\RegistrySourceGateway::class)]
+#[UsesClass(\OCA\Integriq\Service\CallService::class)]
+#[UsesClass(\OCA\Integriq\Outbound\Call\BodyCapturePolicy::class)]
+#[UsesClass(\OCA\Integriq\Service\Security\SensitiveFieldRegistry::class)]
 class BrpRelationReadCallLogTest extends TestCase {
 	/**
 	 * The person asked about.
