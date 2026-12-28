@@ -273,7 +273,6 @@
   <violation rule="PHPMD\Rule\Naming\ShortMethodName" file="lib/Service/Kiss/CallEventNormaliser.php" method="at"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Service/Kiss/KlantinteractiesClient.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/KissSyncService.php"/>
-  <violation rule="PHPMD\Rule\Naming\LongVariable" file="lib/Service/Lti/LtiAgsService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/Lti/LtiIdentityLinkService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/Lti/LtiKeyService.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassLength" file="lib/Service/Lti/LtiLaunchService.php"/>
@@ -361,7 +360,6 @@
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/StUFZKNService.php"/>
   <violation rule="PHPMD\Rule\Naming\ShortVariable" file="lib/Service/StUFZKNService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\ElseExpression" file="lib/Service/StUFZKNService.php"/>
-  <violation rule="PHPMD\Rule\Naming\LongVariable" file="lib/Service/Stuf/SignedEnvelopeDelivery.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/Stuf/StufXmlParser.php"/>
   <violation rule="PHPMD\Rule\Naming\LongVariable" file="lib/Service/StufZkn/ReplyStuurgegevens.php"/>
   <violation rule="PHPMD\Rule\Design\TooManyMethods" file="lib/Service/StufZkn/StufProviderReceiver.php"/>
