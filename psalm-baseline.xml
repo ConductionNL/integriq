@@ -104,11 +104,6 @@
     <InvalidNamedArgument>
       <code><![CDATA[extend]]></code>
     </InvalidNamedArgument>
-    <InvalidTemplateParam>
-      <code><![CDATA[$response->addHeader('Retry-After', (string)max(1, $retryAfter))]]></code>
-      <code><![CDATA[$response->addHeader('WWW-Authenticate', $challenge)]]></code>
-      <code><![CDATA[$response->addHeader(EndpointResponseCache::HEADER, 'MISS')]]></code>
-    </InvalidTemplateParam>
   </file>
   <file src="lib/Service/EngineSignalService.php">
     <UndefinedClass>
