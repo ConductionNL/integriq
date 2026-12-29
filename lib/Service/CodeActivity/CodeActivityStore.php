@@ -20,6 +20,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Service\CodeActivity;
 
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectDeletion;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Service\ObjectService;
@@ -83,6 +84,53 @@ final class CodeActivityStore {
 
 		return $ids;
 	}//end record()
+
+	/**
+	 * Remove events that happened before the cutoff, at most `$limit` per call.
+	 *
+	 * @param string  $cutoff An ISO 8601 moment; older events are removed.
+	 * @param integer $limit  The most events removed in one call.
+	 *
+	 * @return integer The number removed.
+	 *
+	 * @spec openspec/changes/github-code-activity/specs/code-activity/spec.md#requirement-code-activity-is-readable-only-by-its-own-user
+	 */
+	public function removeOlderThan(string $cutoff, int $limit=500): int {
+		$target  = new ObjectFindTarget(register: self::REGISTER, schema: self::SCHEMA);
+		$filters = ['register' => self::REGISTER, 'schema' => self::SCHEMA, 'occurredAt' => ['lt' => $cutoff]];
+		$found   = $this->objectService->findAll(config: ['filters' => $filters, 'limit' => $limit], _rbac: false, _multitenancy: false);
+		$removed = 0;
+		foreach ((array) ($found['results'] ?? $found) as $row) {
+			$uuid = self::uuidOf(row: $row);
+			if ($uuid === '') {
+				continue;
+			}
+
+			$this->objectService->deleteObject(deletion: new ObjectDeletion(uuid: $uuid, target: $target), _rbac: false, _multitenancy: false);
+			$removed++;
+		}
+
+		return $removed;
+	}//end removeOlderThan()
+
+	/**
+	 * The uuid of a found row, an entity or an array.
+	 *
+	 * @param mixed $row The row.
+	 *
+	 * @return string The uuid, or ''.
+	 */
+	private static function uuidOf(mixed $row): string {
+		if (is_object($row) === true && method_exists($row, 'getUuid') === true) {
+			return (string) $row->getUuid();
+		}
+
+		if (is_array($row) === true) {
+			return (string) ($row['id'] ?? ($row['@self']['id'] ?? ''));
+		}
+
+		return '';
+	}//end uuidOf()
 
 	/**
 	 * A stable uuid for an event: the same person, kind, link and moment give

@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Tests\Unit\Service\CodeActivity;
 
+use OCA\Integriq\BackgroundJob\CodeActivityRetentionJob;
 use OCA\Integriq\Service\CodeActivity\CodeActivityStore;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
@@ -65,4 +66,46 @@ final class CodeActivityStoreTest extends TestCase {
 		$this->assertNotSame($id, CodeActivityStore::idOf(['userId' => 'bob'] + $event));
 		$this->assertNotSame($id, CodeActivityStore::idOf(['occurredAt' => 't2'] + $event));
 	}//end testTheIdIsStableAndDistinct()
+
+	/**
+	 * Retention asks for events before the cutoff and deletes each one found.
+	 *
+	 * @return void
+	 */
+	public function testEventsBeforeTheCutoffAreRemoved(): void {
+		$objects = $this->createMock(ObjectService::class);
+		$config  = null;
+		$objects->method('findAll')->willReturnCallback(
+			function (array $cfg) use (&$config): array {
+				$config = $cfg;
+
+				return ['results' => [['id' => 'old-1'], ['@self' => ['id' => 'old-2']], ['no' => 'id']]];
+			}
+		);
+		$deleted = [];
+		$objects->method('deleteObject')->willReturnCallback(
+			function ($deletion) use (&$deleted): bool {
+				$deleted[] = $deletion->uuid;
+
+				return true;
+			}
+		);
+
+		$removed = (new CodeActivityStore($objects))->removeOlderThan('2026-10-01T00:00:00+00:00', 10);
+
+		$this->assertSame(2, $removed);
+		$this->assertSame(['old-1', 'old-2'], $deleted);
+		$this->assertSame(['lt' => '2026-10-01T00:00:00+00:00'], $config['filters']['occurredAt']);
+		$this->assertSame(CodeActivityStore::SCHEMA, $config['filters']['schema']);
+		$this->assertSame(10, $config['limit']);
+	}//end testEventsBeforeTheCutoffAreRemoved()
+
+	/**
+	 * The cutoff is ninety days before now.
+	 *
+	 * @return void
+	 */
+	public function testTheCutoffIsNinetyDaysBack(): void {
+		$this->assertSame('2026-10-01T00:00:00+00:00', CodeActivityRetentionJob::cutoff(strtotime('2026-12-30T00:00:00Z')));
+	}//end testTheCutoffIsNinetyDaysBack()
 }//end class
