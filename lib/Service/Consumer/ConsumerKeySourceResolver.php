@@ -27,6 +27,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Service\Consumer;
 
+use InvalidArgumentException;
 use Jose\Component\Core\JWK;
 use OCA\Integriq\Exception\AuthenticationException;
 use OCA\Integriq\Service\CallServiceInterface;
@@ -529,12 +530,12 @@ class ConsumerKeySourceResolver {
 	 *
 	 * @return string The PEM.
 	 *
-	 * @throws \InvalidArgumentException When the modulus or exponent is empty.
+	 * @throws InvalidArgumentException When the modulus or exponent is empty.
 	 */
 	private static function rsaPem(JWK $key): string {
 		$values = $key->all();
 		if (self::nonEmptyString(value: ($values['n'] ?? null)) === null || self::nonEmptyString(value: ($values['e'] ?? null)) === null) {
-			throw new \InvalidArgumentException('The key has no modulus or exponent');
+			throw new InvalidArgumentException('The key has no modulus or exponent');
 		}
 
 		return RSA::loadFormat(type: 'JWK', key: json_encode(value: $key, flags: JSON_THROW_ON_ERROR))->toString(type: 'PKCS8');
