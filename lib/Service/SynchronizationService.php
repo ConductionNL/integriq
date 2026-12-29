@@ -473,6 +473,17 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	public const VALID_MUTATION_TYPES = ['create', 'update', 'delete'];
 
 	/**
+	 * Synchronization lookups of the object-event path, by filter, kept for one request.
+	 *
+	 * Every object write in any app fires integriq's object-event listeners, and a POST fires both
+	 * the created and the updated event, so without this each write ran the same synchronization
+	 * queries twice. Emptied as soon as an object that may be a synchronization is written.
+	 *
+	 * @var array<string, array<int, mixed>>
+	 */
+	private array $eventLookups = [];
+
+	/**
 	 * The most origin ids `{{ retryOriginIds }}` lists when the synchronization sets no `retryOriginIdsLimit`.
 	 *
 	 * @var int
@@ -1942,22 +1953,31 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		}
 
 		$relatedSourceId = "$register/$schema";
-		$synchronizations = $this->findAllSynchronizations(filters: ['sourceType' => 'register/schema']);
+		$candidates = $this->eventSynchronizationObjects(filters: ['sourceType' => 'register/schema']);
+
+		// Filter on the stored data and serialize only the matches: serializing every
+		// synchronization cost about 1.5 ms each, on every object write in every app.
+		$matches = array_filter(
+			$candidates,
+			function (array|ObjectEntity $candidate) use ($relatedSourceId, $mutationType): bool {
+				$synchronization = $candidate;
+				if ($candidate instanceof ObjectEntity) {
+					$synchronization = ($candidate->getObject() ?? []);
+				}
+
+				$sourceConfig = ($synchronization['sourceConfig'] ?? []);
+				$triggerConfig = ($sourceConfig['triggerFromRelatedObjects'] ?? null);
+
+				if (is_array($triggerConfig) === false || isset($triggerConfig[$relatedSourceId]) === false) {
+					return false;
+				}
+
+				return $this->isRelatedTriggerConfigAllowed(triggerSourceConfig: $triggerConfig[$relatedSourceId], mutationType: $mutationType);
+			}
+		);
 
 		return array_values(
-			array_filter(
-				$synchronizations,
-				function (array $synchronization) use ($relatedSourceId, $mutationType): bool {
-					$sourceConfig = ($synchronization['sourceConfig'] ?? []);
-					$triggerConfig = ($sourceConfig['triggerFromRelatedObjects'] ?? null);
-
-					if (is_array($triggerConfig) === false || isset($triggerConfig[$relatedSourceId]) === false) {
-						return false;
-					}
-
-					return $this->isRelatedTriggerConfigAllowed(triggerSourceConfig: $triggerConfig[$relatedSourceId], mutationType: $mutationType);
-				}
-			)
+			array_map(fn ($object): array => $this->toSynchronization(synchronization: $object), $matches)
 		);
 	}//end findAllByRelatedObjectTrigger()
 
@@ -2081,6 +2101,38 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	}//end conditionsHold()
 
 	/**
+	 * The synchronization objects matching the filters, read once per request on the object-event path.
+	 *
+	 * @param array<string, string> $filters The filters on the synchronization schema.
+	 *
+	 * @return array<int, mixed> The synchronization objects.
+	 *
+	 * @spec openspec/changes/object-event-sync-lookup/specs/synchronization-engine/spec.md#requirement-an-object-write-reads-the-synchronizations-once-per-request
+	 */
+	private function eventSynchronizationObjects(array $filters): array {
+		$key = (string) json_encode($filters);
+		if (array_key_exists($key, $this->eventLookups) === false) {
+			$this->eventLookups[$key] = $this->findAllSynchronizationObjects(filters: $filters);
+		}
+
+		return $this->eventLookups[$key];
+	}//end eventSynchronizationObjects()
+
+	/**
+	 * Whether the written object may be a synchronization, which makes the kept lookups stale.
+	 *
+	 * Errs towards yes: any object with a source id or a source type empties the lookups, which
+	 * only costs the next event a fresh read.
+	 *
+	 * @param array<string, mixed> $objectArray The written object.
+	 *
+	 * @return bool True when the lookups must be read again.
+	 */
+	private function mayBeSynchronization(array $objectArray): bool {
+		return array_key_exists('sourceId', $objectArray) === true || array_key_exists('sourceType', $objectArray) === true;
+	}//end mayBeSynchronization()
+
+	/**
 	 * Finds all synchronizations by the given source ID, which is a combination of register and schema.
 	 *
 	 * @param $register The register id.
@@ -2177,6 +2229,9 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		}
 
 		$objectArray = $object->jsonSerialize();
+		if ($this->mayBeSynchronization(objectArray: $objectArray) === true) {
+			$this->eventLookups = [];
+		}
 
 		$processedSynchronizationIds = $this->pushDirectSynchronizations(
 			object: $object,
@@ -2209,7 +2264,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$register = $object->getRegister();
 		$schema = $object->getSchema();
 		$processedSynchronizationIds = [];
-		$directSynchronizations = $this->findAllBySourceId(register: $register, schema: $schema);
+		$directSynchronizations = $this->eventSynchronizationObjects(filters: ['sourceId' => "$register/$schema"]);
 		foreach ($directSynchronizations as $synchronizationObject) {
 			$synchronization = $this->toSynchronization(synchronization: $synchronizationObject);
 			if ($this->shouldTriggerOnEvent(synchronization: $synchronization, eventMutationType: $eventMutationType) === false) {
