@@ -52,7 +52,6 @@
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Controller/MappingsController.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Controller/MigrationSourcesController.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Controller/MigrationSourcesController.php"/>
-  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Controller/OwnershipController.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Controller/OwnershipController.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Controller/PaymentsController.php"/>
   <violation rule="PHPMD\Rule\Naming\ShortVariable" file="lib/Controller/PdokController.php"/>
