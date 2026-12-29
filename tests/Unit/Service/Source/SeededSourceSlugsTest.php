@@ -49,6 +49,7 @@ class SeededSourceSlugsTest extends TestCase {
 		$this->template(set: 'saas', slug: 'salesforce');
 		$this->template(set: 'nextcloud', slug: 'nextcloud-files');
 		$this->template(set: 'backoffice', slug: 'exact-online');
+		$this->template(set: 'hr', slug: 'afas-profit');
 		file_put_contents($this->root . '/messaging/broken.json', '{"x-template": {"slug": ""}}');
 		file_put_contents($this->root . '/README.md', 'not a set');
 	}//end setUp()
@@ -93,7 +94,7 @@ class SeededSourceSlugsTest extends TestCase {
 	}//end template()
 
 	/**
-	 * Only the moved sets count, each slug once, sorted; a template without a slug is skipped.
+	 * Only the moved sets count, each slug once, sorted; a template without a slug is skipped, and a set added later (hr) is not eligible.
 	 *
 	 * @return void
 	 */

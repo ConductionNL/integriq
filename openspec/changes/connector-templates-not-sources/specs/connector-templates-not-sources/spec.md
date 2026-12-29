@@ -5,14 +5,14 @@
 The register import MUST NOT create `source` objects from `lib/Settings/register.d/`. Every connector definition integriq ships MUST be a template in `lib/Settings/connector-templates/`, from which an administrator creates a source on purpose.
 
 #### Scenario: Installed without demo data
-@e2e exclude spec first: no build yet, the build change adds the test and drops this line
+@e2e exclude Playwright test pending as task 5 of this change (fresh install and Instantiate); the build is in, the browser test is not yet
 - **GIVEN** a Nextcloud without integriq
 - **WHEN** an administrator installs integriq and chooses no demo data
 - **THEN** Koppelingen > Bronnen lists no sources
 - **AND** the Store lists the DeepL template as a card
 
 #### Scenario: A source from a template
-@e2e exclude spec first: no build yet, the build change adds the test and drops this line
+@e2e exclude Playwright test pending as task 5 of this change (fresh install and Instantiate); the build is in, the browser test is not yet
 - **GIVEN** that fresh install
 - **WHEN** the administrator chooses Instantiate on the DeepL card
 - **THEN** one DeepL source exists, disabled, without a credential
@@ -29,7 +29,7 @@ The demo sources MUST be created only by the demo-data step, and only when the a
 
 ### Requirement: Untouched seeded sources are cleaned up (REQ-CTS-003)
 
-A repair step MUST remove a source seeded by an earlier register import only when it was never enabled, never called, not edited since seeding, and not referenced by any synchronization, flow, endpoint or mapping. It MUST keep every other source. The step MUST run only once: after its first complete run it MUST NOT remove anything on a later upgrade or repair, because from then on a disabled, untouched source with a template slug is one an administrator created from that template. A run that could not read every source, call log, synchronization, flow, endpoint and mapping MUST remove nothing and MAY run again on the next upgrade. An occ command MUST list what the step would remove without removing anything, and the step MUST log each source it removes.
+A repair step MUST remove a source seeded by an earlier register import only when it was never enabled, never called, not edited since seeding, and not referenced by any synchronization, flow, endpoint or mapping. It MUST keep every other source, including a seed that shipped enabled. The step MUST run only once: after its first complete run it MUST NOT remove anything on a later upgrade or repair, because from then on a disabled, untouched source with a template slug is one an administrator created from that template. A run that could not read every source, call log, synchronization, flow, endpoint and mapping MUST remove nothing and MAY run again on the next upgrade. An occ command MUST list what the step would remove without removing anything, and the step MUST log each source it removes.
 
 #### Scenario: An untouched seeded source is removed
 @e2e exclude covered by `tests/Unit/Service/Source/SeededSourceCleanupTest.php::testUntouchedSeededSourcesAreRemoved` and `::testTheRepairStepRemovesAndReports` (phpunit); a repair step with no page to drive

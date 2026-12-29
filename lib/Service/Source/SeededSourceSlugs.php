@@ -28,19 +28,24 @@ namespace OCA\Integriq\Service\Source;
 /**
  * Reads the `x-template.slug` of every template in a set that a register fragment used to seed.
  *
- * The saas, nextcloud and backoffice sets were templates from the start and never seeded, so a
- * source with one of their slugs was created by an administrator and is never a candidate.
+ * Only the sets in SEEDED_SETS count. Any other set (saas, nextcloud and backoffice, which were
+ * templates from the start, and any set added later) was never seeded, so a source with one of its
+ * slugs was created by an administrator and is never a candidate.
  *
  * @spec openspec/changes/connector-templates-not-sources/specs/connector-templates-not-sources/spec.md#requirement-untouched-seeded-sources-are-cleaned-up-req-cts-003
  */
 class SeededSourceSlugs {
 
 	/**
-	 * Template sets that were never seeded as live sources.
+	 * The template sets whose sources a register fragment used to seed, and that this change moved.
+	 *
+	 * A positive list on purpose: a set added later was never seeded, so a source with one of its slugs
+	 * is one an administrator created, and must never become a candidate. A later move adds its set here
+	 * together with a new marker key for the repair step.
 	 *
 	 * @var list<string>
 	 */
-	public const NEVER_SEEDED_SETS = ['backoffice', 'nextcloud', 'saas'];
+	public const SEEDED_SETS = ['bookkeeping', 'company', 'language', 'messaging', 'mobility', 'payments'];
 
 	/**
 	 * Constructor.
@@ -85,7 +90,7 @@ class SeededSourceSlugs {
 		$root = ($this->templateDirectory ?? dirname(__DIR__, 3) . '/lib/Settings/connector-templates');
 		$sets = [];
 		foreach ($this->paths(pattern: $root . '/*', flags: GLOB_ONLYDIR) as $directory) {
-			if (in_array(needle: basename($directory), haystack: self::NEVER_SEEDED_SETS, strict: true) === false) {
+			if (in_array(needle: basename($directory), haystack: self::SEEDED_SETS, strict: true) === true) {
 				$sets[] = $directory;
 			}
 		}
