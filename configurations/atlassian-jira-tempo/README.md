@@ -131,6 +131,8 @@ Needs OpenRegister with `suppressEvents` (openregister#20690). An older OpenRegi
 
 ### Values for dossiq's conduction-issues case types
 
+Conduction's own values are in `examples/conduction-issues/jira-tempo-settings.json` (apply them as the overlay; `IssueKindsAsCaseTypesTest` runs them through the mappings). An issue type that `types` does not name is not routed: it keeps `caseType` (Issue) and its `type` property. `types` names Bug, Epic, Story, Improvement, New Feature, Task, Sub-task and Question out of the box.
+
 The package holds no uuids. On an instance with dossiq's `conduction-issues` package 1.3.0 or later (its ids are fixed), put these values in your overlay of `jira-tempo-settings`, next to `caseType` (`0be24be1-2157-58fb-9e70-3757dbe32f61`, Issue, for an issue type `typeCaseTypes` does not name). Taak, Bug, Wens and Vraag each have their own property definitions, so `propertyDefinitions` is keyed by case type uuid; Issue alone defines `type`, which a routed case does not get. `eersteReactie` and `vergaderdatum` have no definition on these types and stay name-only. `components.values` maps Jira component names, in lower case, to the app ids of the component choice list, the former app names included; extend it with your own Jira component names, and any other name lands as `overig`.
 
 ```json
