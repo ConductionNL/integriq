@@ -82,6 +82,7 @@ final class OpenRegisterMappingEngine {
 	 */
 	public const ENGINE_INTERFACES = [
 		'Db\\MappingMapperInterface',
+		'Kernel\\Contracts\\Integrations\\MappingImportStoreInterface',
 		'Kernel\\Contracts\\Core\\TwigFunctionsInstallerInterface',
 		'Kernel\\Contracts\\Integrations\\MappingRunnerInterface',
 	];
