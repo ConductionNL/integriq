@@ -476,6 +476,10 @@
 			     once the package is imported; the old keys go after the
 			     package's flow has run successfully. Idempotent, never throws. -->
 			<step>OCA\Integriq\Repair\MigrateSyncSettingsToConfiguration</step>
+			<!-- sync-service-account: the service account the sync flows write
+			     as, and its group. Leaves an existing account as it is apart from
+			     a missing membership. Idempotent, never throws. -->
+			<step>OCA\Integriq\Repair\EnsureSyncServiceAccount</step>
 		</post-migration>
 		<!-- ocon#1180. A FIRST install runs neither `postSchemaChange` nor the
 		     `post-migration` steps above: `Installer::installAppLastSteps()` passes
@@ -628,6 +632,10 @@
 			     allowedApps of every credential that allows the old id, so none
 			     of them refuses its brokered calls. Idempotent, never throws. -->
 			<step>OCA\Integriq\Repair\AllowIntegriqOnBrokeredCredentials</step>
+			<!-- sync-service-account: the service account the sync flows write
+			     as, and its group. Leaves an existing account as it is apart from
+			     a missing membership. Idempotent, never throws. -->
+			<step>OCA\Integriq\Repair\EnsureSyncServiceAccount</step>
 		</install>
 	</repair-steps>
 
@@ -673,6 +681,8 @@
 		     surfaced, never silently removed, so this is human-invoked and dry-run by
 		     default. -->
 		<command>OCA\Integriq\Command\DedupeContracts</command>
+		<command>OCA\Integriq\Command\AdoptCaseJiraIds</command>
+		<command>OCA\Integriq\Command\AdoptCaseGitHubIds</command>
 		<!-- stop-cloudevent-recursion section 5: deletes the CloudEvents generated from
 		     other CloudEvents (source /objects/com.nextcloud.openregister.object.*) and the
 		     event messages whose event is gone. Dry run unless the apply option is given. -->
@@ -704,6 +714,7 @@
 		<command>OCA\Integriq\Command\Integration\SynchronizationRun</command>
 		<command>OCA\Integriq\Command\Integration\JobList</command>
 		<command>OCA\Integriq\Command\Integration\JobRun</command>
+		<command>OCA\Integriq\Command\AdoptCrmJiraIds</command>
 		<!-- platform-integrations-as-code: a configuration as a directory of files
 		     for git; import previews and writes only when confirmed. -->
 		<command>OCA\Integriq\Command\Integration\ConfigExport</command>

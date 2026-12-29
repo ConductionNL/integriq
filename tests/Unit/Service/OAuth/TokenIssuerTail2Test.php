@@ -24,15 +24,15 @@ use OCA\Integriq\Service\OAuth\TokenIssuer;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\AppFramework\Utility\ITimeFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
 /**
  * Covers the empty client id, a non-entity find result and a signing failure.
- *
- * @covers \OCA\Integriq\Service\OAuth\TokenIssuer
  */
+#[CoversClass(\OCA\Integriq\Service\OAuth\TokenIssuer::class)]
 final class TokenIssuerTail2Test extends TestCase {
 
 	private ObjectService&MockObject $objects;

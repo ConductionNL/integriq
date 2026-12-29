@@ -39,15 +39,15 @@ use OCP\IGroupManager;
 use OCP\IRequest;
 use OCP\IUserManager;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
 /**
  * Refusals before redirect or signing, and the one-time launch reference.
- *
- * @covers \OCA\Integriq\Service\Lti\LtiLaunchService
  */
+#[CoversClass(\OCA\Integriq\Service\Lti\LtiLaunchService::class)]
 class LtiLaunchRefusalsTest extends TestCase {
 
 	private LtiRegistrationResolverService&MockObject $resolver;

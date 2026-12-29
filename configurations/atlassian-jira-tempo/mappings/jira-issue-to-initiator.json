@@ -1,0 +1,18 @@
+{
+    "cast": {
+        "role": "jsonToArray",
+        "skip": "bool"
+    },
+    "description": "The reporter of an issue as the initiator role of its case. Reads `issue`, `facts`, `case` (the mapped case) and `settings`. `role` is a dossiq role row (`name`, `roleType`, `case`, `participant`) written under the deterministic `uuid`, so a resync rewrites the same row. `skip` is true when the reporter has no account, when the case type names no reporter role type in `initiatorRoleTypes`, or when the issue is restricted: a role row grants its holder read on the case, and a restricted issue grants nobody more than Jira does.",
+    "mapping": {
+        "role": "{% set _type = (settings.initiatorRoleTypes ?? {})[(case.caseType ?? '') ~ ''] ?? '' %}{{ {'name': (facts.melderName ?? '') != '' ? facts.melderName : (facts.melder ?? ''), 'roleType': _type, 'case': facts.caseUuid, 'participant': facts.melder ?? ''}|json_encode(320) }}",
+        "skip": "{% set _type = (settings.initiatorRoleTypes ?? {})[(case.caseType ?? '') ~ ''] ?? '' %}{{ ((facts.melder ?? '') == '' or _type == '' or (facts.restricted ?? null) is not same as(false)) ? 'true' : 'false' }}",
+        "uuid": "{{ uuidFor('jira:initiator:' ~ issue.id, 'url') }}"
+    },
+    "name": "Jira reporter to case initiator role",
+    "passThrough": false,
+    "reference": "https://integriq.app/configurations/atlassian-jira-tempo/mappings/jira-issue-to-initiator",
+    "slug": "jira-issue-to-initiator",
+    "unset": [],
+    "version": "1.0.0"
+}

@@ -1,6 +1,6 @@
 {
     "app": "integriq",
-    "description": "A changed assignee of a case linked to a Jira issue is written to the issue. The case's `behandelaar` account is turned into its e-mail address (`userEmail`), Jira's `/rest/api/3/user/search` finds the account with that address and the issue's assignee is set to it. An assignee without an e-mail address, or whose address matches no Jira account, leaves the issue alone and records the reason as an internal note on the case; it never fails the title, description or status writes, which run in their own flows (REQ-JTS-022). Writes made by the inbound Jira flows or by the outbound flows do not start it, so an inbound change is never echoed back (REQ-JTS-025). A write Jira refuses leaves an internal note on the case with Jira's reason (REQ-JTS-026).",
+    "description": "A changed `assignee` of a case linked to a Jira issue is written to the issue; an emptied `assignee` unassigns the issue. The case's `assignee` account is turned into its e-mail address (`userEmail`), Jira's `/rest/api/3/user/search` finds the account with that address and the issue's assignee is set to it. An assignee without an e-mail address, or whose address matches no Jira account, leaves the issue alone and records the reason as an internal note on the case; it never fails the title, description or status writes, which run in their own flows (REQ-JTS-022). Writes made by the inbound Jira flows or by the outbound flows do not start it, so an inbound change is never echoed back (REQ-JTS-025). A write Jira refuses leaves an internal note on the case with Jira's reason (REQ-JTS-026).",
     "edges": [
         {
             "from": "trigger",
@@ -62,6 +62,22 @@
             "id": "send-refused",
             "to": "refused",
             "fromExit": "error"
+        },
+        {
+            "from": "has-email",
+            "id": "has-email-unassign",
+            "to": "unassign"
+        },
+        {
+            "from": "unassign",
+            "id": "unassign-unassign-send",
+            "to": "unassign-send"
+        },
+        {
+            "from": "unassign-send",
+            "id": "unassign-send-unassign-refused",
+            "to": "unassign-refused",
+            "fromExit": "error"
         }
     ],
     "enabled": false,
@@ -70,7 +86,7 @@
         {
             "config": {
                 "changedFields": [
-                    "properties"
+                    "assignee"
                 ],
                 "event": "object.updated",
                 "ignoreWritesFrom": [
@@ -83,7 +99,9 @@
                     "jira-issue-upsert",
                     "jira-note-outbound",
                     "jira-note-outbound-retry",
-                    "jira-webhook"
+                    "jira-webhook",
+                    "jira-issue-relations",
+                    "jira-reconcile"
                 ],
                 "register": "dossiq",
                 "schema": "case"
@@ -124,20 +142,9 @@
         {
             "config": {
                 "condition": {
-                    "and": [
+                    "!!": [
                         {
-                            "!!": [
-                                {
-                                    "var": "json.out.target"
-                                }
-                            ]
-                        },
-                        {
-                            "!!": [
-                                {
-                                    "var": "json.out.user"
-                                }
-                            ]
+                            "var": "json.out.target"
                         }
                     ]
                 }
@@ -148,6 +155,16 @@
         {
             "config": {
                 "rules": [
+                    {
+                        "condition": {
+                            "!": [
+                                {
+                                    "var": "json.out.user"
+                                }
+                            ]
+                        },
+                        "output": "unassign"
+                    },
                     {
                         "condition": {
                             "!!": [
@@ -225,6 +242,33 @@
         },
         {
             "config": {
+                "set": {
+                    "request": {
+                        "accountId": null
+                    }
+                }
+            },
+            "id": "unassign",
+            "type": "openregister.set-fields"
+        },
+        {
+            "config": {
+                "bodyFrom": "request",
+                "endpoint": "/rest/api/3/issue/{{out.target}}/assignee",
+                "method": "PUT",
+                "output": "unassigned",
+                "source": "jira-cloud",
+                "responseMapping": {
+                    "unassigned": "$"
+                }
+            },
+            "id": "unassign-send",
+            "type": "openconnector.source-call",
+            "onError": "branch",
+            "exit": true
+        },
+        {
+            "config": {
                 "bodyFrom": "request",
                 "endpoint": "/rest/api/3/issue/{{out.target}}/assignee",
                 "method": "PUT",
@@ -269,6 +313,17 @@
                 "visibility": "internal"
             },
             "id": "refused",
+            "type": "openregister.object-note",
+            "exit": true
+        },
+        {
+            "config": {
+                "dedupe": "message",
+                "message": "Jira refused to unassign {{out.target}}, so the issue keeps its assignee: {{error.message}}",
+                "uuid": "{{case.uuid}}",
+                "visibility": "internal"
+            },
+            "id": "unassign-refused",
             "type": "openregister.object-note",
             "exit": true
         }

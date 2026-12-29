@@ -29,13 +29,13 @@ use InvalidArgumentException;
 use OCA\Integriq\Service\RetentionDefaults;
 use OCA\Integriq\Service\RetentionSettings;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Configured values, defaults, and the drift guard.
- *
- * @covers \OCA\Integriq\Service\RetentionSettings
  */
+#[CoversClass(\OCA\Integriq\Service\RetentionSettings::class)]
 class RetentionSettingsTest extends TestCase {
 
 	/**
