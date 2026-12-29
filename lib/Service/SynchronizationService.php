@@ -638,6 +638,14 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	private const EVENT_LOOKUP_TTL_SECONDS = 5.0;
 
 	/**
+	 * The related-object trigger keys of the cached register/schema synchronizations,
+	 * with the time of the cache entry they were read from.
+	 *
+	 * @var array{at: float|null, keys: array<string, true>}|null
+	 */
+	private ?array $relatedTriggerKeys = null;
+
+	/**
 	 * Files successfully fetched and saved since the last tally reset.
 	 *
 	 * @var int
@@ -1029,15 +1037,38 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @return bool True when at least one synchronization has a trigger entry for it.
 	 */
 	private function anyRelatedTriggerOn(string $sourceId): bool {
-		foreach ($this->findRegisterSchemaSynchronizations() as $synchronization) {
+		$objects = $this->findEventSynchronizationObjects(filters: ['sourceType' => 'register/schema']);
+		$at = ($this->eventLookupCache[json_encode(['sourceType' => 'register/schema'])]['at'] ?? null);
+		if ($this->relatedTriggerKeys === null || $this->relatedTriggerKeys['at'] !== $at) {
+			$this->relatedTriggerKeys = ['at' => $at, 'keys' => $this->relatedTriggerKeysOf(objects: $objects)];
+		}
+
+		return isset($this->relatedTriggerKeys['keys'][$sourceId]);
+	}//end anyRelatedTriggerOn()
+
+	/**
+	 * The register/schema pairs the given synchronizations are triggered by.
+	 *
+	 * @param array $objects The OpenRegister synchronization objects.
+	 *
+	 * @return array<string, true> The "register/schema" keys of their related-object triggers.
+	 */
+	private function relatedTriggerKeysOf(array $objects): array {
+		$keys = [];
+		foreach ($objects as $object) {
+			$synchronization = $this->toSynchronization(synchronization: $object);
 			$triggerConfig = ($synchronization['sourceConfig']['triggerFromRelatedObjects'] ?? null);
-			if (is_array($triggerConfig) === true && isset($triggerConfig[$sourceId]) === true) {
-				return true;
+			if (is_array($triggerConfig) === false) {
+				continue;
+			}
+
+			foreach (array_keys($triggerConfig) as $key) {
+				$keys[(string) $key] = true;
 			}
 		}
 
-		return false;
-	}//end anyRelatedTriggerOn()
+		return $keys;
+	}//end relatedTriggerKeysOf()
 
 	/**
 	 * Find all synchronizations matching the given filters and hydrate them.

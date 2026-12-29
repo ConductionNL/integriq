@@ -454,6 +454,44 @@ class SynchronizationServiceObjectEventTest extends TestCase {
 	}//end testATriggerOnAnotherSourceDoesNotReachTheEvent()
 
 	/**
+	 * Events that no trigger names hydrate the register/schema synchronizations once, not once per event.
+	 *
+	 * @return void
+	 */
+	public function testUnreachedEventsHydrateTheSynchronizationsOnce(): void {
+		$hydrated = 0;
+		$synchronization = $this->createMock(ObjectEntity::class);
+		$synchronization->method('jsonSerialize')->willReturnCallback(
+			function () use (&$hydrated) {
+				$hydrated++;
+				return ['id' => 'other-source', 'sourceConfig' => ['triggerFromRelatedObjects' => ['1/1' => ['zaak' => ['update']]]]];
+			}
+		);
+		$orObjectService = $this->createMock(OrObjectService::class);
+		$orObjectService->method('findAll')->willReturnCallback(
+			fn (array $config) => ['results' => isset($config['filters']['sourceType']) === true ? [$synchronization] : []]
+		);
+		$service = new SynchronizationService(
+			$this->createMock(CallService::class),
+			$this->createMock(MappingService::class),
+			$this->createMock(ContainerInterface::class),
+			$orObjectService,
+			$this->createMock(ObjectService::class),
+			$this->createMock(LoggerInterface::class),
+			$this->createMock(SynchronizationLogService::class),
+			$this->createMock(IAppConfig::class),
+			$this->createMock(SynchronizationApprovalGate::class)
+		);
+
+		$service->handleObjectEventSynchronization(object: $this->eventObject(), eventMutationType: 'create');
+		$service->handleObjectEventSynchronization(object: $this->eventObject(), eventMutationType: 'update');
+		$service->handleObjectEventSynchronization(object: $this->eventObject(), eventMutationType: 'update');
+
+		$this->assertSame(1, $hydrated);
+
+	}//end testUnreachedEventsHydrateTheSynchronizationsOnce()
+
+	/**
 	 * Without a synchronization for the object's register/schema there is nothing to push.
 	 *
 	 * @return void
