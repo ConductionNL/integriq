@@ -45,7 +45,11 @@ test.describe('github App one-click creation', () => {
 		await expect(page.getByTestId('github-app-create')).toBeVisible({
 			timeout: 20_000,
 		})
-		await page.getByTestId('github-app-owner-user').click()
+		// NcCheckboxRadioSwitch hides its input behind the label: click the label.
+		await page.getByText('My personal GitHub account', { exact: true }).click()
+		await expect(
+			page.getByRole('radio', { name: 'My personal GitHub account' }),
+		).toBeChecked()
 		await expect(page.getByTestId('github-app-organization')).toHaveCount(0)
 		await page.getByTestId('github-app-create-button').click()
 		await expect(page.locator('body')).toContainText('github stub', {
