@@ -44,6 +44,7 @@ final class AdoptNoteIdsTest extends TestCase {
 			'syncedNotes'      => 4,
 			'contractsCreated' => 3,
 			'contractsFound'   => 1,
+			'contractsFilled'  => 0,
 			'notesCleared'     => 4 - $failed,
 			'otherIds'         => 2,
 			'failed'           => $failed,

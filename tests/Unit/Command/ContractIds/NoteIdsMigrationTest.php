@@ -211,6 +211,7 @@ final class NoteIdsMigrationTest extends TestCase {
 				'syncedNotes'      => 2,
 				'contractsCreated' => 2,
 				'contractsFound'   => 0,
+				'contractsFilled'  => 0,
 				'notesCleared'     => 2,
 				'otherIds'         => 1,
 				'failed'           => 0,
@@ -274,6 +275,55 @@ final class NoteIdsMigrationTest extends TestCase {
 		$this->assertSame(expected: 1, actual: $counts['contractsFound']);
 		$this->assertSame(expected: 1, actual: $counts['contractsCreated']);
 	}//end testAContractThatNamesTheNoteIsKept()
+
+	/**
+	 * A comment whose contract names no note yet gets this note on it, and no second contract.
+	 *
+	 * @return void
+	 */
+	public function testAContractWithoutATargetIsFilledIn(): void {
+		$this->caseHasNotes();
+		$this->contracts->method('findBySyncAndOrigin')->willReturnCallback(
+			static function (string $synchronizationId, string $originId): ?array {
+				if ($originId === '10001#2') {
+					return ['uuid' => 'c-1', 'originId' => '10001#2', 'targetId' => ''];
+				}
+
+				return null;
+			}
+		);
+		$this->contracts->expects($this->once())->method('claim')->willReturnArgument(0);
+		$this->contracts->expects($this->once())->method('updateFromArray')->with(
+			'c-1',
+			$this->callback(
+				static fn (array $object): bool => $object['targetId'] === '41' && $object['uuid'] === 'c-1'
+			)
+		)->willReturnArgument(1);
+		$this->writer->expects($this->exactly(2))->method('unlinkNote');
+
+		$counts = $this->migration()->run(apply: true);
+
+		$this->assertSame(expected: 1, actual: $counts['contractsFilled']);
+		$this->assertSame(expected: 1, actual: $counts['contractsCreated']);
+		$this->assertSame(expected: 0, actual: $counts['failed']);
+	}//end testAContractWithoutATargetIsFilledIn()
+
+	/**
+	 * A dry run counts a contract without a target but does not update it.
+	 *
+	 * @return void
+	 */
+	public function testADryRunDoesNotFillInAContract(): void {
+		$this->caseHasNotes();
+		$this->contracts->method('findBySyncAndOrigin')->willReturn(['uuid' => 'c-1', 'targetId' => '']);
+		$this->contracts->expects($this->never())->method('updateFromArray');
+		$this->contracts->expects($this->never())->method('claim');
+
+		$counts = $this->migration()->run(apply: false);
+
+		$this->assertSame(expected: 2, actual: $counts['contractsFilled']);
+		$this->assertSame(expected: 2, actual: $counts['notesCleared']);
+	}//end testADryRunDoesNotFillInAContract()
 
 	/**
 	 * A comment whose contract names another note fails, and that note keeps its ids.

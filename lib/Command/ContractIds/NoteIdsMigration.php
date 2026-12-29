@@ -101,7 +101,7 @@ class NoteIdsMigration {
 	 *
 	 * @param boolean $apply False for a dry run.
 	 *
-	 * @return array<string, int> `objects`, `notes`, `syncedNotes`, `contractsCreated`, `contractsFound`, `notesCleared`, `otherIds`
+	 * @return array<string, int> `objects`, `notes`, `syncedNotes`, `contractsCreated`, `contractsFound`, `contractsFilled`, `notesCleared`, `otherIds`
 	 *     (notes with a source id from no Jira or GitHub link, left as they are), `failed`.
 	 *
 	 * @spec openspec/changes/notes-by-contract/specs/integrations/spec.md#scenario-existing-notes-are-moved
@@ -110,7 +110,7 @@ class NoteIdsMigration {
 		$this->apply = $apply;
 		$this->counts = [
 			'objects' => 0, 'notes' => 0, 'syncedNotes' => 0, 'contractsCreated' => 0,
-			'contractsFound' => 0, 'notesCleared' => 0, 'otherIds' => 0, 'failed' => 0,
+			'contractsFound' => 0, 'contractsFilled' => 0, 'notesCleared' => 0, 'otherIds' => 0, 'failed' => 0,
 		];
 		foreach (self::OBJECTS as [$register, $schema]) {
 			$offset = 0;
@@ -223,6 +223,32 @@ class NoteIdsMigration {
 	}//end one()
 
 	/**
+	 * Name the note on a comment's contract that names no note yet.
+	 *
+	 * A comment read before its note could be found by note id has a contract without a target.
+	 * That contract is completed rather than a second one claimed.
+	 *
+	 * @param array<string, mixed> $existing The comment's contract, without a target.
+	 * @param array<string, mixed> $contract The contract the note gets.
+	 *
+	 * @return void
+	 *
+	 * @throws RuntimeException When the contract has no id to update it by.
+	 */
+	private function fill(array $existing, array $contract): void {
+		$id = $this->text(value: ($existing['uuid'] ?? ($existing['id'] ?? null)));
+		if ($id === '') {
+			throw new RuntimeException('Comment ' . $contract['originId'] . ' has a contract without an id.');
+		}
+
+		if ($this->apply === true) {
+			$this->contracts->updateFromArray(id: $id, object: array_merge($existing, $contract, ['uuid' => $id]));
+		}
+
+		$this->counts['contractsFilled']++;
+	}//end fill()
+
+	/**
 	 * Make sure the comment's contract names this note.
 	 *
 	 * @param array<string, mixed> $contract The contract the note gets.
@@ -236,6 +262,11 @@ class NoteIdsMigration {
 			synchronizationId: (string)$contract['synchronizationId'],
 			originId: (string)$contract['originId']
 		);
+		if ($existing !== null && $this->text(value: ($existing['targetId'] ?? null)) === '') {
+			$this->fill(existing: $existing, contract: $contract);
+			return;
+		}
+
 		if ($existing !== null) {
 			if ($this->text(value: ($existing['targetId'] ?? null)) !== $contract['targetId']) {
 				throw new RuntimeException('Comment ' . $contract['originId'] . ' already has a contract for another note.');
