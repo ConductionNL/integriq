@@ -34,15 +34,15 @@ use OCA\Integriq\Service\Security\SensitiveFieldRegistry;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Twig\Loader\ArrayLoader;
 
 /**
  * Covers CallService's in-process soap branch.
- *
- * @covers \OCA\Integriq\Service\CallService
  */
+#[CoversClass(\OCA\Integriq\Service\CallService::class)]
 class CallServiceTail2Test extends TestCase {
 
 	/**

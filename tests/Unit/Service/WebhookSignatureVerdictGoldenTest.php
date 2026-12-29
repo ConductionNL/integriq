@@ -27,12 +27,11 @@ namespace OCA\Integriq\Tests\Unit\Service;
 
 use OCA\Integriq\Service\Security\SensitiveFieldRegistry;
 use OCA\Integriq\Service\WebhookSignatureService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
-/**
- * @covers \OCA\Integriq\Service\WebhookSignatureService
- */
+#[CoversClass(\OCA\Integriq\Service\WebhookSignatureService::class)]
 class WebhookSignatureVerdictGoldenTest extends TestCase {
 	private const BODY = '{"event":"created","id":42}';
 	private const SECRET = 'whsec_shared';

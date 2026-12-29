@@ -25,9 +25,13 @@ test.describe('github App one-click creation', () => {
 	}) => {
 		let posted: { url: string; body: string } | null = null
 		await page.route('https://github.com/**', async (route) => {
-			posted = {
-				url: route.request().url(),
-				body: route.request().postData() ?? '',
+			// Only the manifest form post counts: any other request to github.com
+			// (a link prefetch, an asset) must not overwrite it.
+			if (route.request().method() === 'POST') {
+				posted = {
+					url: route.request().url(),
+					body: route.request().postData() ?? '',
+				}
 			}
 			await route.fulfill({
 				contentType: 'text/html',

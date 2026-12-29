@@ -5,8 +5,8 @@
     "description": "A stored case as the left side of the reconcile's anti-join: its uuid, its Jira key and whether it is already marked. Reads `case` and `settings`; only cases of the configured projects take part.",
     "mapping": {
         "caseUuid": "{{ case.uuid ?? case.id ?? '' }}",
-        "inScope": "{% set _k = '' %}{% for _p in (case.properties ?? []) %}{% if (_p.name ?? null) == 'externeSleutel' %}{% set _k = _p.value ~ '' %}{% endif %}{% endfor %}{% set _parts = _k|split('-') %}{{ (_k != '' and '-' in _k and (_parts|slice(0, (_parts|length) - 1)|join('-')) in settings.projects) ? 'true' : 'false' }}",
-        "key": "{% set _k = '' %}{% for _p in (case.properties ?? []) %}{% if (_p.name ?? null) == 'externeSleutel' %}{% set _k = _p.value ~ '' %}{% endif %}{% endfor %}{{ _k }}",
+        "inScope": "{% set _k = '' %}{% for _link in contractLinks(((case.uuid ?? case.id ?? '') ~ '')) %}{% set _lk = ((_link.originKey ?? '') ~ '')|trim %}{% if _k == '' and _lk matches '~^[A-Z][A-Z0-9_]*-[1-9][0-9]*$~' %}{% set _k = _lk %}{% endif %}{% endfor %}{% if _k == '' %}{% for _p in (case.properties ?? []) %}{% if (_p.name ?? null) == 'externeSleutel' %}{% set _k = _p.value ~ '' %}{% endif %}{% endfor %}{% endif %}{% set _parts = _k|split('-') %}{{ (_k != '' and '-' in _k and (_parts|slice(0, (_parts|length) - 1)|join('-')) in settings.projects) ? 'true' : 'false' }}",
+        "key": "{% set _k = '' %}{% for _link in contractLinks(((case.uuid ?? case.id ?? '') ~ '')) %}{% set _lk = ((_link.originKey ?? '') ~ '')|trim %}{% if _k == '' and _lk matches '~^[A-Z][A-Z0-9_]*-[1-9][0-9]*$~' %}{% set _k = _lk %}{% endif %}{% endfor %}{% if _k == '' %}{% for _p in (case.properties ?? []) %}{% if (_p.name ?? null) == 'externeSleutel' %}{% set _k = _p.value ~ '' %}{% endif %}{% endfor %}{% endif %}{{ _k }}",
         "side": "register"
     },
     "name": "Stored case for the reconcile",
@@ -14,5 +14,5 @@
     "reference": "https://integriq.app/configurations/atlassian-jira-tempo/mappings/jira-case-stored",
     "slug": "jira-case-stored",
     "unset": [],
-    "version": "1.0.0"
+    "version": "1.1.0"
 }

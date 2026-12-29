@@ -21,13 +21,13 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service\Call;
 
 use OCA\Integriq\Service\Call\PacerClock;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The clock reports microseconds since the epoch and sleeps only for a positive wait.
- *
- * @covers \OCA\Integriq\Service\Call\PacerClock
  */
+#[CoversClass(\OCA\Integriq\Service\Call\PacerClock::class)]
 class PacerClockTest extends TestCase {
 
 	/**

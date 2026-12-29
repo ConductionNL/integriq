@@ -38,6 +38,7 @@ namespace OCA\Integriq\Tests\Unit\Service\Security;
 use OCA\Integriq\Service\Security\InlineSecretMigrationPlanner;
 use OCA\Integriq\Tests\Helpers\RenderBoundarySimulatingObjectService;
 use OCA\OpenRegister\Db\ObjectEntity;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Contract\ObjectFindOptions as PublishedObjectFindOptions;
@@ -70,9 +71,7 @@ class SpyLogger extends \Psr\Log\AbstractLogger {
 	}//end log()
 }//end class
 
-/**
- * @covers \OCA\Integriq\Service\Security\InlineSecretMigrationPlanner
- */
+#[CoversClass(\OCA\Integriq\Service\Security\InlineSecretMigrationPlanner::class)]
 class InlineSecretMigrationPlannerTest extends TestCase {
 
 	/**

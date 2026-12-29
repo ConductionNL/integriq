@@ -33,6 +33,8 @@ use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\EventDispatcher\IEventDispatcher;
 use OCP\IL10N;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
@@ -41,14 +43,14 @@ use Psr\Log\LoggerInterface;
  * `buckaroo` provider a source that names it runs it; an unknown id still
  * falls back to the log binding.
  *
- * @covers \OCA\Integriq\Service\PaymentIntentService
- * @uses   \OCA\Integriq\Service\Payment\PaymentProviderRegistry
- * @uses   \OCA\Integriq\Service\Extension\ConnectorExtensionCollector
- * @uses   \OCA\Integriq\Event\RegisterConnectorExtensionsEvent
- * @uses   \OCA\Integriq\Service\Extension\ConnectorExtensionsCollectEvent
  *
  * @spec openspec/changes/archive/2026-11-24-platform-connector-extension-kit/specs/connector-extension-kit/spec.md#requirement-an-extension-app-contributes-adapters-through-a-collect-event-req-cxk-001
  */
+#[CoversClass(\OCA\Integriq\Service\PaymentIntentService::class)]
+#[UsesClass(\OCA\Integriq\Service\Payment\PaymentProviderRegistry::class)]
+#[UsesClass(\OCA\Integriq\Service\Extension\ConnectorExtensionCollector::class)]
+#[UsesClass(\OCA\Integriq\Event\RegisterConnectorExtensionsEvent::class)]
+#[UsesClass(\OCA\Integriq\Service\Extension\ConnectorExtensionsCollectEvent::class)]
 class PaymentIntentServiceProviderRegistryTest extends TestCase {
 
 	/**

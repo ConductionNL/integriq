@@ -42,6 +42,8 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\Http\Client\IClientService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -50,16 +52,15 @@ use RuntimeException;
 
 /**
  * Small EventService branches, each pinned to the behaviour it guards.
- *
- * @covers \OCA\Integriq\Service\EventService
- * @uses \OCA\Integriq\Service\Event\ActionDelivery
- * @uses \OCA\Integriq\Service\Event\RequestedSourceRoute
- * @uses \OCA\Integriq\Broker\BrokerPublication
- * @uses \OCA\Integriq\Broker\BrokerResult
- * @uses \OCA\Integriq\Broker\BrokerTransportRegistry
- * @uses \OCA\Integriq\Event\DeliveryRequestedEvent
- * @uses \OCA\Integriq\Service\WebhookSignatureService
  */
+#[CoversClass(\OCA\Integriq\Service\EventService::class)]
+#[UsesClass(\OCA\Integriq\Service\Event\ActionDelivery::class)]
+#[UsesClass(\OCA\Integriq\Service\Event\RequestedSourceRoute::class)]
+#[UsesClass(\OCA\Integriq\Broker\BrokerPublication::class)]
+#[UsesClass(\OCA\Integriq\Broker\BrokerResult::class)]
+#[UsesClass(\OCA\Integriq\Broker\BrokerTransportRegistry::class)]
+#[UsesClass(\OCA\Integriq\Event\DeliveryRequestedEvent::class)]
+#[UsesClass(\OCA\Integriq\Service\WebhookSignatureService::class)]
 class EventServiceTailBranchesTest extends TestCase {
 
 	/**

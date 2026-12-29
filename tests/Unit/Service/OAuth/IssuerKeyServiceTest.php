@@ -31,6 +31,7 @@ use OCA\OpenRegister\Service\Credential\CredentialMint;
 use OCA\OpenRegister\Service\Credential\CredentialMintOptions;
 use OCP\IAppConfig;
 use OCP\IURLGenerator;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -38,9 +39,8 @@ use RuntimeException;
 
 /**
  * Key creation, the key set, signing and their refusals.
- *
- * @covers \OCA\Integriq\Service\OAuth\IssuerKeyService
  */
+#[CoversClass(\OCA\Integriq\Service\OAuth\IssuerKeyService::class)]
 final class IssuerKeyServiceTest extends TestCase {
 
 	/**

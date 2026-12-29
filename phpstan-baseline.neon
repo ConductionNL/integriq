@@ -7,12 +7,6 @@ parameters:
 			path: lib/Controller/XMLResponse.php
 
 		-
-			message: '#^Constant OCA\\Integriq\\EventListener\\CloudEventListener\:\:SELF_SCHEMAS is unused\.$#'
-			identifier: classConstant.unused
-			count: 1
-			path: lib/EventListener/CloudEventListener.php
-
-		-
 			message: '#^Parameter \$className of method OCP\\EventDispatcher\\IEventDispatcher\:\:addServiceListener\(\) expects class\-string\<OCP\\EventDispatcher\\IEventListener\<OCP\\EventDispatcher\\Event\>\>, ''OCA\\\\Integriq\\\\Flow\\\\FlowNodeListener'' given\.$#'
 			identifier: argument.type
 			count: 1
@@ -35,9 +29,3 @@ parameters:
 			identifier: class.notFound
 			count: 1
 			path: lib/Service/ConfigurationService.php
-
-		-
-			message: '#^Call to function is_array\(\) with non\-empty\-string will always evaluate to false\.$#'
-			identifier: function.impossibleType
-			count: 1
-			path: lib/Service/SynchronizationService.php

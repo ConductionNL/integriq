@@ -6,8 +6,9 @@
  * (openspec/specs/flow-orchestration/spec.md, "switching flows does not carry the
  * draft across").
  *
- * The page is the shared flow editor (CnFlowDetail over OpenRegister's native flow
- * store, app=openconnector). Each test seeds its own flows through the flow API and
+ * The page is the shared flow page in the board look on the full canvas (board
+ * Integriq/IqFlow, over OpenRegister's native flow store, app=openconnector): a
+ * step is added with the "+" on a line and Save sits in the page header. Each test seeds its own flows through the flow API and
  * removes them afterwards; nothing depends on demo data.
  */
 
@@ -16,6 +17,7 @@ import type { ApiClient } from './workflows/_fixture.ts'
 
 import { expect, test } from '@playwright/test'
 import { resolveAppRoot } from './support/appRoot.ts'
+import { addStepOnFirstLine, flowSaveButton } from './support/flowBoard.ts'
 import { makeApiClient } from './workflows/_fixture.ts'
 
 const FLOWS_API = '/index.php/apps/openregister/api/flows'
@@ -92,14 +94,7 @@ test.describe('Flow detail: drafts stay on their own flow', () => {
 	}
 
 	async function addStep(page: Page, label: string): Promise<void> {
-		await page.getByTestId('flow-add-step').click()
-		const picker = page.getByRole('dialog', { name: 'Add a step' })
-		await expect(picker).toBeVisible({ timeout: 15_000 })
-		await picker
-			.getByTestId('flow-step-picker-item')
-			.filter({ hasText: label })
-			.first()
-			.click()
+		await addStepOnFirstLine(page, label)
 	}
 
 	test.beforeAll(async ({ browser, baseURL }) => {
@@ -163,7 +158,7 @@ test.describe('Flow detail: drafts stay on their own flow', () => {
 		// A save from here writes B, never A: B gains exactly the one step added here (not A's
 		// carried-over step as well), and A keeps the two steps it was stored with.
 		await addStep(page, 'Filter')
-		await page.getByTestId('flow-save-button').click()
+		await flowSaveButton(page).click()
 		await expect.poll(() => storedNodeCount(idB), { timeout: 20_000 }).toBe(4)
 		expect(await storedNodeCount(idA)).toBe(2)
 	})
