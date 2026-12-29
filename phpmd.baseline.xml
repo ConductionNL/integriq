@@ -240,7 +240,6 @@
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/Helper/ExecutionTraceContext.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/Helper/FlowToken.php"/>
   <violation rule="PHPMD\Rule\Controversial\Superglobals" file="lib/Service/Helper/FlowToken.php" method="setRequestOriginal"/>
-  <violation rule="PHPMD\Rule\CleanCode\ElseExpression" file="lib/Service/Helper/FlowToken.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/Helper/ProviderIndex.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Service/IBabsConnectorService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\ElseExpression" file="lib/Service/IBabsConnectorService.php"/>
