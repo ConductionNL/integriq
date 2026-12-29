@@ -21,13 +21,13 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service\OpenApi;
 
 use OCA\Integriq\Service\OpenApi\OpenApiSourceChoice;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * OpenApiSourceChoice.
- *
- * @covers \OCA\Integriq\Service\OpenApi\OpenApiSourceChoice
  */
+#[CoversClass(\OCA\Integriq\Service\OpenApi\OpenApiSourceChoice::class)]
 class OpenApiSourceChoiceTest extends TestCase {
 	/**
 	 * The choice defaults to the first server and a derived name.

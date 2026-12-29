@@ -21,14 +21,14 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service\Digipoort;
 
 use OCA\Integriq\Service\Digipoort\DigipoortException;
+use PHPUnit\Framework\Attributes\CoversClass;
 use RuntimeException;
 use PHPUnit\Framework\TestCase;
 
 /**
  * DigipoortException.
- *
- * @covers \OCA\Integriq\Service\Digipoort\DigipoortException
  */
+#[CoversClass(\OCA\Integriq\Service\Digipoort\DigipoortException::class)]
 class DigipoortExceptionTest extends TestCase {
 	/**
 	 * The exception keeps its message, retryability and cause.

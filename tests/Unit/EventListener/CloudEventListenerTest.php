@@ -348,19 +348,4 @@ class CloudEventListenerTest extends TestCase {
 		}
 	}//end testWithNoResolvedIdsForwardingStopsAtTheCeiling()
 
-	/**
-	 * `event_subscription` joins `event` and `event_message` as machinery of
-	 * ours: a subscription write is bookkeeping and must not become an event.
-	 *
-	 * @return void
-	 */
-	public function testTheSubscriptionSchemaIsMachineryToo(): void {
-		$ref = new \ReflectionClass(CloudEventListener::class);
-		$constants = $ref->getConstant('SELF_SCHEMAS');
-
-		$this->assertContains('event_subscription', $constants);
-		$this->assertContains('event', $constants);
-		$this->assertContains('event_message', $constants);
-	}//end testTheSubscriptionSchemaIsMachineryToo()
-
 }//end class

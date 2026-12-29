@@ -10,13 +10,13 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service\Helper;
 
 use OCA\Integriq\Service\Helper\RandomUuid;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * A random RFC 4122 version 4 UUID.
- *
- * @covers \OCA\Integriq\Service\Helper\RandomUuid
  */
+#[CoversClass(\OCA\Integriq\Service\Helper\RandomUuid::class)]
 final class RandomUuidTest extends TestCase {
 
 	public function testItIsAVersion4UuidWithTheRfc4122Variant(): void {

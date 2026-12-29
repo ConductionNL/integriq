@@ -19,11 +19,10 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service\Adapter\DataInfra\Database;
 
 use OCA\Integriq\Service\Adapter\DataInfra\Database\DatabaseConnectionSettings;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Integriq\Service\Adapter\DataInfra\Database\DatabaseConnectionSettings
- */
+#[CoversClass(\OCA\Integriq\Service\Adapter\DataInfra\Database\DatabaseConnectionSettings::class)]
 final class DatabaseConnectionSettingsTest extends TestCase {
 
 	/**

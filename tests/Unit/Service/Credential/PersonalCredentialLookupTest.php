@@ -16,14 +16,13 @@ namespace OCA\Integriq\Tests\Unit\Service\Credential;
 use OCA\Integriq\Service\Credential\PersonalCredentialLookup;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
-/**
- * @covers \OCA\Integriq\Service\Credential\PersonalCredentialLookup
- */
+#[CoversClass(\OCA\Integriq\Service\Credential\PersonalCredentialLookup::class)]
 class PersonalCredentialLookupTest extends TestCase {
 
 	/**

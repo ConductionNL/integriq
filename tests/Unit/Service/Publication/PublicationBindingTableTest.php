@@ -21,14 +21,14 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service\Publication;
 
 use OCA\Integriq\Service\Publication\PublicationBindingTable;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Which row a request matches, and how the rows are read.
- *
- * @covers \OCA\Integriq\Service\Publication\PublicationBindingTable
- * @covers \OCA\Integriq\Service\Publication\EngineObjectReader
  */
+#[CoversClass(\OCA\Integriq\Service\Publication\PublicationBindingTable::class)]
+#[CoversClass(\OCA\Integriq\Service\Publication\EngineObjectReader::class)]
 class PublicationBindingTableTest extends TestCase {
 	use PublicationBindingWorld;
 

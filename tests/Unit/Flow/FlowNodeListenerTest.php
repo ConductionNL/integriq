@@ -151,14 +151,14 @@ class FlowNodeListenerTest extends TestCase {
 		$this->listener = new FlowNodeListener(
 			sourceCallNode: $this->sourceCallNode,
 			synchronizationRunNode: new SynchronizationRunNode(
-				synchronizationService: $this->createMock(SynchronizationService::class),
+				syncService: $this->createMock(SynchronizationService::class),
 				flowOwner: $flowOwner,
 				l10n: $l10n,
 				urlGenerator: $urlGenerator,
 				logger: $this->createMock(LoggerInterface::class)
 			),
 			sourcePaginateNode: new SourcePaginateNode(
-				synchronizationService: $this->createMock(SynchronizationService::class),
+				syncService: $this->createMock(SynchronizationService::class),
 				flowOwner: $flowOwner,
 				l10n: $l10n,
 				urlGenerator: $urlGenerator,
@@ -173,21 +173,21 @@ class FlowNodeListenerTest extends TestCase {
 				logger: $this->createMock(LoggerInterface::class)
 			),
 			contractMatchNode: new ContractMatchNode(
-				synchronizationContractService: $this->createMock(SynchronizationContractService::class),
+				contractStore: $this->createMock(SynchronizationContractService::class),
 				flowOwner: $flowOwner,
 				l10n: $l10n,
 				urlGenerator: $urlGenerator,
 				logger: $this->createMock(LoggerInterface::class)
 			),
 			contractCommitNode: new ContractCommitNode(
-				synchronizationContractService: $this->createMock(SynchronizationContractService::class),
+				contractStore: $this->createMock(SynchronizationContractService::class),
 				flowOwner: $flowOwner,
 				l10n: $l10n,
 				urlGenerator: $urlGenerator,
 				logger: $this->createMock(LoggerInterface::class)
 			),
 			contractSweepNode: new ContractSweepNode(
-				synchronizationService: $this->createMock(SynchronizationService::class),
+				syncService: $this->createMock(SynchronizationService::class),
 				flowOwner: $flowOwner,
 				l10n: $l10n,
 				urlGenerator: $urlGenerator,

@@ -33,6 +33,8 @@ use OCA\Integriq\Service\CallServiceInterface;
 use OCA\Integriq\Service\ConnectionStoreInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\EventDispatcher\Event;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
@@ -40,13 +42,13 @@ use Psr\Log\NullLogger;
 /**
  * Unit tests for the route distance command.
  *
- * @covers \OCA\Integriq\EventListener\RouteDistanceService
- * @covers \OCA\Integriq\EventListener\RouteDistanceRequestedListener
- * @covers \OCA\Integriq\Event\RouteDistanceRequestedEvent
- * @uses   \OCA\Integriq\EventListener\ConnectionCallService
  *
  * @spec openspec/changes/sources-route-distance-and-rdw-lookup/specs/connection-calls/spec.md#requirement-integriq-answers-the-road-distance-between-two-postcodes-req-cc-002
  */
+#[CoversClass(\OCA\Integriq\EventListener\RouteDistanceService::class)]
+#[CoversClass(\OCA\Integriq\EventListener\RouteDistanceRequestedListener::class)]
+#[CoversClass(\OCA\Integriq\Event\RouteDistanceRequestedEvent::class)]
+#[UsesClass(\OCA\Integriq\EventListener\ConnectionCallService::class)]
 class RouteDistanceServiceTest extends TestCase {
 
 	private const ORS_ANSWER = __DIR__ . '/../../fixtures/connection-calls/openrouteservice-2611AB-3011AD.json';

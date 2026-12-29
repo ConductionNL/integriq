@@ -21,13 +21,13 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service;
 
 use OCA\Integriq\Service\ConnectionStatusCheck;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * ConnectionStatusCheck.
- *
- * @covers \OCA\Integriq\Service\ConnectionStatusCheck
  */
+#[CoversClass(\OCA\Integriq\Service\ConnectionStatusCheck::class)]
 class ConnectionStatusCheckTest extends TestCase {
 	/**
 	 * A declaration that is not an array reads as empty; an array is kept.

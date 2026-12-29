@@ -57,6 +57,8 @@ use OCP\IConfig;
 use OCP\IRequest;
 use OCP\IRequestId;
 use OCP\IURLGenerator;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -76,10 +78,9 @@ use OCA\OpenRegister\Kernel\Contracts\Value\LockRequest;
  *
  * Regenerate the golden file on the code it must describe with
  * RULE_PROCESSORS_GOLDEN=1.
- *
- * @covers \OCA\Integriq\Service\EndpointService
- * @uses   \OCA\Integriq\Service\EndpointRuleDispatch
  */
+#[CoversClass(\OCA\Integriq\Service\EndpointService::class)]
+#[UsesClass(\OCA\Integriq\Service\EndpointRuleDispatch::class)]
 class EndpointServiceRuleProcessorsGoldenTest extends TestCase {
 
 	private const GOLDEN = __DIR__ . '/../../fixtures/endpoint/rule-processors.json';

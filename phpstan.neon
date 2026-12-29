@@ -29,7 +29,8 @@ parameters:
         # source-entity-reader: OpenRegister's entity-read contract (openregister#16592).
         - tests/stubs/OCA/OpenRegister/Service/Flow/FlowEntityReadRequest.php
         - tests/stubs/OCA/OpenRegister/Service/Flow/RegisterFlowEntityReadersEvent.php
-        # flow-nodes: the event FlowBindings registers FlowNodeListener for, so phpstan binds the listener's template.
+        # integriq-flow-nodes: the palette event FlowNodeListener answers, so the
+        # listener's IEventListener<RegisterFlowNodesEvent> generic resolves.
         - tests/stubs/OCA/OpenRegister/Service/Flow/RegisterFlowNodesEvent.php
     # App-specific only. The base already sets level, paths, bootstrapFiles,
     # excludePaths, scanDirectories and every fleet-wide ignore.
