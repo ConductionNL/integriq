@@ -72,7 +72,10 @@ test.describe('Synchronization dialog: the dry run is honest', () => {
 			await sidebar.getByRole('button', { name: 'Close' }).first().click()
 			await expect(sidebar).toBeHidden()
 		}
-		await node.dblclick()
+		// The flow board opens a step's editor from its inspector: select the
+		// step, then Edit step (the board does not open it on a double click).
+		await node.click()
+		await page.getByTestId('flow-board-edit-step').click()
 	}
 
 	test.beforeAll(async ({ browser, baseURL }) => {
