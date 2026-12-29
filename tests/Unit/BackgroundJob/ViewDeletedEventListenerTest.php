@@ -26,6 +26,8 @@ use OCA\OpenRegister\Db\SchemaMapper;
 use OCA\OpenRegister\Event\ObjectDeletedEvent;
 use OCA\OpenRegister\Service\Deferral\ListenerDeferralService;
 use OCP\EventDispatcher\Event;
+use OCP\ICache;
+use OCP\ICacheFactory;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
@@ -125,6 +127,66 @@ class ViewDeletedEventListenerTest extends TestCase {
 
 		$listener->handle(new ObjectDeletedEvent($this->view('gemma-view-1')));
 	}//end testMatchingViewDeferstheCascadeToABackgroundJob()
+
+	/**
+	 * A cache factory whose distributed cache holds one value under `register-id`.
+	 *
+	 * @param string|null $registerId The cached register id, or null for an empty cache.
+	 * @param array       $written    The values written, by reference.
+	 *
+	 * @return ICacheFactory
+	 */
+	private function cacheHolding(?string $registerId, array &$written = []): ICacheFactory {
+		$cache = $this->createMock(ICache::class);
+		$cache->method('get')->with('register-id')->willReturn($registerId);
+		$cache->method('set')->willReturnCallback(function (string $key, mixed $value) use (&$written): bool {
+			$written[$key] = $value;
+			return true;
+		});
+		$factory = $this->createMock(ICacheFactory::class);
+		$factory->method('createDistributed')->with('integriq-view-cascade')->willReturn($cache);
+		return $factory;
+	}//end cacheHolding()
+
+	/**
+	 * A delete outside the cached vng-gemma register costs no register or schema lookup.
+	 *
+	 * @return void
+	 */
+	public function testADeleteOutsideTheCachedRegisterLooksNothingUp(): void {
+		$registerMapper = $this->createMock(RegisterMapper::class);
+		$registerMapper->expects($this->never())->method('find');
+		$schemaMapper = $this->createMock(SchemaMapper::class);
+		$schemaMapper->expects($this->never())->method('find');
+		$deferral = $this->createMock(ListenerDeferralService::class);
+		$deferral->expects($this->never())->method('defer');
+
+		$listener = new ViewDeletedEventListener($schemaMapper, $registerMapper, $deferral, $this->createMock(LoggerInterface::class), $this->cacheHolding('8'));
+
+		$listener->handle(new ObjectDeletedEvent($this->view('gemma-view-1')));
+	}//end testADeleteOutsideTheCachedRegisterLooksNothingUp()
+
+	/**
+	 * With an empty cache the register id is resolved once and kept; a delete in it still defers the cascade.
+	 *
+	 * @return void
+	 */
+	public function testAnEmptyCacheResolvesAndKeepsTheRegisterIdAndAViewStillCascades(): void {
+		$registerMapper = $this->createMock(RegisterMapper::class);
+		$registerMapper->method('find')->willReturn($this->row(7, 'vng-gemma'));
+		$schemaMapper = $this->createMock(SchemaMapper::class);
+		$schemaMapper->method('find')->willReturnCallback(
+			fn (mixed $id): object => ($id === 'extendview' ? $this->row(42, 'extendview') : $this->row(11, 'view'))
+		);
+		$deferral = $this->createMock(ListenerDeferralService::class);
+		$deferral->expects($this->once())->method('defer');
+		$written = [];
+
+		$listener = new ViewDeletedEventListener($schemaMapper, $registerMapper, $deferral, $this->createMock(LoggerInterface::class), $this->cacheHolding(null, $written));
+
+		$listener->handle(new ObjectDeletedEvent($this->view('gemma-view-1')));
+		$this->assertSame(['register-id' => '7'], $written);
+	}//end testAnEmptyCacheResolvesAndKeepsTheRegisterIdAndAViewStillCascades()
 
 	/**
 	 * A delete in another register defers nothing.

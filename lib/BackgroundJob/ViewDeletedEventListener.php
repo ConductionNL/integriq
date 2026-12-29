@@ -32,6 +32,7 @@ use OCA\OpenRegister\Event\ObjectDeletedEvent;
 use OCA\OpenRegister\Service\Deferral\ListenerDeferralService;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
+use OCP\ICacheFactory;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -83,12 +84,14 @@ class ViewDeletedEventListener implements IEventListener {
 	 * @param RegisterMapper $registerMapper Register mapper used to resolve the vng-gemma register.
 	 * @param ListenerDeferralService $deferral Actor-forwarding deferral service.
 	 * @param LoggerInterface $logger The logger.
+	 * @param ICacheFactory|null $cacheFactory Keeps the vng-gemma register id, so other deletes cost no lookup.
 	 */
 	public function __construct(
 		private readonly SchemaMapper $schemaMapper,
 		private readonly RegisterMapper $registerMapper,
 		private readonly ListenerDeferralService $deferral,
 		private readonly LoggerInterface $logger,
+		private readonly ?ICacheFactory $cacheFactory = null,
 	) {
 
 	}//end __construct()
@@ -108,6 +111,10 @@ class ViewDeletedEventListener implements IEventListener {
 
 		// Make sure that we have the proper register and schema.
 		$object = $event->getObject();
+		if ($this->isOutsideTheRegister(register: $object->getRegister()) === true) {
+			return;
+		}
+
 		try {
 			$register = $this->registerMapper->find($object->getRegister());
 			if ($register->getSlug() !== self::REGISTER_SLUG
@@ -143,4 +150,36 @@ class ViewDeletedEventListener implements IEventListener {
 			dedupeKey: $register->getId() . '|' . $extendViewSchema->getId() . '|' . $identifier
 		);
 	}//end handle()
+
+	/**
+	 * Whether a register id is certainly not the vng-gemma register, from the cache.
+	 *
+	 * The register's id is kept for a minute; `none` records an instance
+	 * without it. Without a cache nothing is decided here.
+	 *
+	 * @param mixed $register The deleted object's register.
+	 *
+	 * @return bool True when the object is certainly not in the vng-gemma register.
+	 */
+	private function isOutsideTheRegister(mixed $register): bool {
+		if ($this->cacheFactory === null || $register === null) {
+			return false;
+		}
+
+		$cache = $this->cacheFactory->createDistributed('integriq-view-cascade');
+		$registerId = $cache->get('register-id');
+		if (is_string($registerId) === false) {
+			$registerId = 'none';
+			try {
+				$registerId = (string)$this->registerMapper->find(self::REGISTER_SLUG)->getId();
+			} catch (\Throwable $e) {
+				// No vng-gemma register on this instance: no delete is a view.
+				$this->logger->debug('Integriq: no vng-gemma register, view-delete cascade off', ['exception' => $e->getMessage()]);
+			}
+
+			$cache->set('register-id', $registerId, 60);
+		}
+
+		return $registerId !== (string)$register;
+	}//end isOutsideTheRegister()
 }//end class
