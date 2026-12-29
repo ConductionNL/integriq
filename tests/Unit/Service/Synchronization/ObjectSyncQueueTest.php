@@ -53,4 +53,28 @@ class ObjectSyncQueueTest extends TestCase {
 
 		(new ObjectSyncQueue($deferral))->queue(object: $object, mutation: 'delete');
 	}//end testAnEventIsDeferredWithTheWholeObject()
+
+	/**
+	 * Two updates of one object in a request are both queued, so the last state is synced.
+	 *
+	 * @return void
+	 */
+	public function testEveryUpdateIsQueuedWithoutCoalescing(): void {
+		$object = new ObjectEntity();
+		$object->setUuid('obj-2');
+
+		$deferral = $this->createMock(ListenerDeferralService::class);
+		$deferral->expects($this->exactly(2))->method('defer')->with(
+			DeferredObjectSyncJob::class,
+			$this->callback(static fn (array $entry): bool => $entry['uuid'] === 'obj-2' && $entry['mutation'] === 'update'),
+			$this->anything(),
+			null
+		);
+
+		$queue = new ObjectSyncQueue($deferral);
+		$object->setObject(['title' => 'First']);
+		$queue->queue(object: $object, mutation: 'update');
+		$object->setObject(['title' => 'Second']);
+		$queue->queue(object: $object, mutation: 'update');
+	}//end testEveryUpdateIsQueuedWithoutCoalescing()
 }//end class

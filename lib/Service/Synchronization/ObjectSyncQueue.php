@@ -51,17 +51,24 @@ class ObjectSyncQueue {
 	/**
 	 * Queue one object event for synchronization.
 	 *
-	 * A second event for the same object and mutation in one request is queued once.
+	 * A second delete of the same object in one request is queued once. Every create
+	 * and update is queued, in order: the deferral keeps the first entry for a key,
+	 * so coalescing updates would sync the object as the first write left it.
 	 *
 	 * @param ObjectEntity $object   The object from the event.
 	 * @param string       $mutation The mutation: create, update or delete.
 	 *
 	 * @return void
 	 *
-	* @spec openspec/specs/synchronization-engine/spec.md#requirement-synchronization-orchestration-and-direction-routing-req-001
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-synchronization-orchestration-and-direction-routing-req-001
 	 */
 	public function queue(ObjectEntity $object, string $mutation): void {
 		$uuid = (string)$object->getUuid();
+		$dedupeKey = null;
+		if ($mutation === 'delete') {
+			$dedupeKey = 'delete|' . $uuid;
+		}
+
 		$this->deferral->defer(
 			jobClass: DeferredObjectSyncJob::class,
 			entry: [
@@ -69,7 +76,7 @@ class ObjectSyncQueue {
 				'mutation' => $mutation,
 				'object' => $object->jsonSerialize(),
 			],
-			dedupeKey: $mutation . '|' . $uuid
+			dedupeKey: $dedupeKey
 		);
 
 	}//end queue()
