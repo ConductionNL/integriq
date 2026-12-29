@@ -24,13 +24,10 @@ namespace OCA\Integriq\BackgroundJob;
 
 use OCA\Integriq\Service\SynchronizationServiceInterface;
 use OCA\OpenRegister\BackgroundJob\ActorForwardedJob;
+use OCA\OpenRegister\BackgroundJob\Support\ActorForwardingServices;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\Deferral\DeferredListenerContext;
-use OCA\OpenRegister\Service\OrganisationService;
 use OCP\AppFramework\Utility\ITimeFactory;
-use OCP\IUserManager;
-use OCP\IUserSession;
-use Psr\Log\LoggerInterface;
 
 /**
  * Synchronises each object event that ObjectSyncQueue deferred, as the user who wrote it.
@@ -44,22 +41,16 @@ class DeferredObjectSyncJob extends ActorForwardedJob {
 	/**
 	 * Constructor.
 	 *
-	 * @param ITimeFactory                    $time                   The time factory.
-	 * @param IUserSession                    $userSession            Session used to re-establish the acting user.
-	 * @param IUserManager                    $userManager            Resolver for the captured user id.
-	 * @param OrganisationService             $organisation           Active-organisation resolver (drift logging).
-	 * @param LoggerInterface                 $logger                 The logger.
-	 * @param SynchronizationServiceInterface $synchronizer           Service that performs the synchronization.
+	 * @param ITimeFactory            $time  The time factory.
+	 * @param ActorForwardingServices $actor The session, user manager, organisation resolver and logger the work runs as.
+	 * @param SynchronizationServiceInterface $synchronizer Service that performs the synchronization.
 	 */
 	public function __construct(
 		ITimeFactory $time,
-		IUserSession $userSession,
-		IUserManager $userManager,
-		OrganisationService $organisation,
-		LoggerInterface $logger,
+		ActorForwardingServices $actor,
 		private readonly SynchronizationServiceInterface $synchronizer,
 	) {
-		parent::__construct(time: $time, userSession: $userSession, userManager: $userManager, organisation: $organisation, logger: $logger);
+		parent::__construct(time: $time, actor: $actor);
 	}//end __construct()
 
 	/**

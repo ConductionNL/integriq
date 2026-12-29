@@ -1,5 +1,5 @@
 {
-    "OCA\\Integriq\\BackgroundJob\\DeferredObjectSyncJob::$synchronizationService": "OCA\\Integriq\\Service\\SynchronizationService",
+    "OCA\\Integriq\\BackgroundJob\\DeferredObjectSyncJob::$synchronizer": "OCA\\Integriq\\Service\\SynchronizationService",
     "OCA\\Integriq\\BackgroundJob\\EventRetryJob::$eventService": "OCA\\Integriq\\Service\\EventService",
     "OCA\\Integriq\\BackgroundJob\\ExchangeRate\\ExchangeRateImportService::$eventService": "OCA\\Integriq\\Service\\EventService",
     "OCA\\Integriq\\BackgroundJob\\ProcessEventJob::$eventService": "OCA\\Integriq\\Service\\EventService",
