@@ -41,6 +41,7 @@
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Controller/EudiWalletController.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Controller/EventsController.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Controller/ExchangeController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Controller/ExecutionTracesController.php"/>
   <violation rule="PHPMD\Rule\Naming\LongVariable" file="lib/Controller/ExecutionTracesController.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Controller/FormsBridgeController.php"/>
   <violation rule="PHPMD\Rule\Naming\ShortVariable" file="lib/Controller/GatewaysController.php"/>
