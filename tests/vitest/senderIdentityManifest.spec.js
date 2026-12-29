@@ -30,11 +30,27 @@ const optOuts = merged.pages.find((page) => page.id === 'RecipientOptOuts')
 describe('sender identity manifest fragment', () => {
 	it('adds the identities and the opt-outs pages', () => {
 		expect(identities.config.schema).toBe('sender_identity')
-		// The opt-outs live in integriq's own table, so the page is the custom
-		// component that reads GET /api/outbound/opt-outs, not a schema page.
-		expect(optOuts.type).toBe('custom')
-		expect(optOuts.component).toBe('RecipientOptOutsPage')
-		expect(optOuts.config?.schema).toBeUndefined()
+		// The opt-outs live in integriq's own table, so the page is an index
+		// over the endpoint entity source (GET /api/outbound/opt-outs), not a
+		// schema page and no longer a custom page.
+		expect(optOuts.type).toBe('index')
+		expect(optOuts.component).toBeUndefined()
+		expect(optOuts.config.entitySource).toBe('endpoint')
+		expect(optOuts.config.sourceConfig.url).toBe(
+			'/apps/integriq/api/outbound/opt-outs',
+		)
+		expect(optOuts.config.readOnly).toBe(true)
+		expect(optOuts.config.schema).toBeUndefined()
+	})
+
+	it('lists the opt-out columns the old page showed', () => {
+		expect(optOuts.config.columns.map((column) => column.key)).toEqual([
+			'createdAt',
+			'address',
+			'scope',
+			'caseRef',
+			'source',
+		])
 	})
 
 	it('never puts key material in a column', () => {
@@ -51,12 +67,10 @@ describe('sender identity manifest fragment', () => {
 		expect(keys).toContain('holdWindowSeconds')
 	})
 
-	it('registers the opt-out page component', () => {
+	it('no longer registers a custom opt-out page component', () => {
 		const registry = readFileSync(join(root, 'src/registry.js'), 'utf8')
 
-		expect(registry).toMatch(
-			/RecipientOptOutsPage: \{ kind: 'page', component: RecipientOptOutsPage \}/,
-		)
+		expect(registry).not.toContain('RecipientOptOutsPage')
 	})
 
 	it('keeps the three quoting levels the schema declares', () => {
