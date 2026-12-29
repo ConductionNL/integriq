@@ -589,14 +589,7 @@ class EndpointService implements EndpointServiceInterface {
 	 */
 	private function transformError(Response $result, IRequest $request): Response {
 		if ($result->getStatus() < 200 || $result->getStatus() >= 300) {
-			$resultData = [];
-			if ($result instanceof DataResponse || $result instanceof JSONResponse) {
-				$resultData = $result->getData();
-			}
-
-			if (is_array($resultData) === false) {
-				$resultData = [];
-			}
+			$resultData = self::errorDataOf(result: $result);
 
 			$legacy = $this->parseMessage(response: ['code' => $result->getStatus()], responseData: $resultData);
 			$detail = ($legacy['detail'] ?? null);
@@ -620,6 +613,26 @@ class EndpointService implements EndpointServiceInterface {
 
 		return $result;
 	}//end transformError()
+
+	/**
+	 * The array body of an error answer, or an empty array when it carries none.
+	 *
+	 * @param Response $result The answer.
+	 *
+	 * @return array The body.
+	 */
+	private static function errorDataOf(Response $result): array {
+		$data = null;
+		if ($result instanceof DataResponse || $result instanceof JSONResponse) {
+			$data = $result->getData();
+		}
+
+		if (is_array($data) === false) {
+			return [];
+		}
+
+		return $data;
+	}//end errorDataOf()
 
 	/**
 	 * An answer's headers, without its Content-Type, for the problem document that replaces it.
@@ -2971,6 +2984,27 @@ class EndpointService implements EndpointServiceInterface {
 	}//end resolveInternalReferences()
 
 	/**
+	 * Find one object by id through the mapper, passing the extend list the way that mapper takes it.
+	 *
+	 * OpenRegister's service takes the extend list in its find options; the mapper adapter takes it directly.
+	 *
+	 * @param ORObjectService|ObjectServiceMapperAdapter|QBMapper $mapper The mapper.
+	 * @param mixed $id The object id.
+	 * @param mixed $extend The extend list, or null.
+	 *
+	 * @return Entity The object.
+	 *
+	 * @throws DoesNotExistException When the object does not exist.
+	 */
+	private static function findWith(ORObjectService|ObjectServiceMapperAdapter|QBMapper $mapper, mixed $id, mixed $extend): Entity {
+		if ($mapper instanceof ORObjectService) {
+			return $mapper->find($id, options: new ObjectFindOptions(extend: $extend));
+		}
+
+		return $mapper->find($id, extend: $extend);
+	}//end findWith()
+
+	/**
 	 * Read one object of an endpoint by id, or answer 404.
 	 *
 	 * @param ORObjectService|ObjectServiceMapperAdapter|QBMapper $mapper The mapper.
@@ -2991,14 +3025,7 @@ class EndpointService implements EndpointServiceInterface {
 
 		try {
 			$extend = ($parameters['extend'] ?? $parameters['_extend'] ?? null);
-			// OpenRegister's service takes the extend list in its find options; the mapper adapter takes it directly.
-			if ($mapper instanceof ORObjectService) {
-				$entity = $mapper->find($pathParams['id'], options: new ObjectFindOptions(extend: $extend));
-			} else {
-				$entity = $mapper->find($pathParams['id'], extend: $extend);
-			}
-
-			$serializedObject = $entity->jsonSerialize();
+			$serializedObject = self::findWith(mapper: $mapper, id: $pathParams['id'], extend: $extend)->jsonSerialize();
 		} catch (DoesNotExistException $e) {
 			$status = 404;
 			return ['error' => 'not found', 'message' => "the object with id {$pathParams['id']} does not exist"];
