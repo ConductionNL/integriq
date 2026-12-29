@@ -426,14 +426,14 @@ class SynchronizationFlowGeneratorTest extends TestCase {
 				logger: $logger
 			),
 			ContractMatchNode::NODE_ID => new ContractMatchNode(
-				synchronizationContractService: $contracts,
+				contractStore: $contracts,
 				flowOwner: $flowOwner,
 				l10n: $this->l10n,
 				urlGenerator: $urls,
 				logger: $logger
 			),
 			ContractCommitNode::NODE_ID => new ContractCommitNode(
-				synchronizationContractService: $contracts,
+				contractStore: $contracts,
 				flowOwner: $flowOwner,
 				l10n: $this->l10n,
 				urlGenerator: $urls,

@@ -78,9 +78,7 @@
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Flow/ApplyMappingNode.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Flow/ApprovalRequestNode.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Flow/ContractCommitNode.php"/>
-  <violation rule="PHPMD\Rule\Naming\LongVariable" file="lib/Flow/ContractCommitNode.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Flow/ContractMatchNode.php"/>
-  <violation rule="PHPMD\Rule\Naming\LongVariable" file="lib/Flow/ContractMatchNode.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Flow/ContractMatchNode.php"/>
   <violation rule="PHPMD\Rule\Naming\LongVariable" file="lib/Flow/ContractSweepNode.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Flow/ContractSweepNode.php"/>
