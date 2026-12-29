@@ -112,7 +112,7 @@ class DeferredObjectSyncJob extends ActorForwardedJob {
 			return null;
 		}
 
-		// hydrateObject() leaves the uuid unset: the serialised `@self.id` is the uuid, not a field it maps.
+		// The serialised `@self.id` is the uuid, and hydrateObject() does not map it, so set it here.
 		$uuid = (string)($entry['uuid'] ?? ($entry['object']['@self']['id'] ?? ''));
 		if ($uuid === '') {
 			return null;
