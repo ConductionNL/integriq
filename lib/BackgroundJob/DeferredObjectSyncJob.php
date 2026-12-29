@@ -49,7 +49,7 @@ class DeferredObjectSyncJob extends ActorForwardedJob {
 	 * @param IUserManager                    $userManager            Resolver for the captured user id.
 	 * @param OrganisationService             $organisation           Active-organisation resolver (drift logging).
 	 * @param LoggerInterface                 $logger                 The logger.
-	 * @param SynchronizationServiceInterface $synchronizationService Service that performs the synchronization.
+	 * @param SynchronizationServiceInterface $synchronizer           Service that performs the synchronization.
 	 */
 	public function __construct(
 		ITimeFactory $time,
@@ -57,7 +57,7 @@ class DeferredObjectSyncJob extends ActorForwardedJob {
 		IUserManager $userManager,
 		OrganisationService $organisation,
 		LoggerInterface $logger,
-		private readonly SynchronizationServiceInterface $synchronizationService,
+		private readonly SynchronizationServiceInterface $synchronizer,
 	) {
 		parent::__construct(time: $time, userSession: $userSession, userManager: $userManager, organisation: $organisation, logger: $logger);
 	}//end __construct()
@@ -83,7 +83,7 @@ class DeferredObjectSyncJob extends ActorForwardedJob {
 			}
 
 			// The service logs its own failures and never throws.
-			$this->synchronizationService->handleObjectEventSynchronization(
+			$this->synchronizer->handleObjectEventSynchronization(
 				object: $object,
 				eventMutationType: (string)$entry['mutation']
 			);
@@ -106,15 +106,18 @@ class DeferredObjectSyncJob extends ActorForwardedJob {
 			return null;
 		}
 
-		try {
-			$object = (new ObjectEntity())->hydrateObject($entry['object']);
-		} catch (\Throwable $e) {
+		// The serialised `@self.id` is the uuid. hydrateObject() would cast it into the numeric id,
+		// so it is taken out here and set as the uuid instead.
+		$serialised = $entry['object'];
+		$uuid = (string)($entry['uuid'] ?? ($serialised['@self']['id'] ?? ''));
+		unset($serialised['@self']['id']);
+		if ($uuid === '') {
 			return null;
 		}
 
-		// The serialised `@self.id` is the uuid, and hydrateObject() does not map it, so set it here.
-		$uuid = (string)($entry['uuid'] ?? ($entry['object']['@self']['id'] ?? ''));
-		if ($uuid === '') {
+		try {
+			$object = (new ObjectEntity())->hydrateObject($serialised);
+		} catch (\Throwable $e) {
 			return null;
 		}
 
