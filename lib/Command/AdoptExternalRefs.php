@@ -32,7 +32,6 @@ declare(strict_types=1);
 namespace OCA\Integriq\Command;
 
 use OCA\Integriq\Command\ContractIds\CaseGitHubIdsMigration;
-use OCA\Integriq\Command\ContractIds\ExternalReferenceMigration;
 use OCA\Integriq\Command\ContractIds\TimeEntryTempoRefsMigration;
 use OCA\Integriq\Service\CaseJiraIdsMigration;
 use Symfony\Component\Console\Command\Command;
@@ -54,11 +53,34 @@ use Symfony\Component\Console\Output\OutputInterface;
 class AdoptExternalRefs extends Command {
 
 	/**
-	 * The migrations, in the order they run.
-	 *
-	 * @var list<ExternalReferenceMigration>
+	 * The first line, for a dry run (0) and a real run (1).
 	 */
-	private readonly array $migrations;
+	private const MODES = ['DRY RUN: nothing is saved.', 'Applying.'];
+
+	/**
+	 * The word for the changed count, for a dry run (0) and a real run (1).
+	 */
+	private const VERBS = ['to change', 'changed'];
+
+	/**
+	 * Per migration, in the order they run: what it cleans, and which of its counts mean
+	 * changed and had no contract.
+	 *
+	 * @var list<array{
+	 *     migration: CaseJiraIdsMigration|CaseGitHubIdsMigration|TimeEntryTempoRefsMigration,
+	 *     label: string,
+	 *     changed: string,
+	 *     withoutContract: string
+	 * }>
+	 */
+	private readonly array $reports;
+
+	/**
+	 * The word for the changed count in this run.
+	 *
+	 * @var string
+	 */
+	private string $verb = 'to change';
 
 	/**
 	 * Constructor.
@@ -73,13 +95,19 @@ class AdoptExternalRefs extends Command {
 		TimeEntryTempoRefsMigration $timeEntries,
 	) {
 		parent::__construct();
-		$this->migrations = [$caseJira, $caseGitHub, $timeEntries];
+		$this->reports = [
+			['migration' => $caseJira, 'label' => 'dossiq case (Jira)', 'changed' => 'casesCleared', 'withoutContract' => 'noContract'],
+			['migration' => $caseGitHub, 'label' => 'dossiq case (GitHub)', 'changed' => 'casesCleared', 'withoutContract' => 'contractsCreated'],
+			['migration' => $timeEntries, 'label' => 'humaniq timeEntry (Tempo)', 'changed' => 'entriesCleared', 'withoutContract' => 'contractsCreated'],
+		];
 	}//end __construct()
 
 	/**
 	 * Configure the command.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/adopt-external-references/specs/jira-tempo-sync/spec.md#requirement-existing-core-objects-hand-their-external-references-to-their-contracts
 	 */
 	protected function configure(): void {
 		$this->setName(name: 'integriq:contracts:adopt-external-refs')
@@ -97,34 +125,40 @@ class AdoptExternalRefs extends Command {
 	 * @param OutputInterface $output The output
 	 *
 	 * @return int 0 when nothing failed, 1 otherwise.
+	 *
+	 * @spec openspec/changes/adopt-external-references/specs/jira-tempo-sync/spec.md#requirement-existing-core-objects-hand-their-external-references-to-their-contracts
 	 */
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		$apply = ((bool)$input->getOption(name: 'dry-run')) === false;
-		$mode = 'DRY RUN: nothing is saved.';
-		$verb = 'to change';
-		if ($apply === true) {
-			$mode = 'Applying.';
-			$verb = 'changed';
-		}
-
-		$output->writeln(messages: $mode);
+		$output->writeln(messages: self::MODES[(int)$apply]);
+		$this->verb = self::VERBS[(int)$apply];
 
 		$failed = 0;
-		foreach ($this->migrations as $migration) {
-			$counts  = $migration->run(apply: $apply);
+		foreach ($this->reports as $report) {
+			$counts  = $report['migration']->run(apply: $apply);
 			$failed += ($counts['failed'] ?? 0);
-			$output->writeln(
-				messages: sprintf(
-					'%-28s %d %s, %d without a contract, %d failed',
-					$migration->label(),
-					$migration->changed(counts: $counts),
-					$verb,
-					$migration->withoutContract(counts: $counts),
-					($counts['failed'] ?? 0)
-				)
-			);
+			$output->writeln(messages: $this->line(report: $report, counts: $counts));
 		}
 
 		return (int)($failed > 0);
 	}//end execute()
+
+	/**
+	 * One schema's line of the report.
+	 *
+	 * @param array{label: string, changed: string, withoutContract: string} $report The migration's report keys.
+	 * @param array<string, int>                                           $counts The counts it returned.
+	 *
+	 * @return string
+	 */
+	private function line(array $report, array $counts): string {
+		return sprintf(
+			'%-28s %d %s, %d without a contract, %d failed',
+			$report['label'],
+			($counts[$report['changed']] ?? 0),
+			$this->verb,
+			($counts[$report['withoutContract']] ?? 0),
+			($counts['failed'] ?? 0)
+		);
+	}//end line()
 }//end class

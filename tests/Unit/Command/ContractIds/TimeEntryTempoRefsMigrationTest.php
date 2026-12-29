@@ -20,6 +20,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Tests\Unit\Command\ContractIds;
 
+use OCA\Integriq\Command\ContractIds\ContractMigrationStore;
 use OCA\Integriq\Command\ContractIds\TimeEntryTempoRefsMigration;
 use OCA\Integriq\Service\SynchronizationContractService;
 use OCA\Integriq\Service\SynchronizationContractServiceInterface;
@@ -80,7 +81,11 @@ final class TimeEntryTempoRefsMigrationTest extends TestCase {
 			)
 		);
 
-		return new TimeEntryTempoRefsMigration(objects: $objects, contracts: $store, logger: new NullLogger());
+		return new TimeEntryTempoRefsMigration(
+			store: new ContractMigrationStore(objects: $objects, contracts: $store),
+			contracts: $store,
+			logger: new NullLogger()
+		);
 	}//end migration()
 
 	/**
@@ -109,9 +114,6 @@ final class TimeEntryTempoRefsMigrationTest extends TestCase {
 			['scanned' => 3, 'tempoEntries' => 2, 'contractsCreated' => 1, 'contractsUpdated' => 1, 'entriesCleared' => 2, 'failed' => 0],
 			$counts
 		);
-		$this->assertSame(2, $migration->changed(counts: $counts));
-		$this->assertSame(1, $migration->withoutContract(counts: $counts));
-		$this->assertSame('humaniq timeEntry (Tempo)', $migration->label());
 	}//end testADryRunOnlyCounts()
 
 	/**
@@ -183,7 +185,7 @@ final class TimeEntryTempoRefsMigrationTest extends TestCase {
 		);
 
 		$again = $migration->run(apply: true);
-		$this->assertSame(0, $migration->changed(counts: $again));
+		$this->assertSame(0, $again['entriesCleared']);
 		$this->assertSame(0, $again['tempoEntries']);
 		$this->assertCount(2, $saves, 'the second run saves nothing');
 	}//end testAnApplyMovesTheWorklogIdAndASecondRunChangesNothing()

@@ -22,14 +22,12 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Service;
 
-use OCA\Integriq\Command\ContractIds\ExternalReferenceMigration;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\SavePolicy;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
-use Override;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
@@ -42,7 +40,7 @@ use Throwable;
  *
  * @spec openspec/changes/jira-ids-on-contracts/specs/jira-tempo-sync/spec.md#requirement-existing-cases-hand-their-jira-ids-to-their-contracts
  */
-class CaseJiraIdsMigration implements ExternalReferenceMigration {
+class CaseJiraIdsMigration {
 
 	/**
 	 * The synchronization of Jira issues to cases.
@@ -92,47 +90,6 @@ class CaseJiraIdsMigration implements ExternalReferenceMigration {
 	}//end __construct()
 
 	/**
-	 * The schema and source this migration cleans, for the report.
-	 *
-	 * @return string
-	 *
-	 * @spec openspec/changes/adopt-external-references/specs/jira-tempo-sync/spec.md#requirement-existing-core-objects-hand-their-external-references-to-their-contracts
-	 */
-	#[Override]
-	public function label(): string {
-		return 'dossiq case (Jira)';
-	}//end label()
-
-	/**
-	 * How many objects the run changes (or would change), from its counts.
-	 *
-	 * @param array<string, int> $counts The counts run() returned.
-	 *
-	 * @return int
-	 *
-	 * @spec openspec/changes/adopt-external-references/specs/jira-tempo-sync/spec.md#requirement-existing-core-objects-hand-their-external-references-to-their-contracts
-	 */
-	#[Override]
-	public function changed(array $counts): int {
-		return ($counts['casesCleared'] ?? 0);
-	}//end changed()
-
-	/**
-	 * How many of the objects with a reference had no contract, from its counts.
-	 *
-	 * @param array<string, int> $counts The counts run() returned.
-	 *
-	 * @return int
-	 *
-	 * @spec openspec/changes/adopt-external-references/specs/jira-tempo-sync/spec.md#requirement-existing-core-objects-hand-their-external-references-to-their-contracts
-	 */
-	#[Override]
-	public function withoutContract(array $counts): int {
-		return ($counts['noContract'] ?? 0);
-	}//end withoutContract()
-
-
-	/**
 	 * Move the Jira ids of every case, or count what a move would do.
 	 *
 	 * @param boolean $apply False for a dry run.
@@ -141,7 +98,6 @@ class CaseJiraIdsMigration implements ExternalReferenceMigration {
 	 *
 	 * @spec openspec/changes/jira-ids-on-contracts/specs/jira-tempo-sync/spec.md#requirement-existing-cases-hand-their-jira-ids-to-their-contracts
 	 */
-	#[Override]
 	public function run(bool $apply): array {
 		$this->apply = $apply;
 		$this->counts = ['scanned' => 0, 'jiraCases' => 0, 'noContract' => 0, 'contractsUpdated' => 0, 'casesCleared' => 0, 'failed' => 0];

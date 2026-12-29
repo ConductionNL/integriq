@@ -29,7 +29,6 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\SavePolicy;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
-use Override;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 use Throwable;
@@ -44,7 +43,7 @@ use Throwable;
  *
  * @spec openspec/changes/github-ids-on-contracts/specs/issue-tracker-sync/spec.md#requirement-existing-github-cases-hand-their-ids-to-their-contracts
  */
-class CaseGitHubIdsMigration implements ExternalReferenceMigration {
+class CaseGitHubIdsMigration {
 
 	/**
 	 * The synchronization of GitHub issues and cases, both directions.
@@ -87,47 +86,6 @@ class CaseGitHubIdsMigration implements ExternalReferenceMigration {
 	}//end __construct()
 
 	/**
-	 * The schema and source this migration cleans, for the report.
-	 *
-	 * @return string
-	 *
-	 * @spec openspec/changes/adopt-external-references/specs/jira-tempo-sync/spec.md#requirement-existing-core-objects-hand-their-external-references-to-their-contracts
-	 */
-	#[Override]
-	public function label(): string {
-		return 'dossiq case (GitHub)';
-	}//end label()
-
-	/**
-	 * How many objects the run changes (or would change), from its counts.
-	 *
-	 * @param array<string, int> $counts The counts run() returned.
-	 *
-	 * @return int
-	 *
-	 * @spec openspec/changes/adopt-external-references/specs/jira-tempo-sync/spec.md#requirement-existing-core-objects-hand-their-external-references-to-their-contracts
-	 */
-	#[Override]
-	public function changed(array $counts): int {
-		return ($counts['casesCleared'] ?? 0);
-	}//end changed()
-
-	/**
-	 * How many of the objects with a reference had no contract, from its counts.
-	 *
-	 * @param array<string, int> $counts The counts run() returned.
-	 *
-	 * @return int
-	 *
-	 * @spec openspec/changes/adopt-external-references/specs/jira-tempo-sync/spec.md#requirement-existing-core-objects-hand-their-external-references-to-their-contracts
-	 */
-	#[Override]
-	public function withoutContract(array $counts): int {
-		return ($counts['contractsCreated'] ?? 0);
-	}//end withoutContract()
-
-
-	/**
 	 * Move the GitHub ids of every case, or count what a move would do.
 	 *
 	 * @param boolean $apply False for a dry run.
@@ -136,7 +94,6 @@ class CaseGitHubIdsMigration implements ExternalReferenceMigration {
 	 *
 	 * @spec openspec/changes/github-ids-on-contracts/specs/issue-tracker-sync/spec.md#requirement-existing-github-cases-hand-their-ids-to-their-contracts
 	 */
-	#[Override]
 	public function run(bool $apply): array {
 		$this->apply = $apply;
 		$this->counts = ['scanned' => 0, 'githubCases' => 0, 'contractsCreated' => 0, 'contractsUpdated' => 0, 'casesCleared' => 0, 'failed' => 0];

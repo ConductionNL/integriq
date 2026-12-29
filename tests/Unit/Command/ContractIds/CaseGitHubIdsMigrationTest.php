@@ -195,19 +195,4 @@ final class CaseGitHubIdsMigrationTest extends TestCase {
 		$this->assertSame(1, $counts['failed']);
 		$this->assertSame(0, $counts['casesCleared']);
 	}//end testALostClaimFails()
-
-	/**
-	 * The combined adopt-external-refs command reads the label, the changed count and the count without a contract from this migration.
-	 *
-	 * @return void
-	 */
-	public function testItReportsToTheCombinedCommand(): void {
-		$migration = new CaseGitHubIdsMigration(objects: $this->createMock(OrObjectService::class), contracts: $this->createMock(SynchronizationContractServiceInterface::class), logger: new NullLogger(), gitHubIds: new CaseGitHubIds());
-		$counts    = ['casesCleared' => 5, 'contractsCreated' => 2, 'failed' => 0];
-
-		$this->assertSame('dossiq case (GitHub)', $migration->label());
-		$this->assertSame(5, $migration->changed(counts: $counts));
-		$this->assertSame(2, $migration->withoutContract(counts: $counts));
-		$this->assertSame(0, $migration->changed(counts: []));
-	}//end testItReportsToTheCombinedCommand()
 }//end class
