@@ -74,6 +74,7 @@ the object. The transformation MUST always set `source: "pdok"` and MUST parse
 - WHEN the adapter normalizes the response
 - THEN `location` SHALL equal `{"type": "Point", "coordinates": [4.88525, 52.37025]}`
 - AND longitude SHALL be the first element per RFC 7946
+- @e2e exclude covered by `tests/Unit/Adapters/Pdok/PdokGeocodingClientHttpShapeTest.php::testTheNormalisedShapeOfASparseDocument` (phpunit); a document with `centroide_ll` `POINT(4.5 52.25)` gives `location` `{type: Point, coordinates: [4.5, 52.25]}` through suggest, reverse and find, longitude first; backend behaviour with no browser surface
 
 #### Scenario: Missing upstream fields are null, not absent
 
