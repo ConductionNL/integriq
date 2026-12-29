@@ -78,9 +78,11 @@ class EndpointsControllerSimplePathTest extends TestCase {
 	/**
 	 * Build the controller under test.
 	 *
+	 * @param EndpointService|null $service The endpoint service double, a fresh one when null.
+	 *
 	 * @return EndpointsController
 	 */
-	private function controller(): EndpointsController {
+	private function controller(?EndpointService $service = null): EndpointsController {
 		$l10n = $this->createMock(IL10N::class);
 		$l10n->method('t')->willReturnCallback(
 			static fn (string $text, array $params = []): string => vsprintf($text, $params)
@@ -89,7 +91,7 @@ class EndpointsControllerSimplePathTest extends TestCase {
 		return new EndpointsController(
 			'integriq',
 			$this->request,
-			$this->createMock(EndpointService::class),
+			($service ?? $this->createMock(EndpointService::class)),
 			$this->createMock(OpenRegisterCredentialBridge::class),
 			$this->objectService,
 			$this->createMock(EndpointCacheService::class),
@@ -400,4 +402,71 @@ class EndpointsControllerSimplePathTest extends TestCase {
 		$this->assertSame(1, $response->getData()['count']);
 		$this->assertSame([$object->jsonSerialize()], $response->getData()['results']);
 	}//end testAPublicDataEndpointAnswersAnAnonymousCaller()
+
+	/**
+	 * Serve a one-object GET through the fast path with the given endpoint service double.
+	 *
+	 * @param EndpointService $service The endpoint service double.
+	 *
+	 * @return JSONResponse The fast path's answer.
+	 */
+	private function serveThroughTheFastPath(EndpointService $service): JSONResponse {
+		$this->request->method('getMethod')->willReturn('GET');
+		$this->objectService->method('getMapper')->willReturn($this->mapper(page: []));
+		$data = $this->simpleEndpoint();
+		$data['endpointArray'] = ['things', 'v1', '{{id}}'];
+		$endpoint = new ObjectEntity();
+		$endpoint->setObject($data);
+
+		$method = new \ReflectionMethod(EndpointsController::class, 'handleSimpleSchemaRequest');
+
+		return $method->invokeArgs(object: $this->controller(service: $service), args: [$endpoint, 'things/v1/items']);
+	}//end serveThroughTheFastPath()
+
+	/**
+	 * A fast-path answer for an endpoint of a deprecated product carries the product's
+	 * Deprecation and Sunset headers and is logged as an inbound call.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-the-fast-path-also-carries-deprecation-headers
+	 */
+	public function testTheFastPathAlsoCarriesDeprecationHeaders(): void {
+		$product = new ObjectEntity();
+		$product->setUuid('prod-1');
+		$service = $this->createMock(originalClassName: EndpointService::class);
+		$service->method('resolveProductForEndpoint')->willReturn($product);
+		$service->method('buildDeprecationHeaders')->with($product)
+			->willReturn(['Deprecation' => 'true', 'Sunset' => 'Thu, 31 Dec 2026 00:00:00 GMT']);
+		$service->expects($this->once())->method('recordInboundCallLog')
+			->with($this->anything(), $product, 200, $this->isType(type: 'float'));
+
+		$response = $this->serveThroughTheFastPath(service: $service);
+
+		$this->assertSame(expected: 200, actual: $response->getStatus());
+		$headers = (new \ReflectionProperty(\OCP\AppFramework\Http\Response::class, 'headers'))->getValue($response);
+		$this->assertSame(expected: 'true', actual: $headers['Deprecation']);
+		$this->assertSame(expected: 'Thu, 31 Dec 2026 00:00:00 GMT', actual: $headers['Sunset']);
+	}//end testTheFastPathAlsoCarriesDeprecationHeaders()
+
+	/**
+	 * A successful fast-path answer for an endpoint that belongs to no product leaves no call log row
+	 * and no deprecation header.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-a-non-product-endpoint-s-successful-requests-are-still-not-logged
+	 */
+	public function testANonProductEndpointsSuccessfulRequestIsNotLogged(): void {
+		$service = $this->createMock(originalClassName: EndpointService::class);
+		$service->method('resolveProductForEndpoint')->willReturn(null);
+		$service->expects($this->never())->method('recordInboundCallLog');
+		$service->expects($this->never())->method('buildDeprecationHeaders');
+
+		$response = $this->serveThroughTheFastPath(service: $service);
+
+		$this->assertSame(expected: 200, actual: $response->getStatus());
+		$headers = (new \ReflectionProperty(\OCP\AppFramework\Http\Response::class, 'headers'))->getValue($response);
+		$this->assertArrayNotHasKey(key: 'Deprecation', array: $headers);
+	}//end testANonProductEndpointsSuccessfulRequestIsNotLogged()
 }//end class
