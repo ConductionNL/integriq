@@ -13,7 +13,7 @@ namespace OCA\Integriq\Tests\Unit\Service\IssueTrackerSync;
 
 use OCA\Integriq\Controller\IssueTrackerSettingsController;
 use OCA\Integriq\Service\IssueTrackerSync\GitHubAdapterFactory;
-use OCA\Integriq\Service\GitHubApp\GitHubAppCredentialReader;
+use OCA\Integriq\Service\AppRegistration\AppRegistrationReader;
 use OCA\Integriq\Service\IssueTrackerSync\InboundIssueSync;
 use OCA\Integriq\Service\IssueTrackerSync\IssueCaseMapper;
 use OCA\Integriq\Service\IssueTrackerSync\IssueCaseStore;
@@ -232,7 +232,7 @@ final class IssueSyncJournalTest extends TestCase {
 		$logger = $this->createMock(originalClassName: LoggerInterface::class);
 		$runner = new IssuePollRunner(
 			settings: new IssueSyncSettings(appConfig: $this->appConfig()),
-			adapters: new GitHubAdapterFactory(credentials: new GitHubAppCredentialReader(container: $container), logger: $logger),
+			adapters: new GitHubAdapterFactory(credentials: new AppRegistrationReader(container: $container), logger: $logger),
 			poller: new IssuePoller(
 				inbound: new InboundIssueSync(
 					store: $this->createMock(originalClassName: IssueCaseStore::class),

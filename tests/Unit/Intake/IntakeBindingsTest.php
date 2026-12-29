@@ -41,15 +41,15 @@ use OCA\Integriq\Intake\IntakeRoutingService;
 use OCA\Integriq\Intake\IntakeRoutingServiceInterface;
 use OCA\Integriq\Service\Extension\ConnectorExtensionsInterface;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
  * The aliases and the channel registry factory.
- *
- * @covers \OCA\Integriq\Intake\IntakeBindings
  */
+#[CoversClass(\OCA\Integriq\Intake\IntakeBindings::class)]
 class IntakeBindingsTest extends TestCase {
 
 	/**

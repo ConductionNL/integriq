@@ -47,28 +47,28 @@ use OCP\IMemcache;
 use OCP\EventDispatcher\IEventDispatcher;
 use OCP\IRequest;
 use OCP\Security\ICrypto;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 
-/**
- * @covers \OCA\Integriq\Service\StufZkn\StufProviderReceiver
- * @covers \OCA\Integriq\Service\StufZkn\StufProviderRequestReader
- * @covers \OCA\Integriq\Service\StufZkn\StufProviderOperationMapper
- * @covers \OCA\Integriq\Service\StufZkn\ProviderRequest
- * @covers \OCA\Integriq\Service\StufZkn\ProviderRequestRun
- * @covers \OCA\Integriq\Controller\StufProviderController
- * @covers \OCA\Integriq\Event\StufProviderQueryEvent
- * @covers \OCA\Integriq\Event\StufCaseQueryEvent
- * @covers \OCA\Integriq\Event\StufCaseMutationEvent
- * @covers \OCA\Integriq\Event\StufPersonQueryEvent
- * @covers \OCA\Integriq\Event\StufDocumentMutationEvent
- * @covers \OCA\Integriq\Service\StUFXMLBuilder
- * @uses   \OCA\Integriq\Service\StufZkn\StufZdsMessageLog
- * @uses   \OCA\Integriq\Service\StufZkn\StufZdsCredentialResolver
- * @uses   \OCA\Integriq\Service\Stuf\StufXmlParser
- */
+#[CoversClass(\OCA\Integriq\Service\StufZkn\StufProviderReceiver::class)]
+#[CoversClass(\OCA\Integriq\Service\StufZkn\StufProviderRequestReader::class)]
+#[CoversClass(\OCA\Integriq\Service\StufZkn\StufProviderOperationMapper::class)]
+#[CoversClass(\OCA\Integriq\Service\StufZkn\ProviderRequest::class)]
+#[CoversClass(\OCA\Integriq\Service\StufZkn\ProviderRequestRun::class)]
+#[CoversClass(\OCA\Integriq\Controller\StufProviderController::class)]
+#[CoversClass(\OCA\Integriq\Event\StufProviderQueryEvent::class)]
+#[CoversClass(\OCA\Integriq\Event\StufCaseQueryEvent::class)]
+#[CoversClass(\OCA\Integriq\Event\StufCaseMutationEvent::class)]
+#[CoversClass(\OCA\Integriq\Event\StufPersonQueryEvent::class)]
+#[CoversClass(\OCA\Integriq\Event\StufDocumentMutationEvent::class)]
+#[CoversClass(\OCA\Integriq\Service\StUFXMLBuilder::class)]
+#[UsesClass(\OCA\Integriq\Service\StufZkn\StufZdsMessageLog::class)]
+#[UsesClass(\OCA\Integriq\Service\StufZkn\StufZdsCredentialResolver::class)]
+#[UsesClass(\OCA\Integriq\Service\Stuf\StufXmlParser::class)]
 class StufProviderReceiverTest extends TestCase {
 
 	/**

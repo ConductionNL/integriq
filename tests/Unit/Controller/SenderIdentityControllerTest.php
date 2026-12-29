@@ -44,6 +44,7 @@ use OCP\IRequest;
 use OCP\IURLGenerator;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
@@ -51,10 +52,10 @@ use RuntimeException;
 /**
  * SenderIdentityController: index, withdraw, unsubscribeConfirm refusals, optOutLog, optOuts.
  *
- * @covers \OCA\Integriq\Controller\SenderIdentityController
  *
  * @spec openspec/changes/archive/2026-11-26-outbound-sender-identity-and-deliverability/specs/outbound-sender-identity/spec.md
  */
+#[CoversClass(\OCA\Integriq\Controller\SenderIdentityController::class)]
 class SenderIdentityControllerTest extends TestCase {
 
 	/**

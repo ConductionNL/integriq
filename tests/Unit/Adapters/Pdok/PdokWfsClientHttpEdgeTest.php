@@ -27,17 +27,18 @@ use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Middleware;
 use GuzzleHttp\Psr7\Response;
 use OCA\Integriq\Adapters\Pdok\PdokWfsClientHttp;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 
 /**
  * Dataset URL, query rules, filter and decode logging.
- *
- * @covers \OCA\Integriq\Adapters\Pdok\PdokWfsClientHttp
- * @uses   \OCA\Integriq\Adapters\Pdok\PdokHttpGet
- * @uses   \OCA\Integriq\Adapters\Pdok\PdokGetRequest
  */
+#[CoversClass(\OCA\Integriq\Adapters\Pdok\PdokWfsClientHttp::class)]
+#[UsesClass(\OCA\Integriq\Adapters\Pdok\PdokHttpGet::class)]
+#[UsesClass(\OCA\Integriq\Adapters\Pdok\PdokGetRequest::class)]
 class PdokWfsClientHttpEdgeTest extends TestCase {
 
 	/**

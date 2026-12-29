@@ -27,16 +27,17 @@ use OCA\OpenRegister\Db\SchemaMapper;
 use OCA\OpenRegister\Event\ObjectCreatingEvent;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
 use OCP\Security\ICrypto;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
 /**
  * An SMS source's callback token and signing key on OpenRegister's save path.
  *
- * @covers \OCA\Integriq\EventListener\SmsSourceCallbackListener
  *
  * @spec openspec/changes/archive/2026-11-24-messaging-sms-providers-and-notifynl-mail/specs/notifynl-sms-channel/spec.md#requirement-vendor-delivery-status-reaches-the-stored-message-req-smsp-004
  */
+#[CoversClass(\OCA\Integriq\EventListener\SmsSourceCallbackListener::class)]
 class SmsSourceCallbackListenerTest extends TestCase {
 
 	private const TOKEN = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';

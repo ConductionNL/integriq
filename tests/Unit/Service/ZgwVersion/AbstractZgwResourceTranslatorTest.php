@@ -22,6 +22,8 @@ namespace OCA\Integriq\Tests\Unit\Service\ZgwVersion;
 
 use OCA\Integriq\Exception\ZgwLiteralLeakException;
 use OCA\Integriq\Service\ZgwVersion\AbstractZgwResourceTranslator;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -82,11 +84,11 @@ class GuardProbeTranslator extends AbstractZgwResourceTranslator {
 /**
  * Tests for the shared guard helpers.
  *
- * @covers \OCA\Integriq\Service\ZgwVersion\AbstractZgwResourceTranslator
- * @uses   \OCA\Integriq\Exception\ZgwLiteralLeakException
  *
  * @spec openspec/changes/archive/2026-07-15-zgw-version-translation/specs/zgw-version-translation/spec.md#requirement-per-resource-translator-seam-with-a-literal-leak-guard-req-001
  */
+#[CoversClass(\OCA\Integriq\Service\ZgwVersion\AbstractZgwResourceTranslator::class)]
+#[UsesClass(\OCA\Integriq\Exception\ZgwLiteralLeakException::class)]
 class AbstractZgwResourceTranslatorTest extends TestCase {
 
 	/**

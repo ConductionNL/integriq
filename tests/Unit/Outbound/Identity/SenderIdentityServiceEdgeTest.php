@@ -26,6 +26,7 @@ use OCA\Integriq\Outbound\MessageRecorder;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\AppFramework\Db\DoesNotExistException;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -59,9 +60,8 @@ class BrokerFlagSenderIdentityService extends SenderIdentityService {
 
 /**
  * Tests for the edge paths of the sender identity service.
- *
- * @covers \OCA\Integriq\Outbound\Identity\SenderIdentityService
  */
+#[CoversClass(\OCA\Integriq\Outbound\Identity\SenderIdentityService::class)]
 class SenderIdentityServiceEdgeTest extends TestCase {
 
 	/**

@@ -42,22 +42,22 @@ use OCP\IMemcache;
 use OCP\Security\ICrypto;
 use Opis\JsonSchema\Errors\ErrorFormatter;
 use Opis\JsonSchema\Validator;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
-/**
- * @covers \OCA\Integriq\Service\StufZkn\StufZdsConfirmationReceiver
- * @covers \OCA\Integriq\Service\StufZkn\StufZdsMessageLog
- * @covers \OCA\Integriq\Service\StufZkn\ZdsConfirmation
- * @uses   \OCA\Integriq\Service\StufZkn\StufZdsCredentialResolver
- * @uses   \OCA\Integriq\Service\StufZkn\StufZknAcknowledgementBuilder
- * @uses   \OCA\Integriq\Service\StufZkn\StufZdsResponseReader
- * @uses   \OCA\Integriq\Service\Stuf\StufXmlParser
- * @covers \OCA\Integriq\Event\StufZdsCaseConcludedEvent
- */
+#[CoversClass(\OCA\Integriq\Service\StufZkn\StufZdsConfirmationReceiver::class)]
+#[CoversClass(\OCA\Integriq\Service\StufZkn\StufZdsMessageLog::class)]
+#[CoversClass(\OCA\Integriq\Service\StufZkn\ZdsConfirmation::class)]
+#[UsesClass(\OCA\Integriq\Service\StufZkn\StufZdsCredentialResolver::class)]
+#[UsesClass(\OCA\Integriq\Service\StufZkn\StufZknAcknowledgementBuilder::class)]
+#[UsesClass(\OCA\Integriq\Service\StufZkn\StufZdsResponseReader::class)]
+#[UsesClass(\OCA\Integriq\Service\Stuf\StufXmlParser::class)]
+#[CoversClass(\OCA\Integriq\Event\StufZdsCaseConcludedEvent::class)]
 class StufZdsConfirmationReceiverTest extends TestCase {
 
 	/**

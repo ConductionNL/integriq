@@ -86,16 +86,13 @@ final class TempoWorklogEmployeeTest extends TestCase {
 	}//end testAnAuthorWithAnEmployeeGivesTheEmployeesId()
 
 	/**
-	 * An author without an Employee keeps the derived id and the write does not fail.
+	 * An author without an Employee gets no employee id, so no entry points at an employee that does not exist.
 	 *
 	 * @return void
 	 */
-	public function testAnAuthorWithoutAnEmployeeKeepsTheDerivedId(): void {
-		$derived = $this->entry(uid: 'ruth', employee: [])['employeeId'];
-
-		$this->assertNotSame('', $derived);
-		$this->assertNotSame(self::EMPLOYEE, $derived);
-	}//end testAnAuthorWithoutAnEmployeeKeepsTheDerivedId()
+	public function testAnAuthorWithoutAnEmployeeGetsNoEmployeeId(): void {
+		$this->assertNull($this->entry(uid: 'ruth', employee: [])['employeeId']);
+	}//end testAnAuthorWithoutAnEmployeeGetsNoEmployeeId()
 
 	/**
 	 * A lookup result for another user is never taken, so an empty uid cannot match an arbitrary Employee.
@@ -105,10 +102,9 @@ final class TempoWorklogEmployeeTest extends TestCase {
 	public function testAnEmployeeOfAnotherUserIsIgnored(): void {
 		$other = $this->entry(uid: 'ruth', employee: [['id' => self::EMPLOYEE, 'nextcloudUserId' => 'someone-else']]);
 		$none  = $this->entry(uid: '', employee: [['id' => self::EMPLOYEE, 'nextcloudUserId' => '']]);
-		$base  = $this->entry(uid: 'ruth', employee: [])['employeeId'];
 
-		$this->assertSame($base, $other['employeeId']);
-		$this->assertSame($base, $none['employeeId']);
+		$this->assertNull($other['employeeId']);
+		$this->assertNull($none['employeeId']);
 	}//end testAnEmployeeOfAnotherUserIsIgnored()
 
 	/**
@@ -125,7 +121,9 @@ final class TempoWorklogEmployeeTest extends TestCase {
 		$this->assertSame('employee', $nodes['employee-read']['config']['schema']);
 		$this->assertSame('{{authorUid}}', $nodes['employee-read']['config']['filters']['nextcloudUserId']);
 		$this->assertSame('author-user', $next['case-known']);
-		$this->assertSame('employee-read', $next['author-user']);
-		$this->assertSame('parts', $next['employee-read']);
+		$this->assertSame('author-known', $next['author-user']);
+		$this->assertSame('employee-read', $next['author-known']);
+		$this->assertSame('employee-known', $next['employee-read']);
+		$this->assertSame('parts', $next['employee-known']);
 	}//end testTheFlowLooksTheEmployeeUpBeforeTheEntryIsMapped()
 }//end class

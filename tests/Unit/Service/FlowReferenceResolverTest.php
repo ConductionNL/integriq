@@ -21,13 +21,12 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service;
 
 use OCA\Integriq\Service\FlowReferenceResolver;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use RuntimeException;
 
-/**
- * @covers \OCA\Integriq\Service\FlowReferenceResolver
- */
+#[CoversClass(\OCA\Integriq\Service\FlowReferenceResolver::class)]
 class FlowReferenceResolverTest extends TestCase {
 
 	private const UUID = '22222222-2222-4222-8222-222222222222';

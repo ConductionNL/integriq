@@ -28,15 +28,15 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\AppFramework\Utility\ITimeFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
 /**
  * Tests for holding a refused message for review, releasing it and withdrawing it.
- *
- * @covers \OCA\Integriq\Outbound\Identity\HoldQueue
  */
+#[CoversClass(\OCA\Integriq\Outbound\Identity\HoldQueue::class)]
 class HoldQueueReviewTest extends TestCase {
 
 	/**

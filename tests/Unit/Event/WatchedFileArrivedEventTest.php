@@ -23,14 +23,13 @@ namespace OCA\Integriq\Tests\Unit\Event;
 
 use OCA\Integriq\Event\WatchedFileArrivedEvent;
 use OCP\EventDispatcher\Event;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use ReflectionMethod;
 use ReflectionNamedType;
 
-/**
- * @covers \OCA\Integriq\Event\WatchedFileArrivedEvent
- */
+#[CoversClass(\OCA\Integriq\Event\WatchedFileArrivedEvent::class)]
 final class WatchedFileArrivedEventTest extends TestCase {
 
 	/**

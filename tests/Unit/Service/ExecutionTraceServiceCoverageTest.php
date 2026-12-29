@@ -29,6 +29,8 @@ use OCA\Integriq\Service\SynchronizationService;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -40,11 +42,10 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 /**
  * An unparsable start time and a resume continuation still persist one trace;
  * a job replay always runs for real; a failing replay is logged and recorded as failed.
- *
- * @covers \OCA\Integriq\Service\ExecutionTraceService
- * @uses   \OCA\Integriq\Service\Helper\ExecutionTraceContext
- * @uses   \OCA\Integriq\Service\TraceReplayRequest
  */
+#[CoversClass(\OCA\Integriq\Service\ExecutionTraceService::class)]
+#[UsesClass(\OCA\Integriq\Service\Helper\ExecutionTraceContext::class)]
+#[UsesClass(\OCA\Integriq\Service\TraceReplayRequest::class)]
 class ExecutionTraceServiceCoverageTest extends TestCase {
 
 	/**

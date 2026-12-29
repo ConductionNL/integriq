@@ -33,6 +33,7 @@ use OCA\OpenRegister\Service\ObjectService;
 use OCP\IAppConfig;
 use OCP\ICache;
 use OCP\ICacheFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -40,9 +41,8 @@ use RuntimeException;
 
 /**
  * Unit tests for the endpoint routing cache.
- *
- * @covers \OCA\Integriq\Service\EndpointCacheService
  */
+#[CoversClass(\OCA\Integriq\Service\EndpointCacheService::class)]
 class EndpointCacheServiceTest extends TestCase {
 
 	/**

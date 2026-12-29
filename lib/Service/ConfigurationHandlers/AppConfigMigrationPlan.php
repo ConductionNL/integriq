@@ -38,7 +38,7 @@ namespace OCA\Integriq\Service\ConfigurationHandlers;
  *
  * @spec openspec/specs/jira-tempo-sync/spec.md#requirement-old-settings-move-into-the-configuration-once-req-jts-035
  */
-final class AppConfigMigrationPlan {
+final class AppConfigMigrationPlan implements AppConfigMigrationPlannerInterface {
 
 	/**
 	 * The placeholder a template replaces.

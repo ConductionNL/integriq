@@ -21,14 +21,14 @@ namespace OCA\Integriq\Tests\Unit\Service\Security;
 
 use OCA\Integriq\Service\Security\InlineSecretMigrationPlanner;
 use OCA\Integriq\Tests\Helpers\RenderBoundarySimulatingObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * Tests for InlineSecretMigrationPlanner::planSchema(), planEverything(), fieldsFor() and referenceFieldFor().
- *
- * @covers \OCA\Integriq\Service\Security\InlineSecretMigrationPlanner
  */
+#[CoversClass(\OCA\Integriq\Service\Security\InlineSecretMigrationPlanner::class)]
 class InlineSecretMigrationSchemaPlanTest extends TestCase {
 
 	/**

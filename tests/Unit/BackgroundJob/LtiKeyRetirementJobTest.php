@@ -21,13 +21,12 @@ namespace OCA\Integriq\Tests\Unit\BackgroundJob;
 use OCA\Integriq\BackgroundJob\LtiKeyRetirementJob;
 use OCA\Integriq\Service\Lti\LtiKeyServiceInterface;
 use OCP\AppFramework\Utility\ITimeFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
-/**
- * @covers \OCA\Integriq\BackgroundJob\LtiKeyRetirementJob
- */
+#[CoversClass(\OCA\Integriq\BackgroundJob\LtiKeyRetirementJob::class)]
 class LtiKeyRetirementJobTest extends TestCase {
 
 	public function testItRunsHourlyAloneWhenTheServerIsIdle(): void {

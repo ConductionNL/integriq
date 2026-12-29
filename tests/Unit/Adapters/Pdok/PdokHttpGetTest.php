@@ -30,16 +30,16 @@ use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
 use OCA\Integriq\Adapters\Pdok\PdokGetRequest;
 use OCA\Integriq\Adapters\Pdok\PdokHttpGet;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
 /**
  * The shared PDOK GET.
- *
- * @covers \OCA\Integriq\Adapters\Pdok\PdokHttpGet
- * @covers \OCA\Integriq\Adapters\Pdok\PdokGetRequest
  */
+#[CoversClass(\OCA\Integriq\Adapters\Pdok\PdokHttpGet::class)]
+#[CoversClass(\OCA\Integriq\Adapters\Pdok\PdokGetRequest::class)]
 class PdokHttpGetTest extends TestCase {
 
 	/**

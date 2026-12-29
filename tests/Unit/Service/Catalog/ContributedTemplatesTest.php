@@ -37,21 +37,21 @@ use OCA\OpenRegister\Service\Integration\IntegrationRegistry;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\EventDispatcher\IEventDispatcher;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use Symfony\Component\Console\Tester\CommandTester;
 
-/**
- * @covers \OCA\Integriq\Service\Catalog\ContributedTemplates
- * @uses   \OCA\Integriq\Service\Catalog\ConnectorTemplateLibrary
- * @uses   \OCA\Integriq\Service\Extension\ConnectorExtensionCollector
- * @uses   \OCA\Integriq\Event\RegisterConnectorExtensionsEvent
- * @uses   \OCA\Integriq\Service\Extension\ConnectorExtensionsCollectEvent
- * @uses   \OCA\Integriq\Service\CatalogRegistryService
- * @uses   \OCA\Integriq\Command\ExtensionsList
- * @uses   \OCA\Integriq\Service\Extension\ExtensionInventory
- */
+#[CoversClass(\OCA\Integriq\Service\Catalog\ContributedTemplates::class)]
+#[UsesClass(\OCA\Integriq\Service\Catalog\ConnectorTemplateLibrary::class)]
+#[UsesClass(\OCA\Integriq\Service\Extension\ConnectorExtensionCollector::class)]
+#[UsesClass(\OCA\Integriq\Event\RegisterConnectorExtensionsEvent::class)]
+#[UsesClass(\OCA\Integriq\Service\Extension\ConnectorExtensionsCollectEvent::class)]
+#[UsesClass(\OCA\Integriq\Service\CatalogRegistryService::class)]
+#[UsesClass(\OCA\Integriq\Command\ExtensionsList::class)]
+#[UsesClass(\OCA\Integriq\Service\Extension\ExtensionInventory::class)]
 final class ContributedTemplatesTest extends TestCase {
 
 	/**

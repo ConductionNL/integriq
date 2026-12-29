@@ -35,7 +35,6 @@ namespace OCA\Integriq\Repair;
 
 use OCA\Integriq\Exception\EgressRefusedException;
 use OCA\Integriq\Kernel\AppIdentity;
-use OCA\Integriq\Service\Security\EgressGuard;
 use OCA\Integriq\Service\Security\EgressGuardInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\IAppConfig;
@@ -85,15 +84,14 @@ class SeedEgressAllowedHosts implements IRepairStep {
 	 * @param ContainerInterface        $container Resolves OpenRegister lazily, so the step is a no-op without it.
 	 * @param IAppConfig                $appConfig Holds the allowlist and the seeded flag.
 	 * @param LoggerInterface           $logger    Logs hosts, never URLs.
-	 * @param EgressGuardInterface|null $guard     Judges a location; built over $appConfig when null.
+	 * @param EgressGuardInterface      $guard     Judges a location.
 	 */
 	public function __construct(
 		private readonly ContainerInterface $container,
 		private readonly IAppConfig $appConfig,
 		private readonly LoggerInterface $logger,
-		private ?EgressGuardInterface $guard = null,
+		private readonly EgressGuardInterface $guard,
 	) {
-		$this->guard = ($guard ?? new EgressGuard(appConfig: $appConfig));
 	}//end __construct()
 
 	/**
@@ -128,10 +126,10 @@ class SeedEgressAllowedHosts implements IRepairStep {
 		}
 
 		$hosts = $this->hostsToAllow(sources: $sources);
-		$current = $this->appConfig->getValueString(AppIdentity::APP_ID, EgressGuard::ALLOWED_HOSTS_KEY, '');
+		$current = $this->appConfig->getValueString(AppIdentity::APP_ID, EgressGuardInterface::ALLOWED_HOSTS_KEY, '');
 		$merged = self::mergedList(current: $current, hosts: $hosts);
 		if ($merged !== $current) {
-			$this->appConfig->setValueString(AppIdentity::APP_ID, EgressGuard::ALLOWED_HOSTS_KEY, $merged);
+			$this->appConfig->setValueString(AppIdentity::APP_ID, EgressGuardInterface::ALLOWED_HOSTS_KEY, $merged);
 			$output->info('Integriq: allowed ' . count($hosts) . ' host(s) existing sources call: ' . implode(', ', $hosts) . '.');
 			$this->logger->info('Integriq seeded the egress allowlist from existing sources', ['hosts' => $hosts]);
 		}

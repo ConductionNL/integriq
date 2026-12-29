@@ -32,6 +32,7 @@ use OCA\Integriq\Service\ConfigurationImportPreviewServiceInterface;
 use OCA\Integriq\Service\ConfigurationServiceInterface;
 use OCA\Integriq\Service\JobServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use Symfony\Component\Console\Tester\CommandTester;
@@ -40,15 +41,15 @@ use Symfony\Component\Console\Tester\CommandTester;
  * A list as a table, a job run that throws, a failed export write and a
  * preview entry that is not an object.
  *
- * @covers \OCA\Integriq\Command\Integration\IntegrationListCommand
- * @covers \OCA\Integriq\Command\Integration\SourceList
- * @covers \OCA\Integriq\Command\Integration\JobRun
- * @covers \OCA\Integriq\Command\Integration\IntegrationCommand
- * @covers \OCA\Integriq\Command\Integration\ConfigExport
- * @covers \OCA\Integriq\Command\Integration\ConfigImport
  *
  * @spec openspec/changes/archive/2026-11-30-platform-integrations-as-code/specs/integrations-as-code/spec.md#requirement-sources-synchronizations-and-jobs-can-be-listed-run-and-tested-with-occ-req-iac-001
  */
+#[CoversClass(\OCA\Integriq\Command\Integration\IntegrationListCommand::class)]
+#[CoversClass(\OCA\Integriq\Command\Integration\SourceList::class)]
+#[CoversClass(\OCA\Integriq\Command\Integration\JobRun::class)]
+#[CoversClass(\OCA\Integriq\Command\Integration\IntegrationCommand::class)]
+#[CoversClass(\OCA\Integriq\Command\Integration\ConfigExport::class)]
+#[CoversClass(\OCA\Integriq\Command\Integration\ConfigImport::class)]
 class IntegrationCommandEdgesTest extends TestCase {
 
 	/**

@@ -182,7 +182,7 @@ final class MigrateSyncSettingsToConfigurationTest extends TestCase {
 			}
 		);
 
-		return new MigrateSyncSettingsToConfiguration(container: $container, appConfig: $appConfig, logger: new NullLogger(), packagesRoot: $this->root);
+		return new MigrateSyncSettingsToConfiguration(container: $container, appConfig: $appConfig, logger: new NullLogger(), planner: new AppConfigMigrationPlan(), packagesRoot: $this->root);
 	}//end step()
 
 	/**

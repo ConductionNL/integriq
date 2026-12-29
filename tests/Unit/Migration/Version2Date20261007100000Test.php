@@ -24,14 +24,14 @@ use OCA\Integriq\Migration\Version2Date20261007100000;
 use OCA\Integriq\Outbound\Identity\OptOutRowBuilder;
 use OCP\DB\ISchemaWrapper;
 use OCP\Migration\IOutput;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
 /**
  * Re-keying opt-outs: unchanged rows are skipped, failing saves are reported.
- *
- * @covers \OCA\Integriq\Migration\Version2Date20261007100000
  */
+#[CoversClass(\OCA\Integriq\Migration\Version2Date20261007100000::class)]
 class Version2Date20261007100000Test extends TestCase {
 
 	/**

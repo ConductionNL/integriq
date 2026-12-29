@@ -29,6 +29,7 @@ use OCA\OpenRegister\Service\Integration\IntegrationProvider;
 use OCA\OpenRegister\Service\Integration\IntegrationRegistry;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
@@ -36,9 +37,8 @@ use Psr\Log\NullLogger;
 /**
  * Tests for CatalogRegistryService::collect() / resolveStatus() /
  * findSeedSourcePayload().
- *
- * @covers \OCA\Integriq\Service\CatalogRegistryService
  */
+#[CoversClass(\OCA\Integriq\Service\CatalogRegistryService::class)]
 class CatalogRegistryServiceTest extends TestCase {
 	/**
 	 * @var IntegrationRegistry

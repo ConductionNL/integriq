@@ -33,18 +33,18 @@ use OCA\Integriq\Service\Mtls\MtlsTransportOptionsBuilder;
 use OCA\Integriq\Service\Mtls\MtlsTransportService;
 use OCP\IL10N;
 use OCP\Security\ICrypto;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
-/**
- * @covers \OCA\Integriq\Service\IwmoIjw\IStandardsClient
- * @uses   \OCA\Integriq\Exception\IwmoIjwProviderException
- * @uses   \OCA\Integriq\Service\IwmoIjw\BerichtRequest
- * @uses   \OCA\Integriq\Service\Mtls\MtlsConfigResolver
- * @uses   \OCA\Integriq\Service\Mtls\MtlsTransportService
- * @uses   \OCA\Integriq\Service\Mtls\MtlsTransportOptionsBuilder
- */
+#[CoversClass(\OCA\Integriq\Service\IwmoIjw\IStandardsClient::class)]
+#[UsesClass(\OCA\Integriq\Exception\IwmoIjwProviderException::class)]
+#[UsesClass(\OCA\Integriq\Service\IwmoIjw\BerichtRequest::class)]
+#[UsesClass(\OCA\Integriq\Service\Mtls\MtlsConfigResolver::class)]
+#[UsesClass(\OCA\Integriq\Service\Mtls\MtlsTransportService::class)]
+#[UsesClass(\OCA\Integriq\Service\Mtls\MtlsTransportOptionsBuilder::class)]
 class IStandardsClientRefusalsTest extends TestCase {
 
 	private const CONFIGURATION = [

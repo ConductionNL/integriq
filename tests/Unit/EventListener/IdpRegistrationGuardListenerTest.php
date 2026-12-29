@@ -29,6 +29,7 @@ use OCA\OpenRegister\Event\ObjectCreatingEvent;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
 use OCP\EventDispatcher\Event;
 use OCP\IL10N;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use RuntimeException;
@@ -37,10 +38,9 @@ use RuntimeException;
  * The refusal runs on OpenRegister's own create and update path, the one the
  * Authentication settings screen writes through. The events are the real
  * OpenRegister classes (tests/stubs holds copies).
- *
- * @covers \OCA\Integriq\EventListener\IdpRegistrationGuardListener
- * @covers \OCA\Integriq\EventListener\IdpRegistrationSaveCheck
  */
+#[CoversClass(\OCA\Integriq\EventListener\IdpRegistrationGuardListener::class)]
+#[CoversClass(\OCA\Integriq\EventListener\IdpRegistrationSaveCheck::class)]
 class IdpRegistrationGuardListenerTest extends TestCase {
 
 	/**

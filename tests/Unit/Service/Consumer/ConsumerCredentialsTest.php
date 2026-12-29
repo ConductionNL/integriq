@@ -17,12 +17,12 @@ use DateTimeImmutable;
 use OCA\Integriq\Service\Consumer\ConsumerCredentials;
 use OCP\IAppConfig;
 use OCP\Security\ISecureRandom;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Integriq\Service\Consumer\ConsumerCredentials
- * @uses   \OCA\Integriq\Service\Auth\PemCertificateParser
- */
+#[CoversClass(\OCA\Integriq\Service\Consumer\ConsumerCredentials::class)]
+#[UsesClass(\OCA\Integriq\Service\Auth\PemCertificateParser::class)]
 final class ConsumerCredentialsTest extends TestCase {
 
 	/**

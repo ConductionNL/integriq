@@ -30,6 +30,7 @@ use OCA\Integriq\Service\ConnectionStore;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\EventDispatcher\Event;
 use OCP\Security\IRemoteHostValidator;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -37,10 +38,9 @@ use RuntimeException;
 
 /**
  * Unit tests for SourceRequestedListener.
- *
- * @covers \OCA\Integriq\EventListener\SourceRequestedListener
- * @covers \OCA\Integriq\Event\SourceRequestedEvent
  */
+#[CoversClass(\OCA\Integriq\EventListener\SourceRequestedListener::class)]
+#[CoversClass(\OCA\Integriq\Event\SourceRequestedEvent::class)]
 class SourceRequestedListenerTest extends TestCase {
 
 	/**

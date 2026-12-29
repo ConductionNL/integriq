@@ -27,6 +27,8 @@ use OCP\Http\Client\IClientService;
 use OCP\Http\Client\IResponse;
 use OCP\ICache;
 use OCP\ICacheFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -35,11 +37,10 @@ use RuntimeException;
 
 /**
  * What the connector does when its cache, the upstream or the stored copy misbehave.
- *
- * @covers \OCA\Integriq\Connectors\PdokConnector
- * @uses   \OCA\Integriq\Connectors\PdokQuery
- * @uses   \OCA\Integriq\Connectors\PdokUpstreamException
  */
+#[CoversClass(\OCA\Integriq\Connectors\PdokConnector::class)]
+#[UsesClass(\OCA\Integriq\Connectors\PdokQuery::class)]
+#[UsesClass(\OCA\Integriq\Connectors\PdokUpstreamException::class)]
 class PdokConnectorResilienceTest extends TestCase {
 
 	private const CIRCUIT_KEY = 'pdok_connector::circuit';
