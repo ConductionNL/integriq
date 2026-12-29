@@ -304,7 +304,6 @@
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/RodService.php"/>
   <violation rule="PHPMD\Rule\Design\TooManyMethods" file="lib/Service/RuleToFlowGenerator.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Service/RuleToFlowGenerator.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\ElseExpression" file="lib/Service/SOAPService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/Security/AuthenticationConfigRemover.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/Security/PersonalDataFields.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/Security/PlaceholderSecretRepair.php"/>
