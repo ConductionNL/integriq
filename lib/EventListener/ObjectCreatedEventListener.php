@@ -23,6 +23,7 @@
 
 namespace OCA\Integriq\EventListener;
 
+use OCA\Integriq\Service\Synchronization\SyncedPairIndex;
 use OCA\Integriq\Service\SynchronizationServiceInterface;
 use OCA\OpenRegister\Event\ObjectCreatedEvent;
 use OCP\EventDispatcher\Event;
@@ -32,15 +33,19 @@ use OCP\EventDispatcher\IEventListener;
  * Event listener that triggers synchronization on object creation.
  *
  * @SuppressWarnings(PHPMD.LongVariable)
+ *
+ * @spec openspec/specs/synchronization-engine/spec.md#requirement-synchronization-orchestration-and-direction-routing-req-001
  */
 class ObjectCreatedEventListener implements IEventListener {
 	/**
 	 * Constructor.
 	 *
 	 * @param SynchronizationServiceInterface $synchronizationService Service that performs the synchronization.
+	 * @param SyncedPairIndex                 $syncedPairs            The register/schema pairs a synchronization follows.
 	 */
 	public function __construct(
 		private readonly SynchronizationServiceInterface $synchronizationService,
+		private readonly SyncedPairIndex $syncedPairs,
 	) {
 
 	}//end __construct()
@@ -51,6 +56,8 @@ class ObjectCreatedEventListener implements IEventListener {
 	 * @param Event $event Event payload to handle.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-synchronization-orchestration-and-direction-routing-req-001
 	 */
 	public function handle(Event $event): void {
 		if ($event instanceof ObjectCreatedEvent === false) {
@@ -63,6 +70,16 @@ class ObjectCreatedEventListener implements IEventListener {
 
 		$object = $event->getObject();
 		if ($object === null) {
+			return;
+		}
+
+		// A saved or deleted synchronization changes which pairs are followed.
+		if ($this->syncedPairs->isSynchronization(data: (array)$object->getObject()) === true) {
+			$this->syncedPairs->forget();
+		}
+
+		// Most objects are synchronised by nothing: answer those from the cache, without a query.
+		if ($this->syncedPairs->follows(register: $object->getRegister(), schema: $object->getSchema()) === false) {
 			return;
 		}
 
