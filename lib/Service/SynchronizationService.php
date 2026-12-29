@@ -100,6 +100,7 @@ use OCA\Integriq\Service\Security\SensitiveFieldRegistry;
 use OCA\Integriq\Service\Tables\TablesSyncAdapter;
 use OCA\Integriq\Service\Format\CsvCodec;
 use OCA\Integriq\Util\SafeXmlParser;
+use OCA\OpenRegister\Contract\RegisterSchemaSlugs;
 use OCA\OpenRegister\Db\Mapping as OrMapping;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\BulkBatchDefaults;
@@ -2112,11 +2113,41 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	private function eventSynchronizationObjects(array $filters): array {
 		$key = (string) json_encode($filters);
 		if (array_key_exists($key, $this->eventLookups) === false) {
-			$this->eventLookups[$key] = $this->findAllSynchronizationObjects(filters: $filters);
+			$this->eventLookups[$key] = $this->storedSynchronizationObjects(filters: $filters);
 		}
 
 		return $this->eventLookups[$key];
 	}//end eventSynchronizationObjects()
+
+	/**
+	 * The synchronization objects matching the filters, as stored rows without rendering.
+	 *
+	 * The event path only reads `sourceId` and `sourceConfig`, and rendering every synchronization
+	 * was most of integriq's cost on an object write. Falls back to the rendered read when the
+	 * slug search is not available.
+	 *
+	 * @param array<string, string> $filters The filters on the synchronization schema.
+	 *
+	 * @return array<int, mixed> The synchronization objects.
+	 *
+	 * @spec openspec/changes/object-event-sync-lookup/specs/synchronization-engine/spec.md#requirement-an-object-write-reads-the-synchronizations-once-per-request
+	 */
+	private function storedSynchronizationObjects(array $filters): array {
+		try {
+			$found = $this->orObjectService->searchObjectsBySlug(
+				target: new RegisterSchemaSlugs(register: 'integriq', schema: 'synchronization'),
+				filters: $filters,
+				_rbac: false
+			);
+			if (is_array($found) === true) {
+				return array_values($found);
+			}
+		} catch (\Throwable $e) {
+			$this->logger->debug('integriq synchronization slug search failed; reading rendered: ' . $e->getMessage(), ['exception' => $e]);
+		}
+
+		return $this->findAllSynchronizationObjects(filters: $filters);
+	}//end storedSynchronizationObjects()
 
 	/**
 	 * Whether the written object may be a synchronization, which makes the kept lookups stale.
