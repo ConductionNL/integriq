@@ -411,7 +411,7 @@ class SynchronizationFlowGeneratorTest extends TestCase {
 
 		return [
 			SourcePaginateNode::NODE_ID => new SourcePaginateNode(
-				synchronizationService: $sync,
+				syncService: $sync,
 				flowOwner: $flowOwner,
 				l10n: $this->l10n,
 				urlGenerator: $urls,
@@ -440,7 +440,7 @@ class SynchronizationFlowGeneratorTest extends TestCase {
 				logger: $logger
 			),
 			ContractSweepNode::NODE_ID => new ContractSweepNode(
-				synchronizationService: $sync,
+				syncService: $sync,
 				flowOwner: $flowOwner,
 				l10n: $this->l10n,
 				urlGenerator: $urls,
