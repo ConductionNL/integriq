@@ -735,12 +735,7 @@ class EndpointService implements EndpointServiceInterface {
 	 * @spec openspec/specs/endpoint-runtime/spec.md#requirement-inbound-observability-logging-for-api-product-scoped-endpoints-req-ep-009
 	 */
 	public function handleRequest(ObjectEntity $endpoint, IRequest $request, string $path): Response {
-		$this->rateLimitHeaders = [];
-		$this->deprecationHeaders = [];
-		$this->productByEndpoint = [];
-		$this->proxiedAnswer = false;
-		$this->callerAuthenticated = false;
-		$this->flowRuleRan = false;
+		$this->resetCallState();
 		$startTime = microtime(true);
 
 		// Resolve the endpoint's api_product (if any) once, up front, so both
@@ -2233,18 +2228,47 @@ class EndpointService implements EndpointServiceInterface {
 		}
 
 		foreach ($results as $product) {
-			if (($product instanceof ObjectEntity) === false) {
-				continue;
-			}
-
-			$endpoints = ($product->getObject()['endpoints'] ?? []);
-			if (is_array($endpoints) === true && in_array($endpointUuid, $endpoints, true) === true) {
+			if ($this->productLists(product: $product, endpointUuid: $endpointUuid) === true) {
 				return $product;
 			}
 		}
 
 		return null;
 	}//end productListing()
+
+	/**
+	 * Whether an entry of a findAll() answer is a product whose `endpoints` lists the uuid.
+	 *
+	 * @param mixed  $product      The entry.
+	 * @param string $endpointUuid The endpoint's uuid.
+	 *
+	 * @return bool True when it is such a product.
+	 *
+	 * @psalm-assert-if-true ObjectEntity $product
+	 */
+	private function productLists(mixed $product, string $endpointUuid): bool {
+		if (($product instanceof ObjectEntity) === false) {
+			return false;
+		}
+
+		$endpoints = ($product->getObject()['endpoints'] ?? []);
+
+		return is_array($endpoints) === true && in_array($endpointUuid, $endpoints, true) === true;
+	}//end productLists()
+
+	/**
+	 * Clears the state one handleRequest() call keeps for its own response.
+	 *
+	 * @return void
+	 */
+	private function resetCallState(): void {
+		$this->rateLimitHeaders = [];
+		$this->deprecationHeaders = [];
+		$this->productByEndpoint = [];
+		$this->proxiedAnswer = false;
+		$this->callerAuthenticated = false;
+		$this->flowRuleRan = false;
+	}//end resetCallState()
 
 	/**
 	 * Build the RFC 8594 `Deprecation`/`Sunset` header pair for a product's
