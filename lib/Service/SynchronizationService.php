@@ -1014,8 +1014,30 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		$sourceId = $object->getRegister() . '/' . $object->getSchema();
 		return $this->findEventSynchronizationObjects(filters: ['sourceId' => $sourceId]) !== []
-			|| $this->findRegisterSchemaSynchronizations() !== [];
+			|| $this->anyRelatedTriggerOn(sourceId: $sourceId);
 	}//end eventReachesSynchronizations()
+
+	/**
+	 * Whether a register/schema synchronization names this source among its related-object triggers.
+	 *
+	 * A synchronization that is triggered by other register/schema pairs only
+	 * cannot run for this event, so integriq's own bookkeeping saves (run
+	 * progress, the synchronization itself) stop at the reach check.
+	 *
+	 * @param string $sourceId The event object's "register/schema".
+	 *
+	 * @return bool True when at least one synchronization has a trigger entry for it.
+	 */
+	private function anyRelatedTriggerOn(string $sourceId): bool {
+		foreach ($this->findRegisterSchemaSynchronizations() as $synchronization) {
+			$triggerConfig = ($synchronization['sourceConfig']['triggerFromRelatedObjects'] ?? null);
+			if (is_array($triggerConfig) === true && isset($triggerConfig[$sourceId]) === true) {
+				return true;
+			}
+		}
+
+		return false;
+	}//end anyRelatedTriggerOn()
 
 	/**
 	 * Find all synchronizations matching the given filters and hydrate them.

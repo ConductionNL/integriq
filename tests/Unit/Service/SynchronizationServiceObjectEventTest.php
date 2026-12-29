@@ -436,6 +436,24 @@ class SynchronizationServiceObjectEventTest extends TestCase {
 	}//end testRepeatedEventsReadTheSynchronizationsOnce()
 
 	/**
+	 * A related-object trigger on another register/schema does not reach the event: nothing runs and no parent is resolved.
+	 *
+	 * @return void
+	 */
+	public function testATriggerOnAnotherSourceDoesNotReachTheEvent(): void {
+		$this->direct = [];
+		$this->registerSchemaSyncs = [
+			['id' => 'other-source', 'sourceConfig' => ['triggerFromRelatedObjects' => ['1/1' => ['zaak' => ['update']]]]],
+			['id' => 'no-trigger', 'sourceConfig' => []],
+		];
+		$this->service->expects($this->never())->method('resolveParentObjectForRelatedObjectTrigger');
+		$this->service->expects($this->never())->method('synchronize');
+
+		$this->service->handleObjectEventSynchronization(object: $this->eventObject(), eventMutationType: 'update');
+
+	}//end testATriggerOnAnotherSourceDoesNotReachTheEvent()
+
+	/**
 	 * Without a synchronization for the object's register/schema there is nothing to push.
 	 *
 	 * @return void
