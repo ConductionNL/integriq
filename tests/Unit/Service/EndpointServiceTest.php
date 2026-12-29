@@ -1248,7 +1248,7 @@ class EndpointServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/execution-trace/spec.md#scenario-a-dry-run-replay-of-an-endpoint-entrypoint-trace-skips-write-rules
-	 * @spec openspec/specs/rule-pipeline/spec.md#scenario-dryrun-suppresses-a-save-object-rules-write
+	 * @spec openspec/specs/rule-pipeline/spec.md#scenario-dryrun-suppresses-a-save-object-rule-s-write
 	 */
 	public function testProcessRulesDryRunSuppressesSaveObjectWrite(): void {
 		$ruleService = $this->createMock(RuleService::class);
