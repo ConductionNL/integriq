@@ -208,14 +208,25 @@ class TimeEntryTempoRefsMigration {
 		}
 
 		if ($this->apply === true) {
-			$this->store->save(
-				options: $this->store->silentSave(target: self::target(), uuid: $uuid),
-				data: self::cleared(entry: ($entry->getObject() ?? []))
-			);
+			$this->clear(entry: $entry);
 		}
 
 		$this->counts['entriesCleared']++;
 	}//end move()
+
+	/**
+	 * Save the entry silently without its worklog id.
+	 *
+	 * @param ObjectEntity $entry The time entry.
+	 *
+	 * @return void
+	 */
+	private function clear(ObjectEntity $entry): void {
+		$this->store->save(
+			options: $this->store->silentSave(target: self::target(), uuid: (string)$entry->getUuid()),
+			data: self::cleared(entry: ($entry->getObject() ?? []))
+		);
+	}//end clear()
 
 	/**
 	 * Create the contract of an entry that has none.
