@@ -27,6 +27,7 @@ namespace OCA\Integriq\Controller;
 use InvalidArgumentException;
 use OCA\Integriq\Kernel\AppIdentity;
 use OCA\Integriq\Service\AppRegistration\AppRegistrationCallback;
+use OCA\Integriq\Service\AppRegistration\AppRegistrationDisconnect;
 use OCA\Integriq\Service\AppRegistration\AppRegistrationStart;
 use OCA\Integriq\Service\ConnectionStoreInterface;
 use OCA\Integriq\Settings\IntegriqAdmin;
@@ -59,14 +60,15 @@ final class AppRegistrationController extends Controller {
 	/**
 	 * Constructor.
 	 *
-	 * @param string                   $appName  The app name.
-	 * @param IRequest                 $request  The request.
-	 * @param AppRegistrationStart     $starter  Builds the manifest and its target.
-	 * @param AppRegistrationCallback  $callback Completes, connects by hand and disconnects the registration.
-	 * @param ConnectionStoreInterface $store    Reads the source raw.
-	 * @param IUserSession             $session  The administrator.
-	 * @param IURLGenerator            $urls     The way back.
-	 * @param IL10N                    $l10n     The translator.
+	 * @param string                    $appName      The app name.
+	 * @param IRequest                  $request      The request.
+	 * @param AppRegistrationStart      $starter      Builds the manifest and its target.
+	 * @param AppRegistrationCallback   $callback     Completes the registration and connects a hand-made app.
+	 * @param ConnectionStoreInterface  $store        Reads the source raw.
+	 * @param IUserSession              $session      The administrator.
+	 * @param IURLGenerator             $urls         The way back.
+	 * @param IL10N                     $l10n         The translator.
+	 * @param AppRegistrationDisconnect $disconnector Forgets a registered app.
 	 */
 	public function __construct(
 		string $appName,
@@ -77,6 +79,7 @@ final class AppRegistrationController extends Controller {
 		private readonly IUserSession $session,
 		private readonly IURLGenerator $urls,
 		private readonly IL10N $l10n,
+		private readonly AppRegistrationDisconnect $disconnector,
 	) {
 		parent::__construct(appName: $appName, request: $request);
 	}//end __construct()
@@ -189,7 +192,7 @@ final class AppRegistrationController extends Controller {
 			return new JSONResponse(['message' => $exception->getMessage()], Http::STATUS_NOT_FOUND);
 		}
 
-		return new JSONResponse($this->callback->disconnect(source: $source));
+		return new JSONResponse($this->disconnector->disconnect(source: $source));
 	}//end disconnect()
 
 	/**
