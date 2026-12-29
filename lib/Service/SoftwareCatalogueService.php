@@ -147,7 +147,7 @@ class SoftwareCatalogueService implements SoftwareCatalogueServiceInterface {
 		// Extend all views.
 		all([$views, $model])
 			->then(
-				function ($data) use ($deferred, $openRegister) {
+				function ($data) use ($deferred) {
 					[$views, $model] = $data;
 
 					$promises = array_map(

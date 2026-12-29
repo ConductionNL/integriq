@@ -39,6 +39,8 @@ use OCP\AppFramework\Db\Entity;
  * @SuppressWarnings(PHPMD.LongVariable)
  */
 class RuleHandler implements ConfigurationHandlerInterface {
+	use ReadsEntityFields;
+
 	/**
 	 * Constructor.
 	 *
@@ -66,11 +68,7 @@ class RuleHandler implements ConfigurationHandlerInterface {
 	 * @spec openspec/specs/configuration-export-import/spec.md#requirement-req-005--redact-source-credentials-from-exported-configurations
 	 */
 	public function export(Entity $entity, array $mappings, array &$mappingIds = []): array {
-		if ($entity instanceof ObjectEntity) {
-			$ruleArray = $entity->getObject();
-		} else {
-			$ruleArray = $entity->jsonSerialize();
-		}
+		$ruleArray = $this->entityFields(entity: $entity);
 
 		unset($ruleArray['id'], $ruleArray['uuid']);
 
