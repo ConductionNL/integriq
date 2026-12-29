@@ -330,7 +330,6 @@
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Service/SmsDispatchService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/SmsStatusCallbackService.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/SoftwareCatalogueService.php"/>
-  <violation rule="PHPMD\Rule\UnusedLocalVariable" file="lib/Service/SoftwareCatalogueService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/StUFFieldMapper.php"/>
   <violation rule="PHPMD\Rule\Naming\ShortVariable" file="lib/Service/StUFXMLBuilder.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/StUFXMLBuilder.php"/>
