@@ -27,7 +27,6 @@
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Command/Integration/ConfigurationDirectoryCodec.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Command/MigrateInlineSecrets.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Connectors/PdokConnector.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\ElseExpression" file="lib/Connectors/PdokConnector.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Controller/BerichtenboxSettingsController.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Controller/BerichtenboxSettingsController.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Controller/BodyCaptureController.php"/>
