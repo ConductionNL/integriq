@@ -20,6 +20,7 @@ declare(strict_types=1);
 
 namespace OCA\OpenRegister\Db;
 
+use JsonSerializable;
 use OCP\AppFramework\Db\Entity;
 
 /**
@@ -27,8 +28,11 @@ use OCP\AppFramework\Db\Entity;
  *
  * Exposes the getters MappingService consumes (getName, getMapping,
  * getPassThrough, getUnset, getCast) and the hydrate(array): self helper.
+ * It implements JsonSerializable as the real class does: OpenRegister's
+ * MappingImportStoreInterface returns Entity&JsonSerializable, and a stub
+ * without it makes MappingMapperInterface a fatal declaration error.
  */
-class Mapping extends Entity {
+class Mapping extends Entity implements JsonSerializable {
 
 	/** @var string|null */
 	protected $name = null;
@@ -111,4 +115,19 @@ class Mapping extends Entity {
 		return $this;
 	}//end hydrate()
 
+	/**
+	 * The fields this stub holds.
+	 *
+	 * @return array
+	 */
+	public function jsonSerialize(): array {
+		return [
+			'id' => $this->getId(),
+			'name' => $this->name,
+			'mapping' => $this->getMapping(),
+			'passThrough' => $this->passThrough,
+			'unset' => $this->getUnset(),
+			'cast' => $this->getCast(),
+		];
+	}//end jsonSerialize()
 }//end class
