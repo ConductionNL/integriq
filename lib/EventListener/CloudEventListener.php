@@ -23,7 +23,6 @@
 
 namespace OCA\Integriq\EventListener;
 
-use OCA\Integriq\Service\ActiveSubscriptionGate;
 use OCA\Integriq\Service\Event\EventForwardingGuardInterface;
 use OCA\Integriq\Service\EventServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;

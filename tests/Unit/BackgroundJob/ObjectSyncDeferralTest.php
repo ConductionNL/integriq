@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Unit tests for ObjectSyncQueue.
+ * Unit tests for ObjectSyncDeferral.
  *
  * SPDX-License-Identifier: EUPL-1.2
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
@@ -18,10 +18,10 @@
 
 declare(strict_types=1);
 
-namespace OCA\Integriq\Tests\Unit\Service\Synchronization;
+namespace OCA\Integriq\Tests\Unit\BackgroundJob;
 
 use OCA\Integriq\BackgroundJob\DeferredObjectSyncJob;
-use OCA\Integriq\Service\Synchronization\ObjectSyncQueue;
+use OCA\Integriq\BackgroundJob\ObjectSyncDeferral;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\Deferral\ListenerDeferralService;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -30,8 +30,8 @@ use PHPUnit\Framework\TestCase;
 /**
  * An object event becomes one deferred entry that carries the whole object.
  */
-#[CoversClass(ObjectSyncQueue::class)]
-class ObjectSyncQueueTest extends TestCase {
+#[CoversClass(ObjectSyncDeferral::class)]
+class ObjectSyncDeferralTest extends TestCase {
 
 	/**
 	 * The entry names the job, the mutation and the serialised object, deduplicated per object and mutation.
@@ -51,7 +51,7 @@ class ObjectSyncQueueTest extends TestCase {
 			'delete|obj-1'
 		);
 
-		(new ObjectSyncQueue($deferral))->queue(object: $object, mutation: 'delete');
+		(new ObjectSyncDeferral($deferral))->queue(object: $object, mutation: 'delete');
 	}//end testAnEventIsDeferredWithTheWholeObject()
 
 	/**
@@ -71,7 +71,7 @@ class ObjectSyncQueueTest extends TestCase {
 			null
 		);
 
-		$queue = new ObjectSyncQueue($deferral);
+		$queue = new ObjectSyncDeferral($deferral);
 		$object->setObject(['title' => 'First']);
 		$queue->queue(object: $object, mutation: 'update');
 		$object->setObject(['title' => 'Second']);

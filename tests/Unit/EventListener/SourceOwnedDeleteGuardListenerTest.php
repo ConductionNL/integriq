@@ -21,7 +21,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\EventListener;
 
 use OCA\Integriq\EventListener\SourceOwnedDeleteGuardListener;
-use OCA\Integriq\Service\Synchronization\SyncedPairIndex;
+use OCA\Integriq\EventListener\Synchronization\SyncedPairIndex;
 use OCA\Integriq\Service\ListenerSchemaResolver;
 use OCA\Integriq\Service\Ownership\LocalDeleteGuard;
 use OCA\Integriq\Service\Ownership\OwnershipReadFailed;

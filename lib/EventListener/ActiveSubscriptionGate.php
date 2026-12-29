@@ -4,7 +4,7 @@
  * The cached answer to whether any outbound event subscription is active.
  *
  * @category Service
- * @package  OCA\Integriq\Service
+ * @package  OCA\Integriq\EventListener
  *
  * @author    Conduction Development Team <info@conduction.nl>
  * @copyright 2026 Conduction B.V.
@@ -20,8 +20,9 @@
 
 declare(strict_types=1);
 
-namespace OCA\Integriq\Service;
+namespace OCA\Integriq\EventListener;
 
+use OCA\Integriq\Service\EventServiceInterface;
 use OCP\ICache;
 use OCP\ICacheFactory;
 

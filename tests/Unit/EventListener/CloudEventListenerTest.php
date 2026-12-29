@@ -19,7 +19,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\EventListener;
 
 use OCA\Integriq\EventListener\CloudEventListener;
-use OCA\Integriq\Service\ActiveSubscriptionGate;
+use OCA\Integriq\EventListener\ActiveSubscriptionGate;
 use OCA\Integriq\Service\Event\EventLoopGuard;
 use OCA\Integriq\Service\EventService;
 use OCA\OpenRegister\Db\ObjectEntity;

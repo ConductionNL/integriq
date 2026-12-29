@@ -4,7 +4,7 @@
  * The cached set of register/schema pairs that an Integriq synchronization follows.
  *
  * @category Service
- * @package  OCA\Integriq\Service\Synchronization
+ * @package  OCA\Integriq\EventListener\Synchronization
  *
  * @author    Conduction Development Team <info@conduction.nl>
  * @copyright 2026 Conduction B.V.
@@ -20,13 +20,12 @@
 
 declare(strict_types=1);
 
-namespace OCA\Integriq\Service\Synchronization;
+namespace OCA\Integriq\EventListener\Synchronization;
 
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\ICache;
 use OCP\ICacheFactory;
-use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
@@ -94,13 +93,13 @@ class SyncedPairIndex {
 	 * @param OrObjectService    $orObjectService The OpenRegister object service.
 	 * @param ICacheFactory      $cacheFactory    The distributed cache.
 	 * @param LoggerInterface    $logger          The logger.
-	 * @param ContainerInterface $container       Resolves OpenRegister's register and schema mappers, for slugs.
+	 * @param SynchronizationTargetIds $targetIds Resolves a target named by slug to its ids.
 	 */
 	public function __construct(
 		private readonly OrObjectService $orObjectService,
 		ICacheFactory $cacheFactory,
 		private readonly LoggerInterface $logger,
-		private readonly ContainerInterface $container,
+		private readonly SynchronizationTargetIds $targetIds,
 	) {
 		$this->cache = $cacheFactory->createDistributed('integriq-synced-pairs');
 	}//end __construct()
@@ -144,12 +143,24 @@ class SyncedPairIndex {
 	 */
 	public function mayOwn(string|int|null $register, string|int|null $schema): bool {
 		$pairs = $this->pairs();
-		if ($pairs === null || $pairs['guardedComplete'] === false || $register === null || $schema === null) {
+		if ($this->knowsEveryOwner(pairs: $pairs) === false || $register === null || $schema === null) {
 			return true;
 		}
 
-		return isset($pairs['guarded']["$register/$schema"]) || isset($pairs['followed']["$register/$schema"]);
+		$key = "$register/$schema";
+		return isset($pairs['guarded'][$key]) || isset($pairs['followed'][$key]);
 	}//end mayOwn()
+
+	/**
+	 * Whether the pair set names every pair a source can own records in.
+	 *
+	 * @param array|null $pairs The pair set, or null when it could not be read.
+	 *
+	 * @return bool False when it could not be read or a target could not be resolved.
+	 */
+	private function knowsEveryOwner(?array $pairs): bool {
+		return $pairs !== null && $pairs['guardedComplete'] === true;
+	}//end knowsEveryOwner()
 
 	/**
 	 * Drop the cached set, so the next question reads the synchronizations again.
@@ -193,25 +204,30 @@ class SyncedPairIndex {
 				continue;
 			}
 
-			$sourceId = ($synchronization['sourceId'] ?? null);
-			if (is_string($sourceId) === true && $sourceId !== '') {
-				$pairs[$sourceId] = true;
+			foreach (self::keysOf(synchronization: $synchronization) as $key) {
+				$pairs[$key] = true;
 			}
-
-			$triggers = ($synchronization['sourceConfig']['triggerFromRelatedObjects'] ?? null);
-			if (is_array($triggers) === false) {
-				continue;
-			}
-
-			foreach (array_keys($triggers) as $relatedSourceId) {
-				if (is_string($relatedSourceId) === true && $relatedSourceId !== '') {
-					$pairs[$relatedSourceId] = true;
-				}
-			}
-		}//end foreach
+		}
 
 		return $pairs;
 	}//end pairsOf()
+
+	/**
+	 * The pair keys one synchronization follows: its source and its related-object triggers.
+	 *
+	 * @param array $synchronization One synchronization.
+	 *
+	 * @return array<int, string> The non-empty keys.
+	 */
+	private static function keysOf(array $synchronization): array {
+		$keys = [($synchronization['sourceId'] ?? null)];
+		$triggers = ($synchronization['sourceConfig']['triggerFromRelatedObjects'] ?? null);
+		if (is_array($triggers) === true) {
+			$keys = array_merge($keys, array_keys($triggers));
+		}
+
+		return array_values(array_filter($keys, static fn ($key): bool => is_string($key) === true && $key !== ''));
+	}//end keysOf()
 
 	/**
 	 * The register/schema pairs that a list of synchronizations writes to.
@@ -244,25 +260,40 @@ class SyncedPairIndex {
 	 * @return array{followed: array<string, true>, guarded: array<string, true>, guardedComplete: bool}|null Null when unreadable.
 	 */
 	private function pairs(): ?array {
-		if ($this->pairs !== null) {
-			return $this->pairs;
+		if ($this->pairs === null) {
+			$this->pairs = ($this->cached() ?? $this->readAndCache());
 		}
 
+		return $this->pairs;
+	}//end pairs()
+
+	/**
+	 * The pair set from the distributed cache, or null when it holds none.
+	 *
+	 * @return array|null The cached pair set.
+	 */
+	private function cached(): ?array {
 		$cached = $this->cache->get(self::PAIRS_KEY);
 		if (is_array($cached) === true && isset($cached['followed'], $cached['guarded'], $cached['guardedComplete']) === true) {
-			$this->pairs = $cached;
 			return $cached;
 		}
 
+		return null;
+	}//end cached()
+
+	/**
+	 * Read the pair set and keep it in the distributed cache; a failed read is not cached.
+	 *
+	 * @return array|null The pair set, or null when it could not be read.
+	 */
+	private function readAndCache(): ?array {
 		$read = $this->read();
-		if ($read === null) {
-			return null;
+		if ($read !== null) {
+			$this->cache->set(self::PAIRS_KEY, $read, self::PAIRS_TTL);
 		}
 
-		$this->pairs = $read;
-		$this->cache->set(self::PAIRS_KEY, $read, self::PAIRS_TTL);
 		return $read;
-	}//end pairs()
+	}//end readAndCache()
 
 	/**
 	 * Read the pair sets from the synchronizations stored in OpenRegister.
@@ -271,46 +302,60 @@ class SyncedPairIndex {
 	 */
 	private function read(): ?array {
 		try {
-			$matches = $this->orObjectService->findAll(
-				config: [
-					'filters' => ['register' => 'integriq', 'schema' => 'synchronization'],
-					'limit'   => self::READ_LIMIT,
-				],
-				// Engine read across every organisation: the pair set is cached under one key for all of
-				// them, so it must not depend on whose request fills it.
-				_rbac: false,
-				_multitenancy: false
-			);
+			$synchronizations = $this->synchronizations();
 		} catch (DoesNotExistException $e) {
 			// No synchronization store on this instance: nothing is followed.
 			return ['followed' => [], 'guarded' => [], 'guardedComplete' => true];
 		} catch (Throwable $e) {
-			$this->logger->warning(
-				'integriq could not read its synchronizations; every object write is checked in full: ' . $e->getMessage(),
-				['exception' => $e]
-			);
+			$message = 'integriq could not read its synchronizations; every object write is checked in full: ' . $e->getMessage();
+			$this->logger->warning($message, ['exception' => $e]);
 			return null;
 		}
 
-		$synchronizations = [];
-		foreach (array_values(($matches['results'] ?? $matches)) as $object) {
+		$followed = ['followed' => self::pairsOf(synchronizations: $synchronizations)];
+		return $followed + $this->guardedPairs(targets: self::targetsOf(synchronizations: $synchronizations));
+	}//end read()
+
+	/**
+	 * The stored synchronizations of every organisation, as arrays.
+	 *
+	 * @return array<int, mixed> The synchronizations.
+	 */
+	private function synchronizations(): array {
+		$matches = $this->orObjectService->findAll(
+			config: ['filters' => ['register' => 'integriq', 'schema' => 'synchronization'], 'limit' => self::READ_LIMIT],
+			// Engine read across every organisation: the pair set is cached under one key for all of
+			// them, so it must not depend on whose request fills it.
+			_rbac: false,
+			_multitenancy: false
+		);
+		$synchronizations = self::asArrays(objects: array_values(($matches['results'] ?? $matches)));
+		if (count($synchronizations) >= self::READ_LIMIT) {
+			$this->logger->warning('integriq read ' . self::READ_LIMIT . ' synchronizations, its limit; pairs of any beyond it are not followed');
+		}
+
+		return $synchronizations;
+	}//end synchronizations()
+
+	/**
+	 * The objects as arrays, serialising those that are entities.
+	 *
+	 * @param array<int, mixed> $objects The found objects.
+	 *
+	 * @return array<int, mixed> The objects as arrays.
+	 */
+	private static function asArrays(array $objects): array {
+		$arrays = [];
+		foreach ($objects as $object) {
 			if ($object instanceof \JsonSerializable) {
 				$object = $object->jsonSerialize();
 			}
 
-			$synchronizations[] = $object;
+			$arrays[] = $object;
 		}
 
-		if (count($synchronizations) >= self::READ_LIMIT) {
-			$this->logger->warning(
-				'integriq read ' . self::READ_LIMIT . ' synchronizations, its limit; pairs of any beyond it are not followed'
-			);
-		}
-
-		return [
-			'followed' => self::pairsOf(synchronizations: $synchronizations),
-		] + $this->guardedPairs(targets: self::targetsOf(synchronizations: $synchronizations));
-	}//end read()
+		return $arrays;
+	}//end asArrays()
 
 	/**
 	 * The target pairs by their stored form and by register and schema id.
@@ -324,48 +369,16 @@ class SyncedPairIndex {
 		$complete = true;
 		foreach ($targets as $target) {
 			$guarded[$target] = true;
-			[$register, $schema] = explode('/', $target);
-			$registerId = $this->idOf(mapper: 'OCA\\OpenRegister\\Db\\RegisterMapper', reference: $register);
-			$schemaId = $this->idOf(mapper: 'OCA\\OpenRegister\\Db\\SchemaMapper', reference: $schema);
-			if ($registerId === null || $schemaId === null) {
+			$ids = $this->targetIds->idsOf(target: $target);
+			// Null: not resolved, so the set is incomplete. Empty: the register or schema does not exist here.
+			if ($ids === null) {
 				$complete = false;
-				continue;
+			} else if ($ids !== '') {
+				$guarded[$ids] = true;
 			}
-
-			// The register or schema does not exist here (its app is not installed), so no object is in the pair.
-			if ($registerId === '' || $schemaId === '') {
-				continue;
-			}
-
-			$guarded["$registerId/$schemaId"] = true;
 		}
 
 		return ['guarded' => $guarded, 'guardedComplete' => $complete];
 	}//end guardedPairs()
 
-	/**
-	 * The id of a register or schema named by id or slug.
-	 *
-	 * @param string $mapper    The OpenRegister mapper class.
-	 * @param string $reference The id or slug.
-	 *
-	 * @return string|null The id; an empty string when the register or schema does not exist; null when it could not be resolved.
-	 */
-	private function idOf(string $mapper, string $reference): ?string {
-		if (ctype_digit($reference) === true) {
-			return $reference;
-		}
-
-		try {
-			// Unscoped: the pair set classifies objects for every user alike.
-			$entity = $this->container->get($mapper)->find($reference, _rbac: false, _multitenancy: false);
-			return (string)$entity->getId();
-		} catch (DoesNotExistException $e) {
-			// A target in a register this instance does not have: nothing to guard there.
-			return '';
-		} catch (Throwable $e) {
-			$this->logger->info('integriq could not resolve the synchronization target ' . $reference . ': ' . $e->getMessage());
-			return null;
-		}
-	}//end idOf()
 }//end class

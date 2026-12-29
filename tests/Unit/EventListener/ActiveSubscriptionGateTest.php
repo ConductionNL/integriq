@@ -18,9 +18,9 @@
 
 declare(strict_types=1);
 
-namespace OCA\Integriq\Tests\Unit\Service;
+namespace OCA\Integriq\Tests\Unit\EventListener;
 
-use OCA\Integriq\Service\ActiveSubscriptionGate;
+use OCA\Integriq\EventListener\ActiveSubscriptionGate;
 use OCA\Integriq\Service\EventServiceInterface;
 use OCP\ICache;
 use OCP\ICacheFactory;

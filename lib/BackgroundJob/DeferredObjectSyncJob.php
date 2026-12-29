@@ -30,7 +30,7 @@ use OCA\OpenRegister\Service\Deferral\DeferredListenerContext;
 use OCP\AppFramework\Utility\ITimeFactory;
 
 /**
- * Synchronises each object event that ObjectSyncQueue deferred, as the user who wrote it.
+ * Synchronises each object event that ObjectSyncDeferral deferred, as the user who wrote it.
  *
  * @spec openspec/specs/synchronization-engine/spec.md#requirement-synchronization-orchestration-and-direction-routing-req-001
  */
@@ -66,34 +66,25 @@ class DeferredObjectSyncJob extends ActorForwardedJob {
 		foreach ($context->getEntries() as $entry) {
 			$object = $this->objectOf(entry: $entry);
 			if ($object === null) {
-				$this->logger->warning(
-					'Integriq: a deferred object synchronization entry could not be read and was skipped',
-					['uuid' => (string)($entry['uuid'] ?? '')]
-				);
+				$uuid = (string)($entry['uuid'] ?? '');
+				$this->logger->warning('Integriq: a deferred object synchronization entry could not be read and was skipped', ['uuid' => $uuid]);
 				continue;
 			}
 
 			// The service logs its own failures and never throws.
-			$this->synchronizer->handleObjectEventSynchronization(
-				object: $object,
-				eventMutationType: (string)$entry['mutation']
-			);
+			$this->synchronizer->handleObjectEventSynchronization(object: $object, eventMutationType: (string)$entry['mutation']);
 		}
 	}//end runDeferred()
 
 	/**
 	 * The object an entry carries, or null when the entry is malformed.
 	 *
-	 * @param mixed $entry One entry as ObjectSyncQueue wrote it.
+	 * @param mixed $entry One entry as ObjectSyncDeferral wrote it.
 	 *
 	 * @return ObjectEntity|null The object rebuilt from its serialised form.
 	 */
 	private function objectOf(mixed $entry): ?ObjectEntity {
-		if (is_array($entry) === false
-			|| in_array($entry['mutation'] ?? null, self::MUTATIONS, true) === false
-			|| is_array($entry['object'] ?? null) === false
-			|| is_array($entry['object']['@self'] ?? null) === false
-		) {
+		if ($this->isWellFormed(entry: $entry) === false) {
 			return null;
 		}
 
@@ -102,9 +93,6 @@ class DeferredObjectSyncJob extends ActorForwardedJob {
 		$serialised = $entry['object'];
 		$uuid = (string)($entry['uuid'] ?? ($serialised['@self']['id'] ?? ''));
 		unset($serialised['@self']['id']);
-		if ($uuid === '') {
-			return null;
-		}
 
 		try {
 			$object = (new ObjectEntity())->hydrateObject($serialised);
@@ -115,4 +103,20 @@ class DeferredObjectSyncJob extends ActorForwardedJob {
 		$object->setUuid($uuid);
 		return $object;
 	}//end objectOf()
+
+	/**
+	 * Whether an entry has a known mutation, a serialised object with metadata, and a uuid.
+	 *
+	 * @param mixed $entry One entry as ObjectSyncDeferral wrote it.
+	 *
+	 * @return bool True when the entry can be rebuilt.
+	 */
+	private function isWellFormed(mixed $entry): bool {
+		if (is_array($entry) === false || is_array($entry['object']['@self'] ?? null) === false) {
+			return false;
+		}
+
+		$uuid = (string)($entry['uuid'] ?? ($entry['object']['@self']['id'] ?? ''));
+		return in_array($entry['mutation'] ?? null, self::MUTATIONS, true) === true && $uuid !== '';
+	}//end isWellFormed()
 }//end class

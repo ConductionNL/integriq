@@ -61,7 +61,7 @@ class ViewDeletedEventListener implements IEventListener {
 	 *
 	 * @var string
 	 */
-	private const REGISTER_SLUG = 'vng-gemma';
+	public const REGISTER_SLUG = 'vng-gemma';
 
 	/**
 	 * Schema slug of the deleted object this listener reacts to.
@@ -76,6 +76,13 @@ class ViewDeletedEventListener implements IEventListener {
 	 * @var string
 	 */
 	private const EXTEND_VIEW_SCHEMA_SLUG = 'extendview';
+
+	/**
+	 * The cached vng-gemma register id, built on first use.
+	 *
+	 * @var ViewRegisterIdCache|null
+	 */
+	private ?ViewRegisterIdCache $registerCache = null;
 
 	/**
 	 * Constructor.
@@ -102,18 +109,16 @@ class ViewDeletedEventListener implements IEventListener {
 	 * @param Event $event Event payload to handle.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/job-scheduling/spec.md#requirement-work-deferred-off-a-request-runs-on-the-cron-worker-with-its-dispatch-time-context-req-007
 	 */
 	public function handle(Event $event): void {
-		// Filter out all events that are not an ObjectDeletedEvent.
-		if ($event instanceof ObjectDeletedEvent === false) {
+		// Only a deleted object that may be in the vng-gemma register; the cached register id answers most without a query.
+		if ($event instanceof ObjectDeletedEvent === false || $this->isOutsideTheRegister(register: $event->getObject()->getRegister()) === true) {
 			return;
 		}
 
-		// Make sure that we have the proper register and schema.
 		$object = $event->getObject();
-		if ($this->isOutsideTheRegister(register: $object->getRegister()) === true) {
-			return;
-		}
 
 		try {
 			$register = $this->registerMapper->find($object->getRegister());
@@ -135,51 +140,41 @@ class ViewDeletedEventListener implements IEventListener {
 			return;
 		}//end try
 
-		$identifier = ($object->jsonSerialize()['identifier'] ?? null);
-		if (is_string($identifier) === false || $identifier === '') {
+		$identifier = self::identifierOf(data: $object->jsonSerialize());
+		if ($identifier === null) {
 			return;
 		}
 
-		$this->deferral->defer(
-			jobClass: DeferredViewCascadeJob::class,
-			entry: [
-				'identifier' => $identifier,
-				'register' => $register->getId(),
-				'schema' => $extendViewSchema->getId(),
-			],
-			dedupeKey: $register->getId() . '|' . $extendViewSchema->getId() . '|' . $identifier
-		);
+		$entry = ['identifier' => $identifier, 'register' => $register->getId(), 'schema' => $extendViewSchema->getId()];
+		$dedupeKey = $register->getId() . '|' . $extendViewSchema->getId() . '|' . $identifier;
+		$this->deferral->defer(jobClass: DeferredViewCascadeJob::class, entry: $entry, dedupeKey: $dedupeKey);
 	}//end handle()
 
 	/**
 	 * Whether a register id is certainly not the vng-gemma register, from the cache.
-	 *
-	 * The register's id is kept for a minute; `none` records an instance
-	 * without it. Without a cache nothing is decided here.
 	 *
 	 * @param mixed $register The deleted object's register.
 	 *
 	 * @return bool True when the object is certainly not in the vng-gemma register.
 	 */
 	private function isOutsideTheRegister(mixed $register): bool {
-		if ($this->cacheFactory === null || $register === null) {
-			return false;
-		}
-
-		$cache = $this->cacheFactory->createDistributed('integriq-view-cascade');
-		$registerId = $cache->get('register-id');
-		if (is_string($registerId) === false) {
-			$registerId = 'none';
-			try {
-				$registerId = (string)$this->registerMapper->find(self::REGISTER_SLUG)->getId();
-			} catch (\Throwable $e) {
-				// No vng-gemma register on this instance: no delete is a view.
-				$this->logger->debug('Integriq: no vng-gemma register, view-delete cascade off', ['exception' => $e->getMessage()]);
-			}
-
-			$cache->set('register-id', $registerId, 60);
-		}
-
-		return $registerId !== (string)$register;
+		$this->registerCache ??= new ViewRegisterIdCache(cacheFactory: $this->cacheFactory, registerMapper: $this->registerMapper, logger: $this->logger);
+		return $this->registerCache->isOutside(register: $register);
 	}//end isOutsideTheRegister()
+
+	/**
+	 * The view's identifier, or null when it has none.
+	 *
+	 * @param array $data The deleted object, serialised.
+	 *
+	 * @return string|null The identifier.
+	 */
+	private static function identifierOf(array $data): ?string {
+		$identifier = ($data['identifier'] ?? null);
+		if (is_string($identifier) === false || $identifier === '') {
+			return null;
+		}
+
+		return $identifier;
+	}//end identifierOf()
 }//end class

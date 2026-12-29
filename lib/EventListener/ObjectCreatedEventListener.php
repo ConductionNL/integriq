@@ -23,8 +23,7 @@
 
 namespace OCA\Integriq\EventListener;
 
-use OCA\Integriq\Service\Synchronization\ObjectSyncQueue;
-use OCA\Integriq\Service\Synchronization\SyncedPairIndex;
+use OCA\Integriq\EventListener\Synchronization\FollowedObjectSync;
 use OCA\OpenRegister\Event\ObjectCreatedEvent;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
@@ -40,12 +39,10 @@ class ObjectCreatedEventListener implements IEventListener {
 	/**
 	 * Constructor.
 	 *
-	 * @param ObjectSyncQueue $syncQueue   Queues the synchronization of a followed object onto a background job.
-	 * @param SyncedPairIndex $syncedPairs The register/schema pairs a synchronization follows.
+	 * @param FollowedObjectSync $followed Queues the synchronization of a followed object onto a background job.
 	 */
 	public function __construct(
-		private readonly ObjectSyncQueue $syncQueue,
-		private readonly SyncedPairIndex $syncedPairs,
+		private readonly FollowedObjectSync $followed,
 	) {
 
 	}//end __construct()
@@ -60,31 +57,9 @@ class ObjectCreatedEventListener implements IEventListener {
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-synchronization-orchestration-and-direction-routing-req-001
 	 */
 	public function handle(Event $event): void {
-		if ($event instanceof ObjectCreatedEvent === false) {
-			return;
+		if ($event instanceof ObjectCreatedEvent === true && method_exists($event, 'getObject') === true) {
+			$this->followed->sync(object: $event->getObject(), mutation: 'create');
 		}
-
-		if (method_exists($event, 'getObject') === false) {
-			return;
-		}
-
-		$object = $event->getObject();
-		if ($object === null) {
-			return;
-		}
-
-		// A saved or deleted synchronization changes which pairs are followed.
-		if ($this->syncedPairs->isSynchronization(data: (array)$object->getObject()) === true) {
-			$this->syncedPairs->forget();
-		}
-
-		// Most objects are synchronised by nothing: answer those from the cache, without a query.
-		if ($this->syncedPairs->follows(register: $object->getRegister(), schema: $object->getSchema()) === false) {
-			return;
-		}
-
-		// The synchronization itself runs on a background job, off this write.
-		$this->syncQueue->queue(object: $object, mutation: 'create');
 
 	}//end handle()
 }//end class

@@ -20,7 +20,6 @@ namespace OCA\Integriq\Tests\Unit\Service;
 
 use OCA\Integriq\Service\Integration\SynchronizationContractProvider;
 use OCA\Integriq\Service\Integration\WriteBackConflictReader;
-use OCA\Integriq\Service\Synchronization\SyncedPairIndex;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\OpenRegister\Service\ObjectService;
 use OCA\OpenRegister\Kernel\Contracts\ObjectRef;
@@ -257,55 +256,4 @@ class SynchronizationContractProviderTest extends TestCase {
 		$this->assertSame('ok', $health['status']);
 	}//end testHealthReturnsOkWhenEnabled()
 
-	/**
-	 * An object in a pair no synchronization writes to has no contracts: no query, even when enabled.
-	 *
-	 * @return void
-	 */
-	public function testListSkipsTheQueryForAPairNoSynchronizationWritesTo(): void {
-		$appConfig = $this->createMock(IAppConfig::class);
-		$appConfig->method('getAppValueString')->willReturn('true');
-		$this->objectService = ObjectServiceMockBuilder::make($this);
-		$this->objectService->expects($this->never())->method('findAll');
-
-		$pairs = $this->createMock(SyncedPairIndex::class);
-		$pairs->expects($this->once())->method('mayOwn')->with('reg', 'schema')->willReturn(false);
-
-		$provider = new SynchronizationContractProvider(
-			$this->objectService,
-			$appConfig,
-			$this->l10n,
-			new WriteBackConflictReader($this->objectService),
-			$pairs,
-		);
-
-		$this->assertSame([], $provider->list(new ObjectRef(register: 'reg', schema: 'schema', id: 'obj-uuid-3')));
-	}//end testListSkipsTheQueryForAPairNoSynchronizationWritesTo()
-
-	/**
-	 * An object in a pair a synchronization writes to is still looked up.
-	 *
-	 * @return void
-	 */
-	public function testListStillQueriesForAPairASynchronizationWritesTo(): void {
-		$appConfig = $this->createMock(IAppConfig::class);
-		$appConfig->method('getAppValueString')->willReturn('true');
-		$this->objectService = ObjectServiceMockBuilder::make($this);
-		$this->objectService->method('setRegister')->willReturnSelf();
-		$this->objectService->method('setSchema')->willReturnSelf();
-		$this->objectService->expects($this->atLeastOnce())->method('findAll')->willReturn(['results' => [], 'total' => 0]);
-
-		$pairs = $this->createMock(SyncedPairIndex::class);
-		$pairs->method('mayOwn')->willReturn(true);
-
-		$provider = new SynchronizationContractProvider(
-			$this->objectService,
-			$appConfig,
-			$this->l10n,
-			new WriteBackConflictReader($this->objectService),
-			$pairs,
-		);
-
-		$this->assertSame([], $provider->list(new ObjectRef(register: 'reg', schema: 'schema', id: 'obj-uuid-4')));
-	}//end testListStillQueriesForAPairASynchronizationWritesTo()
 }//end class

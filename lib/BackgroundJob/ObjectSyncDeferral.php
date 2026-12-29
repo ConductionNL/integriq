@@ -4,7 +4,7 @@
  * Queues the synchronization of a followed object onto a background job.
  *
  * @category Service
- * @package  OCA\Integriq\Service\Synchronization
+ * @package  OCA\Integriq\BackgroundJob
  *
  * @author    Conduction Development Team <info@conduction.nl>
  * @copyright 2026 Conduction B.V.
@@ -20,9 +20,8 @@
 
 declare(strict_types=1);
 
-namespace OCA\Integriq\Service\Synchronization;
+namespace OCA\Integriq\BackgroundJob;
 
-use OCA\Integriq\BackgroundJob\DeferredObjectSyncJob;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\Deferral\ListenerDeferralService;
 
@@ -36,7 +35,7 @@ use OCA\OpenRegister\Service\Deferral\ListenerDeferralService;
  *
  * @spec openspec/specs/synchronization-engine/spec.md#requirement-synchronization-orchestration-and-direction-routing-req-001
  */
-class ObjectSyncQueue {
+class ObjectSyncDeferral {
 	/**
 	 * Constructor.
 	 *
@@ -69,15 +68,8 @@ class ObjectSyncQueue {
 			$dedupeKey = 'delete|' . $uuid;
 		}
 
-		$this->deferral->defer(
-			jobClass: DeferredObjectSyncJob::class,
-			entry: [
-				'uuid' => $uuid,
-				'mutation' => $mutation,
-				'object' => $object->jsonSerialize(),
-			],
-			dedupeKey: $dedupeKey
-		);
+		$entry = ['uuid' => $uuid, 'mutation' => $mutation, 'object' => $object->jsonSerialize()];
+		$this->deferral->defer(jobClass: DeferredObjectSyncJob::class, entry: $entry, dedupeKey: $dedupeKey);
 
 	}//end queue()
 }//end class

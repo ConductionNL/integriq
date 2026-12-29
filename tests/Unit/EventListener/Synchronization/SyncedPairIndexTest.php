@@ -18,9 +18,10 @@
 
 declare(strict_types=1);
 
-namespace OCA\Integriq\Tests\Unit\Service\Synchronization;
+namespace OCA\Integriq\Tests\Unit\EventListener\Synchronization;
 
-use OCA\Integriq\Service\Synchronization\SyncedPairIndex;
+use OCA\Integriq\EventListener\Synchronization\SyncedPairIndex;
+use OCA\Integriq\EventListener\Synchronization\SynchronizationTargetIds;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
 use OCP\AppFramework\Db\DoesNotExistException;
@@ -36,6 +37,7 @@ use Psr\Log\LoggerInterface;
  * The index answers from a cached pair set, reads OpenRegister once to build it, and never skips a pair it cannot judge.
  */
 #[CoversClass(SyncedPairIndex::class)]
+#[CoversClass(SynchronizationTargetIds::class)]
 class SyncedPairIndexTest extends TestCase {
 
 	private OrObjectService&MockObject $objects;
@@ -77,7 +79,7 @@ class SyncedPairIndexTest extends TestCase {
 		$factory = $this->createMock(ICacheFactory::class);
 		$factory->method('createDistributed')->with('integriq-synced-pairs')->willReturn($cache);
 
-		return new SyncedPairIndex($this->objects, $factory, $this->logger, $this->container);
+		return new SyncedPairIndex($this->objects, $factory, $this->logger, new SynchronizationTargetIds($this->container, $this->logger));
 	}//end index()
 
 	/**
