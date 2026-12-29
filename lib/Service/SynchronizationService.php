@@ -10320,19 +10320,19 @@ class SynchronizationService implements SynchronizationServiceInterface {
 				'page' => $currentPage + 1,
 				'usesNextEndpoint' => true,
 			];
-		} else {
-			// Use page number pagination.
-			$nextPage = $currentPage + 1;
-			$nextConfig = $this->getNextPage(config: $config, sourceConfig: ($synchronization['sourceConfig'] ?? []), currentPage: $nextPage);
-
-			// Base endpoint stays the same.
-			return [
-				'endpoint' => $currentEndpoint,
-				'config' => $nextConfig,
-				'page' => $nextPage,
-				'usesNextEndpoint' => false,
-			];
 		}//end if
+
+		// Use page number pagination.
+		$nextPage = $currentPage + 1;
+		$nextConfig = $this->getNextPage(config: $config, sourceConfig: ($synchronization['sourceConfig'] ?? []), currentPage: $nextPage);
+
+		// Base endpoint stays the same.
+		return [
+			'endpoint' => $currentEndpoint,
+			'config' => $nextConfig,
+			'page' => $nextPage,
+			'usesNextEndpoint' => false,
+		];
 	}//end nextPlainPage()
 
 	/**
@@ -12675,12 +12675,10 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			if ($dot->has($position) === true) {
 				// Return the objects at the specified position.
 				return $dot->get($position);
-			} else {
-				// Throw an exception if the specified position doesn't exist.
-				return [];
-				// @todo log error
-				// throw new Exception("Cannot find the specified position of objects in the return body.").
 			}
+
+			// The specified position does not exist in the body.
+			return [];
 		}
 
 		// Define common keys to check for objects.
@@ -14958,9 +14956,8 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		// Optionally include the object's own fields as individual parts before the file(s).
 		if (empty($fileUploadConfig['includeObject']) === false && (bool)$fileUploadConfig['includeObject'] === true) {
 			foreach ($json as $key => $value) {
-				if (is_array($value) === true) {
-					$contents = json_encode($value);
-				} else {
+				$contents = json_encode($value);
+				if (is_array($value) === false) {
 					$contents = (string)$value;
 				}
 
