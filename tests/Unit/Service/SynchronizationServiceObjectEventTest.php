@@ -496,6 +496,44 @@ class SynchronizationServiceObjectEventTest extends TestCase {
 	}//end testNoFailureEscapesIntoTheHostSave()
 
 	/**
+	 * An event no synchronization reads from or listens to stops after the two stored lookups, hydrates
+	 * nothing, and repeated events for that register/schema read the lookups once.
+	 *
+	 * @return void
+	 */
+	public function testRepeatedEventsReadTheSynchronizationsOnce(): void {
+		$calls = 0;
+		$orObjectService = $this->createMock(OrObjectService::class);
+		$orObjectService->method('searchObjectsBySlug')->willReturnCallback(
+			callback: function () use (&$calls) {
+				$calls++;
+				return [];
+			}
+		);
+		$orObjectService->expects($this->never())->method('findAll');
+		$service = new SynchronizationService(
+			$this->createMock(CallService::class),
+			$this->createMock(MappingService::class),
+			$this->createMock(ContainerInterface::class),
+			$orObjectService,
+			$this->createMock(ObjectService::class),
+			$this->createMock(LoggerInterface::class),
+			$this->createMock(SynchronizationLogService::class),
+			$this->createMock(IAppConfig::class),
+			$this->createMock(SynchronizationApprovalGate::class)
+		);
+
+		$service->handleObjectEventSynchronization(object: $this->eventObject(), eventMutationType: 'create');
+		$afterFirst = $calls;
+		$service->handleObjectEventSynchronization(object: $this->eventObject(), eventMutationType: 'update');
+		$service->handleObjectEventSynchronization(object: $this->eventObject(), eventMutationType: 'delete');
+
+		$this->assertSame(expected: 2, actual: $afterFirst);
+		$this->assertSame(expected: 2, actual: $calls);
+
+	}//end testRepeatedEventsReadTheSynchronizationsOnce()
+
+	/**
 	 * Without a synchronization for the object's register/schema there is nothing to push.
 	 *
 	 * @return void

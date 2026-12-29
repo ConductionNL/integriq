@@ -973,6 +973,21 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	}//end findAllSynchronizationObjects()
 
 	/**
+	 * Whether an object event can reach any synchronization at all.
+	 *
+	 * Both lookups are kept for the request, so an event for a register/schema that nothing
+	 * reads from or listens to costs no hydration and no further reads.
+	 *
+	 * @param string $sourceId The event object's register/schema.
+	 *
+	 * @return bool False when nothing reads from that register/schema and no synchronization has related-object triggers.
+	 */
+	private function eventReachesSynchronizations(string $sourceId): bool {
+		return $this->eventSynchronizationObjects(filters: ['sourceId' => $sourceId]) !== []
+			|| $this->eventSynchronizationObjects(filters: ['sourceType' => 'register/schema']) !== [];
+	}//end eventReachesSynchronizations()
+
+	/**
 	 * Find all synchronizations matching the given filters and hydrate them.
 	 *
 	 * @param array $filters Filters keyed by synchronization field (e.g. `sourceId`, `sourceType`).
@@ -2285,6 +2300,49 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	}//end handleObjectEventSynchronization()
 
 	/**
+	 * The event object as an array, or null when no synchronization can be reached from it.
+	 *
+	 * The object is read first: writing a synchronization drops the kept lookups, and the
+	 * reach check must see that write.
+	 *
+	 * @param ObjectEntity $object The object from the event.
+	 * @param string $eventMutationType The triggering mutation: create|update|delete
+	 *
+	 * @return array|null The object array, or null for an invalid event or an unreached register/schema.
+	 */
+	private function reachingEventObjectArray(ObjectEntity $object, string $eventMutationType): ?array {
+		$sourceId = $this->eventSourceId(object: $object, eventMutationType: $eventMutationType);
+		if ($sourceId === null) {
+			return null;
+		}
+
+		$objectArray = $this->eventObjectArray(object: $object);
+		if ($this->eventReachesSynchronizations(sourceId: $sourceId) === false) {
+			return null;
+		}
+
+		return $objectArray;
+	}//end reachingEventObjectArray()
+
+	/**
+	 * The event object's register/schema, or null for an invalid mutation or an unplaced object.
+	 *
+	 * @param ObjectEntity $object The object from the event.
+	 * @param string $eventMutationType The triggering mutation: create|update|delete
+	 *
+	 * @return string|null The register/schema source id.
+	 */
+	private function eventSourceId(ObjectEntity $object, string $eventMutationType): ?string {
+		$register = $object->getRegister();
+		$schema = $object->getSchema();
+		if (in_array($eventMutationType, self::VALID_MUTATION_TYPES, true) === false || $register === null || $schema === null) {
+			return null;
+		}
+
+		return "$register/$schema";
+	}//end eventSourceId()
+
+	/**
 	 * Run direct and related-object-trigger synchronizations for an object event.
 	 *
 	 * @param ObjectEntity $object The object from the event.
@@ -2293,17 +2351,10 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @return void
 	 */
 	private function doHandleObjectEventSynchronization(ObjectEntity $object, string $eventMutationType): void {
-		if (in_array($eventMutationType, self::VALID_MUTATION_TYPES, true) === false) {
+		$objectArray = $this->reachingEventObjectArray(object: $object, eventMutationType: $eventMutationType);
+		if ($objectArray === null) {
 			return;
 		}
-
-		$register = $object->getRegister();
-		$schema = $object->getSchema();
-		if ($register === null || $schema === null) {
-			return;
-		}
-
-		$objectArray = $this->eventObjectArray(object: $object);
 
 		$processedSynchronizationIds = $this->pushDirectSynchronizations(
 			object: $object,
