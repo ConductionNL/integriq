@@ -151,7 +151,7 @@ class FlowNodeListenerTest extends TestCase {
 		$this->listener = new FlowNodeListener(
 			sourceCallNode: $this->sourceCallNode,
 			synchronizationRunNode: new SynchronizationRunNode(
-				synchronizationService: $this->createMock(SynchronizationService::class),
+				syncService: $this->createMock(SynchronizationService::class),
 				flowOwner: $flowOwner,
 				l10n: $l10n,
 				urlGenerator: $urlGenerator,

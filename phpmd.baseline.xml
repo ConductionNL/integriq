@@ -91,7 +91,6 @@
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Flow/SourceCallNode.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Flow/SourcePaginateNode.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Flow/SynchronizationRunNode.php"/>
-  <violation rule="PHPMD\Rule\Naming\LongVariable" file="lib/Flow/SynchronizationRunNode.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Flow/SynchronizationRunNode.php"/>
   <violation rule="PHPMD\Rule\Naming\ShortMethodName" file="lib/Gateway/Adapter/CorvGateway.php" method="id"/>
   <violation rule="PHPMD\Rule\Naming\ShortMethodName" file="lib/Gateway/Adapter/GgkGateway.php" method="id"/>

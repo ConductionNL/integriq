@@ -365,7 +365,7 @@ class JobToFlowGeneratorTest extends TestCase {
 		$config = $this->node(flow: $flow, id: 'run')['config'];
 
 		$node = new SynchronizationRunNode(
-			synchronizationService: $this->createMock(SynchronizationService::class),
+			syncService: $this->createMock(SynchronizationService::class),
 			flowOwner: new FlowOwner(
 				userManager: $this->createMock(IUserManager::class),
 				userSession: $this->createMock(IUserSession::class),
