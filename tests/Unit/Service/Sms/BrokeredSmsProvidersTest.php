@@ -27,6 +27,8 @@ use OCA\Integriq\Service\BrokeredCallService;
 use OCA\Integriq\Service\Sms\CmComSmsProvider;
 use OCA\Integriq\Service\Sms\MessageBirdSmsProvider;
 use OCA\Integriq\Service\Sms\TwilioSmsProvider;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -34,15 +36,15 @@ use Psr\Log\LoggerInterface;
 /**
  * The three brokered SMS bindings against a stubbed credential broker.
  *
- * @covers \OCA\Integriq\Service\Sms\BrokeredSmsProvider
- * @covers \OCA\Integriq\Service\Sms\CmComSmsProvider
- * @covers \OCA\Integriq\Service\Sms\MessageBirdSmsProvider
- * @covers \OCA\Integriq\Service\Sms\TwilioSmsProvider
- * @uses   \OCA\Integriq\Service\Sms\DeliveryResult
- * @uses   \OCA\Integriq\Exception\SmsProviderException
  *
  * @spec openspec/changes/archive/2026-11-24-messaging-sms-providers-and-notifynl-mail/specs/notifynl-sms-channel/spec.md#requirement-cmcom-messagebird-and-twilio-send-through-the-sms-provider-seam-req-smsp-001
  */
+#[CoversClass(\OCA\Integriq\Service\Sms\BrokeredSmsProvider::class)]
+#[CoversClass(\OCA\Integriq\Service\Sms\CmComSmsProvider::class)]
+#[CoversClass(\OCA\Integriq\Service\Sms\MessageBirdSmsProvider::class)]
+#[CoversClass(\OCA\Integriq\Service\Sms\TwilioSmsProvider::class)]
+#[UsesClass(\OCA\Integriq\Service\Sms\DeliveryResult::class)]
+#[UsesClass(\OCA\Integriq\Exception\SmsProviderException::class)]
 class BrokeredSmsProvidersTest extends TestCase {
 
 	/**

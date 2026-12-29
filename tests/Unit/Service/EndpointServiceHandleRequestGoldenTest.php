@@ -54,6 +54,7 @@ use OCP\IConfig;
 use OCP\IRequest;
 use OCP\IRequestId;
 use OCP\IURLGenerator;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -66,9 +67,8 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  * envelope) and the dispatch, and records every rule, mapping, call, trace
  * and log against a golden file. Regenerate it on the code it must describe
  * with ENDPOINT_HANDLE_GOLDEN=1.
- *
- * @covers \OCA\Integriq\Service\EndpointService
  */
+#[CoversClass(\OCA\Integriq\Service\EndpointService::class)]
 class EndpointServiceHandleRequestGoldenTest extends TestCase {
 
 	private const GOLDEN = __DIR__ . '/../../fixtures/endpoint/handle-request.json';

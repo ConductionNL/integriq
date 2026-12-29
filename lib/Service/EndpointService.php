@@ -469,6 +469,13 @@ class EndpointService implements EndpointServiceInterface {
 	private array $deprecationHeaders = [];
 
 	/**
+	 * The GET endpoint per "<register>/<schema>" target, looked up once per service instance.
+	 *
+	 * @var array<string, ObjectEntity|null>
+	 */
+	private array $getEndpointByTarget = [];
+
+	/**
 	 * Parse the error message from the validation service for ZGW format.
 	 *
 	 * @param array $response The response that is build.
@@ -2481,13 +2488,11 @@ class EndpointService implements EndpointServiceInterface {
 		// @TODO: correct rewriting self url. This has to be fixed with issue CONNECTOR-314.
 		// Add self object URI mapping.
 		// $uuidToUrlMap[$object->getUuid()] = $this->generateEndpointUrl(id: $object->getUuid(), schemaMapper: $this->schemaMapper);.
-		$uuidToUrlMap[$object->getUri()] = $this->generateEndpointUrl(id: $object->getUuid(), schemaMapper: $this->schemaMapper);
+		$selfUrl = $this->selfEndpointUrl(object: $object);
+		$uuidToUrlMap[$object->getUri()] = $selfUrl;
 
 		// @TODO: temporary fix for download endpoints. This has to be fixed with issue CONNECTOR-314.
-		$uuidToUrlMap[$object->getUri() . '/download'] = $this->generateEndpointUrl(
-			id: $object->getUuid(),
-			schemaMapper: $this->schemaMapper
-		) . '/download';
+		$uuidToUrlMap[$object->getUri() . '/download'] = $selfUrl . '/download';
 
 		// Replace UUIDs in serializedObject recursively.
 		$serializedObject = $this->replaceUuidsInArray(
@@ -4453,7 +4458,7 @@ class EndpointService implements EndpointServiceInterface {
 			$schema = $object->getSchema();
 		}
 
-		$epEntity = $this->findGetEndpointFor(target: "$register/$schema");
+		$epEntity = $this->getEndpointFor(target: "$register/$schema");
 		if ($epEntity === null) {
 			return $id;
 		}
@@ -4484,6 +4489,47 @@ class EndpointService implements EndpointServiceInterface {
 		$path = implode(separator: '/', array: $location);
 		return $this->urlGenerator->getBaseUrl() . '/apps/integriq/api/endpoint/' . $path;
 	}//end generateEndpointUrl()
+
+	/**
+	 * The endpoint url of an object already loaded, without loading it again to read its register and schema.
+	 *
+	 * @param ObjectEntity $object The object.
+	 *
+	 * @return string The endpoint url, or the object's id when no GET endpoint serves its schema.
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md
+	 */
+	private function selfEndpointUrl(ObjectEntity $object): string {
+		$register = $object->getRegister();
+		$schema = $object->getSchema();
+		if (is_numeric($register) === false || is_numeric($schema) === false) {
+			return $this->generateEndpointUrl(id: $object->getUuid(), schemaMapper: $this->schemaMapper);
+		}
+
+		return $this->generateEndpointUrl(
+			id: $object->getUuid(),
+			schemaMapper: $this->schemaMapper,
+			register: (int)$register,
+			schema: (int)$schema
+		);
+	}//end selfEndpointUrl()
+
+	/**
+	 * The GET endpoint serving one register/schema target, read once per service instance.
+	 *
+	 * @param string $target The "<register>/<schema>" target id.
+	 *
+	 * @return ObjectEntity|null The endpoint, or null when no GET endpoint serves the target.
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md
+	 */
+	private function getEndpointFor(string $target): ?ObjectEntity {
+		if (array_key_exists($target, $this->getEndpointByTarget) === false) {
+			$this->getEndpointByTarget[$target] = $this->findGetEndpointFor(target: $target);
+		}
+
+		return $this->getEndpointByTarget[$target];
+	}//end getEndpointFor()
 
 	/**
 	 * The GET endpoint serving one register/schema target, preferring one whose path has an {{id}} part.

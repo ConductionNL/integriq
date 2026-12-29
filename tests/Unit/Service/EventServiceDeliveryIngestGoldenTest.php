@@ -32,6 +32,8 @@ use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\Http\Client\IClientService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
@@ -43,10 +45,9 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  *
  * Regenerate the golden file on the code it must describe with
  * DELIVERY_INGEST_GOLDEN=1.
- *
- * @covers \OCA\Integriq\Service\EventService
- * @uses   \OCA\Integriq\Event\DeliveryRequestedEvent
  */
+#[CoversClass(\OCA\Integriq\Service\EventService::class)]
+#[UsesClass(\OCA\Integriq\Event\DeliveryRequestedEvent::class)]
 class EventServiceDeliveryIngestGoldenTest extends TestCase {
 
 	private const GOLDEN = __DIR__ . '/../../fixtures/event/delivery-ingest.json';

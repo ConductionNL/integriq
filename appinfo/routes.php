@@ -199,6 +199,10 @@ return \OCA\Integriq\Middleware\Support\ApiPathAliases::withVersionedAliases([
 		['name' => 'registrationTarget#test', 'url' => '/api/registration-targets/{slug}/test', 'verb' => 'POST'],
 		// Where a record was synchronized from, answered after a read check under OpenRegister's rights.
 		['name' => 'recordProvenance#show', 'url' => '/api/provenance', 'verb' => 'GET'],
+		// The outside records a core object is linked to, answered after a read check under OpenRegister's rights.
+		['name' => 'recordProvenance#links', 'url' => '/api/contracts/links/{uuid}', 'verb' => 'GET'],
+		// The core objects an outside key (a Jira key) is linked to, kept to the ones the caller may read.
+		['name' => 'recordProvenance#byKey', 'url' => '/api/contracts/by-key/{key}', 'verb' => 'GET'],
 
 		// SCIM 2.0 provisioning. `Users` and `Groups` only: a deactivation
 		// disables the Nextcloud account and never deletes it, so DELETE on a

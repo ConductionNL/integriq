@@ -13,15 +13,15 @@ use OCA\Integriq\Service\CallServiceInterface;
 use OCA\Integriq\Service\ConnectionStoreInterface;
 use OCA\Integriq\Service\Publication\DeliveryPackageDelivery;
 use OCA\OpenRegister\Db\ObjectEntity;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use RuntimeException;
 
 /**
  * A built package is delivered through a configured, here stubbed, source (REQ-WOOM-006).
- *
- * @covers \OCA\Integriq\Service\Publication\DeliveryPackageDelivery
  */
+#[CoversClass(\OCA\Integriq\Service\Publication\DeliveryPackageDelivery::class)]
 class DeliveryPackageDeliveryTest extends TestCase {
 
 	/**

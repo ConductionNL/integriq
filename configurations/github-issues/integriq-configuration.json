@@ -5,6 +5,7 @@
             "flows/github-case-outbound.json",
             "flows/github-case-publish.json",
             "flows/github-issue-inbound.json",
+            "flows/github-issue-planning.json",
             "flows/github-issues-poll.json",
             "flows/github-note-outbound.json",
             "flows/github-org-webhook-ensure.json",
@@ -16,8 +17,13 @@
             "mappings/github-case-changes.json",
             "mappings/github-comment-to-note.json",
             "mappings/github-created-issue.json",
+            "mappings/github-initiator-role.json",
             "mappings/github-issue-facts.json",
+            "mappings/github-issue-plan-facts.json",
+            "mappings/github-issue-plan-objects.json",
             "mappings/github-issue-to-case.json",
+            "mappings/github-issue-to-planninq-task.json",
+            "mappings/github-issue-to-result.json",
             "mappings/github-issues-settings.json",
             "mappings/github-merge-apply.json",
             "mappings/github-merge-sides.json",
@@ -31,7 +37,8 @@
             "sources/github-api.json"
         ],
         "synchronizations": [
-            "synchronizations/github-issues.json"
+            "synchronizations/github-issues.json",
+            "synchronizations/github-planning-tasks.json"
         ]
     },
     "format": 1

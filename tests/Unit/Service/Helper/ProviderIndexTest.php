@@ -10,6 +10,8 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service\Helper;
 
 use OCA\Integriq\Service\Helper\ProviderIndex;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
@@ -17,10 +19,9 @@ use RuntimeException;
  * Providers by id: the first one registered under an id wins, a lookup of an
  * unknown id names the kind and every registered id, and the ids keep
  * registration order.
- *
- * @covers \OCA\Integriq\Service\Helper\ProviderIndex
- * @uses   \OCA\Integriq\Service\Helper\ProviderIds
  */
+#[CoversClass(\OCA\Integriq\Service\Helper\ProviderIndex::class)]
+#[UsesClass(\OCA\Integriq\Service\Helper\ProviderIds::class)]
 final class ProviderIndexTest extends TestCase {
 
 	public function testItFindsAProviderByItsId(): void {

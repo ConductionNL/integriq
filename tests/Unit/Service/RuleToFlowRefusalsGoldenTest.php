@@ -29,11 +29,10 @@ use OCA\Integriq\Service\RuleEndpointScope;
 use OCA\Integriq\Service\RuleToFlowGenerator;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\IL10N;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Integriq\Service\RuleToFlowGenerator
- */
+#[CoversClass(\OCA\Integriq\Service\RuleToFlowGenerator::class)]
 class RuleToFlowRefusalsGoldenTest extends TestCase {
 	private const GOLDEN = __DIR__ . '/../../fixtures/golden/rule-to-flow-refusals.json';
 

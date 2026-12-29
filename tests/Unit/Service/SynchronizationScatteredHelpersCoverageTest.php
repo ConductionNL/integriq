@@ -32,6 +32,7 @@ use OCA\Integriq\Service\SynchronizationLogService;
 use OCA\Integriq\Service\SynchronizationService;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -41,9 +42,8 @@ use ReflectionProperty;
 
 /**
  * Early-return guards of the synchronization engine.
- *
- * @covers \OCA\Integriq\Service\SynchronizationService
  */
+#[CoversClass(\OCA\Integriq\Service\SynchronizationService::class)]
 class SynchronizationScatteredHelpersCoverageTest extends TestCase {
 
 	/**

@@ -6319,6 +6319,199 @@
 							}
 						}
 					]
+				},
+				{
+					"name": "GET /api/contracts/links/{uuid} (admin)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/integriq/api/contracts/links/00000000-0000-4000-8000-000000000000",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"integriq",
+								"api",
+								"contracts",
+								"links",
+								"00000000-0000-4000-8000-000000000000"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"GET /api/contracts/links/{uuid} as admin answers 404 for an object that does not exist\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test('no links are returned', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b).to.not.have.property('results');",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "GET /api/contracts/links/{uuid} (non-admin)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/integriq/api/contracts/links/00000000-0000-4000-8000-000000000000",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"integriq",
+								"api",
+								"contracts",
+								"links",
+								"00000000-0000-4000-8000-000000000000"
+							]
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{user_name}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{user_token}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"GET /api/contracts/links/{uuid} as non-admin answers 404 for an object that does not exist\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test('no links are returned', function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b).to.not.have.property('results');",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "GET /api/contracts/links/{uuid} (anonymous)",
+					"protocolProfileBehavior": {
+						"disableCookies": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/integriq/api/contracts/links/00000000-0000-4000-8000-000000000000",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"integriq",
+								"api",
+								"contracts",
+								"links",
+								"00000000-0000-4000-8000-000000000000"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"GET /api/contracts/links/{uuid} as anonymous is refused (401 or 403)\", function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([401, 403]);",
+									"});",
+									"pm.test('no data is returned', function () {",
+									"    const t = pm.response.text();",
+									"    let b = null;",
+									"    try { b = JSON.parse(t); } catch (e) { b = null; }",
+									"    if (b && typeof b === 'object') {",
+									"        pm.expect(b).to.not.have.property('results');",
+									"        pm.expect(b).to.not.have.property('data');",
+									"    }",
+									"});"
+								]
+							}
+						}
+					]
 				}
 			]
 		},

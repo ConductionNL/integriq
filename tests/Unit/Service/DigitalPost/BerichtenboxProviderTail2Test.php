@@ -23,15 +23,15 @@ use OCA\Integriq\Adapters\Berichtenbox\BerichtenboxClientMock;
 use OCA\Integriq\Adapters\Berichtenbox\BerichtenboxException;
 use OCA\Integriq\Adapters\Berichtenbox\BerichtenboxLetterBuilder;
 use OCA\Integriq\Service\DigitalPost\BerichtenboxProvider;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
 /**
  * Covers an unexpected transport failure during send and malformed inbound fixtures.
- *
- * @covers \OCA\Integriq\Service\DigitalPost\BerichtenboxProvider
  */
+#[CoversClass(\OCA\Integriq\Service\DigitalPost\BerichtenboxProvider::class)]
 class BerichtenboxProviderTail2Test extends TestCase {
 
 	/**

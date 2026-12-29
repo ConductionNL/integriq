@@ -29,6 +29,8 @@ use Jose\Component\Signature\Algorithm\PS256;
 use Jose\Component\Signature\JWSVerifier;
 use Jose\Component\Signature\Serializer\CompactSerializer;
 use OCA\Integriq\Service\AuthenticationService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\RequestInterface;
 use Twig\Loader\ArrayLoader;
@@ -39,11 +41,10 @@ use Twig\Loader\ArrayLoader;
  * fails at name resolution, and the ConnectException carries the exact
  * request that would have been sent. Proxy variables are cleared for the
  * duration so the request never leaves this machine.
- *
- * @covers \OCA\Integriq\Service\AuthenticationService
- * @uses   \OCA\Integriq\Service\PemKeyFile
- * @uses   \OCA\Integriq\Service\PemKeyFileRequest
  */
+#[CoversClass(\OCA\Integriq\Service\AuthenticationService::class)]
+#[UsesClass(\OCA\Integriq\Service\PemKeyFile::class)]
+#[UsesClass(\OCA\Integriq\Service\PemKeyFileRequest::class)]
 class AuthenticationServiceCoverageTest extends TestCase {
 
 	/**

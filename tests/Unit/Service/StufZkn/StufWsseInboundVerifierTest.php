@@ -26,13 +26,12 @@ use OCA\Integriq\Service\StufZkn\StufWsseInboundVerifier;
 use OCP\ICache;
 use OCP\ICacheFactory;
 use OCP\IMemcache;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use SimpleXMLElement;
 
-/**
- * @covers \OCA\Integriq\Service\StufZkn\StufWsseInboundVerifier
- */
+#[CoversClass(\OCA\Integriq\Service\StufZkn\StufWsseInboundVerifier::class)]
 class StufWsseInboundVerifierTest extends TestCase {
 
 	/**

@@ -24,16 +24,17 @@ namespace OCA\Integriq\Tests\Unit\Service\Mail\Transport;
 use OCA\Integriq\Service\Mail\MessageParser;
 use OCA\Integriq\Service\Mail\ParsedMessage;
 use OCA\Integriq\Service\Mail\Transport\MockMailboxTransport;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Fixture messages through the mock transport; only the parser is a double.
- *
- * @covers \OCA\Integriq\Service\Mail\Transport\MockMailboxTransport
- * @uses   \OCA\Integriq\Service\Mail\ParsedMessage
- * @uses   \OCA\Integriq\Service\Mail\HtmlSanitizer
  */
+#[CoversClass(\OCA\Integriq\Service\Mail\Transport\MockMailboxTransport::class)]
+#[UsesClass(\OCA\Integriq\Service\Mail\ParsedMessage::class)]
+#[UsesClass(\OCA\Integriq\Service\Mail\HtmlSanitizer::class)]
 class MockMailboxTransportTest extends TestCase {
 
 	/**

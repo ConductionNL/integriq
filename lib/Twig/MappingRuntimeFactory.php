@@ -79,4 +79,15 @@ class MappingRuntimeFactory {
 		);
 
 	}//end create()
+
+	/**
+	 * Build the runtime that serves `contractLinks()`.
+	 *
+	 * @return MappingContractRuntime The runtime.
+	 *
+	 * @spec openspec/changes/jira-ids-on-contracts/specs/jira-tempo-sync/spec.md#requirement-a-synced-jira-issues-ids-live-on-its-contract-not-on-its-case
+	 */
+	public function contracts(): MappingContractRuntime {
+		return new MappingContractRuntime(contracts: $this->container->get(SynchronizationContractServiceInterface::class));
+	}//end contracts()
 }//end class
