@@ -8150,8 +8150,9 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$idLevel3 = ($subObjectData['id']['id']['id'] ?? $idLevel2);
 		$id = ($subObjectData['id']['id']['id']['id'] ?? $idLevel3);
 		$subContract = $this->findContractByOriginId(originId: $subObjectData['originId']);
+		$isNew       = (empty($subContract) === true);
 
-		if (empty($subContract) === true) {
+		if ($isNew === true) {
 			$subContract = [
 				'synchronizationId' => $synchronizationId,
 				'originId' => $subObjectData['originId'],
@@ -8164,7 +8165,9 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			];
 
 			$subContract = $this->persistContract(contract: $subContract, ensureUuid: true);
-		} else {
+		}
+
+		if ($isNew === false) {
 			$subContract = $this->updateContractFromArray(
 				id: (string)($subContract['id'] ?? ''),
 				object: [
@@ -14597,11 +14600,13 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$file->body = $file->response['body'];
 
 		$decodedJson = json_decode(json: $file->body, associative: true);
-		if ($decodedJson !== null
-			&& $this->getHeaderValue(headers: ($file->response['headers'] ?? []), name: 'Content-Disposition') === null
-		) {
+		$isJson      = ($decodedJson !== null
+			&& $this->getHeaderValue(headers: ($file->response['headers'] ?? []), name: 'Content-Disposition') === null);
+		if ($isJson === true) {
 			$file->body = $decodedJson;
-		} else {
+		}
+
+		if ($isJson === false) {
 			$decodedBase64 = base64_decode(string: $file->body, strict: true);
 			if ($decodedBase64 !== false) {
 				$file->body = $decodedBase64;
@@ -15490,9 +15495,13 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @return array{0: mixed, 1: mixed} The endpoint (null when there is none) and the object id.
 	 */
 	private function fetchFileTargets(Dot $dataDot, array &$config, ?string $objectId): array {
-		if (isset($config['filePath']) === true && $config['filePath'] !== '') {
+		$fromFilePath = (isset($config['filePath']) === true && $config['filePath'] !== '');
+		$endpoint     = null;
+		if ($fromFilePath === true) {
 			$endpoint = $dataDot->get($config['filePath']);
-		} else {
+		}
+
+		if ($fromFilePath === false) {
 			$endpoint = $config['endpoint'];
 		}
 
@@ -15997,20 +16006,21 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			}//end foreach
 
 			$dataDot[$config['filePath']] = $result;
-		} else {
-			// Single file case.
-			$content = $files;
-			$fileName = $dataDot[$config['fileNamePath']] ?? 'default_file';
-
-			// Get configured tags.
-			$tags = ($config['tags'] ?? []);
-
-			// Determine if we should share the file - only if there are user-defined tags.
-			$shouldShare = (empty($tags) === false);
-
-			$upload = new FileUpload(fileName: $fileName, content: $content, share: $shouldShare, tags: $tags);
-			$dataDot[$config['filePath']] = $this->saveRuleFile(fileService: $fileService, objectEntity: $objectEntity, upload: $upload, failed: $failed);
+			return;
 		}//end if
+
+		// Single file case.
+		$content = $files;
+		$fileName = $dataDot[$config['fileNamePath']] ?? 'default_file';
+
+		// Get configured tags.
+		$tags = ($config['tags'] ?? []);
+
+		// Determine if we should share the file - only if there are user-defined tags.
+		$shouldShare = (empty($tags) === false);
+
+		$upload = new FileUpload(fileName: $fileName, content: $content, share: $shouldShare, tags: $tags);
+		$dataDot[$config['filePath']] = $this->saveRuleFile(fileService: $fileService, objectEntity: $objectEntity, upload: $upload, failed: $failed);
 	}//end storeRuleFiles()
 
 	/**
@@ -16832,10 +16842,13 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	private function findItemContract(ItemRun $item, mixed $originId): mixed {
 		$synchronizationId = (string)($item->synchronization['id'] ?? '');
 		$contractMatches = null;
+		$contract        = null;
 		if ($item->contractIndex !== null) {
 			$contractMatches = ($item->contractIndex[$originId] ?? []);
 			$contract = ($contractMatches[0] ?? null);
-		} else {
+		}
+
+		if ($item->contractIndex === null) {
 			$contract = $this->findContractBySyncAndOrigin(
 				synchronizationId: $synchronizationId,
 				originId: $originId,
