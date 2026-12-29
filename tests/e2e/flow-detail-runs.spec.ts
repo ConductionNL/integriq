@@ -10,6 +10,7 @@
  * flow API and removes it afterwards; nothing depends on demo data.
  */
 
+import type { Page } from '@playwright/test'
 import type { ApiClient } from './workflows/_fixture.ts'
 
 import { expect, test } from '@playwright/test'
@@ -94,6 +95,17 @@ test.describe('Flow detail: run by hand and run history', () => {
 		return list.find((row) => row.flowId === id)?.status ?? 'none'
 	}
 
+	/**
+	 * Open the run log. The flow page renders the board look (change
+	 * flow-full-canvas), which keeps the run log behind More > Show runs.
+	 *
+	 * @param page The page.
+	 */
+	async function openRuns(page: Page): Promise<void> {
+		await page.getByRole('button', { name: 'More', exact: true }).click()
+		await page.getByRole('menuitem', { name: 'Show runs' }).click()
+	}
+
 	test.beforeAll(async ({ browser, baseURL }) => {
 		api = await makeApiClient(browser, baseURL!)
 	})
@@ -114,6 +126,7 @@ test.describe('Flow detail: run by hand and run history', () => {
 		const id = await createFlow(`${runId} never ran`)
 		const root = await resolveAppRoot(page)
 		await page.goto(`${root}/flows/${id}`, { waitUntil: 'domcontentloaded' })
+		await openRuns(page)
 
 		await expect(page.getByText('This flow has never run.')).toBeVisible({
 			timeout: 20_000,
@@ -128,11 +141,12 @@ test.describe('Flow detail: run by hand and run history', () => {
 		const id = await createFlow(`${runId} run by hand`)
 		const root = await resolveAppRoot(page)
 		await page.goto(`${root}/flows/${id}`, { waitUntil: 'domcontentloaded' })
+		await openRuns(page)
 		await expect(page.getByText('This flow has never run.')).toBeVisible({
 			timeout: 20_000,
 		})
 
-		const run = page.getByTestId('flow-run-button')
+		const run = page.getByTestId('flow-board-run')
 		await expect(run).toBeEnabled({ timeout: 20_000 })
 		await run.click()
 
@@ -156,7 +170,7 @@ test.describe('Flow detail: run by hand and run history', () => {
 		const root = await resolveAppRoot(page)
 		await page.goto(`${root}/flows/${id}`, { waitUntil: 'domcontentloaded' })
 
-		const run = page.getByTestId('flow-run-button')
+		const run = page.getByTestId('flow-board-run')
 		await expect(run).toBeEnabled({ timeout: 20_000 })
 		await run.click()
 
@@ -168,6 +182,7 @@ test.describe('Flow detail: run by hand and run history', () => {
 			.poll(() => runStatus(id), { timeout: 90_000 })
 			.not.toMatch(/^(queued|running|none)$/)
 		await page.reload({ waitUntil: 'domcontentloaded' })
+		await openRuns(page)
 		await page.getByTestId('flow-run-link').first().click()
 
 		// The run's own panel opens and its log tab lists the stored steps.
