@@ -23,6 +23,8 @@ namespace OCA\Integriq\Tests\Unit\Service;
 use OCA\Integriq\Service\SynchronizationService;
 use OCA\Integriq\Tests\Unit\Service\Synchronization\ZipArchiveMembersTest;
 use OCA\OpenRegister\Db\ObjectEntity;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionClass;
@@ -32,12 +34,12 @@ use ReflectionMethod;
  * Pins that every member of a zip page is parsed and joined, and that an
  * unreadable member or archive fails the page instead of emptying it.
  *
- * @covers \OCA\Integriq\Service\SynchronizationService
- * @uses   \OCA\Integriq\Service\Synchronization\SourcePage
- * @uses   \OCA\Integriq\Service\Synchronization\ZipArchiveMembers
  *
  * @spec openspec/changes/archive/2026-12-05-native-data-gathering-provider/tasks.md
  */
+#[CoversClass(\OCA\Integriq\Service\SynchronizationService::class)]
+#[UsesClass(\OCA\Integriq\Service\Synchronization\SourcePage::class)]
+#[UsesClass(\OCA\Integriq\Service\Synchronization\ZipArchiveMembers::class)]
 class SynchronizationZipPageTest extends TestCase {
 
 	/**

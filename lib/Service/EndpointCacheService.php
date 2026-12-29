@@ -492,10 +492,9 @@ class EndpointCacheService implements EndpointCacheServiceInterface {
 			$cache = $this->cacheFactory->createDistributed('openconnector');
 			$cachedData = $cache->get(self::CACHE_KEY);
 
+			$endpointCount = 0;
 			if ($cachedData !== null && is_array($cachedData) === true) {
 				$endpointCount = count($cachedData);
-			} else {
-				$endpointCount = 0;
 			}
 
 			return [

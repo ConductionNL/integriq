@@ -21,6 +21,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service\Synchronization;
 
 use OCA\Integriq\Service\Synchronization\ZipArchiveMembers;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use ZipArchive;
@@ -28,10 +29,10 @@ use ZipArchive;
 /**
  * Pins the error for a member the archive lists but will not hand out.
  *
- * @covers \OCA\Integriq\Service\Synchronization\ZipArchiveMembers
  *
  * @spec openspec/changes/archive/2026-12-05-native-data-gathering-provider/tasks.md
  */
+#[CoversClass(\OCA\Integriq\Service\Synchronization\ZipArchiveMembers::class)]
 class ZipArchiveMembersTail2Test extends TestCase {
 
 	/**

@@ -22,15 +22,14 @@ use OCA\Integriq\Service\AgentTools\AgentActionStore;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\AppFramework\Db\DoesNotExistException;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use OCA\Integriq\Tests\Support\LegacyObjectArgs;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
-/**
- * @covers \OCA\Integriq\Service\AgentTools\AgentActionStore
- */
+#[CoversClass(\OCA\Integriq\Service\AgentTools\AgentActionStore::class)]
 class AgentActionStoreTest extends TestCase {
 
 	/**

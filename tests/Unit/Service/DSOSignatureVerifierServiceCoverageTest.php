@@ -24,6 +24,8 @@ use OCA\Integriq\Service\DSOSignatureVerifierService;
 use OCA\Integriq\Service\WebhookSignatureService;
 use OCA\Integriq\Tests\Support\FunctionShadow;
 use OCA\Integriq\Tests\Unit\Support\ExpiredCertificate;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -36,11 +38,11 @@ use Psr\Log\LoggerInterface;
  * Certificates are generated locally with PHP's openssl_* functions so the
  * assertions exercise real X.509 parsing and chain-of-trust validation.
  *
- * @covers \OCA\Integriq\Service\DSOSignatureVerifierService
- * @uses   \OCA\Integriq\Service\WebhookSignatureService
  *
  * @spec openspec/changes/archive/2026-07-15-dso-stam-pkioverheid-signature-verification/tasks.md#task-1
  */
+#[CoversClass(\OCA\Integriq\Service\DSOSignatureVerifierService::class)]
+#[UsesClass(\OCA\Integriq\Service\WebhookSignatureService::class)]
 class DSOSignatureVerifierServiceCoverageTest extends TestCase {
 
 	/**
@@ -127,7 +129,7 @@ class DSOSignatureVerifierServiceCoverageTest extends TestCase {
 
 		$this->logger = $this->createMock(LoggerInterface::class);
 		$this->service = new DSOSignatureVerifierService(
-			webhookSignatureService: new WebhookSignatureService($this->createMock(LoggerInterface::class)),
+			webhookSigner: new WebhookSignatureService($this->createMock(LoggerInterface::class)),
 			logger: $this->logger,
 		);
 

@@ -25,13 +25,13 @@ use OCA\Integriq\Service\Portal\ActivityOverview;
 use OCA\Integriq\Service\Portal\UnmappedActivitiesInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The verzoeken read, the last arrival per row and the unmapped rows.
- *
- * @covers \OCA\Integriq\Service\Portal\ActivityOverview
  */
+#[CoversClass(\OCA\Integriq\Service\Portal\ActivityOverview::class)]
 class ActivityOverviewBehaviourTest extends TestCase {
 
 	/**

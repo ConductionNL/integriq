@@ -85,7 +85,7 @@ final class GitHubInboundStatusMapTest extends TestCase {
 	}//end settings()
 
 	/**
-	 * A case as the flow carries it: case type, labels and, for a stored case, the tracker status.
+	 * A case as the flow carries it: case type, labels (its tags) and, for a stored case, the tracker status.
 	 *
 	 * @param array<int, string> $labels  The labels.
 	 * @param string|null        $tracker The stored tracker status (`open` or `gesloten`), null for none.
@@ -93,12 +93,12 @@ final class GitHubInboundStatusMapTest extends TestCase {
 	 * @return array<string, mixed>
 	 */
 	private static function case(array $labels, ?string $tracker = null): array {
-		$properties = [['name' => 'labels', 'value' => json_encode($labels)]];
+		$properties = [];
 		if ($tracker !== null) {
 			$properties[] = ['name' => 'trackerStatus', 'value' => $tracker];
 		}
 
-		return ['caseType' => self::CASE_TYPE, 'properties' => $properties];
+		return ['caseType' => self::CASE_TYPE, 'tags' => $labels, 'properties' => $properties];
 	}//end case()
 
 	/**

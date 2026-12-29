@@ -36,14 +36,14 @@ use OCP\Files\File;
 use OCP\Files\Folder;
 use OCP\ICache;
 use OCP\ICacheFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
-/**
- * @covers \OCA\Integriq\Service\WatchedFolder\WatchedFolders
- * @covers \OCA\Integriq\Service\WatchedFolder\WatchedFolderMap
- * @uses   \OCA\Integriq\Service\WatchedFolder\WatchedFolder
- */
+#[CoversClass(\OCA\Integriq\Service\WatchedFolder\WatchedFolders::class)]
+#[CoversClass(\OCA\Integriq\Service\WatchedFolder\WatchedFolderMap::class)]
+#[UsesClass(\OCA\Integriq\Service\WatchedFolder\WatchedFolder::class)]
 final class WatchedFoldersTest extends TestCase {
 
 	/**
