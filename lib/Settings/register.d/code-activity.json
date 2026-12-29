@@ -1,0 +1,82 @@
+{
+	"_comment": "ADR-037 register fragment (github-code-activity, design D4). One codeActivity object per GitHub commit or pull request action of a person mapped in the issue sync's userMap. Read only by the person it belongs to: the read rule matches userId against the caller. Integriq writes and removes events itself with _rbac false (CodeActivityStore, the retention job); nobody writes them through the generic API. Humaniq's day timeline reads them as the caller (humaniq#2028).",
+	"components": {
+		"registers": {
+			"integriq": {
+				"schemas": [
+					"codeActivity"
+				]
+			}
+		},
+		"schemas": {
+			"codeActivity": {
+				"slug": "codeActivity",
+				"title": "Code activity",
+				"icon": "SourceCommit",
+				"version": "1.0.0",
+				"summary": "A commit or pull request action of one person, for their day timeline",
+				"description": "One commit, or one pull request opened, updated, reviewed or merged, by a person whose GitHub login is mapped to their Nextcloud account. Linked to the case of the issue it names, when that issue is synced.",
+				"type": "object",
+				"required": [
+					"userId",
+					"occurredAt",
+					"kind",
+					"repository"
+				],
+				"configuration": {
+					"x-openregister-indexes": [["userId", "occurredAt"]]
+				},
+				"authorization": {
+					"create": ["admin"],
+					"read": [
+						{"group": "authenticated", "match": {"userId": "$userId"}}
+					],
+					"update": ["admin"],
+					"delete": ["admin"]
+				},
+				"properties": {
+					"userId": {
+						"type": "string",
+						"title": "Person",
+						"description": "The Nextcloud user this activity belongs to."
+					},
+					"occurredAt": {
+						"type": "string",
+						"format": "date-time",
+						"title": "When",
+						"description": "When the commit was made or the pull request action happened."
+					},
+					"kind": {
+						"type": "string",
+						"enum": ["commit", "pr-opened", "pr-updated", "pr-reviewed", "pr-merged"],
+						"title": "Kind",
+						"description": "A commit, or what happened to a pull request."
+					},
+					"repository": {
+						"type": "string",
+						"title": "Repository",
+						"description": "The repository, as owner/name."
+					},
+					"title": {
+						"type": "string",
+						"title": "Title",
+						"description": "The first line of the commit message, or the pull request title."
+					},
+					"url": {
+						"type": "string",
+						"format": "uri",
+						"title": "Link",
+						"description": "Where the commit or pull request is on GitHub."
+					},
+					"caseUuid": {
+						"type": "string",
+						"format": "uuid",
+						"nullable": true,
+						"title": "Case",
+						"description": "The case of the issue this activity names, or empty when it names no synced issue."
+					}
+				}
+			}
+		}
+	}
+}
