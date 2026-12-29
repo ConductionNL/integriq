@@ -36,6 +36,8 @@ use OCA\Integriq\Rule\RuleRegistrar;
 use OCA\Integriq\Service\SoftwareCatalogueServiceInterface;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
 use OCP\EventDispatcher\IEventDispatcher;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -43,12 +45,11 @@ use Psr\Log\LoggerInterface;
 /**
  * The registrar binds each rule contract and builds the plug-in registry
  * with integriq's own connectRelations plug-in.
- *
- * @covers \OCA\Integriq\Rule\RuleRegistrar
- * @uses   \OCA\Integriq\Rule\Plugin\EndpointRulePluginRegistry
- * @uses   \OCA\Integriq\Rule\Plugin\ConnectRelationsPlugin
- * @uses   \OCA\Integriq\Rule\Plugin\RegisterEndpointRulePluginsEvent
  */
+#[CoversClass(\OCA\Integriq\Rule\RuleRegistrar::class)]
+#[UsesClass(\OCA\Integriq\Rule\Plugin\EndpointRulePluginRegistry::class)]
+#[UsesClass(\OCA\Integriq\Rule\Plugin\ConnectRelationsPlugin::class)]
+#[UsesClass(\OCA\Integriq\Rule\Plugin\RegisterEndpointRulePluginsEvent::class)]
 class RuleRegistrarTest extends TestCase {
 	private const EXPECTED = [
 		EndpointRulePluginRegistryInterface::class => EndpointRulePluginRegistry::class,

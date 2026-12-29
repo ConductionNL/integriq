@@ -36,6 +36,8 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\FileService;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\Files\File;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -44,10 +46,9 @@ use Throwable;
 
 /**
  * Recorded fetchOne() behaviour per case.
- *
- * @covers \OCA\Integriq\Service\Dso\DsoAttachmentFetcher
- * @uses   \OCA\Integriq\Service\PayloadTooLargeException
  */
+#[CoversClass(\OCA\Integriq\Service\Dso\DsoAttachmentFetcher::class)]
+#[UsesClass(\OCA\Integriq\Service\PayloadTooLargeException::class)]
 class DsoAttachmentFetcherFetchOneGoldenTest extends TestCase {
 
 	private const GOLDEN = __DIR__ . '/../../../fixtures/golden/dso-attachment-fetch-one.json';

@@ -25,14 +25,14 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service\Job;
 
 use OCA\Integriq\Service\Job\MovedJobClasses;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 
 /**
  * Tests the old-to-new map and the aliases for the old names.
- *
- * @covers \OCA\Integriq\Service\Job\MovedJobClasses
  */
+#[CoversClass(\OCA\Integriq\Service\Job\MovedJobClasses::class)]
 class MovedJobClassesTest extends TestCase {
 	/**
 	 * Every old name maps to a class that exists, in the Service component,

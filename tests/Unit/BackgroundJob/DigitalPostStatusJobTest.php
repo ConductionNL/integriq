@@ -24,14 +24,13 @@ use OCA\Integriq\Service\DigitalPost\DigitalPostServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
 use OCP\AppFramework\Utility\ITimeFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionMethod;
 use RuntimeException;
 
-/**
- * @covers \OCA\Integriq\BackgroundJob\DigitalPostStatusJob
- */
+#[CoversClass(\OCA\Integriq\BackgroundJob\DigitalPostStatusJob::class)]
 class DigitalPostStatusJobTest extends TestCase {
 
 	/**

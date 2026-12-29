@@ -224,10 +224,9 @@ class SynchronizationsController extends Controller {
 			return new JSONResponse(data: $logAndContractArray, statusCode: 200);
 		} catch (Exception $e) {
 			// Check if getHeaders method exists and use it if available.
+			$headers = [];
 			if (method_exists($e, 'getHeaders') === true) {
 				$headers = $e->getHeaders();
-			} else {
-				$headers = [];
 			}
 
 			// If synchronization fails, return an error response. Exceptions whose
@@ -363,10 +362,9 @@ class SynchronizationsController extends Controller {
 			return new JSONResponse(data: $logAndContractArray, statusCode: 200);
 		} catch (Exception $e) {
 			// Check if getHeaders method exists and use it if available.
+			$headers = [];
 			if (method_exists($e, 'getHeaders') === true) {
 				$headers = $e->getHeaders();
-			} else {
-				$headers = [];
 			}
 
 			// If synchronization fails, return an error response.
@@ -471,10 +469,9 @@ class SynchronizationsController extends Controller {
 			];
 
 			// Calculate enabled percentage.
+			$enabledPercentage = 0;
 			if ($totalCount > 0) {
 				$enabledPercentage = round((($enabledCount / $totalCount) * 100), 2);
-			} else {
-				$enabledPercentage = 0;
 			}
 
 			return new JSONResponse(

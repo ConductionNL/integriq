@@ -23,13 +23,12 @@ use OCA\Integriq\Repair\InitializeRegisterInterface;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IAppConfig;
 use OCP\Migration\IOutput;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionMethod;
 
-/**
- * @covers \OCA\Integriq\BackgroundJob\RegisterBootstrapJob
- */
+#[CoversClass(\OCA\Integriq\BackgroundJob\RegisterBootstrapJob::class)]
 class RegisterBootstrapJobOutputTest extends TestCase {
 
 	public function testTheRepairStepsChatterIsDiscardedAndTheMarkerStillWritten(): void {

@@ -21,6 +21,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Controller;
 
 use OCA\Integriq\Controller\RecordProvenanceController;
+use OCA\Integriq\Service\ContractLinks;
 use OCA\Integriq\Service\RecordProvenanceService;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
@@ -79,7 +80,7 @@ final class RecordProvenanceControllerTest extends TestCase {
 		$l10n = $this->createMock(IL10N::class);
 		$l10n->method('t')->willReturnArgument(0);
 
-		return new RecordProvenanceController('integriq', $request, $provenance, $objects, $l10n, $logger ?? $this->createMock(LoggerInterface::class));
+		return new RecordProvenanceController('integriq', $request, $provenance, $objects, $l10n, $logger ?? $this->createMock(LoggerInterface::class), $this->createMock(ContractLinks::class));
 	}//end controller()
 
 	/**

@@ -28,11 +28,10 @@ use OCA\Integriq\Exception\StufZknTranslationException;
 use OCA\Integriq\Service\StufZkn\StufProviderOperationMapper;
 use OCA\Integriq\Service\StufZkn\StufZdsMessageBuilder;
 use OCA\Integriq\Service\StufZkn\StufZknNamespaces;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Integriq\Service\StufZkn\StufZdsMessageBuilder
- */
+#[CoversClass(\OCA\Integriq\Service\StufZkn\StufZdsMessageBuilder::class)]
 class StufZdsMessageBuilderTest extends TestCase {
 
 	/**

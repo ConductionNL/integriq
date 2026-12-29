@@ -27,15 +27,15 @@ use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
 /**
  * Executing a contract, the contract statistics, the performance figures and the CSV export.
- *
- * @covers \OCA\Integriq\Controller\SynchronizationContractsController
  */
+#[CoversClass(\OCA\Integriq\Controller\SynchronizationContractsController::class)]
 final class SynchronizationContractsControllerReportsTest extends TestCase {
 
 	/** @var OrObjectService&MockObject */

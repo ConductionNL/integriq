@@ -26,6 +26,7 @@ use OCA\Integriq\Service\EventServiceInterface;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use OCA\Integriq\Tests\Support\LegacyObjectArgs;
@@ -33,10 +34,10 @@ use OCA\Integriq\Tests\Support\LegacyObjectArgs;
 /**
  * Stores a received event once per source and id, then routes it.
  *
- * @covers \OCA\Integriq\Service\Event\CloudEventReceiver
  *
  * @spec openspec/changes/archive/2026-11-20-cloudevents-receiver/specs/events-cloudevents/spec.md#requirement-outside-systems-shall-send-cloudevents-to-a-receiver-that-checks-and-routes-them-req-017
  */
+#[CoversClass(\OCA\Integriq\Service\Event\CloudEventReceiver::class)]
 class CloudEventReceiverTest extends TestCase {
 
 	/**

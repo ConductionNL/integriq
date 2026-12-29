@@ -26,14 +26,13 @@ namespace OCA\Integriq\Tests\Unit\Command;
 use OCA\Integriq\Command\JobToFlow;
 use OCA\Integriq\Exception\EntityNotMigratableException;
 use OCA\Integriq\Service\JobToFlowGenerator;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 
-/**
- * @covers \OCA\Integriq\Command\JobToFlow
- */
+#[CoversClass(\OCA\Integriq\Command\JobToFlow::class)]
 class JobToFlowTest extends TestCase {
 
 	/**

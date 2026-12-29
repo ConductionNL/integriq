@@ -21,7 +21,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service\IssueTrackerSync;
 
 use OCA\Integriq\Service\IssueTrackerSync\GitHubAdapterFactory;
-use OCA\Integriq\Service\GitHubApp\GitHubAppCredentialReader;
+use OCA\Integriq\Service\AppRegistration\AppRegistrationReader;
 use OCP\IConfig;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -52,7 +52,7 @@ final class GitHubAdapterFactoryTest extends TestCase {
 		}
 
 		return new GitHubAdapterFactory(
-			credentials: new GitHubAppCredentialReader(container: $this->createMock(originalClassName: ContainerInterface::class)),
+			credentials: new AppRegistrationReader(container: $this->createMock(originalClassName: ContainerInterface::class)),
 			logger: $logger,
 			config: $config
 		);

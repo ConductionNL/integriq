@@ -33,16 +33,17 @@ use OCA\Integriq\PropertySource\Provider\BrkPropertySource;
 use OCA\Integriq\PropertySource\Provider\KvkPropertySource;
 use OCA\Integriq\PropertySource\Provider\WozPropertySource;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
  * The property-source wiring: the three interface aliases and a registry of BAG, BRP and KVK, in that order.
- *
- * @covers \OCA\Integriq\PropertySource\PropertySourceBindings
- * @uses   \OCA\Integriq\PropertySource\PropertySourceRegistry
  */
+#[CoversClass(\OCA\Integriq\PropertySource\PropertySourceBindings::class)]
+#[UsesClass(\OCA\Integriq\PropertySource\PropertySourceRegistry::class)]
 final class PropertySourceBindingsTest extends TestCase {
 
 	/**

@@ -26,13 +26,12 @@ use OCA\Integriq\Service\ConfigurationHandlers\FlowHandler;
 use OCA\Integriq\Service\Security\SensitiveFieldRegistry;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use RuntimeException;
 
-/**
- * @covers \OCA\Integriq\Service\ConfigurationHandlers\FlowHandler
- */
+#[CoversClass(\OCA\Integriq\Service\ConfigurationHandlers\FlowHandler::class)]
 class FlowHandlerTest extends TestCase {
 
 	/**

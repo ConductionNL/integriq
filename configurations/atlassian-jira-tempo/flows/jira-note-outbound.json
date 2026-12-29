@@ -60,7 +60,11 @@
                     "jira-issue-children",
                     "jira-webhook",
                     "jira-note-outbound",
-                    "jira-note-outbound-retry"
+                    "jira-note-outbound-retry",
+                    "jira-case-assignee",
+                    "jira-case-outbound",
+                    "jira-case-transition",
+                    "tempo-worklog-outbound"
                 ],
                 "register": "dossiq",
                 "schema": "case",

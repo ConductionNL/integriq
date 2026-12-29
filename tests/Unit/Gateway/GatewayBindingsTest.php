@@ -33,14 +33,14 @@ use OCA\Integriq\Gateway\SourceGatewayTransport;
 use OCA\Integriq\Gateway\ZgwRegistryBinding;
 use OCA\Integriq\Gateway\ZgwRegistryBindingInterface;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Integriq\Gateway\GatewayBindings
- * @uses   \OCA\Integriq\Gateway\GatewayCatalogue
- * @uses   \OCA\Integriq\Gateway\GatewayRegistry
- * @uses   \OCA\Integriq\Gateway\GatewayDescriptor
- */
+#[CoversClass(\OCA\Integriq\Gateway\GatewayBindings::class)]
+#[UsesClass(\OCA\Integriq\Gateway\GatewayCatalogue::class)]
+#[UsesClass(\OCA\Integriq\Gateway\GatewayRegistry::class)]
+#[UsesClass(\OCA\Integriq\Gateway\GatewayDescriptor::class)]
 class GatewayBindingsTest extends TestCase {
 
 	/**

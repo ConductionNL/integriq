@@ -30,6 +30,8 @@ use OCA\Integriq\Service\SynchronizationContractService;
 use OCA\Integriq\Service\SynchronizationService;
 use OCA\OpenRegister\Service\FileService;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use ReflectionMethod;
@@ -37,12 +39,11 @@ use Twig\Loader\ArrayLoader;
 
 /**
  * The real set file, the real mapping engine and the engine's own condition and origin-id rules over recorded Graph answers.
- *
- * @covers \OCA\Integriq\Service\Adapter\DocumentCms\SharePointPublicationSet
- * @uses   \OCA\Integriq\Service\MappingService
- * @uses   \OCA\Integriq\Service\SynchronizationService
- * @uses   \OCA\Integriq\Service\Zgw\ZgwSetCatalogue
  */
+#[CoversClass(\OCA\Integriq\Service\Adapter\DocumentCms\SharePointPublicationSet::class)]
+#[UsesClass(\OCA\Integriq\Service\MappingService::class)]
+#[UsesClass(\OCA\Integriq\Service\SynchronizationService::class)]
+#[UsesClass(\OCA\Integriq\Service\Zgw\ZgwSetCatalogue::class)]
 class SharePointPublicationSetTest extends TestCase {
 
 	private const FIXTURES = __DIR__ . '/../../../fixtures/graph/';

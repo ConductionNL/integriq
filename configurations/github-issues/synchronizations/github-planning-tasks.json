@@ -1,0 +1,14 @@
+{
+    "conditions": [],
+    "description": "The contracts of the planninq tasks of GitHub issues: each links one issue reference (`github:<owner/repo>#<n>`) to the task that plans its case, with `owner/repo#n` as originKey. The `github-issue-planning` flow writes them. It reads nothing itself: the issues come with `github-issues` and the webhook.",
+    "name": "GitHub planning tasks",
+    "slug": "github-planning-tasks",
+    "sourceConfig": {},
+    "sourceId": "github-api",
+    "sourceTargetMapping": "",
+    "sourceType": "api",
+    "syncMode": "full",
+    "targetId": "planninq/task",
+    "targetType": "register/schema",
+    "version": "1.0.0"
+}

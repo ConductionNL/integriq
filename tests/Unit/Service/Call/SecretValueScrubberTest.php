@@ -22,13 +22,13 @@ namespace OCA\Integriq\Tests\Unit\Service\Call;
 
 use OCA\Integriq\Service\Call\SecretValueScrubber;
 use OCA\Integriq\Service\Security\SensitiveFieldRegistry;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Secret values are collected from the request and replaced wherever a body echoes them.
- *
- * @covers \OCA\Integriq\Service\Call\SecretValueScrubber
  */
+#[CoversClass(\OCA\Integriq\Service\Call\SecretValueScrubber::class)]
 class SecretValueScrubberTest extends TestCase
 {
 

@@ -24,6 +24,8 @@ use OCA\Integriq\PropertySource\Exception\SourceUnreachableException;
 use OCA\Integriq\PropertySource\Provider\BrpPropertySource;
 use OCA\Integriq\PropertySource\Provider\KvkPropertySource;
 use OCA\Integriq\PropertySource\RegistrySourceGateway;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -33,12 +35,11 @@ use PHPUnit\Framework\TestCase;
  * these bindings asked `/brp/{bsn}` and `/kvk/{nummer}`, paths neither API
  * has, and read a flat record neither API returns; their tests handed the
  * double a made-up flat record, so they passed.
- *
- * @covers \OCA\Integriq\PropertySource\Provider\BrpPropertySource
- * @covers \OCA\Integriq\PropertySource\Provider\KvkPropertySource
- * @uses \OCA\Integriq\PropertySource\Exception\PropertySourceException
- * @uses \OCA\Integriq\PropertySource\Exception\SourceUnreachableException
  */
+#[CoversClass(\OCA\Integriq\PropertySource\Provider\BrpPropertySource::class)]
+#[CoversClass(\OCA\Integriq\PropertySource\Provider\KvkPropertySource::class)]
+#[UsesClass(\OCA\Integriq\PropertySource\Exception\PropertySourceException::class)]
+#[UsesClass(\OCA\Integriq\PropertySource\Exception\SourceUnreachableException::class)]
 class RegistryProviderContractTest extends TestCase {
 	/**
 	 * The calls the bindings made.

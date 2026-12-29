@@ -25,6 +25,7 @@ use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -33,9 +34,8 @@ use stdClass;
 
 /**
  * A replay that cannot reach SynchronizationService is recorded as a renewed failure.
- *
- * @covers \OCA\Integriq\Service\SyncItemDeadLetterService
  */
+#[CoversClass(\OCA\Integriq\Service\SyncItemDeadLetterService::class)]
 class SyncItemDeadLetterServiceTail2Test extends TestCase {
 
 	/**

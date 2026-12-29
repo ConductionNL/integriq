@@ -47,6 +47,8 @@ use Symfony\Component\Uid\Uuid;
  * @SuppressWarnings(PHPMD.UnusedFormalParameter)
  */
 class SynchronizationHandler implements ConfigurationHandlerInterface {
+	use ReadsEntityFields;
+
 
 	/**
 	 * The id lists of a synchronization and the mapping type their ids translate by.
@@ -85,11 +87,7 @@ class SynchronizationHandler implements ConfigurationHandlerInterface {
 	 * @spec openspec/specs/configuration-export-import/spec.md#requirement-req-005--redact-source-credentials-from-exported-configurations
 	 */
 	public function export(Entity $entity, array $mappings, array &$mappingIds = []): array {
-		if ($entity instanceof ObjectEntity) {
-			$syncArray = $entity->getObject();
-		} else {
-			$syncArray = $entity->jsonSerialize();
-		}
+		$syncArray = $this->entityFields(entity: $entity);
 
 		unset($syncArray['id'], $syncArray['uuid']);
 
