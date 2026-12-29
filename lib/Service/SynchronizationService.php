@@ -474,15 +474,23 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	public const VALID_MUTATION_TYPES = ['create', 'update', 'delete'];
 
 	/**
-	 * Synchronization lookups of the object-event path, by filter, kept for one request.
+	 * Synchronization lookups of the object-event path, by filter, with the time they were read.
 	 *
 	 * Every object write in any app fires integriq's object-event listeners, and a POST fires both
 	 * the created and the updated event, so without this each write ran the same synchronization
-	 * queries twice. Emptied as soon as an object that may be a synchronization is written.
+	 * queries twice. Static because the listeners do not share one service instance; a lookup
+	 * expires after EVENT_LOOKUP_TTL_SECONDS so a long-running process (a cron job, an occ command)
+	 * still sees synchronizations saved elsewhere, and all are dropped as soon as an object that
+	 * may be a synchronization is written here.
 	 *
-	 * @var array<string, array<int, mixed>>
+	 * @var array<string, array{at: float, rows: array<int, mixed>}>
 	 */
-	private array $eventLookups = [];
+	private static array $eventLookups = [];
+
+	/**
+	 * How long one object-event synchronization lookup is reused, in seconds.
+	 */
+	private const EVENT_LOOKUP_TTL_SECONDS = 5.0;
 
 	/**
 	 * The most origin ids `{{ retryOriginIds }}` lists when the synchronization sets no `retryOriginIdsLimit`.
@@ -2112,11 +2120,14 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 */
 	private function eventSynchronizationObjects(array $filters): array {
 		$key = (string) json_encode($filters);
-		if (array_key_exists($key, $this->eventLookups) === false) {
-			$this->eventLookups[$key] = $this->storedSynchronizationObjects(filters: $filters);
+		$now = microtime(true);
+		$kept = (self::$eventLookups[$key] ?? null);
+		if ($kept === null || ($now - $kept['at']) > self::EVENT_LOOKUP_TTL_SECONDS) {
+			$kept = ['at' => $now, 'rows' => $this->storedSynchronizationObjects(filters: $filters)];
+			self::$eventLookups[$key] = $kept;
 		}
 
-		return $this->eventLookups[$key];
+		return $kept['rows'];
 	}//end eventSynchronizationObjects()
 
 	/**
@@ -2148,6 +2159,17 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		return $this->findAllSynchronizationObjects(filters: $filters);
 	}//end storedSynchronizationObjects()
+
+	/**
+	 * Drop every kept object-event synchronization lookup, so the next event reads them again.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md
+	 */
+	public static function forgetEventLookups(): void {
+		self::$eventLookups = [];
+	}//end forgetEventLookups()
 
 	/**
 	 * Whether the written object may be a synchronization, which makes the kept lookups stale.
@@ -2261,7 +2283,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		$objectArray = $object->jsonSerialize();
 		if ($this->mayBeSynchronization(objectArray: $objectArray) === true) {
-			$this->eventLookups = [];
+			self::forgetEventLookups();
 		}
 
 		$processedSynchronizationIds = $this->pushDirectSynchronizations(

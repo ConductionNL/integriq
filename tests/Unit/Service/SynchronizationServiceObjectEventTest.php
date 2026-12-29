@@ -115,6 +115,7 @@ class SynchronizationServiceObjectEventTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		parent::setUp();
+		SynchronizationService::forgetEventLookups();
 
 		$this->orObjectService = $this->createMock(OrObjectService::class);
 		$this->logger = $this->createMock(LoggerInterface::class);
@@ -167,6 +168,17 @@ class SynchronizationServiceObjectEventTest extends TestCase {
 			->getMock();
 
 	}//end setUp()
+
+	/**
+	 * Drop the kept lookups, so no other test sees them.
+	 *
+	 * @return void
+	 */
+	protected function tearDown(): void {
+		SynchronizationService::forgetEventLookups();
+		parent::tearDown();
+
+	}//end tearDown()
 
 	/**
 	 * An OpenRegister entity double serialising to the given payload.
@@ -383,22 +395,26 @@ class SynchronizationServiceObjectEventTest extends TestCase {
 	}//end testRelatedObjectTriggersRunAgainstTheResolvedParent()
 
 	/**
-	 * A create and an update of the same write read the synchronizations once per
-	 * filter, as stored rows, and never through the rendered findAll.
+	 * The events of one request read each synchronization lookup once, as stored rows,
+	 * and never through the rendered findAll.
 	 *
 	 * @return void
 	 */
-	public function testOneWriteReadsEachSynchronizationLookupOnce(): void {
+	public function testOneRequestReadsEachSynchronizationLookupOnce(): void {
 		$this->direct = [['id' => 'push']];
 		$this->orObjectService->expects($this->never())->method('findAll');
-		$this->service->expects($this->exactly(2))->method('synchronize')->willReturn([]);
+		$this->service->expects($this->exactly(3))->method('synchronize')->willReturn([]);
 
 		$this->service->handleObjectEventSynchronization(object: $this->eventObject(), eventMutationType: 'create');
 		$this->service->handleObjectEventSynchronization(object: $this->eventObject(), eventMutationType: 'update');
 
 		$this->assertSame(expected: [['sourceId' => '5/7'], ['sourceType' => 'register/schema']], actual: $this->slugSearches);
 
-	}//end testOneWriteReadsEachSynchronizationLookupOnce()
+		// A later event of the same request reads nothing again.
+		$this->service->handleObjectEventSynchronization(object: $this->eventObject(), eventMutationType: 'update');
+		$this->assertCount(expectedCount: 2, haystack: $this->slugSearches);
+
+	}//end testOneRequestReadsEachSynchronizationLookupOnce()
 
 	/**
 	 * Writing an object that may be a synchronization empties the kept lookups, so
@@ -471,6 +487,7 @@ class SynchronizationServiceObjectEventTest extends TestCase {
 		$service->handleObjectEventSynchronization(object: $this->eventObject(), eventMutationType: 'update');
 
 		// Any other failure, in the next request, is logged.
+		SynchronizationService::forgetEventLookups();
 		$build()->handleObjectEventSynchronization(object: $this->eventObject(), eventMutationType: 'create');
 
 		$storeMissing = array_filter($debug, fn (string $m): bool => str_contains($m, 'integriq synchronization store not found'));
