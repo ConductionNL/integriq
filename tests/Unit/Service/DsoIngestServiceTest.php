@@ -945,6 +945,34 @@ class DsoIngestServiceTest extends TestCase {
 	}//end testPostOutboundFailureNotifiesTheHandlers()
 
 	/**
+	 * A failed message stamps the verzoek with when it failed; a later sent message clears the stamp.
+	 *
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-failed-status-push-retried
+	 */
+	public function testPostOutboundStampsAndClearsTheFailureOnTheVerzoek(): void {
+		$this->addSourceFixture(configuration: ['provider' => 'rest']);
+		$service = $this->buildService();
+		$request = $service->ingest(parsedRequest: ['verzoekId' => 'dso-1', 'type' => 'aanvraag']);
+		$uuid = $request->getUuid();
+		$this->assertArrayNotHasKey('statusPushFailedAt', $this->requestStore[$uuid]->getObject());
+
+		$this->restProvider->expects($this->exactly(2))->method('send')->willReturnOnConsecutiveCalls(
+			$this->throwException(new DsoProviderException(message: 'transport down')),
+			'ref-1'
+		);
+
+		try {
+			$service->postOutbound(requestUuid: $uuid, type: 'status', fields: ['status' => 'x']);
+			$this->fail('The failed message must be rethrown.');
+		} catch (DsoProviderException) {
+			$this->assertNotEmpty($this->requestStore[$uuid]->getObject()['statusPushFailedAt']);
+		}
+
+		$service->postOutbound(requestUuid: $uuid, type: 'status', fields: ['status' => 'x']);
+		$this->assertNull($this->requestStore[$uuid]->getObject()['statusPushFailedAt']);
+	}//end testPostOutboundStampsAndClearsTheFailureOnTheVerzoek()
+
+	/**
 	 * postOutbound() rejects an unrecognised message type before touching
 	 * any source/provider.
 	 *

@@ -565,6 +565,8 @@ class DsoIngestService implements PortalRequestIntakeInterface {
 			requestUuid: $requestUuid
 		);
 
+		$this->markPushOutcome(request: $request, failed: ($status === 'failed'));
+
 		if ($status === 'failed') {
 			// Persistent failure: tell the handlers, with a Retry action that posts this message again.
 			$this->failureNotice?->failed(requestUuid: $requestUuid, type: $type, fields: $fields);
@@ -573,6 +575,35 @@ class DsoIngestService implements PortalRequestIntakeInterface {
 
 		return ['ref' => $ref, 'type' => $type, 'status' => $status];
 	}//end postOutbound()
+
+	/**
+	 * Record on the verzoek when its last outbound message failed, and clear it again once one is sent.
+	 *
+	 * @param ObjectEntity $request The verzoek the message concerns.
+	 * @param bool         $failed  Whether the dispatch failed.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-failed-status-push-retried
+	 */
+	private function markPushOutcome(ObjectEntity $request, bool $failed): void {
+		$data = $request->getObject();
+		$previous = ($data['statusPushFailedAt'] ?? null);
+		if ($failed === false && ($previous === null || $previous === '')) {
+			return;
+		}
+
+		$data['statusPushFailedAt'] = null;
+		if ($failed === true) {
+			$data['statusPushFailedAt'] = (new DateTime())->format('c');
+		}
+
+		$this->objectService->saveObject(
+			object: $data,
+			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_VERZOEK, uuid: $request->getUuid()),
+			_rbac: false
+		);
+	}//end markPushOutcome()
 
 	/**
 	 * Hand one outbound message to the provider, turning a transport failure into data.
