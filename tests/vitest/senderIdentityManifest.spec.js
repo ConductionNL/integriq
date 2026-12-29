@@ -43,6 +43,16 @@ describe('sender identity manifest fragment', () => {
 		expect(optOuts.config.schema).toBeUndefined()
 	})
 
+	it('asks for the endpoint maximum and says what a refusal means', () => {
+		// The endpoint answers one page of 50 by default and caps it at 500;
+		// every sourceConfig key the source does not read is sent as a query
+		// parameter, so this limit reaches the endpoint.
+		expect(optOuts.config.sourceConfig.limit).toBe(500)
+		expect(optOuts.config.sourceConfig.refusedText).toBe(
+			'Only administrators can see the opt-outs.',
+		)
+	})
+
 	it('lists the opt-out columns the old page showed', () => {
 		expect(optOuts.config.columns.map((column) => column.key)).toEqual([
 			'createdAt',

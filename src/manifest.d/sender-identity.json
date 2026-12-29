@@ -59,7 +59,9 @@
       "config": {
         "entitySource": "endpoint",
         "sourceConfig": {
-          "url": "/apps/integriq/api/outbound/opt-outs"
+          "url": "/apps/integriq/api/outbound/opt-outs",
+          "limit": 500,
+          "refusedText": "Only administrators can see the opt-outs."
         },
         "showTitle": true,
         "readOnly": true,
