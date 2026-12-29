@@ -24,13 +24,12 @@ use InvalidArgumentException;
 use OCA\Integriq\Command\Integration\ConfigurationDirectoryCodec;
 use OCA\Integriq\Service\ConfigurationHandlers\FlowHandler;
 use OCA\Integriq\Service\Security\SensitiveFieldRegistry;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use RuntimeException;
 
-/**
- * @covers \OCA\Integriq\Service\ConfigurationHandlers\FlowHandler
- */
+#[CoversClass(\OCA\Integriq\Service\ConfigurationHandlers\FlowHandler::class)]
 class FlowHandlerTest extends TestCase {
 
 	/**

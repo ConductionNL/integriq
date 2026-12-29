@@ -24,13 +24,12 @@ use OCA\Integriq\Service\Call\PaceHeaders;
 use OCA\Integriq\Service\Call\PacerClock;
 use OCA\Integriq\Service\Call\SourcePacer;
 use OCP\ICacheFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Integriq\Service\Call\PaceHeaders
- * @covers \OCA\Integriq\Service\Call\SourcePacer
- * @covers \OCA\Integriq\Service\CallService
- */
+#[CoversClass(\OCA\Integriq\Service\Call\PaceHeaders::class)]
+#[CoversClass(\OCA\Integriq\Service\Call\SourcePacer::class)]
+#[CoversClass(\OCA\Integriq\Service\CallService::class)]
 class PaceHeadersTest extends TestCase {
 
 	private const NOW = 1798000000;

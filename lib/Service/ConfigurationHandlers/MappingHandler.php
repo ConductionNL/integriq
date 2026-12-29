@@ -55,7 +55,7 @@ class MappingHandler implements ConfigurationHandlerInterface {
 	/**
 	 * Export a mapping entity to its serialised configuration form.
 	 *
-	 * @param Entity $entity The mapping entity to export.
+	 * @param Entity|ObjectEntity $entity The mapping entity to export.
 	 * @param array<string,array{idToSlug:array<string,string>,slugToId:array<string,string>}> $mappings The global mappings for ID/slug conversion.
 	 * @param array<int, int|string> $mappingIds Collected mapping ids (out param).
 	 *
@@ -63,7 +63,7 @@ class MappingHandler implements ConfigurationHandlerInterface {
 	 *
 	 * @spec openspec/specs/configuration-export-import/spec.md#requirement-req-005--redact-source-credentials-from-exported-configurations
 	 */
-	public function export(Entity $entity, array $mappings, array &$mappingIds = []): array {
+	public function export(Entity|ObjectEntity $entity, array $mappings, array &$mappingIds = []): array {
 		$mappingArray = $this->serialiseEntity(entity: $entity);
 		unset($mappingArray['id'], $mappingArray['uuid']);
 

@@ -108,7 +108,7 @@ class ApprovalService implements ApprovalServiceInterface {
 	 * @param INotificationManager $notificationManager Dispatches the imperative actionable notification.
 	 * @param IURLGenerator $urlGenerator Builds the Pending Approvals deep link.
 	 * @param LoggerInterface $logger Logger for non-fatal diagnostics.
-	 * @param ExecutionTraceService|null $executionTraceService Persists the traced run's execution_trace at
+	 * @param ExecutionTraceService|null $traceService Persists the traced run's execution_trace at
 	 *                                                          suspension/resume (execution-trace REQ-004). Nullable + defaulted so
 	 *                                                          pre-existing positional test instantiations keep working unmodified.
 	 * @param ORTaskService|null $taskService OpenRegister's shared task service: every suspension mirrors ONE
@@ -126,7 +126,7 @@ class ApprovalService implements ApprovalServiceInterface {
 		private readonly INotificationManager $notificationManager,
 		private readonly IURLGenerator $urlGenerator,
 		private readonly LoggerInterface $logger,
-		private readonly ?ExecutionTraceService $executionTraceService = null,
+		private readonly ?ExecutionTraceService $traceService = null,
 		?ORTaskService $taskService = null,
 		?IL10N $l10n = null,
 	) {
@@ -257,7 +257,7 @@ class ApprovalService implements ApprovalServiceInterface {
 			// persisted here (status: 'running') so it is visible while
 			// pending, not only after resume.
 			try {
-				$this->executionTraceService?->persist(trace: $trace, status: 'running');
+				$this->traceService?->persist(trace: $trace, status: 'running');
 			} catch (Throwable $exception) {
 				$this->logger->warning(
 					'ApprovalService: failed to persist the running execution_trace at suspension time.',

@@ -21,7 +21,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Twig;
 
 use OCA\Integriq\Service\CallServiceInterface;
-use OCA\Integriq\Service\MappingLookup;
+use OCA\Integriq\Service\MappingLookupInterface;
 use OCA\Integriq\Service\MappingServiceInterface;
 use OCA\Integriq\Service\ObjectService;
 use OCA\Integriq\Service\SynchronizationContractServiceInterface;
@@ -48,11 +48,11 @@ class MappingRuntimeFactory {
 	/**
 	 * The allowlisted register lookup, or null so every lookup is refused.
 	 *
-	 * @return MappingLookup|null The lookup.
+	 * @return MappingLookupInterface|null The lookup.
 	 */
-	public function lookup(): ?MappingLookup {
+	public function lookup(): ?MappingLookupInterface {
 		try {
-			return $this->container->get(MappingLookup::class);
+			return $this->container->get(MappingLookupInterface::class);
 		} catch (Throwable $e) {
 			return null;
 		}
@@ -62,13 +62,13 @@ class MappingRuntimeFactory {
 	/**
 	 * Build the runtime that serves the mapping functions.
 	 *
-	 * @param MappingLookup|null $lookup The allowlisted lookup, or null to refuse every lookup.
+	 * @param MappingLookupInterface|null $lookup The allowlisted lookup, or null to refuse every lookup.
 	 *
 	 * @return MappingRuntime The runtime.
 	 *
 	 * @throws Throwable When a service the runtime needs cannot be resolved.
 	 */
-	public function create(?MappingLookup $lookup): MappingRuntime {
+	public function create(?MappingLookupInterface $lookup): MappingRuntime {
 		return new MappingRuntime(
 			mappingService: $this->container->get(MappingServiceInterface::class),
 			callService: $this->container->get(CallServiceInterface::class),
@@ -79,4 +79,15 @@ class MappingRuntimeFactory {
 		);
 
 	}//end create()
+
+	/**
+	 * Build the runtime that serves `contractLinks()`.
+	 *
+	 * @return MappingContractRuntime The runtime.
+	 *
+	 * @spec openspec/changes/jira-ids-on-contracts/specs/jira-tempo-sync/spec.md#requirement-a-synced-jira-issues-ids-live-on-its-contract-not-on-its-case
+	 */
+	public function contracts(): MappingContractRuntime {
+		return new MappingContractRuntime(contracts: $this->container->get(SynchronizationContractServiceInterface::class));
+	}//end contracts()
 }//end class

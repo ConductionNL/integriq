@@ -25,6 +25,7 @@ namespace OCA\Integriq\Tests\Unit\Service\Integration;
 use OCA\Integriq\Service\Integration\WriteBackConflictReader;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
@@ -32,9 +33,8 @@ use OCA\Integriq\Tests\Support\LegacyObjectArgs;
 
 /**
  * Conflict detection over a mocked OpenRegister ObjectService.
- *
- * @covers \OCA\Integriq\Service\Integration\WriteBackConflictReader
  */
+#[CoversClass(\OCA\Integriq\Service\Integration\WriteBackConflictReader::class)]
 class WriteBackConflictReaderTest extends TestCase {
 
 	/**

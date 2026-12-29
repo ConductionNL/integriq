@@ -82,6 +82,8 @@ class DirectorySyncJob extends TimedJob {
 	 *
 	 * @return void
 	 *
+	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) TimedJob::run() fixes the signature; this job takes no argument.
+	 *
 	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-directory-connection-synchronises-users-and-groups-req-ds-001
 	 */
 	protected function run($argument): void {

@@ -19,6 +19,8 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\IAppConfig;
 use OCP\Security\ISecureRandom;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
@@ -27,11 +29,10 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 /**
  * Two keys at once, an expired key, the throttled last used write, and the
  * single stored key still working.
- *
- * @covers \OCA\Integriq\Service\Consumer\IntegriqConsumerSource
- * @uses   \OCA\Integriq\Service\Consumer\ConsumerCredentials
- * @uses   \OCA\Integriq\Service\Helper\RandomUuid
  */
+#[CoversClass(\OCA\Integriq\Service\Consumer\IntegriqConsumerSource::class)]
+#[UsesClass(\OCA\Integriq\Service\Consumer\ConsumerCredentials::class)]
+#[UsesClass(\OCA\Integriq\Service\Helper\RandomUuid::class)]
 final class IntegriqConsumerSourceCredentialsTest extends TestCase {
 
 	/**

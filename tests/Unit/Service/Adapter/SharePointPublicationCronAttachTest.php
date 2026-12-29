@@ -34,6 +34,8 @@ use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\App\IAppManager;
 use OCP\BackgroundJob\IJobList;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -41,14 +43,13 @@ use ReflectionMethod;
 
 /**
  * The real engine runs the set's rule with no user session; only HTTP, OpenRegister and file storage are doubled.
- *
- * @covers \OCA\Integriq\Service\SynchronizationService
- * @uses   \OCA\Integriq\Service\Adapter\DocumentCms\SharePointPublicationSet
- * @uses   \OCA\Integriq\Service\Zgw\ZgwSetCatalogue
- * @uses   \OCA\Integriq\Service\Synchronization\FileFetchItem
- * @uses   \OCA\Integriq\Service\Synchronization\FileFetchRequest
- * @uses   \OCA\Integriq\Service\Synchronization\FileFetchRun
  */
+#[CoversClass(\OCA\Integriq\Service\SynchronizationService::class)]
+#[UsesClass(\OCA\Integriq\Service\Adapter\DocumentCms\SharePointPublicationSet::class)]
+#[UsesClass(\OCA\Integriq\Service\Zgw\ZgwSetCatalogue::class)]
+#[UsesClass(\OCA\Integriq\Service\Synchronization\FileFetchItem::class)]
+#[UsesClass(\OCA\Integriq\Service\Synchronization\FileFetchRequest::class)]
+#[UsesClass(\OCA\Integriq\Service\Synchronization\FileFetchRun::class)]
 class SharePointPublicationCronAttachTest extends TestCase {
 
 	private const PUBLICATION = 'aa11bb22-3333-4444-8555-666677778888';

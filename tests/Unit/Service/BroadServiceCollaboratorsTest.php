@@ -23,8 +23,6 @@
  * SPDX-License-Identifier: EUPL-1.2
  *
  * @link https://www.Integriq.nl
- *
- * @covers \OCA\Integriq\Service\ServiceBindings
  */
 
 declare(strict_types=1);
@@ -35,6 +33,7 @@ use OCA\Integriq\Service\EventService;
 use OCA\Integriq\Service\ServiceBindings;
 use OCA\Integriq\Service\SynchronizationService;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use ReflectionNamedType;
@@ -42,6 +41,7 @@ use ReflectionNamedType;
 /**
  * The collaborators of the two broad services, by constructor parameter.
  */
+#[CoversClass(\OCA\Integriq\Service\ServiceBindings::class)]
 class BroadServiceCollaboratorsTest extends TestCase {
 
 	private const GOLDEN = __DIR__ . '/../../fixtures/golden/broad-service-collaborators.json';

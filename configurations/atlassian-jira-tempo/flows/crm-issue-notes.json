@@ -1,0 +1,112 @@
+{
+    "app": "integriq",
+    "description": "The comments of one CRM issue as notes of its pipelinq lead or ticket, after `crm-issue-upsert` wrote it. The comments are the scrubbed ones of `crmText`, so a secret or BSN the scrub redacted never reaches a note. A comment becomes one note, or parts when it is longer than a note holds; a note with the same source id is not posted twice. The author is the account the Jira author resolves to, else an external author with the Jira name; the note keeps the Jira date.",
+    "edges": [
+        {
+            "from": "trigger",
+            "id": "trigger-comments-enabled",
+            "to": "comments-enabled"
+        },
+        {
+            "from": "comments-enabled",
+            "id": "comments-enabled-each",
+            "to": "each"
+        },
+        {
+            "from": "each",
+            "id": "each-note-map",
+            "to": "note-map"
+        },
+        {
+            "from": "note-map",
+            "id": "note-map-note-parts",
+            "to": "note-parts"
+        },
+        {
+            "from": "note-parts",
+            "id": "note-parts-note",
+            "to": "note"
+        }
+    ],
+    "enabled": false,
+    "name": "crm-issue-notes",
+    "nodes": [
+        {
+            "config": {},
+            "id": "trigger",
+            "type": "openregister.trigger-manual"
+        },
+        {
+            "config": {
+                "condition": {
+                    "!=": [
+                        {
+                            "var": "json.settings.comments.enabled"
+                        },
+                        false
+                    ]
+                }
+            },
+            "id": "comments-enabled",
+            "type": "openregister.filter"
+        },
+        {
+            "config": {
+                "as": "comment",
+                "keep": [
+                    "crmFacts",
+                    "settings"
+                ],
+                "keepRecord": false,
+                "path": "crmText.comments"
+            },
+            "id": "each",
+            "type": "openregister.explode"
+        },
+        {
+            "config": {
+                "mapping": "crm-comment-to-note",
+                "output": "note"
+            },
+            "id": "note-map",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "as": "part",
+                "keep": [
+                    "crmFacts",
+                    "note"
+                ],
+                "keepRecord": true,
+                "path": "note.parts"
+            },
+            "id": "note-parts",
+            "type": "openregister.explode"
+        },
+        {
+            "config": {
+                "author": "{{note.author}}",
+                "authorName": "{{note.authorName}}",
+                "createdAt": "{{note.createdAt}}",
+                "dedupe": "externalId",
+                "externalId": "{{part.externalId}}",
+                "message": "{{part.message}}",
+                "metadata": {
+                    "originalAuthor": "{{note.originalAuthor}}",
+                    "originalAuthorId": "{{note.originalAuthorId}}"
+                },
+                "sourceSystem": "jira",
+                "sourceVersion": "{{note.sourceVersion}}",
+                "unknownAuthor": "external",
+                "uuid": "{{crmFacts.uuid}}",
+                "visibility": "internal"
+            },
+            "id": "note",
+            "type": "openregister.object-note",
+            "exit": true
+        }
+    ],
+    "slug": "crm-issue-notes",
+    "trigger": "manual"
+}
