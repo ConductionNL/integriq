@@ -23,9 +23,9 @@ import type { ApiClient } from './_fixture.ts'
  *   [OR register/schema  "target"]    ← assert the synced objects land here
  *
  * No external network is needed: the Source points at OpenRegister's REST
- * endpoint on the instance itself (`E2E_INTERNAL_BASE_URL`, default
- * `http://localhost`, the address the server reaches itself on; the CI
- * container serves on port 80) and logs in as the admin, like any external
+ * endpoint on the instance itself (`E2E_INTERNAL_BASE_URL`, default the
+ * origin of the suite's base URL, which CI's `php -S` serves on :8080 to the
+ * server and the browser alike) and logs in as the admin, like any external
  * API that needs credentials. Without credentials OpenRegister answers an
  * anonymous read of a non-public schema with a correct, EMPTY list, which no
  * engine can tell from an empty source (#1190): the fixture used to do that.
@@ -35,6 +35,7 @@ import type { ApiClient } from './_fixture.ts'
  * render smoke.
  */
 import { expect, test } from '@playwright/test'
+import { BASE_URL } from '../support/baseUrl.ts'
 import {
 	cleanupByPrefix,
 	createObject,
@@ -47,9 +48,9 @@ import {
 
 const RUN = makeRunId()
 
-/** Where the server reaches itself; CI's container serves on port 80. */
+/** Where the server reaches itself: the suite's own origin unless overridden. */
 const INTERNAL_BASE = (
-	process.env.E2E_INTERNAL_BASE_URL ?? 'http://localhost'
+	process.env.E2E_INTERNAL_BASE_URL ?? new URL(BASE_URL).origin
 ).replace(/\/$/, '')
 const ADMIN_USER = process.env.NC_ADMIN_USER ?? 'admin'
 const ADMIN_PASS = process.env.NC_ADMIN_PASS ?? 'admin'
