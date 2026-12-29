@@ -6,26 +6,3 @@ parameters:
 			count: 1
 			path: lib/Controller/XMLResponse.php
 
-		-
-			message: '#^Parameter \$className of method OCP\\EventDispatcher\\IEventDispatcher\:\:addServiceListener\(\) expects class\-string\<OCP\\EventDispatcher\\IEventListener\<OCP\\EventDispatcher\\Event\>\>, ''OCA\\\\Integriq\\\\Flow\\\\FlowNodeListener'' given\.$#'
-			identifier: argument.type
-			count: 1
-			path: lib/Flow/FlowBindings.php
-
-		-
-			message: '#^Call to method export\(\) on an unknown class OCA\\Integriq\\Service\\ConfigurationHandlerInterface\.$#'
-			identifier: class.notFound
-			count: 6
-			path: lib/Service/ConfigurationService.php
-
-		-
-			message: '#^Call to method import\(\) on an unknown class OCA\\Integriq\\Service\\ConfigurationHandlerInterface\.$#'
-			identifier: class.notFound
-			count: 1
-			path: lib/Service/ConfigurationService.php
-
-		-
-			message: '#^Property OCA\\Integriq\\Service\\ConfigurationService\:\:\$handlers has unknown class OCA\\Integriq\\Service\\ConfigurationHandlerInterface as its type\.$#'
-			identifier: class.notFound
-			count: 1
-			path: lib/Service/ConfigurationService.php

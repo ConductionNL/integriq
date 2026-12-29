@@ -21,7 +21,6 @@ declare(strict_types=1);
 namespace OCA\Integriq\Service\Rod;
 
 use OCA\Integriq\Service\Helper\ProviderIndex;
-use OCA\Integriq\Service\Helper\ProviderIds;
 use RuntimeException;
 
 /**
@@ -75,7 +74,11 @@ class RodProviderRegistry {
 	 * @spec openspec/specs/rod-adapter/spec.md#scenario-a-future-alternative-duo-compatible-transport-is-a-drop-in-binding
 	 */
 	public function get(string $providerId): RodProviderInterface {
-		return $this->index->get(providerId: ProviderIds::orLog(providerId: $providerId));
+		if ($providerId === '') {
+			$providerId = 'log';
+		}
+
+		return $this->index->get(providerId: $providerId);
 	}//end get()
 
 	/**

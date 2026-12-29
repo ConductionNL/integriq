@@ -505,10 +505,9 @@ class LtiLaunchService implements LtiLaunchServiceInterface {
 	 * @return string The redirect URL.
 	 */
 	private function launchRedirectUrl(string $launchTargetUrl, string $launchReference): string {
+		$separator = '?';
 		if (str_contains($launchTargetUrl, '?') === true) {
 			$separator = '&';
-		} else {
-			$separator = '?';
 		}
 
 		return $launchTargetUrl . $separator . 'lti_launch=' . $launchReference;
