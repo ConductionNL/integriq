@@ -12,15 +12,15 @@ namespace OCA\Integriq\Tests\Unit\Repair;
 use OCA\Integriq\Repair\ReadAcrossPublicationRegimeRows;
 use OCA\Integriq\Service\Publication\PublicationRegimeReadAcross;
 use OCP\Migration\IOutput;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use RuntimeException;
 
 /**
  * The repair step runs the read-across and reports it (REQ-WOOM-007).
- *
- * @covers \OCA\Integriq\Repair\ReadAcrossPublicationRegimeRows
  */
+#[CoversClass(\OCA\Integriq\Repair\ReadAcrossPublicationRegimeRows::class)]
 class ReadAcrossPublicationRegimeRowsTest extends TestCase {
 
 	/**

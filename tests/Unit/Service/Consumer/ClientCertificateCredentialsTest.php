@@ -44,17 +44,17 @@ use OCP\IRequest;
 use OCP\IUserManager;
 use OCP\IUserSession;
 use OCP\Security\ISecureRandom;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 
-/**
- * @covers \OCA\Integriq\Service\Consumer\ConsumerCredentials
- * @covers \OCA\Integriq\Service\Consumer\IntegriqConsumerSource
- * @covers \OCA\Integriq\Service\Consumer\OpenRegisterCredentialBridge
- * @uses   \OCA\Integriq\Service\Auth\ClientCertificate
- * @uses   \OCA\Integriq\Service\Auth\ClientCertificateReader
- * @uses   \OCA\Integriq\Exception\AuthenticationException
- */
+#[CoversClass(\OCA\Integriq\Service\Consumer\ConsumerCredentials::class)]
+#[CoversClass(\OCA\Integriq\Service\Consumer\IntegriqConsumerSource::class)]
+#[CoversClass(\OCA\Integriq\Service\Consumer\OpenRegisterCredentialBridge::class)]
+#[UsesClass(\OCA\Integriq\Service\Auth\ClientCertificate::class)]
+#[UsesClass(\OCA\Integriq\Service\Auth\ClientCertificateReader::class)]
+#[UsesClass(\OCA\Integriq\Exception\AuthenticationException::class)]
 final class ClientCertificateCredentialsTest extends TestCase {
 
 	/**

@@ -25,23 +25,21 @@ use OCA\Integriq\Twig\Format\MarkdownTable;
 use PHPUnit\Framework\TestCase;
 
 /**
- * A Markdown pipe table becomes an ADF table: the first row as header cells, the rest as cells.
- *
- * @covers \OCA\Integriq\Twig\Format\MarkdownTable
+ * A Markdown pipe table read as an ADF table.
  *
  * @spec openspec/specs/flow-sync-steps/spec.md#requirement-mappings-convert-between-document-formats-req-fss-002
  */
 class MarkdownTableTest extends TestCase {
 
 	/**
-	 * The table parser under test.
+	 * The parser under test.
 	 *
 	 * @var MarkdownTable
 	 */
 	private MarkdownTable $table;
 
 	/**
-	 * Builds the parser over the real inline reader.
+	 * A parser with the real inline parser for cell text.
 	 *
 	 * @return void
 	 */
@@ -50,94 +48,122 @@ class MarkdownTableTest extends TestCase {
 	}//end setUp()
 
 	/**
-	 * A row followed by a separator row starts a table.
+	 * One cell as ADF: a paragraph holding the given inline nodes.
+	 *
+	 * @param string             $type  The cell type.
+	 * @param array<int, mixed>  $nodes The inline nodes.
+	 *
+	 * @return array<string, mixed> The cell.
+	 */
+	private function cell(string $type, array $nodes): array {
+		return ['type' => $type, 'content' => [['type' => 'paragraph', 'content' => $nodes]]];
+	}//end cell()
+
+	/**
+	 * A row followed by a separator row starts a table, aligned separators included.
 	 *
 	 * @return void
 	 */
-	public function testARowAndASeparatorStartATable(): void {
-		self::assertSame(expected: true, actual: $this->table->starts(lines: ['| a | b |', '| --- | --- |'], pos: 0));
-		self::assertSame(expected: true, actual: $this->table->starts(lines: ['| a | b |', '|:---:|---:|'], pos: 0));
-		self::assertSame(expected: true, actual: $this->table->starts(lines: ['text', '| a |', '| --- |'], pos: 1));
-	}//end testARowAndASeparatorStartATable()
+	public function testARowWithASeparatorStartsATable(): void {
+		$this->assertTrue(condition: $this->table->starts(lines: ['| Naam | Stad |', '|---|:---:|'], pos: 0));
+		$this->assertTrue(condition: $this->table->starts(lines: ['tekst', '| Naam |', '| ---: |'], pos: 1));
+	}//end testARowWithASeparatorStartsATable()
 
 	/**
-	 * Anything else is not a table: no leading pipe, no next line, or no separator.
+	 * No table without a separator row, with a separator shorter than three dashes,
+	 * or when the row does not start with a pipe.
 	 *
 	 * @return void
 	 */
-	public function testALineWithoutASeparatorBelowItIsNoTable(): void {
-		self::assertSame(expected: false, actual: $this->table->starts(lines: ['a | b', '--- | ---'], pos: 0));
-		self::assertSame(expected: false, actual: $this->table->starts(lines: ['| a | b |'], pos: 0));
-		self::assertSame(expected: false, actual: $this->table->starts(lines: ['| a | b |', '| c | d |'], pos: 0));
-		self::assertSame(expected: false, actual: $this->table->starts(lines: ['| a | b |', '| -- | -- |'], pos: 0));
-	}//end testALineWithoutASeparatorBelowItIsNoTable()
+	public function testNoTableWithoutARowAndAFullSeparator(): void {
+		$this->assertFalse(condition: $this->table->starts(lines: ['| Naam |'], pos: 0));
+		$this->assertFalse(condition: $this->table->starts(lines: ['| Naam |', '| Anna |'], pos: 0));
+		$this->assertFalse(condition: $this->table->starts(lines: ['| Naam |', '| -- |'], pos: 0));
+		$this->assertFalse(condition: $this->table->starts(lines: ['Naam | Stad', '---|---'], pos: 0));
+	}//end testNoTableWithoutARowAndAFullSeparator()
 
 	/**
-	 * The first row is the header, the rows below are cells, and the next position follows the last row.
+	 * The first row becomes header cells, the rows after the separator become cells,
+	 * and reading stops at the first line that is not a row.
 	 *
 	 * @return void
 	 */
-	public function testTheFirstRowIsTheHeaderAndTheRestAreCells(): void {
-		$lines = ['| Name | Age |', '| --- | --- |', '| Ann | 30 |', '| Bob | 41 |', '', 'after'];
+	public function testTheFirstRowIsTheHeaderAndReadingStopsAfterTheRows(): void {
+		$lines = ['| Naam | Stad |', '|---|---|', '| Anna | Utrecht |', 'na de tabel'];
 
-		[$node, $next] = $this->table->read(lines: $lines, pos: 0);
+		[$table, $next] = $this->table->read(lines: $lines, pos: 0);
 
-		self::assertSame(expected: 'table', actual: $node['type']);
-		self::assertCount(expectedCount: 3, haystack: $node['content']);
-		self::assertSame(expected: 4, actual: $next);
-		self::assertSame(expected: ['tableHeader', 'tableHeader'], actual: $this->cellTypes(row: $node['content'][0]));
-		self::assertSame(expected: ['tableCell', 'tableCell'], actual: $this->cellTypes(row: $node['content'][1]));
-		self::assertSame(expected: ['Name', 'Age'], actual: $this->cellTexts(row: $node['content'][0]));
-		self::assertSame(expected: ['Bob', '41'], actual: $this->cellTexts(row: $node['content'][2]));
-	}//end testTheFirstRowIsTheHeaderAndTheRestAreCells()
-
-	/**
-	 * A table that ends the document leaves the position at the line count.
-	 *
-	 * @return void
-	 */
-	public function testATableAtTheEndConsumesEveryLine(): void {
-		[$node, $next] = $this->table->read(lines: ['| a |', '| --- |', '| b |'], pos: 0);
-
-		self::assertSame(expected: 3, actual: $next);
-		self::assertCount(expectedCount: 2, haystack: $node['content']);
-	}//end testATableAtTheEndConsumesEveryLine()
-
-	/**
-	 * An escaped pipe stays inside its cell, unescaped by the inline reader; a row without a closing pipe still reads.
-	 *
-	 * @return void
-	 */
-	public function testAnEscapedPipeStaysInItsCell(): void {
-		[$node] = $this->table->read(lines: ['| a \| b | c', '| --- | --- |'], pos: 0);
-
-		self::assertSame(expected: ['a | b', 'c'], actual: $this->cellTexts(row: $node['content'][0]));
-	}//end testAnEscapedPipeStaysInItsCell()
-
-	/**
-	 * The cell types of a row.
-	 *
-	 * @param array<string,mixed> $row The row.
-	 *
-	 * @return array<int,string> The types.
-	 */
-	private function cellTypes(array $row): array {
-		return array_map(static fn (array $cell): string => $cell['type'], $row['content']);
-	}//end cellTypes()
-
-	/**
-	 * The text of each cell of a row, its inline nodes joined.
-	 *
-	 * @param array<string,mixed> $row The row.
-	 *
-	 * @return array<int,string> The texts.
-	 */
-	private function cellTexts(array $row): array {
-		$text = static fn (array $node): string => (string)($node['text'] ?? '');
-
-		return array_map(
-			static fn (array $cell): string => implode('', array_map($text, $cell['content'][0]['content'])),
-			$row['content']
+		$this->assertSame(expected: 3, actual: $next);
+		$this->assertSame(
+			expected: [
+				'type'    => 'table',
+				'content' => [
+					[
+						'type'    => 'tableRow',
+						'content' => [
+							$this->cell(type: 'tableHeader', nodes: [['type' => 'text', 'text' => 'Naam']]),
+							$this->cell(type: 'tableHeader', nodes: [['type' => 'text', 'text' => 'Stad']]),
+						],
+					],
+					[
+						'type'    => 'tableRow',
+						'content' => [
+							$this->cell(type: 'tableCell', nodes: [['type' => 'text', 'text' => 'Anna']]),
+							$this->cell(type: 'tableCell', nodes: [['type' => 'text', 'text' => 'Utrecht']]),
+						],
+					],
+				],
+			],
+			actual: $table
 		);
-	}//end cellTexts()
+	}//end testTheFirstRowIsTheHeaderAndReadingStopsAfterTheRows()
+
+	/**
+	 * A table at the end of the text reads to the last line.
+	 *
+	 * @return void
+	 */
+	public function testATableAtTheEndReadsToTheLastLine(): void {
+		[$table, $next] = $this->table->read(lines: ['intro', '| A |', '| --- |', '| 1 |', '| 2 |'], pos: 1);
+
+		$this->assertSame(expected: 5, actual: $next);
+		$this->assertCount(expectedCount: 3, haystack: $table['content']);
+	}//end testATableAtTheEndReadsToTheLastLine()
+
+	/**
+	 * An escaped pipe stays in its cell, and cell text goes through the inline parser.
+	 *
+	 * @return void
+	 */
+	public function testAnEscapedPipeStaysInItsCellAndCellsAreInlineText(): void {
+		[$table] = $this->table->read(lines: ['| Teken | Stijl |', '|---|---|', '| a \| b | **vet** |'], pos: 0);
+
+		$this->assertSame(
+			expected: [
+				'type'    => 'tableRow',
+				'content' => [
+					$this->cell(type: 'tableCell', nodes: [['type' => 'text', 'text' => 'a | b']]),
+					$this->cell(type: 'tableCell', nodes: [['type' => 'text', 'text' => 'vet', 'marks' => [['type' => 'strong']]]]),
+				],
+			],
+			actual: $table['content'][1]
+		);
+	}//end testAnEscapedPipeStaysInItsCellAndCellsAreInlineText()
+
+	/**
+	 * A row without a closing pipe still reads its last cell.
+	 *
+	 * @return void
+	 */
+	public function testARowWithoutAClosingPipeKeepsItsLastCell(): void {
+		[$table] = $this->table->read(lines: ['| Naam | Stad', '| --- | --- |'], pos: 0);
+
+		$this->assertSame(
+			expected: [
+				$this->cell(type: 'tableHeader', nodes: [['type' => 'text', 'text' => 'Naam']]),
+				$this->cell(type: 'tableHeader', nodes: [['type' => 'text', 'text' => 'Stad']]),
+			],
+			actual: $table['content'][0]['content']
+		);
+	}//end testARowWithoutAClosingPipeKeepsItsLastCell()
 }//end class

@@ -24,15 +24,16 @@ use OCA\Integriq\Intake\Adapter\FormSubmissionAdapter;
 use OCA\Integriq\Intake\Adapter\MessagingChannelAdapter;
 use OCA\Integriq\Intake\Adapter\PublicSpaceReportAdapter;
 use OCA\Integriq\Intake\Adapter\TeamsChannelAdapter;
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Every seeded routing rule names a channel an adapter answers to.
  *
- * @coversNothing
  *
  * @spec openspec/changes/messaging-intake-routing-rules/specs/intake-channels/spec.md#requirement-the-seeded-routing-rules-name-channels-integriq-has-req-ire-005
  */
+#[CoversNothing]
 class SeededRoutingRulesTest extends TestCase {
 
 	/**

@@ -20,7 +20,8 @@
         {
             "config": {
                 "cron": "30 3 * * 0",
-                "runAs": ""
+                "runAs": "",
+                "suppressEvents": true
             },
             "id": "trigger",
             "type": "openregister.trigger-schedule"

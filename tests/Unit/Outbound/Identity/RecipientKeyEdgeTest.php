@@ -24,15 +24,16 @@ use OCA\Integriq\Outbound\Identity\RecipientKey;
 use OCA\Integriq\Service\Sms\PhoneNumberNormaliserInterface;
 use OCP\IAppConfig;
 use OCP\Security\ISecureRandom;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for key normalisation and hashing edges.
- *
- * @covers \OCA\Integriq\Outbound\Identity\RecipientKey
- * @uses   \OCA\Integriq\Outbound\Identity\AppSecret
  */
+#[CoversClass(\OCA\Integriq\Outbound\Identity\RecipientKey::class)]
+#[UsesClass(\OCA\Integriq\Outbound\Identity\AppSecret::class)]
 class RecipientKeyEdgeTest extends TestCase {
 
 	/**

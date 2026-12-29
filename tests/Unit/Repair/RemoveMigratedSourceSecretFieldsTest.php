@@ -40,6 +40,7 @@ use OCA\Integriq\Tests\Helpers\RenderBoundarySimulatingObjectService;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
 use OCP\IAppConfig;
 use OCP\Migration\IOutput;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\AbstractLogger;
@@ -320,9 +321,7 @@ class GateBypassingRemoveStep extends RemoveMigratedSourceSecretFields {
 	}//end run()
 }//end class
 
-/**
- * @covers \OCA\Integriq\Repair\RemoveMigratedSourceSecretFields
- */
+#[CoversClass(\OCA\Integriq\Repair\RemoveMigratedSourceSecretFields::class)]
 class RemoveMigratedSourceSecretFieldsTest extends TestCase {
 
 	private const FIVE_FIELD_PROPS = [

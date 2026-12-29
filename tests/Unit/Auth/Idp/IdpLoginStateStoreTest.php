@@ -22,14 +22,15 @@ use OCA\Integriq\Auth\Idp\IdpLoginStateStore;
 use OCA\Integriq\Exception\IdpAssertionException;
 use OCP\ICacheFactory;
 use OCP\IMemcache;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests IdpLoginStateStore.
- *
- * @covers \OCA\Integriq\Auth\Idp\IdpLoginStateStore
- * @uses \OCA\Integriq\Auth\Idp\AtomicCache
  */
+#[CoversClass(\OCA\Integriq\Auth\Idp\IdpLoginStateStore::class)]
+#[UsesClass(\OCA\Integriq\Auth\Idp\AtomicCache::class)]
 class IdpLoginStateStoreTest extends TestCase {
 
 	/**

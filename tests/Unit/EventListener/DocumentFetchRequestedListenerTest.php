@@ -22,16 +22,16 @@ use OCA\Integriq\Service\Adapter\Saas\DocumentConnectionGuardInterface;
 use OCA\Integriq\Service\Adapter\Saas\Microsoft365AdapterInterface;
 use OCA\Integriq\Service\Chat\TalkMessageSource;
 use OCA\Integriq\Tests\Helpers\ServiceListenerDispatcher;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
-/**
- * @covers \OCA\Integriq\EventListener\DocumentFetchRequestedListener
- * @covers \OCA\Integriq\Event\DocumentFetchRequestedEvent
- * @uses \OCA\Integriq\Event\DocumentConnectionRequestEvent
- * @uses \OCA\Integriq\EventListener\EventListenerBindings
- */
+#[CoversClass(\OCA\Integriq\EventListener\DocumentFetchRequestedListener::class)]
+#[CoversClass(\OCA\Integriq\Event\DocumentFetchRequestedEvent::class)]
+#[UsesClass(\OCA\Integriq\Event\DocumentConnectionRequestEvent::class)]
+#[UsesClass(\OCA\Integriq\EventListener\EventListenerBindings::class)]
 class DocumentFetchRequestedListenerTest extends TestCase {
 
 	private Microsoft365AdapterInterface&MockObject $adapter;

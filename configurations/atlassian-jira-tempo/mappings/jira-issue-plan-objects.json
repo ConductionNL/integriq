@@ -1,0 +1,22 @@
+{
+    "cast": {
+        "iteration": "jsonToArray",
+        "project": "jsonToArray",
+        "projectExists": "bool",
+        "release": "jsonToArray"
+    },
+    "description": "The planninq project, iteration and release of one issue. Reads `plan` (from `jira-issue-plan-facts`), `projectFound` (the planninq project with the issue's project key, when there is one) and `settings`. `projectUuid` is the found project's uuid, else the uuid a new one gets; `projectExists` tells the write step to leave a found project as it is. A new project has the Jira project's name as title, the key and `settings.planning.projectStatus` (default `active`). The iteration carries the sprint's name, goal, dates and state (`settings.planning.sprintStatus`: `future` planned, `active` active, `closed` closed); the release the fixVersion's name, description, dates and status (archived, released or planned). planninq keeps a closed iteration and a released release to its own close and ship actions for a person's write, so those states land only where planninq accepts an import as such.",
+    "mapping": {
+        "iteration": "{% set _f = projectFound[0] ?? null %}{% set _fid = '' %}{% if _f is iterable and ((_f.key ?? '') ~ '')|upper == plan.projectKey %}{% set _fid = (_f.id ?? _f['@self'].id ?? _f.uuid ?? '') ~ '' %}{% endif %}{% set _pid = _fid != '' ? _fid : plan.projectUuid %}{% set _o = {'name': plan.sprintName, 'project': _pid, 'status': plan.sprintStatus} %}{% for _k, _f in {'goal': 'sprintGoal', 'startDate': 'sprintStart', 'endDate': 'sprintEnd'} %}{% if (plan[_f] ?? '') != '' %}{% set _o = _o|merge({(_k): plan[_f]}) %}{% endif %}{% endfor %}{{ _o|json_encode(320) }}",
+        "project": "{{ {'title': plan.projectName, 'key': plan.projectKey, 'status': settings.planning.projectStatus ?? 'active'}|json_encode(320) }}",
+        "projectExists": "{% set _f = projectFound[0] ?? null %}{% set _fid = '' %}{% if _f is iterable and ((_f.key ?? '') ~ '')|upper == plan.projectKey %}{% set _fid = (_f.id ?? _f['@self'].id ?? _f.uuid ?? '') ~ '' %}{% endif %}{% set _pid = _fid != '' ? _fid : plan.projectUuid %}{{ _fid != '' ? 'true' : 'false' }}",
+        "projectUuid": "{% set _f = projectFound[0] ?? null %}{% set _fid = '' %}{% if _f is iterable and ((_f.key ?? '') ~ '')|upper == plan.projectKey %}{% set _fid = (_f.id ?? _f['@self'].id ?? _f.uuid ?? '') ~ '' %}{% endif %}{% set _pid = _fid != '' ? _fid : plan.projectUuid %}{{ _pid }}",
+        "release": "{% set _f = projectFound[0] ?? null %}{% set _fid = '' %}{% if _f is iterable and ((_f.key ?? '') ~ '')|upper == plan.projectKey %}{% set _fid = (_f.id ?? _f['@self'].id ?? _f.uuid ?? '') ~ '' %}{% endif %}{% set _pid = _fid != '' ? _fid : plan.projectUuid %}{% set _o = {'title': plan.releaseTitle, 'project': _pid, 'status': plan.releaseStatus} %}{% for _k, _f in {'description': 'releaseDescription', 'startDate': 'releaseStart', 'releaseDate': 'releaseDate'} %}{% if (plan[_f] ?? '') != '' %}{% set _o = _o|merge({(_k): plan[_f]}) %}{% endif %}{% endfor %}{{ _o|json_encode(320) }}"
+    },
+    "name": "Jira planning objects",
+    "passThrough": false,
+    "reference": "https://integriq.app/configurations/atlassian-jira-tempo/mappings/jira-issue-plan-objects",
+    "slug": "jira-issue-plan-objects",
+    "unset": [],
+    "version": "1.0.0"
+}

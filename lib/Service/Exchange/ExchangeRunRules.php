@@ -28,6 +28,9 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Service\Exchange;
 
+use DateTimeImmutable;
+use Exception;
+
 /**
  * Pure rules of an exchange run.
  *
@@ -154,15 +157,25 @@ final class ExchangeRunRules {
 	/**
 	 * The warning for a job that is no longer queued, or null when it is.
 	 *
-	 * @param array<string, mixed> $data The job data.
+	 * A recurring job (a daily class-roster import) runs again once its last
+	 * run ended, whatever that run's outcome, or died: a run still going stops it.
+	 *
+	 * @param array<string, mixed>    $data The job data.
+	 * @param DateTimeImmutable|null $now  The current time; null for the clock.
 	 *
 	 * @return array{level: string, message: string}|null The job_log entry, or null.
 	 *
 	 * @spec openspec/specs/exchange-jobs/spec.md#requirement-req-003-integriq-asks-the-owning-app-before-a-job-runs-and-fails-closed
+	 * @spec openspec/changes/class-roster-vendor-sources/specs/exchange-jobs/spec.md#requirement-a-class-roster-import-job-may-run-every-day-on-its-own
 	 */
-	public function notQueued(array $data): ?array {
+	public function notQueued(array $data, ?DateTimeImmutable $now=null): ?array {
 		$status = (string)($data['exchangeStatus'] ?? ExchangeJobService::STATUS_QUEUED);
-		if ($status === ExchangeJobService::STATUS_QUEUED) {
+		if ($status === ExchangeJobService::STATUS_QUEUED || $this->abandoned(data: $data, now: $now) === true) {
+			return null;
+		}
+
+		$ended = in_array($status, ExchangeJobService::TERMINAL, true);
+		if ($ended === true && (new ExchangeRecurrence())->recurs(data: $data) === true) {
 			return null;
 		}
 
@@ -172,6 +185,71 @@ final class ExchangeRunRules {
 		];
 
 	}//end notQueued()
+
+	/**
+	 * Whether a recurring job's earlier run died: still `running` after longer than its daily interval.
+	 *
+	 * @param array<string,mixed>     $data The job data.
+	 * @param DateTimeImmutable|null $now  The current time; null for the clock.
+	 *
+	 * @return bool True when the earlier run did not finish and the job may run again.
+	 *
+	 * @spec openspec/specs/exchange-jobs/spec.md#requirement-req-003-integriq-asks-the-owning-app-before-a-job-runs-and-fails-closed
+	 */
+	public function abandoned(array $data, ?DateTimeImmutable $now=null): bool {
+		$started = $this->runningSince(data: $data);
+		if ($started === null) {
+			return false;
+		}
+
+		$now ??= new DateTimeImmutable();
+
+		return ($now->getTimestamp() - $started->getTimestamp()) > ExchangeRecurrence::DAILY_INTERVAL;
+
+	}//end abandoned()
+
+	/**
+	 * When a recurring job's current run started, or null for a job that is not running, does not recur or has no readable start.
+	 *
+	 * @param array<string,mixed> $data The job data.
+	 *
+	 * @return DateTimeImmutable|null The start of the run.
+	 *
+	 * @spec openspec/specs/exchange-jobs/spec.md#requirement-req-003-integriq-asks-the-owning-app-before-a-job-runs-and-fails-closed
+	 */
+	private function runningSince(array $data): ?DateTimeImmutable {
+		if ((string)($data['exchangeStatus'] ?? '') !== ExchangeJobService::STATUS_RUNNING) {
+			return null;
+		}
+
+		if ((new ExchangeRecurrence())->recurs(data: $data) === false) {
+			return null;
+		}
+
+		try {
+			return new DateTimeImmutable((string)($data['startedAt'] ?? ''));
+		} catch (Exception) {
+			return null;
+		}
+
+	}//end runningSince()
+
+	/**
+	 * The job data with the run that did not finish recorded as failed.
+	 *
+	 * @param array<string,mixed> $data The job data of the abandoned run.
+	 *
+	 * @return array<string,mixed> The data to save before the job runs again.
+	 *
+	 * @spec openspec/specs/exchange-jobs/spec.md#requirement-req-003-integriq-asks-the-owning-app-before-a-job-runs-and-fails-closed
+	 */
+	public function recordedAsFailed(array $data): array {
+		$data['exchangeStatus'] = ExchangeJobService::STATUS_FAILED;
+		$data['exchangeError']  = sprintf('The run that started at %s did not finish.', (string)($data['startedAt'] ?? 'an unknown time'));
+
+		return $data;
+
+	}//end recordedAsFailed()
 
 	/**
 	 * The outcome of a job the owning app refused.

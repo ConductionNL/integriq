@@ -24,11 +24,10 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service\Auth;
 
 use OCA\Integriq\Service\Auth\ClientCertificate;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Integriq\Service\Auth\ClientCertificate
- */
+#[CoversClass(\OCA\Integriq\Service\Auth\ClientCertificate::class)]
 final class ClientCertificateTest extends TestCase {
 
 	/**

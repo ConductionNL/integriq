@@ -21,6 +21,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service;
 
 use OCA\Integriq\Service\DSOParserService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
@@ -30,9 +31,8 @@ use Psr\Log\LoggerInterface;
  *
  * Regenerate the golden file on the code it must describe with
  * DSO_VALIDATE_GOLDEN=1.
- *
- * @covers \OCA\Integriq\Service\DSOParserService
  */
+#[CoversClass(\OCA\Integriq\Service\DSOParserService::class)]
 class DSOParserValidatePayloadGoldenTest extends TestCase {
 
 	private const GOLDEN = __DIR__ . '/../../fixtures/dso/validate-payload.json';

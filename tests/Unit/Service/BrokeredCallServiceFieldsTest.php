@@ -32,6 +32,7 @@ use OCP\App\IAppManager;
 use OCP\IUser;
 use OCP\IUserManager;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -79,9 +80,8 @@ class FakeFieldBroker extends FakeInjectingBroker {
 
 /**
  * Tests for credential placeholders outside `authentication` and for named fields.
- *
- * @covers \OCA\Integriq\Service\BrokeredCallService
  */
+#[CoversClass(\OCA\Integriq\Service\BrokeredCallService::class)]
 class BrokeredCallServiceFieldsTest extends TestCase {
 
 	private const UUID = '11111111-1111-1111-1111-111111111111';

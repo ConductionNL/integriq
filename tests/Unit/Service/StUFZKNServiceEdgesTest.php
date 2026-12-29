@@ -30,6 +30,8 @@ use OCA\Integriq\Service\StUFXMLBuilder;
 use OCA\Integriq\Service\StUFZKNService;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -37,11 +39,10 @@ use OCA\Integriq\Tests\Support\LegacyObjectArgs;
 
 /**
  * Edge cases of the StUF-ZKN entry points.
- *
- * @covers \OCA\Integriq\Service\StUFZKNService
- * @uses \OCA\Integriq\Util\SafeXmlParser
- * @uses \OCA\Integriq\Service\Stuf\StufNamespaces
  */
+#[CoversClass(\OCA\Integriq\Service\StUFZKNService::class)]
+#[UsesClass(\OCA\Integriq\Util\SafeXmlParser::class)]
+#[UsesClass(\OCA\Integriq\Service\Stuf\StufNamespaces::class)]
 class StUFZKNServiceEdgesTest extends TestCase {
 
 	private const STUURGEGEVENS = ['zenderOrganisatie' => '001122334'];

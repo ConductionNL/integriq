@@ -22,13 +22,13 @@ namespace OCA\Integriq\Tests\Unit\Outbound\Identity;
 
 use OCA\Integriq\Outbound\Identity\DnsResolverInterface;
 use OCA\Integriq\Outbound\Identity\DomainAlignmentChecker;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for the record states DomainAlignmentChecker reports.
- *
- * @covers \OCA\Integriq\Outbound\Identity\DomainAlignmentChecker
  */
+#[CoversClass(\OCA\Integriq\Outbound\Identity\DomainAlignmentChecker::class)]
 class DomainAlignmentCheckerEdgeTest extends TestCase {
 
 	/**

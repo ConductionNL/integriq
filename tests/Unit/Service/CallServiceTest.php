@@ -483,7 +483,7 @@ class CallServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/execution-trace/spec.md#scenario-the-call-steps-snapshot-matches-the-call_logs-redacted-requestresponse-byte-for-byte
-	 * @spec openspec/specs/execution-trace/spec.md#scenario-the-call-steps-snapshot-matches-the-call-logs-redacted-request-response-byte-for-byte
+	 * @spec openspec/specs/execution-trace/spec.md#scenario-the-call-step-s-snapshot-matches-the-call-log-s-redacted-request-response-byte-for-byte
 	 * @spec openspec/specs/execution-trace/spec.md#scenario-an-endpoint-call-mints-one-traceid-shared-by-every-downstream-step
 	 */
 	public function testTheTracedCallStepMatchesTheRedactedCallLog(): void {

@@ -187,7 +187,7 @@ class LtiNrpsServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/lti-platform/spec.md#scenario-a-roster-request-is-served-from-the-deployments-configured-register-schema
+	 * @spec openspec/specs/lti-platform/spec.md#scenario-a-roster-request-is-served-from-the-deployment-s-configured-register-schema
 	 */
 	public function testRosterServedFromConfiguredRegisterSchema(): void {
 		$fixtures = $this->makeFixtures(['rosterSource' => ['targetType' => 'register/schema', 'targetId' => '20/111']]);

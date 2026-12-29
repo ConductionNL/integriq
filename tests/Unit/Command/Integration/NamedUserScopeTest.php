@@ -26,13 +26,14 @@ use OCA\Integriq\Command\Integration\NamedUserScope;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
 use OCP\IUser;
 use OCP\IUserManager;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
- * @covers \OCA\Integriq\Command\Integration\NamedUserScope
  *
  * @spec openspec/changes/archive/2026-11-30-platform-integrations-as-code/specs/integrations-as-code/spec.md#requirement-a-directory-imports-with-a-preview-and-only-when-confirmed-req-iac-003
  */
+#[CoversClass(\OCA\Integriq\Command\Integration\NamedUserScope::class)]
 class NamedUserScopeTest extends TestCase {
 
 	/**

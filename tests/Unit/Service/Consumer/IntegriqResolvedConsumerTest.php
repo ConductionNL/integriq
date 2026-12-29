@@ -26,13 +26,13 @@ use OCA\Integriq\Service\Consumer\IntegriqConsumerSource;
 use OCA\Integriq\Service\Consumer\IntegriqResolvedConsumer;
 use OCA\Integriq\Service\OAuth\IssuerKeyService;
 use OCA\Integriq\Service\OAuth\TokenIssuer;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The identity and the authorization are filled from one consumer, with integriq as the source.
- *
- * @covers \OCA\Integriq\Service\Consumer\IntegriqResolvedConsumer
  */
+#[CoversClass(\OCA\Integriq\Service\Consumer\IntegriqResolvedConsumer::class)]
 class IntegriqResolvedConsumerTest extends TestCase {
 
 	/**

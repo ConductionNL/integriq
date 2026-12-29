@@ -21,13 +21,13 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Settings;
 
 use OCA\Integriq\Tests\Helpers\RegisterSchemaValidator;
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The demo source, mapping, rule and synchronization: valid objects that reference each other and hold no secret.
- *
- * @coversNothing
  */
+#[CoversNothing]
 class SharePointPublicationDemoTest extends TestCase {
 
 	/**

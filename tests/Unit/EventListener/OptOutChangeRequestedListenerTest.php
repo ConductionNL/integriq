@@ -25,6 +25,8 @@ use OCA\Integriq\Event\OptOutChangeRequestedEvent;
 use OCA\Integriq\EventListener\OptOutChangeRequestedListener;
 use OCA\Integriq\Outbound\Identity\OptOutRegistryInterface;
 use OCP\EventDispatcher\Event;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -32,10 +34,9 @@ use RuntimeException;
 
 /**
  * An opt-out change is recorded only while integriq is the authority; a bad request is refused, a failure leaves it unhandled.
- *
- * @covers \OCA\Integriq\EventListener\OptOutChangeRequestedListener
- * @uses   \OCA\Integriq\Event\OptOutChangeRequestedEvent
  */
+#[CoversClass(\OCA\Integriq\EventListener\OptOutChangeRequestedListener::class)]
+#[UsesClass(\OCA\Integriq\Event\OptOutChangeRequestedEvent::class)]
 class OptOutChangeRequestedListenerTest extends TestCase {
 
 	private OptOutRegistryInterface&MockObject $registry;

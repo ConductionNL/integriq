@@ -21,11 +21,10 @@ namespace OCA\Integriq\Tests\Unit\BackgroundJob;
 use OCA\Integriq\BackgroundJob\JobTask;
 use OCA\Integriq\Service\JobServiceInterface;
 use OCP\AppFramework\Utility\ITimeFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Integriq\BackgroundJob\JobTask
- */
+#[CoversClass(\OCA\Integriq\BackgroundJob\JobTask::class)]
 class JobTaskTest extends TestCase {
 
 	public function testItRunsEveryFiveMinutesOnScheduleAndAlone(): void {

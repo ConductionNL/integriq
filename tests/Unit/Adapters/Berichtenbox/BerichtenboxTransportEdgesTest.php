@@ -41,16 +41,16 @@ use OCA\Integriq\Adapters\Berichtenbox\EbmsAdapterClient;
 use OCA\Integriq\Service\Security\EgressGuard;
 use OCA\Integriq\Tests\Unit\Service\Lti\Support\AesTestCrypto;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * Live client hand-offs and caching; adapter client refusals and odd answers.
- *
- * @covers \OCA\Integriq\Adapters\Berichtenbox\BerichtenboxClientHttp
- * @covers \OCA\Integriq\Adapters\Berichtenbox\EbmsAdapterClient
- * @covers \OCA\Integriq\Adapters\Berichtenbox\BerichtenboxClientMock
  */
+#[CoversClass(\OCA\Integriq\Adapters\Berichtenbox\BerichtenboxClientHttp::class)]
+#[CoversClass(\OCA\Integriq\Adapters\Berichtenbox\EbmsAdapterClient::class)]
+#[CoversClass(\OCA\Integriq\Adapters\Berichtenbox\BerichtenboxClientMock::class)]
 class BerichtenboxTransportEdgesTest extends TestCase {
 
 	private const CONFIG = ['adapterUrl' => 'http://ebms/e', 'cpaId' => 'c'];

@@ -678,10 +678,13 @@ The index page MUST pass `app="openconnector"` so this app sees only its own flo
 OpenRegister's Flows page passes no app filter and is the fleet-wide surface; this is the
 leaf-app one, and the two MUST NOT be conflated.
 
-The controls MUST live in a separate `FlowDetailSidebar` component rendered into Nextcloud's app
-sidebar via the manifest's `sidebarComponent`, not inside the canvas page, so the canvas keeps
-the full width. The sidebar and the canvas MUST share state through `useFlowStore` rather than
-through props: one store is what makes every app's sidebar behave identically.
+The detail page MUST follow board Integriq/IqFlow: the shared flow page in the board look on
+the full canvas (`config.look: "board"`, `config.layout: "full"`), with no app sidebar. Save and
+Run sit in the page header beside the Canvas/List switch, the canvas carries the editing cluster
+(undo, redo, arrange, zoom) and a "+" on each line to add a step, and the flow's runs and its
+settings open in the side panel (More, then Show runs; Flow actions, then Edit flow). The panel
+and the canvas MUST share state through `useFlowStore` rather than through props: one store is
+what makes every app's flow page behave identically.
 
 Save and run MUST go through that shared store — `store.save()` and `store.run({})` — and
 Integriq MUST add no flow-writing path of its own. After a save that CREATES a flow, the

@@ -25,16 +25,16 @@ use OCA\Integriq\Repair\SchemaSeedHoist;
 use OCA\Integriq\Tests\Support\AppImporterDouble;
 use OCP\IAppConfig;
 use OCP\Migration\IOutput;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
  * OpenRegister seeds only `components.objects`; a schema's `x-openregister-seed` is dropped as unknown.
- *
- * @covers \OCA\Integriq\Repair\SchemaSeedHoist
- * @covers \OCA\Integriq\Repair\InitializeRegister
  */
+#[CoversClass(\OCA\Integriq\Repair\SchemaSeedHoist::class)]
+#[CoversClass(\OCA\Integriq\Repair\InitializeRegister::class)]
 final class InitializeRegisterSeedHoistTest extends TestCase {
 
 	/**

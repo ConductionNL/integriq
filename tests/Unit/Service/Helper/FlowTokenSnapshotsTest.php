@@ -10,15 +10,15 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service\Helper;
 
 use OCA\Integriq\Service\Helper\FlowToken;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The four snapshot pairs of a flow token: each amended snapshot starts as
  * a copy of its original and is changed on its own, and serialising writes
  * all eight under their names.
- *
- * @covers \OCA\Integriq\Service\Helper\FlowToken
  */
+#[CoversClass(\OCA\Integriq\Service\Helper\FlowToken::class)]
 final class FlowTokenSnapshotsTest extends TestCase {
 
 	/**

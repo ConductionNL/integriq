@@ -24,17 +24,18 @@ use OCA\Integriq\Auth\Idp\GovernmentIdpAdapterInterface;
 use OCA\Integriq\Auth\Idp\IdpAdapterRegistry;
 use OCA\Integriq\Auth\Idp\LogGovernmentIdpAdapter;
 use OCA\Integriq\Exception\IdpAssertionException;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * The bound adapter answers for its own provider, the dormant adapter for the
  * other known ones, and an unknown provider starts nothing.
- *
- * @covers \OCA\Integriq\Auth\Idp\IdpAdapterRegistry
- * @uses   \OCA\Integriq\Auth\Idp\LogGovernmentIdpAdapter
  */
+#[CoversClass(\OCA\Integriq\Auth\Idp\IdpAdapterRegistry::class)]
+#[UsesClass(\OCA\Integriq\Auth\Idp\LogGovernmentIdpAdapter::class)]
 class IdpAdapterRegistryTest extends TestCase {
 
 	/**

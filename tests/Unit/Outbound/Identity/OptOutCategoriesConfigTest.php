@@ -21,15 +21,15 @@ namespace OCA\Integriq\Tests\Unit\Outbound\Identity;
 
 use OCA\Integriq\Outbound\Identity\OptOutCategories;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * Tests for the configured aliases of protected categories.
- *
- * @covers \OCA\Integriq\Outbound\Identity\OptOutCategories
  */
+#[CoversClass(\OCA\Integriq\Outbound\Identity\OptOutCategories::class)]
 class OptOutCategoriesConfigTest extends TestCase {
 
 	/**

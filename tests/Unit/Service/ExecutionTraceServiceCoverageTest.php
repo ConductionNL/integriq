@@ -29,6 +29,8 @@ use OCA\Integriq\Service\SynchronizationService;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -40,11 +42,10 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 /**
  * An unparsable start time and a resume continuation still persist one trace;
  * a job replay always runs for real; a failing replay is logged and recorded as failed.
- *
- * @covers \OCA\Integriq\Service\ExecutionTraceService
- * @uses   \OCA\Integriq\Service\Helper\ExecutionTraceContext
- * @uses   \OCA\Integriq\Service\TraceReplayRequest
  */
+#[CoversClass(\OCA\Integriq\Service\ExecutionTraceService::class)]
+#[UsesClass(\OCA\Integriq\Service\Helper\ExecutionTraceContext::class)]
+#[UsesClass(\OCA\Integriq\Service\TraceReplayRequest::class)]
 class ExecutionTraceServiceCoverageTest extends TestCase {
 
 	/**
@@ -238,6 +239,35 @@ class ExecutionTraceServiceCoverageTest extends TestCase {
 		$this->assertSame('success', $this->saved['status']);
 		$this->assertTrue($this->saved['isReplay']);
 	}//end testAJobReplayRunsTheJobIntoTheNewTrace()
+
+	/**
+	 * A forced job replay makes the same call as a dry-run one: the job runs for real,
+	 * and only the new trace says it is not a dry run.
+	 *
+	 * @return void
+	 */
+	public function testAForcedJobReplayRunsTheSameCall(): void {
+		$job = ObjectServiceMockBuilder::objectEntity($this, ['name' => 'nightly'], 'job-1');
+		$this->objects->method('find')->willReturnCallback(
+			fn (string $id): ObjectEntity => $id === 'orig-1' ? $this->original(entryPoint: 'job', entryPointId: 'job-1') : $job
+		);
+
+		$jobService = $this->createMock(JobService::class);
+		$jobService->expects($this->once())
+			->method('executeJob')
+			->with(
+				$job,
+				true,
+				$this->callback(static fn (ExecutionTraceContext $trace): bool => $trace->getReplayOf() === 'orig-1' && $trace->isDryRun() === false)
+			)
+			->willReturn($job);
+		$this->container->method('get')->with(JobService::class)->willReturn($jobService);
+
+		$this->service->replay(traceId: 'orig-1', actorUid: 'admin', force: true);
+
+		$this->assertSame('success', $this->saved['status']);
+		$this->assertFalse($this->saved['dryRun']);
+	}//end testAForcedJobReplayRunsTheSameCall()
 
 	/**
 	 * A job that fails to run is logged and recorded as a failed replay.

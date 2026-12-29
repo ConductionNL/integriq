@@ -13,13 +13,13 @@ namespace OCA\Integriq\Tests\Unit\Service\Scope;
 
 use OCA\Integriq\Service\Scope\IpMatcher;
 use OCA\Integriq\Tests\Support\FunctionShadow;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for IpMatcher.
- *
- * @covers \OCA\Integriq\Service\Scope\IpMatcher
  */
+#[CoversClass(\OCA\Integriq\Service\Scope\IpMatcher::class)]
 final class IpMatcherTest extends TestCase {
 
 	/**

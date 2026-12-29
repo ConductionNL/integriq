@@ -37,6 +37,7 @@ use OCP\EventDispatcher\IEventDispatcher;
 use OCP\Http\Client\IClientService;
 use OCP\IDBConnection;
 use OCP\IL10N;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use RuntimeException;
@@ -44,12 +45,12 @@ use RuntimeException;
 /**
  * Tests that the decision rides the delivery request and lands on the record.
  *
- * @covers \OCA\Integriq\Service\EventService
- * @covers \OCA\Integriq\EventListener\DeliveryRequestedListener
- * @covers \OCA\Integriq\Event\DeliveryRequestedEvent
  *
  * @spec openspec/specs/message-recipient-selection/spec.md#requirement-the-recipient-decision-travels-on-the-delivery-request-req-mrs-006
  */
+#[CoversClass(\OCA\Integriq\Service\EventService::class)]
+#[CoversClass(\OCA\Integriq\EventListener\DeliveryRequestedListener::class)]
+#[CoversClass(\OCA\Integriq\Event\DeliveryRequestedEvent::class)]
 class EventServiceRecipientSelectionTest extends TestCase {
 
 	/**

@@ -29,13 +29,13 @@ use OCP\IGroupManager;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
-/**
- * @covers \OCA\Integriq\Controller\MappingLookupController
- * @uses   \OCA\Integriq\Service\LookupAllowlist
- */
+#[CoversClass(\OCA\Integriq\Controller\MappingLookupController::class)]
+#[UsesClass(\OCA\Integriq\Service\LookupAllowlist::class)]
 class MappingLookupControllerTest extends TestCase {
 
 	/**
