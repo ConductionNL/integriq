@@ -94,7 +94,10 @@ final class ContractMigrationStoreTest extends TestCase {
 		);
 
 		$store = new ContractMigrationStore(objects: $objects, contracts: $this->createMock(SynchronizationContractServiceInterface::class));
-		$store->saveSilently(target: new ObjectFindTarget(register: 'humaniq', schema: 'timeEntry'), uuid: 'entry-1', data: ['hours' => 2]);
+		$store->save(
+			options: $store->silentSave(target: new ObjectFindTarget(register: 'humaniq', schema: 'timeEntry'), uuid: 'entry-1'),
+			data: ['hours' => 2]
+		);
 	}//end testASaveIsSilent()
 
 	/**

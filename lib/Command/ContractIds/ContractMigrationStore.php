@@ -88,24 +88,32 @@ class ContractMigrationStore {
 	}//end each()
 
 	/**
-	 * Save an object silently, as the given data.
+	 * The options of a silent save of one object.
 	 *
-	 * @param ObjectFindTarget     $target The register and schema.
-	 * @param string               $uuid   The object.
-	 * @param array<string, mixed> $data   The data to keep.
+	 * @param ObjectFindTarget $target The register and schema.
+	 * @param string           $uuid   The object.
+	 *
+	 * @return ObjectSaveOptions
+	 *
+	 * @spec openspec/changes/adopt-external-references/specs/jira-tempo-sync/spec.md#requirement-existing-core-objects-hand-their-external-references-to-their-contracts
+	 */
+	public function silentSave(ObjectFindTarget $target, string $uuid): ObjectSaveOptions {
+		return new ObjectSaveOptions(target: $target, uuid: $uuid, policy: new SavePolicy(silent: true));
+	}//end silentSave()
+
+	/**
+	 * Save an object as the given data, without RBAC or multitenancy.
+	 *
+	 * @param ObjectSaveOptions    $options Where and how: see silentSave().
+	 * @param array<string, mixed> $data    The data to keep.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/changes/adopt-external-references/specs/jira-tempo-sync/spec.md#requirement-existing-core-objects-hand-their-external-references-to-their-contracts
 	 */
-	public function saveSilently(ObjectFindTarget $target, string $uuid, array $data): void {
-		$this->objects->saveObject(
-			object: $data,
-			options: new ObjectSaveOptions(target: $target, uuid: $uuid, policy: new SavePolicy(silent: true)),
-			_rbac: false,
-			_multitenancy: false
-		);
-	}//end saveSilently()
+	public function save(ObjectSaveOptions $options, array $data): void {
+		$this->objects->saveObject(object: $data, options: $options, _rbac: false, _multitenancy: false);
+	}//end save()
 
 	/**
 	 * The contracts of one synchronization that target an object, each with its `uuid`.

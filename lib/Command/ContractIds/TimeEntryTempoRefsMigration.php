@@ -208,7 +208,10 @@ class TimeEntryTempoRefsMigration {
 		}
 
 		if ($this->apply === true) {
-			$this->store->saveSilently(target: self::target(), uuid: $uuid, data: self::cleared(entry: ($entry->getObject() ?? [])));
+			$this->store->save(
+				options: $this->store->silentSave(target: self::target(), uuid: $uuid),
+				data: self::cleared(entry: ($entry->getObject() ?? []))
+			);
 		}
 
 		$this->counts['entriesCleared']++;
