@@ -21,6 +21,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Service\IssueTrackerSync;
 
 use InvalidArgumentException;
+use OCA\Integriq\Service\CodeActivity\CodeActivityRecorder;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -37,6 +38,7 @@ final class IssueWebhookReceiver {
 	 * @param InboundIssueSync  $sync     Applies an event to its case.
 	 * @param IssueSyncSettings $settings The stored configuration.
 	 * @param LoggerInterface   $logger   The logger.
+	 * @param CodeActivityRecorder|null $activity Records push and pull request deliveries as code activity.
 	 *
 	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
 	 */
@@ -45,6 +47,7 @@ final class IssueWebhookReceiver {
 		private readonly InboundIssueSync $sync,
 		private readonly IssueSyncSettings $settings,
 		private readonly LoggerInterface $logger,
+		private readonly ?CodeActivityRecorder $activity=null,
 	) {
 	}//end __construct()
 
@@ -84,7 +87,8 @@ final class IssueWebhookReceiver {
 	}//end apply()
 
 	/**
-	 * The answer to one delivery: 400 for a body that is not a GitHub event, 200 `skipped` for an
+	 * The answer to one delivery: 400 for a body that is not a GitHub event, 200 `code-activity`
+	 * for a push or pull request delivery (recorded as code activity), 200 `skipped` for another
 	 * event type the sync does not handle, else the outcome of applying it through `$deliver`.
 	 *
 	 * @param array{headers: array<string, string>, body: string} $delivery The delivery's headers and raw body.
@@ -99,6 +103,12 @@ final class IssueWebhookReceiver {
 			$event = $this->parse(headers: $delivery['headers'], body: $delivery['body']);
 		} catch (InvalidArgumentException) {
 			return ['status' => 400, 'data' => ['error' => 'not a GitHub event']];
+		}
+
+		if ($event === null && $this->activity !== null && CodeActivityRecorder::handles(headers: $delivery['headers']) === true) {
+			$count = $this->activity->record(config: $this->settings->current(), headers: $delivery['headers'], body: $delivery['body']);
+
+			return ['status' => 200, 'data' => ['result' => 'code-activity', 'recorded' => $count]];
 		}
 
 		if ($event === null) {

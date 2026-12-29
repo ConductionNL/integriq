@@ -20,6 +20,9 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Tests\Unit\Service\IssueTrackerSync;
 
+use OCA\Integriq\Service\CodeActivity\CodeActivityStore;
+use OCA\Integriq\Service\CodeActivity\CodeActivityRecorder;
+use OCA\Integriq\Service\CodeActivity\CodeActivityCaseLinker;
 use OCA\Integriq\BackgroundJob\IssueTrackerPollJob;
 use OCA\Integriq\Controller\IssueTrackerWebhookController;
 use OCA\Integriq\Service\Dso\DsoIdentity;
@@ -67,11 +70,12 @@ final class IssueWebhookPathTest extends TestCase {
 	/**
 	 * A receiver over an in-memory store and the given configuration.
 	 *
-	 * @param string $config The stored configuration JSON.
+	 * @param string                    $config   The stored configuration JSON.
+	 * @param CodeActivityRecorder|null $activity The code-activity recorder, if any.
 	 *
 	 * @return IssueWebhookReceiver
 	 */
-	private function receiver(string $config='{"repositories":["example-org/example-repo"],"defaultCaseType":"issue"}'): IssueWebhookReceiver {
+	private function receiver(string $config='{"repositories":["example-org/example-repo"],"defaultCaseType":"issue"}', ?CodeActivityRecorder $activity=null): IssueWebhookReceiver {
 		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
 		$appConfig->method('getValueString')->willReturn($config);
 		$store = $this->createMock(originalClassName: IssueCaseStore::class);
@@ -87,9 +91,41 @@ final class IssueWebhookPathTest extends TestCase {
 			mapper: new GitHubIssueMapper(),
 			sync: $sync,
 			settings: new IssueSyncSettings(appConfig: $appConfig),
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			activity: $activity
 		);
 	}//end receiver()
+
+	/**
+	 * A push delivery goes to the code-activity recorder with the stored configuration; without
+	 * a recorder it is skipped as before.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/github-code-activity/specs/code-activity/spec.md#requirement-a-mapped-author-s-commits-and-pull-requests-become-events
+	 */
+	public function testAPushDeliveryIsRecordedAsCodeActivity(): void {
+		$objects = $this->createMock(originalClassName: ObjectService::class);
+		$objects->expects($this->once())->method('saveObject')->willReturn($this->createMock(originalClassName: ObjectEntity::class));
+		$activity = new CodeActivityRecorder(
+			linker: new CodeActivityCaseLinker(cases: $this->createMock(originalClassName: IssueCaseStore::class)),
+			store: new CodeActivityStore(objectService: $objects)
+		);
+		$config   = '{"repositories":["example-org/example-repo"],"defaultCaseType":"issue","userMap":{"alice-gh":"alice"}}';
+		$delivery = [
+			'headers' => ['x-github-event' => 'push', 'x-github-delivery' => 'd-1'],
+			'body'    => (string) json_encode(value: ['repository' => ['full_name' => 'example-org/example-repo'], 'commits' => [['message' => 'x', 'author' => ['username' => 'alice-gh']]]]),
+		];
+		$never    = function (callable $apply): never {
+			$this->fail('A push is not an issue event and must not reach the issue sync.');
+		};
+
+		$answer  = $this->receiver(config: $config, activity: $activity)->answer(delivery: $delivery, deliver: $never);
+		$without = $this->receiver(config: $config)->answer(delivery: $delivery, deliver: $never);
+
+		$this->assertSame(['status' => 200, 'data' => ['result' => 'code-activity', 'recorded' => 1]], $answer);
+		$this->assertSame('skipped', $without['data']['result']);
+	}//end testAPushDeliveryIsRecordedAsCodeActivity()
 
 	/**
 	 * A controller over a gate that lets the delivery through, or answers with its own response.
