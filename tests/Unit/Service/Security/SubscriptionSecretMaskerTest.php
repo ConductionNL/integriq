@@ -22,12 +22,12 @@ namespace OCA\Integriq\Tests\Unit\Service\Security;
 
 use OCA\Integriq\Service\Security\SensitiveFieldRegistry;
 use OCA\Integriq\Service\Security\SubscriptionSecretMasker;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Integriq\Service\Security\SubscriptionSecretMasker
- * @uses   \OCA\Integriq\Service\Security\SensitiveFieldRegistry
- */
+#[CoversClass(\OCA\Integriq\Service\Security\SubscriptionSecretMasker::class)]
+#[UsesClass(\OCA\Integriq\Service\Security\SensitiveFieldRegistry::class)]
 class SubscriptionSecretMaskerTest extends TestCase {
 
 	/**

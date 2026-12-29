@@ -22,15 +22,15 @@ namespace OCA\Integriq\Tests\Unit\Service;
 
 use OCA\Integriq\Service\Synchronization\PagedFetch;
 use OCA\Integriq\Service\SynchronizationService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use ReflectionMethod;
 
 /**
  * What the engine fetches after one page, per paging style.
- *
- * @covers \OCA\Integriq\Service\SynchronizationService
  */
+#[CoversClass(\OCA\Integriq\Service\SynchronizationService::class)]
 class SynchronizationNextLinkPagingTest extends TestCase {
 
 	private const GRAPH = 'https://graph.microsoft.com/v1.0';

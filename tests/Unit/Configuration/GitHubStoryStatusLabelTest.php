@@ -77,9 +77,9 @@ final class GitHubStoryStatusLabelTest extends TestCase {
 	}//end settings()
 
 	/**
-	 * A case linked to an issue, with labels and a status.
+	 * A case linked to an issue, with labels (its tags, a publication tag among them) and a status.
 	 *
-	 * @param array  $labels The case's labels property.
+	 * @param array  $labels The case's labels.
 	 * @param string $status The case status.
 	 *
 	 * @return array The case.
@@ -88,9 +88,9 @@ final class GitHubStoryStatusLabelTest extends TestCase {
 		return [
 			'externalReference' => 'github:example-org/example-repo#7',
 			'status'            => $status,
+			'tags'              => array_merge(['publicatie:klaar'], $labels),
 			'properties'        => [
 				['name' => 'eigen', 'value' => 'own value'],
-				['name' => 'labels', 'value' => json_encode($labels)],
 			],
 		];
 	}//end case()
@@ -125,11 +125,11 @@ final class GitHubStoryStatusLabelTest extends TestCase {
 			['changed' => $out['changed'], 'case' => $case, 'settings' => $this->settings()]
 		);
 		$this->assertSame(['story', 'points:3', 'status:draft'], $patch['patch']['labels']);
-		$this->assertSame(['repository' => 'example-org/example-repo', 'number' => 7], $patch['target']);
+		$this->assertSame(['repository' => 'example-org/example-repo', 'number' => 7, 'reference' => 'github:example-org/example-repo#7'], $patch['target']);
 	}//end testDraftReplacesReady()
 
 	/**
-	 * The case keeps the labels its issue now has, and its other properties.
+	 * The case keeps the labels its issue now has as its tags, and its publication tag.
 	 *
 	 * @return void
 	 */
@@ -137,9 +137,9 @@ final class GitHubStoryStatusLabelTest extends TestCase {
 		$out = $this->changes(self::case(['story', 'Status:Ready'], self::DRAFT));
 
 		$write = $out['labelWrite'];
-		$this->assertSame('github:example-org/example-repo#7', $write['externalReference']);
-		$this->assertSame('own value', $write['properties'][0]['value']);
-		$this->assertSame(['story', 'status:draft'], json_decode($write['properties'][1]['value'], true));
+		$this->assertArrayNotHasKey('externalReference', $write);
+		$this->assertSame(['story', 'status:draft', 'publicatie:klaar'], $write['tags']);
+		$this->assertArrayNotHasKey('properties', $write);
 	}//end testCaseKeepsTheNewLabels()
 
 	/**

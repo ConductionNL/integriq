@@ -27,13 +27,12 @@ use OCA\Integriq\Exception\StufZknProviderException;
 use OCA\Integriq\Service\StufZkn\StufZdsMessageLog;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
-/**
- * @covers \OCA\Integriq\Service\StufZkn\StufZdsMessageLog
- */
+#[CoversClass(\OCA\Integriq\Service\StufZkn\StufZdsMessageLog::class)]
 class StufZdsMessageLogRowsTest extends TestCase {
 
 	/**

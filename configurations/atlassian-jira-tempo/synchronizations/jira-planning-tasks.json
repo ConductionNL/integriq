@@ -1,0 +1,14 @@
+{
+    "conditions": [],
+    "description": "The contracts of the planninq tasks of Jira issues: each links one Jira issue id to the task that plans its case, with the issue key (originKey). The `jira-issue-planning` flow writes them. It reads nothing itself: the issues come with `jira-issues` and the webhook.",
+    "name": "Jira planning tasks",
+    "slug": "jira-planning-tasks",
+    "sourceConfig": {},
+    "sourceId": "jira-cloud",
+    "sourceTargetMapping": "",
+    "sourceType": "api",
+    "syncMode": "full",
+    "targetId": "planninq/task",
+    "targetType": "register/schema",
+    "version": "1.0.0"
+}

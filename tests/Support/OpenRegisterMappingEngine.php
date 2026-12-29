@@ -25,6 +25,7 @@ use OCA\Integriq\Service\MappingLookup;
 use OCA\Integriq\Service\MappingService;
 use OCA\Integriq\Service\ObjectService;
 use OCA\Integriq\Service\SynchronizationContractService;
+use OCA\Integriq\Twig\MappingContractRuntime;
 use OCA\Integriq\Twig\MappingListRuntime;
 use OCA\Integriq\Twig\MappingRuntime;
 use OCA\Integriq\Twig\MappingFunctionRegistrationListener;
@@ -144,6 +145,10 @@ final class OpenRegisterMappingEngine {
 				$event->registerFunction(
 					new TwigFunction(name: 'lookupAll', callable: [new MappingListRuntime(lookup: $lookup), 'lookupAll'])
 				);
+				$contracts = new MappingContractRuntime(contracts: $synchronizationContractService);
+				foreach (MappingContractRuntime::FUNCTIONS as $name) {
+					$event->registerFunction(new TwigFunction(name: $name, callable: [$contracts, $name]));
+				}
 				foreach (MappingFunctionRegistrationListener::transformFunctions() as $function) {
 					$event->registerFunction($function);
 				}

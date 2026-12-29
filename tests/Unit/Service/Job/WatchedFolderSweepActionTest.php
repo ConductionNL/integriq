@@ -29,13 +29,13 @@ use OCA\Integriq\Service\WatchedFolder\WatchedFileMarker;
 use OCA\Integriq\Service\WatchedFolder\WatchedFolder;
 use OCA\Integriq\Service\WatchedFolder\WatchedFolders;
 use OCA\Integriq\Service\WatchedFolderService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Integriq\Service\Job\WatchedFolderSweepAction
- * @uses   \OCA\Integriq\Service\WatchedFolderService
- * @uses   \OCA\Integriq\Service\WatchedFolder\WatchedFolder
- */
+#[CoversClass(\OCA\Integriq\Service\Job\WatchedFolderSweepAction::class)]
+#[UsesClass(\OCA\Integriq\Service\WatchedFolderService::class)]
+#[UsesClass(\OCA\Integriq\Service\WatchedFolder\WatchedFolder::class)]
 final class WatchedFolderSweepActionTest extends TestCase {
 
 	/**

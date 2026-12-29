@@ -21,6 +21,7 @@ namespace OCA\Integriq\Tests\Unit\Service\Lti;
 use OCA\Integriq\Service\Lti\LtiKeyService;
 use OCA\Integriq\Tests\Unit\Service\Lti\Support\AesTestCrypto;
 use OCA\OpenRegister\Service\ObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use ReflectionMethod;
@@ -28,9 +29,8 @@ use Symfony\Component\HttpFoundation\Exception\BadRequestException;
 
 /**
  * Covers the unknown-status guard of the status transition.
- *
- * @covers \OCA\Integriq\Service\Lti\LtiKeyService
  */
+#[CoversClass(\OCA\Integriq\Service\Lti\LtiKeyService::class)]
 final class LtiKeyServiceTail2Test extends TestCase {
 
 	/**

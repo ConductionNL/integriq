@@ -25,14 +25,14 @@ use OCP\Http\Client\IClient;
 use OCP\Http\Client\IClientService;
 use OCP\Http\Client\IResponse;
 use OCP\IURLGenerator;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
-/**
- * @covers \OCA\Integriq\Service\AgentTools\HttpHermiqVerdictClient
- * @uses   \OCA\Integriq\Service\AgentTools\AgentActionRefusedException
- */
+#[CoversClass(\OCA\Integriq\Service\AgentTools\HttpHermiqVerdictClient::class)]
+#[UsesClass(\OCA\Integriq\Service\AgentTools\AgentActionRefusedException::class)]
 class HttpHermiqVerdictClientTest extends TestCase {
 
 	/**

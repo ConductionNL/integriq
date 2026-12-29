@@ -21,14 +21,14 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service\Synchronization;
 
 use OCA\Integriq\Service\Synchronization\ZipArchiveMembers;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
 /**
  * A small archive no longer allocates the whole byte budget, and a lying size is caught.
- *
- * @covers \OCA\Integriq\Service\Synchronization\ZipArchiveMembers
  */
+#[CoversClass(\OCA\Integriq\Service\Synchronization\ZipArchiveMembers::class)]
 class ZipArchiveMembersDeclaredSizeTest extends TestCase {
 
 	/**
