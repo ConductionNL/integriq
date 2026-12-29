@@ -7,24 +7,6 @@ parameters:
 			path: lib/Controller/XMLResponse.php
 
 		-
-			message: '#^Call to method export\(\) on an unknown class OCA\\Integriq\\Service\\ConfigurationHandlerInterface\.$#'
-			identifier: class.notFound
-			count: 6
-			path: lib/Service/ConfigurationService.php
-
-		-
-			message: '#^Call to method import\(\) on an unknown class OCA\\Integriq\\Service\\ConfigurationHandlerInterface\.$#'
-			identifier: class.notFound
-			count: 1
-			path: lib/Service/ConfigurationService.php
-
-		-
-			message: '#^Property OCA\\Integriq\\Service\\ConfigurationService\:\:\$handlers has unknown class OCA\\Integriq\\Service\\ConfigurationHandlerInterface as its type\.$#'
-			identifier: class.notFound
-			count: 1
-			path: lib/Service/ConfigurationService.php
-
-		-
 			message: '#^PHPDoc tag @throws with type GuzzleHttp\\Exception\\GuzzleException\|OCA\\OpenRegister\\Exception\\ValidationException\|OCP\\AppFramework\\Db\\DoesNotExistException\|OCP\\AppFramework\\Db\\MultipleObjectsReturnedException\|OCP\\Files\\InvalidPathException\|OCP\\Files\\NotFoundException\|Psr\\Container\\ContainerExceptionInterface\|Twig\\Error\\LoaderError\|Twig\\Error\\SyntaxError is not subtype of Throwable$#'
 			identifier: throws.notThrowable
 			count: 1

@@ -60,4 +60,18 @@ class EmlParserTail2Test extends TestCase {
 		$this->assertSame("caf\u{e9} bezoek", $message->getSubject());
 
 	}//end testLatin1EncodedWordIsConvertedToUtf8()
+
+	/**
+	 * An encoded word in a charset PHP does not know keeps its decoded bytes instead of failing the parse.
+	 *
+	 * @return void
+	 */
+	public function testUnknownCharsetKeepsTheDecodedBytes(): void {
+		$message = (new EmlParser())->parse(
+			"From: a@example.org\nSubject: =?X-NO-SUCH-CHARSET?Q?caf=E9_bezoek?=\n\nbody"
+		);
+
+		$this->assertSame("caf\xe9 bezoek", $message->getSubject());
+
+	}//end testUnknownCharsetKeepsTheDecodedBytes()
 }//end class
