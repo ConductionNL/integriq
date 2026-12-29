@@ -245,10 +245,6 @@ class ObjectEntity extends Entity implements ObjectEntityInterface {
 			}
 		}
 
-		if (array_key_exists('id', $self) === true && is_string($self['id']) === true) {
-			$this->uuid = $self['id'];
-		}
-
 		$this->object = $object;
 		return $this;
 	}

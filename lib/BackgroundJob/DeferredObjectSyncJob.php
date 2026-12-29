@@ -107,9 +107,18 @@ class DeferredObjectSyncJob extends ActorForwardedJob {
 		}
 
 		try {
-			return (new ObjectEntity())->hydrateObject($entry['object']);
+			$object = (new ObjectEntity())->hydrateObject($entry['object']);
 		} catch (\Throwable $e) {
 			return null;
 		}
+
+		// hydrateObject() leaves the uuid unset: the serialised `@self.id` is the uuid, not a field it maps.
+		$uuid = (string)($entry['uuid'] ?? ($entry['object']['@self']['id'] ?? ''));
+		if ($uuid === '') {
+			return null;
+		}
+
+		$object->setUuid($uuid);
+		return $object;
 	}//end objectOf()
 }//end class
