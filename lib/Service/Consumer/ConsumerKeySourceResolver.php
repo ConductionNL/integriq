@@ -499,9 +499,6 @@ class ConsumerKeySourceResolver {
 	 * @return string The PEM.
 	 *
 	 * @throws AuthenticationException When the key is not RSA or names another algorithm.
-	 *
-	 * @psalm-suppress InternalClass  The JWT framework marks its RSA key converter internal; it is the
-	 * @psalm-suppress InternalMethod only converter from a published JWK to a PEM the verifier accepts.
 	 */
 	private static function publicPem(JWK $key, string $algorithm): string {
 		if ($key->has('alg') === true && $key->get('alg') !== $algorithm) {
@@ -516,11 +513,32 @@ class ConsumerKeySourceResolver {
 		}
 
 		try {
-			return RSA::loadFormat(type: 'JWK', key: json_encode(value: $key->toPublic(), flags: JSON_THROW_ON_ERROR))->toString(type: 'PKCS8');
+			return self::rsaPem(key: $key->toPublic());
 		} catch (Throwable $exception) {
 			throw self::refused(reason: 'The published key could not be read');
 		}
 	}//end publicPem()
+
+	/**
+	 * The PKCS8 PEM of a public RSA JWK.
+	 *
+	 * An empty modulus or exponent is refused here, because not every phpseclib
+	 * release refuses it while loading.
+	 *
+	 * @param JWK $key The public RSA key.
+	 *
+	 * @return string The PEM.
+	 *
+	 * @throws \InvalidArgumentException When the modulus or exponent is empty.
+	 */
+	private static function rsaPem(JWK $key): string {
+		$values = $key->all();
+		if (self::nonEmptyString(value: ($values['n'] ?? null)) === null || self::nonEmptyString(value: ($values['e'] ?? null)) === null) {
+			throw new \InvalidArgumentException('The key has no modulus or exponent');
+		}
+
+		return RSA::loadFormat(type: 'JWK', key: json_encode(value: $key, flags: JSON_THROW_ON_ERROR))->toString(type: 'PKCS8');
+	}//end rsaPem()
 
 	/**
 	 * A refusal in the shape every inbound check answers.
