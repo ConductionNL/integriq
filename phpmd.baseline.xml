@@ -4,7 +4,6 @@
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Adapters/Slo/SloCurriculumTreeWalker.php"/>
   <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/Adapters/Support/SupplierSourceCall.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/AppInfo/Application.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\MissingImport" file="lib/AppInfo/Application.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Auth/Idp/Adapter/OidcLoginStore.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Auth/Idp/Adapter/OidcRelyingPartyAdapter.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Auth/Idp/Adapter/OidcRelyingPartyAdapter.php"/>
