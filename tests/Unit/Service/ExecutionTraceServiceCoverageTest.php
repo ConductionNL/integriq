@@ -240,6 +240,35 @@ class ExecutionTraceServiceCoverageTest extends TestCase {
 	}//end testAJobReplayRunsTheJobIntoTheNewTrace()
 
 	/**
+	 * A forced job replay makes the same call as a dry-run one: the job runs for real,
+	 * and only the new trace says it is not a dry run.
+	 *
+	 * @return void
+	 */
+	public function testAForcedJobReplayRunsTheSameCall(): void {
+		$job = ObjectServiceMockBuilder::objectEntity($this, ['name' => 'nightly'], 'job-1');
+		$this->objects->method('find')->willReturnCallback(
+			fn (string $id): ObjectEntity => $id === 'orig-1' ? $this->original(entryPoint: 'job', entryPointId: 'job-1') : $job
+		);
+
+		$jobService = $this->createMock(JobService::class);
+		$jobService->expects($this->once())
+			->method('executeJob')
+			->with(
+				$job,
+				true,
+				$this->callback(static fn (ExecutionTraceContext $trace): bool => $trace->getReplayOf() === 'orig-1' && $trace->isDryRun() === false)
+			)
+			->willReturn($job);
+		$this->container->method('get')->with(JobService::class)->willReturn($jobService);
+
+		$this->service->replay(traceId: 'orig-1', actorUid: 'admin', force: true);
+
+		$this->assertSame('success', $this->saved['status']);
+		$this->assertFalse($this->saved['dryRun']);
+	}//end testAForcedJobReplayRunsTheSameCall()
+
+	/**
 	 * A job that fails to run is logged and recorded as a failed replay.
 	 *
 	 * @return void

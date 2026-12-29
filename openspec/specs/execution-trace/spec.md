@@ -170,8 +170,10 @@ or persisted side-effect for the replayed execution: for a `sync`-entryPoint
 trace it MUST invoke `SynchronizationService::replaySynchronizationItem()`
 with `isTest: true` (reusing `synchronization-engine` REQ-011's existing
 no-write guarantee); for a `job`-entryPoint trace it MUST invoke
-`JobService::executeJob()`'s existing test mode (`job-management`
-REQ-JOB-002); for an `event`-entryPoint trace of `action.kind: webhook` it
+`JobService::executeJob()` with `forceRun: true`, which runs the job for
+real and writes a `job_log`: `executeJob()` has no dry-run mode, and
+`forceRun` only skips the enabled and schedule checks (`job-management`
+REQ-JOB-002), so a job replay is never a dry run; for an `event`-entryPoint trace of `action.kind: webhook` it
 MUST resolve and return the request that would be dispatched WITHOUT
 invoking the network call; for an `endpoint`-entryPoint trace it MUST run
 `processRules()` with `dryRun: true` (`rule-pipeline` REQ-RULE-011),
@@ -192,6 +194,14 @@ trace.
 - **AND** a new `execution_trace` is persisted with `isReplay: true,
   dryRun: true, replayOf: '<original id>'`
 - @e2e exclude covered by `tests/Unit/Service/ExecutionTraceServiceTest.php::testDryRunReplayOfSyncTraceForwardsIsTestTrue` (phpunit); replaySynchronizationItem() is called with isTest true, the only object saved is the new trace (no contract, no target), and that trace carries isReplay true, dryRun true and replayOf the original id
+
+#### Scenario: A job replay is described as the code runs it
+
+- **GIVEN** an `execution_trace` with `entryPoint: 'job'`
+- **WHEN** an admin calls replay, with or without `force`
+- **THEN** `JobService::executeJob()` is invoked with `forceRun: true` and the new trace
+- **AND** the job runs for real and writes a `job_log`; there is no dry run of a job
+- @e2e exclude covered by `tests/Unit/Service/ExecutionTraceServiceCoverageTest.php::testAJobReplayRunsTheJobIntoTheNewTrace` and `::testAForcedJobReplayRunsTheSameCall` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a dry-run replay of a webhook event-entryPoint trace never dispatches
 
@@ -220,7 +230,7 @@ real write using the SAME dispatch mechanism the original execution would
 have used, never a bespoke re-implementation: `sync`-entryPoint traces
 dispatch via `SynchronizationService::replaySynchronizationItem(isTest:
 false)`; `job`-entryPoint traces dispatch via `JobService::executeJob()`
-with test mode off; `event`-entryPoint traces dispatch via the existing
+with `forceRun: true`, the same call as a dry-run replay of a job; `event`-entryPoint traces dispatch via the existing
 `EventService::attemptDelivery()` / `dead-letter-replay` REQ-DLR-003 path
 unchanged; `endpoint`-entryPoint traces dispatch via `processRules()` with
 `dryRun: false` (ordinary execution). A forced replay MUST NEVER read
