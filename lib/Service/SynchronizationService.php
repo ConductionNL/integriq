@@ -2108,7 +2108,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @return array<int, mixed> The synchronization objects.
 	 *
-	 * @spec openspec/changes/object-event-sync-lookup/specs/synchronization-engine/spec.md#requirement-an-object-write-reads-the-synchronizations-once-per-request
+	 * @spec openspec/specs/synchronization-engine/spec.md
 	 */
 	private function eventSynchronizationObjects(array $filters): array {
 		$key = (string) json_encode($filters);
@@ -2130,7 +2130,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @return array<int, mixed> The synchronization objects.
 	 *
-	 * @spec openspec/changes/object-event-sync-lookup/specs/synchronization-engine/spec.md#requirement-an-object-write-reads-the-synchronizations-once-per-request
+	 * @spec openspec/specs/synchronization-engine/spec.md
 	 */
 	private function storedSynchronizationObjects(array $filters): array {
 		try {

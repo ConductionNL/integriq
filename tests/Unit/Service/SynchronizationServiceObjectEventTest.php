@@ -95,6 +95,13 @@ class SynchronizationServiceObjectEventTest extends TestCase {
 	private array $contracts = [];
 
 	/**
+	 * The filters of every stored-row synchronization search, in order.
+	 *
+	 * @var array<int, array>
+	 */
+	private array $slugSearches = [];
+
+	/**
 	 * The service under test, with its run entry points replaced.
 	 *
 	 * @var SynchronizationService&MockObject
@@ -130,6 +137,18 @@ class SynchronizationServiceObjectEventTest extends TestCase {
 			}
 		);
 
+		$this->orObjectService->method('searchObjectsBySlug')->willReturnCallback(
+			function ($target, array $filters = []) {
+				$this->slugSearches[] = $filters;
+				$rows = $this->registerSchemaSyncs;
+				if (isset($filters['sourceType']) === false) {
+					$rows = $this->direct;
+				}
+
+				return array_map(fn (array $s) => $this->entity(payload: $s), $rows);
+			}
+		);
+
 		$this->service = $this->getMockBuilder(SynchronizationService::class)
 			->setConstructorArgs(
 				[
@@ -159,6 +178,7 @@ class SynchronizationServiceObjectEventTest extends TestCase {
 	private function entity(array $payload): ObjectEntity {
 		$entity = $this->createMock(ObjectEntity::class);
 		$entity->method('jsonSerialize')->willReturn($payload);
+		$entity->method('getObject')->willReturn($payload);
 
 		return $entity;
 
@@ -363,6 +383,53 @@ class SynchronizationServiceObjectEventTest extends TestCase {
 	}//end testRelatedObjectTriggersRunAgainstTheResolvedParent()
 
 	/**
+	 * A create and an update of the same write read the synchronizations once per
+	 * filter, as stored rows, and never through the rendered findAll.
+	 *
+	 * @return void
+	 */
+	public function testOneWriteReadsEachSynchronizationLookupOnce(): void {
+		$this->direct = [['id' => 'push']];
+		$this->orObjectService->expects($this->never())->method('findAll');
+		$this->service->expects($this->exactly(2))->method('synchronize')->willReturn([]);
+
+		$this->service->handleObjectEventSynchronization(object: $this->eventObject(), eventMutationType: 'create');
+		$this->service->handleObjectEventSynchronization(object: $this->eventObject(), eventMutationType: 'update');
+
+		$this->assertSame(expected: [['sourceId' => '5/7'], ['sourceType' => 'register/schema']], actual: $this->slugSearches);
+
+	}//end testOneWriteReadsEachSynchronizationLookupOnce()
+
+	/**
+	 * Writing an object that may be a synchronization empties the kept lookups, so
+	 * the event after it reads them again and sees the new synchronization.
+	 *
+	 * @return void
+	 */
+	public function testWritingASynchronizationReadsTheLookupsAgain(): void {
+		$ran = [];
+		$this->service->method('synchronize')->willReturnCallback(
+			function ($synchronization) use (&$ran) {
+				$ran[] = $synchronization['id'];
+				return [];
+			}
+		);
+		$this->service->handleObjectEventSynchronization(object: $this->eventObject(), eventMutationType: 'create');
+
+		$this->direct = [['id' => 'new-push']];
+		$this->service->handleObjectEventSynchronization(object: $this->eventObject(), eventMutationType: 'update');
+		$this->assertCount(expectedCount: 2, haystack: $this->slugSearches, message: 'a plain object keeps the lookups');
+
+		$this->service->handleObjectEventSynchronization(
+			object: $this->eventObject(body: ['sourceId' => '5/7', 'sourceType' => 'register/schema']),
+			eventMutationType: 'update'
+		);
+		$this->assertCount(expectedCount: 4, haystack: $this->slugSearches, message: 'a synchronization-shaped object reads them again');
+		$this->assertSame(expected: ['new-push'], actual: $ran);
+
+	}//end testWritingASynchronizationReadsTheLookupsAgain()
+
+	/**
 	 * Nothing escapes into the host save: a missing synchronization store reads as
 	 * "nothing to run", and any other failure is logged.
 	 *
@@ -370,18 +437,23 @@ class SynchronizationServiceObjectEventTest extends TestCase {
 	 */
 	public function testNoFailureEscapesIntoTheHostSave(): void {
 		$orObjectService = $this->createMock(OrObjectService::class);
+		$orObjectService->method('searchObjectsBySlug')->willThrowException(new DoesNotExistException('register integriq not found'));
 		$orObjectService->expects($this->exactly(3))->method('findAll')->willReturnOnConsecutiveCalls(
 			$this->throwException(new DoesNotExistException('register integriq not found')),
 			$this->throwException(new DoesNotExistException('register integriq not found')),
 			$this->throwException(new RuntimeException('database gone'))
 		);
+		$debug = [];
 		$logger = $this->createMock(LoggerInterface::class);
-		$logger->expects($this->exactly(2))->method('debug')
-			->with($this->stringContains('integriq synchronization store not found'));
+		$logger->method('debug')->willReturnCallback(
+			function (string $message) use (&$debug) {
+				$debug[] = $message;
+			}
+		);
 		$logger->expects($this->once())->method('error')
 			->with('Failed to handle object event synchronization: database gone', $this->arrayHasKey('exception'));
 
-		$service = new SynchronizationService(
+		$build = fn (): SynchronizationService => new SynchronizationService(
 			$this->createMock(CallService::class),
 			$this->createMock(MappingService::class),
 			$this->createMock(ContainerInterface::class),
@@ -393,8 +465,16 @@ class SynchronizationServiceObjectEventTest extends TestCase {
 			$this->createMock(SynchronizationApprovalGate::class)
 		);
 
+		// A missing store reads as nothing to run, and the second event of the request reads nothing again.
+		$service = $build();
 		$service->handleObjectEventSynchronization(object: $this->eventObject(), eventMutationType: 'create');
-		$service->handleObjectEventSynchronization(object: $this->eventObject(), eventMutationType: 'create');
+		$service->handleObjectEventSynchronization(object: $this->eventObject(), eventMutationType: 'update');
+
+		// Any other failure, in the next request, is logged.
+		$build()->handleObjectEventSynchronization(object: $this->eventObject(), eventMutationType: 'create');
+
+		$storeMissing = array_filter($debug, fn (string $m): bool => str_contains($m, 'integriq synchronization store not found'));
+		$this->assertCount(expectedCount: 2, haystack: $storeMissing);
 
 	}//end testNoFailureEscapesIntoTheHostSave()
 
