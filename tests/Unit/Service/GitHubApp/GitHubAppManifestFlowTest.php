@@ -148,6 +148,8 @@ final class GitHubAppManifestFlowTest extends TestCase {
 	 * a personal account is not looked up.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/github-app-connection/spec.md#scenario-a-personal-account-named-as-the-organisation-is-refused
 	 */
 	public function testAPersonalAccountNamedAsOrganisationIsRefusedBeforeTheBrowserLeaves(): void {
 		$asked        = [];

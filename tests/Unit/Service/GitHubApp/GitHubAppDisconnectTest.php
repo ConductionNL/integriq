@@ -66,6 +66,8 @@ final class GitHubAppDisconnectTest extends TestCase {
 	 * Disconnecting clears the facts and the sync's pointer, removes the credential and links the App's page.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/github-app-connection/spec.md#scenario-disconnect-clears-every-step
 	 */
 	public function testDisconnectClearsEveryStep(): void {
 		$answer = $this->disconnect()->disconnect();
