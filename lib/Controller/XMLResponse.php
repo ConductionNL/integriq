@@ -75,10 +75,9 @@ class XMLResponse extends Response {
 		parent::__construct(status: $status);
 
 		// Set response data.
+		$this->data = ['content' => $data];
 		if (is_array($data) === true) {
 			$this->data = $data;
-		} else {
-			$this->data = ['content' => $data];
 		}
 
 		// Set headers.
