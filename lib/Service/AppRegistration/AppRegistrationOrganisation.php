@@ -22,7 +22,6 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Service\AppRegistration;
 
-use OCA\Integriq\Repair\EnsureSyncServiceAccount;
 use OCA\Integriq\Service\Helper\OrganisationBoundary;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\IUserManager;
@@ -46,6 +45,11 @@ class AppRegistrationOrganisation {
 	 * OpenRegister's organisation service, resolved lazily.
 	 */
 	private const ORGANISATIONS = 'OCA\OpenRegister\Service\OrganisationService';
+
+	/**
+	 * The sync service account the EnsureSyncServiceAccount repair step creates.
+	 */
+	private const SYNC_ACCOUNT = 'integriq-sync';
 
 	/**
 	 * Constructor.
@@ -136,7 +140,7 @@ class AppRegistrationOrganisation {
 	 * @return void
 	 */
 	private function enrolSyncAccount(?object $service, string $organisation): void {
-		$account = EnsureSyncServiceAccount::USER_ID;
+		$account = self::SYNC_ACCOUNT;
 		if ($service === null || method_exists($service, 'joinOrganisation') === false || $this->users->userExists($account) === false) {
 			return;
 		}

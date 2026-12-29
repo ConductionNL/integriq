@@ -83,6 +83,13 @@ export default {
 
 	components: { NcNoteCard, SourceAppRegistrationPanel },
 
+	/**
+	 * The section context the registration panel reads: the `github-app` source.
+	 *
+	 * @return {{cnSectionContext: object}} the provided context
+	 *
+	 * @spec openspec/specs/github-app-connection/spec.md#requirement-the-github-app-is-connected-through-the-github-app-sources-registration-req-gha-011
+	 */
 	provide() {
 		return {
 			cnSectionContext: computed(() => ({

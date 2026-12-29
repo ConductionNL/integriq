@@ -21,10 +21,10 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Repair;
 
 use OCA\Integriq\Repair\RemoveGitHubAppConnectionKey;
-use OCA\Integriq\Service\AppRegistration\AppRegistrationCredentials;
 use OCP\IAppConfig;
 use OCP\Migration\IOutput;
 use PHPUnit\Framework\TestCase;
+use Psr\Container\ContainerInterface;
 use RuntimeException;
 
 /**
@@ -50,46 +50,85 @@ final class RemoveGitHubAppConnectionKeyTest extends TestCase {
 		return $config;
 	}//end appConfig()
 
-	public function testTheKeyAndThePersonalCredentialItNamedGo(): void {
-		$deleted     = false;
-		$credentials = $this->createMock(AppRegistrationCredentials::class);
-		$credentials->expects(self::once())->method('forget')->with('cred-old', 'personal');
+	/**
+	 * A container answering a broker that records what it forgot, or refuses.
+	 *
+	 * @param object $broker The broker double.
+	 *
+	 * @return ContainerInterface
+	 */
+	private function container(object $broker): ContainerInterface {
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->with('OCA\OpenRegister\Service\Credential\CredentialBrokerService')->willReturn($broker);
 
-		$step = new RemoveGitHubAppConnectionKey(appConfig: $this->appConfig(value: '{"credentialId":"cred-old","slug":"app"}', deleted: $deleted), credentials: $credentials);
+		return $container;
+	}//end container()
+
+	/**
+	 * A broker double.
+	 *
+	 * @param bool $refuse Whether forget() throws.
+	 *
+	 * @return object
+	 */
+	private static function broker(bool $refuse=false): object {
+		return new class($refuse) {
+			/** @var list<array{0: string, 1: string}> */
+			public array $forgotten = [];
+
+			public function __construct(private readonly bool $refuse) {
+			}
+
+			public function forget(string $id, string $scope): void {
+				if ($this->refuse === true) {
+					throw new RuntimeException('refused');
+				}
+
+				$this->forgotten[] = [$id, $scope];
+			}
+		};
+	}//end broker()
+
+	public function testTheKeyAndThePersonalCredentialItNamedGo(): void {
+		$deleted = false;
+		$broker  = self::broker();
+
+		$step = new RemoveGitHubAppConnectionKey(appConfig: $this->appConfig(value: '{"credentialId":"cred-old","slug":"app"}', deleted: $deleted), container: $this->container(broker: $broker));
 		$step->run(output: $this->createMock(IOutput::class));
 
 		self::assertTrue($deleted);
+		self::assertSame([['cred-old', 'personal']], $broker->forgotten);
 		self::assertNotSame('', $step->getName());
 	}//end testTheKeyAndThePersonalCredentialItNamedGo()
 
 	public function testABrokerRefusalStillRemovesTheKey(): void {
-		$deleted     = false;
-		$credentials = $this->createMock(AppRegistrationCredentials::class);
-		$credentials->method('forget')->willThrowException(new RuntimeException('refused'));
-		$output = $this->createMock(IOutput::class);
+		$deleted = false;
+		$output  = $this->createMock(IOutput::class);
 		$output->expects(self::once())->method('warning');
 
-		(new RemoveGitHubAppConnectionKey(appConfig: $this->appConfig(value: '{"credentialId":"cred-old"}', deleted: $deleted), credentials: $credentials))->run(output: $output);
+		(new RemoveGitHubAppConnectionKey(appConfig: $this->appConfig(value: '{"credentialId":"cred-old"}', deleted: $deleted), container: $this->container(broker: self::broker(refuse: true))))->run(output: $output);
 
 		self::assertTrue($deleted);
 	}//end testABrokerRefusalStillRemovesTheKey()
 
 	public function testWithoutTheKeyNothingHappens(): void {
-		$deleted     = false;
-		$credentials = $this->createMock(AppRegistrationCredentials::class);
-		$credentials->expects(self::never())->method('forget');
+		$deleted = false;
+		$broker  = self::broker();
 
-		(new RemoveGitHubAppConnectionKey(appConfig: $this->appConfig(value: null, deleted: $deleted), credentials: $credentials))->run(output: $this->createMock(IOutput::class));
+		(new RemoveGitHubAppConnectionKey(appConfig: $this->appConfig(value: null, deleted: $deleted), container: $this->container(broker: $broker)))->run(output: $this->createMock(IOutput::class));
+
+		self::assertSame([], $broker->forgotten);
 
 		self::assertFalse($deleted);
 	}//end testWithoutTheKeyNothingHappens()
 
 	public function testAKeyWithoutACredentialIsRemovedAlone(): void {
-		$deleted     = false;
-		$credentials = $this->createMock(AppRegistrationCredentials::class);
-		$credentials->expects(self::never())->method('forget');
+		$deleted = false;
+		$broker  = self::broker();
 
-		(new RemoveGitHubAppConnectionKey(appConfig: $this->appConfig(value: 'not json', deleted: $deleted), credentials: $credentials))->run(output: $this->createMock(IOutput::class));
+		(new RemoveGitHubAppConnectionKey(appConfig: $this->appConfig(value: 'not json', deleted: $deleted), container: $this->container(broker: $broker)))->run(output: $this->createMock(IOutput::class));
+
+		self::assertSame([], $broker->forgotten);
 
 		self::assertTrue($deleted);
 	}//end testAKeyWithoutACredentialIsRemovedAlone()
