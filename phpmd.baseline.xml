@@ -131,7 +131,6 @@
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Outbound/Call/CallRecorder.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Outbound/Call/CallReplayService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/Outbound/Call/CallReplayService.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Outbound/Call/MappingVersionService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Outbound/Call/VerdictService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Outbound/ForwardService.php"/>
   <violation rule="PHPMD\Rule\UnusedLocalVariable" file="lib/Outbound/Identity/HoldQueue.php"/>
