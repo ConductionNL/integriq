@@ -1968,27 +1968,33 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		// synchronization cost about 1.5 ms each, on every object write in every app.
 		$matches = array_filter(
 			$candidates,
-			function (array|ObjectEntity $candidate) use ($relatedSourceId, $mutationType): bool {
-				$synchronization = $candidate;
-				if ($candidate instanceof ObjectEntity) {
-					$synchronization = ($candidate->getObject() ?? []);
-				}
-
-				$sourceConfig = ($synchronization['sourceConfig'] ?? []);
-				$triggerConfig = ($sourceConfig['triggerFromRelatedObjects'] ?? null);
-
-				if (is_array($triggerConfig) === false || isset($triggerConfig[$relatedSourceId]) === false) {
-					return false;
-				}
-
-				return $this->isRelatedTriggerConfigAllowed(triggerSourceConfig: $triggerConfig[$relatedSourceId], mutationType: $mutationType);
-			}
+			fn (array|ObjectEntity $candidate): bool => $this->isRelatedTriggerConfigAllowed(
+				triggerSourceConfig: $this->relatedTriggerConfig(candidate: $candidate, relatedSourceId: $relatedSourceId),
+				mutationType: $mutationType
+			)
 		);
 
 		return array_values(
 			array_map(fn ($object): array => $this->toSynchronization(synchronization: $object), $matches)
 		);
 	}//end findAllByRelatedObjectTrigger()
+
+	/**
+	 * The related-object trigger config a synchronization holds for one register/schema, from its stored data.
+	 *
+	 * @param array|ObjectEntity $candidate The synchronization, as stored row or array.
+	 * @param string $relatedSourceId The related object's register/schema.
+	 *
+	 * @return mixed The trigger config for that register/schema, or null when there is none.
+	 */
+	private function relatedTriggerConfig(array|ObjectEntity $candidate, string $relatedSourceId): mixed {
+		$synchronization = $candidate;
+		if ($candidate instanceof ObjectEntity) {
+			$synchronization = ($candidate->getObject() ?? []);
+		}
+
+		return ($synchronization['sourceConfig']['triggerFromRelatedObjects'][$relatedSourceId] ?? null);
+	}//end relatedTriggerConfig()
 
 	/**
 	 * Validates trigger configuration for one related source entry.
@@ -2172,6 +2178,22 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	}//end forgetEventLookups()
 
 	/**
+	 * The event's object as an array; drops the kept lookups when it may be a synchronization.
+	 *
+	 * @param ObjectEntity $object The object from the event.
+	 *
+	 * @return array<string, mixed> The object as an array.
+	 */
+	private function eventObjectArray(ObjectEntity $object): array {
+		$objectArray = $object->jsonSerialize();
+		if ($this->mayBeSynchronization(objectArray: $objectArray) === true) {
+			self::forgetEventLookups();
+		}
+
+		return $objectArray;
+	}//end eventObjectArray()
+
+	/**
 	 * Whether the written object may be a synchronization, which makes the kept lookups stale.
 	 *
 	 * Errs towards yes: any object with a source id or a source type empties the lookups, which
@@ -2281,10 +2303,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			return;
 		}
 
-		$objectArray = $object->jsonSerialize();
-		if ($this->mayBeSynchronization(objectArray: $objectArray) === true) {
-			self::forgetEventLookups();
-		}
+		$objectArray = $this->eventObjectArray(object: $object);
 
 		$processedSynchronizationIds = $this->pushDirectSynchronizations(
 			object: $object,
