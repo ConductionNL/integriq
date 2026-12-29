@@ -57,6 +57,8 @@ class ViewRegisterIdCache {
 	 * @param mixed $register The deleted object's register.
 	 *
 	 * @return bool True when the object is certainly not in the vng-gemma register.
+	 *
+	 * @spec openspec/specs/job-scheduling/spec.md#requirement-work-deferred-off-a-request-runs-on-the-cron-worker-with-its-dispatch-time-context-req-007
 	 */
 	public function isOutside(mixed $register): bool {
 		if ($this->cacheFactory === null || $register === null) {
