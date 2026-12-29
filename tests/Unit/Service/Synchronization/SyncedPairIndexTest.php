@@ -223,6 +223,21 @@ class SyncedPairIndexTest extends TestCase {
 		$this->assertFalse($index->follows(register: 8, schema: 9));
 	}//end testAnUnresolvableTargetMakesEveryPairPossiblyOwned()
 
+	public function testATargetInARegisterThisInstanceDoesNotHaveGuardsNothing(): void {
+		$this->objects->method('findAll')->willReturn(['results' => [$this->synchronization(['sourceId' => '1/2', 'targetId' => 'spectr/tender'])]]);
+		$missing = new class {
+			public function find(string $id, bool $_rbac = true, bool $_multitenancy = true): object {
+				throw new DoesNotExistException('no register ' . $id);
+			}
+		};
+		$this->container->method('get')->willReturn($missing);
+
+		$index = $this->index();
+		$this->assertFalse($index->mayOwn(register: 8, schema: 9));
+		$this->assertTrue($index->mayOwn(register: 'spectr', schema: 'tender'));
+		$this->assertTrue($index->mayOwn(register: 1, schema: 2));
+	}//end testATargetInARegisterThisInstanceDoesNotHaveGuardsNothing()
+
 	public function testASynchronizationIsRecognisedByItsSourceAndTargetType(): void {
 		$this->assertTrue($this->index()->isSynchronization(data: ['sourceType' => 'api', 'targetType' => 'register/schema']));
 		$this->assertFalse($this->index()->isSynchronization(data: ['sourceType' => 'api']));

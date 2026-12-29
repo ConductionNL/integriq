@@ -41,6 +41,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Service\Integration;
 
+use OCA\Integriq\Service\Synchronization\SyncedPairIndex;
 use OCA\OpenRegister\Kernel\Contracts\ObjectRef;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Service\Integration\AbstractIntegrationProvider;
@@ -77,12 +78,14 @@ class SynchronizationContractProvider extends AbstractIntegrationProvider {
 	 * @param IAppConfig $appConfig App config used to check the chain-C cutover flag.
 	 * @param IL10N $l10n Translator for user-facing labels and messages.
 	 * @param WriteBackConflictReader $writeBack Reads a refused write-back on the object.
+	 * @param SyncedPairIndex|null $pairs The cached pairs synchronizations write to; null reads every object.
 	 */
 	public function __construct(
 		private readonly ObjectService $objectService,
 		private readonly IAppConfig $appConfig,
 		private readonly IL10N $l10n,
 		private readonly WriteBackConflictReader $writeBack,
+		private readonly ?SyncedPairIndex $pairs = null,
 	) {
 
 	}//end __construct()
@@ -171,6 +174,12 @@ class SynchronizationContractProvider extends AbstractIntegrationProvider {
 		$schema = (string) $ref->schema;
 		$objectId = $ref->id;
 		if ($this->isEnabled() === false) {
+			return [];
+		}
+
+		// Only a synchronization writes a contract's target: an object in a pair none writes to has none.
+		// This list also runs while an object is deleted, so the answer comes from the cache, without a query.
+		if ($this->pairs !== null && $this->pairs->mayOwn(register: $ref->register, schema: $ref->schema) === false) {
 			return [];
 		}
 

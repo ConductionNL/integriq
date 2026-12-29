@@ -324,6 +324,11 @@ class SyncedPairIndex {
 				continue;
 			}
 
+			// The register or schema does not exist here (its app is not installed), so no object is in the pair.
+			if ($registerId === '' || $schemaId === '') {
+				continue;
+			}
+
 			$guarded["$registerId/$schemaId"] = true;
 		}
 
@@ -336,7 +341,7 @@ class SyncedPairIndex {
 	 * @param string $mapper    The OpenRegister mapper class.
 	 * @param string $reference The id or slug.
 	 *
-	 * @return string|null The id; null when it could not be resolved.
+	 * @return string|null The id; an empty string when the register or schema does not exist; null when it could not be resolved.
 	 */
 	private function idOf(string $mapper, string $reference): ?string {
 		if (ctype_digit($reference) === true) {
@@ -347,6 +352,9 @@ class SyncedPairIndex {
 			// Unscoped: the pair set classifies objects for every user alike.
 			$entity = $this->container->get($mapper)->find($reference, _rbac: false, _multitenancy: false);
 			return (string)$entity->getId();
+		} catch (DoesNotExistException $e) {
+			// A target in a register this instance does not have: nothing to guard there.
+			return '';
 		} catch (Throwable $e) {
 			$this->logger->info('integriq could not resolve the synchronization target ' . $reference . ': ' . $e->getMessage());
 			return null;
