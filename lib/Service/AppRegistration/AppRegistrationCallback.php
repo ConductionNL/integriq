@@ -94,11 +94,7 @@ final class AppRegistrationCallback {
 	 * @spec openspec/changes/provider-app-registration/specs/provider-app-registration/spec.md#requirement-a-provider-app-is-registered-from-configuration-req-par-001
 	 */
 	public function handle(ObjectEntity $source, string $userId, array $query): array {
-		try {
-			$registration = new RegistrationConfig(source: $source);
-		} catch (\InvalidArgumentException $exception) {
-			throw new RuntimeException(message: $exception->getMessage());
-		}
+		$registration = new RegistrationConfig(source: $source);
 
 		$install = $registration->section(name: 'install');
 		$param   = (string) ($install['callbackParam'] ?? '');
