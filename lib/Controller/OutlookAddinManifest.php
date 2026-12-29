@@ -9,8 +9,8 @@
  * add-in id is derived from the instance id, so downloading the manifest
  * again yields the same add-in, not a second one.
  *
- * @category Service
- * @package  OCA\Integriq\Service\Mail
+ * @category Controller
+ * @package  OCA\Integriq\Controller
  *
  * @author    Conduction Development Team <info@conduction.nl>
  * @copyright 2026 Conduction B.V.
@@ -26,7 +26,7 @@
 
 declare(strict_types=1);
 
-namespace OCA\Integriq\Service\Mail;
+namespace OCA\Integriq\Controller;
 
 use DOMDocument;
 use DOMElement;
