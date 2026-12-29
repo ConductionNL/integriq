@@ -1338,10 +1338,9 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		?bool $justByOriginId = false,
 		?array &$allMatches = null,
 	): ?array {
+		$filters = ['synchronizationId' => $synchronizationId, 'originId' => $originId];
 		if ($justByOriginId === true) {
 			$filters = ['originId' => $originId];
-		} else {
-			$filters = ['synchronizationId' => $synchronizationId, 'originId' => $originId];
 		}
 
 		$matches = $this->findAllContractObjects(filters: $filters);
@@ -2225,7 +2224,9 @@ class SynchronizationService implements SynchronizationServiceInterface {
 						object: $eventObject,
 						mutationType: 'delete'
 					);
-				} else {
+				}
+
+				if ($eventMutationType !== 'delete') {
 					$this->pushOnObjectEvent(synchronization: $synchronization, object: $object, objectArray: $objectArray);
 				}
 
@@ -6899,13 +6900,19 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 */
 	private function runAfterRules(ContractRun $run, array $contract): ?JSONResponse {
 		$synchronization = $run->synchronization;
+		$registerSchema = null;
+		$objectId = null;
 		if (($synchronization['targetType'] ?? null) === 'register/schema') {
 			$registerSchema = ($synchronization['targetId'] ?? '');
 			$objectId = ($contract['targetId'] ?? null);
-		} elseif (($synchronization['targetType'] ?? null) === 'api' && ($synchronization['sourceType'] ?? null) === 'register/schema') {
+		}
+
+		if (($synchronization['targetType'] ?? null) === 'api' && ($synchronization['sourceType'] ?? null) === 'register/schema') {
 			$registerSchema = ($synchronization['sourceId'] ?? '');
 			$objectId = ($contract['sourceId'] ?? null);
-		} else {
+		}
+
+		if ($registerSchema === null) {
 			return null;
 		}
 
@@ -7793,11 +7800,16 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			)
 		);
 
+		// Without events the batch runs as a system write; either way it runs once.
+		$write = $writeBatch;
 		if ($group['events'] === false) {
-			$bulkResult = (new SystemWrite(container: $this->containerInterface))->run(what: 'a batch of synchronised target objects', operation: $writeBatch);
-		} else {
-			$bulkResult = $writeBatch();
+			$write = fn () => (new SystemWrite(container: $this->containerInterface))->run(
+				what: 'a batch of synchronised target objects',
+				operation: $writeBatch
+			);
 		}
+
+		$bulkResult = $write();
 
 		// A bulk save reports per-row rejections in its result instead of
 		// throwing, so a batch can come back "successful" having written
