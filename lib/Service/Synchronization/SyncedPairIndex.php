@@ -276,8 +276,10 @@ class SyncedPairIndex {
 					'filters' => ['register' => 'integriq', 'schema' => 'synchronization'],
 					'limit'   => self::READ_LIMIT,
 				],
-				// Engine read: the writing user need not see the synchronizations.
-				_rbac: false
+				// Engine read across every organisation: the pair set is cached under one key for all of
+				// them, so it must not depend on whose request fills it.
+				_rbac: false,
+				_multitenancy: false
 			);
 		} catch (DoesNotExistException $e) {
 			// No synchronization store on this instance: nothing is followed.
@@ -297,6 +299,12 @@ class SyncedPairIndex {
 			}
 
 			$synchronizations[] = $object;
+		}
+
+		if (count($synchronizations) >= self::READ_LIMIT) {
+			$this->logger->warning(
+				'integriq read ' . self::READ_LIMIT . ' synchronizations, its limit; pairs of any beyond it are not followed'
+			);
 		}
 
 		return [

@@ -111,6 +111,7 @@ class SyncedPairIndexTest extends TestCase {
 			->with(
 				$this->callback(static fn (array $config): bool => $config['filters'] === ['register' => 'integriq', 'schema' => 'synchronization']
 					&& $config['limit'] >= 1000),
+				false,
 				false
 			)
 			->willReturn(['results' => [$this->synchronization(['sourceId' => '3/7'])]]);
