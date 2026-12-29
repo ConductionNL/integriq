@@ -179,10 +179,9 @@ class SynchronizationContractService implements SynchronizationContractServiceIn
 	 * @return array|null The contract payload array or null when not found.
 	 */
 	public function findBySyncAndOrigin(string $synchronizationId, string $originId, ?bool $justByOriginId = false): ?array {
+		$filters = ['synchronizationId' => $synchronizationId, 'originId' => $originId];
 		if ($justByOriginId === true) {
 			$filters = ['originId' => $originId];
-		} else {
-			$filters = ['synchronizationId' => $synchronizationId, 'originId' => $originId];
 		}
 
 		$matches = $this->findAllObjects(filters: $filters);
