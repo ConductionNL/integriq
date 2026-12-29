@@ -23,18 +23,19 @@ import type { ApiClient } from './_fixture.ts'
  *   [OR register/schema  "target"]    ← assert the synced objects land here
  *
  * No external network is needed: the Source points at OpenRegister's REST
- * endpoint on the instance itself (`E2E_INTERNAL_BASE_URL`, default
- * `http://localhost`, the address the server reaches itself on; the CI
- * container serves on port 80) and logs in as the admin, like any external
- * API that needs credentials. Without credentials OpenRegister answers an
- * anonymous read of a non-public schema with a correct, EMPTY list, which no
- * engine can tell from an empty source (#1190): the fixture used to do that.
+ * endpoint on the instance itself (`E2E_INTERNAL_BASE_URL`, default the
+ * suite's base URL, which CI's server also reaches itself on) and logs in
+ * as the admin, like any external API that needs credentials. Without
+ * credentials OpenRegister answers an anonymous read of a non-public schema
+ * with a correct, EMPTY list, which no engine can tell from an empty source
+ * (#1190): the fixture used to do that.
  * The engine refuses loopback hosts unless the administrator allows them, so
  * the run adds that host to `egress_allowed_hosts` and puts the old value
  * back in afterAll. This is a genuine api→register/schema transfer, not a
  * render smoke.
  */
 import { expect, test } from '@playwright/test'
+import { BASE_URL } from '../support/baseUrl.ts'
 import {
 	cleanupByPrefix,
 	createObject,
@@ -47,10 +48,16 @@ import {
 
 const RUN = makeRunId()
 
-/** Where the server reaches itself; CI's container serves on port 80. */
-const INTERNAL_BASE = (
-	process.env.E2E_INTERNAL_BASE_URL ?? 'http://localhost'
-).replace(/\/$/, '')
+/**
+ * Where the server reaches itself: the suite's own base URL unless overridden.
+ * CI serves Nextcloud with `php -S` on localhost:8080, the address the browser
+ * uses too, so the old `http://localhost` default (port 80) reached nothing and
+ * the run found 0 objects.
+ */
+const INTERNAL_BASE = (process.env.E2E_INTERNAL_BASE_URL ?? BASE_URL).replace(
+	/\/$/,
+	'',
+)
 const ADMIN_USER = process.env.NC_ADMIN_USER ?? 'admin'
 const ADMIN_PASS = process.env.NC_ADMIN_PASS ?? 'admin'
 const EGRESS_KEY =
