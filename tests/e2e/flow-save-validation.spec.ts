@@ -90,7 +90,11 @@ test.describe('Flow detail: Save needs a name', () => {
 	})
 
 	// @e2e flow-orchestration::a-flow-with-no-name-cannot-be-saved
-	test('clearing the name disables Save, and restoring it enables Save again', async ({
+	// Since integriq opens flows on the board look (change flow-full-canvas) the
+	// page has no way to edit a flow's name: CnFlowBoard shows it only as a
+	// heading. Re-enable once ConductionNL/nextcloud-vue#3755 ships and point the
+	// steps at the board's rename control.
+	test.fixme('clearing the name disables Save, and restoring it enables Save again', async ({
 		page,
 	}) => {
 		const root = await resolveAppRoot(page)
