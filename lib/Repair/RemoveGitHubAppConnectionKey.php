@@ -23,7 +23,6 @@ declare(strict_types=1);
 namespace OCA\Integriq\Repair;
 
 use OCA\Integriq\Kernel\AppIdentity;
-use OCA\Integriq\Service\BrokeredCallService;
 use OCP\IAppConfig;
 use OCP\Migration\IOutput;
 use OCP\Migration\IRepairStep;
@@ -45,6 +44,11 @@ class RemoveGitHubAppConnectionKey implements IRepairStep {
 	 * The app config key the retired screen wrote.
 	 */
 	public const KEY = 'github_app_connection';
+
+	/**
+	 * OpenRegister's credential broker, resolved lazily.
+	 */
+	private const BROKER = 'OCA\OpenRegister\Service\Credential\CredentialBrokerService';
 
 	/**
 	 * Constructor.
@@ -107,7 +111,7 @@ class RemoveGitHubAppConnectionKey implements IRepairStep {
 		}
 
 		try {
-			$this->container->get(BrokeredCallService::BROKER_CLASS)->forget($credentialId, 'personal');
+			$this->container->get(self::BROKER)->forget($credentialId, 'personal');
 		} catch (Throwable $exception) {
 			$output->warning('The credential of the retired GitHub App screen was not removed ('.$exception::class.').');
 		}

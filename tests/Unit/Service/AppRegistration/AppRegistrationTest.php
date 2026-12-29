@@ -107,6 +107,13 @@ class AppRegistrationTest extends TestCase {
 	private array $mintedFor = [];
 
 	/**
+	 * The disconnect step the callback hands disconnects to, a plain mock when null.
+	 *
+	 * @var AppRegistrationDisconnect|null
+	 */
+	private ?AppRegistrationDisconnect $disconnector = null;
+
+	/**
 	 * Fields added to a credential.
 	 *
 	 * @var list<array{0: string, 1: string, 2: string}>
@@ -243,6 +250,7 @@ class AppRegistrationTest extends TestCase {
 			templates: new WebhookTemplates(),
 			store: $store,
 			organisations: $organisations,
+			disconnector: ($this->disconnector ?? $this->createMock(AppRegistrationDisconnect::class)),
 			http: new Client(['handler' => $stack])
 		);
 	}//end callbackStep()
@@ -611,12 +619,9 @@ class AppRegistrationTest extends TestCase {
 		self::assertInstanceOf(RedirectResponse::class, $missing);
 		self::assertStringContainsString('appRegistrationError=', $missing->getRedirectURL());
 
-		$unwired = $controller->disconnect(id: 'source-uuid');
-		self::assertSame(503, $unwired->getStatus());
-
-		$disconnector = $this->createMock(AppRegistrationDisconnect::class);
-		$disconnector->expects(self::once())->method('disconnect')->willReturn(['disconnected' => true, 'credentialRemoved' => true, 'brokerMessage' => '']);
-		$wired = new AppRegistrationController('integriq', $request, $this->starter(), $this->callbackStep([]), $store, $session, $this->urls(), $l10n, $disconnector);
+		$this->disconnector = $this->createMock(AppRegistrationDisconnect::class);
+		$this->disconnector->expects(self::once())->method('disconnect')->willReturn(['disconnected' => true, 'credentialRemoved' => true, 'brokerMessage' => '']);
+		$wired = new AppRegistrationController('integriq', $request, $this->starter(), $this->callbackStep([]), $store, $session, $this->urls(), $l10n);
 		self::assertSame(['disconnected' => true, 'credentialRemoved' => true, 'brokerMessage' => ''], $wired->disconnect(id: 'source-uuid')->getData());
 		self::assertSame(404, $wired->disconnect(id: 'missing')->getStatus());
 
