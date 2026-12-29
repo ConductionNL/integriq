@@ -342,7 +342,7 @@ class PromotionService implements PromotionServiceInterface {
 		string $fromEnvironmentSlug = 'local',
 		bool $overrideFailingTests = false,
 	): array {
-		$run = new PromotionRun(configurationId: $configurationId, targetEnvironmentSlug: $targetEnvironmentSlug);
+		$run = new PromotionRun(configurationId: $configurationId, targetSlug: $targetEnvironmentSlug);
 		$run->credentialBindings = $credentialBindings;
 		$run->actorUid = $actorUid;
 		$run->fromEnvironmentSlug = $fromEnvironmentSlug;
@@ -381,7 +381,7 @@ class PromotionService implements PromotionServiceInterface {
 	 * @return array<string,mixed> The target's post-import summary plus `auditId`/`callLogId`.
 	 */
 	private function promoteDocument(PromotionRun $run, array $index): array {
-		$targetSource = $this->resolveTargetSource(targetEnvironmentSlug: $run->targetEnvironmentSlug);
+		$targetSource = $this->resolveTargetSource(targetEnvironmentSlug: $run->targetSlug);
 
 		$document = $this->export(configurationId: $run->configurationId);
 		$this->requireTestsPassOrOverride(run: $run, document: $document);
@@ -601,7 +601,7 @@ class PromotionService implements PromotionServiceInterface {
 			'actorUid' => $run->actorUid,
 			'configurationId' => $run->configurationId,
 			'fromEnvironmentSlug' => $run->fromEnvironmentSlug,
-			'toEnvironmentSlug' => $run->targetEnvironmentSlug,
+			'toEnvironmentSlug' => $run->targetSlug,
 			'startedAt' => $run->startedAt->format('c'),
 			'completedAt' => (new DateTime())->format('c'),
 		] + $verdict + ['callLogId' => ($run->callLogId ?? '')] + self::testFields(run: $run);
