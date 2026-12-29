@@ -988,6 +988,36 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	}//end findEventSynchronizationObjects()
 
 	/**
+	 * The register/schema synchronizations an object event may trigger, hydrated.
+	 *
+	 * @return array[] The synchronization payload arrays.
+	 */
+	private function findRegisterSchemaSynchronizations(): array {
+		return array_map(
+			fn ($object): array => $this->toSynchronization(synchronization: $object),
+			$this->findEventSynchronizationObjects(filters: ['sourceType' => 'register/schema'])
+		);
+	}//end findRegisterSchemaSynchronizations()
+
+	/**
+	 * Whether an object event can reach any synchronization at all.
+	 *
+	 * @param ObjectEntity $object The object from the event.
+	 * @param string $eventMutationType The triggering mutation: create|update|delete
+	 *
+	 * @return bool False when nothing reads from or is triggered by the object's register/schema.
+	 */
+	private function eventReachesSynchronizations(ObjectEntity $object, string $eventMutationType): bool {
+		if (in_array($eventMutationType, self::VALID_MUTATION_TYPES, true) === false || $object->getRegister() === null || $object->getSchema() === null) {
+			return true;
+		}
+
+		$sourceId = $object->getRegister() . '/' . $object->getSchema();
+		return $this->findEventSynchronizationObjects(filters: ['sourceId' => $sourceId]) !== []
+			|| $this->findRegisterSchemaSynchronizations() !== [];
+	}//end eventReachesSynchronizations()
+
+	/**
 	 * Find all synchronizations matching the given filters and hydrate them.
 	 *
 	 * @param array $filters Filters keyed by synchronization field (e.g. `sourceId`, `sourceType`).
@@ -1143,7 +1173,6 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			$uuidValue = (string)$uuid;
 		}
 
-		$this->eventLookupCache = [];
 		$this->orObjectService->saveObject(
 			object: $object,
 			options: RegisterSave::options(register: 'integriq', schema: 'synchronization', uuid: $uuidValue),
@@ -1978,10 +2007,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		}
 
 		$relatedSourceId = "$register/$schema";
-		$synchronizations = array_map(
-			fn ($object): array => $this->toSynchronization(synchronization: $object),
-			$this->findEventSynchronizationObjects(filters: ['sourceType' => 'register/schema'])
-		);
+		$synchronizations = $this->findRegisterSchemaSynchronizations();
 
 		return array_values(
 			array_filter(
@@ -2187,6 +2213,10 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		// A failure here must never unwind into that save (which would 500 the
 		// host operation), so swallow everything and log instead.
 		try {
+			if ($this->eventReachesSynchronizations(object: $object, eventMutationType: $eventMutationType) === false) {
+				return;
+			}
+
 			$this->doHandleObjectEventSynchronization(object: $object, eventMutationType: $eventMutationType);
 		} catch (\Throwable $e) {
 			$this->logger->error(
@@ -2212,13 +2242,6 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$register = $object->getRegister();
 		$schema = $object->getSchema();
 		if ($register === null || $schema === null) {
-			return;
-		}
-
-		// Nothing reads from or is triggered by this object: skip serialising it.
-		if ($this->findEventSynchronizationObjects(filters: ['sourceId' => "$register/$schema"]) === []
-			&& $this->findAllByRelatedObjectTrigger(register: $register, schema: $schema, mutationType: $eventMutationType) === []
-		) {
 			return;
 		}
 
