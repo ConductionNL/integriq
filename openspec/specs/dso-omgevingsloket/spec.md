@@ -343,6 +343,7 @@ The adapter MUST push zaak status updates back to DSO-LV so that the aanvrager c
 #### Scenario: Failed status push retried
 - **WHEN** a status push to DSO-LV fails and the adapter encounters an HTTP 5xx from DSO-LV
 - **THEN** the push is retried 3 times with exponential backoff, and on persistent failure a manual-retry task is created and the behandelaar is notified
+- @e2e exclude covered by tests/Unit/Service/DsoOutboundPostGoldenTest.php::testPersistentFailureNotifiesTheRecipients and tests/Unit/Service/Dso/StatusPushFailureAlertsTest.php (phpunit; the failing push notifies the recipients once with a Retry action that posts the status again). Wiring the caller and storing the failure on the request is the open part of ConductionNL/integriq#5595
 
 #### Scenario: Rapid transitions queued in order
 - **WHEN** a zaak goes through multiple status transitions rapidly and statussen change faster than DSO-LV can process

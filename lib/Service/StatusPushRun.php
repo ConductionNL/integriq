@@ -44,10 +44,12 @@ final class StatusPushRun {
 	 *
 	 * @param string              $uri     The DSO-LV status endpoint.
 	 * @param array<string,mixed> $payload The status payload: verzoekId, status, timestamp.
+	 * @param array<string>       $recipients The user ids told when every attempt fails.
 	 */
 	public function __construct(
 		public readonly string $uri,
 		public readonly array $payload,
+		public readonly array $recipients = [],
 	) {
 
 	}//end __construct()
