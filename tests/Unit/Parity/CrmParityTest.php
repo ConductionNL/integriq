@@ -195,7 +195,7 @@ final class CrmParityTest extends TestCase {
 	 * @return array<string, mixed>
 	 */
 	private static function unchanged(array $object, bool $importer): array {
-		$changed = ['notes', 'client', 'collaborators', 'submitterName', 'submitterEmail', 'submittedAt', 'stageEnteredAt', 'slaDeadline', 'statusChanges'];
+		$changed = ['externalSystem', 'externalKey', 'notes', 'client', 'collaborators', 'submitterName', 'submitterEmail', 'submittedAt', 'stageEnteredAt', 'slaDeadline', 'statusChanges'];
 		$object  = array_diff_key($object, array_flip($changed));
 		if ($importer === true) {
 			$object['assignee'] ??= null;

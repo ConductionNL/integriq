@@ -348,7 +348,7 @@ final class JiraPlanningTest extends TestCase {
 		$settings['defaultProfile'] = 'issue';
 		$settings['profiles']       = ['issue' => [
 			'caseType'   => '11111111-2222-5333-8444-555555555555',
-			'properties' => ['sprint' => 'p-sprint', 'schatting' => 'p-schatting', 'tshirt' => 'p-tshirt', 'externeSleutel' => 'p-key'],
+			'properties' => ['sprint' => 'p-sprint', 'schatting' => 'p-schatting', 'tshirt' => 'p-tshirt', 'trackerStatus' => 'p-status'],
 			'statuses'   => ['nieuw' => 's-nieuw'],
 			'byCategory' => ['new' => 'nieuw', 'indeterminate' => 'nieuw'],
 			'byName'     => [],
@@ -362,13 +362,13 @@ final class JiraPlanningTest extends TestCase {
 		};
 
 		$planned = $names($settings);
-		$this->assertContains(needle: 'externeSleutel', haystack: $planned);
+		$this->assertContains(needle: 'trackerStatus', haystack: $planned);
 		$this->assertNotContains(needle: 'sprint', haystack: $planned);
 		$this->assertNotContains(needle: 'schatting', haystack: $planned);
 		$this->assertNotContains(needle: 'tshirt', haystack: $planned);
 
 		$settings['planning']['enabled'] = false;
-		$this->assertSame(expected: ['externeSleutel', 'sprint', 'schatting', 'tshirt'], actual: array_values(array_intersect($names($settings), ['externeSleutel', 'sprint', 'schatting', 'tshirt'])));
+		$this->assertSame(expected: ['trackerStatus', 'sprint', 'schatting', 'tshirt'], actual: array_values(array_intersect($names($settings), ['trackerStatus', 'sprint', 'schatting', 'tshirt'])));
 	}//end testPlanningMovesSprintAndEstimateOffTheCase()
 
 	/**

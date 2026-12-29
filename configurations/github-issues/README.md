@@ -28,7 +28,7 @@ Keep GitHub issues and dossiq cases in step, in both directions. Everything here
 | Flow | `github-case-publish` | A ready case becomes a new issue, after a content scrub. |
 | Flow | `github-org-webhook-ensure` | Keeps the token route's webhooks registered: one repository hook per synced repository, or the organisation hook when configured. Token route only. |
 
-A change never echoes back. `github-case-outbound` ignores writes made by `github-issue-inbound`. `github-note-outbound` ignores notes filed by `github-webhook`. A comment the app's own bot wrote is not filed as a note again: list the bot's login in `botLogins`.
+A change never echoes back. Every outbound trigger (`github-case-outbound`, `github-case-publish`, `github-note-outbound`) lists, in `ignoreWritesFrom`, every flow of this package that writes the object it watches, so a write by `github-issue-inbound`, `github-webhook` or another outbound flow does not start it. A comment the app's own bot wrote is not filed as a note again: list the bot's login in `botLogins`.
 
 A field changed on both sides is decided per field. The later change wins, and the conflict lands on the case's audit trail.
 
@@ -51,9 +51,9 @@ The flows import disabled, so an import never starts a timer or takes a webhook.
 | `labelCaseTypes` | Label (lower case) to case type uuid. The first matching label wins. |
 | `defaultCaseType` | The case type uuid when no label matches. Empty skips such issues. |
 | `userMap` | GitHub login (lower case) to Nextcloud user id. The first mapped assignee is the case's assignee; a case whose issue has no mapped assignee is unassigned. A login without an entry is reported and never written as a user. |
-| `unassignedOwner` | The account that owns a case nobody is assigned to. Empty keeps the run identity (the trigger's `runAs`). `jira-tempo-settings` uses the same name. |
+| `unassignedOwner` | The account that owns a case nobody is assigned to. The package ships `integriq-sync`, the service account integriq creates. Empty keeps the run identity (the trigger's `runAs`). `jira-tempo-settings` uses the same name. |
 | `planning` | `enabled` (default `false`) plans every issue in planninq: `projects` maps a repository (`owner/name`, lower case) to a planninq project key, `*` for every repository, and a repository without an entry is not planned. A project with that key is used as it is, else one is created (`projectStatus`, default `active`). The milestone becomes a release (title, description, `due_on` as release date, closed is released), the issue a task (`taskStatus` per `open`, `closed`, `not_planned`) in that release, and the case gets no `mijlpaal` property. Install planninq first and publish `github-issue-planning`. A closed milestone stays planned in planninq until planninq accepts an import as such (ConductionNL/planninq#1910). |
-| `propertyDefinitions` | Per case type uuid, property name to property definition uuid (`{"<case type>": {"issueNummer": "<uuid>"}}`). A flat name to uuid map still works and applies to every case type. |
+| `propertyDefinitions` | Per case type uuid, property name to property definition uuid (`{"<case type>": {"trackerStatus": "<uuid>"}}`). A flat name to uuid map still works and applies to every case type. |
 | `resultTypes` | Per case type uuid, a closed issue's state reason (`completed`, `not_planned`) to the result type uuid. A closed issue without a reason counts as `completed`. Without an entry no result is written. |
 | `statusMap` | Case status uuid to `{"state": "open" or "closed", "state_reason": ...}`. A status without an entry leaves the issue state alone. |
 | `privateOwner` | The owner that a `private:<name>` publish target resolves under. |
@@ -76,20 +76,16 @@ The flows import disabled, so an import never starts a timer or takes a webhook.
 | initiator role | The issue's author, when `userMap` maps it: a `role` of the case type's role type with `genericRole: initiator`. No role for an unmapped author. |
 | notes | The comments: from the webhook as they come, and on the poll for every changed issue with comments. Each comment is filed once (by comment id), with its own time. |
 
-The case is written as an import (`lifecycle: import`), so its state is taken as it comes. The external ids (`externalReference`, `externeSleutel`, `repository`, `issueNummer`, `issueUrl`) stay on the case for now.
+The case is written as an import (`lifecycle: import`), so its state is taken as it comes. The case holds no GitHub ids: the issue's `github-issues` contract keeps the reference (`originId`), the readable key `owner/repo#n` (`originKey`) and the issue's address (`originUrl`). A published case is the origin of its publish contract, the issue its target. Inbound finds the case, and outbound the issue, through the contract in either direction (`contractObjectId`, `contractExternalId`); a case written before this keeps working from its old `externalReference` until `occ integriq:contracts:adopt-case-github-ids --apply` moves it.
 
 ### Values for dossiq's conduction-issues case types
 
-The package holds no uuids. On an instance with dossiq's `conduction-issues` package (its ids are fixed), put these values in your overlay of `github-issues-settings`. The Issue case type defines every tracker property except `definitionOfDone`, `specificatie`, `branch` and `taken`; the other case types define only `externeSleutel`.
+The package holds no uuids. On an instance with dossiq's `conduction-issues` package (its ids are fixed), put these values in your overlay of `github-issues-settings`. The Issue case type defines every tracker property except `definitionOfDone`, `specificatie`, `branch` and `taken`. The package no longer writes `externeSleutel`, `repository`, `issueNummer` or `issueUrl`, so those definitions are unused.
 
 ```json
 {
     "propertyDefinitions": {
         "0be24be1-2157-58fb-9e70-3757dbe32f61": {
-            "externeSleutel": "f18d026b-191f-5475-9ee3-125ed58c8be1",
-            "repository": "f24e79f4-1d1b-589d-a702-5dcb9fde9862",
-            "issueNummer": "5d1aa06a-2140-5700-8a16-a04def31947e",
-            "issueUrl": "883c7e24-48e2-539d-9152-27d54e15d567",
             "trackerStatus": "7e6ae187-97c7-5866-bc6d-35a0d3a2fd44",
             "mijlpaal": "2e2ca972-e090-59a3-91b5-dc9ea9b0811a",
             "acceptatiecriteria": "95bf992e-89f7-55ce-9c06-484124f645b0",
@@ -98,18 +94,10 @@ The package holds no uuids. On an instance with dossiq's `conduction-issues` pac
             "publicatieVoorstel": "b779ff2a-e33a-5813-bdc5-ab06e790bca8",
             "publicatieGoedgekeurd": "4e6a6e7a-2b93-5dc2-a449-c6073384b71d"
         },
-        "703bd5fe-11be-5800-8bdd-ae1b72671b49": {
-            "externeSleutel": "8a738287-3bc7-588a-9588-0df027a75550"
-        },
-        "a09be2c7-b170-52c7-8f59-596ae03daf9b": {
-            "externeSleutel": "5659342f-f9bd-5eca-a532-3bf01e6dcfc5"
-        },
-        "176d44f4-b235-5397-bdd2-c01a19e12a7c": {
-            "externeSleutel": "2e597702-5fcd-5f2d-9b0d-61889ffee67e"
-        },
-        "0c56a54e-9bdf-55d2-b1fd-c9aa09ec4bb5": {
-            "externeSleutel": "9b31b03d-63eb-5b10-9c72-5d10b1d1c07c"
-        }
+        "703bd5fe-11be-5800-8bdd-ae1b72671b49": {},
+        "a09be2c7-b170-52c7-8f59-596ae03daf9b": {},
+        "176d44f4-b235-5397-bdd2-c01a19e12a7c": {},
+        "0c56a54e-9bdf-55d2-b1fd-c9aa09ec4bb5": {}
     },
     "resultTypes": {
         "0be24be1-2157-58fb-9e70-3757dbe32f61": {
@@ -128,7 +116,7 @@ The package holds no uuids. On an instance with dossiq's `conduction-issues` pac
 }
 ```
 
-List the repositories in `repositories` of the `github-issues-settings` mapping. `github-issues-poll` reads the one `github-issues` synchronization once per repository, with the repository as a variable in the search query (`repo:{{ variables.repository }} is:issue`) and as the cursor key, so every repository keeps its own cursor. A new repository starts with a backfill of all its issues, open and closed. Set `backfillClosed` to `false` to backfill only the open ones. GitHub's search answers at most 1,000 issues per query, so a large backfill takes more than one run: each run moves the cursor to the last issue it read. Within a run the poll reads one page at a time, one repository after the other, and hands each issue (with only its repository) to `github-issue-inbound`. After 5 pages (500 issues) or 600 seconds the run pauses and OpenRegister's flow worker goes on with it in a new process, from the repository and page it reached, so a run over many repositories fits in a 512 MB PHP process. The number of pages per slice is the `pollPagesPerSlice` setting of the `github-issues-settings` mapping, 5 by default (also when an organisation's overlay leaves it out); lower it when a slice runs short of memory. A repository whose read fails (GitHub answers 404, 409, 410 or 422 for a repository that is empty, has issues switched off or is out of the token's reach) is logged and skipped with its cursor held, and the other repositories still sync. Each repository's cursor moves only when the whole run completes.
+List the repositories in `repositories` of the `github-issues-settings` mapping. `github-issues-poll` reads the one `github-issues` synchronization once per repository, with the repository as a variable in the search query (`repo:{{ variables.repository }} is:issue`) and as the cursor key, so every repository keeps its own cursor. A new repository starts with a backfill of all its issues, open and closed. Run that backfill by hand and quietly, so the cases it writes notify nobody and are not published back to GitHub: start `github-issues-poll` once with `{"context": {"suppressEvents": true}}` (`POST /index.php/apps/openregister/api/flows/<flow uuid>/run`). The flag holds for that run and the `github-issue-inbound` runs it starts; the scheduled polls and the webhook keep notifying. Needs OpenRegister with `suppressEvents` (openregister#20690). Set `backfillClosed` to `false` to backfill only the open ones. GitHub's search answers at most 1,000 issues per query, so a large backfill takes more than one run: each run moves the cursor to the last issue it read. Within a run the poll reads one page at a time, one repository after the other, and hands each issue (with only its repository) to `github-issue-inbound`. After 5 pages (500 issues) or 600 seconds the run pauses and OpenRegister's flow worker goes on with it in a new process, from the repository and page it reached, so a run over many repositories fits in a 512 MB PHP process. The number of pages per slice is the `pollPagesPerSlice` setting of the `github-issues-settings` mapping, 5 by default (also when an organisation's overlay leaves it out); lower it when a slice runs short of memory. A repository whose read fails (GitHub answers 404, 409, 410 or 422 for a repository that is empty, has issues switched off or is out of the token's reach) is logged and skipped with its cursor held, and the other repositories still sync. Each repository's cursor moves only when the whole run completes.
 
 ## Two ways to connect
 
@@ -162,7 +150,7 @@ Use this when your organisation does not allow GitHub Apps.
 4. On the `github-api` source, set `configuration.webhook.variables.organisation` to your organisation's login and list the synced repositories (`owner/name`, the same list as `repositories` in `github-issues-settings`) in `configuration.webhook.variables.repositories`. Do this before you test the source: its second probe step reads `/orgs/<organisation>`, and while the setting is empty the test stops at that step and names the setting.
 5. Press **Register webhook** on the source, or run `github-org-webhook-ensure`. It creates one hook per repository with `POST /repos/{owner}/{name}/hooks` (`registration.perValue: variables.repositories`), points each at the `github-webhook` flow and keeps their ids on the source. A repository added to the list gets a hook on the next pass; removing the source, emptying the list or disabling the flow deletes the hooks again. With an empty list nothing is registered and the answer is `no-targets`.
 6. Keep `secretSelector` on `plain` in the `github-webhook` trigger.
-7. Every trigger ships with an empty `runAs`. Set it to the account the sync writes as before you enable the flows.
+7. Every trigger ships with an empty `runAs`. Set it to the account the sync writes as before you enable the flows. The sync account is `integriq-sync`: integriq creates it on install and upgrade, enabled, in the groups `integriq-sync` (the group dossiq, pipelinq and planninq grant the sync's rights to) and `service` (OpenRegister's service-account group), with a random password nobody knows. It is never changed when it exists. Naming it as `runAs` needs a grant: an administrator gives a standing grant over `integriq-sync` (OpenRegister's delegations, hydra#871), then sets `runAs` to `integriq-sync`. Integriq never writes `runAs` itself.
 
 Without the Webhooks permission on a listed repository GitHub answers 403, and the registration says so. Comments and edits show as the token's owner.
 

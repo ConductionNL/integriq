@@ -55,6 +55,11 @@ class ContractLinks {
 	private const OBJECT_FIELD = ['inbound' => 'targetId', 'outbound' => 'originId'];
 
 	/**
+	 * A uuid, the only form a core object id takes on a contract.
+	 */
+	private const UUID = '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i';
+
+	/**
 	 * Synchronizations and sources already read, by schema and id.
 	 *
 	 * @var array<string, array<string, array{id: string|null, data: array<string, mixed>}>>
@@ -97,6 +102,51 @@ class ContractLinks {
 
 		return $links;
 	}//end forTarget()
+
+	/**
+	 * The core objects the contracts holding one outside key link, as uuids. Which end of a
+	 * contract is the core object depends on its direction, so both ends are given when they
+	 * read as a uuid; the caller keeps the ones it may read.
+	 *
+	 * @param string $key The outside key, for example a Jira issue key such as CON-1845.
+	 *
+	 * @return list<string> The uuids, each once; empty for a key no contract holds.
+	 *
+	 * @spec openspec/changes/contract-key-lookup/specs/contract-links/spec.md#requirement-a-core-object-is-found-by-the-outside-key-its-contract-holds
+	 */
+	public function objectsForKey(string $key): array {
+		$uuids = [];
+		if (trim($key) === '') {
+			return $uuids;
+		}
+
+		foreach ($this->contracts(field: 'originKey', uuid: trim($key)) as $contract) {
+			foreach ($this->uuidEnds(data: ($contract->getObject() ?? [])) as $uuid) {
+				$uuids[$uuid] = true;
+			}
+		}
+
+		return array_keys($uuids);
+	}//end objectsForKey()
+
+	/**
+	 * The ends of one contract that read as a uuid.
+	 *
+	 * @param array<string, mixed> $data The contract's data.
+	 *
+	 * @return list<string> The uuids.
+	 */
+	private function uuidEnds(array $data): array {
+		$ends = [];
+		foreach (self::OBJECT_FIELD as $field) {
+			$candidate = $this->text(value: ($data[$field] ?? null));
+			if ($candidate !== null && preg_match(self::UUID, $candidate) === 1) {
+				$ends[] = $candidate;
+			}
+		}
+
+		return $ends;
+	}//end uuidEnds()
 
 	/**
 	 * One link from one contract.
@@ -143,8 +193,8 @@ class ContractLinks {
 	/**
 	 * The contracts whose given field holds the object.
 	 *
-	 * @param string $field `targetId` or `originId`.
-	 * @param string $uuid  The core object's uuid.
+	 * @param string $field `targetId`, `originId` or `originKey`.
+	 * @param string $uuid  The value the field holds: the core object's uuid, or the outside key.
 	 *
 	 * @return ObjectEntity[] The contracts.
 	 */

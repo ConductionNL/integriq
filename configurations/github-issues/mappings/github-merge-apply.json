@@ -13,7 +13,6 @@
         "caseType": "{{ case.caseType }}",
         "description": "{% set _keep = (stored ?? null) is not null and 'body' not in ((_merge.toTarget ?? {})|keys) %}{{ _keep ? sides.target.body : case.description }}",
         "endDate": "{{ case.endDate ?? '' }}",
-        "externalReference": "{{ case.externalReference }}",
         "plannedEndDate": "{{ case.plannedEndDate ?? '' }}",
         "properties": "{{ (case.properties ?? [])|json_encode(320) }}",
         "result": "{{ case.result ?? '' }}",
@@ -26,5 +25,5 @@
     "reference": "https://integriq.app/configurations/github-issues/mappings/github-merge-apply",
     "slug": "github-merge-apply",
     "unset": [],
-    "version": "1.0.0"
+    "version": "1.1.0"
 }

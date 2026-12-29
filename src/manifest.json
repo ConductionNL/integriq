@@ -1613,6 +1613,12 @@
             "colSpan": 12
           },
           {
+            "id": "src-app-registration",
+            "component": "SourceAppRegistrationPanel",
+            "placement": "after-data",
+            "colSpan": 12
+          },
+          {
             "id": "src-database",
             "component": "DatabaseSourcePanel",
             "placement": "after-data",
