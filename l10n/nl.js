@@ -9818,7 +9818,11 @@ OC.L10N.register(
         "Origin URL": "Oorsprong-URL",
         "Origin key": "Oorsprongsleutel",
         "The address of the origin record in its own system, for an \"Open in\" link. Kept here so the target object never stores it.": "Het adres van het oorspronkelijke record in het eigen systeem, voor een link \"Openen in\". Het staat hier, zodat het doelobject het nooit opslaat.",
-        "The key people read for the origin record in its own system, for example a Jira issue key such as CX-123. Kept here so the target object never stores it.": "De sleutel waaronder mensen het oorspronkelijke record in het eigen systeem kennen, bijvoorbeeld een Jira-issuesleutel zoals CX-123. Het staat hier, zodat het doelobject het nooit opslaat."
+        "The key people read for the origin record in its own system, for example a Jira issue key such as CX-123. Kept here so the target object never stores it.": "De sleutel waaronder mensen het oorspronkelijke record in het eigen systeem kennen, bijvoorbeeld een Jira-issuesleutel zoals CX-123. Het staat hier, zodat het doelobject het nooit opslaat.",
+        "Looking for the GitHub App source…": "De GitHub App-bron wordt gezocht…",
+        "The GitHub App is installed and connected.": "De GitHub App is geïnstalleerd en gekoppeld.",
+        "Import the github-app configuration package first: the GitHub App is registered from its source.": "Importeer eerst het configuratiepakket github-app: de GitHub App wordt vanuit die bron geregistreerd.",
+        "GitHub App": "GitHub App"
     },
     "nplurals=2; plural=(n != 1);"
 )

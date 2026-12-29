@@ -91,6 +91,9 @@ vi.mock('@/views/admin/EudiIssuerKeySettings.vue', () =>
 vi.mock('@/views/admin/ExpressionSourceSettings.vue', () =>
 	sectionStub('ExpressionSourceSettings'),
 )
+vi.mock('@/views/admin/GitHubAppSettings.vue', () =>
+	sectionStub('GitHubAppSettings'),
+)
 vi.mock('@/views/admin/IdpRegistrationSettings.vue', () =>
 	sectionStub('IdpRegistrationSettings'),
 )
@@ -147,7 +150,7 @@ describe('adminSettingsTabs', () => {
 
 	it('puts every section on exactly one tab, each with a title', () => {
 		expect(new Set(COMPONENTS).size).toBe(COMPONENTS.length)
-		expect(COMPONENTS).toHaveLength(20)
+		expect(COMPONENTS).toHaveLength(21)
 		for (const tab of adminSettingsTabs()) {
 			expect(tab.label).not.toBe('')
 			expect(tab.sections.length).toBeGreaterThan(0)

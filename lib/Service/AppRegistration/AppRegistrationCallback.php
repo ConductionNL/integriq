@@ -61,14 +61,16 @@ final class AppRegistrationCallback {
 	 * @param AppRegistrationNonce       $nonces      Checks the nonce.
 	 * @param AppRegistrationCredentials $credentials Mints and completes the credential.
 	 * @param WebhookTemplates           $templates   Renders the requests and URLs.
-	 * @param ConnectionStoreInterface   $store       Writes the state onto the source.
-	 * @param ClientInterface|null       $http        The HTTP client; a plain one when null.
+	 * @param ConnectionStoreInterface    $store         Writes the state onto the source.
+	 * @param AppRegistrationOrganisation $organisations The organisation the credential belongs to.
+	 * @param ClientInterface|null        $http          The HTTP client; a plain one when null.
 	 */
 	public function __construct(
 		private readonly AppRegistrationNonce $nonces,
 		private readonly AppRegistrationCredentials $credentials,
 		private readonly WebhookTemplates $templates,
 		private readonly ConnectionStoreInterface $store,
+		private readonly AppRegistrationOrganisation $organisations,
 		?ClientInterface $http=null,
 	) {
 		$this->http = ($http ?? new Client(['timeout' => 30]));
@@ -137,9 +139,9 @@ final class AppRegistrationCallback {
 		}
 
 		$facts        = array_intersect_key($fields, ['appId' => true, 'installationId' => true]);
-		$rendered     = $this->templates->render(request: ['name' => (string) ($credential['name'] ?? 'App registration')], context: ['facts' => $facts]);
-		$provider     = (string) ($credential['provider'] ?? 'generic-private-key');
-		$credentialId = $this->credentials->mint(userId: $userId, name: (string) $rendered['name'], provider: $provider, fields: $fields);
+		$named        = $this->named(credential: $credential, facts: $facts);
+		$owner        = $this->organisations->ownerFor(source: $source, userId: $userId);
+		$credentialId = $this->credentials->mint(owner: $owner, name: $named['name'], provider: $named['provider'], fields: $fields);
 
 		$state = ['credentialId' => $credentialId, 'facts' => $facts, 'installed' => (($fields['installationId'] ?? '') !== ''), 'manual' => true];
 		$this->saveState(source: $source, state: $state, writeTo: (string) ($credential['writeTo'] ?? 'authentication.credential'));
@@ -172,9 +174,9 @@ final class AppRegistrationCallback {
 		$credential = $registration->section(name: 'credential');
 		$fields     = $this->fields(registration: $registration, credential: $credential, answer: $answer);
 		$facts      = $this->facts(registration: $registration, answer: $answer);
-		$rendered   = $this->templates->render(request: ['name' => (string) ($credential['name'] ?? 'App registration')], context: ['facts' => $facts]);
-		$provider   = (string) ($credential['provider'] ?? 'generic-private-key');
-		$credentialId = $this->credentials->mint(userId: $userId, name: (string) $rendered['name'], provider: $provider, fields: $fields);
+		$named      = $this->named(credential: $credential, facts: $facts);
+		$owner      = $this->organisations->ownerFor(source: $source, userId: $userId);
+		$credentialId = $this->credentials->mint(owner: $owner, name: $named['name'], provider: $named['provider'], fields: $fields);
 
 		$state = ['credentialId' => $credentialId, 'facts' => $facts, 'installed' => false];
 		$this->saveState(source: $source, state: $state, writeTo: (string) ($credential['writeTo'] ?? 'authentication.credential'));
@@ -187,6 +189,20 @@ final class AppRegistrationCallback {
 
 		return ['outcome' => 'created', 'redirect' => $redirect];
 	}//end convert()
+
+	/**
+	 * The credential's rendered name and its broker provider.
+	 *
+	 * @param array<string, mixed>  $credential The credential configuration.
+	 * @param array<string, string> $facts      The app's public facts the name may use.
+	 *
+	 * @return array{name: string, provider: string}
+	 */
+	private function named(array $credential, array $facts): array {
+		$rendered = $this->templates->render(request: ['name' => (string) ($credential['name'] ?? 'App registration')], context: ['facts' => $facts]);
+
+		return ['name' => (string) $rendered['name'], 'provider' => (string) ($credential['provider'] ?? 'generic-private-key')];
+	}//end named()
 
 	/**
 	 * Send the code to the conversion endpoint and decode the answer.
@@ -319,6 +335,7 @@ final class AppRegistrationCallback {
 
 	/**
 	 * Write the registration state, and the credential reference at a configuration path, onto the source.
+	 * A state written with a reference names a credential minted just now, so it records the mint's scope.
 	 *
 	 * @param ObjectEntity         $source  The source.
 	 * @param array<string, mixed> $state   The state.
@@ -328,10 +345,12 @@ final class AppRegistrationCallback {
 	 */
 	private function saveState(ObjectEntity $source, array $state, string $writeTo): void {
 		$configuration = (array) (((array) $source->getObject())['configuration'] ?? []);
-		$configuration['registration']['state'] = $state;
 		if ($writeTo !== '') {
-			$configuration = self::withValue(data: $configuration, path: $writeTo, value: ['credentialRef' => ['credentialId' => $state['credentialId']]]);
+			$state['scope'] = AppRegistrationCredentials::SCOPE;
+			$configuration  = self::withValue(data: $configuration, path: $writeTo, value: ['credentialRef' => ['credentialId' => $state['credentialId']]]);
 		}
+
+		$configuration['registration']['state'] = $state;
 
 		$changes = ['registration' => $configuration['registration']];
 		$top     = explode('.', $writeTo)[0];

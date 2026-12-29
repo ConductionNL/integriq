@@ -25,6 +25,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Controller;
 
 use InvalidArgumentException;
+use OCA\Integriq\Kernel\AppIdentity;
 use OCA\Integriq\Service\AppRegistration\AppRegistrationCallback;
 use OCA\Integriq\Service\AppRegistration\AppRegistrationDisconnect;
 use OCA\Integriq\Service\AppRegistration\AppRegistrationStart;
@@ -246,13 +247,15 @@ final class AppRegistrationController extends Controller {
 	}//end origin()
 
 	/**
-	 * Back to the sources list, with the result in the query.
+	 * Back to the Connections tab of the admin settings, with the result in the query.
 	 *
 	 * @param array<string, string> $query The result.
 	 *
 	 * @return RedirectResponse
 	 */
 	private function back(array $query): RedirectResponse {
-		return new RedirectResponse($this->urls->linkToRouteAbsolute('integriq.ui.sources').'?'.http_build_query($query));
+		$settings = $this->urls->linkToRouteAbsolute('settings.AdminSettings.index', ['section' => AppIdentity::APP_ID]);
+
+		return new RedirectResponse($settings.'?'.http_build_query($query).'#connections');
 	}//end back()
 }//end class

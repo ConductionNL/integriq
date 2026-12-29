@@ -285,13 +285,6 @@ export default {
 		t,
 
 		/**
-		 * Disconnect the registered app: the server forgets its credential and clears the state.
-		 *
-		 * @return {Promise<void>}
-		 *
-		 * @spec openspec/specs/provider-app-registration/spec.md#requirement-a-provider-app-is-registered-from-configuration-req-par-001
-		 */
-		/**
 		 * Whether a field holds a multi-line value such as a PEM key.
 		 *
 		 * @param {string} field the field name

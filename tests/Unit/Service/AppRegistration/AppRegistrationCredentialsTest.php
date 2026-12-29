@@ -21,6 +21,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Tests\Unit\Service\AppRegistration;
 
+use OCA\Integriq\Service\AppRegistration\AppCredentialOwner;
 use OCA\Integriq\Service\AppRegistration\AppRegistrationCredentials;
 use OCA\Integriq\Service\BrokeredCallService;
 use PHPUnit\Framework\TestCase;
@@ -176,7 +177,7 @@ final class AppRegistrationCredentialsTest extends TestCase {
 		self::assertSame(0, $broker->rewrites);
 	}//end testABrokerWithoutTheAtomicUpdateIsRefused()
 
-	public function testForgetRemovesThePersonalCredential(): void {
+	public function testForgetRemovesTheCredentialAtItsScope(): void {
 		$broker = new class {
 			/** @var list<array{0: string, 1: string}> */
 			public array $forgotten = [];
@@ -187,9 +188,42 @@ final class AppRegistrationCredentialsTest extends TestCase {
 		};
 
 		self::credentialsOver(broker: $broker)->forget(credentialId: 'cred-1');
+		self::credentialsOver(broker: $broker)->forget(credentialId: 'cred-0', scope: 'personal');
 
-		self::assertSame(expected: [['cred-1', 'personal']], actual: $broker->forgotten);
-	}//end testForgetRemovesThePersonalCredential()
+		self::assertSame(expected: [['cred-1', 'organisation'], ['cred-0', 'personal']], actual: $broker->forgotten);
+	}//end testForgetRemovesTheCredentialAtItsScope()
+
+	/**
+	 * The credential is minted at organisation scope for the registration's organisation,
+	 * owned by the administrator and allowed for integriq only.
+	 *
+	 * @return void
+	 */
+	public function testTheCredentialIsMintedForTheOrganisation(): void {
+		if (class_exists('OCA\OpenRegister\Service\Credential\CredentialMintOptions') === false) {
+			self::markTestSkipped('OpenRegister\'s mint value objects are not loadable here.');
+		}
+
+		$broker = new class {
+			/** @var list<object> */
+			public array $mints = [];
+
+			public function mintCredential(object $mint, object $options): object {
+				$this->mints = [$mint, $options];
+				$credential  = new \OCA\OpenRegister\Db\ObjectEntity();
+				$credential->setUuid('cred-9');
+				return $credential;
+			}
+		};
+
+		$owner = new AppCredentialOwner(userId: 'admin', organisation: 'org-1');
+		$id    = self::credentialsOver(broker: $broker)->mint(owner: $owner, name: 'github-app', provider: 'generic-private-key', fields: ['appId' => '1']);
+
+		[$mint, $options] = $broker->mints;
+		self::assertSame('cred-9', $id);
+		self::assertSame(['github-app', 'generic-private-key', 'admin'], [$mint->name, $mint->provider, $mint->owner]);
+		self::assertSame(['organisation', 'org-1', ['integriq']], [$options->scope, $options->organisation, $options->allowedApps]);
+	}//end testTheCredentialIsMintedForTheOrganisation()
 
 	public function testForgetReportsABrokerThatCannotOrWillNot(): void {
 		$refusing = new class {

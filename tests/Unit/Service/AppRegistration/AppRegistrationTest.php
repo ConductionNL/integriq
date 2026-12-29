@@ -29,10 +29,13 @@ use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Middleware;
 use GuzzleHttp\Psr7\Response;
 use OCA\Integriq\Controller\AppRegistrationController;
+use OCA\Integriq\Flow\SourcePreference;
+use OCA\Integriq\Service\AppRegistration\AppCredentialOwner;
 use OCA\Integriq\Service\AppRegistration\AppRegistrationCallback;
 use OCA\Integriq\Service\AppRegistration\AppRegistrationCredentials;
 use OCA\Integriq\Service\AppRegistration\AppRegistrationDisconnect;
 use OCA\Integriq\Service\AppRegistration\AppRegistrationNonce;
+use OCA\Integriq\Service\AppRegistration\AppRegistrationOrganisation;
 use OCA\Integriq\Service\AppRegistration\AppRegistrationStart;
 use OCA\Integriq\Service\AppRegistration\OwnerCheck;
 use OCA\Integriq\Service\AppRegistration\PublicUrl;
@@ -95,6 +98,13 @@ class AppRegistrationTest extends TestCase {
 	 * @var list<array{0: string, 1: string, 2: array<string, mixed>}>
 	 */
 	private array $minted = [];
+
+	/**
+	 * Who each minted credential was minted for.
+	 *
+	 * @var list<AppCredentialOwner>
+	 */
+	private array $mintedFor = [];
 
 	/**
 	 * Fields added to a credential.
@@ -175,6 +185,10 @@ class AppRegistrationTest extends TestCase {
 					return self::CALLBACK;
 				}
 
+				if ($route === 'settings.AdminSettings.index' && $parameters === ['section' => 'integriq']) {
+					return 'https://cloud.example/index.php/settings/admin/integriq';
+				}
+
 				return 'https://cloud.example/index.php/apps/integriq/sources';
 			}
 		);
@@ -206,8 +220,9 @@ class AppRegistrationTest extends TestCase {
 		$stack->push(Middleware::history($this->sent));
 
 		$credentials = $this->createMock(AppRegistrationCredentials::class);
-		$credentials->method('mint')->willReturnCallback(function (string $userId, string $name, string $provider, array $fields): string {
-			$this->minted[] = [$name, $provider, $fields];
+		$credentials->method('mint')->willReturnCallback(function (AppCredentialOwner $owner, string $name, string $provider, array $fields): string {
+			$this->minted[]    = [$name, $provider, $fields];
+			$this->mintedFor[] = $owner;
 			return 'credential-uuid';
 		});
 		$credentials->method('addField')->willReturnCallback(function (string $userId, string $credentialId, string $field, string $value): void {
@@ -219,11 +234,15 @@ class AppRegistrationTest extends TestCase {
 			$this->stored['configuration'] = array_replace($this->stored['configuration'], $changes['configuration']);
 		});
 
+		$organisations = $this->createMock(AppRegistrationOrganisation::class);
+		$organisations->method('ownerFor')->willReturnCallback(static fn (ObjectEntity $source, string $userId): AppCredentialOwner => new AppCredentialOwner(userId: $userId, organisation: 'org-uuid'));
+
 		return new AppRegistrationCallback(
 			nonces: new AppRegistrationNonce(config: $this->config()),
 			credentials: $credentials,
 			templates: new WebhookTemplates(),
 			store: $store,
+			organisations: $organisations,
 			http: new Client(['handler' => $stack])
 		);
 	}//end callbackStep()
@@ -393,6 +412,8 @@ class AppRegistrationTest extends TestCase {
 		self::assertSame(['credentialRef' => ['credentialId' => 'credential-uuid']], $configuration['authentication']['credential']);
 		self::assertSame('signedJwtExchange', $configuration['authentication']['type']);
 		self::assertSame(['appId' => '4242', 'slug' => 'zuiddrecht-integriq', 'name' => 'Zuiddrecht integriq', 'owner' => 'example-org'], $configuration['registration']['state']['facts']);
+		self::assertSame(['organisation', false], [$configuration['registration']['state']['scope'], $configuration['registration']['state']['installed']]);
+		self::assertEquals([new AppCredentialOwner(userId: 'admin', organisation: 'org-uuid')], $this->mintedFor);
 		self::assertStringNotContainsString('synthetic-', (string) json_encode($this->stored));
 	}//end testTheCodeExchangeMintsTheSameCredential()
 
@@ -414,7 +435,7 @@ class AppRegistrationTest extends TestCase {
 		$configuration = $this->stored['configuration'];
 		self::assertSame(['credentialRef' => ['credentialId' => 'credential-uuid']], $configuration['authentication']['credential']);
 		self::assertSame(
-			['credentialId' => 'credential-uuid', 'facts' => ['installationId' => '9', 'appId' => '4242'], 'installed' => true, 'manual' => true],
+			['credentialId' => 'credential-uuid', 'facts' => ['installationId' => '9', 'appId' => '4242'], 'installed' => true, 'manual' => true, 'scope' => 'organisation'],
 			$configuration['registration']['state']
 		);
 	}//end testAManualAppIsStoredLikeARegisteredOne()
@@ -453,6 +474,33 @@ class AppRegistrationTest extends TestCase {
 		$this->expectException(RuntimeException::class);
 		$this->callbackStep([])->handle(source: $this->source(), userId: 'admin', query: ['installation_id' => 'not a number']);
 	}//end testTheInstallCallbackRecordsTheInstallation()
+
+	/**
+	 * A registered and installed App is what the github-api source waits for: its `preferSource`
+	 * switches to github-app, whose authentication references the organisation credential.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/github-app-connection/spec.md#requirement-the-github-app-is-connected-through-the-github-app-sources-registration-req-gha-011
+	 */
+	public function testARegisteredAndInstalledAppSwitchesTheGitHubApiSource(): void {
+		$api = json_decode((string) file_get_contents(__DIR__.'/../../../../configurations/github-issues/sources/github-api.json'), true);
+		self::assertFalse(SourcePreference::connected(sourceData: $api, preferredData: $this->stored));
+
+		$start = $this->starter()->start(source: $this->source(), userId: 'admin', form: ['ownerType' => 'user']);
+		parse_str((string) parse_url($start['action'], PHP_URL_QUERY), $query);
+		$this->callbackStep([new Response(201, [], (string) json_encode(self::conversionAnswer()))])
+			->handle(source: $this->source(), userId: 'admin', query: ['code' => 'abc_123', 'state' => $query['state']]);
+		self::assertFalse(SourcePreference::connected(sourceData: $api, preferredData: $this->stored));
+
+		$this->callbackStep([])->handle(source: $this->source(), userId: 'admin', query: ['installation_id' => '777']);
+
+		self::assertSame('github-app', SourcePreference::preferred(sourceData: $api));
+		self::assertTrue(SourcePreference::connected(sourceData: $api, preferredData: $this->stored));
+		$state = $this->stored['configuration']['registration']['state'];
+		self::assertSame(['credential-uuid', 'organisation', true], [$state['credentialId'], $state['scope'], $state['installed']]);
+		self::assertSame(['credentialRef' => ['credentialId' => 'credential-uuid']], $this->stored['configuration']['authentication']['credential']);
+	}//end testARegisteredAndInstalledAppSwitchesTheGitHubApiSource()
 
 	/**
 	 * A stale, foreign or missing nonce stops the callback before any conversion call.
@@ -557,7 +605,7 @@ class AppRegistrationTest extends TestCase {
 
 		$back = $controller->callback(id: 'source-uuid');
 		self::assertInstanceOf(RedirectResponse::class, $back);
-		self::assertSame('https://cloud.example/index.php/apps/integriq/sources?appRegistration=installed', $back->getRedirectURL());
+		self::assertSame('https://cloud.example/index.php/settings/admin/integriq?appRegistration=installed#connections', $back->getRedirectURL());
 
 		$missing = $controller->start(id: 'missing');
 		self::assertInstanceOf(RedirectResponse::class, $missing);

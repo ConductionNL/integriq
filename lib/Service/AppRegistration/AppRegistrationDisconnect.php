@@ -27,9 +27,9 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use RuntimeException;
 
 /**
- * The generic counterpart of the GitHub App disconnect: it forgets the credential the
- * registration stored, clears `configuration.registration.state` and removes the
- * credential reference at `credential.writeTo` when it still points at that credential.
+ * Forgets the credential the registration stored, at the scope it was minted at, clears
+ * `configuration.registration.state` and removes the credential reference at
+ * `credential.writeTo` when it still points at that credential.
  * The app itself stays at the provider; a broker refusal is reported, never thrown, so
  * the source is disconnected even when the credential could not be removed.
  *
@@ -56,13 +56,14 @@ class AppRegistrationDisconnect {
 	 * @return array{disconnected: bool, credentialRemoved: bool, brokerMessage: string}
 	 *
 	 * @spec openspec/specs/provider-app-registration/spec.md#requirement-a-provider-app-is-registered-from-configuration-req-par-001
+	 * @spec openspec/specs/provider-app-registration/spec.md#requirement-a-registered-app-credential-belongs-to-an-organisation-req-par-002
 	 */
 	public function disconnect(ObjectEntity $source): array {
 		$configuration = (array) (((array) $source->getObject())['configuration'] ?? []);
 		$registration  = (array) ($configuration['registration'] ?? []);
 		$credentialId  = trim((string) ($registration['state']['credentialId'] ?? ''));
 
-		$refusal = $this->forget(credentialId: $credentialId);
+		$refusal = $this->forget(state: (array) ($registration['state'] ?? []));
 
 		unset($registration['state']);
 		$changes = ['registration' => $registration] + $this->writtenReferenceCleared(configuration: $configuration, credentialId: $credentialId);
@@ -96,19 +97,22 @@ class AppRegistrationDisconnect {
 	}//end writtenReferenceCleared()
 
 	/**
-	 * Forget the credential, answering the broker's refusal or ''.
+	 * Forget the credential the state names, at the scope it was minted at, answering the broker's refusal or ''.
 	 *
-	 * @param string $credentialId The credential, '' when none was stored.
+	 * A state without a scope was stored before registrations minted organisation credentials: it is personal.
+	 *
+	 * @param array<string, mixed> $state The registration state.
 	 *
 	 * @return string
 	 */
-	private function forget(string $credentialId): string {
+	private function forget(array $state): string {
+		$credentialId = trim((string) ($state['credentialId'] ?? ''));
 		if ($credentialId === '') {
 			return '';
 		}
 
 		try {
-			$this->credentials->forget(credentialId: $credentialId);
+			$this->credentials->forget(credentialId: $credentialId, scope: (string) ($state['scope'] ?? 'personal'));
 		} catch (RuntimeException $exception) {
 			return $exception->getMessage();
 		}

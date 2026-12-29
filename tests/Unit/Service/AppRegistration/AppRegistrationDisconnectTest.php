@@ -62,9 +62,9 @@ final class AppRegistrationDisconnectTest extends TestCase {
 
 	public function testTheCredentialIsForgottenAndTheReferenceAndStateCleared(): void {
 		$credentials = $this->createMock(AppRegistrationCredentials::class);
-		$credentials->expects(self::once())->method('forget')->with('cred-1');
+		$credentials->expects(self::once())->method('forget')->with('cred-1', 'organisation');
 		$source = self::source([
-			'registration'   => ['manifestTemplate' => ['name' => 'x'], 'state' => ['credentialId' => 'cred-1', 'slug' => 'app']],
+			'registration'   => ['manifestTemplate' => ['name' => 'x'], 'state' => ['credentialId' => 'cred-1', 'scope' => 'organisation', 'slug' => 'app']],
 			'authentication' => ['type' => 'app', 'credential' => ['credentialRef' => ['credentialId' => 'cred-1']]],
 		]);
 
@@ -102,6 +102,15 @@ final class AppRegistrationDisconnectTest extends TestCase {
 			actual: $result
 		);
 	}//end testABrokerRefusalIsReportedAndTheSourceStillDisconnects()
+
+	public function testAStateWithoutAScopeForgetsAPersonalCredential(): void {
+		$credentials = $this->createMock(AppRegistrationCredentials::class);
+		$credentials->expects(self::once())->method('forget')->with('cred-1', 'personal');
+
+		[, $result] = $this->disconnect(source: self::source(['registration' => ['state' => ['credentialId' => 'cred-1']]]), credentials: $credentials);
+
+		self::assertTrue(condition: $result['credentialRemoved']);
+	}//end testAStateWithoutAScopeForgetsAPersonalCredential()
 
 	public function testWithoutAStoredCredentialNothingIsForgotten(): void {
 		$credentials = $this->createMock(AppRegistrationCredentials::class);

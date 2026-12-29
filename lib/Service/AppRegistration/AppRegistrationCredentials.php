@@ -31,8 +31,9 @@ use Throwable;
 
 /**
  * Mints one inject-only credential holding the fields the provider answered as a JSON
- * document, owned by the administrator and readable by integriq only, and later
- * rewrites it with one more field. Errors name the step, never a value.
+ * document, at organisation scope for the organisation the registration belongs to and
+ * readable by integriq only, and later rewrites it with one more field. Errors name the
+ * step, never a value.
  *
  * @spec openspec/changes/provider-app-registration/specs/provider-app-registration/spec.md#requirement-a-provider-app-is-registered-from-configuration-req-par-001
  */
@@ -54,6 +55,20 @@ class AppRegistrationCredentials {
 	private const CHANGES = 'OCA\OpenRegister\Service\Credential\CredentialFieldChanges';
 
 	/**
+	 * The broker scope every registered app credential is minted at.
+	 *
+	 * @var string
+	 */
+	public const SCOPE = 'organisation';
+
+	/**
+	 * The only app that may use a registered app credential.
+	 *
+	 * @var list<string>
+	 */
+	private const ALLOWED_APPS = [BrokeredCallServiceInterface::APP_ID];
+
+	/**
 	 * Constructor.
 	 *
 	 * @param ContainerInterface $container Resolves the broker lazily.
@@ -64,9 +79,9 @@ class AppRegistrationCredentials {
 	}//end __construct()
 
 	/**
-	 * Mint a credential holding the fields.
+	 * Mint an organisation credential holding the fields.
 	 *
-	 * @param string               $userId   The owner.
+	 * @param AppCredentialOwner   $owner    The administrator and the organisation.
 	 * @param string               $name     The credential name.
 	 * @param string               $provider The broker provider.
 	 * @param array<string, mixed> $fields   The fields.
@@ -75,9 +90,9 @@ class AppRegistrationCredentials {
 	 *
 	 * @throws RuntimeException When the broker is missing or refuses.
 	 *
-	 * @spec openspec/changes/provider-app-registration/specs/provider-app-registration/spec.md#requirement-a-provider-app-is-registered-from-configuration-req-par-001
+	 * @spec openspec/specs/provider-app-registration/spec.md#requirement-a-registered-app-credential-belongs-to-an-organisation-req-par-002
 	 */
-	public function mint(string $userId, string $name, string $provider, #[SensitiveParameter] array $fields): string {
+	public function mint(AppCredentialOwner $owner, string $name, string $provider, #[SensitiveParameter] array $fields): string {
 		$broker = $this->broker();
 		if (method_exists($broker, 'mintCredential') === false || class_exists(self::MINT) === false) {
 			throw new RuntimeException(message: 'The installed OpenRegister credential broker cannot store the app. Update OpenRegister first.');
@@ -87,8 +102,8 @@ class AppRegistrationCredentials {
 		$optionsClass = self::MINT_OPTIONS;
 		try {
 			$credential = $broker->mintCredential(
-				new $mintClass($name, $provider, $userId),
-				new $optionsClass([BrokeredCallServiceInterface::APP_ID], (string) json_encode($fields, JSON_UNESCAPED_SLASHES), 'personal', null)
+				new $mintClass($name, $provider, $owner->userId),
+				new $optionsClass(self::ALLOWED_APPS, (string) json_encode($fields, JSON_UNESCAPED_SLASHES), self::SCOPE, $owner->organisation)
 			);
 		} catch (Throwable $exception) {
 			throw new RuntimeException(message: 'The credential broker refused to store the app ('.$exception::class.').');
@@ -146,21 +161,22 @@ class AppRegistrationCredentials {
 	 * Remove a registered app's credential from the broker.
 	 *
 	 * @param string $credentialId The credential the registration stored.
+	 * @param string $scope        The scope it was minted at: `organisation`, or `personal` for one stored before.
 	 *
 	 * @return void
 	 *
 	 * @throws RuntimeException When the broker cannot or will not remove it.
 	 *
-	 * @spec openspec/specs/provider-app-registration/spec.md#requirement-a-provider-app-is-registered-from-configuration-req-par-001
+	 * @spec openspec/specs/provider-app-registration/spec.md#requirement-a-registered-app-credential-belongs-to-an-organisation-req-par-002
 	 */
-	public function forget(string $credentialId): void {
+	public function forget(string $credentialId, string $scope=self::SCOPE): void {
 		$broker = $this->broker();
 		if (method_exists($broker, 'forget') === false) {
 			throw new RuntimeException(message: 'The installed OpenRegister credential broker cannot remove a credential.');
 		}
 
 		try {
-			$broker->forget($credentialId, 'personal');
+			$broker->forget($credentialId, $scope);
 		} catch (Throwable $exception) {
 			throw new RuntimeException(message: 'The credential broker refused to remove the app credential ('.$exception::class.').');
 		}

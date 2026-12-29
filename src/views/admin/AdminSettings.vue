@@ -48,6 +48,7 @@ import DsoPkiSettings from './DsoPkiSettings.vue'
 import ErrorSinkSettings from './ErrorSinkSettings.vue'
 import EudiIssuerKeySettings from './EudiIssuerKeySettings.vue'
 import ExpressionSourceSettings from './ExpressionSourceSettings.vue'
+import GitHubAppSettings from './GitHubAppSettings.vue'
 import IdpRegistrationSettings from './IdpRegistrationSettings.vue'
 import InformationCategoryStarterSetSettings from './InformationCategoryStarterSetSettings.vue'
 import IssueSyncPointer from './IssueSyncPointer.vue'
@@ -105,6 +106,7 @@ export default {
 		ErrorSinkSettings,
 		EudiIssuerKeySettings,
 		ExpressionSourceSettings,
+		GitHubAppSettings,
 		IdpRegistrationSettings,
 		IssueSyncPointer,
 		MappingLookupSettings,
