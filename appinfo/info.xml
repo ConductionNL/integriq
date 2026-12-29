@@ -675,6 +675,7 @@
 		     default. -->
 		<command>OCA\Integriq\Command\DedupeContracts</command>
 		<command>OCA\Integriq\Command\AdoptCaseJiraIds</command>
+		<command>OCA\Integriq\Command\AdoptNoteJiraIds</command>
 		<command>OCA\Integriq\Command\AdoptCaseGitHubIds</command>
 		<!-- stop-cloudevent-recursion section 5: deletes the CloudEvents generated from
 		     other CloudEvents (source /objects/com.nextcloud.openregister.object.*) and the

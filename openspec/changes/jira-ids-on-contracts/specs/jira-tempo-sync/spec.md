@@ -117,8 +117,10 @@ the contract's note when the hash changed. Write-back MUST read the comment id f
 `jira-issues` contract, read its notes (`NoteReaderInterface::getNotesForObject`), and for each
 note whose source system is `jira` and that carries a comment id (`externalId`): create a
 `jira-comments` contract with that id as `originId`, the note as target and the note's
-`metadata.originalAuthorId` as `originKey`, unless one exists already. Without `--apply` it MUST
-only count. A note people wrote in dossiq MUST be left alone.
+`metadata.originalAuthorId` as `originKey`, unless one exists already. A `jira-comments` contract
+that holds the comment id but no target (a comment that was a note before the contracts existed)
+MUST get the note as its target. Without `--apply` it MUST only count. A note people wrote in
+dossiq MUST be left alone.
 
 #### Scenario: A dry run changes nothing
 
@@ -131,3 +133,9 @@ only count. A note people wrote in dossiq MUST be left alone.
 - GIVEN a synced note with `externalId` `10042` and no `jira-comments` contract
 - WHEN the command runs with `--apply`
 - THEN a `jira-comments` contract with `originId` `10042` targets the note, and a second run creates none
+
+#### Scenario: A contract without a target gets the note
+
+- GIVEN a `jira-comments` contract with `originId` `10043` and no target, and a synced note with that `externalId`
+- WHEN the command runs with `--apply`
+- THEN the contract targets the note and no second contract is created

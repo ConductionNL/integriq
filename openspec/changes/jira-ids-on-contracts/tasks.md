@@ -12,5 +12,5 @@
 - [x] 10. `jira-issue-children`: a `jira-comments` contract per comment part before the note step; skip a committed, unchanged one; commit the contract with the note as target
 - [ ] 11. `jira-comment-to-note` stops writing `jiraCommentId` and `originalAuthorId`; the note step stops writing `externalId` and `metadata.originalAuthorId`
 - [ ] 12. `jira-note-outbound` links the comment it posts to its note through a `jira-comments` contract (done), and stops stamping `externalId` on the note once the note step updates by note id
-- [ ] 13. `occ integriq:contracts:adopt-note-jira-ids [--apply]` links existing synced notes to `jira-comments` contracts, modelled on `CaseJiraIdsMigration`
+- [x] 13. `occ integriq:contracts:adopt-note-jira-ids [--apply]` links existing synced notes to `jira-comments` contracts, modelled on `CaseJiraIdsMigration`
 - [ ] 14. Once every note has its contract: drop `externalId`, `jiraCommentId` and `metadata.originalAuthorId` from the note writes, and clear them from existing notes
