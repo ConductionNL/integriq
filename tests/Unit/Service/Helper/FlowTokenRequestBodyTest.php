@@ -165,4 +165,25 @@ class FlowTokenRequestBodyTest extends TestCase {
 
 		$this->assertSame(expected: ['q' => 'x', 'title' => 'Report'], actual: $token->getRequestOriginal()['parameters']);
 	}//end testJsonObjectBodyIsMergedIntoTheParameters()
+
+	/**
+	 * A JSON or XML body is decoded to a structured array by its content type; a body that does not decode leaves the request's own parameters.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-request-body-is-decoded-by-content-type
+	 */
+	public function testABodyIsDecodedByItsContentTypeOrFallsBackToTheParameters(): void {
+		$GLOBALS['flowTokenBodyShadow'] = ['input' => '{"title":"Report","tags":["a","b"]}'];
+		$json = new FlowToken(requestOriginal: $this->request(contentType: 'application/json', params: []));
+		$this->assertSame(expected: ['title' => 'Report', 'tags' => ['a', 'b']], actual: $json->getRequestOriginal()['parameters']);
+
+		$GLOBALS['flowTokenBodyShadow'] = ['input' => '<order><id>7</id><name>Soup</name></order>'];
+		$xml = new FlowToken(requestOriginal: $this->request(contentType: 'application/xml', params: []));
+		$this->assertSame(expected: ['id' => '7', 'name' => 'Soup'], actual: $xml->getRequestOriginal()['parameters']);
+
+		$GLOBALS['flowTokenBodyShadow'] = ['input' => '<order><id>7</order>'];
+		$broken = new FlowToken(requestOriginal: $this->request(contentType: 'application/xml', params: ['q' => 'x']));
+		$this->assertSame(expected: ['q' => 'x'], actual: $broken->getRequestOriginal()['parameters']);
+	}//end testABodyIsDecodedByItsContentTypeOrFallsBackToTheParameters()
 }//end class

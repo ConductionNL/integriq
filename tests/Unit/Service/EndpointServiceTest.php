@@ -898,6 +898,39 @@ class EndpointServiceTest extends TestCase {
 	}//end testCheckPutMandatoryFieldsReturnsMissingFields()
 
 	/**
+	 * A PUT body that misses a mandatory field is refused with a 400 naming the field,
+	 * on an endpoint with PUT/PATCH semantics; an endpoint without them lets the PUT go ahead.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-put-without-a-mandatory-field-is-rejected
+	 */
+	public function testAPutWithoutAMandatoryFieldIsRejected(): void {
+		$schema = new \OCA\OpenRegister\Db\Schema();
+		$schema->setRequired(['name', 'email']);
+		$this->schemaMapper->method('find')->willReturn($schema);
+
+		$refused = new \OCA\Integriq\Service\EndpointSchemaRequest(
+			endpointData: ['putPatchSemantics' => true],
+			request: ['parameters' => ['name' => 'x']]
+		);
+		$refused->mapper = $this->objectServiceWithSchema(schemaId: 42);
+		$method = new \ReflectionMethod(EndpointService::class, 'missingPutFieldsResponse');
+
+		$response = $method->invoke($this->service, $refused);
+
+		$this->assertSame(expected: 400, actual: $response->getStatus());
+		$this->assertSame(expected: ['error' => 'PUT requires all mandatory fields', 'fields' => ['email']], actual: $response->getData());
+
+		$optedOut = new \OCA\Integriq\Service\EndpointSchemaRequest(
+			endpointData: [],
+			request: ['parameters' => ['name' => 'x']]
+		);
+		$optedOut->mapper = $refused->mapper;
+		$this->assertNull(actual: $method->invoke($this->service, $optedOut));
+	}//end testAPutWithoutAMandatoryFieldIsRejected()
+
+	/**
 	 * checkPutMandatoryFields returns an empty list when every required field is present.
 	 *
 	 * @return void
