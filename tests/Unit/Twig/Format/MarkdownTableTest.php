@@ -149,4 +149,21 @@ class MarkdownTableTest extends TestCase {
 			actual: $table['content'][1]
 		);
 	}//end testAnEscapedPipeStaysInItsCellAndCellsAreInlineText()
+
+	/**
+	 * A row without a closing pipe still reads its last cell.
+	 *
+	 * @return void
+	 */
+	public function testARowWithoutAClosingPipeKeepsItsLastCell(): void {
+		[$table] = $this->table->read(lines: ['| Naam | Stad', '| --- | --- |'], pos: 0);
+
+		$this->assertSame(
+			expected: [
+				$this->cell(type: 'tableHeader', nodes: [['type' => 'text', 'text' => 'Naam']]),
+				$this->cell(type: 'tableHeader', nodes: [['type' => 'text', 'text' => 'Stad']]),
+			],
+			actual: $table['content'][0]['content']
+		);
+	}//end testARowWithoutAClosingPipeKeepsItsLastCell()
 }//end class
