@@ -2028,7 +2028,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * Calculates the used retention for created logs. Consists of the maximum of the retention from the
 	 * source, and the global retention, unless either of both is 0, in which case retention is indefinite.
 	 *
-	 * @param int[] ...$retentions The list of retentions in milliseconds to find the maximum duration for.
+	 * @param int ...$retentions The retentions in milliseconds to find the maximum duration for.
 	 *
 	 * @return DateTime|null The calculated expiry.
 	 *
@@ -2036,7 +2036,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @TODO: At a later point in time this should be changed to using the most specific source for expiration
 	 */
-	private function calculateExpires(...$retentions): ?\DateTime {
+	private function calculateExpires(int ...$retentions): ?\DateTime {
 		if (in_array(0, $retentions, true) === true) {
 			return null;
 		}
@@ -14643,17 +14643,13 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @return void
 	 *
-	 * @throws Exception When no file name can be determined or the object id is not a UUID.
+	 * @throws Exception When the object id is not a UUID.
 	 *
 	 * @spec openspec/specs/synchronization-files/spec.md#requirement-saves-shall-be-pipelined-behind-the-fetch-window-and-remain-serialized
 	 */
 	private function resolveFetchedFileTarget(FetchedFile $file): void {
 		if ($file->filename === null) {
 			$file->filename = $this->getFilenameFromHeaders(response: $file->response, result: $file->callLog);
-		}
-
-		if ($file->filename === null) {
-			throw new Exception("Could not write file from endpoint {$file->originalEndpoint}: no filename could be determined");
 		}
 
 		if (empty($file->objectId) === true
@@ -14981,9 +14977,9 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @param array $response The response array containing headers.
 	 * @param ObjectEntity $result The CallLog ObjectEntity holding the request data.
 	 *
-	 * @return string|null The resolved filename, or null when none could be determined.
+	 * @return string The resolved filename: the Content-Disposition name, else the last path segment of the request url.
 	 */
-	private function getFilenameFromHeaders(array $response, ObjectEntity $result): ?string {
+	private function getFilenameFromHeaders(array $response, ObjectEntity $result): string {
 		$filename = null;
 		// Get a filename from the response. First try to do this using the Content-Disposition header.
 		// Header names are case-insensitive and HTTP/2 sends them lowercase, so
@@ -16104,7 +16100,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		// A rule type that is offered in the editor and silently does nothing is
 		// worse than one that is absent: the author sees their rule listed, in
 		// order, apparently applied. Say so instead.
-		if ($target === '' || is_array($target) === true) {
+		if ($target === '') {
 			throw new Exception(
 				'A "synchronization" rule must name the synchronization to run in '
 				. 'configuration.synchronization.synchronization.'

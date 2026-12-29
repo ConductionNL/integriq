@@ -133,19 +133,34 @@ class EnsureSyncServiceAccount implements IRepairStep {
 		}
 
 		foreach ($this->groupIds() as $groupId) {
-			if ($this->groups->isMember(groupId: $groupId, userId: self::USER_ID) === true) {
-				continue;
-			}
-
-			if ($this->groups->enrol(groupId: $groupId, userId: self::USER_ID) === true) {
-				$output->info('Added ' . self::USER_ID . ' to group ' . $groupId . '.');
-				continue;
-			}
-
-			$output->warning('Could not add ' . self::USER_ID . ' to group ' . $groupId . '.');
+			$this->enrol(output: $output, groupId: $groupId);
 		}
 
 	}//end run()
+
+	/**
+	 * Add the account to one group it is not in yet.
+	 *
+	 * @param IOutput $output  The repair output.
+	 * @param string  $groupId The group.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/sync-service-account/specs/sync-service-account/spec.md#scenario-an-existing-account-is-left-as-it-is
+	 */
+	private function enrol(IOutput $output, string $groupId): void {
+		if ($this->groups->isMember(groupId: $groupId, userId: self::USER_ID) === true) {
+			return;
+		}
+
+		if ($this->groups->enrol(groupId: $groupId, userId: self::USER_ID) === true) {
+			$output->info('Added ' . self::USER_ID . ' to group ' . $groupId . '.');
+			return;
+		}
+
+		$output->warning('Could not add ' . self::USER_ID . ' to group ' . $groupId . '.');
+
+	}//end enrol()
 
 	/**
 	 * The existing account, else a new one; null when it cannot be created.
@@ -162,6 +177,20 @@ class EnsureSyncServiceAccount implements IRepairStep {
 			return $user;
 		}
 
+		return $this->create(output: $output);
+
+	}//end account()
+
+	/**
+	 * A new account; null when it cannot be created.
+	 *
+	 * @param IOutput $output The repair output.
+	 *
+	 * @return IUser|null The account.
+	 *
+	 * @spec openspec/changes/sync-service-account/specs/sync-service-account/spec.md#scenario-a-fresh-install-creates-the-account
+	 */
+	private function create(IOutput $output): ?IUser {
 		try {
 			$created = $this->userManager->createUser(self::USER_ID, $this->password());
 		} catch (Throwable $exception) {
@@ -179,7 +208,7 @@ class EnsureSyncServiceAccount implements IRepairStep {
 
 		return $created;
 
-	}//end account()
+	}//end create()
 
 	/**
 	 * The groups the account belongs in: its own and OpenRegister's service-account group.

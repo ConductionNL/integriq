@@ -153,11 +153,23 @@ class RecordProvenanceController extends Controller {
 			return null;
 		} catch (Throwable $exception) {
 			// Fail closed, but leave a trace: a database or OpenRegister error is not a missing record.
-			$this->logger->error(
-				'RecordProvenanceController: reading the record failed: ' . $exception->getMessage(),
-				['exception' => $exception, 'id' => $id]
-			);
+			$this->logFailedRead(id: $id, exception: $exception);
 			return null;
 		}
 	}//end readable()
+
+	/**
+	 * Log a record read that failed for another reason than a miss or a refusal.
+	 *
+	 * @param string    $id        The uuid.
+	 * @param Throwable $exception The failure.
+	 *
+	 * @return void
+	 */
+	private function logFailedRead(string $id, Throwable $exception): void {
+		$this->logger->error(
+			'RecordProvenanceController: reading the record failed: ' . $exception->getMessage(),
+			['exception' => $exception, 'id' => $id]
+		);
+	}//end logFailedRead()
 }//end class

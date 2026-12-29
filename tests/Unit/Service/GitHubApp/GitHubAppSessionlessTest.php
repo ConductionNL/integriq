@@ -24,7 +24,7 @@ use OCA\Integriq\Exception\DsoSignatureException;
 use OCA\Integriq\Service\BrokeredCallService;
 use OCA\Integriq\Service\Dso\DsoAccountRights;
 use OCA\Integriq\Service\Dso\DsoConnection;
-use OCA\Integriq\Service\GitHubApp\GitHubAppCredentialReader;
+use OCA\Integriq\Service\AppRegistration\AppRegistrationReader;
 use OCA\Integriq\Service\Intake\BrokerSignatureCheck;
 use OCA\Integriq\Service\Intake\WebhookConnection;
 use OCA\Integriq\Service\Intake\WebhookProfile;
@@ -67,7 +67,7 @@ final class GitHubAppSessionlessTest extends TestCase {
 	 * @return void
 	 */
 	public function testABackgroundReadWithNoSessionResolvesThroughOpenRegister(): void {
-		$reader = new GitHubAppCredentialReader(container: $this->container(user: null, access: $this->brokerContracts()));
+		$reader = new AppRegistrationReader(container: $this->container(user: null, access: $this->brokerContracts()));
 
 		$credential = $reader->read(credentialId: 'cred-1');
 
@@ -82,7 +82,7 @@ final class GitHubAppSessionlessTest extends TestCase {
 	 */
 	public function testASessionKeepsTheSessionPath(): void {
 		$user   = $this->createMock(originalClassName: IUser::class);
-		$reader = new GitHubAppCredentialReader(container: $this->container(user: $user, access: $this->brokerContracts()));
+		$reader = new AppRegistrationReader(container: $this->container(user: $user, access: $this->brokerContracts()));
 
 		$this->assertSame(expected: '1', actual: $reader->read(credentialId: 'cred-1')['appId']);
 		$this->assertSame(expected: [['resolveInjectable', 'cred-1', 'integriq']], actual: $this->calls);
@@ -94,7 +94,7 @@ final class GitHubAppSessionlessTest extends TestCase {
 	 * @return void
 	 */
 	public function testARefusedBackgroundReadNamesNoSecret(): void {
-		$reader = new GitHubAppCredentialReader(container: $this->container(user: null, access: $this->brokerContracts()));
+		$reader = new AppRegistrationReader(container: $this->container(user: null, access: $this->brokerContracts()));
 
 		try {
 			$reader->read(credentialId: 'unknown');
@@ -115,7 +115,7 @@ final class GitHubAppSessionlessTest extends TestCase {
 		$logger->expects($this->once())->method('warning')->with($this->stringContains(string: 'no sessionless credential contract'));
 
 		$container = $this->container(user: null, access: $this->brokerContracts());
-		$reader    = new GitHubAppCredentialReader(container: $container, logger: $logger, contract: self::NO_SUCH_CONTRACT);
+		$reader    = new AppRegistrationReader(container: $container, logger: $logger, contract: self::NO_SUCH_CONTRACT);
 
 		$this->assertSame(expected: '2', actual: $reader->read(credentialId: 'cred-1')['installationId']);
 		$this->assertSame(expected: [['resolveInjectable', 'cred-1', 'integriq']], actual: $this->calls);
@@ -130,7 +130,7 @@ final class GitHubAppSessionlessTest extends TestCase {
 		$container = $this->container(user: null, access: $this->brokerContracts());
 		$body      = '{"action":"opened"}';
 
-		$reader    = new GitHubAppCredentialReader(container: $container);
+		$reader    = new AppRegistrationReader(container: $container);
 
 		$this->assertSame(expected: 'pem-fixture', actual: $reader->read(credentialId: 'cred-1')['privateKeyPem']);
 		$this->assertTrue(condition: $this->brokerCheck(container: $container, body: $body, signature: self::sign(body: $body)));

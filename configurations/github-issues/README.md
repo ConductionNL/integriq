@@ -28,7 +28,7 @@ Keep GitHub issues and dossiq cases in step, in both directions. Everything here
 | Flow | `github-case-publish` | A ready case becomes a new issue, after a content scrub. |
 | Flow | `github-org-webhook-ensure` | Keeps the token route's webhooks registered: one repository hook per synced repository, or the organisation hook when configured. Token route only. |
 
-A change never echoes back. `github-case-outbound` ignores writes made by `github-issue-inbound`. `github-note-outbound` ignores notes filed by `github-webhook`. A comment the app's own bot wrote is not filed as a note again: list the bot's login in `botLogins`.
+A change never echoes back. Every outbound trigger (`github-case-outbound`, `github-case-publish`, `github-note-outbound`) lists, in `ignoreWritesFrom`, every flow of this package that writes the object it watches, so a write by `github-issue-inbound`, `github-webhook` or another outbound flow does not start it. A comment the app's own bot wrote is not filed as a note again: list the bot's login in `botLogins`.
 
 A field changed on both sides is decided per field. The later change wins, and the conflict lands on the case's audit trail.
 

@@ -23,7 +23,7 @@ namespace OCA\Integriq\Tests\Unit\Service\IssueTrackerSync;
 use OCA\Integriq\BackgroundJob\IssueWriteBackJob;
 use OCA\Integriq\Service\IssueTrackerSync\CaseChangeDetector;
 use OCA\Integriq\Service\IssueTrackerSync\GitHubAdapterFactory;
-use OCA\Integriq\Service\GitHubApp\GitHubAppCredentialReader;
+use OCA\Integriq\Service\AppRegistration\AppRegistrationReader;
 use OCA\Integriq\Service\IssueTrackerSync\InboundWriteGuard;
 use OCA\Integriq\Service\IssueTrackerSync\IssueCaseStore;
 use OCA\Integriq\Service\IssueTrackerSync\IssueNoteComment;
@@ -197,7 +197,7 @@ final class IssueWriteBackTest extends TestCase {
 		$logger = $this->createMock(originalClassName: LoggerInterface::class);
 		$runner = new IssueWriteBackRunner(
 			settings: $this->settings(json: self::CONFIG),
-			adapters: new GitHubAdapterFactory(credentials: new GitHubAppCredentialReader(container: $container), logger: $logger),
+			adapters: new GitHubAdapterFactory(credentials: new AppRegistrationReader(container: $container), logger: $logger),
 			outbound: new OutboundIssueSync(logger: $logger, state: $this->syncState()),
 			comments: $this->comments(reference: 'github:example-org/example-repo#42', message: 'Done.')
 		);
@@ -287,7 +287,7 @@ final class IssueWriteBackTest extends TestCase {
 	public function testTheRunnerWritesNothingWithoutAnAdapter(): void {
 		$logger   = $this->createMock(originalClassName: LoggerInterface::class);
 		$logger->expects($this->once())->method('warning')->with($this->stringContains('no GitHub App credential'));
-		$adapters = new GitHubAdapterFactory(credentials: new GitHubAppCredentialReader(container: $this->createMock(originalClassName: ContainerInterface::class)), logger: $logger);
+		$adapters = new GitHubAdapterFactory(credentials: new AppRegistrationReader(container: $this->createMock(originalClassName: ContainerInterface::class)), logger: $logger);
 		$change   = ['repository' => 'example-org/example-repo', 'number' => 42, 'changed' => ['title' => 'T']];
 
 		$none = new IssueWriteBackRunner(settings: $this->settings(json: '{}'), adapters: $adapters, outbound: new OutboundIssueSync(logger: $logger, state: $this->syncState()), comments: $this->noComments());
@@ -304,7 +304,7 @@ final class IssueWriteBackTest extends TestCase {
 	public function testTheJobRunsEveryEntryAndLogsAFailure(): void {
 		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
 		$appConfig->expects($this->exactly(2))->method('getValueString')->willReturnOnConsecutiveCalls($this->throwException(new RuntimeException(message: 'secret detail')), '{}');
-		$adapters = new GitHubAdapterFactory(credentials: new GitHubAppCredentialReader(container: $this->createMock(originalClassName: ContainerInterface::class)), logger: $this->createMock(originalClassName: LoggerInterface::class));
+		$adapters = new GitHubAdapterFactory(credentials: new AppRegistrationReader(container: $this->createMock(originalClassName: ContainerInterface::class)), logger: $this->createMock(originalClassName: LoggerInterface::class));
 		$runner   = new IssueWriteBackRunner(settings: new IssueSyncSettings(appConfig: $appConfig), adapters: $adapters, outbound: new OutboundIssueSync(logger: $this->createMock(originalClassName: LoggerInterface::class), state: $this->syncState()), comments: $this->noComments());
 		$logger = $this->createMock(originalClassName: LoggerInterface::class);
 		$logger->expects($this->once())->method('error')->with('Issue-tracker sync write-back failed (RuntimeException).');
