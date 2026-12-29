@@ -470,6 +470,17 @@ class EndpointService implements EndpointServiceInterface {
 	private array $deprecationHeaders = [];
 
 	/**
+	 * The api_product each endpoint (by uuid) resolved to in the current
+	 * request, null for none. An authenticated gateway call asks for it twice
+	 * (deprecation headers and the tier rate limit); each lookup loads up to
+	 * 500 products, so the second answer comes from here. Cleared at the
+	 * start of every handleRequest().
+	 *
+	 * @var array<string, ObjectEntity|null>
+	 */
+	private array $productByEndpoint = [];
+
+	/**
 	 * The GET endpoint per "<register>/<schema>" target, looked up once per service instance.
 	 *
 	 * @var array<string, ObjectEntity|null>
@@ -726,6 +737,7 @@ class EndpointService implements EndpointServiceInterface {
 	public function handleRequest(ObjectEntity $endpoint, IRequest $request, string $path): Response {
 		$this->rateLimitHeaders = [];
 		$this->deprecationHeaders = [];
+		$this->productByEndpoint = [];
 		$this->proxiedAnswer = false;
 		$this->callerAuthenticated = false;
 		$this->flowRuleRan = false;
@@ -2180,6 +2192,10 @@ class EndpointService implements EndpointServiceInterface {
 			return null;
 		}
 
+		if (array_key_exists($endpointUuid, $this->productByEndpoint) === true) {
+			return $this->productByEndpoint[$endpointUuid];
+		}
+
 		try {
 			$matches = $this->orObjectService->findAll(
 				config: [
@@ -2197,6 +2213,20 @@ class EndpointService implements EndpointServiceInterface {
 			return null;
 		}
 
+		$this->productByEndpoint[$endpointUuid] = $this->productListing(matches: $matches, endpointUuid: $endpointUuid);
+
+		return $this->productByEndpoint[$endpointUuid];
+	}//end resolveProductForEndpoint()
+
+	/**
+	 * The first api_product in a findAll() answer whose `endpoints` lists the uuid.
+	 *
+	 * @param mixed  $matches      The findAll() answer.
+	 * @param string $endpointUuid The endpoint's uuid.
+	 *
+	 * @return ObjectEntity|null The product, or null when none lists it.
+	 */
+	private function productListing(mixed $matches, string $endpointUuid): ?ObjectEntity {
 		$results = ($matches['results'] ?? $matches);
 		if (is_array($results) === false) {
 			return null;
@@ -2207,15 +2237,14 @@ class EndpointService implements EndpointServiceInterface {
 				continue;
 			}
 
-			$data = $product->getObject();
-			$endpoints = ($data['endpoints'] ?? []);
+			$endpoints = ($product->getObject()['endpoints'] ?? []);
 			if (is_array($endpoints) === true && in_array($endpointUuid, $endpoints, true) === true) {
 				return $product;
 			}
 		}
 
 		return null;
-	}//end resolveProductForEndpoint()
+	}//end productListing()
 
 	/**
 	 * Build the RFC 8594 `Deprecation`/`Sunset` header pair for a product's

@@ -366,6 +366,42 @@ class EndpointServiceBookkeepingTest extends TestCase {
 	}//end testALookupWithoutAListAnswersNoProduct()
 
 	/**
+	 * An endpoint's product is looked up once per request: a second ask for
+	 * the same endpoint answers from memory, another endpoint looks up again.
+	 *
+	 * @return void
+	 */
+	public function testAProductIsLookedUpOncePerEndpoint(): void {
+		$product = ObjectServiceMockBuilder::objectEntity($this, ['endpoints' => ['ep-1']], 'product-1');
+		$objects = $this->createMock(ORObjectService::class);
+		$objects->expects($this->exactly(2))->method('findAll')->willReturn(['results' => [$product]]);
+		$service = $this->service(['orObjectService' => $objects]);
+
+		$this->assertSame($product, $service->resolveProductForEndpoint(ObjectServiceMockBuilder::objectEntity($this, [], 'ep-1')));
+		$this->assertSame($product, $service->resolveProductForEndpoint(ObjectServiceMockBuilder::objectEntity($this, [], 'ep-1')));
+		$this->assertNull($service->resolveProductForEndpoint(ObjectServiceMockBuilder::objectEntity($this, [], 'ep-2')));
+		$this->assertNull($service->resolveProductForEndpoint(ObjectServiceMockBuilder::objectEntity($this, [], 'ep-2')));
+	}//end testAProductIsLookedUpOncePerEndpoint()
+
+	/**
+	 * A failed lookup is not remembered: the next ask tries again.
+	 *
+	 * @return void
+	 */
+	public function testAFailedProductLookupIsTriedAgain(): void {
+		$product = ObjectServiceMockBuilder::objectEntity($this, ['endpoints' => ['ep-1']], 'product-1');
+		$objects = $this->createMock(ORObjectService::class);
+		$objects->expects($this->exactly(2))->method('findAll')->willReturnOnConsecutiveCalls(
+			$this->throwException(new RuntimeException('index gone')),
+			['results' => [$product]]
+		);
+		$service = $this->service(['orObjectService' => $objects]);
+
+		$this->assertNull($service->resolveProductForEndpoint(ObjectServiceMockBuilder::objectEntity($this, [], 'ep-1')));
+		$this->assertSame($product, $service->resolveProductForEndpoint(ObjectServiceMockBuilder::objectEntity($this, [], 'ep-1')));
+	}//end testAFailedProductLookupIsTriedAgain()
+
+	/**
 	 * A resolved consumer without a uuid adds no consumer field to the inbound call log.
 	 *
 	 * @return void
