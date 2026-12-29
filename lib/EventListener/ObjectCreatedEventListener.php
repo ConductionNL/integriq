@@ -23,8 +23,8 @@
 
 namespace OCA\Integriq\EventListener;
 
+use OCA\Integriq\Service\Synchronization\ObjectSyncQueue;
 use OCA\Integriq\Service\Synchronization\SyncedPairIndex;
-use OCA\Integriq\Service\SynchronizationServiceInterface;
 use OCA\OpenRegister\Event\ObjectCreatedEvent;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
@@ -40,11 +40,11 @@ class ObjectCreatedEventListener implements IEventListener {
 	/**
 	 * Constructor.
 	 *
-	 * @param SynchronizationServiceInterface $synchronizationService Service that performs the synchronization.
-	 * @param SyncedPairIndex                 $syncedPairs            The register/schema pairs a synchronization follows.
+	 * @param ObjectSyncQueue $syncQueue   Queues the synchronization of a followed object onto a background job.
+	 * @param SyncedPairIndex $syncedPairs The register/schema pairs a synchronization follows.
 	 */
 	public function __construct(
-		private readonly SynchronizationServiceInterface $synchronizationService,
+		private readonly ObjectSyncQueue $syncQueue,
 		private readonly SyncedPairIndex $syncedPairs,
 	) {
 
@@ -83,10 +83,8 @@ class ObjectCreatedEventListener implements IEventListener {
 			return;
 		}
 
-		$this->synchronizationService->handleObjectEventSynchronization(
-			object: $object,
-			eventMutationType: 'create'
-		);
+		// The synchronization itself runs on a background job, off this write.
+		$this->syncQueue->queue(object: $object, mutation: 'create');
 
 	}//end handle()
 }//end class

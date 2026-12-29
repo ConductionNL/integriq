@@ -227,6 +227,32 @@ class ObjectEntity extends Entity implements ObjectEntityInterface {
 		return (string)$this->owner;
 	}
 
+	/**
+	 * Hydrate from the serialised form: `@self` holds the metadata, the rest is the data.
+	 *
+	 * Mirrors ObjectEntity::hydrateObject() for the metadata this stub declares.
+	 *
+	 * @param array $object The serialised object.
+	 *
+	 * @return static
+	 */
+	public function hydrateObject(array $object): static {
+		$self = $object['@self'];
+		unset($object['@self']);
+		foreach (['uuid', 'name', 'slug', 'register', 'schema', 'owner', 'organisation'] as $field) {
+			if (array_key_exists($field, $self) === true) {
+				$this->$field = $self[$field];
+			}
+		}
+
+		if (array_key_exists('id', $self) === true && is_string($self['id']) === true) {
+			$this->uuid = $self['id'];
+		}
+
+		$this->object = $object;
+		return $this;
+	}
+
 	public function jsonSerialize(): array {
 		return array_merge(
 			['uuid' => $this->uuid],
