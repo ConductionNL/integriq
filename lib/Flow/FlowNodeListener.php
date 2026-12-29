@@ -65,14 +65,14 @@ class FlowNodeListener implements IEventListener {
 	 * Constructor.
 	 *
 	 * @param SourceCallNode $sourceCallNode The governed outbound-call node.
-	 * @param SynchronizationRunNode $synchronizationRunNode The synchronisation-run node.
+	 * @param SynchronizationRunNode $syncRunNode The synchronisation-run node.
 	 * @param SourcePaginateNode $sourcePaginateNode The page-level source-fetch node.
 	 * @param ApplyMappingNode $applyMappingNode The page-level mapping node.
 	 * @param ContractMatchNode $contractMatchNode The page-level contract-decision node.
 	 * @param ContractCommitNode $contractCommitNode The page-level contract-upsert node.
 	 * @param ContractSweepNode $contractSweepNode The guarded stale-object sweep node.
 	 * @param FetchFileNode $fetchFileNode The fetch-file rule node.
-	 * @param ExtendExternalInputNode $extendExternalInputNode The extend-external-input rule node.
+	 * @param ExtendExternalInputNode $extendInputNode The extend-external-input rule node.
 	 * @param DownloadNode $downloadNode The download rule node.
 	 * @param FilePartsCreateNode $filePartsCreateNode The fileparts_create rule node.
 	 * @param FilePartUploadNode $filePartUploadNode The filepart_upload rule node.
@@ -84,22 +84,22 @@ class FlowNodeListener implements IEventListener {
 	 * @param EventEmitNode $eventEmitNode The CloudEvent emit step (retire-integriq-flow-schema).
 	 * @param IBabsAgendaItemNode $ibabsAgendaItemNode Places a document on an iBabs agenda (#1497).
 	 * @param DsoAdviesverzoekNode $dsoAdviesverzoekNode Sends a DSO-SWF adviesverzoek (#1536).
-	 * @param ResolveReferencesNode $resolveReferencesNode Rewrites embedded origin ids into target ids (#1968).
+	 * @param ResolveReferencesNode $resolveRefsNode Rewrites embedded origin ids into target ids (#1968).
 	 * @param SourceProbeNode $sourceProbeNode Checks whether a source answers, and its certificate end.
 	 * @param ContentScrubNode $contentScrubNode Scrubs secrets and personal data from item fields.
 	 * @param ContractMergeNode $contractMergeNode Merges source and target per field against the contract's hashes.
-	 * @param SourceWebhookEnsureNode $sourceWebhookEnsureNode Keeps a source's webhook registration in step.
+	 * @param SourceWebhookEnsureNode $webhookEnsureNode Keeps a source's webhook registration in step.
 	 */
 	public function __construct(
 		private readonly SourceCallNode $sourceCallNode,
-		private readonly SynchronizationRunNode $synchronizationRunNode,
+		private readonly SynchronizationRunNode $syncRunNode,
 		private readonly SourcePaginateNode $sourcePaginateNode,
 		private readonly ApplyMappingNode $applyMappingNode,
 		private readonly ContractMatchNode $contractMatchNode,
 		private readonly ContractCommitNode $contractCommitNode,
 		private readonly ContractSweepNode $contractSweepNode,
 		private readonly FetchFileNode $fetchFileNode,
-		private readonly ExtendExternalInputNode $extendExternalInputNode,
+		private readonly ExtendExternalInputNode $extendInputNode,
 		private readonly DownloadNode $downloadNode,
 		private readonly FilePartsCreateNode $filePartsCreateNode,
 		private readonly FilePartUploadNode $filePartUploadNode,
@@ -111,11 +111,11 @@ class FlowNodeListener implements IEventListener {
 		private readonly EventEmitNode $eventEmitNode,
 		private readonly IBabsAgendaItemNode $ibabsAgendaItemNode,
 		private readonly DsoAdviesverzoekNode $dsoAdviesverzoekNode,
-		private readonly ResolveReferencesNode $resolveReferencesNode,
+		private readonly ResolveReferencesNode $resolveRefsNode,
 		private readonly SourceProbeNode $sourceProbeNode,
 		private readonly ContentScrubNode $contentScrubNode,
 		private readonly ContractMergeNode $contractMergeNode,
-		private readonly SourceWebhookEnsureNode $sourceWebhookEnsureNode,
+		private readonly SourceWebhookEnsureNode $webhookEnsureNode,
 	) {
 
 	}//end __construct()
@@ -139,14 +139,14 @@ class FlowNodeListener implements IEventListener {
 		}
 
 		$event->registerNode(node: $this->sourceCallNode);
-		$event->registerNode(node: $this->synchronizationRunNode);
+		$event->registerNode(node: $this->syncRunNode);
 		$event->registerNode(node: $this->sourcePaginateNode);
 		$event->registerNode(node: $this->applyMappingNode);
 		$event->registerNode(node: $this->contractMatchNode);
 		$event->registerNode(node: $this->contractCommitNode);
 		$event->registerNode(node: $this->contractSweepNode);
 		$event->registerNode(node: $this->fetchFileNode);
-		$event->registerNode(node: $this->extendExternalInputNode);
+		$event->registerNode(node: $this->extendInputNode);
 		$event->registerNode(node: $this->downloadNode);
 		$event->registerNode(node: $this->filePartsCreateNode);
 		$event->registerNode(node: $this->filePartUploadNode);
@@ -158,11 +158,11 @@ class FlowNodeListener implements IEventListener {
 		$event->registerNode(node: $this->eventEmitNode);
 		$event->registerNode(node: $this->ibabsAgendaItemNode);
 		$event->registerNode(node: $this->dsoAdviesverzoekNode);
-		$event->registerNode(node: $this->resolveReferencesNode);
+		$event->registerNode(node: $this->resolveRefsNode);
 		$event->registerNode(node: $this->sourceProbeNode);
 		$event->registerNode(node: $this->contentScrubNode);
 		$event->registerNode(node: $this->contractMergeNode);
-		$event->registerNode(node: $this->sourceWebhookEnsureNode);
+		$event->registerNode(node: $this->webhookEnsureNode);
 
 	}//end handle()
 }//end class

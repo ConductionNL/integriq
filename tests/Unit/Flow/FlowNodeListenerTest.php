@@ -150,7 +150,7 @@ class FlowNodeListenerTest extends TestCase {
 
 		$this->listener = new FlowNodeListener(
 			sourceCallNode: $this->sourceCallNode,
-			synchronizationRunNode: new SynchronizationRunNode(
+			syncRunNode: new SynchronizationRunNode(
 				synchronizationService: $this->createMock(SynchronizationService::class),
 				flowOwner: $flowOwner,
 				l10n: $l10n,
@@ -200,7 +200,7 @@ class FlowNodeListenerTest extends TestCase {
 				urlGenerator: $urlGenerator,
 				logger: $this->createMock(LoggerInterface::class)
 			),
-			extendExternalInputNode: new ExtendExternalInputNode(
+			extendInputNode: new ExtendExternalInputNode(
 				ruleService: $this->createMock(RuleService::class),
 				objects: $this->createMock(OpenRegisterObjectService::class),
 				l10n: $l10n,
@@ -281,7 +281,7 @@ class FlowNodeListenerTest extends TestCase {
 				urlGenerator: $urlGenerator,
 				logger: $this->createMock(LoggerInterface::class)
 			),
-			resolveReferencesNode: new ResolveReferencesNode(
+			resolveRefsNode: new ResolveReferencesNode(
 				syncService: $this->createMock(SynchronizationService::class),
 				flowOwner: $flowOwner,
 				l10n: $l10n,
@@ -306,7 +306,7 @@ class FlowNodeListenerTest extends TestCase {
 				l10n: $l10n,
 				logger: $this->createMock(LoggerInterface::class)
 			),
-			sourceWebhookEnsureNode: new SourceWebhookEnsureNode(
+			webhookEnsureNode: new SourceWebhookEnsureNode(
 				registration: new WebhookRegistration(
 					requests: $this->createMock(SourceRequests::class),
 					secrets: $this->createMock(WebhookSecrets::class),
