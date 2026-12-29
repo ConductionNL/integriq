@@ -199,4 +199,19 @@ final class CaseJiraIdsMigrationTest extends TestCase {
 		$this->assertSame(1, $counts['casesCleared']);
 		$this->assertSame(1, $counts['noContract'], 'a contract of another synchronization is not the Jira contract');
 	}//end testAnApplyMovesTheIds()
+
+	/**
+	 * The combined adopt-external-refs command reads the label, the changed count and the count without a contract from this migration.
+	 *
+	 * @return void
+	 */
+	public function testItReportsToTheCombinedCommand(): void {
+		$migration = new CaseJiraIdsMigration(objects: $this->createMock(OrObjectService::class), contracts: $this->createMock(SynchronizationContractServiceInterface::class), logger: new NullLogger(), jiraIds: new CaseJiraIds());
+		$counts    = ['casesCleared' => 5, 'noContract' => 2, 'failed' => 0];
+
+		$this->assertSame('dossiq case (Jira)', $migration->label());
+		$this->assertSame(5, $migration->changed(counts: $counts));
+		$this->assertSame(2, $migration->withoutContract(counts: $counts));
+		$this->assertSame(0, $migration->changed(counts: []));
+	}//end testItReportsToTheCombinedCommand()
 }//end class
