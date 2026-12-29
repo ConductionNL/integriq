@@ -28,6 +28,7 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Db\SchemaMapper;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\AppFramework\Http\JSONResponse;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use stdClass;
@@ -36,10 +37,10 @@ use stdClass;
  * A rule that validates the objects it fetches, and a rule whose field holds
  * a list of URLs.
  *
- * @covers \OCA\Integriq\Service\RuleService
  *
  * @spec openspec/specs/rule-pipeline/spec.md
  */
+#[CoversClass(\OCA\Integriq\Service\RuleService::class)]
 class RuleServiceCoverageTest extends TestCase {
 
 	/**

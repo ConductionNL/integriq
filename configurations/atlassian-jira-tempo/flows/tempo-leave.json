@@ -1,6 +1,6 @@
 {
     "app": "integriq",
-    "description": "The leave of the people whose leave worklogs changed: per person and year, every leave booking from December before to January after is read back from Tempo, grouped per leave type and merged into periods across gaps of up to three days, and the periods that touch the year are written as humaniq leave requests. A period keeps its first day, and so its identity, whichever year a run reads.",
+    "description": "The leave of the people whose leave worklogs changed: per person and year, every leave booking from December before to January after is read back from Tempo, grouped per leave type and merged into periods across gaps of up to three days, and the periods that touch the year are written as humaniq leave requests. A period keeps its first day, and so its identity, whichever year a run reads. A request belongs to the person's humaniq Employee and is owned by their Nextcloud account: a person no account resolves for (`person-known`), or without an Employee for that account (`employee-known`), gets no request, and those steps count it in the run.",
     "edges": [
         {
             "from": "trigger",
@@ -73,11 +73,6 @@
             "to": "request-settings"
         },
         {
-            "from": "request-settings",
-            "id": "request-settings-period-each",
-            "to": "period-each"
-        },
-        {
             "from": "period-each",
             "id": "period-each-period-window",
             "to": "period-window"
@@ -91,6 +86,31 @@
             "from": "period-in-year",
             "id": "period-in-year-request-map",
             "to": "request-map"
+        },
+        {
+            "from": "request-settings",
+            "id": "request-settings-person",
+            "to": "person"
+        },
+        {
+            "from": "person",
+            "id": "person-person-known",
+            "to": "person-known"
+        },
+        {
+            "from": "person-known",
+            "id": "person-known-employee-read",
+            "to": "employee-read"
+        },
+        {
+            "from": "employee-read",
+            "id": "employee-read-employee-known",
+            "to": "employee-known"
+        },
+        {
+            "from": "employee-known",
+            "id": "employee-known-period-each",
+            "to": "period-each"
         }
     ],
     "enabled": false,
@@ -282,6 +302,67 @@
         },
         {
             "config": {
+                "mapping": "tempo-leave-person",
+                "output": "person"
+            },
+            "id": "person",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "condition": {
+                    "!!": [
+                        {
+                            "var": "json.person.uid"
+                        }
+                    ]
+                }
+            },
+            "id": "person-known",
+            "type": "openregister.filter"
+        },
+        {
+            "config": {
+                "filters": {
+                    "nextcloudUserId": "{{person.uid}}"
+                },
+                "limit": 1,
+                "output": "employeeFound",
+                "register": "humaniq",
+                "schema": "employee"
+            },
+            "id": "employee-read",
+            "type": "openregister.object-read"
+        },
+        {
+            "config": {
+                "condition": {
+                    "and": [
+                        {
+                            "!!": [
+                                {
+                                    "var": "json.employeeFound.0"
+                                }
+                            ]
+                        },
+                        {
+                            "==": [
+                                {
+                                    "var": "json.employeeFound.0.nextcloudUserId"
+                                },
+                                {
+                                    "var": "json.person.uid"
+                                }
+                            ]
+                        }
+                    ]
+                }
+            },
+            "id": "employee-known",
+            "type": "openregister.filter"
+        },
+        {
+            "config": {
                 "as": "range",
                 "keepRecord": true,
                 "path": "periods"
@@ -345,6 +426,9 @@
                 ],
                 "operation": "upsert",
                 "output": "written",
+                "owner": [
+                    "{{person.uid}}"
+                ],
                 "payloadFrom": "request",
                 "register": "humaniq",
                 "replace": true,

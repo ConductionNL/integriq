@@ -22,15 +22,16 @@ namespace OCA\Integriq\Tests\Unit\Service\Mail;
 
 use OCA\Integriq\Service\Mail\CaseReferenceDetector;
 use OCA\Integriq\Service\Mail\ParsedMessage;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The detector as every channel reads it: plain text, empty haystacks, and
  * the pattern rules.
- *
- * @covers \OCA\Integriq\Service\Mail\CaseReferenceDetector
- * @uses   \OCA\Integriq\Service\Mail\ParsedMessage
  */
+#[CoversClass(\OCA\Integriq\Service\Mail\CaseReferenceDetector::class)]
+#[UsesClass(\OCA\Integriq\Service\Mail\ParsedMessage::class)]
 class CaseReferenceDetectorTest extends TestCase {
 
 	/**

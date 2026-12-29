@@ -27,14 +27,14 @@ use OCA\Integriq\Service\Kiss\CtiEventIntake;
 use OCA\Integriq\Service\Kiss\CtiSourceResolver;
 use OCP\EventDispatcher\IEventDispatcher;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * A source is looked up through the resolver; only allowlisted, non-empty headers are handed on.
- *
- * @covers \OCA\Integriq\Service\Kiss\CtiEventIntake
  */
+#[CoversClass(\OCA\Integriq\Service\Kiss\CtiEventIntake::class)]
 class CtiEventIntakeSourceAndHeadersTest extends TestCase {
 
 	/**

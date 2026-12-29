@@ -35,6 +35,8 @@ use OCA\OpenRegister\Service\ObjectService;
 use OCP\IAppConfig;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
@@ -48,12 +50,11 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  * Every test uses a source whose investigation window is OPEN and whose
  * configuration carries a number in the request body, so a record that keeps
  * a body anywhere fails the string search.
- *
- * @covers \OCA\Integriq\Service\CallService
- * @uses \OCA\Integriq\Outbound\Call\BodyCapturePolicy
- * @uses \OCA\Integriq\Service\Helper\ExecutionTraceContext
- * @uses \OCA\Integriq\Service\Security\SensitiveFieldRegistry
  */
+#[CoversClass(\OCA\Integriq\Service\CallService::class)]
+#[UsesClass(\OCA\Integriq\Outbound\Call\BodyCapturePolicy::class)]
+#[UsesClass(\OCA\Integriq\Service\Helper\ExecutionTraceContext::class)]
+#[UsesClass(\OCA\Integriq\Service\Security\SensitiveFieldRegistry::class)]
 class CallServiceWithheldBodiesTest extends TestCase {
 	/**
 	 * The fixed moment every test calls at.

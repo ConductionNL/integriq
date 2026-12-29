@@ -19,14 +19,13 @@ use OCA\Integriq\Service\Credential\PersonalCredentialLookup;
 use OCA\OpenRegister\Service\Credential\CredentialBrokerService;
 use OCP\IAppConfig;
 use OCP\IL10N;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
-/**
- * @covers \OCA\Integriq\Service\Adapter\Saas\Microsoft365Adapter
- * @covers \OCA\Integriq\Service\Adapter\Saas\GraphDelegatedSearch
- */
+#[CoversClass(\OCA\Integriq\Service\Adapter\Saas\Microsoft365Adapter::class)]
+#[CoversClass(\OCA\Integriq\Service\Adapter\Saas\GraphDelegatedSearch::class)]
 class Microsoft365DelegatedSearchTest extends TestCase {
 
 	/**

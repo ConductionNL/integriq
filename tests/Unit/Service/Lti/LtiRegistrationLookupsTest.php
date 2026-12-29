@@ -29,15 +29,15 @@ namespace OCA\Integriq\Tests\Unit\Service\Lti;
 use OCA\Integriq\Service\Lti\LtiRegistrationResolverService;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCP\AppFramework\Db\DoesNotExistException;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 
 /**
  * Lookup filters, not-found answers and the deployment's registration type.
- *
- * @covers \OCA\Integriq\Service\Lti\LtiRegistrationResolverService
  */
+#[CoversClass(\OCA\Integriq\Service\Lti\LtiRegistrationResolverService::class)]
 class LtiRegistrationLookupsTest extends TestCase {
 
 	/**

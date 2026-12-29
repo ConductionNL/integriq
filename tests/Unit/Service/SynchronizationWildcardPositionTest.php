@@ -21,6 +21,8 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service;
 
 use OCA\Integriq\Service\SynchronizationService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 
@@ -28,11 +30,11 @@ use ReflectionClass;
  * Pins that a `*` / `**` resultsPosition reaches every repeated container,
  * and that a fixed dot path still reads exactly as before.
  *
- * @covers \OCA\Integriq\Service\SynchronizationService
- * @uses   \OCA\Integriq\Service\Synchronization\WildcardResultsPath
  *
  * @spec openspec/changes/archive/2026-12-05-native-data-gathering-provider/tasks.md
  */
+#[CoversClass(\OCA\Integriq\Service\SynchronizationService::class)]
+#[UsesClass(\OCA\Integriq\Service\Synchronization\WildcardResultsPath::class)]
 class SynchronizationWildcardPositionTest extends TestCase {
 
 	/**
