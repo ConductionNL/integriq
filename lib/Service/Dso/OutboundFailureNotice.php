@@ -52,12 +52,13 @@ class OutboundFailureNotice {
 	 *
 	 * @param string $requestUuid The `dso_verzoek` uuid, which the Retry action posts to.
 	 * @param string $type        The message kind that failed (`status` or `besluit`).
+	 * @param array<string, mixed> $fields The fields of the failed message, carried in the Retry link so the retry resends it whole.
 	 *
 	 * @return int How many handlers were notified.
 	 *
 	 * @spec openspec/specs/dso-omgevingsloket/spec.md
 	 */
-	public function failed(string $requestUuid, string $type): int {
+	public function failed(string $requestUuid, string $type, array $fields = []): int {
 		$group = $this->groupManager->get(IntakeGroupsInterface::DSO_HANDLERS);
 		if ($group === null) {
 			return 0;
@@ -72,7 +73,12 @@ class OutboundFailureNotice {
 			return 0;
 		}
 
-		return $this->alerts->notify(requestId: $requestUuid, dsoStatus: $type, recipients: $recipients);
+		return $this->alerts->notify(
+			requestId: $requestUuid,
+			dsoStatus: $type,
+			recipients: $recipients,
+			retryParams: array_merge($fields, ['type' => $type])
+		);
 
 	}//end failed()
 }//end class

@@ -67,16 +67,17 @@ class StatusPushFailureAlerts {
 	 * @param string       $requestId  The DSO verzoek identifier.
 	 * @param string       $dsoStatus  The DSO status that could not be pushed.
 	 * @param array<string> $recipients The user ids to tell.
+	 * @param array<string, mixed> $retryParams Extra query parameters of the Retry link (the message type and its fields), so a retry resends the same message.
 	 *
 	 * @return int How many notifications went out.
 	 *
 	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-a-persistent-push-failure-creates-a-manual-retry
 	 */
-	public function notify(string $requestId, string $dsoStatus, array $recipients): int {
+	public function notify(string $requestId, string $dsoStatus, array $recipients, array $retryParams = []): int {
 		$sent = 0;
 		foreach (array_unique($recipients) as $userId) {
 			try {
-				$this->notificationManager->notify($this->notificationFor(userId: (string)$userId, requestId: $requestId, dsoStatus: $dsoStatus));
+				$this->notificationManager->notify($this->notificationFor(userId: (string)$userId, requestId: $requestId, dsoStatus: $dsoStatus, retryParams: $retryParams));
 				$sent++;
 			} catch (Throwable $exception) {
 				$this->logger->warning(
@@ -96,15 +97,16 @@ class StatusPushFailureAlerts {
 	 * @param string $userId    The recipient.
 	 * @param string $requestId The DSO verzoek identifier.
 	 * @param string $dsoStatus The DSO status that could not be pushed.
+	 * @param array<string, mixed> $retryParams Extra query parameters of the Retry link.
 	 *
 	 * @return \OCP\Notification\INotification
 	 */
-	private function notificationFor(string $userId, string $requestId, string $dsoStatus): \OCP\Notification\INotification {
+	private function notificationFor(string $userId, string $requestId, string $dsoStatus, array $retryParams): \OCP\Notification\INotification {
 		$notification = $this->notificationManager->createNotification();
 		$retry = $notification->createAction()
 			->setLabel('retry')
 			->setLink(
-				$this->urlGenerator->linkToRouteAbsolute('integriq.dSO.postOutbound', ['id' => $requestId]),
+				$this->urlGenerator->linkToRouteAbsolute('integriq.dSO.postOutbound', array_merge($retryParams, ['id' => $requestId])),
 				'POST'
 			);
 

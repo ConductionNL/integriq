@@ -101,7 +101,12 @@ class StatusPushFailureAlertsTest extends TestCase {
 		);
 		$urls = $this->createMock(IURLGenerator::class);
 		$urls->method('linkToRouteAbsolute')->willReturnCallback(
-			fn (string $route, array $args): string => 'https://nc.test/' . $route . '/' . $args['id']
+			function (string $route, array $args): string {
+				$id = $args['id'];
+				unset($args['id']);
+
+				return 'https://nc.test/' . $route . '/' . $id . (($args === []) ? '' : '?' . http_build_query($args));
+			}
 		);
 		$time = $this->createMock(ITimeFactory::class);
 		$time->method('getTime')->willReturn(1700000000);
@@ -128,6 +133,19 @@ class StatusPushFailureAlertsTest extends TestCase {
 		$this->assertSame('POST', $sent[0]['verb']);
 
 	}//end testEachRecipientIsToldOnceWithARetryAction()
+
+	/**
+	 * The Retry link carries the failed message's type and fields, so a retry resends it whole.
+	 *
+	 * @return void
+	 */
+	public function testTheRetryLinkCarriesTheFailedMessage(): void {
+		$sent = [];
+		$this->alerts($sent)->notify('vz-1', 'besluit', ['anna'], ['type' => 'besluit', 'uitkomst' => 'verleend']);
+
+		$this->assertSame('https://nc.test/integriq.dSO.postOutbound/vz-1?type=besluit&uitkomst=verleend', $sent[0]['link']);
+
+	}//end testTheRetryLinkCarriesTheFailedMessage()
 
 	/**
 	 * A recipient whose notification fails does not stop the others and is not counted.

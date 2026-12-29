@@ -46,10 +46,10 @@ class OutboundFailureNoticeTest extends TestCase {
 		$groups->expects($this->once())->method('get')->with('dso-behandelaars')->willReturn($group);
 		$alerts = $this->createMock(StatusPushFailureAlerts::class);
 		$alerts->expects($this->once())->method('notify')
-			->with('uuid-1', 'status', ['alice', 'bob'])
+			->with('uuid-1', 'status', ['alice', 'bob'], ['reason' => 'afgerond', 'type' => 'status'])
 			->willReturn(2);
 
-		$this->assertSame(2, (new OutboundFailureNotice($groups, $alerts))->failed(requestUuid: 'uuid-1', type: 'status'));
+		$this->assertSame(2, (new OutboundFailureNotice($groups, $alerts))->failed(requestUuid: 'uuid-1', type: 'status', fields: ['reason' => 'afgerond']));
 	}//end testEveryHandlerIsNotified()
 
 	/**

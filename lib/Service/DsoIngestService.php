@@ -567,7 +567,7 @@ class DsoIngestService implements PortalRequestIntakeInterface {
 
 		if ($status === 'failed') {
 			// Persistent failure: tell the handlers, with a Retry action that posts this message again.
-			$this->failureNotice?->failed(requestUuid: $requestUuid, type: $type);
+			$this->failureNotice?->failed(requestUuid: $requestUuid, type: $type, fields: $fields);
 			throw new DsoProviderException(message: (string)$error);
 		}
 
