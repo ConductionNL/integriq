@@ -51,14 +51,14 @@ class NotificationRegistrarTest extends TestCase {
 	}//end testAliasesTheAlertRecipientResolver()
 
 	/**
-	 * Both notifiers are registered, approval first, each exactly once.
+	 * All three notifiers are registered, approval first, each exactly once.
 	 *
 	 * @return void
 	 */
-	public function testRegistersBothNotifiersInOrder(): void {
+	public function testRegistersAllNotifiersInOrder(): void {
 		$context    = $this->createMock(IRegistrationContext::class);
 		$registered = [];
-		$context->expects($this->exactly(2))
+		$context->expects($this->exactly(3))
 			->method('registerNotifierService')
 			->willReturnCallback(static function (string $class) use (&$registered): void {
 				$registered[] = $class;
@@ -66,6 +66,6 @@ class NotificationRegistrarTest extends TestCase {
 
 		(new NotificationRegistrar())->register($context);
 
-		$this->assertSame([ApprovalNotifier::class, DsoConnectionNotifier::class], $registered);
-	}//end testRegistersBothNotifiersInOrder()
+		$this->assertSame([ApprovalNotifier::class, DsoConnectionNotifier::class, \OCA\Integriq\Notification\DsoStatusPushNotifier::class], $registered);
+	}//end testRegistersAllNotifiersInOrder()
 }//end class

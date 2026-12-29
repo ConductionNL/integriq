@@ -12,7 +12,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-a-persistent-push-failure-creates-a-manual-retry
+ * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-failed-status-push-retried
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2

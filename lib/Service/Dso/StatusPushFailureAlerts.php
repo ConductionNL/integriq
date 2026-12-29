@@ -15,7 +15,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-a-persistent-push-failure-creates-a-manual-retry
+ * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-failed-status-push-retried
  */
 
 declare(strict_types=1);
@@ -33,7 +33,7 @@ use Throwable;
 /**
  * Tells the people handling a verzoek that its status could not be pushed to DSO-LV, with a Retry action.
  *
- * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-a-persistent-push-failure-creates-a-manual-retry
+ * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-failed-status-push-retried
  */
 class StatusPushFailureAlerts {
 
@@ -71,7 +71,7 @@ class StatusPushFailureAlerts {
 	 *
 	 * @return int How many notifications went out.
 	 *
-	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-a-persistent-push-failure-creates-a-manual-retry
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-failed-status-push-retried
 	 */
 	public function notify(string $requestId, string $dsoStatus, array $recipients, array $retryParams = []): int {
 		$sent = 0;

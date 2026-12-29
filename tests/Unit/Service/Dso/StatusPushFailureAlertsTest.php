@@ -15,7 +15,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-a-persistent-push-failure-creates-a-manual-retry
+ * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-failed-status-push-retried
  */
 
 declare(strict_types=1);

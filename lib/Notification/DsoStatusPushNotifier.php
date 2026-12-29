@@ -15,7 +15,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-a-persistent-push-failure-creates-a-manual-retry
+ * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-failed-status-push-retried
  */
 
 declare(strict_types=1);
@@ -32,7 +32,7 @@ use OCP\Notification\INotifier;
 /**
  * Renders the "status could not be pushed" notification and its Retry action.
  *
- * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-a-persistent-push-failure-creates-a-manual-retry
+ * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-failed-status-push-retried
  */
 class DsoStatusPushNotifier implements INotifier {
 
@@ -51,7 +51,7 @@ class DsoStatusPushNotifier implements INotifier {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-a-persistent-push-failure-creates-a-manual-retry
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-failed-status-push-retried
 	 */
 	public function getID(): string {
 		return AppIdentity::APP_ID . '_dso_status_push';
@@ -62,7 +62,7 @@ class DsoStatusPushNotifier implements INotifier {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-a-persistent-push-failure-creates-a-manual-retry
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-failed-status-push-retried
 	 */
 	public function getName(): string {
 		return $this->l10nFactory->get(AppIdentity::APP_ID)->t('DSO status push');
@@ -78,7 +78,7 @@ class DsoStatusPushNotifier implements INotifier {
 	 *
 	 * @throws InvalidArgumentException When the notification is not a status push failure.
 	 *
-	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-a-persistent-push-failure-creates-a-manual-retry
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-failed-status-push-retried
 	 */
 	public function prepare(INotification $notification, string $languageCode): INotification {
 		if ($notification->getApp() !== AppIdentity::APP_ID || $notification->getSubject() !== StatusPushFailureAlerts::SUBJECT) {
