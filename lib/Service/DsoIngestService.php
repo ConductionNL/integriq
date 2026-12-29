@@ -48,6 +48,7 @@ use OCA\Integriq\Service\Dso\DsoConnectorProviderInterface;
 use OCA\Integriq\Service\Dso\DsoIdentity;
 use OCA\Integriq\Service\Dso\DsoRequestTranslator;
 use OCA\Integriq\Service\Dso\LogDsoConnectorProvider;
+use OCA\Integriq\Service\Dso\OutboundFailureNotice;
 use OCA\Integriq\Service\Helper\RegisterSave;
 use OCA\Integriq\Service\Portal\PortalRequestIntakeInterface;
 use OCA\Integriq\Service\Security\RawSourceResolver;
@@ -140,6 +141,7 @@ class DsoIngestService implements PortalRequestIntakeInterface {
 	 * @param RawSourceResolver $rawSourceResolver Re-resolves the located source raw (ocon#242).
 	 * @param AttachmentFetchSchedulerInterface $attachmentFetches Queues the bijlage download after intake.
 	 * @param DsoActivityMapper $activityMapper Maps the activiteiten to zaaktypen (REQ-DSO-010).
+	 * @param OutboundFailureNotice|null $failureNotice Tells the handlers when an outbound message fails.
 	 */
 	public function __construct(
 		private readonly ORObjectService $objectService,
@@ -150,6 +152,7 @@ class DsoIngestService implements PortalRequestIntakeInterface {
 		private readonly RawSourceResolver $rawSourceResolver,
 		private readonly AttachmentFetchSchedulerInterface $attachmentFetches,
 		private readonly DsoActivityMapper $activityMapper,
+		private readonly ?OutboundFailureNotice $failureNotice = null,
 	) {
 
 	}//end __construct()
@@ -563,6 +566,8 @@ class DsoIngestService implements PortalRequestIntakeInterface {
 		);
 
 		if ($status === 'failed') {
+			// Persistent failure: tell the handlers, with a Retry action that posts this message again.
+			$this->failureNotice?->failed(requestUuid: $requestUuid, type: $type);
 			throw new DsoProviderException(message: (string)$error);
 		}
 
