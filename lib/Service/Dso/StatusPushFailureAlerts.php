@@ -67,7 +67,7 @@ class StatusPushFailureAlerts {
 	 * @param string       $requestId  The DSO verzoek identifier.
 	 * @param string       $dsoStatus  The DSO status that could not be pushed.
 	 * @param array<string> $recipients The user ids to tell.
-	 * @param array<string, mixed> $retryParams Extra query parameters of the Retry link (the message type and its fields), so a retry resends the same message.
+	 * @param array<string, mixed> $retryParams Extra query parameters of the Retry link (type and fields), so a retry resends the same message.
 	 *
 	 * @return int How many notifications went out.
 	 *
@@ -77,7 +77,13 @@ class StatusPushFailureAlerts {
 		$sent = 0;
 		foreach (array_unique($recipients) as $userId) {
 			try {
-				$this->notificationManager->notify($this->notificationFor(userId: (string)$userId, requestId: $requestId, dsoStatus: $dsoStatus, retryParams: $retryParams));
+				$notification = $this->notificationFor(
+					userId: (string)$userId,
+					requestId: $requestId,
+					dsoStatus: $dsoStatus,
+					retryParams: $retryParams
+				);
+				$this->notificationManager->notify($notification);
 				$sent++;
 			} catch (Throwable $exception) {
 				$this->logger->warning(
