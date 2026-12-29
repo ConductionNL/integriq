@@ -19,12 +19,12 @@ namespace OCA\Integriq\Tests\Unit\Controller;
 
 use OCA\Integriq\Controller\OfficeAddinController;
 use OCA\Integriq\Controller\OfficeIntakeController;
+use OCA\Integriq\Controller\OutlookAddinManifest;
 use OCA\Integriq\Intake\Adapter\OfficeDocumentAdapter;
 use OCA\Integriq\Intake\InboundMessage;
 use OCA\Integriq\Intake\IntakeRoutingServiceInterface;
 use OCA\Integriq\Intake\OfficeDocumentIntake;
 use OCA\Integriq\Service\ActionAuthServiceInterface;
-use OCA\Integriq\Service\Mail\OutlookAddinManifest;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\AppFramework\Http;
 use OCP\IConfig;

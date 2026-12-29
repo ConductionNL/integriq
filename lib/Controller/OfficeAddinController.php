@@ -9,7 +9,7 @@
  * pane does, and sends the open document to {@see OfficeIntakeController}.
  *
  * The manifest is a sibling of the Outlook add-in's
- * ({@see \OCA\Integriq\Service\Mail\OutlookAddinManifest}): a TaskPaneApp for
+ * ({@see \OCA\Integriq\Controller\OutlookAddinManifest}): a TaskPaneApp for
  * the Document and Workbook hosts instead of a MailApp, with its own stable id
  * per instance, reading the open document and nothing else.
  *
