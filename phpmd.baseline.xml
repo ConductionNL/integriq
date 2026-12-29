@@ -255,7 +255,6 @@
   <violation rule="PHPMD\Rule\CleanCode\ElseExpression" file="lib/Service/Helper/FlowToken.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/Helper/ProviderIndex.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Service/IBabsConnectorService.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\ElseExpression" file="lib/Service/IBabsConnectorService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/IwmoIjw/IStandardsClient.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/IwmoIjwSyncService.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Service/JobCalendarSchedule.php"/>
