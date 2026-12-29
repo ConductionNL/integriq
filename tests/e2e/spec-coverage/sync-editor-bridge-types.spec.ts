@@ -80,8 +80,15 @@ function optionKey(text: string): string {
 	return text.replace(/\s+/g, '').toLowerCase()
 }
 
-/** The three kinds every selector offers unconditionally, as option keys. */
+/** The kinds the target selector offers unconditionally, as option keys. */
 const BASE_KINDS = ['API', 'Register/Schema', 'File'].map(optionKey)
+
+/**
+ * The kinds the source selector offers unconditionally. File is not one of
+ * them: the engine reads nothing from a File source (#2216), so a new source
+ * is never offered it (`syncKindOptions.sourceTypeOptions`).
+ */
+const BASE_SOURCE_KINDS = ['API', 'Register/Schema'].map(optionKey)
 
 /**
  * Read the labels the given NcSelect currently offers, as whitespace-
@@ -215,7 +222,7 @@ test.describe('Sync editor type selectors — companion-app gating', () => {
 		// POSITIVE CONTROL #1 — the selectors are alive and DO list the
 		// unconditional kinds. Without this, both assertions above would pass on
 		// a page that rendered no options at all.
-		expect(plainSource).toEqual(expect.arrayContaining(BASE_KINDS))
+		expect(plainSource).toEqual(expect.arrayContaining(BASE_SOURCE_KINDS))
 		expect(plainTarget).toEqual(expect.arrayContaining(BASE_KINDS))
 
 		// POSITIVE CONTROL #2 — the option is not merely absent from the build.
@@ -248,7 +255,7 @@ test.describe('Sync editor type selectors — companion-app gating', () => {
 			'source selector must not offer Nextcloud Form',
 		).not.toContain(optionKey('Nextcloud Form'))
 		// Positive control #1: the list is real.
-		expect(plainSource).toEqual(expect.arrayContaining(BASE_KINDS))
+		expect(plainSource).toEqual(expect.arrayContaining(BASE_SOURCE_KINDS))
 
 		// Positive control #2: same locator, same Forms-less instance, option
 		// present on a sync that already uses the kind.
