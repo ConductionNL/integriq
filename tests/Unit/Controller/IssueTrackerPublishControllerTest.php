@@ -24,7 +24,7 @@ use OCA\Integriq\Controller\IssueTrackerPublishController;
 use OCA\Integriq\Service\IssueTrackerSync\CasePublisher;
 use OCA\Integriq\Service\IssueTrackerSync\CasePublishRunner;
 use OCA\Integriq\Service\IssueTrackerSync\GitHubAdapterFactory;
-use OCA\Integriq\Service\GitHubApp\GitHubAppCredentialReader;
+use OCA\Integriq\Service\AppRegistration\AppRegistrationReader;
 use OCA\Integriq\Service\IssueTrackerSync\IssueCaseStore;
 use OCA\Integriq\Service\IssueTrackerSync\IssueSyncSettings;
 use OCA\Integriq\Service\IssueTrackerSync\PublishCaseMapper;
@@ -59,7 +59,7 @@ final class IssueTrackerPublishControllerTest extends TestCase {
 		$appConfig->method('getValueString')->willReturn('{}');
 		$runner = new CasePublishRunner(
 			settings: new IssueSyncSettings(appConfig: $appConfig),
-			adapters: new GitHubAdapterFactory(credentials: new GitHubAppCredentialReader(container: $this->createMock(originalClassName: ContainerInterface::class)), logger: $logger),
+			adapters: new GitHubAdapterFactory(credentials: new AppRegistrationReader(container: $this->createMock(originalClassName: ContainerInterface::class)), logger: $logger),
 			publisher: new CasePublisher(guard: $this->createMock(originalClassName: OutboundContentGuard::class), state: $this->syncState(), logger: $logger),
 			mapper: new PublishCaseMapper(),
 			store: $this->createMock(originalClassName: IssueCaseStore::class),

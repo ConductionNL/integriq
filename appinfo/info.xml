@@ -23,7 +23,7 @@
 - 📋 Pas bedrijfsregels toe op endpoint-verkeer en houd een audit trail per object bij
 
     ]]></description>
-	<version>0.5.0-beta.15</version>
+	<version>0.5.0-beta.16</version>
 	<licence>EUPL-1.2</licence>
 	<author mail="info@conduction.nl" homepage="https://www.conduction.nl/">Conduction</author>
 	<namespace>Integriq</namespace>
@@ -475,6 +475,10 @@
 			     as, and its group. Leaves an existing account as it is apart from
 			     a missing membership. Idempotent, never throws. -->
 			<step>OCA\Integriq\Repair\EnsureSyncServiceAccount</step>
+			<!-- One GitHub App flow (integriq#5809): the retired GitHub App screen's
+			     `github_app_connection` key and the personal credential it named go.
+			     Post-migration only: a first install has neither. Never throws. -->
+			<step>OCA\Integriq\Repair\RemoveGitHubAppConnectionKey</step>
 		</post-migration>
 		<!-- ocon#1180. A FIRST install runs neither `postSchemaChange` nor the
 		     `post-migration` steps above: `Installer::installAppLastSteps()` passes

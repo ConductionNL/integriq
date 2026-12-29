@@ -4,7 +4,7 @@
  * Reads a GitHub App connection from OpenRegister's credential broker.
  *
  * @category Service
- * @package  OCA\Integriq\Service\GitHubApp
+ * @package  OCA\Integriq\Service\AppRegistration
  *
  * @author    Conduction Development Team <info@conduction.nl>
  * @copyright 2026 Conduction B.V.
@@ -18,7 +18,7 @@
 
 declare(strict_types=1);
 
-namespace OCA\Integriq\Service\GitHubApp;
+namespace OCA\Integriq\Service\AppRegistration;
 
 use OCA\Integriq\Service\BrokeredCallService;
 use OCA\Integriq\Service\BrokeredCallServiceInterface;
@@ -39,7 +39,7 @@ use Throwable;
  * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-authenticates-as-a-github-app-installation-within-a-request-budget-req-its-002
  * @spec openspec/changes/archive/2026-12-20-github-app-connection/specs/github-app-connection/spec.md#requirement-a-github-app-connection-is-one-shared-credential-req-gha-001
  */
-final class GitHubAppCredentialReader {
+final class AppRegistrationReader {
 	/**
 	 * The audit purpose of a sessionless read.
 	 */
@@ -120,7 +120,7 @@ final class GitHubAppCredentialReader {
 
 		if ($reason === SessionlessCredentials::NO_API) {
 			$this->logger->warning(
-				'[GitHubAppCredentialReader] No session and '.$reason.'; reading through the session path, which the broker refuses for a personal credential.'
+				'[AppRegistrationReader] No session and '.$reason.'; reading through the session path, which the broker refuses for a personal credential.'
 			);
 		}
 

@@ -25,6 +25,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Controller;
 
 use InvalidArgumentException;
+use OCA\Integriq\Kernel\AppIdentity;
 use OCA\Integriq\Service\AppRegistration\AppRegistrationCallback;
 use OCA\Integriq\Service\AppRegistration\AppRegistrationStart;
 use OCA\Integriq\Service\ConnectionStoreInterface;
@@ -32,7 +33,9 @@ use OCA\Integriq\Settings\IntegriqAdmin;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http\Attribute\AuthorizedAdminSetting;
 use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
+use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\ContentSecurityPolicy;
+use OCP\AppFramework\Http\JSONResponse;
 use OCP\AppFramework\Http\RedirectResponse;
 use OCP\AppFramework\Http\TemplateResponse;
 use OCP\IL10N;
@@ -59,7 +62,7 @@ final class AppRegistrationController extends Controller {
 	 * @param string                   $appName  The app name.
 	 * @param IRequest                 $request  The request.
 	 * @param AppRegistrationStart     $starter  Builds the manifest and its target.
-	 * @param AppRegistrationCallback  $callback Completes the registration.
+	 * @param AppRegistrationCallback  $callback Completes, connects by hand and disconnects the registration.
 	 * @param ConnectionStoreInterface $store    Reads the source raw.
 	 * @param IUserSession             $session  The administrator.
 	 * @param IURLGenerator            $urls     The way back.
@@ -142,6 +145,54 @@ final class AppRegistrationController extends Controller {
 	}//end callback()
 
 	/**
+	 * Connect an app the administrator created at the provider by hand, from the
+	 * credential's own fields in the request body. Admin only.
+	 *
+	 * @param string $id The source's uuid.
+	 *
+	 * @return JSONResponse
+	 *
+	 * @spec openspec/specs/provider-app-registration/spec.md#requirement-a-provider-app-is-registered-from-configuration-req-par-001
+	 */
+	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
+	public function manual(string $id): JSONResponse {
+		try {
+			$source = $this->source(id: $id);
+		} catch (RuntimeException $exception) {
+			return new JSONResponse(['message' => $exception->getMessage()], Http::STATUS_NOT_FOUND);
+		}
+
+		try {
+			$result = $this->callback->manual(source: $source, userId: $this->userId(), form: $this->request->getParams());
+		} catch (InvalidArgumentException | RuntimeException $exception) {
+			return new JSONResponse(['message' => $exception->getMessage()], Http::STATUS_BAD_REQUEST);
+		}
+
+		return new JSONResponse(['outcome' => $result['outcome']]);
+	}//end manual()
+
+	/**
+	 * Disconnect the source from the app it registered: the credential is forgotten and
+	 * the registration state cleared; the app itself stays at the provider. Admin only.
+	 *
+	 * @param string $id The source's uuid.
+	 *
+	 * @return JSONResponse
+	 *
+	 * @spec openspec/specs/provider-app-registration/spec.md#requirement-a-provider-app-is-registered-from-configuration-req-par-001
+	 */
+	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
+	public function disconnect(string $id): JSONResponse {
+		try {
+			$source = $this->source(id: $id);
+		} catch (RuntimeException $exception) {
+			return new JSONResponse(['message' => $exception->getMessage()], Http::STATUS_NOT_FOUND);
+		}
+
+		return new JSONResponse($this->callback->disconnect(source: $source));
+	}//end disconnect()
+
+	/**
 	 * The source, read raw.
 	 *
 	 * @param string $id The source uuid.
@@ -189,13 +240,15 @@ final class AppRegistrationController extends Controller {
 	}//end origin()
 
 	/**
-	 * Back to the sources list, with the result in the query.
+	 * Back to the Connections tab of the admin settings, with the result in the query.
 	 *
 	 * @param array<string, string> $query The result.
 	 *
 	 * @return RedirectResponse
 	 */
 	private function back(array $query): RedirectResponse {
-		return new RedirectResponse($this->urls->linkToRouteAbsolute('integriq.ui.sources').'?'.http_build_query($query));
+		$settings = $this->urls->linkToRouteAbsolute('settings.AdminSettings.index', ['section' => AppIdentity::APP_ID]);
+
+		return new RedirectResponse($settings.'?'.http_build_query($query).'#connections');
 	}//end back()
 }//end class

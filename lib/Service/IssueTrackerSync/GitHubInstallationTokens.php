@@ -4,7 +4,7 @@
  * Mints GitHub App installation tokens for every consumer of a GitHub App connection.
  *
  * @category Service
- * @package  OCA\Integriq\Service\GitHubApp
+ * @package  OCA\Integriq\Service\IssueTrackerSync
  *
  * @author    Conduction Development Team <info@conduction.nl>
  * @copyright 2026 Conduction B.V.
@@ -18,7 +18,7 @@
 
 declare(strict_types=1);
 
-namespace OCA\Integriq\Service\GitHubApp;
+namespace OCA\Integriq\Service\IssueTrackerSync;
 
 use GuzzleHttp\ClientInterface;
 use InvalidArgumentException;
@@ -35,7 +35,7 @@ use RuntimeException;
  * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-authenticates-as-a-github-app-installation-within-a-request-budget-req-its-002
  * @spec openspec/changes/archive/2026-12-20-github-app-connection/specs/github-app-connection/spec.md#requirement-a-github-app-connection-is-one-shared-credential-req-gha-001
  */
-final class GitHubAppTokenProvider {
+final class GitHubInstallationTokens {
 	/**
 	 * Personal-token prefixes GitHub issues (classic, fine-grained, OAuth, user-to-server).
 	 */
