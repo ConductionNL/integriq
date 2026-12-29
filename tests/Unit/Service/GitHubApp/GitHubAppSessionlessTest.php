@@ -29,6 +29,7 @@ use OCA\Integriq\Service\Intake\BrokerSignatureCheck;
 use OCA\Integriq\Service\Intake\WebhookConnection;
 use OCA\Integriq\Service\Intake\WebhookProfile;
 use OCA\Integriq\Service\WebhookSignatureService;
+use OCA\Integriq\Tests\Unit\Service\JiraTempoSync\Doubles\FakeSystemOperation;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Integrations\HmacCheck;
 use OCA\OpenRegister\Service\ObjectService;
@@ -449,7 +450,7 @@ final class GitHubAppSessionlessTest extends TestCase {
 			public function verifyHmac(HmacCheck $check): bool {
 				$this->test->record(call: ['verifyHmac', $check->credentialId, $check->appId, $check->actingUserId, $check->signature->scheme->secretSelector]);
 
-				return $check->signature->matches(stored: $this->test->secretOf(credentialId: $check->credentialId));
+				return FakeSystemOperation::hmacMatches(signature: $check->signature, stored: $this->test->secretOf(credentialId: $check->credentialId));
 			}
 		};
 	}//end brokerContracts()

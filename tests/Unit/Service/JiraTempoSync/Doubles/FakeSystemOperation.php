@@ -21,6 +21,7 @@ namespace OCA\Integriq\Tests\Unit\Service\JiraTempoSync\Doubles;
 
 use OCA\Integriq\Service\CredentialOwner;
 use OCA\OpenRegister\Kernel\Contracts\Integrations\HmacCheck;
+use OCA\OpenRegister\Kernel\Contracts\Integrations\HmacSignature;
 use Psr\Container\ContainerInterface;
 use RuntimeException;
 
@@ -123,8 +124,35 @@ final class FakeSystemOperation implements ContainerInterface {
 			return false;
 		}
 
-		return $check->signature->matches(stored: $secret);
+		return self::hmacMatches(signature: $check->signature, stored: $secret);
 	}//end verifyHmac()
+
+	/**
+	 * Whether a claimed signature is the hex HMAC-SHA256 of its message under the key its selector picks.
+	 *
+	 * OpenRegister keeps this matching in its broker (HmacSecretMatch), not on the
+	 * HmacSignature value object, so a fake broker does it itself. A `jsonMember:<name>`
+	 * selector takes that member of the stored JSON; any other selector takes the whole secret.
+	 *
+	 * @param HmacSignature $signature The signature to check.
+	 * @param string        $stored    The stored secret.
+	 *
+	 * @return bool
+	 */
+	public static function hmacMatches(HmacSignature $signature, string $stored): bool {
+		$selector = $signature->scheme->secretSelector;
+		$key      = $stored;
+		if (str_starts_with($selector, 'jsonMember:') === true) {
+			$key = (string) ((json_decode($stored, true) ?? [])[substr($selector, strlen('jsonMember:'))] ?? '');
+		}
+
+		$given = strtolower(trim($signature->given));
+		if ($key === '' || $given === '') {
+			return false;
+		}
+
+		return hash_equals(hash_hmac('sha256', $signature->message, $key), $given);
+	}//end hmacMatches()
 
 	/**
 	 * OpenRegister's inject-only resolve.
