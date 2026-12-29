@@ -27,6 +27,7 @@
     "OCA\\Integriq\\Mcp\\IntegriqAgentTools::$events": "OCA\\Integriq\\Service\\EventService",
     "OCA\\Integriq\\Mcp\\IntegriqAgentTools::$synchronization": "OCA\\Integriq\\Service\\SynchronizationService",
     "OCA\\Integriq\\Outbound\\OutboundRetryService::$eventService": "OCA\\Integriq\\Service\\EventService",
+    "OCA\\Integriq\\Service\\ActiveSubscriptionGate::$eventService": "OCA\\Integriq\\Service\\EventService",
     "OCA\\Integriq\\Service\\ApprovalDecisionService::$synchronizationService": "OCA\\Integriq\\Service\\SynchronizationService",
     "OCA\\Integriq\\Service\\BankfeedSyncService::$eventService": "OCA\\Integriq\\Service\\EventService",
     "OCA\\Integriq\\Service\\CardfeedSyncService::$eventService": "OCA\\Integriq\\Service\\EventService",

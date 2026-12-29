@@ -23,6 +23,7 @@
 
 namespace OCA\Integriq\EventListener;
 
+use OCA\Integriq\Service\ActiveSubscriptionGate;
 use OCA\Integriq\Service\Event\EventForwardingGuardInterface;
 use OCA\Integriq\Service\EventServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -78,11 +79,13 @@ class CloudEventListener implements IEventListener {
 	 * @param EventServiceInterface $eventService Service for managing CloudEvents.
 	 * @param LoggerInterface $logger Logger instance.
 	 * @param EventForwardingGuardInterface $guard The loop guard of this listener instance.
+	 * @param ActiveSubscriptionGate|null $subscriptions The cached answer to whether any subscription is active.
 	 */
 	public function __construct(
 		private readonly EventServiceInterface $eventService,
 		private readonly LoggerInterface $logger,
 		EventForwardingGuardInterface $guard,
+		private readonly ?ActiveSubscriptionGate $subscriptions = null,
 	) {
 		$this->guard = $guard;
 
@@ -106,7 +109,7 @@ class CloudEventListener implements IEventListener {
 			// Firehose gate: no configured subscriptions anywhere on this
 			// instance means the outbound-webhooks capability is unused —
 			// do not pay a persistence cost for every object mutation.
-			if ($this->eventService->hasActiveSubscriptions() === false) {
+			if ($this->anyActiveSubscription(event: $event) === false) {
 				return;
 			}
 
@@ -126,6 +129,32 @@ class CloudEventListener implements IEventListener {
 		}//end try
 
 	}//end handle()
+
+	/**
+	 * Whether any subscription is active, from the cache when there is one.
+	 *
+	 * A saved or deleted event subscription drops the cached answer first.
+	 *
+	 * @param Event $event The object event.
+	 *
+	 * @return bool True when at least one subscription is active.
+	 */
+	private function anyActiveSubscription(Event $event): bool {
+		if ($this->subscriptions === null) {
+			return $this->eventService->hasActiveSubscriptions();
+		}
+
+		$object = match (true) {
+			$event instanceof ObjectUpdatedEvent => $event->getNewObject(),
+			$event instanceof ObjectCreatedEvent, $event instanceof ObjectDeletedEvent => $event->getObject(),
+			default => null,
+		};
+		if ($object !== null && $this->subscriptions->isSubscription(data: (array)$object->getObject()) === true) {
+			$this->subscriptions->forget();
+		}
+
+		return $this->subscriptions->anyActive();
+	}//end anyActiveSubscription()
 
 	/**
 	 * Whether the event is an OpenRegister object create, update or delete.
