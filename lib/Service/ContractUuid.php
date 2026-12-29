@@ -20,8 +20,6 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Service;
 
-use Symfony\Component\Uid\Uuid;
-
 /**
  * The uuid a new synchronization contract is claimed under.
  *
@@ -51,12 +49,25 @@ final class ContractUuid {
 	 *
 	 * @return string The contract uuid.
 	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) Uuid::v5() and Uuid::fromString() are Symfony's uuid factory; there is no instance API.
+	 *
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-the-contract-is-persisted-before-the-after-rules-run-req-021
 	 */
 	public static function derive(string $synchronizationId, string $originId): string {
-		return (string)Uuid::v5(
-			namespace: Uuid::fromString(uuid: self::NAMESPACE),
-			name: 'contract|' . $synchronizationId . '|' . $originId
+		$namespace = (string)hex2bin(str_replace('-', '', self::NAMESPACE));
+		$hash      = sha1($namespace . 'contract|' . $synchronizationId . '|' . $originId);
+
+		// RFC 4122 version 5: set the version nibble and the variant bits.
+		$timeHigh = (hexdec(substr($hash, 12, 4)) & 0x0fff) | 0x5000;
+		$clockSeq = (hexdec(substr($hash, 16, 4)) & 0x3fff) | 0x8000;
+
+		return sprintf(
+			'%s-%s-%04x-%04x-%s',
+			substr($hash, 0, 8),
+			substr($hash, 8, 4),
+			$timeHigh,
+			$clockSeq,
+			substr($hash, 20, 12)
 		);
 	}//end derive()
 }//end class

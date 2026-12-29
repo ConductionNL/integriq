@@ -38,6 +38,8 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\IAppConfig;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
@@ -53,10 +55,9 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  *
  * Regenerate the golden file on the code it must describe with
  * CALL_DISPATCH_GOLDEN=1.
- *
- * @covers \OCA\Integriq\Service\CallService
- * @uses   \OCA\Integriq\Service\Call\CallRequest
  */
+#[CoversClass(\OCA\Integriq\Service\CallService::class)]
+#[UsesClass(\OCA\Integriq\Service\Call\CallRequest::class)]
 class CallServiceDispatchGoldenTest extends TestCase {
 
 	private const GOLDEN = __DIR__ . '/../../fixtures/call/dispatch.json';

@@ -22,19 +22,19 @@ namespace OCA\Integriq\Tests\Unit\Service\ApiDesign;
 use OCA\Integriq\Service\ApiDesign\ApiDesignRuleService;
 use OCA\Integriq\Service\ApiDesign\JsonPathSelector;
 use OCA\Integriq\Tests\Support\FunctionShadow;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Integriq\Service\ApiDesign\ApiDesignRuleService
- * @uses   \OCA\Integriq\Service\ApiDesign\JsonPathSelector
- * @uses   \OCA\Integriq\Service\ApiDesign\Check\TruthyCheck
- * @uses   \OCA\Integriq\Service\ApiDesign\Check\FalsyCheck
- * @uses   \OCA\Integriq\Service\ApiDesign\Check\PatternCheck
- * @uses   \OCA\Integriq\Service\ApiDesign\Check\EnumCheck
- * @uses   \OCA\Integriq\Service\ApiDesign\Check\CasingCheck
- * @uses   \OCA\Integriq\Service\ApiDesign\Check\SchemaCheck
- * @uses   \OCA\Integriq\Service\ApiDesign\Check\LengthCheck
- */
+#[CoversClass(\OCA\Integriq\Service\ApiDesign\ApiDesignRuleService::class)]
+#[UsesClass(\OCA\Integriq\Service\ApiDesign\JsonPathSelector::class)]
+#[UsesClass(\OCA\Integriq\Service\ApiDesign\Check\TruthyCheck::class)]
+#[UsesClass(\OCA\Integriq\Service\ApiDesign\Check\FalsyCheck::class)]
+#[UsesClass(\OCA\Integriq\Service\ApiDesign\Check\PatternCheck::class)]
+#[UsesClass(\OCA\Integriq\Service\ApiDesign\Check\EnumCheck::class)]
+#[UsesClass(\OCA\Integriq\Service\ApiDesign\Check\CasingCheck::class)]
+#[UsesClass(\OCA\Integriq\Service\ApiDesign\Check\SchemaCheck::class)]
+#[UsesClass(\OCA\Integriq\Service\ApiDesign\Check\LengthCheck::class)]
 class ApiDesignRuleServiceTest extends TestCase {
 
 	private const TRAILING_SLASH = [

@@ -28,6 +28,8 @@ use OCA\OpenRegister\Exception\NotAuthorizedException;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
 use OCP\ICache;
 use OCP\ICacheFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -37,11 +39,10 @@ use OCA\Integriq\Tests\Support\LegacyObjectArgs;
  * Resolves a sequence of values against one cache and records every cache
  * read and write, upstream call, log line and answer against a golden file.
  * Regenerate it on the code it must describe with DATASOURCE_GOLDEN=1.
- *
- * @covers \OCA\Integriq\Service\Datasource\DashboardDatasourceService
- * @uses   \OCA\Integriq\Service\Datasource\JsonPathLiteEvaluator
- * @uses   \OCA\Integriq\Service\Datasource\DatasourceQuery
  */
+#[CoversClass(\OCA\Integriq\Service\Datasource\DashboardDatasourceService::class)]
+#[UsesClass(\OCA\Integriq\Service\Datasource\JsonPathLiteEvaluator::class)]
+#[UsesClass(\OCA\Integriq\Service\Datasource\DatasourceQuery::class)]
 class DashboardDatasourceResolveGoldenTest extends TestCase {
 
 	private const GOLDEN = __DIR__ . '/../../../fixtures/datasource/resolve.json';

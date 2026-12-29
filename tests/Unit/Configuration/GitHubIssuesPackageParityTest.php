@@ -165,7 +165,13 @@ final class GitHubIssuesPackageParityTest extends TestCase {
 	}//end deliveries()
 
 	/**
-	 * The case fields of an issue equal IssueCaseMapper's.
+	 * The case fields of an issue equal IssueCaseMapper's, except where the package deliberately writes more.
+	 *
+	 * The package writes the labels as tags and the first mapped assignee as `assignee`, so the
+	 * `labels` and `toegewezen` properties of the hand-written class are no longer written, and it
+	 * adds the dates and the result of the issue. The package writes no `externalReference`: it
+	 * finds the case through the issue's contract, while the hand-written class still finds its
+	 * cases by that field.
 	 *
 	 * @param string                    $name   The delivery fixture.
 	 * @param array<string, mixed>|null $stored The stored case, or null.
@@ -184,7 +190,14 @@ final class GitHubIssuesPackageParityTest extends TestCase {
 		$item['facts'] = $this->engine->executeMapping(self::mapping('github-issue-facts'), $item);
 		$new           = $this->engine->executeMapping(self::mapping('github-issue-to-case'), $item);
 
-		$this->assertEquals($old['fields'], $new);
+		$expected               = $old['fields'];
+		unset($expected['externalReference']);
+		$expected['properties'] = array_values(array_filter($expected['properties'], static fn (array $e): bool => in_array($e['name'], ['labels', 'toegewezen'], true) === false));
+		$added                  = ['assignee', 'tags', 'startDate', 'endDate', 'plannedEndDate', 'result'];
+		$this->assertEquals($expected, array_diff_key($new, array_flip($added)));
+		$this->assertSame($issue->labels, $new['tags']);
+		$mapped = array_values(array_filter(array_map(static fn (string $login): ?string => $config->userFor(login: $login), $issue->assignees)));
+		$this->assertSame((string)($mapped[0] ?? ''), $new['assignee']);
 		$this->assertSame($old['unmapped'], $item['facts']['unmapped']);
 		$this->assertTrue($item['facts']['inScope']);
 	}//end testCaseFields()
@@ -208,7 +221,7 @@ final class GitHubIssuesPackageParityTest extends TestCase {
 	}//end testScopeAndPullRequests()
 
 	/**
-	 * A comment becomes the note message the inbound sync files, and the bot's own comment is recognised.
+	 * A comment becomes the note the inbound sync files, its text without the link back, and the bot's own comment is recognised.
 	 *
 	 * @return void
 	 */
@@ -218,15 +231,15 @@ final class GitHubIssuesPackageParityTest extends TestCase {
 			headers: ['X-GitHub-Event' => 'issue_comment', 'X-GitHub-Delivery' => 'd-1'],
 			body: (string)json_encode($payload)
 		);
-		$expected = (string)$event->comment . "\n\n" . $event->sender . ' on GitHub: ' . (string)$event->commentUrl;
-
 		$note = $this->engine->executeMapping(self::mapping('github-comment-to-note'), $payload + ['settings' => $this->settings()]);
 
-		$this->assertSame($expected, $note['message']);
+		$this->assertSame((string)$event->comment, $note['message']);
+		$this->assertSame((string)$event->commentUrl, $note['url']);
 		$this->assertSame(self::config()->userFor(login: $event->sender), $note['author'] ?? null);
 		$this->assertFalse($note['own']);
 
-		$payload['sender']['login'] = 'Integriq-Bot[bot]';
+		$payload['sender']['login']          = 'Integriq-Bot[bot]';
+		$payload['comment']['user']['login'] = 'Integriq-Bot[bot]';
 		$own = $this->engine->executeMapping(self::mapping('github-comment-to-note'), $payload + ['settings' => $this->settings()]);
 		$this->assertTrue($own['own']);
 	}//end testCommentNote()
@@ -271,7 +284,7 @@ final class GitHubIssuesPackageParityTest extends TestCase {
 		);
 
 		$this->assertSame($old, $new['patch']);
-		$this->assertSame(['repository' => 'example-org/example-repo', 'number' => 42], $new['target']);
+		$this->assertSame(['repository' => 'example-org/example-repo', 'number' => 42, 'reference' => 'github:example-org/example-repo#42'], $new['target']);
 	}//end testIssuePatch()
 
 	/**
@@ -321,7 +334,7 @@ final class GitHubIssuesPackageParityTest extends TestCase {
 	}//end publishable()
 
 	/**
-	 * A publish candidate equals PublishCaseMapper's and CasePublisher's reading of the case.
+	 * A publish candidate equals PublishCaseMapper's and CasePublisher's reading of the case; its labels are the case's tags without the publication tags.
 	 *
 	 * @param array<string, mixed>        $case  The stored case.
 	 * @param list<array<string, string>> $notes The public notes.
@@ -342,7 +355,7 @@ final class GitHubIssuesPackageParityTest extends TestCase {
 
 		$this->assertSame((string)$reason, ($new['skipReason'] ?? ''));
 		$this->assertSame(CasePublisher::body(candidate: $candidate), $new['body']);
-		$this->assertSame($candidate->labels, $new['labels']);
+		$this->assertSame(array_values(array_filter($case['tags'], static fn (string $tag): bool => str_starts_with($tag, 'publicatie:') === false)), $new['labels']);
 		$this->assertSame((string)$repository, $new['repository']);
 		$this->assertSame($candidate->approved !== null, $new['approved']);
 		if ($candidate->approved !== null) {
@@ -351,7 +364,7 @@ final class GitHubIssuesPackageParityTest extends TestCase {
 	}//end testPublishCandidate()
 
 	/**
-	 * The case fields a publish outcome writes equal PublishCaseMapper's.
+	 * The case fields a publish outcome writes equal PublishCaseMapper's, but for the `externalReference` the package leaves to the contract.
 	 *
 	 * @return void
 	 */
@@ -370,6 +383,7 @@ final class GitHubIssuesPackageParityTest extends TestCase {
 
 		foreach (['published' => $created, 'needs review' => $review] as $label => $outcome) {
 			$old = $mapper->fieldsFor(case: $case, outcome: $outcome);
+			unset($old['externalReference']);
 			$new = $this->engine->executeMapping(self::mapping('github-publish-outcome'), ['case' => $case, 'outcome' => $outcome, 'settings' => $settings]);
 			$this->assertEquals($old, $new, $label);
 		}

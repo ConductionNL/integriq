@@ -304,28 +304,41 @@ class EmlParser {
 
 		return (string)preg_replace_callback(
 			'/=\?([^?]+)\?([bBqQ])\?([^?]*)\?=/',
-			function (array $matches): string {
-				$text = $matches[3];
-				if (strtolower($matches[2]) === 'b') {
-					$text = (string)base64_decode($text, false);
-				} else {
-					$text = quoted_printable_decode(str_replace('_', ' ', $text));
-				}
-
-				$charset = strtoupper($matches[1]);
-				if ($charset !== 'UTF-8' && function_exists('mb_convert_encoding') === true) {
-					$converted = @mb_convert_encoding($text, 'UTF-8', $charset);
-					if (is_string($converted) === true) {
-						return $converted;
-					}
-				}
-
-				return $text;
-			},
+			fn (array $matches): string => $this->decodeWord(charset: $matches[1], encoding: $matches[2], text: $matches[3]),
 			$value
 		);
 
 	}//end decodeWords()
+
+	/**
+	 * Decode one RFC 2047 encoded word to UTF-8.
+	 *
+	 * @param string $charset  The word's declared charset.
+	 * @param string $encoding The transfer encoding, B or Q.
+	 * @param string $text     The encoded text.
+	 *
+	 * @return string The decoded text; the raw bytes when the charset is unknown.
+	 */
+	private function decodeWord(string $charset, string $encoding, string $text): string {
+		$decoded = quoted_printable_decode(str_replace('_', ' ', $text));
+		if (strtolower($encoding) === 'b') {
+			$decoded = (string)base64_decode($text, false);
+		}
+
+		$charset = strtoupper($charset);
+		if ($charset === 'UTF-8' || function_exists('mb_convert_encoding') === false) {
+			return $decoded;
+		}
+
+		try {
+			$converted = mb_convert_encoding($decoded, 'UTF-8', $charset);
+		} catch (\ValueError) {
+			return $decoded;
+		}
+
+		return (is_string($converted) === true) ? $converted : $decoded;
+
+	}//end decodeWord()
 
 	/**
 	 * The first address in an address header.

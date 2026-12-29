@@ -29,6 +29,15 @@ use OCP\Migration\IOutput;
  */
 interface InitializeRegisterInterface {
 	/**
+	 * A copy that imports even when the stored version is unchanged (`occ integriq:register:import --force`).
+	 *
+	 * @return self
+	 *
+	 * @spec openspec/changes/source-read-only-guard/specs/http-call-engine/spec.md#requirement-the-guard-survives-a-source-schema-that-lags-req-rog-002
+	 */
+	public function forced(): self;
+
+	/**
 	 * Import integriq_register.json into OpenRegister.
 	 *
 	 * @param IOutput $output progress/info channel piped to occ stdout

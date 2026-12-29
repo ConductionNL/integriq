@@ -30,20 +30,21 @@ use OCA\Integriq\Service\Security\SensitiveFieldRegistry;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\AppFramework\Db\Entity;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
 /**
  * The two handlers over the real redaction registry; OpenRegister is the double.
- *
- * @covers \OCA\Integriq\Service\ConfigurationHandlers\EndpointHandler
- * @covers \OCA\Integriq\Service\ConfigurationHandlers\SynchronizationHandler
- * @uses   \OCA\Integriq\Service\ConfigurationHandlers\EndpointReferenceTranslator
- * @uses   \OCA\Integriq\Service\Security\SensitiveFieldRegistry
- * @uses   \OCA\Integriq\Service\Security\StructuredSecretRedactor
- * @uses   \OCA\Integriq\Service\Security\SensitiveValueMasker
- * @uses   \OCA\Integriq\Service\Security\RedactedValueFilter
  */
+#[CoversClass(\OCA\Integriq\Service\ConfigurationHandlers\EndpointHandler::class)]
+#[CoversClass(\OCA\Integriq\Service\ConfigurationHandlers\SynchronizationHandler::class)]
+#[UsesClass(\OCA\Integriq\Service\ConfigurationHandlers\EndpointReferenceTranslator::class)]
+#[UsesClass(\OCA\Integriq\Service\Security\SensitiveFieldRegistry::class)]
+#[UsesClass(\OCA\Integriq\Service\Security\StructuredSecretRedactor::class)]
+#[UsesClass(\OCA\Integriq\Service\Security\SensitiveValueMasker::class)]
+#[UsesClass(\OCA\Integriq\Service\Security\RedactedValueFilter::class)]
 class EndpointSynchronizationPlainEntityTest extends TestCase {
 
 	/**

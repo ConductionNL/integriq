@@ -21,6 +21,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service;
 
 use OCA\Integriq\Service\SearchService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -29,9 +30,8 @@ use PHPUnit\Framework\TestCase;
  *
  * Regenerate the golden file on the code it must describe with
  * SEARCH_SERVICE_GOLDEN=1.
- *
- * @covers \OCA\Integriq\Service\SearchService
  */
+#[CoversClass(\OCA\Integriq\Service\SearchService::class)]
 class SearchServiceGoldenTest extends TestCase {
 
 	private const GOLDEN = __DIR__ . '/../../fixtures/search/search-service-helpers.json';

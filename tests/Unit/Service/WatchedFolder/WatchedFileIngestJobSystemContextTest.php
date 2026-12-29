@@ -17,13 +17,12 @@ use OCA\Integriq\Service\WatchedFolder\WatchedFileIngestJob;
 use OCA\Integriq\Service\WatchedFolderService;
 use OCA\OpenRegister\Service\SystemOperationContext;
 use OCP\AppFramework\Utility\ITimeFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionMethod;
 
-/**
- * @covers \OCA\Integriq\Service\WatchedFolder\WatchedFileIngestJob
- */
+#[CoversClass(\OCA\Integriq\Service\WatchedFolder\WatchedFileIngestJob::class)]
 class WatchedFileIngestJobSystemContextTest extends TestCase {
 
 	/**

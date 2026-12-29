@@ -22,6 +22,7 @@ namespace OCA\Integriq\Tests\Unit\Service\Synchronization;
 
 use OCA\Integriq\Service\Synchronization\ZipArchiveMembers;
 use OCA\Integriq\Tests\Support\FunctionShadow;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use ZipArchive;
@@ -29,10 +30,10 @@ use ZipArchive;
 /**
  * Pins which members of an archive are read, in which order, and where the limits stop it.
  *
- * @covers \OCA\Integriq\Service\Synchronization\ZipArchiveMembers
  *
  * @spec openspec/changes/archive/2026-12-05-native-data-gathering-provider/tasks.md
  */
+#[CoversClass(\OCA\Integriq\Service\Synchronization\ZipArchiveMembers::class)]
 class ZipArchiveMembersTest extends TestCase {
 
 	/**
