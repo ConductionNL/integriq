@@ -30,6 +30,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\SavePolicy;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
+use Override;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 use Throwable;
@@ -109,7 +110,7 @@ class TimeEntryTempoRefsMigration implements ExternalReferenceMigration {
 	 *
 	 * @spec openspec/changes/adopt-external-references/specs/jira-tempo-sync/spec.md#requirement-existing-core-objects-hand-their-external-references-to-their-contracts
 	 */
-	#[\Override]
+	#[Override]
 	public function label(): string {
 		return 'humaniq timeEntry (Tempo)';
 	}//end label()
@@ -123,7 +124,7 @@ class TimeEntryTempoRefsMigration implements ExternalReferenceMigration {
 	 *
 	 * @spec openspec/changes/adopt-external-references/specs/jira-tempo-sync/spec.md#requirement-existing-core-objects-hand-their-external-references-to-their-contracts
 	 */
-	#[\Override]
+	#[Override]
 	public function changed(array $counts): int {
 		return ($counts['entriesCleared'] ?? 0);
 	}//end changed()
@@ -137,7 +138,7 @@ class TimeEntryTempoRefsMigration implements ExternalReferenceMigration {
 	 *
 	 * @spec openspec/changes/adopt-external-references/specs/jira-tempo-sync/spec.md#requirement-existing-core-objects-hand-their-external-references-to-their-contracts
 	 */
-	#[\Override]
+	#[Override]
 	public function withoutContract(array $counts): int {
 		return ($counts['contractsCreated'] ?? 0);
 	}//end withoutContract()
@@ -151,7 +152,7 @@ class TimeEntryTempoRefsMigration implements ExternalReferenceMigration {
 	 *
 	 * @spec openspec/changes/adopt-external-references/specs/jira-tempo-sync/spec.md#requirement-existing-core-objects-hand-their-external-references-to-their-contracts
 	 */
-	#[\Override]
+	#[Override]
 	public function run(bool $apply): array {
 		$this->apply  = $apply;
 		$this->counts = ['scanned' => 0, 'tempoEntries' => 0, 'contractsCreated' => 0, 'contractsUpdated' => 0, 'entriesCleared' => 0, 'failed' => 0];
@@ -177,6 +178,8 @@ class TimeEntryTempoRefsMigration implements ExternalReferenceMigration {
 	 * @param string $worklogId The Tempo worklog id.
 	 *
 	 * @return array<string, string> The contract.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) The flow's contract step derives the uuid through the same static.
 	 *
 	 * @spec openspec/changes/adopt-external-references/specs/jira-tempo-sync/spec.md#requirement-existing-core-objects-hand-their-external-references-to-their-contracts
 	 */

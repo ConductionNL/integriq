@@ -29,6 +29,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\SavePolicy;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
+use Override;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
@@ -97,7 +98,7 @@ class CaseJiraIdsMigration implements ExternalReferenceMigration {
 	 *
 	 * @spec openspec/changes/adopt-external-references/specs/jira-tempo-sync/spec.md#requirement-existing-core-objects-hand-their-external-references-to-their-contracts
 	 */
-	#[\Override]
+	#[Override]
 	public function label(): string {
 		return 'dossiq case (Jira)';
 	}//end label()
@@ -111,7 +112,7 @@ class CaseJiraIdsMigration implements ExternalReferenceMigration {
 	 *
 	 * @spec openspec/changes/adopt-external-references/specs/jira-tempo-sync/spec.md#requirement-existing-core-objects-hand-their-external-references-to-their-contracts
 	 */
-	#[\Override]
+	#[Override]
 	public function changed(array $counts): int {
 		return ($counts['casesCleared'] ?? 0);
 	}//end changed()
@@ -125,7 +126,7 @@ class CaseJiraIdsMigration implements ExternalReferenceMigration {
 	 *
 	 * @spec openspec/changes/adopt-external-references/specs/jira-tempo-sync/spec.md#requirement-existing-core-objects-hand-their-external-references-to-their-contracts
 	 */
-	#[\Override]
+	#[Override]
 	public function withoutContract(array $counts): int {
 		return ($counts['noContract'] ?? 0);
 	}//end withoutContract()
@@ -140,7 +141,7 @@ class CaseJiraIdsMigration implements ExternalReferenceMigration {
 	 *
 	 * @spec openspec/changes/jira-ids-on-contracts/specs/jira-tempo-sync/spec.md#requirement-existing-cases-hand-their-jira-ids-to-their-contracts
 	 */
-	#[\Override]
+	#[Override]
 	public function run(bool $apply): array {
 		$this->apply = $apply;
 		$this->counts = ['scanned' => 0, 'jiraCases' => 0, 'noContract' => 0, 'contractsUpdated' => 0, 'casesCleared' => 0, 'failed' => 0];
