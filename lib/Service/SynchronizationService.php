@@ -623,6 +623,21 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	private ?SynchronizationRunProgressService $runProgressService = null;
 
 	/**
+	 * Synchronization lookups made for object events, keyed by filter set.
+	 *
+	 * Every OpenRegister write in the request reaches the event listeners, so
+	 * the two register reads they make are answered from here for a few seconds.
+	 *
+	 * @var array<string, array{at: float, objects: array}>
+	 */
+	private array $eventLookupCache = [];
+
+	/**
+	 * Seconds an event lookup stays valid, so a long-running process does not serve stale rows.
+	 */
+	private const EVENT_LOOKUP_TTL_SECONDS = 5.0;
+
+	/**
 	 * Files successfully fetched and saved since the last tally reset.
 	 *
 	 * @var int
@@ -953,6 +968,26 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	}//end findAllSynchronizationObjects()
 
 	/**
+	 * Find synchronization objects for an object event, answered from a short-lived cache.
+	 *
+	 * @param array $filters Filters keyed by synchronization field.
+	 *
+	 * @return ObjectEntity[] The OpenRegister synchronization objects.
+	 */
+	private function findEventSynchronizationObjects(array $filters): array {
+		$key = json_encode($filters);
+		$now = microtime(true);
+		$cached = ($this->eventLookupCache[$key] ?? null);
+		if ($cached !== null && ($now - $cached['at']) < self::EVENT_LOOKUP_TTL_SECONDS) {
+			return $cached['objects'];
+		}
+
+		$objects = $this->findAllSynchronizationObjects(filters: $filters);
+		$this->eventLookupCache[$key] = ['at' => $now, 'objects' => $objects];
+		return $objects;
+	}//end findEventSynchronizationObjects()
+
+	/**
 	 * Find all synchronizations matching the given filters and hydrate them.
 	 *
 	 * @param array $filters Filters keyed by synchronization field (e.g. `sourceId`, `sourceType`).
@@ -1108,6 +1143,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			$uuidValue = (string)$uuid;
 		}
 
+		$this->eventLookupCache = [];
 		$this->orObjectService->saveObject(
 			object: $object,
 			options: RegisterSave::options(register: 'integriq', schema: 'synchronization', uuid: $uuidValue),
@@ -1942,7 +1978,10 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		}
 
 		$relatedSourceId = "$register/$schema";
-		$synchronizations = $this->findAllSynchronizations(filters: ['sourceType' => 'register/schema']);
+		$synchronizations = array_map(
+			fn ($object): array => $this->toSynchronization(synchronization: $object),
+			$this->findEventSynchronizationObjects(filters: ['sourceType' => 'register/schema'])
+		);
 
 		return array_values(
 			array_filter(
@@ -2176,6 +2215,13 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			return;
 		}
 
+		// Nothing reads from or is triggered by this object: skip serialising it.
+		if ($this->findEventSynchronizationObjects(filters: ['sourceId' => "$register/$schema"]) === []
+			&& $this->findAllByRelatedObjectTrigger(register: $register, schema: $schema, mutationType: $eventMutationType) === []
+		) {
+			return;
+		}
+
 		$objectArray = $object->jsonSerialize();
 
 		$processedSynchronizationIds = $this->pushDirectSynchronizations(
@@ -2209,7 +2255,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$register = $object->getRegister();
 		$schema = $object->getSchema();
 		$processedSynchronizationIds = [];
-		$directSynchronizations = $this->findAllBySourceId(register: $register, schema: $schema);
+		$directSynchronizations = $this->findEventSynchronizationObjects(filters: ['sourceId' => "$register/$schema"]);
 		foreach ($directSynchronizations as $synchronizationObject) {
 			$synchronization = $this->toSynchronization(synchronization: $synchronizationObject);
 			if ($this->shouldTriggerOnEvent(synchronization: $synchronization, eventMutationType: $eventMutationType) === false) {

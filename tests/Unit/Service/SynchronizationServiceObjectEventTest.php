@@ -381,7 +381,8 @@ class SynchronizationServiceObjectEventTest extends TestCase {
 		$logger->expects($this->once())->method('error')
 			->with('Failed to handle object event synchronization: database gone', $this->arrayHasKey('exception'));
 
-		$service = new SynchronizationService(
+		// A fresh service per event: lookups are cached per service instance.
+		$build = fn (): SynchronizationService => new SynchronizationService(
 			$this->createMock(CallService::class),
 			$this->createMock(MappingService::class),
 			$this->createMock(ContainerInterface::class),
@@ -393,10 +394,46 @@ class SynchronizationServiceObjectEventTest extends TestCase {
 			$this->createMock(SynchronizationApprovalGate::class)
 		);
 
-		$service->handleObjectEventSynchronization(object: $this->eventObject(), eventMutationType: 'create');
-		$service->handleObjectEventSynchronization(object: $this->eventObject(), eventMutationType: 'create');
+		$build()->handleObjectEventSynchronization(object: $this->eventObject(), eventMutationType: 'create');
+		$build()->handleObjectEventSynchronization(object: $this->eventObject(), eventMutationType: 'create');
 
 	}//end testNoFailureEscapesIntoTheHostSave()
+
+	/**
+	 * Repeated events for one register/schema read the synchronizations once.
+	 *
+	 * @return void
+	 */
+	public function testRepeatedEventsReadTheSynchronizationsOnce(): void {
+		$calls = 0;
+		$orObjectService = $this->createMock(OrObjectService::class);
+		$orObjectService->method('findAll')->willReturnCallback(
+			function () use (&$calls) {
+				$calls++;
+				return ['results' => []];
+			}
+		);
+		$service = new SynchronizationService(
+			$this->createMock(CallService::class),
+			$this->createMock(MappingService::class),
+			$this->createMock(ContainerInterface::class),
+			$orObjectService,
+			$this->createMock(ObjectService::class),
+			$this->createMock(LoggerInterface::class),
+			$this->createMock(SynchronizationLogService::class),
+			$this->createMock(IAppConfig::class),
+			$this->createMock(SynchronizationApprovalGate::class)
+		);
+
+		$service->handleObjectEventSynchronization(object: $this->eventObject(), eventMutationType: 'create');
+		$afterFirst = $calls;
+		$service->handleObjectEventSynchronization(object: $this->eventObject(), eventMutationType: 'update');
+		$service->handleObjectEventSynchronization(object: $this->eventObject(), eventMutationType: 'delete');
+
+		$this->assertSame(2, $afterFirst);
+		$this->assertSame(2, $calls);
+
+	}//end testRepeatedEventsReadTheSynchronizationsOnce()
 
 	/**
 	 * Without a synchronization for the object's register/schema there is nothing to push.
