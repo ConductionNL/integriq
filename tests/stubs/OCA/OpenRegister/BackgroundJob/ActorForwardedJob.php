@@ -35,7 +35,7 @@ declare(strict_types=1);
 namespace OCA\OpenRegister\BackgroundJob;
 
 use OCA\OpenRegister\Service\Deferral\DeferredListenerContext;
-use OCA\OpenRegister\Service\OrganisationService;
+use OCA\OpenRegister\Service\OrganisationServiceInterface;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCA\OpenRegister\BackgroundJob\Support\ActorForwardingServices;
 use OCP\BackgroundJob\QueuedJob;
@@ -52,7 +52,7 @@ abstract class ActorForwardedJob extends QueuedJob {
 
 	private readonly IUserManager $userManager;
 
-	private readonly OrganisationService $organisation;
+	private readonly OrganisationServiceInterface $organisation;
 
 	protected readonly LoggerInterface $logger;
 

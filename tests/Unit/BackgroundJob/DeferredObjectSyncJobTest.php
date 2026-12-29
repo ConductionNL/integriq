@@ -25,7 +25,7 @@ use OCA\OpenRegister\BackgroundJob\Support\ActorForwardingServices;
 use OCA\Integriq\Service\SynchronizationServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\Deferral\DeferredListenerContext;
-use OCA\OpenRegister\Service\OrganisationService;
+use OCA\OpenRegister\Service\OrganisationServiceInterface;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IUserManager;
 use OCP\IUserSession;
@@ -51,7 +51,7 @@ class DeferredObjectSyncJobTest extends TestCase {
 	private function runEntries(SynchronizationServiceInterface $sync, LoggerInterface $logger, array $entries): void {
 		$job = new DeferredObjectSyncJob(
 			$this->createMock(ITimeFactory::class),
-			new ActorForwardingServices($this->createMock(IUserSession::class), $this->createMock(IUserManager::class), $this->createMock(OrganisationService::class), $logger),
+			new ActorForwardingServices($this->createMock(IUserSession::class), $this->createMock(IUserManager::class), $this->createMock(OrganisationServiceInterface::class), $logger),
 			$sync
 		);
 		$runDeferred = new \ReflectionMethod($job, 'runDeferred');
