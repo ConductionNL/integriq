@@ -2989,19 +2989,19 @@ class EndpointService implements EndpointServiceInterface {
 	 * OpenRegister's service takes the extend list in its find options; the mapper adapter takes it directly.
 	 *
 	 * @param ORObjectService|ObjectServiceMapperAdapter|QBMapper $mapper The mapper.
-	 * @param mixed $id The object id.
-	 * @param mixed $extend The extend list, or null.
+	 * @param array $lookup The object to read: `id` and `parameters` (whose `extend` or `_extend` is passed on).
 	 *
 	 * @return Entity The object.
 	 *
 	 * @throws DoesNotExistException When the object does not exist.
 	 */
-	private static function findWith(ORObjectService|ObjectServiceMapperAdapter|QBMapper $mapper, mixed $id, mixed $extend): Entity {
+	private static function findWith(ORObjectService|ObjectServiceMapperAdapter|QBMapper $mapper, array $lookup): Entity {
+		$extend = ($lookup['parameters']['extend'] ?? $lookup['parameters']['_extend'] ?? null);
 		if ($mapper instanceof ORObjectService) {
-			return $mapper->find($id, options: new ObjectFindOptions(extend: $extend));
+			return $mapper->find($lookup['id'], options: new ObjectFindOptions(extend: $extend));
 		}
 
-		return $mapper->find($id, extend: $extend);
+		return $mapper->find($lookup['id'], extend: $extend);
 	}//end findWith()
 
 	/**
@@ -3024,8 +3024,7 @@ class EndpointService implements EndpointServiceInterface {
 		$pathParams = ['id' => $lookup['id']];
 
 		try {
-			$extend = ($parameters['extend'] ?? $parameters['_extend'] ?? null);
-			$serializedObject = self::findWith(mapper: $mapper, id: $pathParams['id'], extend: $extend)->jsonSerialize();
+			$serializedObject = self::findWith(mapper: $mapper, lookup: $lookup)->jsonSerialize();
 		} catch (DoesNotExistException $e) {
 			$status = 404;
 			return ['error' => 'not found', 'message' => "the object with id {$pathParams['id']} does not exist"];
