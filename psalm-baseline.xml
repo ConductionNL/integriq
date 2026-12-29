@@ -55,90 +55,20 @@
 		)]]></code>
     </TaintedSSRF>
   </file>
-  <file src="lib/Service/AuthenticationService.php">
-    <InternalClass>
-      <code><![CDATA[new SandboxExtension(policy: $authSandboxPolicy, sandboxed: true)]]></code>
-    </InternalClass>
-    <InternalMethod>
-      <code><![CDATA[new SandboxExtension(policy: $authSandboxPolicy, sandboxed: true)]]></code>
-    </InternalMethod>
-  </file>
   <file src="lib/Service/CallService.php">
-    <InternalClass>
-      <code><![CDATA[new SandboxExtension(
-				policy: new SecurityPolicy(
-					allowedTags: ['if', 'for', 'set'],
-					allowedFilters: ['upper', 'lower', 'trim', 'default', 'replace'],
-					allowedFunctions: [],
-				),
-				sandboxed: true
-			)]]></code>
-      <code><![CDATA[new SandboxExtension(policy: $callSandboxPolicy, sandboxed: true)]]></code>
-    </InternalClass>
-    <InternalMethod>
-      <code><![CDATA[new SandboxExtension(
-				policy: new SecurityPolicy(
-					allowedTags: ['if', 'for', 'set'],
-					allowedFilters: ['upper', 'lower', 'trim', 'default', 'replace'],
-					allowedFunctions: [],
-				),
-				sandboxed: true
-			)]]></code>
-      <code><![CDATA[new SandboxExtension(policy: $callSandboxPolicy, sandboxed: true)]]></code>
-    </InternalMethod>
     <TaintedSSRF>
       <code><![CDATA[$request['url']]]></code>
       <code><![CDATA[$url]]></code>
     </TaintedSSRF>
-  </file>
-  <file src="lib/Service/Consumer/ConsumerKeySourceResolver.php">
-    <InternalClass>
-      <code><![CDATA[RSAKey::createFromJWK(jwk: $key->toPublic())]]></code>
-    </InternalClass>
-    <InternalMethod>
-      <code><![CDATA[RSAKey::createFromJWK(jwk: $key->toPublic())]]></code>
-      <code><![CDATA[toPEM]]></code>
-    </InternalMethod>
-  </file>
-  <file src="lib/Service/EndpointService.php">
-    <InvalidNamedArgument>
-      <code><![CDATA[extend]]></code>
-    </InvalidNamedArgument>
-    <InvalidTemplateParam>
-      <code><![CDATA[$response->addHeader('Retry-After', (string)max(1, $retryAfter))]]></code>
-      <code><![CDATA[$response->addHeader('WWW-Authenticate', $challenge)]]></code>
-      <code><![CDATA[$response->addHeader(EndpointResponseCache::HEADER, 'MISS')]]></code>
-    </InvalidTemplateParam>
-  </file>
-  <file src="lib/Service/EngineSignalService.php">
-    <UndefinedClass>
-      <code><![CDATA[RunSignal]]></code>
-    </UndefinedClass>
   </file>
   <file src="lib/Service/Fsc/FscDirectoryClient.php">
     <TaintedSSRF>
       <code><![CDATA[$run->url]]></code>
     </TaintedSSRF>
   </file>
-  <file src="lib/Service/Helper/RegisterSave.php">
-    <UndefinedClass>
-      <code><![CDATA[Register|string|int|null]]></code>
-    </UndefinedClass>
-  </file>
-  <file src="lib/Service/Integration/SynchronizationContractProvider.php">
-    <LessSpecificImplementedReturnType>
-      <code><![CDATA[array]]></code>
-      <code><![CDATA[array]]></code>
-    </LessSpecificImplementedReturnType>
-  </file>
   <file src="lib/Service/Mtls/MtlsTransportService.php">
     <TaintedSSRF>
       <code><![CDATA[$url]]></code>
     </TaintedSSRF>
-  </file>
-  <file src="lib/Service/Payment/LogPaymentProvider.php">
-    <LessSpecificImplementedReturnType>
-      <code><![CDATA[list<array<string, string>>]]></code>
-    </LessSpecificImplementedReturnType>
   </file>
 </files>
