@@ -27,6 +27,7 @@ namespace OCA\Integriq\Service;
 
 use OCA\Integriq\Service\Call\ReadOnlyImportGuard;
 use OCA\Integriq\Service\Call\SourceGuardSchema;
+use OCA\Integriq\Service\ConfigurationHandlers\ConfigurationHandlerInterface;
 use OCA\Integriq\Service\ConfigurationHandlers\EndpointHandler;
 use OCA\Integriq\Service\ConfigurationHandlers\JobHandler;
 use OCA\Integriq\Service\ConfigurationHandlers\FlowHandler;
