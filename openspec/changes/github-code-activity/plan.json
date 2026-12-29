@@ -1,0 +1,13 @@
+{
+  "change": "github-code-activity",
+  "tracking_issue": 5811,
+  "feature_branch": "feature/5811/github-code-activity",
+  "tasks": [
+    {"id": 1, "title": "OpenSpec change: code activity events, their schema and owner-only access, retention"},
+    {"id": 2, "title": "Accept push and pull request webhook events (and the poll fallback) for synced repositories"},
+    {"id": 3, "title": "Map the author through userMap; drop unmapped authors"},
+    {"id": 4, "title": "Parse issue references in commit messages and PRs; look up the case through the issue's external key"},
+    {"id": 5, "title": "Store events owner-only, with retention cleanup"},
+    {"id": 6, "title": "Tests (PHPUnit)"}
+  ]
+}

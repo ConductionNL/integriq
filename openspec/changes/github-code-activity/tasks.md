@@ -1,0 +1,8 @@
+# Tasks
+
+- [x] OpenSpec change: code activity events, their schema and owner-only access, retention
+- [ ] Accept push and pull request webhook events (and the poll fallback) for synced repositories
+- [x] Map the author through `userMap`; drop unmapped authors
+- [ ] Parse issue references in commit messages and PRs; look up the case through the issue's external key
+- [ ] Store events owner-only, with retention cleanup
+- [ ] Tests (PHPUnit)
