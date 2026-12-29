@@ -30,6 +30,7 @@ use OCA\Integriq\Service\ListenerSchemaResolverInterface;
 use OCA\Integriq\Service\Ownership\LocalDeleteGuardInterface;
 use OCA\Integriq\Service\Ownership\OwnershipReadFailed;
 use OCA\Integriq\Service\Ownership\RecordOwnershipServiceInterface;
+use OCA\Integriq\Service\Synchronization\SyncedPairIndex;
 use OCA\OpenRegister\Event\ObjectDeletingEvent;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
@@ -73,12 +74,14 @@ class SourceOwnedDeleteGuardListener implements IEventListener {
 	 * @param LocalDeleteGuardInterface       $guard     Decides, and words the refusal.
 	 * @param LoggerInterface                 $logger    Names a guard that failed.
 	 * @param ListenerSchemaResolverInterface $schemas   Tells integriq's own register apart.
+	 * @param SyncedPairIndex                 $pairs     The register/schema pairs a synchronization can own.
 	 */
 	public function __construct(
 		private readonly RecordOwnershipServiceInterface $ownership,
 		private readonly LocalDeleteGuardInterface $guard,
 		private readonly LoggerInterface $logger,
 		private readonly ListenerSchemaResolverInterface $schemas,
+		private readonly SyncedPairIndex $pairs,
 	) {
 
 	}//end __construct()
@@ -126,6 +129,11 @@ class SourceOwnedDeleteGuardListener implements IEventListener {
 
 			$uuid = (string)$entity->getUuid();
 			if ($uuid === '') {
+				return;
+			}
+
+			// No synchronization reads or writes this pair, so no source owns the record: skip the lookup.
+			if ($this->pairs->mayOwn(register: $entity->getRegister(), schema: $entity->getSchema()) === false) {
 				return;
 			}
 

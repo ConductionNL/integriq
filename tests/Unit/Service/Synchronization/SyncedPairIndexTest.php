@@ -29,6 +29,7 @@ use OCP\ICacheFactory;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
+use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -41,6 +42,8 @@ class SyncedPairIndexTest extends TestCase {
 
 	private LoggerInterface&MockObject $logger;
 
+	private ContainerInterface&MockObject $container;
+
 	/**
 	 * The fake distributed cache's contents.
 	 *
@@ -51,6 +54,7 @@ class SyncedPairIndexTest extends TestCase {
 	protected function setUp(): void {
 		$this->objects = $this->createMock(OrObjectService::class);
 		$this->logger = $this->createMock(LoggerInterface::class);
+		$this->container = $this->createMock(ContainerInterface::class);
 		$this->store = [];
 	}//end setUp()
 
@@ -73,7 +77,7 @@ class SyncedPairIndexTest extends TestCase {
 		$factory = $this->createMock(ICacheFactory::class);
 		$factory->method('createDistributed')->with('integriq-synced-pairs')->willReturn($cache);
 
-		return new SyncedPairIndex($this->objects, $factory, $this->logger);
+		return new SyncedPairIndex($this->objects, $factory, $this->logger, $this->container);
 	}//end index()
 
 	/**
@@ -118,7 +122,7 @@ class SyncedPairIndexTest extends TestCase {
 
 		// A second request reads the distributed cache, not OpenRegister.
 		$this->assertFalse($this->index()->follows(register: 3, schema: 8));
-		$this->assertSame(['3/7' => true], $this->store['synced-pairs']);
+		$this->assertSame(['3/7' => true], $this->store['synced-pairs']['followed']);
 	}//end testAnUnfollowedPairIsAnsweredFromOneReadAndThenFromTheCache()
 
 	public function testForgetMakesTheNextQuestionReadAgain(): void {
@@ -160,9 +164,68 @@ class SyncedPairIndexTest extends TestCase {
 		$this->assertFalse($index->follows(register: 3, schema: null));
 	}//end testAnObjectWithoutRegisterOrSchemaIsFollowedByNothingWithoutARead()
 
+	public function testTargetsAreTheTargetIdsThatNameAPair(): void {
+		$targets = SyncedPairIndex::targetsOf(
+			synchronizations: [
+				['targetId' => 'integriq/contact'],
+				['targetId' => '3/9'],
+				['targetId' => '3/9'],
+				['targetId' => 'https://api.example.org/a/b'],
+				['targetId' => 'remote-source-uuid'],
+				'not a synchronization',
+			]
+		);
+
+		$this->assertSame(['integriq/contact', '3/9'], $targets);
+	}//end testTargetsAreTheTargetIdsThatNameAPair()
+
+	public function testAPairASynchronizationWritesToBySlugMayBeOwnedByItsIds(): void {
+		$this->objects->method('findAll')->willReturn(['results' => [$this->synchronization(['sourceId' => '1/2', 'targetId' => 'integriq/contact'])]]);
+		$register = new class {
+			public function find(string $id, bool $_rbac = true, bool $_multitenancy = true): object {
+				return new class {
+					public function getId(): int {
+						return 5;
+					}
+				};
+			}
+		};
+		$schema = new class {
+			public function find(string $id, bool $_rbac = true, bool $_multitenancy = true): object {
+				return new class {
+					public function getId(): int {
+						return 40;
+					}
+				};
+			}
+		};
+		$this->container->method('get')->willReturnMap(
+			[
+				['OCA\\OpenRegister\\Db\\RegisterMapper', $register],
+				['OCA\\OpenRegister\\Db\\SchemaMapper', $schema],
+			]
+		);
+
+		$index = $this->index();
+		$this->assertTrue($index->mayOwn(register: 5, schema: 40));
+		$this->assertTrue($index->mayOwn(register: 'integriq', schema: 'contact'));
+		$this->assertTrue($index->mayOwn(register: 1, schema: 2));
+		$this->assertFalse($index->mayOwn(register: 5, schema: 41));
+		$this->assertFalse($index->follows(register: 5, schema: 40));
+	}//end testAPairASynchronizationWritesToBySlugMayBeOwnedByItsIds()
+
+	public function testAnUnresolvableTargetMakesEveryPairPossiblyOwned(): void {
+		$this->objects->method('findAll')->willReturn(['results' => [$this->synchronization(['targetId' => 'gone/contact'])]]);
+		$this->container->method('get')->willThrowException(new \RuntimeException('no mapper'));
+
+		$index = $this->index();
+		$this->assertTrue($index->mayOwn(register: 8, schema: 9));
+		$this->assertFalse($index->follows(register: 8, schema: 9));
+	}//end testAnUnresolvableTargetMakesEveryPairPossiblyOwned()
+
 	public function testASynchronizationIsRecognisedByItsSourceAndTargetType(): void {
-		$this->assertTrue((new SyncedPairIndex($this->objects, $this->createMock(ICacheFactory::class), $this->logger))->isSynchronization(data: ['sourceType' => 'api', 'targetType' => 'register/schema']));
-		$this->assertFalse((new SyncedPairIndex($this->objects, $this->createMock(ICacheFactory::class), $this->logger))->isSynchronization(data: ['sourceType' => 'api']));
-		$this->assertFalse((new SyncedPairIndex($this->objects, $this->createMock(ICacheFactory::class), $this->logger))->isSynchronization(data: ['title' => 'An embed token']));
+		$this->assertTrue($this->index()->isSynchronization(data: ['sourceType' => 'api', 'targetType' => 'register/schema']));
+		$this->assertFalse($this->index()->isSynchronization(data: ['sourceType' => 'api']));
+		$this->assertFalse($this->index()->isSynchronization(data: ['title' => 'An embed token']));
 	}//end testASynchronizationIsRecognisedByItsSourceAndTargetType()
 }//end class

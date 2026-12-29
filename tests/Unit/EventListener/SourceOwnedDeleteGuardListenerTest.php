@@ -21,6 +21,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\EventListener;
 
 use OCA\Integriq\EventListener\SourceOwnedDeleteGuardListener;
+use OCA\Integriq\Service\Synchronization\SyncedPairIndex;
 use OCA\Integriq\Service\ListenerSchemaResolver;
 use OCA\Integriq\Service\Ownership\LocalDeleteGuard;
 use OCA\Integriq\Service\Ownership\OwnershipReadFailed;
@@ -60,9 +61,47 @@ class SourceOwnedDeleteGuardListenerTest extends TestCase {
 		$schemas = $this->createMock(ListenerSchemaResolver::class);
 		$schemas->method('isOwnRegister')->willReturn($ownRegister);
 
-		return new SourceOwnedDeleteGuardListener($ownership, new LocalDeleteGuard(), new NullLogger(), $schemas);
+		return new SourceOwnedDeleteGuardListener($ownership, new LocalDeleteGuard(), new NullLogger(), $schemas, $this->pairs(mayOwn: true));
 
 	}//end listener()
+
+	/**
+	 * A pair index that answers whether a synchronization can own the object.
+	 *
+	 * @param bool $mayOwn The answer.
+	 *
+	 * @return SyncedPairIndex
+	 */
+	private function pairs(bool $mayOwn): SyncedPairIndex {
+		$pairs = $this->createMock(SyncedPairIndex::class);
+		$pairs->method('mayOwn')->willReturn($mayOwn);
+		return $pairs;
+
+	}//end pairs()
+
+	/**
+	 * A record in a pair no synchronization reads or writes is not looked up, and its delete goes ahead.
+	 *
+	 * @return void
+	 */
+	public function testARecordNoSynchronizationCanOwnIsNotLookedUp(): void {
+		$ownership = $this->getMockBuilder(RecordOwnershipService::class)
+			->disableOriginalConstructor()
+			->onlyMethods(['forObjectOrFail'])
+			->getMock();
+		$ownership->expects($this->never())->method('forObjectOrFail');
+		$pairs = $this->createMock(SyncedPairIndex::class);
+		$pairs->expects($this->once())->method('mayOwn')->with('4', '12')->willReturn(false);
+		$listener = new SourceOwnedDeleteGuardListener($ownership, new LocalDeleteGuard(), new NullLogger(), $this->createMock(ListenerSchemaResolver::class), $pairs);
+
+		$event = $this->deleting();
+		$event->getObject()->setRegister('4');
+		$event->getObject()->setSchema('12');
+		$listener->handle($event);
+
+		$this->assertFalse($event->isPropagationStopped());
+
+	}//end testARecordNoSynchronizationCanOwnIsNotLookedUp()
 
 	/**
 	 * The event OpenRegister dispatches before deleting this object.
@@ -227,7 +266,7 @@ class SourceOwnedDeleteGuardListenerTest extends TestCase {
 			->onlyMethods(['forObjectOrFail'])
 			->getMock();
 		$ownership->expects($this->never())->method('forObjectOrFail');
-		$listener = new SourceOwnedDeleteGuardListener($ownership, new LocalDeleteGuard(), new NullLogger(), $this->createMock(ListenerSchemaResolver::class));
+		$listener = new SourceOwnedDeleteGuardListener($ownership, new LocalDeleteGuard(), new NullLogger(), $this->createMock(ListenerSchemaResolver::class), $this->pairs(mayOwn: true));
 
 		$entity = new ObjectEntity();
 		$entity->setObject(['naam' => 'Jansen']);

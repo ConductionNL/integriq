@@ -1726,7 +1726,8 @@ HTML;
 			$ownership,
 			new \OCA\Integriq\Service\Ownership\LocalDeleteGuard(),
 			new \Psr\Log\NullLogger(),
-			$this->createMock(\OCA\Integriq\Service\ListenerSchemaResolver::class)
+			$this->createMock(\OCA\Integriq\Service\ListenerSchemaResolver::class),
+			$this->createConfiguredMock(\OCA\Integriq\Service\Synchronization\SyncedPairIndex::class, ['mayOwn' => true])
 		);
 
 		$stopped = [];
