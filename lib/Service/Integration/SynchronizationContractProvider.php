@@ -447,7 +447,7 @@ class SynchronizationContractProvider extends AbstractIntegrationProvider {
 	 * The provider needs the chain-B/C OR-cutover to have completed for
 	 * SyncContract objects to exist in OR storage.
 	 *
-	 * @return array The health descriptor.
+	 * @return array<string, mixed> The health descriptor.
 	 *
 	 * @spec openspec/specs/synchronization-engine/spec.md
 	 */

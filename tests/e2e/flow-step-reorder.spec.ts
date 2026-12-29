@@ -6,8 +6,8 @@
  * (openspec/specs/flow-orchestration/spec.md, "reordering is possible without a
  * pointer drag").
  *
- * The page is the shared flow editor (CnFlowDetail over OpenRegister's native flow
- * store, app=openconnector). The test seeds its own flow, a straight chain of three
+ * The page is the shared flow page in the board look on the full canvas (board
+ * Integriq/IqFlow, app=openconnector), with Save in the page header. The test seeds its own flow, a straight chain of three
  * steps, through the flow API and removes it afterwards; nothing depends on demo data.
  * A step is "moved" when the flow's edges are rewired, so the saved order is read
  * back by walking the stored edges from the trigger.
@@ -17,6 +17,7 @@ import type { ApiClient } from './workflows/_fixture.ts'
 
 import { expect, test } from '@playwright/test'
 import { resolveAppRoot } from './support/appRoot.ts'
+import { flowSaveButton } from './support/flowBoard.ts'
 import { makeApiClient } from './workflows/_fixture.ts'
 
 const FLOWS_API = '/index.php/apps/openregister/api/flows'
@@ -181,7 +182,7 @@ test.describe('Flow detail: reordering steps without a drag', () => {
 		// Nothing is written until the user saves.
 		expect(await storedOrder(id)).toEqual(['first', 'second', 'third', 'end'])
 
-		await page.getByTestId('flow-save-button').click()
+		await flowSaveButton(page).click()
 		await expect
 			.poll(() => storedOrder(id), { timeout: 20_000 })
 			.toEqual(['second', 'first', 'third', 'end'])
