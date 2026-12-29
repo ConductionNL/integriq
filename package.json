@@ -76,7 +76,7 @@
     "zod": "^4.5.4"
   },
   "devDependencies": {
-    "@babel/core": "^8.1.7",
+    "@babel/core": "^8.1.9",
     "@babel/preset-env": "^7.29.17",
     "@cyclonedx/cyclonedx-npm": "^7.0.1",
     "@nextcloud/browserslist-config": "^3.0.1",
