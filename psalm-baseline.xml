@@ -61,14 +61,4 @@
       <code><![CDATA[$url]]></code>
     </TaintedSSRF>
   </file>
-  <file src="lib/Service/Fsc/FscDirectoryClient.php">
-    <TaintedSSRF>
-      <code><![CDATA[$run->url]]></code>
-    </TaintedSSRF>
-  </file>
-  <file src="lib/Service/Mtls/MtlsTransportService.php">
-    <TaintedSSRF>
-      <code><![CDATA[$url]]></code>
-    </TaintedSSRF>
-  </file>
 </files>
