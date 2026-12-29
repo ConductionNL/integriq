@@ -327,6 +327,8 @@ class FlowNodeListenerTest extends TestCase {
 	 * Every node appears in the palette with non-empty metadata.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-nodes/spec.md#scenario-nodes-appear-in-the-flow-palette
 	 */
 	public function testEveryNodeAppearsInThePalette(): void {
 		$registry = new FlowNodeRegistry($this->createMock(IEventDispatcher::class), new NullLogger());

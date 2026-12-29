@@ -49,6 +49,7 @@ The connector MUST push a collegevoorstel (advies document plus bijlagen) from P
 #### Scenario: Handle payload too large on upload
 - **WHEN** document upload to iBabs fails with HTTP 413 (payload too large) and the connector handles the error
 - **THEN** a CallLog entry is created with the error, the sync record is set to "failed", and the behandelaar receives a notification suggesting document compression
+- @e2e exclude covered by `tests/Unit/Service/IBabsConnectorServiceTest.php::testPushProposalPayloadTooLargeAsksForCompression` (phpunit); an HTTP 413 on the upload answers failure, no vergaderstuk id, and a message suggesting compressing the document
 
 #### Scenario: Mark geheimhouding documents as vertrouwelijk
 - **WHEN** the voorstel has a geheimhouding flag set on the zaak and the connector pushes to iBabs
@@ -88,10 +89,12 @@ The connector MUST retrieve besluiten from iBabs after vergaderbehandeling. Retr
 #### Scenario: Retrieve verworpen besluit
 - **WHEN** the college has the voorstel verworpen and the besluit is retrieved
 - **THEN** the zaak status is updated to "Besluit: verworpen" and a notification is sent to the behandelaar and portefeuillehouder
+- @e2e exclude covered by `tests/Unit/Service/IBabsConnectorServiceTest.php::testRetrievedVerworpenAndAangehoudenBesluitMapToTheirOwnStatus` (phpunit); the retrieved verworpen besluit carries the "Besluit: verworpen" zaak status
 
 #### Scenario: Retrieve aangehouden besluit
 - **WHEN** the voorstel is aangehouden (deferred to a future vergadering) and the besluit is retrieved
 - **THEN** the zaak status is updated to "Besluit: aangehouden" and the connector watches for the rescheduled vergadering
+- @e2e exclude covered by `tests/Unit/Service/IBabsConnectorServiceTest.php::testRetrievedVerworpenAndAangehoudenBesluitMapToTheirOwnStatus` (phpunit); the retrieved aangehouden besluit carries the "Besluit: aangehouden" zaak status
 
 #### Scenario: Retrieve modified voorstel
 - **WHEN** the college modifies the voorstel before besluit (e.g., amendement) and the besluit is retrieved with modifications
@@ -105,10 +108,12 @@ The connector MUST retrieve the besluitenlijst (PDF/document) from iBabs after v
 #### Scenario: Download and link besluitenlijst
 - **WHEN** a collegevergadering has concluded and the connector polls for the besluitenlijst
 - **THEN** the besluitenlijst PDF is downloaded, stored in `/RIS-besluiten/{year}/{vergadering-datum}/`, and linked to all zaken that had voorstellen in that vergadering
+- @e2e exclude covered by `tests/Unit/Service/IBabsConnectorServiceTest.php::testRetrieveBesluitenlijstStoresFile` (phpunit); the besluitenlijst is downloaded and stored under /RIS-besluiten/{year}/{vergadering-datum}/ and its path returned
 
 #### Scenario: Retry until besluitenlijst published
 - **WHEN** the besluitenlijst is not yet published in iBabs (vergadering just ended) and the connector polls
 - **THEN** it retries at the configured interval until the besluitenlijst becomes available
+- @e2e exclude covered by `tests/Unit/Service/IBabsConnectorServiceTest.php::testRetrieveBesluitenlijstNotYetPublished` (phpunit); a not-yet-published besluitenlijst (404) answers 'not yet' without storing anything, so the next poll asks again
 
 #### Scenario: Link besluitenlijst to multiple zaken
 - **WHEN** the besluitenlijst contains entries for 12 voorstellen from 12 different zaken and the connector processes the besluitenlijst
@@ -122,6 +127,7 @@ The connector MUST connect to the NotuBiz API with OAuth2 or API key authenticat
 #### Scenario: Configure NotuBiz OAuth2 source
 - **WHEN** an administrator creates a NotuBiz source with OAuth2 authentication and configures the client_id, client_secret, and token endpoint
 - **THEN** the Source entity uses the existing AuthenticationService OAuth2 flow to obtain and refresh access tokens automatically
+- @e2e exclude covered by `tests/Unit/Service/NotuBizConnectorServiceTest.php::testRefreshTokenSuccess` and `tests/Unit/Service/NotuBizConnectorServiceTest.php::testRefreshTokenMissingCredentials` (phpunit); the token comes from AuthenticationService's client_credentials flow with the configured client id, secret and token endpoint, and a source missing one of them gets no token
 
 #### Scenario: Test NotuBiz connectivity
 - **WHEN** a NotuBiz source is configured and the administrator tests connectivity
@@ -131,6 +137,7 @@ The connector MUST connect to the NotuBiz API with OAuth2 or API key authenticat
 #### Scenario: Refresh expired OAuth2 token
 - **WHEN** the NotuBiz OAuth2 token expires and the next API call is made
 - **THEN** AuthenticationService automatically refreshes the token using the stored credentials before retrying the call
+- @e2e exclude covered by `tests/Unit/Service/NotuBizConnectorServiceTest.php::testRefreshTokenSuccess` and `tests/Unit/Service/NotuBizConnectorServiceTest.php::testRefreshTokenException` (phpunit); refreshToken asks AuthenticationService for a new token with the stored credentials and answers false when that fails
 
 ### Requirement: Vergaderstuk Push to NotuBiz (REQ-RIS-021)
 
@@ -270,6 +277,7 @@ The connector MUST be registered as Integriq endpoint types with separate config
 #### Scenario: Health check reports degraded on auth failure
 - **WHEN** the health check runs on the NotuBiz source and the API responds but authentication fails
 - **THEN** the health check reports "degraded" with the specific authentication error
+- @e2e exclude covered by `tests/Unit/Service/NotuBizConnectorServiceTest.php::testTestConnectionAuthFailure` (phpunit); the NotuBiz API answers 401 and the connection test fails with the authentication error named
 
 ### Requirement: Scenario-Level Test Traceability
 

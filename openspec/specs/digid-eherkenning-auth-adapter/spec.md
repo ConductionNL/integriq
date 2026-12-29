@@ -54,6 +54,7 @@ different organisations.
 - WHEN a DigiD assertion is processed
 - THEN the envelope `sub` is the per-service-provider pseudonym delivered by the polymorphie decryption
 - AND no BSN is ever present in integriq's memory beyond the broker library boundary
+- @e2e exclude covered by `tests/Unit/Auth/Idp/TrustAndPseudonymTest.php::testThePolymorphicPseudonymPassesThroughOrIsRefused` (phpunit); the service hands the per-service-provider pseudonym from the polymorphie decryption through unchanged (trimmed), an empty one is refused, and no BSN enters the call
 
 #### Scenario: Salted-HMAC fallback pseudonym when polymorphie is not contracted
 

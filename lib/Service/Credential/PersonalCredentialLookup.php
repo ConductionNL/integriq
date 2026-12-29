@@ -34,7 +34,7 @@ use Throwable;
  * lookup that fails answers null, so a caller refuses instead of guessing or
  * falling back to a shared credential.
  *
- * @spec openspec/changes/connectors-graph-document-search/specs/document-cms-connectors/spec.md#requirement-a-microsoft-365-source-answers-a-document-search-across-files-mail-and-chat-req-dcc-008
+ * @spec openspec/specs/document-cms-connectors/spec.md#requirement-a-microsoft-365-source-answers-a-document-search-across-files-mail-and-chat-req-dcc-008
  */
 class PersonalCredentialLookup {
 
@@ -68,7 +68,7 @@ class PersonalCredentialLookup {
 	 *
 	 * @return string|null The credential id, or null when the person has none or more than one.
 	 *
-	 * @spec openspec/changes/connectors-graph-document-search/specs/document-cms-connectors/spec.md#requirement-a-microsoft-365-source-answers-a-document-search-across-files-mail-and-chat-req-dcc-008
+	 * @spec openspec/specs/document-cms-connectors/spec.md#requirement-a-microsoft-365-source-answers-a-document-search-across-files-mail-and-chat-req-dcc-008
 	 */
 	public function credentialIdFor(string $provider, string $userId): ?string {
 		if (trim($provider) === '' || trim($userId) === '') {

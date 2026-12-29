@@ -23,13 +23,13 @@ use OCA\Integriq\Exception\DsoConnectionUnavailableException;
 use OCA\Integriq\Service\Portal\PortalConnectionInterface;
 use OCP\IL10N;
 use OCP\IUser;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The admin section's one-line state of an intake account, and its field error.
- *
- * @covers \OCA\Integriq\Controller\IntakeAccountState
  */
+#[CoversClass(\OCA\Integriq\Controller\IntakeAccountState::class)]
 class IntakeAccountStateTest extends TestCase {
 
 	/**

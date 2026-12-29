@@ -25,6 +25,8 @@ namespace OCA\Integriq\Tests\Unit\Service\StufZkn;
 use OCA\Integriq\Exception\StufZknTranslationException;
 use OCA\Integriq\Service\StufZkn\CaseDocumentDelivery;
 use OCA\Integriq\Service\StufZkn\OutboundDocumentTranslator;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -35,12 +37,11 @@ use PHPUnit\Framework\TestCase;
  *
  * Regenerate the golden file on the code it must describe with
  * OUTBOUND_DOCUMENT_GOLDEN=1.
- *
- * @covers \OCA\Integriq\Service\StufZkn\OutboundDocumentTranslator
- * @uses   \OCA\Integriq\Service\StufZkn\CaseDocumentDelivery
- * @uses   \OCA\Integriq\Service\Stuf\StufLiteralLeakGuard
- * @uses   \OCA\Integriq\Service\Stuf\StufXmlParser
  */
+#[CoversClass(\OCA\Integriq\Service\StufZkn\OutboundDocumentTranslator::class)]
+#[UsesClass(\OCA\Integriq\Service\StufZkn\CaseDocumentDelivery::class)]
+#[UsesClass(\OCA\Integriq\Service\Stuf\StufLiteralLeakGuard::class)]
+#[UsesClass(\OCA\Integriq\Service\Stuf\StufXmlParser::class)]
 class OutboundDocumentMessageGoldenTest extends TestCase {
 
 	private const GOLDEN = __DIR__ . '/../../../fixtures/stuf-zds/document-message-golden.json';

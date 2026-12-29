@@ -21,13 +21,12 @@ namespace OCA\Integriq\Tests\Unit\BackgroundJob;
 use OCA\Integriq\BackgroundJob\MailboxPollJob;
 use OCA\Integriq\Service\Mail\MailboxSourceHandlerInterface;
 use OCP\AppFramework\Utility\ITimeFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
-/**
- * @covers \OCA\Integriq\BackgroundJob\MailboxPollJob
- */
+#[CoversClass(\OCA\Integriq\BackgroundJob\MailboxPollJob::class)]
 class MailboxPollJobOutcomeTest extends TestCase {
 
 	public function testTheSweepSummaryIsLoggedAsItsContext(): void {

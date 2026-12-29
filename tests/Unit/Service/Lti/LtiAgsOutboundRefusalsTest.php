@@ -36,6 +36,7 @@ use OCA\Integriq\Service\Lti\LtiRegistrationResolverService;
 use OCA\Integriq\Tests\Helpers\ArrayCache;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\ICacheFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -43,9 +44,8 @@ use Psr\Log\NullLogger;
 
 /**
  * Which platform, which key, and a failed token request.
- *
- * @covers \OCA\Integriq\Service\Lti\LtiAgsService
  */
+#[CoversClass(\OCA\Integriq\Service\Lti\LtiAgsService::class)]
 class LtiAgsOutboundRefusalsTest extends TestCase {
 
 	private LtiRegistrationResolverService&MockObject $resolver;

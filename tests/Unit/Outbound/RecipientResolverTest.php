@@ -24,16 +24,18 @@ use OCA\Integriq\Outbound\RecipientResolver;
 use OCA\Integriq\Outbound\RecipientSelectionRefusedException;
 use OCA\Integriq\Outbound\RecipientState;
 use OCP\IL10N;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests that a message's recipient list is a recorded decision.
  *
- * @covers \OCA\Integriq\Outbound\RecipientResolver
- * @uses   \OCA\Integriq\Outbound\RecipientSelectionRefusedException
  *
  * @spec openspec/specs/message-recipient-selection/spec.md#requirement-the-recipient-list-of-a-message-is-a-recorded-decision-req-mrs-001
  */
+#[CoversClass(\OCA\Integriq\Outbound\RecipientResolver::class)]
+#[UsesClass(\OCA\Integriq\Outbound\RecipientSelectionRefusedException::class)]
 class RecipientResolverTest extends TestCase {
 
 	/**

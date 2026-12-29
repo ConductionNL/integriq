@@ -14,11 +14,10 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service\Chat;
 
 use OCA\Integriq\Service\Chat\ThreadTranscript;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Integriq\Service\Chat\ThreadTranscript
- */
+#[CoversClass(\OCA\Integriq\Service\Chat\ThreadTranscript::class)]
 class ThreadTranscriptTest extends TestCase {
 
 	/**

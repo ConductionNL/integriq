@@ -1,0 +1,335 @@
+{
+    "app": "integriq",
+    "description": "A changed `assignee` of a case linked to a Jira issue is written to the issue; an emptied `assignee` unassigns the issue. The case's `assignee` account is turned into its e-mail address (`userEmail`), Jira's `/rest/api/3/user/search` finds the account with that address and the issue's assignee is set to it. An assignee without an e-mail address, or whose address matches no Jira account, leaves the issue alone and records the reason as an internal note on the case; it never fails the title, description or status writes, which run in their own flows (REQ-JTS-022). Writes made by the inbound Jira flows or by the outbound flows do not start it, so an inbound change is never echoed back (REQ-JTS-025). A write Jira refuses leaves an internal note on the case with Jira's reason (REQ-JTS-026).",
+    "edges": [
+        {
+            "from": "trigger",
+            "id": "trigger-settings",
+            "to": "settings"
+        },
+        {
+            "from": "settings",
+            "id": "settings-case",
+            "to": "case"
+        },
+        {
+            "from": "case",
+            "id": "case-assignee-map",
+            "to": "assignee-map"
+        },
+        {
+            "from": "assignee-map",
+            "id": "assignee-map-linked",
+            "to": "linked"
+        },
+        {
+            "from": "linked",
+            "id": "linked-has-email",
+            "to": "has-email"
+        },
+        {
+            "from": "has-email",
+            "id": "has-email-find",
+            "to": "find"
+        },
+        {
+            "from": "has-email",
+            "id": "has-email-no-email",
+            "to": "no-email"
+        },
+        {
+            "from": "find",
+            "id": "find-matched",
+            "to": "matched"
+        },
+        {
+            "from": "matched",
+            "id": "matched-request",
+            "to": "request"
+        },
+        {
+            "from": "matched",
+            "id": "matched-unmatched",
+            "to": "unmatched"
+        },
+        {
+            "from": "request",
+            "id": "request-send",
+            "to": "send"
+        },
+        {
+            "from": "send",
+            "id": "send-refused",
+            "to": "refused",
+            "fromExit": "error"
+        },
+        {
+            "from": "has-email",
+            "id": "has-email-unassign",
+            "to": "unassign"
+        },
+        {
+            "from": "unassign",
+            "id": "unassign-unassign-send",
+            "to": "unassign-send"
+        },
+        {
+            "from": "unassign-send",
+            "id": "unassign-send-unassign-refused",
+            "to": "unassign-refused",
+            "fromExit": "error"
+        }
+    ],
+    "enabled": false,
+    "name": "jira-case-assignee",
+    "nodes": [
+        {
+            "config": {
+                "changedFields": [
+                    "assignee"
+                ],
+                "event": "object.updated",
+                "ignoreWritesFrom": [
+                    "jira-case-assignee",
+                    "jira-case-outbound",
+                    "jira-case-outbound-retry",
+                    "jira-case-transition",
+                    "jira-case-transition-retry",
+                    "jira-issue-children",
+                    "jira-issue-upsert",
+                    "jira-note-outbound",
+                    "jira-note-outbound-retry",
+                    "jira-webhook",
+                    "jira-issue-relations",
+                    "jira-reconcile"
+                ],
+                "register": "dossiq",
+                "schema": "case"
+            },
+            "id": "trigger",
+            "type": "openregister.trigger-object"
+        },
+        {
+            "config": {
+                "mapping": "jira-tempo-settings",
+                "output": "settings"
+            },
+            "id": "settings",
+            "type": "openconnector.apply-mapping",
+            "runConstants": [
+                "settings"
+            ]
+        },
+        {
+            "config": {
+                "compute": {
+                    "case": {
+                        "var": "json.object"
+                    }
+                }
+            },
+            "id": "case",
+            "type": "openregister.set-fields"
+        },
+        {
+            "config": {
+                "mapping": "case-to-jira-assignee",
+                "output": "out"
+            },
+            "id": "assignee-map",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "condition": {
+                    "!!": [
+                        {
+                            "var": "json.out.target"
+                        }
+                    ]
+                }
+            },
+            "id": "linked",
+            "type": "openregister.filter"
+        },
+        {
+            "config": {
+                "rules": [
+                    {
+                        "condition": {
+                            "!": [
+                                {
+                                    "var": "json.out.user"
+                                }
+                            ]
+                        },
+                        "output": "unassign"
+                    },
+                    {
+                        "condition": {
+                            "!!": [
+                                {
+                                    "var": "json.out.email"
+                                }
+                            ]
+                        },
+                        "output": "find"
+                    }
+                ],
+                "default": "no-email"
+            },
+            "id": "has-email",
+            "type": "openregister.route"
+        },
+        {
+            "config": {
+                "endpoint": "/rest/api/3/user/search",
+                "method": "GET",
+                "query": {
+                    "query": "{{out.email}}"
+                },
+                "output": "found",
+                "source": "jira-cloud",
+                "responseMapping": {
+                    "found": "$"
+                }
+            },
+            "id": "find",
+            "type": "openconnector.source-call"
+        },
+        {
+            "config": {
+                "rules": [
+                    {
+                        "condition": {
+                            "and": [
+                                {
+                                    "!!": [
+                                        {
+                                            "var": "json.found.0.accountId"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "!": [
+                                        {
+                                            "var": "json.found.1.accountId"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        "output": "request"
+                    }
+                ],
+                "default": "unmatched"
+            },
+            "id": "matched",
+            "type": "openregister.route"
+        },
+        {
+            "config": {
+                "compute": {
+                    "request": {
+                        "accountId": {
+                            "var": "json.found.0.accountId"
+                        }
+                    }
+                }
+            },
+            "id": "request",
+            "type": "openregister.set-fields"
+        },
+        {
+            "config": {
+                "set": {
+                    "request": {
+                        "accountId": null
+                    }
+                }
+            },
+            "id": "unassign",
+            "type": "openregister.set-fields"
+        },
+        {
+            "config": {
+                "bodyFrom": "request",
+                "endpoint": "/rest/api/3/issue/{{out.target}}/assignee",
+                "method": "PUT",
+                "output": "unassigned",
+                "source": "jira-cloud",
+                "responseMapping": {
+                    "unassigned": "$"
+                }
+            },
+            "id": "unassign-send",
+            "type": "openconnector.source-call",
+            "onError": "branch",
+            "exit": true
+        },
+        {
+            "config": {
+                "bodyFrom": "request",
+                "endpoint": "/rest/api/3/issue/{{out.target}}/assignee",
+                "method": "PUT",
+                "output": "sent",
+                "source": "jira-cloud",
+                "responseMapping": {
+                    "sent": "$"
+                }
+            },
+            "id": "send",
+            "type": "openconnector.source-call",
+            "onError": "branch",
+            "exit": true
+        },
+        {
+            "config": {
+                "dedupe": "message",
+                "message": "The assignee {{out.user}} has no e-mail address, so the assignee of {{out.target}} was not written to Jira.",
+                "uuid": "{{case.uuid}}",
+                "visibility": "internal"
+            },
+            "id": "no-email",
+            "type": "openregister.object-note",
+            "exit": true
+        },
+        {
+            "config": {
+                "dedupe": "message",
+                "message": "No Jira account, or more than one, has the e-mail address of the assignee {{out.user}}, so the assignee of {{out.target}} was left alone.",
+                "uuid": "{{case.uuid}}",
+                "visibility": "internal"
+            },
+            "id": "unmatched",
+            "type": "openregister.object-note",
+            "exit": true
+        },
+        {
+            "config": {
+                "dedupe": "message",
+                "message": "Jira refused the assignee change to {{out.target}}, so it was not written: {{error.message}}",
+                "uuid": "{{case.uuid}}",
+                "visibility": "internal"
+            },
+            "id": "refused",
+            "type": "openregister.object-note",
+            "exit": true
+        },
+        {
+            "config": {
+                "dedupe": "message",
+                "message": "Jira refused to unassign {{out.target}}, so the issue keeps its assignee: {{error.message}}",
+                "uuid": "{{case.uuid}}",
+                "visibility": "internal"
+            },
+            "id": "unassign-refused",
+            "type": "openregister.object-note",
+            "exit": true
+        }
+    ],
+    "slug": "jira-case-assignee",
+    "trigger": "object",
+    "triggerRegister": "dossiq",
+    "triggerSchema": "case"
+}

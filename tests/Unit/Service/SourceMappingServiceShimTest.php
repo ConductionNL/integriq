@@ -25,6 +25,7 @@ use GuzzleHttp\Psr7\Response as GuzzleResponse;
 use InvalidArgumentException;
 use OCA\Integriq\Service\SourceMappingService;
 use OCP\App\IAppManager;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Container\NotFoundExceptionInterface;
@@ -438,9 +439,8 @@ class SourceMappingServiceShimTest extends TestCase {
 	 * @param int|null $register The register argument.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider rejectedMapperArguments
 	 */
+	#[DataProvider('rejectedMapperArguments')]
 	public function testGetMapperThrowsForEveryOtherInputCombination(
 		?string $objectType,
 		?int $schema,

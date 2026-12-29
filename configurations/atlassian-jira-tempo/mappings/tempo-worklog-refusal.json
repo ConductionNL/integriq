@@ -1,0 +1,13 @@
+{
+    "cast": {},
+    "description": "The write-back mark on a humaniq time entry (REQ-JTS-026): `writeRefusal` holds why Jira or Tempo refused the last write of the entry's worklog, cut to the 1000 characters the property holds, and is empty when the write was taken. Nothing else, so humaniq lets the patch through an approved timesheet (REQ-TEC-018). Reads `error` when a write was refused; without it the mark is cleared. `tempo-worklog-outbound` sets it on a refusal and clears it on the next write Tempo takes, which `tempo-worklog-outbound-retry` tries every night.",
+    "mapping": {
+        "writeRefusal": "{{ ((error.message ?? '') ~ '')|trim|slice(0, 1000) }}"
+    },
+    "name": "Time entry write-back refusal",
+    "passThrough": false,
+    "reference": "https://integriq.app/configurations/atlassian-jira-tempo/mappings/tempo-worklog-refusal",
+    "slug": "tempo-worklog-refusal",
+    "unset": [],
+    "version": "1.0.0"
+}

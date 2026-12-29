@@ -30,13 +30,13 @@ use OCA\Integriq\Tests\Support\RequestWithServer;
 use OCP\IAppConfig;
 use OCP\IConfig;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 
-/**
- * @covers \OCA\Integriq\Service\Auth\ClientCertificateReader
- * @uses   \OCA\Integriq\Service\Auth\ClientCertificate
- */
+#[CoversClass(\OCA\Integriq\Service\Auth\ClientCertificateReader::class)]
+#[UsesClass(\OCA\Integriq\Service\Auth\ClientCertificate::class)]
 final class ClientCertificateReaderTest extends TestCase {
 
 	/**

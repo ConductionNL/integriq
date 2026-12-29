@@ -1,0 +1,1 @@
+{"slug": "only-active", "name": "Only active", "conditions": {"==": [{"var": "active"}, true]}}

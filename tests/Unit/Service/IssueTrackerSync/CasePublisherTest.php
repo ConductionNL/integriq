@@ -24,7 +24,7 @@ use GuzzleHttp\ClientInterface;
 use GuzzleHttp\Psr7\Response;
 use OCA\Integriq\Service\IssueTrackerSync\CasePublishRunner;
 use OCA\Integriq\Service\IssueTrackerSync\CasePublisher;
-use OCA\Integriq\Service\GitHubApp\GitHubAppCredentialReader;
+use OCA\Integriq\Service\AppRegistration\AppRegistrationReader;
 use OCA\Integriq\Service\IssueTrackerSync\GitHubAdapterFactory;
 use OCA\Integriq\Service\IssueTrackerSync\IssueCaseStore;
 use OCA\Integriq\Service\IssueTrackerSync\IssueSyncSettings;
@@ -259,7 +259,7 @@ final class CasePublisherTest extends TestCase {
 	 */
 	public function testTheRunnerDoesNothingWithoutAnAdapter(): void {
 		$logger    = $this->createMock(originalClassName: LoggerInterface::class);
-		$adapters  = new GitHubAdapterFactory(credentials: new GitHubAppCredentialReader(container: $this->createMock(originalClassName: ContainerInterface::class)), logger: $logger);
+		$adapters  = new GitHubAdapterFactory(credentials: new AppRegistrationReader(container: $this->createMock(originalClassName: ContainerInterface::class)), logger: $logger);
 		$objects   = $this->createMock(originalClassName: ObjectService::class);
 		$objects->expects($this->never())->method('find');
 		$store = $this->createMock(originalClassName: IssueCaseStore::class);
@@ -346,7 +346,7 @@ final class CasePublisherTest extends TestCase {
 		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
 		$appConfig->method('getValueString')->willReturn('{"repositories": ["example-org/example-repo"], "credentialId": "cred-1"}');
 		$logger   = $this->createMock(originalClassName: LoggerInterface::class);
-		$adapters = new GitHubAdapterFactory(credentials: new GitHubAppCredentialReader(container: $container), logger: $logger);
+		$adapters = new GitHubAdapterFactory(credentials: new AppRegistrationReader(container: $container), logger: $logger);
 		$notes    = $this->createMock(originalClassName: NoteReaderInterface::class);
 		$notes->method('getNotesForObject')->willReturnCallback(
 			static fn (string $objectUuid): array => $objectUuid !== 'c-1' ? [] : [

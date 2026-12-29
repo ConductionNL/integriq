@@ -144,6 +144,7 @@ test.describe('outbound message log', () => {
 		).toBeVisible()
 	})
 
+	// @e2e outbound-message-log::the-queue-is-readable-as-a-queue
 	test('the queue is readable as a queue', async ({ page, request }) => {
 		await seedMessage(request, {
 			subject: 'E2E mislukt bericht',
@@ -267,6 +268,7 @@ test.describe('outbound message log', () => {
 		).toBeVisible({ timeout: 20_000 })
 	})
 
+	// @e2e outbound-message-log::a-handler-sees-that-a-letter-went-out-and-not-what-it-said
 	test('a handler without the permission sees that a letter went out and not what it said', async ({
 		request,
 	}) => {

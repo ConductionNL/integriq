@@ -37,18 +37,19 @@ use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Another organisation's call answers as an unknown one, and nothing replays.
- *
- * @covers \OCA\Integriq\Outbound\Call\CallRecorder
- * @covers \OCA\Integriq\Controller\CallLogController
- * @uses   \OCA\Integriq\Outbound\BodyRedactor
- * @uses   \OCA\Integriq\Outbound\Call\BodyCapturePolicy
- * @uses   \OCA\Integriq\Service\Security\SensitiveFieldRegistry
  */
+#[CoversClass(\OCA\Integriq\Outbound\Call\CallRecorder::class)]
+#[CoversClass(\OCA\Integriq\Controller\CallLogController::class)]
+#[UsesClass(\OCA\Integriq\Outbound\BodyRedactor::class)]
+#[UsesClass(\OCA\Integriq\Outbound\Call\BodyCapturePolicy::class)]
+#[UsesClass(\OCA\Integriq\Service\Security\SensitiveFieldRegistry::class)]
 class CallLogTenantScopingTest extends TestCase {
 
 	/**
@@ -122,6 +123,40 @@ class CallLogTenantScopingTest extends TestCase {
 		$this->expectException(DoesNotExistException::class);
 		$this->recorder->readInOrganisation(uuid: 'call-theirs');
 	}//end testOnlyTheSystemReadReachesAnotherOrganisationsCall()
+
+	/**
+	 * A reader opens a call of their own organisation: the recorder reads it as
+	 * the system past the admin-only schema rule (`_rbac` off) and keeps the
+	 * organisation filter on, and the controller answers it.
+	 *
+	 * @spec openspec/specs/outbound-call-log/spec.md
+	 *
+	 * @return void
+	 */
+	public function testAReaderOpensACallOfTheirOwnOrganisation(): void {
+		$call = new ObjectEntity();
+		$call->setUuid('call-ours');
+		$call->setObject(['target' => 'https://partner.example', 'statusCode' => 200, 'attempts' => [['statusCode' => 200]]]);
+
+		$reads   = [];
+		$objects = $this->createMock(ORObjectService::class);
+		$objects->method('find')->willReturnCallback(
+			static function ($id, $options = null, bool $_rbac = true, bool $_multitenancy = true) use ($call, &$reads): ObjectEntity {
+				$reads[] = ['id' => $id, 'rbac' => $_rbac, 'multitenancy' => $_multitenancy];
+				return $call;
+			}
+		);
+		$appConfig = $this->createMock(IAppConfig::class);
+		$appConfig->method('getValueInt')->willReturnArgument(2);
+		$this->recorder = new CallRecorder($objects, new BodyRedactor(), new BodyCapturePolicy($appConfig), new SensitiveFieldRegistry());
+
+		$response = $this->controller()->show('call-ours');
+
+		$this->assertSame(200, $response->getStatus());
+		$this->assertSame('call-ours', $response->getData()['id']);
+		$this->assertSame(200, $response->getData()['call']['statusCode']);
+		$this->assertSame([['id' => 'call-ours', 'rbac' => false, 'multitenancy' => true]], $reads);
+	}//end testAReaderOpensACallOfTheirOwnOrganisation()
 
 	/**
 	 * Showing another organisation's call answers 404.

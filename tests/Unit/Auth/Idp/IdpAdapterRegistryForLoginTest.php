@@ -28,6 +28,8 @@ use OCA\Integriq\Auth\Idp\IdpRegistration;
 use OCA\Integriq\Auth\Idp\IdpRegistrationService;
 use OCA\Integriq\Auth\Idp\LogGovernmentIdpAdapter;
 use OCA\Integriq\Exception\IdpAssertionException;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
@@ -35,12 +37,11 @@ use Psr\Log\NullLogger;
  * A live bound adapter answers every organisation; otherwise the
  * organisation's ready registration decides, and an unknown organisation
  * gets the refusing Log adapter.
- *
- * @covers \OCA\Integriq\Auth\Idp\IdpAdapterRegistry
- * @uses   \OCA\Integriq\Auth\Idp\LogGovernmentIdpAdapter
- * @uses   \OCA\Integriq\Auth\Idp\IdpReadiness
- * @uses   \OCA\Integriq\Auth\Idp\IdpRegistration
  */
+#[CoversClass(\OCA\Integriq\Auth\Idp\IdpAdapterRegistry::class)]
+#[UsesClass(\OCA\Integriq\Auth\Idp\LogGovernmentIdpAdapter::class)]
+#[UsesClass(\OCA\Integriq\Auth\Idp\IdpReadiness::class)]
+#[UsesClass(\OCA\Integriq\Auth\Idp\IdpRegistration::class)]
 class IdpAdapterRegistryForLoginTest extends TestCase {
 
 	/**

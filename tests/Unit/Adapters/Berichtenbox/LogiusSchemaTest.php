@@ -21,15 +21,16 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Adapters\Berichtenbox;
 
 use OCA\Integriq\Adapters\Berichtenbox\LogiusSchema;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * REQ-DPA-010: validation against the vendored contract.
  *
- * @covers \OCA\Integriq\Adapters\Berichtenbox\LogiusSchema
  *
- * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-the-letter-is-built-to-the-official-schema-and-its-limits-req-dpa-010
+ * @spec openspec/specs/digital-post-adapter/spec.md#requirement-the-letter-is-built-to-the-official-schema-and-its-limits-req-dpa-010
  */
+#[CoversClass(\OCA\Integriq\Adapters\Berichtenbox\LogiusSchema::class)]
 class LogiusSchemaTest extends TestCase {
 
 	private const SCHEMA = 'BerichtVerwerkService/Request/GLOBEBatchRequest.xsd';

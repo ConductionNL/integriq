@@ -87,12 +87,26 @@ final class SourceCallPager {
 			);
 		}
 
+		self::assertSizes(paginate: $paginate, l10n: $l10n);
+	}//end assertConfig()
+
+	/**
+	 * Refuse a `maxPages` or `pageSize` that is not a whole number of at least 1.
+	 *
+	 * @param array<string, mixed> $paginate The step's `paginate` block.
+	 * @param IL10N                $l10n     Translations.
+	 *
+	 * @return void
+	 *
+	 * @throws UnexpectedValueException When a size is unusable.
+	 */
+	private static function assertSizes(array $paginate, IL10N $l10n): void {
 		foreach (['maxPages', 'pageSize'] as $key) {
 			if (array_key_exists($key, $paginate) === true && (is_int($paginate[$key]) === false || $paginate[$key] < 1)) {
 				throw new UnexpectedValueException($l10n->t('The paginate "%1$s" must be a whole number of at least 1.', [$key]));
 			}
 		}
-	}//end assertConfig()
+	}//end assertSizes()
 
 	/**
 	 * Follow the pages after the first and join their entries into the first page's body.
@@ -116,25 +130,11 @@ final class SourceCallPager {
 
 		$page = $first;
 		$pageEntries = $entries;
-		while (true) {
-			$next = $this->nextRequest(paginate: $paginate, page: $page, entries: $pageEntries, request: $request);
-			if (is_string($next) === true) {
-				$state = array_merge($state, ['complete' => false, 'failureReason' => $next]);
-				break;
-			}
+		while (($next = $this->nextRequest(paginate: $paginate, page: $page, entries: $pageEntries, request: $request)) !== null) {
 
-			if ($next === null) {
-				break;
-			}
-
-			$fingerprint = $this->fingerprint(request: $next);
-			if (in_array($fingerprint, $state['seen'], true) === true) {
-				$state = array_merge($state, ['complete' => false, 'failureReason' => 'repeated_page']);
-				break;
-			}
-
-			if ($state['pages'] >= $maxPages) {
-				$state = array_merge($state, ['complete' => false, 'failureReason' => 'max_pages_reached']);
+			$stop = $this->stopReason(next: $next, state: ['maxPages' => $maxPages] + $state);
+			if ($stop !== null) {
+				$state = array_merge($state, ['complete' => false, 'failureReason' => $stop]);
 				break;
 			}
 
@@ -143,20 +143,59 @@ final class SourceCallPager {
 			$pageEntries = $this->entriesOf(body: ($page['body'] ?? null), resultsPath: $resultsPath);
 			$entries = array_merge($entries, $pageEntries);
 			$state['pages']++;
-			$state['seen'][] = $fingerprint;
+			$state['seen'][] = $this->fingerprint(request: $next);
 			$request = $next + ['location' => $request['location']];
 		}//end while
 
-		$first['body'] = $this->withEntries(body: ($first['body'] ?? null), resultsPath: $resultsPath, entries: $entries);
+		return $this->joined(first: $first, paged: ['resultsPath' => $resultsPath, 'entries' => $entries] + $state);
+	}//end follow()
+
+	/**
+	 * The first result with every page's entries in its body and the paging outcome.
+	 *
+	 * @param array<string, mixed> $first The first call's result.
+	 * @param array<string, mixed> $paged The path of the entries inside the body (`resultsPath`), every followed
+	 *                                    page's `entries`, and the paging state: pages, complete, failureReason.
+	 *
+	 * @return array<string, mixed> The joined result, with `pagination`.
+	 */
+	private function joined(array $first, array $paged): array {
+		$entries = $paged['entries'];
+		$first['body'] = $this->withEntries(body: ($first['body'] ?? null), resultsPath: $paged['resultsPath'], entries: $entries);
 		$first['pagination'] = [
-			'pages' => $state['pages'],
+			'pages' => $paged['pages'],
 			'entries' => count($entries),
-			'complete' => $state['complete'],
-			'failureReason' => $state['failureReason'],
+			'complete' => $paged['complete'],
+			'failureReason' => $paged['failureReason'],
 		];
 
 		return $first;
-	}//end follow()
+	}//end joined()
+
+	/**
+	 * Why the next page is not followed: a refusal, a repeated request or the page cap.
+	 *
+	 * @param array<string, mixed>|string $next  The next request, or the reason it is not followed.
+	 * @param array<string, mixed>        $state The paging state: pages, the fingerprints seen and the page cap
+	 *                                           (`maxPages`).
+	 *
+	 * @return string|null The failure reason, or null when the page is followed.
+	 */
+	private function stopReason(array|string $next, array $state): ?string {
+		if (is_string($next) === true) {
+			return $next;
+		}
+
+		if (in_array($this->fingerprint(request: $next), $state['seen'], true) === true) {
+			return 'repeated_page';
+		}
+
+		if ($state['pages'] >= $state['maxPages']) {
+			return 'max_pages_reached';
+		}
+
+		return null;
+	}//end stopReason()
 
 	/**
 	 * The request of the page after this one, null after the last page, or why a next page is not followed.

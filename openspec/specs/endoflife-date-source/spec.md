@@ -35,6 +35,7 @@ OpenRegister's `ImportHandler`.
 - WHEN `InitializeRegister` runs again
 - THEN no duplicate `endoflife-date` source is created (matched by
   `@self.slug`)
+- @e2e exclude covered by `tests/Unit/Settings/SeededSourcesMaterialiseTest.php::testTheEndoflifeDateSourceMaterialisesOnceAndLive` and `tests/Unit/Settings/SeededSourcesMaterialiseTest.php::testNoSeededSourceSlugIsDeclaredTwice` (phpunit); the descriptor InitializeRegister imports carries endoflife-date exactly once by @self.slug, the key OpenRegister's import matches on, so a second run updates it instead of adding one
 
 ### Requirement: `eol_product` and `eol_cycle` schemas are declared in the existing `integriq` register
 

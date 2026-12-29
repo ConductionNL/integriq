@@ -188,7 +188,9 @@ final class InboundIssueSyncTest extends TestCase {
 		$case = $this->cases[$outcome->caseId];
 		$this->assertSame(expected: 'conduction-issue', actual: $case['caseType']);
 		$this->assertSame(expected: 'github:example-org/example-repo#42', actual: $case['externalReference']);
-		$this->assertSame(expected: '42', actual: $this->property(case: $case, name: 'issueNummer'));
+		foreach (['externeSleutel', 'repository', 'issueNummer', 'issueUrl'] as $moved) {
+			$this->assertNull(actual: $this->property(case: $case, name: $moved), message: $moved . ' lives on the contract');
+		}
 		$this->assertSame(expected: '["admin"]', actual: $this->property(case: $case, name: 'toegewezen'));
 		$this->assertSame(expected: 'open', actual: $this->property(case: $case, name: 'trackerStatus'));
 		$this->assertSame(expected: [], actual: $outcome->unmapped);
@@ -213,7 +215,7 @@ final class InboundIssueSyncTest extends TestCase {
 		$this->assertSame(expected: 'kept-type', actual: $this->cases[$first->caseId]['caseType']);
 		$kept = $this->property(case: $this->cases[$first->caseId], name: 'prioriteit');
 		$this->assertSame(expected: 'hoog', actual: $kept, message: 'the case keeps its own properties');
-		$this->assertCount(expectedCount: 9, haystack: $this->cases[$first->caseId]['properties']);
+		$this->assertCount(expectedCount: 5, haystack: $this->cases[$first->caseId]['properties']);
 		$this->assertSame(expected: 'gesloten', actual: $this->property(case: $this->cases[$first->caseId], name: 'trackerStatus'));
 	}//end testALaterEventUpdatesTheSameCase()
 
@@ -409,13 +411,13 @@ final class InboundIssueSyncTest extends TestCase {
 	public function testAKnownPropertyDefinitionIsWritten(): void {
 		$outcome = $this->sync()->apply(
 			event: $this->event(event: 'issues', fixture: 'issues.opened.json'),
-			config: $this->config(overrides: ['propertyDefinitions' => ['issueNummer' => 'def-1']])
+			config: $this->config(overrides: ['propertyDefinitions' => ['trackerStatus' => 'def-1']])
 		);
 
 		$entries = array_values(
-			array_filter($this->cases[$outcome->caseId]['properties'], static fn (array $entry): bool => $entry['name'] === 'issueNummer')
+			array_filter($this->cases[$outcome->caseId]['properties'], static fn (array $entry): bool => $entry['name'] === 'trackerStatus')
 		);
-		$this->assertSame(expected: [['propertyDefinition' => 'def-1', 'name' => 'issueNummer', 'value' => '42']], actual: $entries);
+		$this->assertSame(expected: [['propertyDefinition' => 'def-1', 'name' => 'trackerStatus', 'value' => 'open']], actual: $entries);
 	}//end testAKnownPropertyDefinitionIsWritten()
 
 	/**
@@ -435,4 +437,32 @@ final class InboundIssueSyncTest extends TestCase {
 		$this->assertSame(expected: [], actual: $this->notes);
 		$this->assertCount(expectedCount: 1, haystack: $this->cases);
 	}//end testARepeatedDeliveryIsIgnored()
+
+	/**
+	 * A backfilled issue lands in its mapped status; a second run updates the
+	 * same case, writes no status while nothing changed, and a close moves it.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/conduction-issues-import/specs/issue-tracker-sync/spec.md#scenario-an-issue-is-imported-onto-the-packages-fields
+	 * @spec openspec/changes/conduction-issues-import/specs/issue-tracker-sync/spec.md#scenario-a-second-run-updates-instead-of-duplicating
+	 */
+	public function testAnImportedIssueLandsInItsMappedStatusAndARerunUpdates(): void {
+		$sync   = $this->sync();
+		$config = $this->config(overrides: ['inboundStatusMap' => ['conduction-issue' => ['state:open' => 'Nieuw', 'state:closed' => 'Gesloten']]]);
+
+		$first = $sync->apply(event: $this->event(event: 'issues', fixture: 'issues.opened.json', delivery: 'd-1'), config: $config);
+		$this->assertSame('Nieuw', $this->cases[$first->caseId]['status']);
+		$this->assertNotNull($this->property(case: $this->cases[$first->caseId], name: 'trackerStatus'));
+
+		$again = $sync->apply(event: $this->event(event: 'issues', fixture: 'issues.opened.json', delivery: 'd-2'), config: $config);
+		$this->assertSame($first->caseId, $again->caseId);
+		$this->assertCount(1, $this->cases);
+		$this->assertSame('Nieuw', $this->cases[$first->caseId]['status']);
+
+		$closed = $sync->apply(event: $this->event(event: 'issues', fixture: 'issues.closed.json', delivery: 'd-3'), config: $config);
+		$this->assertSame($first->caseId, $closed->caseId);
+		$this->assertCount(1, $this->cases);
+		$this->assertSame('Gesloten', $this->cases[$first->caseId]['status']);
+	}//end testAnImportedIssueLandsInItsMappedStatusAndARerunUpdates()
 }//end class

@@ -73,6 +73,7 @@ use OCA\Integriq\Service\Synchronization\RemoteFileTarget;
 use OCA\Integriq\Service\Adapter\DataInfra\RemoteFiles\RemoteFileClient;
 use OCA\Integriq\Service\Synchronization\PagedFetch;
 use OCA\Integriq\Service\Synchronization\IncrementalCursor;
+use OCA\Integriq\Service\Synchronization\CursorHeaderPaging;
 use OCA\Integriq\Service\Synchronization\PageNavigation;
 use OCA\Integriq\Service\Synchronization\SourcePageCursor;
 use OCA\Integriq\Service\Synchronization\SourceReadScope;
@@ -470,7 +471,6 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	public const EXTEND_BEFORE_CONDITIONS_FETCH_OBJECT = 'extendInputFetchObjectBeforeConditions';
 	public const FILE_TAG_TYPE = 'files';
 	public const VALID_MUTATION_TYPES = ['create', 'update', 'delete'];
-	public const DEFAULT_MAX_PAGES = 50;
 
 	/**
 	 * The most origin ids `{{ retryOriginIds }}` lists when the synchronization sets no `retryOriginIdsLimit`.
@@ -2028,7 +2028,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * Calculates the used retention for created logs. Consists of the maximum of the retention from the
 	 * source, and the global retention, unless either of both is 0, in which case retention is indefinite.
 	 *
-	 * @param int[] ...$retentions The list of retentions in milliseconds to find the maximum duration for.
+	 * @param int ...$retentions The retentions in milliseconds to find the maximum duration for.
 	 *
 	 * @return DateTime|null The calculated expiry.
 	 *
@@ -2036,7 +2036,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @TODO: At a later point in time this should be changed to using the most specific source for expiration
 	 */
-	private function calculateExpires(...$retentions): ?\DateTime {
+	private function calculateExpires(int ...$retentions): ?\DateTime {
 		if (in_array(0, $retentions, true) === true) {
 			return null;
 		}
@@ -4264,7 +4264,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @return ObjectEntity The pending request.
 	 *
-	 * @spec openspec/changes/connectors-inavigator-case-types/specs/synchronization-engine/spec.md#requirement-a-gated-run-stores-its-change-set-on-the-approval-request-req-inav-003
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-gated-run-stores-its-change-set-on-the-approval-request-req-inav-003
 	 */
 	private function suspendGatedRun(array $synchronization, string $synchronizationId, array $changeSet): ObjectEntity {
 		$approvalConfig = $this->callService->applyConfigDot(($synchronization['sourceConfig']['approval'] ?? []));
@@ -4295,7 +4295,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @return array The change set (ChangeSetBuilder::build()).
 	 *
-	 * @spec openspec/changes/connectors-inavigator-case-types/specs/synchronization-engine/spec.md#requirement-a-gated-run-stores-its-change-set-on-the-approval-request-req-inav-003
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-gated-run-stores-its-change-set-on-the-approval-request-req-inav-003
 	 */
 	private function buildGateChangeSet(array $synchronization, array $objectList, bool $removalsAllowed): array {
 		$synchronizationId = (string)(($synchronization['id'] ?? null) ?? ($synchronization['uuid'] ?? ''));
@@ -4365,7 +4365,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @return array<int, array{originId: string, targetId: string}>
 	 *
-	 * @spec openspec/changes/connectors-inavigator-case-types/specs/synchronization-engine/spec.md#requirement-a-gated-run-stores-its-change-set-on-the-approval-request-req-inav-003
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-gated-run-stores-its-change-set-on-the-approval-request-req-inav-003
 	 */
 	private function gateRemovals(string $synchronizationId, array $seen): array {
 		$removed = [];
@@ -4390,7 +4390,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @return array|null The stored object, or null when it does not exist or cannot be read.
 	 *
-	 * @spec openspec/changes/connectors-inavigator-case-types/specs/synchronization-engine/spec.md#requirement-a-gated-run-stores-its-change-set-on-the-approval-request-req-inav-003
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-gated-run-stores-its-change-set-on-the-approval-request-req-inav-003
 	 */
 	private function readGateTarget(array $synchronization, ?string $targetId): ?array {
 		$parts = explode('/', (string)($synchronization['targetId'] ?? ''));
@@ -9140,15 +9140,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$fetch = $this->preparedApiFetch(synchronization: $synchronization, data: $data, isTest: $isTest, resolvedSource: $resolvedSource);
 
 		$pageResult = $this->fetchApiPages(fetch: $fetch);
-		$fetchInfo  = [
-			'complete' => $pageResult['complete'],
-			'pagesFetched' => $pageResult['pagesFetched'],
-			'failureReason' => $pageResult['failureReason'],
-			'failureStatus' => ($pageResult['failureStatus'] ?? null),
-			'resumePage' => ($pageResult['resumePage'] ?? null),
-			'sourceVersion' => ($pageResult['sourceVersion'] ?? null),
-			'pageLog' => ($pageResult['pageLog'] ?? []),
-		];
+		$fetchInfo  = self::apiFetchInfo(pageResult: $pageResult);
 
 		$objects = $this->shapeApiFetchObjects(fetch: $fetch, objects: $pageResult['objects']);
 
@@ -9160,6 +9152,29 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		return $objects;
 	}//end getAllObjectsFromApi()
+
+	/**
+	 * The fetch info a full read answers: completeness, the pages read and where the next run resumes.
+	 *
+	 * @param array $pageResult The fetchApiPages() result.
+	 *
+	 * @return array{complete: bool, pagesFetched: int, failureReason: ?string, failureStatus: ?int,
+	 *     resumePage: ?int, resumeCursor: ?string, sourceVersion: ?string, pageLog: array}
+	 *
+	 * @spec openspec/changes/sync-cursor-header-pagination/specs/synchronization-engine/spec.md#requirement-a-synchronization-follows-a-next-page-cursor-from-a-response-header
+	 */
+	private static function apiFetchInfo(array $pageResult): array {
+		return [
+			'complete' => $pageResult['complete'],
+			'pagesFetched' => $pageResult['pagesFetched'],
+			'failureReason' => $pageResult['failureReason'],
+			'failureStatus' => ($pageResult['failureStatus'] ?? null),
+			'resumePage' => ($pageResult['resumePage'] ?? null),
+			'resumeCursor' => ($pageResult['resumeCursor'] ?? null),
+			'sourceVersion' => ($pageResult['sourceVersion'] ?? null),
+			'pageLog' => ($pageResult['pageLog'] ?? []),
+		];
+	}//end apiFetchInfo()
 
 	/**
 	 * An API fetch with its source resolved, its request rendered and its pagination settled.
@@ -9282,8 +9297,36 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			$this->callService->flushCallLogs();
 		}
 
-		return $this->sourcePageAnswer(fetch: $fetch, at: $at, pageData: $pageData);
+		$answer = $this->sourcePageAnswer(fetch: $fetch, at: $at, pageData: $pageData);
+		$restart = $this->restartCursorAfterRefusedToken(at: $at, answer: $answer);
+		if ($restart !== null) {
+			return $this->fetchSourcePage(synchronization: $synchronization, cursor: $restart->toArray(), scope: $scope);
+		}
+
+		return $answer;
 	}//end fetchSourcePage()
+
+	/**
+	 * The cursor that restarts a read whose page token the source refused, or null when it does not apply.
+	 *
+	 * A source that pages by body token stops accepting a token kept for hours
+	 * between slices and answers 400. The read then starts again from the
+	 * highest `cursorField` value it has read (the stored cursor's overlap
+	 * applies, so issues sharing that value are read again and skipped as
+	 * unchanged), instead of failing and starting over from the beginning.
+	 *
+	 * @param SourcePageCursor|null $at     The cursor the page was read from.
+	 * @param array                 $answer The page answer.
+	 *
+	 * @return SourcePageCursor|null The first page of the new window, or null.
+	 */
+	private function restartCursorAfterRefusedToken(?SourcePageCursor $at, array $answer): ?SourcePageCursor {
+		if ($answer['failed'] !== true || (int)($answer['status'] ?? 0) !== 400 || $at?->token === null || $at->resumeFrom() === null) {
+			return null;
+		}
+
+		return (new SourcePageCursor(page: 1, watermark: $at->resumeFrom()))->withResumeFrom(resumeFrom: $at->resumeFrom());
+	}//end restartCursorAfterRefusedToken()
 
 	/**
 	 * Whether a source is read whole by the full read: a JSONL batch, no pagination, or a mocked answer.
@@ -9330,7 +9373,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @return void
 	 */
 	private function positionApiFetch(ApiFetch $fetch, ?SourcePageCursor $at): void {
-		if ($at === null) {
+		if ($at === null || $this->isTokenRestart(fetch: $fetch, at: $at) === true) {
 			// The flow carries the position, so a page cursor stored by an interrupted full read is not resumed.
 			$fetch->currentPage = 1;
 			return;
@@ -9359,6 +9402,24 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			currentPage: $at->page
 		);
 	}//end positionApiFetch()
+
+	/**
+	 * Whether a cursor is the first page of a body-token read that restarted without its token.
+	 *
+	 * @param ApiFetch         $fetch The prepared fetch.
+	 * @param SourcePageCursor $at    The cursor.
+	 *
+	 * @return bool
+	 */
+	private function isTokenRestart(ApiFetch $fetch, SourcePageCursor $at): bool {
+		if ($at->page !== 1 || $at->token !== null || $at->endpoint !== null) {
+			return false;
+		}
+
+		$byToken = [PageNavigation::MODE_BODY_TOKEN, PageNavigation::MODE_CURSOR_HEADER];
+
+		return in_array(PageNavigation::mode(sourceConfig: $fetch->sourceConfig), $byToken, true);
+	}//end isTokenRestart()
 
 	/**
 	 * The answer for one page read: its objects and, unless it was the last, the cursor of the next page.
@@ -9434,7 +9495,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			return (string)$nextInfo['incomplete'];
 		}
 
-		$token = null;
+		$token = ($nextInfo['cursor'] ?? null);
 		if (PageNavigation::mode(sourceConfig: $fetch->sourceConfig) === PageNavigation::MODE_BODY_TOKEN) {
 			$token = PageNavigation::nextBodyToken(result: $result, sourceConfig: $fetch->sourceConfig);
 		}
@@ -9444,15 +9505,39 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			$endpoint = (string)$nextInfo['endpoint'];
 		}
 
-		return new SourcePageCursor(
+		return (new SourcePageCursor(
 			page: (int)$nextInfo['page'],
 			endpoint: $endpoint,
 			usesNextEndpoint: $nextInfo['usesNextEndpoint'],
 			token: $token,
 			lastPage: $this->lastPageFromLink,
 			watermark: $this->readWatermark(fetch: $fetch)
-		);
+		))->withResumeFrom(resumeFrom: $this->highestCursorValue(fetch: $fetch, at: $at, pageData: $pageData));
 	}//end nextSourcePageCursor()
+
+	/**
+	 * The highest `cursorField` value of the pages read so far, the one just read included.
+	 *
+	 * @param ApiFetch              $fetch    The fetch that read the page.
+	 * @param SourcePageCursor|null $at       The cursor the page was read from.
+	 * @param array                 $pageData The page as fetchSinglePageData() answered it.
+	 *
+	 * @return string|null The value, or null when the source declares no `cursorField` or a record lacks it.
+	 */
+	private function highestCursorValue(ApiFetch $fetch, ?SourcePageCursor $at, array $pageData): ?string {
+		$known = $at?->resumeFrom();
+		try {
+			$page = IncrementalCursor::highWatermark(sourceConfig: $fetch->sourceConfig, records: (array)($pageData['objects'] ?? []));
+		} catch (UnexpectedValueException) {
+			return $known;
+		}
+
+		if ($page === null || ($known !== null && $known >= $page)) {
+			return $known;
+		}
+
+		return $page;
+	}//end highestCursorValue()
 
 	/**
 	 * The watermark a fetch renders: its read cursor's, else the synchronization's stored one.
@@ -9697,10 +9782,30 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			$fetch->config['body'] = json_encode((new Dot($fetch->data))->get($fetch->useDataAsRequestBody));
 		}
 
+		$this->resumeApiFetchPosition(fetch: $fetch);
+	}//end configureApiFetch()
+
+	/**
+	 * Start a fetch where the last run stopped: at its stored page for a rate-limited, paced or
+	 * JSONL source, and at its stored cursor for a cursor-header read that stopped early.
+	 *
+	 * @param ApiFetch $fetch The fetch being configured.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/sync-cursor-header-pagination/specs/synchronization-engine/spec.md#requirement-a-synchronization-follows-a-next-page-cursor-from-a-response-header
+	 * @SuppressWarnings(PHPMD.StaticAccess) PageNavigation is the stateless paging rules, as everywhere else in this class.
+	 */
+	private function resumeApiFetchPosition(ApiFetch $fetch): void {
 		if ($this->resumesFromPageCursor(source: $fetch->source) === true || ($fetch->sourceConfig['format'] ?? null) === 'jsonl') {
 			$fetch->currentPage = (int)(($fetch->synchronization['currentPage'] ?? null) ?? 1);
 		}
-	}//end configureApiFetch()
+
+		$cursor = trim((string)($fetch->synchronization['currentCursor'] ?? ''));
+		if ($cursor !== '' && PageNavigation::mode(sourceConfig: $fetch->sourceConfig) === PageNavigation::MODE_CURSOR_HEADER) {
+			$fetch->config = (PageNavigation::withToken(config: $fetch->config, sourceConfig: $fetch->sourceConfig, token: $cursor) ?? $fetch->config);
+		}
+	}//end resumeApiFetchPosition()
 
 	/**
 	 * Fetch all pages with the call logs buffered.
@@ -9769,12 +9874,19 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @return void
 	 *
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-fetch-completeness-tracking-during-source-pagination-req-009
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) PageNavigation is the stateless paging rules, as everywhere else in this class.
 	 */
 	private function persistApiFetchPosition(ApiFetch $fetch, array $fetchInfo): void {
 		$synchronization = $fetch->synchronization;
 		$synchronization['currentPage'] = ($fetchInfo['resumePage'] ?? 1);
 		if (($fetch->sourceConfig['format'] ?? null) === 'jsonl') {
 			$synchronization['currentPageVersion'] = ($fetchInfo['sourceVersion'] ?? '');
+		}
+
+		if (PageNavigation::mode(sourceConfig: $fetch->sourceConfig) === PageNavigation::MODE_CURSOR_HEADER) {
+			// A read that stopped early resumes at its last cursor; a complete one starts over.
+			$synchronization['currentCursor'] = ($fetchInfo['resumeCursor'] ?? null);
 		}
 
 		$this->persistSynchronization(synchronization: $synchronization);
@@ -10047,12 +10159,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			return false;
 		}
 
-		$run->endpoint = $nextInfo['endpoint'];
-		$run->config = $nextInfo['config'];
-		$run->currentPage = $nextInfo['page'];
-		$run->usesNextEndpoint = $nextInfo['usesNextEndpoint'];
-
-		$run->synchronization['currentPage'] = $run->currentPage;
+		$run->advanceTo(next: $nextInfo);
 		$this->persistPageCursor(synchronization: $run->synchronization, source: $run->source);
 
 		return true;
@@ -10137,26 +10244,24 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			return null;
 		}
 
-		$source           = $run->source;
-		$currentEndpoint  = $run->endpoint;
-		$config           = $run->config;
-		$synchronization  = $run->synchronization;
-		$currentPage      = $run->currentPage;
-
-		$sourceConfig = (array)($synchronization['sourceConfig'] ?? []);
+		$sourceConfig = (array)($run->synchronization['sourceConfig'] ?? []);
 		$mode = PageNavigation::mode(sourceConfig: $sourceConfig);
 		if ($mode === PageNavigation::MODE_BODY_TOKEN) {
 			return $this->nextBodyTokenPage(
-				currentEndpoint: $currentEndpoint,
-				config: $config,
-				currentPage: $currentPage,
+				currentEndpoint: $run->endpoint,
+				config: $run->config,
+				currentPage: $run->currentPage,
 				result: $result,
 				sourceConfig: $sourceConfig
 			);
 		}
 
 		if ($mode === PageNavigation::MODE_LINK_HEADER) {
-			return $this->nextLinkHeaderPage(source: $source, config: $config, currentPage: $currentPage, headers: $headers);
+			return $this->nextLinkHeaderPage(source: $run->source, config: $run->config, currentPage: $run->currentPage, headers: $headers);
+		}
+
+		if ($mode === PageNavigation::MODE_CURSOR_HEADER) {
+			return self::nextCursorHeaderPage(run: $run, headers: $headers);
 		}
 
 		return $this->nextPlainPage(run: $run, result: $result, sourceConfig: $sourceConfig);
@@ -10244,6 +10349,34 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			'usesNextEndpoint' => false,
 		];
 	}//end nextBodyTokenPage()
+
+	/**
+	 * The page after a cursor-header page: the same endpoint, the header's cursor in the query.
+	 *
+	 * A cursor equal to the one just sent ends the read, so a source that keeps
+	 * answering its own cursor is not read forever.
+	 *
+	 * @param PagedFetch $run     The paged fetch.
+	 * @param array      $headers The response headers of the page just read.
+	 *
+	 * @return array|null Next page information with its `cursor`, or null after the last page.
+	 *
+	 * @spec openspec/changes/sync-cursor-header-pagination/specs/synchronization-engine/spec.md#requirement-a-synchronization-follows-a-next-page-cursor-from-a-response-header
+	 */
+	private static function nextCursorHeaderPage(PagedFetch $run, array $headers): ?array {
+		$paging = new CursorHeaderPaging(sourceConfig: (array)($run->synchronization['sourceConfig'] ?? []));
+		$cursor = $paging->next(headers: $headers);
+		$config = null;
+		if ($cursor !== null) {
+			$config = $paging->apply(config: $run->config, cursor: $cursor);
+		}
+
+		if ($config === null) {
+			return null;
+		}
+
+		return ['endpoint' => $run->endpoint, 'config' => $config, 'page' => ($run->currentPage + 1), 'usesNextEndpoint' => false, 'cursor' => $cursor];
+	}//end nextCursorHeaderPage()
 
 	/**
 	 * The page a `Link: <...>; rel="next"` header points at, when it lies under the source location.
@@ -14510,17 +14643,13 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @return void
 	 *
-	 * @throws Exception When no file name can be determined or the object id is not a UUID.
+	 * @throws Exception When the object id is not a UUID.
 	 *
 	 * @spec openspec/specs/synchronization-files/spec.md#requirement-saves-shall-be-pipelined-behind-the-fetch-window-and-remain-serialized
 	 */
 	private function resolveFetchedFileTarget(FetchedFile $file): void {
 		if ($file->filename === null) {
 			$file->filename = $this->getFilenameFromHeaders(response: $file->response, result: $file->callLog);
-		}
-
-		if ($file->filename === null) {
-			throw new Exception("Could not write file from endpoint {$file->originalEndpoint}: no filename could be determined");
 		}
 
 		if (empty($file->objectId) === true
@@ -14848,9 +14977,9 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @param array $response The response array containing headers.
 	 * @param ObjectEntity $result The CallLog ObjectEntity holding the request data.
 	 *
-	 * @return string|null The resolved filename, or null when none could be determined.
+	 * @return string The resolved filename: the Content-Disposition name, else the last path segment of the request url.
 	 */
-	private function getFilenameFromHeaders(array $response, ObjectEntity $result): ?string {
+	private function getFilenameFromHeaders(array $response, ObjectEntity $result): string {
 		$filename = null;
 		// Get a filename from the response. First try to do this using the Content-Disposition header.
 		// Header names are case-insensitive and HTTP/2 sends them lowercase, so
@@ -15696,8 +15825,10 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * Reset and read the per-rule file tally.
 	 *
 	 * @return array{succeeded: int, failed: int, skipped: int} The tally since the last reset.
+	 *
+	 * @spec openspec/changes/jira-attachments/design.md
 	 */
-	private function takeFileFetchTally(): array {
+	public function takeFileFetchTally(): array {
 		$tally = [
 			'succeeded' => $this->fileFetchSucceeded,
 			'failed' => $this->fileFetchFailed,
@@ -15969,7 +16100,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		// A rule type that is offered in the editor and silently does nothing is
 		// worse than one that is absent: the author sees their rule listed, in
 		// order, apparently applied. Say so instead.
-		if ($target === '' || is_array($target) === true) {
+		if ($target === '') {
 			throw new Exception(
 				'A "synchronization" rule must name the synchronization to run in '
 				. 'configuration.synchronization.synchronization.'

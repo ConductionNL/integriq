@@ -25,7 +25,7 @@ use OCA\Integriq\Controller\IssueTrackerWebhookController;
 use OCA\Integriq\Service\Dso\DsoIdentity;
 use OCA\Integriq\Service\Intake\WebhookGateInterface;
 use OCA\Integriq\Service\IssueTrackerSync\GitHubAdapterFactory;
-use OCA\Integriq\Service\GitHubApp\GitHubAppCredentialReader;
+use OCA\Integriq\Service\AppRegistration\AppRegistrationReader;
 use OCA\Integriq\Service\IssueTrackerSync\GitHubIssueMapper;
 use OCA\Integriq\Service\IssueTrackerSync\InboundIssueSync;
 use OCA\Integriq\Service\IssueTrackerSync\InboundOutcome;
@@ -291,7 +291,7 @@ final class IssueWebhookPathTest extends TestCase {
 		$logger->expects($this->never())->method('error');
 		$runner = new IssuePollRunner(
 			settings: new IssueSyncSettings(appConfig: $appConfig),
-			adapters: new GitHubAdapterFactory(credentials: new GitHubAppCredentialReader(container: $this->createMock(originalClassName: ContainerInterface::class)), logger: $logger),
+			adapters: new GitHubAdapterFactory(credentials: new AppRegistrationReader(container: $this->createMock(originalClassName: ContainerInterface::class)), logger: $logger),
 			poller: new IssuePoller(
 				inbound: new InboundIssueSync(
 					store: $this->createMock(originalClassName: IssueCaseStore::class),
@@ -320,7 +320,7 @@ final class IssueWebhookPathTest extends TestCase {
 		$logger->expects($this->once())->method('error')->with($this->stringContains(string: 'RuntimeException'));
 		$runner = new IssuePollRunner(
 			settings: new IssueSyncSettings(appConfig: $appConfig),
-			adapters: new GitHubAdapterFactory(credentials: new GitHubAppCredentialReader(container: $this->createMock(originalClassName: ContainerInterface::class)), logger: $logger),
+			adapters: new GitHubAdapterFactory(credentials: new AppRegistrationReader(container: $this->createMock(originalClassName: ContainerInterface::class)), logger: $logger),
 			poller: new IssuePoller(
 				inbound: new InboundIssueSync(
 					store: $this->createMock(originalClassName: IssueCaseStore::class),
@@ -360,7 +360,7 @@ final class IssueWebhookPathTest extends TestCase {
 
 		$this->expectException(exception: RuntimeException::class);
 		$this->expectExceptionMessage(message: 'host-locked');
-		(new GitHubAppCredentialReader(container: $container))->read(credentialId: 'cred-1');
+		(new AppRegistrationReader(container: $container))->read(credentialId: 'cred-1');
 	}//end testAHostLockedCredentialIsRefused()
 
 	/**
@@ -370,6 +370,6 @@ final class IssueWebhookPathTest extends TestCase {
 	 */
 	public function testACredentialThatIsNotAnObjectIsRefused(): void {
 		$this->expectException(exception: RuntimeException::class);
-		GitHubAppCredentialReader::decode(secret: '"text"');
+		AppRegistrationReader::decode(secret: '"text"');
 	}//end testACredentialThatIsNotAnObjectIsRefused()
 }//end class

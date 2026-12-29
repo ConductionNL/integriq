@@ -19,11 +19,10 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Flow;
 
 use OCA\Integriq\Flow\SourceCallRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Integriq\Flow\SourceCallRequest
- */
+#[CoversClass(\OCA\Integriq\Flow\SourceCallRequest::class)]
 class SourceCallRequestTest extends TestCase
 {
     /**

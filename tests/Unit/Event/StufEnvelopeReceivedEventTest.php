@@ -23,11 +23,10 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Event;
 
 use OCA\Integriq\Event\StufProviderRequestReceivedEvent;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Integriq\Event\StufEnvelopeReceivedEvent
- */
+#[CoversClass(\OCA\Integriq\Event\StufEnvelopeReceivedEvent::class)]
 class StufEnvelopeReceivedEventTest extends TestCase {
 
 	public function testCarriesTheSourceAppAndRawXml(): void {

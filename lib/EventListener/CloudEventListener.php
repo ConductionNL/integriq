@@ -53,23 +53,8 @@ use Psr\Log\LoggerInterface;
  */
 class CloudEventListener implements IEventListener {
 	/**
-	 * Schemas, within the `openconnector` register, that this listener MUST
-	 * NOT forward — they are the CloudEvent machinery's own storage and
-	 * forwarding them would recurse (see class docblock).
-	 *
-	 * @var array<int, string>
-	 */
-	private const SELF_SCHEMAS = ['event', 'event_message', 'event_subscription'];
-
-	/**
-	 * The register whose objects are exempted by {@see self::SELF_SCHEMAS}.
-	 *
-	 * @var string
-	 */
-	private const SELF_REGISTER = 'integriq';
-
-	/**
-	 * Resolved ids of {@see self::SELF_SCHEMAS}, or null until first use.
+	 * Resolved ids of the CloudEvent machinery's own schemas (see {@see EventServiceInterface::getSelfSchemaIds()}),
+	 * or null until first use.
 	 *
 	 * Static so the lookup happens once per PHP process rather than once per
 	 * dispatched event.
@@ -331,8 +316,8 @@ class CloudEventListener implements IEventListener {
 	}//end ceilingMessage()
 
 	/**
-	 * Resolve {@see self::SELF_SCHEMAS} to schema ids owned by the
-	 * {@see self::SELF_REGISTER} register.
+	 * Resolve the CloudEvent machinery's own schemas to schema ids owned by the
+	 * `integriq` register.
 	 *
 	 * Cached for the process. Fails OPEN (empty set) so a resolution problem
 	 * degrades to the previous behaviour rather than silently swallowing every

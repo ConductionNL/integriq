@@ -32,17 +32,17 @@ use OCA\Integriq\Service\EventService;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCP\EventDispatcher\Event;
 use OCP\IL10N;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * Unit tests for DeliveryRequestedListener.
- *
- * @covers \OCA\Integriq\EventListener\DeliveryRequestedListener
- * @covers \OCA\Integriq\Event\DeliveryRequestedEvent
- *
- * @uses \OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder
  */
+#[CoversClass(\OCA\Integriq\EventListener\DeliveryRequestedListener::class)]
+#[CoversClass(\OCA\Integriq\Event\DeliveryRequestedEvent::class)]
+#[UsesClass(\OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder::class)]
 class DeliveryRequestedListenerTest extends TestCase {
 
 	/**

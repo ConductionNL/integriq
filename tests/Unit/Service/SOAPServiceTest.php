@@ -34,6 +34,7 @@ use GuzzleHttp\Middleware;
 use GuzzleHttp\Psr7\Response;
 use OCA\Integriq\Service\SOAPService;
 use OCA\OpenRegister\Db\ObjectEntity;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\RequestInterface;
 use Symfony\Component\Config\Definition\Exception\Exception as ConfigException;
@@ -41,9 +42,8 @@ use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 
 /**
  * Unit tests for the SOAP engine set-up.
- *
- * @covers \OCA\Integriq\Service\SOAPService
  */
+#[CoversClass(\OCA\Integriq\Service\SOAPService::class)]
 class SOAPServiceTest extends TestCase {
 
 	private const WSDL = <<<'XML'

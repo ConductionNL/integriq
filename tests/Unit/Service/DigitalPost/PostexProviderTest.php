@@ -25,15 +25,17 @@ use OCA\Integriq\Gateway\GatewayDelivery;
 use OCA\Integriq\Gateway\GatewayTransport;
 use OCA\Integriq\Service\DigitalPost\DigitalPostResult;
 use OCA\Integriq\Service\DigitalPost\PostexProvider;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
- * @covers \OCA\Integriq\Service\DigitalPost\PostexProvider
- * @uses   \OCA\Integriq\Service\DigitalPost\DigitalPostResult
- * @uses   \OCA\Integriq\Gateway\GatewayDelivery
  *
- * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md#requirement-one-provider-seam-with-log-berichtenbox-and-postex-bindings-req-dpa-001
+ * @spec openspec/specs/digital-post-adapter/spec.md#requirement-one-provider-seam-with-log-berichtenbox-and-postex-bindings-req-dpa-001
  */
+#[CoversClass(\OCA\Integriq\Service\DigitalPost\PostexProvider::class)]
+#[UsesClass(\OCA\Integriq\Service\DigitalPost\DigitalPostResult::class)]
+#[UsesClass(\OCA\Integriq\Gateway\GatewayDelivery::class)]
 class PostexProviderTest extends TestCase {
 
 	public function testItIsThePostexProvider(): void {

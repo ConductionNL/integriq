@@ -55,6 +55,29 @@ class RosterImportClientMockTest extends TestCase {
 	}//end testMockExtendsAbstractClient()
 
 	/**
+	 * The Zermelo batch is the same on every call, in Zermelo's own field names, from the mock flavour.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/rostering-import/spec.md#scenario-mock-client-returns-a-deterministic-roster-batch
+	 */
+	public function testTheZermeloBatchIsDeterministicAndVendorShaped(): void {
+		$mock = new RosterImportClientMock();
+		$first = $mock->fetchLessons('roster-zermelo');
+
+		$this->assertNotSame([], $first);
+		$this->assertSame($first, $mock->fetchLessons('roster-zermelo'));
+		$this->assertSame($first, (new RosterImportClientMock())->fetchLessons('roster-zermelo'));
+		foreach ($first as $lesson) {
+			foreach (['appointmentInstance', 'start', 'end', 'subjects', 'locations', 'teachers', 'groups'] as $key) {
+				$this->assertArrayHasKey($key, $lesson);
+			}
+		}
+
+		$this->assertSame('mock', $mock->flavour());
+	}//end testTheZermeloBatchIsDeterministicAndVendorShaped()
+
+	/**
 	 * Every source's batch matches the fixture exactly.
 	 *
 	 * @return void

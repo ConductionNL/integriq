@@ -90,8 +90,9 @@ reimplement the logic of the service it calls.
 - **GIVEN** a `flow` whose `steps[]` array lists the order-30 step before
   the order-10 step (out-of-position insertion)
 - **WHEN** `FlowRunnerService::run($flow)` is called
-- **THEN** execution still proceeds order 10 then order 30 (sorted by the
+- **THEN** execution still proceeds order 10 then order 30 (the translated graph chains the nodes by the
   `order` field, independent of array position)
+- @e2e exclude covered by `tests/Unit/Service/FlowStepsToGraphTranslatorTest.php::testLinearFlowChainsInOrder` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Step context is threaded via the reused FlowToken (REQ-002)
 
@@ -180,15 +181,16 @@ branch target is a configuration error, not a runtime step failure.
   `{ "mode": "unknown" }`, with `defaultNextStepOrder: 30`
 - **WHEN** the runner reaches the order-20 branch step
 - **THEN** execution proceeds to the order-30 step
+- @e2e exclude covered by `tests/Unit/Service/FlowStepsToGraphTranslatorTest.php::testBranchTargetsSurviveTranslation` (phpunit); the translated switch has a `default` exit pointing at the default step, the engine routes on it
 
 #### Scenario: an unresolvable branch target fails the run
 
 - **GIVEN** a `branch` step whose only `branches[].nextStepOrder` is `99`
   and no step with `order: 99` exists in the flow
 - **WHEN** that branch matches and is selected
-- **THEN** the flow run fails with a fatal error
-- **AND** `flow_run`'s status is recorded as `failed`, regardless of any
-  step's configured `onError` policy
+- **THEN** the flow is refused when it is translated to a graph (`EntityNotMigratableException`), so it never runs
+- **AND** the refusal does not depend on any step's configured `onError` policy
+- @e2e exclude covered by `tests/Unit/Service/FlowStepsToGraphTranslatorTest.php::testDanglingBranchTargetIsRefused` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: `approval` step suspends and resumes the flow run (REQ-005)
 
@@ -653,10 +655,13 @@ The index page MUST pass `app="openconnector"` so this app sees only its own flo
 OpenRegister's Flows page passes no app filter and is the fleet-wide surface; this is the
 leaf-app one, and the two MUST NOT be conflated.
 
-The controls MUST live in a separate `FlowDetailSidebar` component rendered into Nextcloud's app
-sidebar via the manifest's `sidebarComponent`, not inside the canvas page, so the canvas keeps
-the full width. The sidebar and the canvas MUST share state through `useFlowStore` rather than
-through props: one store is what makes every app's sidebar behave identically.
+The detail page MUST follow board Integriq/IqFlow: the shared flow page in the board look on
+the full canvas (`config.look: "board"`, `config.layout: "full"`), with no app sidebar. Save and
+Run sit in the page header beside the Canvas/List switch, the canvas carries the editing cluster
+(undo, redo, arrange, zoom) and a "+" on each line to add a step, and the flow's runs and its
+settings open in the side panel (More, then Show runs; Flow actions, then Edit flow). The panel
+and the canvas MUST share state through `useFlowStore` rather than through props: one store is
+what makes every app's flow page behave identically.
 
 Save and run MUST go through that shared store — `store.save()` and `store.run({})` — and
 Integriq MUST add no flow-writing path of its own. After a save that CREATES a flow, the

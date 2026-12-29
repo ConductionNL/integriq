@@ -27,16 +27,16 @@ use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
 use OCP\Security\ISecureRandom;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
-/**
- * @covers \OCA\Integriq\Controller\ConsumerCredentialsController
- * @uses   \OCA\Integriq\Service\Consumer\ConsumerCredentials
- * @uses   \OCA\Integriq\Service\Helper\RandomUuid
- */
+#[CoversClass(\OCA\Integriq\Controller\ConsumerCredentialsController::class)]
+#[UsesClass(\OCA\Integriq\Service\Consumer\ConsumerCredentials::class)]
+#[UsesClass(\OCA\Integriq\Service\Helper\RandomUuid::class)]
 final class ConsumerCredentialsControllerTest extends TestCase {
 
 	/**

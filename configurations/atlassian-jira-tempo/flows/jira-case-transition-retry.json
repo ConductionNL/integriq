@@ -1,0 +1,269 @@
+{
+    "app": "integriq",
+    "description": "Nightly: a case whose status change Jira refused carries the field in its `jiraWritePending` property (set by `jira-case-transition`), and this flow sends it again with the case's current value (REQ-JTS-026). A write Jira takes removes the field from the mark; a write Jira refuses again keeps it for the next night, next to the note `jira-case-transition` left on the case. When Jira changed the issue after the case, nothing is sent and the mark stays: the inbound sync brings Jira's newer value to the case, and the next night's retry then finds no conflict, sends that same value and clears the mark. The cases are read one page of 100 at a time.",
+    "edges": [
+        {
+            "from": "trigger",
+            "id": "trigger-settings",
+            "to": "settings"
+        },
+        {
+            "from": "settings",
+            "id": "settings-probe",
+            "to": "probe"
+        },
+        {
+            "from": "probe",
+            "id": "probe-pages",
+            "to": "pages"
+        }
+    ],
+    "enabled": false,
+    "name": "jira-case-transition-retry",
+    "nodes": [
+        {
+            "config": {
+                "cron": "50 2 * * *",
+                "runAs": ""
+            },
+            "id": "trigger",
+            "type": "openregister.trigger-schedule"
+        },
+        {
+            "config": {
+                "mapping": "jira-tempo-settings",
+                "output": "settings"
+            },
+            "id": "settings",
+            "type": "openconnector.apply-mapping",
+            "runConstants": [
+                "settings"
+            ]
+        },
+        {
+            "config": {
+                "endpoint": "/rest/api/3/myself",
+                "output": "probe",
+                "source": "jira-cloud"
+            },
+            "id": "probe",
+            "type": "openconnector.source-probe"
+        },
+        {
+            "id": "pages",
+            "type": "openregister.iterate",
+            "exit": true,
+            "config": {
+                "source": {
+                    "id": "page-read",
+                    "type": "openregister.object-read",
+                    "config": {
+                        "register": "dossiq",
+                        "schema": "case",
+                        "limit": 100,
+                        "paged": true,
+                        "fanOut": false,
+                        "output": "cases",
+                        "filters": {}
+                    }
+                },
+                "body": [
+                    {
+                        "id": "page-settings",
+                        "type": "openconnector.apply-mapping",
+                        "config": {
+                            "mapping": "jira-tempo-settings",
+                            "output": "settings"
+                        }
+                    },
+                    {
+                        "id": "each-case",
+                        "type": "openregister.explode",
+                        "config": {
+                            "path": "cases",
+                            "as": "case",
+                            "keepRecord": true,
+                            "keep": [
+                                "settings"
+                            ]
+                        }
+                    },
+                    {
+                        "id": "pending",
+                        "type": "openconnector.apply-mapping",
+                        "config": {
+                            "mapping": "jira-write-pending",
+                            "output": "mark"
+                        }
+                    },
+                    {
+                        "id": "has-pending",
+                        "type": "openregister.filter",
+                        "config": {
+                            "condition": {
+                                "in": [
+                                    "status",
+                                    {
+                                        "var": "json.mark.pending"
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    {
+                        "id": "changed-fields",
+                        "type": "openregister.set-fields",
+                        "config": {
+                            "compute": {
+                                "changedFields": {
+                                    "var": "json.mark.pending"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "id": "write-map",
+                        "type": "openconnector.apply-mapping",
+                        "config": {
+                            "mapping": "case-to-jira-transition",
+                            "output": "out"
+                        }
+                    },
+                    {
+                        "id": "linked",
+                        "type": "openregister.filter",
+                        "config": {
+                            "condition": {
+                                "and": [
+                                    {
+                                        "!!": [
+                                            {
+                                                "var": "json.out.target"
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "!!": [
+                                            {
+                                                "var": "json.out.request"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    {
+                        "id": "current",
+                        "type": "openconnector.source-call",
+                        "onError": "continue",
+                        "config": {
+                            "endpoint": "/rest/api/3/issue/{{out.target}}",
+                            "method": "GET",
+                            "query": {
+                                "fields": "updated"
+                            },
+                            "output": "jira",
+                            "source": "jira-cloud",
+                            "responseMapping": {
+                                "jira": "$"
+                            }
+                        }
+                    },
+                    {
+                        "id": "conflict-map",
+                        "type": "openconnector.apply-mapping",
+                        "config": {
+                            "mapping": "case-jira-conflict",
+                            "output": "conflict"
+                        }
+                    },
+                    {
+                        "id": "no-conflict",
+                        "type": "openregister.filter",
+                        "config": {
+                            "condition": {
+                                "and": [
+                                    {
+                                        "!": [
+                                            {
+                                                "var": "json.__error"
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "!": [
+                                            {
+                                                "var": "json.conflict.note"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    {
+                        "id": "send",
+                        "type": "openconnector.source-call",
+                        "onError": "continue",
+                        "config": {
+                            "bodyFrom": "out.request",
+                            "endpoint": "/rest/api/3/issue/{{out.target}}/transitions",
+                            "method": "POST",
+                            "output": "sent",
+                            "source": "jira-cloud",
+                            "responseMapping": {
+                                "sent": "$"
+                            }
+                        }
+                    },
+                    {
+                        "id": "taken",
+                        "type": "openregister.filter",
+                        "config": {
+                            "condition": {
+                                "!": [
+                                    {
+                                        "var": "json.__error"
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    {
+                        "id": "clear-map",
+                        "type": "openconnector.apply-mapping",
+                        "config": {
+                            "mapping": "jira-write-pending",
+                            "output": "cleared"
+                        }
+                    },
+                    {
+                        "id": "clear",
+                        "type": "openregister.object-write",
+                        "config": {
+                            "compare": "semantic",
+                            "match": [
+                                {
+                                    "property": "@self.uuid",
+                                    "value": "{{mark.uuid}}"
+                                }
+                            ],
+                            "operation": "update",
+                            "output": "unmarked",
+                            "payloadFrom": "cleared.payload",
+                            "register": "dossiq",
+                            "replace": false,
+                            "schema": "case"
+                        }
+                    }
+                ],
+                "maxIterations": 2000,
+                "onLimit": "fail",
+                "paging": "index"
+            }
+        }
+    ],
+    "slug": "jira-case-transition-retry",
+    "trigger": "schedule"
+}

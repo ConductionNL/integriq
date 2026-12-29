@@ -161,3 +161,100 @@ NOT abort the run, and MUST be readable afterwards with its reason.
 - WHEN the sync runs
 - THEN the remaining entries are processed and the bad one is captured with its reason
 - @e2e exclude covered by `tests/Unit/Directory/DirectorySyncServiceTest.php::testOneBadRecordDoesNotStopTheRun` (phpunit); backend behaviour with no browser surface
+
+### Requirement: A SCIM call is answered as a named consumer (REQ-DS-007)
+
+Integriq MUST resolve the presented SCIM credential to a specific consumer and MUST
+make that identity available to the route handling the call. A call that cannot be
+resolved to exactly one consumer MUST be refused. Every accepted call and every
+refusal MUST be logged naming the resolved consumer, so that an operator can answer
+"who did this" from the log alone.
+
+The resolution MUST NOT be reported to the caller in any form that distinguishes one
+failure from another — a refusal remains undifferentiated to the caller while being
+fully attributed in the log.
+
+#### Scenario: an accepted call names its consumer in the log
+- GIVEN a SCIM request presenting the API key of a registered consumer
+- WHEN the call is authorised
+- THEN the resolved consumer is available to the route
+- AND the log line for the call names that consumer
+
+#### Scenario: an unresolvable credential is refused without hinting why
+- GIVEN a SCIM request presenting a credential matching no consumer
+- WHEN it arrives
+- THEN it is refused before any account is read
+- AND the response body is identical to the body returned for a missing credential
+- AND the refusal is logged
+- @e2e exclude covered by `tests/Unit/Controller/ScimControllerTest.php::testAnInvalidCredentialReadsNothing` (phpunit); an unmatched key never reaches the provisioning service, logs one warning, and its 401 body equals the missing-credential body
+
+### Requirement: SCIM MUST NOT write the administrator group (REQ-DS-008)
+
+Integriq MUST refuse any SCIM membership write targeting the Nextcloud `admin`
+group, whatever credential the caller presents and whatever the instance's
+configuration says. This refusal MUST NOT be configurable, MUST be enforced in the
+provisioning service rather than in the controller, and MUST take effect before any
+membership is read or written.
+
+The refusal MUST cover both directions: adding a member to `admin`, and removing
+members from `admin` by omitting them from a reconciling write.
+
+Scope, stated because the implementation's comment previously overstated it: this
+requirement governs the SCIM route. The directory-sync route
+(`DirectorySyncService::write()`, driven by an admin-gated controller and a system
+background job) writes group membership through `IGroupManager` directly and is not
+covered by this assertion. That is a narrower exposure — it needs an administrator
+or the system — but it is not closed, and a shared assertion both routes call is
+tracked separately rather than assumed here.
+
+#### Scenario: a consumer cannot make itself an administrator
+- GIVEN a SCIM request presenting a valid consumer API key
+- WHEN it sends a membership write naming the `admin` group and listing a user
+- THEN the write is refused before any membership is changed
+- AND the user is not added to `admin`
+- AND the refusal is logged naming the consumer and the group
+- @e2e exclude covered by `tests/Unit/Directory/ScimProvisioningServiceTest.php::testAConsumerCannotMakeItselfAnAdministrator` (phpunit); a write naming admin is refused before the group is looked up, and the one warning line names consumer-1 and the group admin
+
+#### Scenario: a consumer cannot empty the administrator group
+- GIVEN a SCIM request presenting a valid consumer API key
+- GIVEN an `admin` group with at least one member
+- WHEN it sends a reconciling membership write naming `admin` with an empty member list
+- THEN the write is refused
+- AND every existing member of `admin` remains a member
+- @e2e exclude covered by `tests/Unit/Directory/ScimProvisioningServiceTest.php::testAConsumerCannotEmptyTheAdministratorGroup` (phpunit); an empty member list for admin is refused (DirectorySyncRefusalException) before the group is even looked up, so no member is removed
+
+### Requirement: SCIM writes only the groups a connection declares it manages (REQ-DS-009)
+
+Integriq MUST confine a SCIM membership write to the groups declared as managed by
+the directory connections configured on the instance — the union of
+`managedGroups()` across all directory connections. A write naming a group outside
+that set MUST be refused before any membership is changed, and the refusal MUST name
+the group so that an operator can see which mapping to extend.
+
+This requirement constrains what a valid caller may do; it does not distinguish
+between callers. Confining an individual consumer to a subset of the managed set is
+out of scope and requires a permission property on the `consumer` schema.
+
+#### Scenario: an unmanaged group is refused and names itself
+- GIVEN a directory connection whose mapping declares `vergunningen` as managed
+- GIVEN a SCIM request presenting a valid consumer API key
+- WHEN it sends a membership write naming the group `finance`
+- THEN the write is refused before any membership is changed
+- AND the refusal names `finance`
+- AND the refusal is logged naming the consumer
+- @e2e exclude covered by `tests/Unit/Directory/ScimProvisioningServiceTest.php::testAnUnmanagedGroupIsRefusedAndNamed` (phpunit); with only vergunningen managed, a write to finance is refused before the group is looked up, and the refusal's group, consumer and detail name finance
+
+#### Scenario: a managed group is written normally
+- GIVEN a directory connection whose mapping declares `vergunningen` as managed
+- GIVEN a SCIM request presenting a valid consumer API key
+- WHEN it sends a membership write naming `vergunningen`
+- THEN the membership is reconciled as before this change
+- @e2e exclude covered by `tests/Unit/Directory/ScimProvisioningServiceTest.php::testAManagedGroupIsWrittenNormally` (phpunit); with vergunningen declared managed the write reconciles: dana is added, nobody removed, and the write reports true
+
+#### Scenario: no configured connection means no writable group
+- GIVEN an instance with no directory connection configured
+- GIVEN a SCIM request presenting a valid consumer API key
+- WHEN it sends any membership write
+- THEN the write is refused
+- AND no group is created or modified
+- @e2e exclude covered by `tests/Unit/Directory/ScimProvisioningServiceTest.php::testNoConfiguredConnectionRefusesEveryWrite` (phpunit); with no managed group declared the write is refused before any group is looked up

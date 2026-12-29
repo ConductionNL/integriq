@@ -25,7 +25,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/integration-configuration-packages/specs/jira-tempo-sync/spec.md#requirement-old-settings-move-into-the-configuration-once-req-jts-035
+ * @spec openspec/specs/jira-tempo-sync/spec.md#requirement-old-settings-move-into-the-configuration-once-req-jts-035
  */
 
 declare(strict_types=1);
@@ -33,8 +33,8 @@ declare(strict_types=1);
 namespace OCA\Integriq\Repair;
 
 use OCA\Integriq\Kernel\AppIdentity;
-use OCA\Integriq\Service\ConfigurationHandlers\AppConfigMigrationPlan;
-use OCA\Integriq\Service\EngineFlowRunner;
+use OCA\Integriq\Service\ConfigurationHandlers\AppConfigMigrationPlannerInterface;
+use OCA\Integriq\Service\EngineFlowRunnerInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
@@ -50,7 +50,7 @@ use Throwable;
 /**
  * Applies the packages' app-config migration plans.
  *
- * @spec openspec/changes/integration-configuration-packages/specs/jira-tempo-sync/spec.md#requirement-old-settings-move-into-the-configuration-once-req-jts-035
+ * @spec openspec/specs/jira-tempo-sync/spec.md#requirement-old-settings-move-into-the-configuration-once-req-jts-035
  */
 class MigrateSyncSettingsToConfiguration implements IRepairStep {
 
@@ -75,12 +75,14 @@ class MigrateSyncSettingsToConfiguration implements IRepairStep {
 	 * @param ContainerInterface $container       Resolves OpenRegister's object and flow services.
 	 * @param IAppConfig         $appConfig       Holds the old settings and the migration state.
 	 * @param LoggerInterface    $logger          Records skipped plans, never a value.
+	 * @param AppConfigMigrationPlannerInterface $planner Plans the moves of the old settings.
 	 * @param string|null        $packagesRoot    The configurations directory; integriq's own when null.
 	 */
 	public function __construct(
 		private readonly ContainerInterface $container,
 		private readonly IAppConfig $appConfig,
 		private readonly LoggerInterface $logger,
+		private readonly AppConfigMigrationPlannerInterface $planner,
 		private readonly ?string $packagesRoot=null,
 	) {
 	}//end __construct()
@@ -90,7 +92,7 @@ class MigrateSyncSettingsToConfiguration implements IRepairStep {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/integration-configuration-packages/specs/jira-tempo-sync/spec.md#requirement-old-settings-move-into-the-configuration-once-req-jts-035
+	 * @spec openspec/specs/jira-tempo-sync/spec.md#requirement-old-settings-move-into-the-configuration-once-req-jts-035
 	 */
 	public function getName(): string {
 		return 'Move sync settings from app config into the configuration packages that replace them';
@@ -103,7 +105,7 @@ class MigrateSyncSettingsToConfiguration implements IRepairStep {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/integration-configuration-packages/specs/jira-tempo-sync/spec.md#requirement-old-settings-move-into-the-configuration-once-req-jts-035
+	 * @spec openspec/specs/jira-tempo-sync/spec.md#requirement-old-settings-move-into-the-configuration-once-req-jts-035
 	 */
 	public function run(IOutput $output): void {
 		try {
@@ -150,7 +152,7 @@ class MigrateSyncSettingsToConfiguration implements IRepairStep {
 			return [];
 		}
 
-		$planner = new AppConfigMigrationPlan();
+		$planner = $this->planner;
 		foreach ($planner->setWarnings(plan: $plan, stored: $stored) as $found) {
 			$output->warning('Integriq: ' . $found . ' holds a secret in app config; register it as a broker credential, the flows never read it there.');
 		}
@@ -174,13 +176,13 @@ class MigrateSyncSettingsToConfiguration implements IRepairStep {
 	 * Load every configuration object the plan writes to and apply the writes to its data.
 	 *
 	 * @param OrObjectService      $objects The object service.
-	 * @param AppConfigMigrationPlan $planner The planner.
+	 * @param AppConfigMigrationPlannerInterface $planner The planner.
 	 * @param array<string, mixed> $plan    The plan.
 	 * @param array<string, mixed> $stored  The stored app-config values.
 	 *
 	 * @return array{0: array<string, mixed>, 1: int} The entities by type/slug and the count of targets that do not exist yet.
 	 */
-	private function loadWrittenEntities(OrObjectService $objects, AppConfigMigrationPlan $planner, array $plan, array $stored): array {
+	private function loadWrittenEntities(OrObjectService $objects, AppConfigMigrationPlannerInterface $planner, array $plan, array $stored): array {
 		$missing = 0;
 		$entities = [];
 		foreach ($planner->writes(plan: $plan, stored: $stored) as $write) {
@@ -253,7 +255,7 @@ class MigrateSyncSettingsToConfiguration implements IRepairStep {
 		}
 
 		try {
-			$flows = $this->container->get(EngineFlowRunner::FLOW_SERVICE_CLASS);
+			$flows = $this->container->get(EngineFlowRunnerInterface::FLOW_SERVICE_CLASS);
 			$all   = (array)$flows->findAll(null, null, null, 1000, 0);
 		} catch (Throwable) {
 			return false;

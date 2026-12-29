@@ -27,16 +27,17 @@ use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IAppConfig;
 use OCP\IURLGenerator;
 use OCP\Security\ISecureRandom;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * Tests for tokens that are signed but cannot be read.
- *
- * @covers \OCA\Integriq\Outbound\Identity\UnsubscribeTokenService
- * @uses   \OCA\Integriq\Outbound\Identity\AppSecret
  */
+#[CoversClass(\OCA\Integriq\Outbound\Identity\UnsubscribeTokenService::class)]
+#[UsesClass(\OCA\Integriq\Outbound\Identity\AppSecret::class)]
 class UnsubscribeTokenServiceEdgeTest extends TestCase {
 
 	/**

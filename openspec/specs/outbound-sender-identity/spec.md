@@ -166,6 +166,7 @@ Candidate C-communication-43, `should`, one driven passer (freescout).
 - **WHEN** a reply is sent on a case with twelve earlier messages
 - **THEN** the outgoing message contains no quoted history
 - **AND** the log row records the level `none`
+- @e2e exclude covered by `tests/Unit/Outbound/SenderIdentityTest.php::testQuotingNoneQuotesNothing` (phpunit); a reply composed with quoting level none carries none of the three earlier messages and returns quotingLevel none for the log row
 
 ### Requirement: REQ-OSI-007 A sent message can be taken back before it leaves
 

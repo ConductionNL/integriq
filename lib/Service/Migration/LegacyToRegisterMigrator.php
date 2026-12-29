@@ -895,6 +895,40 @@ class LegacyToRegisterMigrator implements LegacyToRegisterMigratorInterface {
 	}//end runFkRewritePass()
 
 	/**
+	 * FK rewrite UPDATE for PostgreSQL (legacy integer FK to target uuid).
+	 *
+	 * @var string
+	 */
+	private const FK_REWRITE_SQL_PGSQL = <<<'SQL'
+UPDATE oc_openregister_objects src
+SET object = jsonb_set(
+    src.object::jsonb,
+    ARRAY[:relField],
+    to_jsonb((SELECT tgt.uuid FROM oc_openregister_objects tgt
+              WHERE tgt.schema = :toSchemaPk
+                AND (tgt.object::jsonb ->> 'id')::int = (src.object::jsonb ->> :jsonFkField)::int))
+)
+WHERE src.schema = :fromSchemaPk
+  AND src.object::jsonb ? :jsonFkField
+  AND (src.object::jsonb ->> :jsonFkField) ~ '^\d+$'
+SQL;
+
+	/**
+	 * FK rewrite UPDATE for MySQL and MariaDB.
+	 *
+	 * @var string
+	 */
+	private const FK_REWRITE_SQL_GENERIC = <<<'SQL'
+UPDATE oc_openregister_objects src
+JOIN oc_openregister_objects tgt
+  ON tgt.schema = :toSchemaPk
+ AND CAST(JSON_UNQUOTE(JSON_EXTRACT(tgt.object, '$.id')) AS UNSIGNED)
+   = CAST(JSON_UNQUOTE(JSON_EXTRACT(src.object, CONCAT('$.', :jsonFkField))) AS UNSIGNED)
+SET src.object = JSON_SET(src.object, CONCAT('$.', :relField), tgt.uuid)
+WHERE src.schema = :fromSchemaPk
+SQL;
+
+	/**
 	 * Apply a single FK rewrite. Returns the count of rows updated.
 	 *
 	 * @param array<string, string> $fk FK descriptor from FK_REWRITES.
@@ -914,31 +948,10 @@ class LegacyToRegisterMigrator implements LegacyToRegisterMigratorInterface {
 
 		$count = 0;
 		try {
+			$sql = self::FK_REWRITE_SQL_GENERIC;
 			if ($this->platform === 'pgsql') {
-				$sql = <<<SQL
-UPDATE oc_openregister_objects src
-SET object = jsonb_set(
-    src.object::jsonb,
-    ARRAY[:relField],
-    to_jsonb((SELECT tgt.uuid FROM oc_openregister_objects tgt
-              WHERE tgt.schema = :toSchemaPk
-                AND (tgt.object::jsonb ->> 'id')::int = (src.object::jsonb ->> :jsonFkField)::int))
-)
-WHERE src.schema = :fromSchemaPk
-  AND src.object::jsonb ? :jsonFkField
-  AND (src.object::jsonb ->> :jsonFkField) ~ '^\\d+\$'
-SQL;
-			} else {
-				$sql = <<<SQL
-UPDATE oc_openregister_objects src
-JOIN oc_openregister_objects tgt
-  ON tgt.schema = :toSchemaPk
- AND CAST(JSON_UNQUOTE(JSON_EXTRACT(tgt.object, '$.id')) AS UNSIGNED)
-   = CAST(JSON_UNQUOTE(JSON_EXTRACT(src.object, CONCAT('$.', :jsonFkField))) AS UNSIGNED)
-SET src.object = JSON_SET(src.object, CONCAT('$.', :relField), tgt.uuid)
-WHERE src.schema = :fromSchemaPk
-SQL;
-			}//end if
+				$sql = self::FK_REWRITE_SQL_PGSQL;
+			}
 
 			$stmt = $this->db->prepare($sql);
 			$stmt->bindValue('relField', $fk['jsonField']);

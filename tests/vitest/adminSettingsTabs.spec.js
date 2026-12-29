@@ -91,15 +91,13 @@ vi.mock('@/views/admin/EudiIssuerKeySettings.vue', () =>
 vi.mock('@/views/admin/ExpressionSourceSettings.vue', () =>
 	sectionStub('ExpressionSourceSettings'),
 )
-vi.mock('@/views/admin/GitHubAppConnectionSettings.vue', () =>
-	sectionStub('GitHubAppConnectionSettings'),
+vi.mock('@/views/admin/GitHubAppSettings.vue', () =>
+	sectionStub('GitHubAppSettings'),
 )
 vi.mock('@/views/admin/IdpRegistrationSettings.vue', () =>
 	sectionStub('IdpRegistrationSettings'),
 )
-vi.mock('@/views/admin/IssueSyncPointer.vue', () =>
-	sectionStub('IssueSyncPointer'),
-)
+vi.mock('@/views/admin/IssueSyncPointer.vue', () => sectionStub('IssueSyncPointer'))
 vi.mock('@/views/admin/MappingLookupSettings.vue', () =>
 	sectionStub('MappingLookupSettings'),
 )

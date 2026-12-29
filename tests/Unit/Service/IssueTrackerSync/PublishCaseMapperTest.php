@@ -97,6 +97,33 @@ final class PublishCaseMapperTest extends TestCase {
 	}//end testLinkedAndUnreadyCases()
 
 	/**
+	 * A case another tracker's sync wrote is never published, even ready and approved;
+	 * a case made in the case system still is.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/issue-tracker-sync/spec.md#requirement-a-case-synced-from-another-tracker-is-never-published-req-its-040
+	 */
+	public function testACaseFromAnotherTrackerIsNeverPublished(): void {
+		$mapper = new PublishCaseMapper();
+		$values = [
+			'publishTarget'         => 'a/b',
+			'publicatieStatus'      => 'klaar',
+			'publicatieGoedgekeurd' => true,
+			'publicatieVoorstel'    => '{"title":"T","body":"B"}',
+		];
+
+		$origin = ['originSystem' => 'jira-cloud', 'originIdentifier' => 'EX-2'];
+		$synced = $mapper->candidateOf(case: self::storedCase(values: $values, extra: $origin));
+		$this->assertSame(expected: 'jira-cloud', actual: $synced->origin());
+		$this->assertSame(expected: 'synced from another tracker', actual: $synced->skipReason());
+
+		$own = $mapper->candidateOf(case: self::storedCase(values: $values, extra: ['originSystem' => '  ']));
+		$this->assertNull(actual: $own->origin());
+		$this->assertNull(actual: $own->skipReason());
+	}//end testACaseFromAnotherTrackerIsNeverPublished()
+
+	/**
 	 * A published outcome links the case and keeps its own entries.
 	 *
 	 * @return void
@@ -104,14 +131,15 @@ final class PublishCaseMapperTest extends TestCase {
 	public function testAPublishedOutcomeLinksTheCase(): void {
 		$case    = self::storedCase(values: ['publicatieStatus' => 'klaar']);
 		$outcome = ['caseId' => 'c-1', 'outcome' => CasePublisher::PUBLISHED, 'repository' => 'example-org/example-repo', 'number' => 7, 'url' => 'https://github.com/example-org/example-repo/issues/7', 'reference' => 'github:example-org/example-repo#7'];
-		$fields  = (new PublishCaseMapper(definitions: ['issueNummer' => 'd-9']))->fieldsFor(case: $case, outcome: $outcome);
+		$fields  = (new PublishCaseMapper(definitions: ['trackerStatus' => 'd-9']))->fieldsFor(case: $case, outcome: $outcome);
 
 		$this->assertSame(expected: 'github:example-org/example-repo#7', actual: $fields['externalReference']);
 		$byName = array_column($fields['properties'], null, 'name');
 		$this->assertSame(expected: ['name' => 'prioriteit', 'value' => 'hoog', 'propertyDefinition' => 'p-1'], actual: $byName['prioriteit']);
 		$this->assertSame(expected: 'gepubliceerd', actual: $byName['publicatieStatus']['value']);
-		$this->assertSame(expected: ['propertyDefinition' => 'd-9', 'name' => 'issueNummer', 'value' => '7'], actual: $byName['issueNummer']);
-		$this->assertCount(expectedCount: 6, haystack: $fields['properties']);
+		$this->assertSame(expected: ['propertyDefinition' => 'd-9', 'name' => 'trackerStatus', 'value' => 'open'], actual: $byName['trackerStatus']);
+		$this->assertArrayNotHasKey('issueNummer', $byName);
+		$this->assertCount(expectedCount: 3, haystack: $fields['properties']);
 		$this->assertSame(expected: ['publicatie:gepubliceerd'], actual: $fields['tags']);
 	}//end testAPublishedOutcomeLinksTheCase()
 

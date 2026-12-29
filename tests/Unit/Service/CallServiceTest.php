@@ -475,6 +475,44 @@ class CallServiceTest extends TestCase {
 	}//end testGuzzlePathCallLogRedactsAuthorizationHeaderWithoutAffectingRealRequest()
 
 	/**
+	 * The trace's call step carries the call log's redacted request and
+	 * response exactly: one redaction, two records of it.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/execution-trace/spec.md#scenario-the-call-steps-snapshot-matches-the-call_logs-redacted-requestresponse-byte-for-byte
+	 */
+	public function testTheTracedCallStepMatchesTheRedactedCallLog(): void {
+		$brokered = $this->createMock(BrokeredCallService::class);
+		$brokered->method('hasCredentialRef')->willReturn(false);
+		$service = $this->buildBrokeredCallService($brokered);
+
+		$mockClient = $this->createMock(\GuzzleHttp\Client::class);
+		$mockClient->method('request')->willReturn(new Response(200, ['Set-Cookie' => 'session=abc'], '{"access_token":"issued-1","ok":true}'));
+		$clientProperty = new \ReflectionProperty(CallService::class, 'client');
+		$clientProperty->setValue($service, $mockClient);
+
+		$trace = new \OCA\Integriq\Service\Helper\ExecutionTraceContext(entryPoint: 'endpoint', entryPointId: 'ep-1', triggeredBy: 'http');
+		$service->call(
+			source: $this->makeBrokeredSource(configuration: ['headers' => ['Authorization' => 'Bearer live-client-secret']]),
+			endpoint: '/oauth/token',
+			method: 'POST',
+			config: ['logBody' => true],
+			trace: $trace
+		);
+
+		$logs = $this->savedCallLogs();
+		$this->assertCount(1, $logs);
+		$steps = array_values(array_filter($trace->getSteps(), static fn (array $step): bool => $step['type'] === 'call'));
+		$this->assertCount(1, $steps);
+
+		$this->assertSame(json_encode($logs[0]['object']['request']), json_encode($steps[0]['input']), 'The step input is the logged request');
+		$this->assertSame(json_encode($logs[0]['object']['response']), json_encode($steps[0]['output']), 'The step output is the logged response');
+		$this->assertSame('***REDACTED***', $steps[0]['input']['headers']['Authorization'], 'The step carries the redacted credential');
+		$this->assertStringNotContainsString('live-client-secret', json_encode($steps[0]));
+	}//end testTheTracedCallStepMatchesTheRedactedCallLog()
+
+	/**
 	 * Call a source with extra top-level fields through a captured Guzzle
 	 * client and return the options the client received.
 	 *
