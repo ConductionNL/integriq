@@ -74,6 +74,8 @@ webhooks need a public URL. Before anything is posted, integriq SHALL check that
 broker can store an App, and refuse without issuing a nonce when it cannot.
 
 #### Scenario: The button posts a manifest built from the consumers
+@e2e exclude the organisation path asks GitHub's owner lookup from the server first (REQ-GHA-009), which the test stack cannot make answer; the manifest post is tested for a personal owner (github-app-manifest-flow.spec.ts) and the organisation form URL by PHPUnit (GitHubAppManifestFlowTest)
+
 - GIVEN an administrator on the Connections tab
 - WHEN they enter an organisation and press Create GitHub App
 - THEN integriq's own page posts a manifest to `https://github.com/organizations/<org>/settings/apps/new?state=<nonce>`

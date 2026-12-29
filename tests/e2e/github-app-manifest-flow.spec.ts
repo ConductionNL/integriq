@@ -12,15 +12,21 @@ import { expect, test } from '@playwright/test'
  * is called the way GitHub's redirect would call it. The conversion of a real
  * code needs a real App; PHPUnit's GitHubAppManifestFlowTest runs it against a
  * recorded GitHub answer.
+ *
+ * An organisation owner is looked up at GitHub by the server before the
+ * browser leaves (REQ-GHA-009), and that lookup fails closed. The test stack
+ * cannot make it answer "Organization", so the manifest post is driven with a
+ * personal owner, which is never looked up; the organisation form URL is
+ * covered by PHPUnit (GitHubAppManifestFlowTest::testTheFormTargetsTheOwner).
  */
 import { generateKeyPairSync } from 'node:crypto'
 
 const SETTINGS = '/index.php/settings/admin/integriq#connections'
 
 test.describe('github App one-click creation', () => {
-	// @e2e github-app-connection::the-button-posts-a-manifest-built-from-the-consumers
 	// @e2e github-app-connection::a-local-instance-creates-the-app-without-a-webhook
-	test('Create GitHub App posts a manifest with integriq URLs to the organisation', async ({
+	// @e2e github-app-connection::a-personal-owner-and-a-registration-without-a-check-are-not-looked-up
+	test('Create GitHub App posts a manifest with integriq URLs for a personal owner', async ({
 		page,
 	}) => {
 		let posted: { url: string; body: string } | null = null
@@ -39,7 +45,8 @@ test.describe('github App one-click creation', () => {
 		await expect(page.getByTestId('github-app-create')).toBeVisible({
 			timeout: 20_000,
 		})
-		await page.getByTestId('github-app-organization').fill('example-org')
+		await page.getByTestId('github-app-owner-user').click()
+		await expect(page.getByTestId('github-app-organization')).toHaveCount(0)
 		await page.getByTestId('github-app-create-button').click()
 		await expect(page.locator('body')).toContainText('github stub', {
 			timeout: 20_000,
@@ -48,7 +55,7 @@ test.describe('github App one-click creation', () => {
 		expect(posted).not.toBeNull()
 		const { url, body } = posted as unknown as { url: string; body: string }
 		expect(url).toMatch(
-			/^https:\/\/github\.com\/organizations\/example-org\/settings\/apps\/new\?state=[0-9a-f]{64}$/,
+			/^https:\/\/github\.com\/settings\/apps\/new\?state=[0-9a-f]{64}$/,
 		)
 		const manifest = JSON.parse(
 			new URLSearchParams(body).get('manifest') ?? '{}',
@@ -68,6 +75,36 @@ test.describe('github App one-click creation', () => {
 		// hook URL even when inactive, so the manifest carries no webhook and no events.
 		expect(manifest).not.toHaveProperty('hook_attributes')
 		expect(manifest).not.toHaveProperty('default_events')
+	})
+
+	test('an organisation the lookup does not confirm is refused before the browser leaves', async ({
+		page,
+	}) => {
+		// A name no GitHub account uses: the lookup answers 404 where GitHub is reachable and
+		// fails closed where it is not (REQ-GHA-009). Either way the start is refused.
+		const organisation = 'integriq-e2e-no-such-org'
+		const leftFor: string[] = []
+		await page.route('https://github.com/**', async (route) => {
+			leftFor.push(route.request().url())
+			await route.abort()
+		})
+
+		await page.goto(SETTINGS, { waitUntil: 'domcontentloaded' })
+		await expect(page.getByTestId('github-app-create')).toBeVisible({
+			timeout: 20_000,
+		})
+		await page.getByTestId('github-app-organization').fill(organisation)
+		await page.getByTestId('github-app-create-button').click()
+
+		await expect(
+			page.getByText(
+				/No organisation called integriq-e2e-no-such-org exists\.|Could not check the organisation integriq-e2e-no-such-org, try again\./,
+			),
+		).toBeVisible({ timeout: 20_000 })
+		await expect(page.getByTestId('github-app-organization')).toHaveValue(
+			organisation,
+		)
+		expect(leftFor).toEqual([])
 	})
 
 	// @e2e github-app-connection::a-callback-without-a-valid-nonce-is-refused
