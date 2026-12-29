@@ -304,7 +304,6 @@
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/PaymentIntentService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/PemKeyFile.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/PeppolTransmissionService.php"/>
-  <violation rule="PHPMD\Rule\Naming\LongVariable" file="lib/Service/PromotionRun.php"/>
   <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/Service/PromotionService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/PromotionService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/Service/PromotionServiceInterface.php"/>
