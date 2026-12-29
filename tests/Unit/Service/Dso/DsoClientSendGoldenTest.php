@@ -41,6 +41,8 @@ use OCA\Integriq\Service\Mtls\MtlsConfigResolver;
 use OCA\Integriq\Service\Mtls\MtlsTransportService;
 use OCP\IL10N;
 use OCP\Security\ICrypto;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -48,12 +50,11 @@ use Throwable;
 
 /**
  * Recorded send() behaviour per case.
- *
- * @covers \OCA\Integriq\Service\Dso\DsoClient
- * @uses   \OCA\Integriq\Exception\DsoProviderException
- * @uses   \OCA\Integriq\Exception\MtlsTransportException
- * @uses   \OCA\Integriq\Service\Mtls\MtlsCertificateBundle
  */
+#[CoversClass(\OCA\Integriq\Service\Dso\DsoClient::class)]
+#[UsesClass(\OCA\Integriq\Exception\DsoProviderException::class)]
+#[UsesClass(\OCA\Integriq\Exception\MtlsTransportException::class)]
+#[UsesClass(\OCA\Integriq\Service\Mtls\MtlsCertificateBundle::class)]
 class DsoClientSendGoldenTest extends TestCase {
 
 	private const GOLDEN = __DIR__ . '/../../../fixtures/golden/dso-client-send.json';

@@ -23,13 +23,12 @@ namespace OCA\Integriq\Tests\Unit\Service\Adapter\Saas;
 use OCA\Integriq\Service\Adapter\Saas\DocumentConnectionGuard;
 use OCA\Integriq\Service\ConnectionStore;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
-/**
- * @covers \OCA\Integriq\Service\Adapter\Saas\DocumentConnectionGuard
- */
+#[CoversClass(\OCA\Integriq\Service\Adapter\Saas\DocumentConnectionGuard::class)]
 class DocumentConnectionGuardTest extends TestCase {
 
 	/**

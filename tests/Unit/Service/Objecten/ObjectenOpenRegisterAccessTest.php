@@ -27,6 +27,7 @@ use OCA\Integriq\Service\Objecten\ObjectenOpenRegisterAccess;
 use OCP\IUser;
 use OCP\IUserManager;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -35,9 +36,7 @@ use RuntimeException;
 use OCA\Integriq\Tests\Support\LegacyObjectArgs;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectDeletion;
 
-/**
- * @covers \OCA\Integriq\Service\Objecten\ObjectenOpenRegisterAccess
- */
+#[CoversClass(\OCA\Integriq\Service\Objecten\ObjectenOpenRegisterAccess::class)]
 class ObjectenOpenRegisterAccessTest extends TestCase {
 
 	/**

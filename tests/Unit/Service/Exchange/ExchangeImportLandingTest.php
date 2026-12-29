@@ -47,16 +47,15 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\App\IAppManager;
 use OCP\EventDispatcher\IEventDispatcher;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
-/**
- * @covers \OCA\Integriq\Service\Exchange\ExchangeTargetDispatcher
- * @covers \OCA\Integriq\Service\Exchange\ExchangeJobRunner
- * @covers \OCA\Integriq\Service\Exchange\OneRosterClassRosterRead
- * @covers \OCA\Integriq\Service\Exchange\ExchangeGateClient
- */
+#[CoversClass(\OCA\Integriq\Service\Exchange\ExchangeTargetDispatcher::class)]
+#[CoversClass(\OCA\Integriq\Service\Exchange\ExchangeJobRunner::class)]
+#[CoversClass(\OCA\Integriq\Service\Exchange\OneRosterClassRosterRead::class)]
+#[CoversClass(\OCA\Integriq\Service\Exchange\ExchangeGateClient::class)]
 final class ExchangeImportLandingTest extends TestCase {
 
 	/**

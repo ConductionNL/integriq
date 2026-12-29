@@ -161,7 +161,7 @@ class SourcePaginateNode implements
 	/**
 	 * Constructor.
 	 *
-	 * @param SynchronizationServiceInterface $synchronizationService The existing fetch engine.
+	 * @param SynchronizationServiceInterface $syncService The existing fetch engine.
 	 * @param FlowOwner $flowOwner Fail-closed run-owner resolution.
 	 * @param IL10N $l10n Translations.
 	 * @param IURLGenerator $urlGenerator For the palette icon.
@@ -169,7 +169,7 @@ class SourcePaginateNode implements
 	 * @param IncrementalCursorLedger $cursorLedger The cursors the run's reads propose.
 	 */
 	public function __construct(
-		private readonly SynchronizationServiceInterface $synchronizationService,
+		private readonly SynchronizationServiceInterface $syncService,
 		private readonly FlowOwner $flowOwner,
 		private readonly IL10N $l10n,
 		private readonly IURLGenerator $urlGenerator,
@@ -616,7 +616,7 @@ class SourcePaginateNode implements
 	 */
 	private function synchronizationFor(string $reference): array {
 		try {
-			return $this->synchronizationService->getSynchronization(id: $reference)->jsonSerialize();
+			return $this->syncService->getSynchronization(id: $reference)->jsonSerialize();
 		} catch (Throwable $exception) {
 			throw $this->pageReader()->fetchFailure(exception: $exception, reference: $reference);
 		}
@@ -647,7 +647,7 @@ class SourcePaginateNode implements
 	 * @return SourcePaginateCursor The proposer.
 	 */
 	private function cursor(): SourcePaginateCursor {
-		return new SourcePaginateCursor(service: $this->synchronizationService, ledger: $this->cursorLedger, l10n: $this->l10n);
+		return new SourcePaginateCursor(service: $this->syncService, ledger: $this->cursorLedger, l10n: $this->l10n);
 	}//end cursor()
 
 	/**
@@ -657,7 +657,7 @@ class SourcePaginateNode implements
 	 */
 	private function pageReader(): SourcePageReader {
 		return new SourcePageReader(
-			service: $this->synchronizationService,
+			service: $this->syncService,
 			l10n: $this->l10n,
 			logger: $this->logger
 		);

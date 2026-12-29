@@ -97,7 +97,8 @@ class ImapMailboxTransport implements MailboxTransportInterface {
 			throw new MailboxTransportException(message: 'An IMAP mailbox needs a host and a username.');
 		}
 
-		$connection = @imap_open($this->mailboxString(configuration: $configuration), $username, $password, 0, 1);
+		$mailbox = $this->mailboxString(configuration: $configuration);
+		$connection = $this->quietly(call: static fn (): mixed => imap_open($mailbox, $username, $password, 0, 1));
 		if ($connection === false) {
 			throw new MailboxTransportException(message: 'The IMAP server refused the connection or the credentials.');
 		}
@@ -107,7 +108,7 @@ class ImapMailboxTransport implements MailboxTransportInterface {
 		} catch (Throwable $exception) {
 			throw new MailboxTransportException(message: 'The IMAP mailbox could not be read: ' . $exception->getMessage());
 		} finally {
-			@imap_close($connection);
+			$this->quietly(call: static fn (): mixed => imap_close($connection));
 		}
 
 	}//end fetch()
@@ -129,15 +130,15 @@ class ImapMailboxTransport implements MailboxTransportInterface {
 			}
 		}
 
-		$numbers = @imap_search($connection, $criteria);
+		$numbers = $this->quietly(call: static fn (): mixed => imap_search($connection, $criteria));
 		if ($numbers === false) {
 			return [];
 		}
 
 		$messages = [];
 		foreach ($numbers as $number) {
-			$header = (string)@imap_fetchheader($connection, (int)$number);
-			$body = (string)@imap_body($connection, (int)$number);
+			$header = (string)$this->quietly(call: static fn (): mixed => imap_fetchheader($connection, (int)$number));
+			$body = (string)$this->quietly(call: static fn (): mixed => imap_body($connection, (int)$number));
 			if ($header === '' && $body === '') {
 				continue;
 			}
@@ -162,14 +163,11 @@ class ImapMailboxTransport implements MailboxTransportInterface {
 		$encryption = strtolower((string)($configuration['encryption'] ?? 'ssl'));
 		$folder = trim((string)($configuration['folder'] ?? 'INBOX'));
 
-		$flags = '/imap';
-		if ($encryption === 'ssl') {
-			$flags .= '/ssl';
-		} elseif ($encryption === 'tls') {
-			$flags .= '/tls';
-		} else {
-			$flags .= '/notls';
-		}
+		$flags = '/imap' . match ($encryption) {
+			'ssl' => '/ssl',
+			'tls' => '/tls',
+			default => '/notls',
+		};
 
 		if (($configuration['validateCert'] ?? true) === false) {
 			$flags .= '/novalidate-cert';
@@ -178,5 +176,25 @@ class ImapMailboxTransport implements MailboxTransportInterface {
 		return '{' . $host . ':' . $port . $flags . '}' . $folder;
 
 	}//end mailboxString()
+
+	/**
+	 * Run an IMAP call without its warning reaching the caller.
+	 *
+	 * The imap extension reports a refused login or an empty search as a PHP
+	 * warning as well as a false result; the result is what the caller checks.
+	 *
+	 * @param callable $call The call to run.
+	 *
+	 * @return mixed What the call returned.
+	 */
+	private function quietly(callable $call): mixed {
+		set_error_handler(static fn (): bool => true);
+		try {
+			return $call();
+		} finally {
+			restore_error_handler();
+		}
+
+	}//end quietly()
 
 }//end class

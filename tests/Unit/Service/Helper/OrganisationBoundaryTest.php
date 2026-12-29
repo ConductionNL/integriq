@@ -11,14 +11,14 @@ namespace OCA\Integriq\Tests\Unit\Service\Helper;
 
 use OCA\Integriq\Service\Helper\OrganisationBoundary;
 use OCA\OpenRegister\Db\ObjectEntity;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The organisation an object belongs to, whether two organisations may meet,
  * and the `@self` block that files a record under an object's organisation.
- *
- * @covers \OCA\Integriq\Service\Helper\OrganisationBoundary
  */
+#[CoversClass(\OCA\Integriq\Service\Helper\OrganisationBoundary::class)]
 final class OrganisationBoundaryTest extends TestCase {
 
 	public function testAnEntityAnswersWithItsOrganisationColumn(): void {

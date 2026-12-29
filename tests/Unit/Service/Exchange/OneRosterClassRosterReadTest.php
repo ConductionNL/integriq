@@ -26,13 +26,13 @@ use OCA\Integriq\Adapters\Support\SupplierCallException;
 use OCA\Integriq\Adapters\Support\SupplierSourceCall;
 use OCA\Integriq\Service\Exchange\OneRosterClassRoster;
 use OCA\Integriq\Service\Exchange\OneRosterClassRosterRead;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * A OneRoster source is read page by page into class-roster job records.
- *
- * @covers \OCA\Integriq\Service\Exchange\OneRosterClassRosterRead
  */
+#[CoversClass(\OCA\Integriq\Service\Exchange\OneRosterClassRosterRead::class)]
 final class OneRosterClassRosterReadTest extends TestCase {
 
 	/**

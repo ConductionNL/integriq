@@ -28,12 +28,11 @@ use OCA\Integriq\Service\WatchedFolder\WatchedFileDelivery;
 use OCA\Integriq\Service\WatchedFolder\WatchedFolder;
 use OCA\Integriq\Service\WatchedFolder\WatchedFolders;
 use OCA\Integriq\Service\WatchedFolderService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Integriq\Service\WatchedFolderService
- * @covers \OCA\Integriq\Service\WatchedFolder\WatchedFolder
- */
+#[CoversClass(\OCA\Integriq\Service\WatchedFolderService::class)]
+#[CoversClass(\OCA\Integriq\Service\WatchedFolder\WatchedFolder::class)]
 final class WatchedFolderSweepTest extends TestCase {
 
 	/**

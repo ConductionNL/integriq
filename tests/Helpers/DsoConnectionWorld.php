@@ -423,7 +423,7 @@ trait DsoConnectionWorld {
 		return new DsoConnection(
 			objectService: $objectService,
 			signatureVerifier: new DSOSignatureVerifierService(
-				webhookSignatureService: new WebhookSignatureService($logger),
+				webhookSigner: new WebhookSignatureService($logger),
 				logger: $logger
 			),
 			userManager: $userManager,

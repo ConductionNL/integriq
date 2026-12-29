@@ -25,6 +25,7 @@ namespace OCA\Integriq\Controller;
 
 use LogicException;
 use OCA\Integriq\Service\Format\XmlEncoderInterface;
+use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Response;
 
 /**
@@ -55,13 +56,13 @@ class XMLResponse extends Response {
 	 * Constructor for XMLResponse.
 	 *
 	 * @param array<string, mixed>|string $data The data to convert to XML.
-	 * @param int $status HTTP status code, defaults to 200.
+	 * @param Http::STATUS_* $status HTTP status code, defaults to 200.
 	 * @param array<string, string> $headers Custom headers to add to the response.
 	 * @param string|null $path The request path to determine if download header should be added.
 	 * @param XmlEncoderInterface|null $encoder Writes the XML; required to render.
 	 *
 	 * @psalm-param array<string, mixed>|string $data
-	 * @psalm-param int $status
+	 * @psalm-param Http::STATUS_* $status
 	 * @psalm-param array<string, string> $headers
 	 * @psalm-param string|null $path
 	 */

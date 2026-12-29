@@ -222,6 +222,8 @@ use OCA\Integriq\Service\Mail\MailboxSourceHandler;
 use OCA\Integriq\Service\Mail\MailboxSourceHandlerInterface;
 use OCA\Integriq\Service\Mail\MessageParser;
 use OCA\Integriq\Service\Mail\MessageParserInterface;
+use OCA\Integriq\Service\MappingLookup;
+use OCA\Integriq\Service\MappingLookupInterface;
 use OCA\Integriq\Service\MappingService;
 use OCA\Integriq\Service\MappingServiceInterface;
 use OCA\Integriq\Service\MessageValidationService;
@@ -589,6 +591,7 @@ class ServiceRegistrarTest extends TestCase {
 		LookupAllowlistInterface::class => LookupAllowlist::class,
 		XmlEncoderInterface::class => ArrayToXml::class,
 		ApiDesignFindingWaiverInterface::class => ApiDesignFindingStore::class,
+		MappingLookupInterface::class => MappingLookup::class,
 		HermiqVerdictClient::class => HttpHermiqVerdictClient::class,
 		PassworkCredentialStore::class => BrokerPassworkCredentialStore::class,
 	];

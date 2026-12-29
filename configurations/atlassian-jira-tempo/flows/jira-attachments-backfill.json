@@ -27,7 +27,9 @@
     "name": "jira-attachments-backfill",
     "nodes": [
         {
-            "config": {},
+            "config": {
+                "suppressEvents": true
+            },
             "id": "trigger",
             "type": "openregister.trigger-manual"
         },

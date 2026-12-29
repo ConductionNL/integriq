@@ -534,6 +534,7 @@ final class ServiceBindings {
 		LookupAllowlistInterface::class => LookupAllowlist::class,
 		XmlEncoderInterface::class => ArrayToXml::class,
 		ApiDesignFindingWaiverInterface::class => ApiDesignFindingStore::class,
+		MappingLookupInterface::class => MappingLookup::class,
 	];
 	/**
 	 * Register the contract aliases on the app's registration context.

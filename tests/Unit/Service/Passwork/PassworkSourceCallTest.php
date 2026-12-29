@@ -25,11 +25,10 @@ use GuzzleHttp\Psr7\Response;
 use OCA\Integriq\Service\Passwork\PassworkCredentialStore;
 use OCA\Integriq\Service\Passwork\PassworkSession;
 use OCA\Integriq\Service\Passwork\PassworkSourceCall;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Integriq\Service\Passwork\PassworkSourceCall
- */
+#[CoversClass(\OCA\Integriq\Service\Passwork\PassworkSourceCall::class)]
 class PassworkSourceCallTest extends TestCase {
 
 	/**

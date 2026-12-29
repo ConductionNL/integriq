@@ -26,14 +26,14 @@ use OCA\Integriq\Service\ConfigurationService;
 use OCA\Integriq\Service\EnvironmentService;
 use OCA\Integriq\Service\PromotionService;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Covers the missing-sourceRef rejection, a non-array sources component and
  * a CallLog whose response body is already decoded.
- *
- * @covers \OCA\Integriq\Service\PromotionService
  */
+#[CoversClass(\OCA\Integriq\Service\PromotionService::class)]
 class PromotionServiceTail2Test extends TestCase {
 
 	/**

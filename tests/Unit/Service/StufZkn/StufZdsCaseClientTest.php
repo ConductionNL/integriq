@@ -60,25 +60,25 @@ use OCP\IL10N;
 use OCP\Security\ICrypto;
 use Opis\JsonSchema\Errors\ErrorFormatter;
 use Opis\JsonSchema\Validator;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
-/**
- * @covers \OCA\Integriq\Service\StufZkn\StufZdsCaseClient
- * @covers \OCA\Integriq\Service\StufZkn\StufZdsMessageLog
- * @covers \OCA\Integriq\Service\StufZkn\StufZdsOutbound
- * @covers \OCA\Integriq\Service\StufZkn\StufZdsCredentialResolver
- * @covers \OCA\Integriq\Service\StufZkn\StufZknClient
- * @covers \OCA\Integriq\Service\StufZkn\ZdsAttempt
- * @covers \OCA\Integriq\Service\StufZkn\ZdsConclusion
- * @covers \OCA\Integriq\Service\StufZkn\ZdsRequest
- * @uses   \OCA\Integriq\Service\StufZkn\StufZdsMessageBuilder
- * @uses   \OCA\Integriq\Service\StufZkn\StufZdsResponseReader
- * @uses   \OCA\Integriq\Service\StufZkn\StufZdsCircuitBreaker
- * @uses   \OCA\Integriq\Event\StufZdsCaseConcludedEvent
- */
+#[CoversClass(\OCA\Integriq\Service\StufZkn\StufZdsCaseClient::class)]
+#[CoversClass(\OCA\Integriq\Service\StufZkn\StufZdsMessageLog::class)]
+#[CoversClass(\OCA\Integriq\Service\StufZkn\StufZdsOutbound::class)]
+#[CoversClass(\OCA\Integriq\Service\StufZkn\StufZdsCredentialResolver::class)]
+#[CoversClass(\OCA\Integriq\Service\StufZkn\StufZknClient::class)]
+#[CoversClass(\OCA\Integriq\Service\StufZkn\ZdsAttempt::class)]
+#[CoversClass(\OCA\Integriq\Service\StufZkn\ZdsConclusion::class)]
+#[CoversClass(\OCA\Integriq\Service\StufZkn\ZdsRequest::class)]
+#[UsesClass(\OCA\Integriq\Service\StufZkn\StufZdsMessageBuilder::class)]
+#[UsesClass(\OCA\Integriq\Service\StufZkn\StufZdsResponseReader::class)]
+#[UsesClass(\OCA\Integriq\Service\StufZkn\StufZdsCircuitBreaker::class)]
+#[UsesClass(\OCA\Integriq\Event\StufZdsCaseConcludedEvent::class)]
 class StufZdsCaseClientTest extends TestCase {
 
 	/**
