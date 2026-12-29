@@ -2166,7 +2166,7 @@ class EndpointService implements EndpointServiceInterface {
 	 *
 	 * The query filters on the `endpoints` list, so only the products that
 	 * list the endpoint are read. A backend that refuses the array filter
-	 * (OpenRegister on SQLite before openregister#21465) falls back to reading
+	 * (OpenRegister on SQLite until openregister#21475 is merged) falls back to reading
 	 * up to 500 products, the cap used elsewhere for small admin-curated
 	 * collections. Either way the membership is checked again in PHP, so a
 	 * backend that ignores the filter still answers correctly. The answer is
@@ -2241,18 +2241,32 @@ class EndpointService implements EndpointServiceInterface {
 		}
 
 		foreach ($results as $product) {
-			if (($product instanceof ObjectEntity) === false) {
-				continue;
-			}
-
-			$endpoints = ($product->getObject()['endpoints'] ?? []);
-			if (is_array($endpoints) === true && in_array($endpointUuid, $endpoints, true) === true) {
+			if ($this->productLists(product: $product, endpointUuid: $endpointUuid) === true) {
 				return $product;
 			}
 		}
 
 		return null;
 	}//end productListing()
+
+	/**
+	 * Whether a findAll row is a product whose `endpoints` list holds the uuid.
+	 *
+	 * @param mixed  $product      One row of a findAll answer.
+	 * @param string $endpointUuid The endpoint's uuid.
+	 *
+	 * @return bool True when the row is a product listing the endpoint.
+	 *
+	 * @psalm-assert-if-true ObjectEntity $product
+	 */
+	private function productLists(mixed $product, string $endpointUuid): bool {
+		if (($product instanceof ObjectEntity) === false) {
+			return false;
+		}
+
+		$endpoints = ($product->getObject()['endpoints'] ?? []);
+		return is_array($endpoints) === true && in_array($endpointUuid, $endpoints, true) === true;
+	}//end productLists()
 
 	/**
 	 * Build the RFC 8594 `Deprecation`/`Sunset` header pair for a product's
