@@ -6,14 +6,3 @@ parameters:
 			count: 1
 			path: lib/Controller/XMLResponse.php
 
-		-
-			message: '#^PHPDoc tag @throws with type GuzzleHttp\\Exception\\GuzzleException\|OCA\\OpenRegister\\Exception\\ValidationException\|OCP\\AppFramework\\Db\\DoesNotExistException\|OCP\\AppFramework\\Db\\MultipleObjectsReturnedException\|OCP\\Files\\InvalidPathException\|OCP\\Files\\NotFoundException\|Psr\\Container\\ContainerExceptionInterface\|Twig\\Error\\LoaderError\|Twig\\Error\\SyntaxError is not subtype of Throwable$#'
-			identifier: throws.notThrowable
-			count: 1
-			path: lib/Service/EndpointService.php
-
-		-
-			message: '#^PHPDoc tag @throws with type GuzzleHttp\\Exception\\GuzzleException\|OCA\\OpenRegister\\Exception\\ValidationException\|OCP\\AppFramework\\Db\\DoesNotExistException\|OCP\\AppFramework\\Db\\MultipleObjectsReturnedException\|OCP\\DB\\Exception\|Psr\\Container\\ContainerExceptionInterface\|Twig\\Error\\LoaderError\|Twig\\Error\\SyntaxError is not subtype of Throwable$#'
-			identifier: throws.notThrowable
-			count: 1
-			path: lib/Service/RuleService.php
