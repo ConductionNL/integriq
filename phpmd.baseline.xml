@@ -265,7 +265,6 @@
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/Lti/LtiKeyService.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassLength" file="lib/Service/Lti/LtiLaunchService.php"/>
   <violation rule="PHPMD\Rule\Design\TooManyMethods" file="lib/Service/Lti/LtiLaunchService.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\ElseExpression" file="lib/Service/Lti/LtiLaunchService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/Lti/LtiLaunchService.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Service/Lti/LtiPlatformLoginService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\ElseExpression" file="lib/Service/Lti/LtiRegistrationResolverService.php"/>
