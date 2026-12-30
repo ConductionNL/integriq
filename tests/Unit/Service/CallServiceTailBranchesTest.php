@@ -293,7 +293,7 @@ class CallServiceTailBranchesTest extends TestCase {
 	 * @spec openspec/specs/http-call-engine/spec.md#scenario-a-disabled-source-short-circuits-with-a-synthetic-409-calllog
 	 */
 	public function testADisabledSourceIsRefusedWithoutDispatchAndLoggedAgainstIt(): void {
-		$client = $this->createMock(originalClassName: Client::class);
+		$client = $this->createMock(type: Client::class);
 		$client->expects($this->never())->method('request');
 
 		$result = $this->service(client: $client)->call(
