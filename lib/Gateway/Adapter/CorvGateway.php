@@ -32,7 +32,7 @@ class CorvGateway extends MessageGateway {
 	 *
 	 * @return string Gateway id.
 	 */
-	public function id(): string {
+	public function gatewayId(): string {
 		return 'corv';
 	}//end id()
 
