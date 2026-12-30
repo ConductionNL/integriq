@@ -29,12 +29,18 @@ export default {
 	},
 
 	computed: {
-		/** @return {boolean} Whether an earlier page exists. */
+		/**
+		 * @return {boolean} Whether an earlier page exists.
+		 * @spec openspec/specs/dead-letter-replay/spec.md#requirement-sync-item-dead-letter-listing-with-filters-and-pagination-req-dlr-007
+		 */
 		hasPrevious() {
 			return this.offset > 0
 		},
 
-		/** @return {boolean} Whether a later page exists. */
+		/**
+		 * @return {boolean} Whether a later page exists.
+		 * @spec openspec/specs/dead-letter-replay/spec.md#requirement-sync-item-dead-letter-listing-with-filters-and-pagination-req-dlr-007
+		 */
 		hasNext() {
 			return this.offset + this.rows.length < this.total
 		},
