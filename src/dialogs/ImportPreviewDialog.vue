@@ -213,11 +213,12 @@
 <script>
 import { CnDialog } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
+import { loadState } from '@nextcloud/initial-state'
 import { generateUrl } from '@nextcloud/router'
 import { NcButton, NcCheckboxRadioSwitch, NcNoteCard } from '@nextcloud/vue'
 import FlowImportPreview from '../components/FlowImportPreview.vue'
 import PreviewBucket from '../components/PreviewBucket.vue'
-import { joinFolder } from '../configurationFolder.js'
+import { joinFolder, megabytes, tooLargeToPost } from '../configurationFolder.js'
 import { withDetail } from '../errorDetail.js'
 import { getRouter } from '../handlers/routerRef.js'
 import closableDialog from '../mixins/closableDialog.js'
@@ -407,12 +408,36 @@ export default {
 				return
 			}
 			const document = await this.joinedFolder(files)
-			if (document === null) {
+			if (document === null || this.refusedAsTooLarge(document)) {
 				return
 			}
 			this.document = document
 			this.upload = null
 			await this.requestPreview(document)
+		},
+
+		/**
+		 * Whether the joined folder is larger than the server accepts in one
+		 * request; the error then names both sizes and nothing is sent.
+		 *
+		 * @param {object} document The joined import document.
+		 * @return {boolean}
+		 * @spec openspec/changes/integrations-as-flow-configuration/specs/configuration-export-import/spec.md#scenario-a-folder-too-large-to-post-is-refused-in-the-browser
+		 */
+		refusedAsTooLarge(document) {
+			const refused = tooLargeToPost(
+				document,
+				Number(loadState('integriq', 'import_post_limit', 0)),
+			)
+			if (refused === null) {
+				return false
+			}
+			this.errorMessage = t(
+				'integriq',
+				'The folder joins into {size}, more than the {limit} this server accepts in one request. Nothing was sent.',
+				{ size: megabytes(refused.size), limit: megabytes(refused.limit) },
+			)
+			return true
 		},
 
 		/**

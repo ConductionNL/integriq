@@ -23,7 +23,7 @@ namespace OCA\Integriq\Tests\Unit\Service\IssueTrackerSync;
 use GuzzleHttp\ClientInterface;
 use GuzzleHttp\Psr7\Response;
 use InvalidArgumentException;
-use OCA\Integriq\Service\GitHubApp\GitHubAppTokenProvider;
+use OCA\Integriq\Service\IssueTrackerSync\GitHubInstallationTokens;
 use OCA\Integriq\Service\IssueTrackerSync\RequestBudget;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
@@ -59,7 +59,7 @@ final class GitHubAppAuthTest extends TestCase {
 	public function testPersonalAccessTokenIsRefused(): void {
 		$pat = 'github_pat_'.str_repeat('A', 30);
 		try {
-			GitHubAppTokenProvider::assertAppCredential(credential: ['appId' => '1', 'installationId' => '2', 'privateKeyPem' => $pat]);
+			GitHubInstallationTokens::assertAppCredential(credential: ['appId' => '1', 'installationId' => '2', 'privateKeyPem' => $pat]);
 			$this->fail(message: 'a personal token was accepted');
 		} catch (InvalidArgumentException $e) {
 			$this->assertStringContainsString(needle: 'GitHub App installation', haystack: $e->getMessage());
@@ -74,7 +74,7 @@ final class GitHubAppAuthTest extends TestCase {
 	 */
 	public function testIdsAndKeyAreChecked(): void {
 		$this->expectException(exception: InvalidArgumentException::class);
-		GitHubAppTokenProvider::assertAppCredential(credential: ['appId' => 'abc', 'installationId' => '2', 'privateKeyPem' => self::$pem]);
+		GitHubInstallationTokens::assertAppCredential(credential: ['appId' => 'abc', 'installationId' => '2', 'privateKeyPem' => self::$pem]);
 	}//end testIdsAndKeyAreChecked()
 
 	/**
@@ -83,8 +83,8 @@ final class GitHubAppAuthTest extends TestCase {
 	 * @return void
 	 */
 	public function testAppJwtIsSignedAndShortLived(): void {
-		$provider = new GitHubAppTokenProvider(
-			http: $this->createMock(ClientInterface::class),
+		$provider = new GitHubInstallationTokens(
+			http: $this->createMock(originalClassName: ClientInterface::class),
 			credential: ['appId' => '123', 'installationId' => '456', 'privateKeyPem' => self::$pem]
 		);
 		[$h, $p, $s] = explode('.', $provider->appJwt(now: 1000));
@@ -102,7 +102,7 @@ final class GitHubAppAuthTest extends TestCase {
 	 */
 	public function testTokenIsMintedAndCachedInMemory(): void {
 		$now  = 1_000_000;
-		$http = $this->createMock(ClientInterface::class);
+		$http = $this->createMock(originalClassName: ClientInterface::class);
 		$http->expects($this->exactly(count: 2))->method('request')
 			->with('POST', 'https://api.github.com/app/installations/456/access_tokens', $this->anything())
 			->willReturnCallback(
@@ -115,7 +115,7 @@ final class GitHubAppAuthTest extends TestCase {
 		$clock    = static function () use (&$now): int {
 			return $now;
 		};
-		$provider = new GitHubAppTokenProvider(
+		$provider = new GitHubInstallationTokens(
 			http: $http,
 			credential: ['appId' => '123', 'installationId' => '456', 'privateKeyPem' => self::$pem],
 			clock: $clock
@@ -133,9 +133,9 @@ final class GitHubAppAuthTest extends TestCase {
 	 * @return void
 	 */
 	public function testRefusalThrows(): void {
-		$http = $this->createMock(ClientInterface::class);
+		$http = $this->createMock(originalClassName: ClientInterface::class);
 		$http->method('request')->willReturn(new Response(401, [], '{}'));
-		$provider = new GitHubAppTokenProvider(http: $http, credential: ['appId' => '1', 'installationId' => '2', 'privateKeyPem' => self::$pem]);
+		$provider = new GitHubInstallationTokens(http: $http, credential: ['appId' => '1', 'installationId' => '2', 'privateKeyPem' => self::$pem]);
 		$this->expectException(exception: RuntimeException::class);
 		$this->expectExceptionMessage(message: 'HTTP 401');
 		$provider();
@@ -149,9 +149,9 @@ final class GitHubAppAuthTest extends TestCase {
 	 */
 	public function testABrokenTokenAnswerAndABadKeyAreRefused(): void {
 		foreach (['not json' => 'invalid JSON', '{"expires_at":"x"}' => 'without a token'] as $body => $message) {
-			$http = $this->createMock(ClientInterface::class);
+			$http = $this->createMock(originalClassName: ClientInterface::class);
 			$http->method('request')->willReturn(new Response(201, [], $body));
-			$provider = new GitHubAppTokenProvider(http: $http, credential: ['appId' => '1', 'installationId' => '2', 'privateKeyPem' => self::$pem]);
+			$provider = new GitHubInstallationTokens(http: $http, credential: ['appId' => '1', 'installationId' => '2', 'privateKeyPem' => self::$pem]);
 			try {
 				$provider();
 				$this->fail(message: 'expected a refusal');
@@ -162,7 +162,7 @@ final class GitHubAppAuthTest extends TestCase {
 
 		$this->expectException(exception: InvalidArgumentException::class);
 		$this->expectExceptionMessage(message: 'private key (PEM)');
-		GitHubAppTokenProvider::assertAppCredential(credential: ['appId' => '1', 'installationId' => '2', 'privateKeyPem' => 'not a key']);
+		GitHubInstallationTokens::assertAppCredential(credential: ['appId' => '1', 'installationId' => '2', 'privateKeyPem' => 'not a key']);
 	}//end testABrokenTokenAnswerAndABadKeyAreRefused()
 
 	/**

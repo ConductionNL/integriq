@@ -41,6 +41,8 @@ use OCP\AppFramework\Db\Entity;
  * @SuppressWarnings(PHPMD.UnusedFormalParameter)
  */
 class SourceHandler implements ConfigurationHandlerInterface {
+	use ReadsEntityFields;
+
 	/**
 	 * Constructor.
 	 *
@@ -66,11 +68,7 @@ class SourceHandler implements ConfigurationHandlerInterface {
 	 * @spec openspec/specs/configuration-export-import/spec.md#requirement-req-005--redact-source-credentials-from-exported-configurations
 	 */
 	public function export(Entity $entity, array $mappings, array &$mappingIds = []): array {
-		if ($entity instanceof ObjectEntity) {
-			$sourceArray = $entity->getObject();
-		} else {
-			$sourceArray = $entity->jsonSerialize();
-		}
+		$sourceArray = $this->entityFields(entity: $entity);
 
 		// Ensure slug is set.
 		if (empty($sourceArray['slug']) === true && $entity instanceof ObjectEntity) {

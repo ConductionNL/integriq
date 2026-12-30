@@ -86,6 +86,7 @@ use OCP\AppFramework\Db\Entity;
 use OCP\AppFramework\Db\MultipleObjectsReturnedException;
 use OCP\AppFramework\Db\QBMapper;
 use OCP\AppFramework\Http\DataDownloadResponse;
+use OCP\AppFramework\Http\DataResponse;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\AppFramework\Http\Response;
 use OCP\IConfig;
@@ -469,6 +470,13 @@ class EndpointService implements EndpointServiceInterface {
 	private array $deprecationHeaders = [];
 
 	/**
+	 * The GET endpoint per "<register>/<schema>" target, looked up once per service instance.
+	 *
+	 * @var array<string, ObjectEntity|null>
+	 */
+	private array $getEndpointByTarget = [];
+
+	/**
 	 * Parse the error message from the validation service for ZGW format.
 	 *
 	 * @param array $response The response that is build.
@@ -581,10 +589,7 @@ class EndpointService implements EndpointServiceInterface {
 	 */
 	private function transformError(Response $result, IRequest $request): Response {
 		if ($result->getStatus() < 200 || $result->getStatus() >= 300) {
-			$resultData = $result->getData();
-			if (is_array($resultData) === false) {
-				$resultData = [];
-			}
+			$resultData = self::errorDataOf(result: $result);
 
 			$legacy = $this->parseMessage(response: ['code' => $result->getStatus()], responseData: $resultData);
 			$detail = ($legacy['detail'] ?? null);
@@ -608,6 +613,26 @@ class EndpointService implements EndpointServiceInterface {
 
 		return $result;
 	}//end transformError()
+
+	/**
+	 * The array body of an error answer, or an empty array when it carries none.
+	 *
+	 * @param Response $result The answer.
+	 *
+	 * @return array The body.
+	 */
+	private static function errorDataOf(Response $result): array {
+		$data = null;
+		if ($result instanceof DataResponse || $result instanceof JSONResponse) {
+			$data = $result->getData();
+		}
+
+		if (is_array($data) === false) {
+			return [];
+		}
+
+		return $data;
+	}//end errorDataOf()
 
 	/**
 	 * An answer's headers, without its Content-Type, for the problem document that replaces it.
@@ -2481,13 +2506,11 @@ class EndpointService implements EndpointServiceInterface {
 		// @TODO: correct rewriting self url. This has to be fixed with issue CONNECTOR-314.
 		// Add self object URI mapping.
 		// $uuidToUrlMap[$object->getUuid()] = $this->generateEndpointUrl(id: $object->getUuid(), schemaMapper: $this->schemaMapper);.
-		$uuidToUrlMap[$object->getUri()] = $this->generateEndpointUrl(id: $object->getUuid(), schemaMapper: $this->schemaMapper);
+		$selfUrl = $this->selfEndpointUrl(object: $object);
+		$uuidToUrlMap[$object->getUri()] = $selfUrl;
 
 		// @TODO: temporary fix for download endpoints. This has to be fixed with issue CONNECTOR-314.
-		$uuidToUrlMap[$object->getUri() . '/download'] = $this->generateEndpointUrl(
-			id: $object->getUuid(),
-			schemaMapper: $this->schemaMapper
-		) . '/download';
+		$uuidToUrlMap[$object->getUri() . '/download'] = $selfUrl . '/download';
 
 		// Replace UUIDs in serializedObject recursively.
 		$serializedObject = $this->replaceUuidsInArray(
@@ -2851,7 +2874,7 @@ class EndpointService implements EndpointServiceInterface {
 	 * @param int $status The HTTP status to return.
 	 * @param array $fixedFilters The endpoint's fixed filters: a single object that fails them is not found (REQ-EP-010).
 	 *
-	 * @return Entity|array The object(s) confirming to the request.
+	 * @return array The object(s) confirming to the request.
 	 *
 	 * @throws Exception
 	 *
@@ -2864,7 +2887,7 @@ class EndpointService implements EndpointServiceInterface {
 		array $pathParams,
 		int &$status = 200,
 		array $fixedFilters = [],
-	): Entity|array {
+	): array {
 		if (isset($pathParams['id']) === true && $pathParams['id'] === end($pathParams)) {
 			return $this->getSingleObject(
 				mapper: $mapper,
@@ -2961,6 +2984,27 @@ class EndpointService implements EndpointServiceInterface {
 	}//end resolveInternalReferences()
 
 	/**
+	 * Find one object by id through the mapper, passing the extend list the way that mapper takes it.
+	 *
+	 * OpenRegister's service takes the extend list in its find options; the mapper adapter takes it directly.
+	 *
+	 * @param ORObjectService|ObjectServiceMapperAdapter|QBMapper $mapper The mapper.
+	 * @param array $lookup The object to read: `id` and `parameters` (whose `extend` or `_extend` is passed on).
+	 *
+	 * @return Entity The object.
+	 *
+	 * @throws DoesNotExistException When the object does not exist.
+	 */
+	private static function findWith(ORObjectService|ObjectServiceMapperAdapter|QBMapper $mapper, array $lookup): Entity {
+		$extend = ($lookup['parameters']['extend'] ?? $lookup['parameters']['_extend'] ?? null);
+		if ($mapper instanceof ORObjectService) {
+			return $mapper->find($lookup['id'], options: new ObjectFindOptions(extend: $extend));
+		}
+
+		return $mapper->find($lookup['id'], extend: $extend);
+	}//end findWith()
+
+	/**
 	 * Read one object of an endpoint by id, or answer 404.
 	 *
 	 * @param ORObjectService|ObjectServiceMapperAdapter|QBMapper $mapper The mapper.
@@ -2980,10 +3024,7 @@ class EndpointService implements EndpointServiceInterface {
 		$pathParams = ['id' => $lookup['id']];
 
 		try {
-			$serializedObject = $mapper->find(
-				$pathParams['id'],
-				extend: ($parameters['extend'] ?? $parameters['_extend'] ?? null)
-			)->jsonSerialize();
+			$serializedObject = self::findWith(mapper: $mapper, lookup: $lookup)->jsonSerialize();
 		} catch (DoesNotExistException $e) {
 			$status = 404;
 			return ['error' => 'not found', 'message' => "the object with id {$pathParams['id']} does not exist"];
@@ -3877,7 +3918,7 @@ class EndpointService implements EndpointServiceInterface {
 	 * @return JSONResponse
 	 */
 	private function storedAnswer(EndpointProxiedCall $call, array $answer, mixed $status): JSONResponse {
-		$response = new JSONResponse($answer, $status);
+		$headers = [];
 		if ($call->cache !== null) {
 			$this->responseCache?->store(
 				endpointId: (string)$call->endpoint->getUuid(),
@@ -3886,10 +3927,10 @@ class EndpointService implements EndpointServiceInterface {
 				status: (int)$status,
 				answer: $answer
 			);
-			$response->addHeader(EndpointResponseCache::HEADER, 'MISS');
+			$headers[EndpointResponseCache::HEADER] = 'MISS';
 		}
 
-		return $response;
+		return new JSONResponse($answer, $status, $headers);
 
 	}//end storedAnswer()
 
@@ -4203,13 +4244,11 @@ class EndpointService implements EndpointServiceInterface {
 	 * @spec openspec/changes/archive/2026-11-25-sources-outbound-rate-limit-pacing/specs/http-call-engine/spec.md#requirement-a-live-call-waits-briefly-background-work-waits-for-the-window-req-rlpc-002
 	 */
 	private function pacedRefusal(int $retryAfter): JSONResponse {
-		$response = new JSONResponse(
+		return new JSONResponse(
 			['error' => 'The source behind this endpoint is busy. Try again later.'],
-			Http::STATUS_TOO_MANY_REQUESTS
+			Http::STATUS_TOO_MANY_REQUESTS,
+			['Retry-After' => (string)max(1, $retryAfter)]
 		);
-		$response->addHeader('Retry-After', (string)max(1, $retryAfter));
-
-		return $response;
 	}//end pacedRefusal()
 
 	/**
@@ -4453,7 +4492,7 @@ class EndpointService implements EndpointServiceInterface {
 			$schema = $object->getSchema();
 		}
 
-		$epEntity = $this->findGetEndpointFor(target: "$register/$schema");
+		$epEntity = $this->getEndpointFor(target: "$register/$schema");
 		if ($epEntity === null) {
 			return $id;
 		}
@@ -4484,6 +4523,47 @@ class EndpointService implements EndpointServiceInterface {
 		$path = implode(separator: '/', array: $location);
 		return $this->urlGenerator->getBaseUrl() . '/apps/integriq/api/endpoint/' . $path;
 	}//end generateEndpointUrl()
+
+	/**
+	 * The endpoint url of an object already loaded, without loading it again to read its register and schema.
+	 *
+	 * @param ObjectEntity $object The object.
+	 *
+	 * @return string The endpoint url, or the object's id when no GET endpoint serves its schema.
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md
+	 */
+	private function selfEndpointUrl(ObjectEntity $object): string {
+		$register = $object->getRegister();
+		$schema = $object->getSchema();
+		if (is_numeric($register) === false || is_numeric($schema) === false) {
+			return $this->generateEndpointUrl(id: $object->getUuid(), schemaMapper: $this->schemaMapper);
+		}
+
+		return $this->generateEndpointUrl(
+			id: $object->getUuid(),
+			schemaMapper: $this->schemaMapper,
+			register: (int)$register,
+			schema: (int)$schema
+		);
+	}//end selfEndpointUrl()
+
+	/**
+	 * The GET endpoint serving one register/schema target, read once per service instance.
+	 *
+	 * @param string $target The "<register>/<schema>" target id.
+	 *
+	 * @return ObjectEntity|null The endpoint, or null when no GET endpoint serves the target.
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md
+	 */
+	private function getEndpointFor(string $target): ?ObjectEntity {
+		if (array_key_exists($target, $this->getEndpointByTarget) === false) {
+			$this->getEndpointByTarget[$target] = $this->findGetEndpointFor(target: $target);
+		}
+
+		return $this->getEndpointByTarget[$target];
+	}//end getEndpointFor()
 
 	/**
 	 * The GET endpoint serving one register/schema target, preferring one whose path has an {{id}} part.
@@ -5606,13 +5686,11 @@ class EndpointService implements EndpointServiceInterface {
 			return null;
 		}
 
-		$response = new JSONResponse(
+		return new JSONResponse(
 			['error' => 'unauthorized', 'details' => 'This endpoint requires a bearer token'],
-			Http::STATUS_UNAUTHORIZED
+			Http::STATUS_UNAUTHORIZED,
+			['WWW-Authenticate' => $challenge]
 		);
-		$response->addHeader('WWW-Authenticate', $challenge);
-
-		return $response;
 	}//end missingTokenResponse()
 
 	/**

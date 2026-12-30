@@ -27,6 +27,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Controller;
 
+use OCA\Integriq\Exception\ReplayRefusedException;
 use OCA\Integriq\Service\ActionAuthServiceInterface;
 use OCA\Integriq\Service\ExecutionTraceServiceInterface;
 use OCP\AppFramework\Controller;
@@ -241,6 +242,8 @@ class ExecutionTracesController extends Controller {
 			$replayed = $this->executionTraceService->replay(traceId: $id, actorUid: $user->getUID(), force: $force);
 		} catch (DoesNotExistException $e) {
 			return new JSONResponse(['error' => $this->l->t('Trace not found')], 404);
+		} catch (ReplayRefusedException $e) {
+			return new JSONResponse(['error' => $this->l->t('A job trace can only be replayed with force: true')], 409);
 		}
 
 		return new JSONResponse($replayed->getObject());

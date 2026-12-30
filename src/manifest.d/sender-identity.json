@@ -53,11 +53,26 @@
     {
       "id": "RecipientOptOuts",
       "route": "/outbound/opt-outs",
-      "type": "custom",
-      "component": "RecipientOptOutsPage",
+      "type": "index",
       "title": "Opt-outs",
-      "_note": "Custom page, and no typed archetype fits: this is a list, but index and logs pages only read an OpenRegister register/schema, and these rows are not in OpenRegister. The opt-outs live in integriq's own table (integriq_opt_outs) because the unsubscribe link writes them from a public request OpenRegister refuses (ADR-099 section 9). Read through GET /api/outbound/opt-outs, administrators only, read only. The recipient_opt_out schema is read-only history (opt-outs-in-an-app-table-and-routing-rules-read-as-config, approved by Ruben 2026-10-05). Becomes an index page once the shared index page can read an app endpoint.",
-      "config": {}
+      "_note": "Ordinary index over an app endpoint, not a custom page. The opt-outs live in integriq's own table (integriq_opt_outs) because the unsubscribe link writes them from a public request OpenRegister refuses (ADR-099 section 9), so the rows come from GET /api/outbound/opt-outs (administrators only, read only) through the endpoint entity source.",
+      "config": {
+        "entitySource": "endpoint",
+        "sourceConfig": {
+          "url": "/apps/integriq/api/outbound/opt-outs",
+          "limit": 500,
+          "refusedText": "Only administrators can see the opt-outs."
+        },
+        "showTitle": true,
+        "readOnly": true,
+        "columns": [
+          { "key": "createdAt", "label": "Since", "formatter": "date" },
+          { "key": "address", "label": "Address", "cellClass": "cn-cell--strong" },
+          { "key": "scope", "label": "Scope" },
+          { "key": "caseRef", "label": "Case" },
+          { "key": "source", "label": "Added by" }
+        ]
+      }
     }
   ],
   "menu": [

@@ -95,7 +95,10 @@ class TempoAndGitHubPollSlicesTest extends TestCase {
 		$this->assertSame(expected: 'openconnector.source-paginate', actual: $read['type']);
 		$this->assertSame(expected: 'github-issues', actual: $read['config']['synchronization']);
 		$this->assertSame(expected: '{{ repositoryName }}', actual: $read['config']['cursorKey']);
-		$this->assertSame(expected: ['issues', 'issues-only', 'inbound'], actual: array_keys($body));
+		$this->assertSame(expected: ['issues', 'issues-only', 'backfill', 'inbound'], actual: array_keys($body));
+		$this->assertSame(expected: ['commentsBackfill' => true], actual: $body['backfill']['config']['compute'], message: 'the poll asks the inbound flow for the comments');
+		$this->assertSame(expected: 'continue', actual: $read['onError'], message: 'a repository that fails to read is skipped, the others still sync');
+		$this->assertArrayNotHasKey(key: 'onError', array: $read['config']);
 		$this->assertSame(
 			expected: self::GITHUB_SLICE_SIZE,
 			actual: $nodes['scope']['config']['compute']['pagesPerSlice'],

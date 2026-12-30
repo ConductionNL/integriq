@@ -49,3 +49,16 @@ if (function_exists('OCA\\Integriq\\Service\\Security\\dns_get_record') === fals
 		return FunctionShadow::call('dns_get_record', $args);
 	}
 }
+
+if (function_exists('OCA\\Integriq\\Service\\Security\\json_encode') === false) {
+	/**
+	 * Shadow of \json_encode().
+	 *
+	 * @param mixed ...$args The call's arguments.
+	 *
+	 * @return mixed
+	 */
+	function json_encode(mixed ...$args): mixed {
+		return FunctionShadow::call('json_encode', $args);
+	}
+}

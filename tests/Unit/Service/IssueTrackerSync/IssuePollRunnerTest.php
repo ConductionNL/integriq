@@ -21,7 +21,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service\IssueTrackerSync;
 
 use OCA\Integriq\Service\IssueTrackerSync\GitHubAdapterFactory;
-use OCA\Integriq\Service\GitHubApp\GitHubAppCredentialReader;
+use OCA\Integriq\Service\AppRegistration\AppRegistrationReader;
 use OCA\Integriq\Service\IssueTrackerSync\InboundIssueSync;
 use OCA\Integriq\Service\IssueTrackerSync\IssueCaseMapper;
 use OCA\Integriq\Service\IssueTrackerSync\IssueCaseStore;
@@ -73,7 +73,7 @@ final class IssuePollRunnerTest extends TestCase {
 
 		return new IssuePollRunner(
 			settings: new IssueSyncSettings(appConfig: $appConfig),
-			adapters: new GitHubAdapterFactory(credentials: new GitHubAppCredentialReader(container: $this->container(secret: $secret)), logger: $logger),
+			adapters: new GitHubAdapterFactory(credentials: new AppRegistrationReader(container: $this->container(secret: $secret)), logger: $logger),
 			poller: $poller
 		);
 	}//end runner()
@@ -170,7 +170,7 @@ final class IssuePollRunnerTest extends TestCase {
 	 * @return void
 	 */
 	public function testABrokerFailureIsNamedByClassOnly(): void {
-		$reader = new GitHubAppCredentialReader(container: $this->container(secret: new RuntimeException('secret detail')));
+		$reader = new AppRegistrationReader(container: $this->container(secret: new RuntimeException('secret detail')));
 
 		$this->expectException(exception: RuntimeException::class);
 		$this->expectExceptionMessage(message: 'could not be read (RuntimeException)');
@@ -185,11 +185,11 @@ final class IssuePollRunnerTest extends TestCase {
 	public function testTheCredentialDecodesAndRefusesAMissingField(): void {
 		$this->assertSame(
 			expected: ['appId' => '1', 'installationId' => '2', 'privateKeyPem' => 'pem'],
-			actual: GitHubAppCredentialReader::decode(secret: '{"appId":1,"installationId":"2","privateKeyPem":"pem"}')
+			actual: AppRegistrationReader::decode(secret: '{"appId":1,"installationId":"2","privateKeyPem":"pem"}')
 		);
 
 		$this->expectException(exception: RuntimeException::class);
 		$this->expectExceptionMessage(message: 'has no privateKeyPem');
-		GitHubAppCredentialReader::decode(secret: '{"appId":1,"installationId":2}');
+		AppRegistrationReader::decode(secret: '{"appId":1,"installationId":2}');
 	}//end testTheCredentialDecodesAndRefusesAMissingField()
 }//end class

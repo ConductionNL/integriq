@@ -138,22 +138,18 @@ final class PublishCaseMapper {
 			return [];
 		}
 
-		return self::publishedEntries(outcome: $outcome);
+		return self::publishedEntries();
 	}//end entriesFor()
 
 	/**
-	 * The entries of a published case: the status and the new issue's link.
-	 *
-	 * @param array<string, mixed> $outcome The published outcome.
+	 * The entries of a published case: the status. The new issue's repository, number and
+	 * address are not written on the case; the publish contract links the case to the issue.
 	 *
 	 * @return array<string, mixed>
 	 */
-	private static function publishedEntries(array $outcome): array {
+	private static function publishedEntries(): array {
 		return [
 			'publicatieStatus' => self::PUBLISHED,
-			'repository'       => (string) $outcome['repository'],
-			'issueNummer'      => (string) $outcome['number'],
-			'issueUrl'         => (string) $outcome['url'],
 			'trackerStatus'    => 'open',
 		];
 	}//end publishedEntries()

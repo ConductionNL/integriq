@@ -1,6 +1,6 @@
 {
     "app": "integriq",
-    "description": "One CRM issue: skip it unless it is a lead or ticket Jira does not restrict, read its comments, scrub secrets, BSNs, IBANs and birth dates from its text, resolve the assignee and write the pipelinq lead or ticket. A ticket keeps the agreement a person set. An issue whose Jira status or type the tables do not know is not written.",
+    "description": "One CRM issue: skip it unless it is a lead or ticket Jira does not restrict, read its comments, scrub secrets, BSNs, IBANs and birth dates from its text, read its watchers when it has any, resolve the assignee and the watchers, match its customer to one pipelinq client by name, write the pipelinq lead or ticket, owned by the assignee, and keep the issue's Jira key and browse address on its contract (`originKey`, `originUrl`), never on the lead or ticket. Then its comments become notes of the lead or ticket (`crm-issue-notes`) and its attachments files of it (`crm-issue-attachments`). A ticket keeps the agreement a person set. An issue whose Jira status or type the tables do not know is not written.",
     "edges": [
         {
             "from": "trigger",
@@ -29,13 +29,43 @@
         },
         {
             "from": "scrub",
-            "id": "scrub-assignee",
+            "id": "scrub-watch-route",
+            "to": "watch-route"
+        },
+        {
+            "from": "watch-route",
+            "id": "watch-route-watchers-call",
+            "to": "watchers-call"
+        },
+        {
+            "from": "watch-route",
+            "id": "watch-route-people-join",
+            "to": "people-join"
+        },
+        {
+            "from": "watchers-call",
+            "id": "watchers-call-people-join",
+            "to": "people-join"
+        },
+        {
+            "from": "people-join",
+            "id": "people-join-watchers-tidy",
+            "to": "watchers-tidy"
+        },
+        {
+            "from": "watchers-tidy",
+            "id": "watchers-tidy-assignee",
             "to": "assignee"
         },
         {
             "from": "assignee",
-            "id": "assignee-kind-route",
-            "to": "kind-route"
+            "id": "assignee-client-read",
+            "to": "client-read"
+        },
+        {
+            "from": "client-read",
+            "id": "client-read-client",
+            "to": "client"
         },
         {
             "from": "kind-route",
@@ -53,6 +83,11 @@
             "to": "lead-write"
         },
         {
+            "from": "lead-write",
+            "id": "lead-write-written-join",
+            "to": "written-join"
+        },
+        {
             "from": "kind-route",
             "id": "kind-route-ticket-map",
             "to": "ticket-map"
@@ -66,6 +101,36 @@
             "from": "ticket-mapped",
             "id": "ticket-mapped-ticket-write",
             "to": "ticket-write"
+        },
+        {
+            "from": "ticket-write",
+            "id": "ticket-write-written-join",
+            "to": "written-join"
+        },
+        {
+            "from": "client",
+            "id": "client-contract",
+            "to": "contract"
+        },
+        {
+            "from": "contract",
+            "id": "contract-kind-route",
+            "to": "kind-route"
+        },
+        {
+            "from": "written-join",
+            "id": "written-join-commit",
+            "to": "commit"
+        },
+        {
+            "from": "commit",
+            "id": "commit-notes",
+            "to": "notes"
+        },
+        {
+            "from": "commit",
+            "id": "commit-attachments",
+            "to": "attachments"
         }
     ],
     "enabled": false,
@@ -192,11 +257,90 @@
         },
         {
             "config": {
+                "default": "people-join",
+                "rules": [
+                    {
+                        "condition": {
+                            "==": [
+                                {
+                                    "var": "json.crmFacts.watched"
+                                },
+                                true
+                            ]
+                        },
+                        "output": "watchers-call"
+                    }
+                ]
+            },
+            "id": "watch-route",
+            "type": "openregister.route"
+        },
+        {
+            "config": {
+                "endpoint": "/rest/api/3/issue/{{issue.id}}/watchers",
+                "method": "GET",
+                "output": "watchers",
+                "source": "jira-cloud",
+                "responseMapping": {
+                    "watchers": "$"
+                }
+            },
+            "id": "watchers-call",
+            "type": "openconnector.source-call",
+            "onError": "continue"
+        },
+        {
+            "config": {},
+            "id": "people-join",
+            "type": "openregister.join"
+        },
+        {
+            "config": {
+                "remove": [
+                    "__error"
+                ]
+            },
+            "id": "watchers-tidy",
+            "type": "openregister.set-fields"
+        },
+        {
+            "config": {
                 "mapping": "crm-assignee",
                 "output": "people"
             },
             "id": "assignee",
             "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "filters": {
+                    "name": "{{crmFacts.organisation}}"
+                },
+                "limit": 20,
+                "output": "clientHits",
+                "register": "pipelinq",
+                "schema": "client"
+            },
+            "id": "client-read",
+            "type": "openregister.object-read"
+        },
+        {
+            "config": {
+                "mapping": "crm-client",
+                "output": "crmClient"
+            },
+            "id": "client",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "idPosition": "issue.id",
+                "matchByOriginIdOnly": true,
+                "output": "contract",
+                "synchronization": "crm-issues"
+            },
+            "id": "contract",
+            "type": "openconnector.contract"
         },
         {
             "config": {
@@ -252,6 +396,10 @@
         {
             "config": {
                 "compare": "semantic",
+                "keep": {
+                    "unmapped": true
+                },
+                "lifecycle": "import",
                 "match": [
                     {
                         "property": "@self.uuid",
@@ -260,18 +408,16 @@
                 ],
                 "operation": "upsert",
                 "output": "written",
+                "owner": [
+                    "{{people.assignee}}"
+                ],
                 "payloadFrom": "lead",
                 "register": "pipelinq",
                 "replace": true,
-                "schema": "lead",
-                "lifecycle": "import",
-                "keep": {
-                    "unmapped": true
-                }
+                "schema": "lead"
             },
             "id": "lead-write",
-            "type": "openregister.object-write",
-            "exit": true
+            "type": "openregister.object-write"
         },
         {
             "config": {
@@ -303,6 +449,7 @@
                     ],
                     "unmapped": true
                 },
+                "lifecycle": "import",
                 "match": [
                     {
                         "property": "@self.uuid",
@@ -311,15 +458,53 @@
                 ],
                 "operation": "upsert",
                 "output": "written",
+                "owner": [
+                    "{{people.assignee}}"
+                ],
                 "payloadFrom": "ticket",
                 "register": "pipelinq",
                 "replace": true,
-                "schema": "ticket",
-                "lifecycle": "import"
+                "schema": "ticket"
             },
             "id": "ticket-write",
-            "type": "openregister.object-write",
-            "exit": true
+            "type": "openregister.object-write"
+        },
+        {
+            "config": {},
+            "id": "written-join",
+            "type": "openregister.join"
+        },
+        {
+            "config": {
+                "contractPosition": "contract",
+                "notePosition": "written._write.note",
+                "originKeyPosition": "crmFacts.key",
+                "originUrlPosition": "crmFacts.url",
+                "synchronization": "crm-issues",
+                "targetIdPosition": "written.uuid"
+            },
+            "id": "commit",
+            "type": "openconnector.contract-commit"
+        },
+        {
+            "config": {
+                "fanOut": false,
+                "flow": "crm-issue-notes",
+                "wait": true
+            },
+            "exit": true,
+            "id": "notes",
+            "type": "openregister.sub-flow"
+        },
+        {
+            "config": {
+                "fanOut": false,
+                "flow": "crm-issue-attachments",
+                "wait": true
+            },
+            "exit": true,
+            "id": "attachments",
+            "type": "openregister.sub-flow"
         }
     ],
     "slug": "crm-issue-upsert",

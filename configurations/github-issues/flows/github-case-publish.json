@@ -117,6 +117,11 @@
                     "properties"
                 ],
                 "event": "object.updated",
+                "ignoreWritesFrom": [
+                    "github-case-outbound",
+                    "github-case-publish",
+                    "github-issue-inbound"
+                ],
                 "register": "dossiq",
                 "schema": "case"
             },
