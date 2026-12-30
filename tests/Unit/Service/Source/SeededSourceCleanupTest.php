@@ -80,7 +80,7 @@ class SeededSourceCleanupTest extends TestCase {
 			'endpoint'        => [],
 			'mapping'         => [],
 		];
-		$this->objects = $this->createMock(originalClassName: ObjectService::class);
+		$this->objects = $this->createMock(type: ObjectService::class);
 		$this->objects->method('findAll')->willReturnCallback(
 			function (array $config = []): array {
 				$filters = $config['filters'];
@@ -128,12 +128,12 @@ class SeededSourceCleanupTest extends TestCase {
 	 * @return SeededSourceCleanup
 	 */
 	private function cleanup(?LoggerInterface $logger = null): SeededSourceCleanup {
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturn($this->objects);
-		$seeded = $this->createMock(originalClassName: SeededSourceSlugs::class);
+		$seeded = $this->createMock(type: SeededSourceSlugs::class);
 		$seeded->method('slugs')->willReturn(['deepl', 'twilio-sms']);
 
-		$logger ??= $this->createMock(originalClassName: LoggerInterface::class);
+		$logger ??= $this->createMock(type: LoggerInterface::class);
 
 		return new SeededSourceCleanup(sweep: new SeededSourceSweep(container: $container, seeded: $seeded, logger: $logger));
 	}//end cleanup()
@@ -144,7 +144,7 @@ class SeededSourceCleanupTest extends TestCase {
 	 * @return void
 	 */
 	public function testUntouchedSeededSourcesAreRemoved(): void {
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$logger->expects($this->exactly(count: 2))->method('info')->with($this->stringStartsWith(prefix: '[integriq] removed untouched seeded source '));
 
 		$report = $this->cleanup(logger: $logger)->run(apply: true);
@@ -213,7 +213,7 @@ class SeededSourceCleanupTest extends TestCase {
 	 * @return void
 	 */
 	public function testAFailedReadRemovesNothing(): void {
-		$objects = $this->createMock(originalClassName: ObjectService::class);
+		$objects = $this->createMock(type: ObjectService::class);
 		$objects->method('findAll')->willThrowException(new RuntimeException('database gone'));
 		$objects->expects($this->never())->method('deleteObject');
 		$this->objects = $objects;
@@ -230,7 +230,7 @@ class SeededSourceCleanupTest extends TestCase {
 	 * @return void
 	 */
 	public function testAFailingCallLogLookupKeepsTheSource(): void {
-		$objects = $this->createMock(originalClassName: ObjectService::class);
+		$objects = $this->createMock(type: ObjectService::class);
 		$objects->method('findAll')->willReturnCallback(
 			function (array $config = []): array {
 				if ($config['filters']['schema'] === 'call_log') {
@@ -256,7 +256,7 @@ class SeededSourceCleanupTest extends TestCase {
 	 * @return IAppConfig
 	 */
 	private function appConfig(array &$values): IAppConfig {
-		$config = $this->createMock(originalClassName: IAppConfig::class);
+		$config = $this->createMock(type: IAppConfig::class);
 		$config->method('getValueBool')->willReturnCallback(
 			static function (string $app, string $key, bool $default = false) use (&$values): bool {
 				return $values[$key] ?? $default;
@@ -279,7 +279,7 @@ class SeededSourceCleanupTest extends TestCase {
 	 */
 	public function testTheRepairStepRemovesAndReports(): void {
 		$values = [];
-		$output = $this->createMock(originalClassName: IOutput::class);
+		$output = $this->createMock(type: IOutput::class);
 		$output->expects($this->exactly(count: 2))->method('info')->with($this->stringStartsWith(prefix: 'Integriq: removing untouched seeded source '));
 
 		(new CleanSeededSources(cleanup: $this->cleanup(), appConfig: $this->appConfig(values: $values)))->run(output: $output);
@@ -297,11 +297,11 @@ class SeededSourceCleanupTest extends TestCase {
 	public function testASourceInstantiatedAfterTheCleanUpSurvivesTheNextRepair(): void {
 		$values = [];
 		$repair = new CleanSeededSources(cleanup: $this->cleanup(), appConfig: $this->appConfig(values: $values));
-		$repair->run(output: $this->createMock(originalClassName: IOutput::class));
+		$repair->run(output: $this->createMock(type: IOutput::class));
 		$this->deleted = [];
 
 		$this->store['source'] = [$this->source(slug: 'deepl', uuid: 'uuid-instantiated')];
-		$repair->run(output: $this->createMock(originalClassName: IOutput::class));
+		$repair->run(output: $this->createMock(type: IOutput::class));
 
 		$this->assertSame(expected: [], actual: $this->deleted);
 	}//end testASourceInstantiatedAfterTheCleanUpSurvivesTheNextRepair()
@@ -313,12 +313,12 @@ class SeededSourceCleanupTest extends TestCase {
 	 */
 	public function testAnIncompleteRunLeavesTheMarkerUnset(): void {
 		$values  = [];
-		$objects = $this->createMock(originalClassName: ObjectService::class);
+		$objects = $this->createMock(type: ObjectService::class);
 		$objects->method('findAll')->willThrowException(new RuntimeException(message: 'database gone'));
 		$this->objects = $objects;
 
 		$repair = new CleanSeededSources(cleanup: $this->cleanup(), appConfig: $this->appConfig(values: $values));
-		$repair->run(output: $this->createMock(originalClassName: IOutput::class));
+		$repair->run(output: $this->createMock(type: IOutput::class));
 
 		$this->assertSame(expected: [], actual: $values);
 	}//end testAnIncompleteRunLeavesTheMarkerUnset()
@@ -366,7 +366,7 @@ class SeededSourceCleanupTest extends TestCase {
 		$this->assertSame(expected: 0, actual: $tester->execute([]));
 		$this->assertStringContainsString(needle: 'Removed 2 source(s), 0 failed, 0 kept.', haystack: $tester->getDisplay());
 
-		$objects = $this->createMock(originalClassName: ObjectService::class);
+		$objects = $this->createMock(type: ObjectService::class);
 		$objects->method('findAll')->willReturnCallback(fn (array $config = []): array => ['results' => $this->store[$config['filters']['schema']]]);
 		$objects->method('deleteObject')->willThrowException(new RuntimeException('locked'));
 		$this->objects = $objects;
