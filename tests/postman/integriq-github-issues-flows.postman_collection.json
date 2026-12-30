@@ -1999,6 +1999,341 @@
 						],
 						"url": "{{mock}}/__requests"
 					}
+				},
+				{
+					"name": "N.74 the webhook secret the github-webhook trigger verifies with",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// The trigger's verification reads the credential named github-issues-webhook-secret as a plain secret.",
+									"pm.collectionVariables.set('webhookSecret', 'newman-webhook-secret-' + Date.now());"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('created', () => pm.expect([200, 201], pm.response.text().slice(0, 300)).to.include(pm.response.code));",
+									"const b = pm.response.json(); pm.collectionVariables.set('credWebhook', b.uuid || b.id);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{orBase}}/credentials"
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"name\": \"github-issues-webhook-secret\", \"provider\": \"generic-bearer\", \"secret\": \"{{webhookSecret}}\", \"allowedApps\": [\"integriq\"]}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "N.75 the address of the github-webhook trigger",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// OpenRegister gives every published webhook trigger a 32-character token; the delivery goes to /api/flows/hooks/{token}.",
+									"const flow = pm.response.json(); const nodes = flow.nodes || (flow.version || {}).nodes || [];",
+									"const trigger = nodes.find((n) => n.type === 'openregister.trigger-webhook') || {};",
+									"const token = (trigger.config || {}).token || '';",
+									"pm.test('the trigger has an address token', () => pm.expect(token, JSON.stringify(trigger).slice(0, 300)).to.match(/^[0-9a-f]{32}$/));",
+									"pm.collectionVariables.set('webhookToken', token);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{orBase}}/flows/{{flow_github-webhook}}"
+						}
+					}
+				},
+				{
+					"name": "N.76 someone comments on the story's issue on GitHub",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// A comment on the story's issue as GitHub delivers it: the issue as the mock holds it, a comment by octo-example,",
+									"// signed with the webhook secret N.74 stored, the way GitHub signs it (HMAC-SHA256 of the body, hex, sha256= prefix).",
+									"pm.collectionVariables.set('humanCommentText', 'Newman webhook comment by octo-example ' + Date.now());",
+									"pm.sendRequest({ url: pm.variables.replaceIn('{{mock}}/__issues'), method: 'GET' }, (err, res) => {",
+									"  const all = err ? [] : res.json(); const list = Array.isArray(all) ? all : Object.values(all);",
+									"  const issue = list.find((i) => i.number === 21) || { number: 21, title: 'Synthetic story' };",
+									"  const now = new Date().toISOString(); const id = Date.now();",
+									"  const body = JSON.stringify({ action: 'created', issue: issue,",
+									"    comment: { id: id, body: pm.collectionVariables.get('humanCommentText'), user: { login: 'octo-example', type: 'User' },",
+									"      html_url: 'https://github.com/example/sandbox/issues/21#issuecomment-' + id, created_at: now, updated_at: now },",
+									"    repository: { full_name: 'example/sandbox' }, sender: { login: 'octo-example' } });",
+									"  pm.request.body.raw = body;",
+									"  const signature = CryptoJS.HmacSHA256(body, pm.collectionVariables.get('webhookSecret')).toString(CryptoJS.enc.Hex);",
+									"  pm.request.headers.upsert({ key: 'X-Hub-Signature-256', value: 'sha256=' + signature });",
+									"  pm.request.headers.upsert({ key: 'X-GitHub-Delivery', value: 'newman-' + id });",
+									"});"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// The webhook answers 202 with the run it started; a wrong signature or an unknown token would answer 401 or 404.",
+									"pm.test('the delivery is accepted', () => pm.expect(pm.response.code, pm.response.text().slice(0, 300)).to.equal(202));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "X-GitHub-Event",
+								"value": "issue_comment"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{orBase}}/flows/hooks/{{webhookToken}}"
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					}
+				},
+				{
+					"name": "N.77 the comment landed on the story's case as an internal note",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const text = pm.collectionVariables.get('humanCommentText');",
+									"const body = pm.response.json(); const notes = body.results || body || [];",
+									"const hits = (Array.isArray(notes) ? notes : []).filter((n) => n.message === text);",
+									"// The webhook run is asynchronous; give it up to ten reads.",
+									"const n = Number(pm.collectionVariables.get('retryN77') || 0);",
+									"if (hits.length === 0 && n < 10) { pm.collectionVariables.set('retryN77', n + 1); setTimeout(() => {}, 1500); postman.setNextRequest(pm.info.requestName); return; }",
+									"pm.collectionVariables.set('retryN77', 0);",
+									"pm.test('the comment is one note on the story\\'s case', () => pm.expect(hits, JSON.stringify(notes).slice(0, 500)).to.have.length(1));",
+									"pm.test('the note is internal, so github-note-outbound has nothing to send', () => pm.expect((hits[0] || {}).visibility).to.equal('internal'));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{orBase}}/objects/dossiq/case/{{storyCaseId}}/notes?_limit=200"
+						}
+					}
+				},
+				{
+					"name": "N.78 the comment was not written back to GitHub (echo)",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// Let a flow that should not write have the moment one that should would need.",
+									"setTimeout(() => {}, 3000);"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const text = pm.collectionVariables.get('humanCommentText');",
+									"const echoes = pm.response.json().filter((r) => (r.method === 'POST' || r.method === 'PATCH') && JSON.stringify(r.body || {}).includes(text));",
+									"pm.test('no write to GitHub carries the comment', () => pm.expect(echoes, JSON.stringify(echoes).slice(0, 500)).to.have.length(0));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{mock}}/__requests"
+						}
+					}
+				},
+				{
+					"name": "N.79 the app's own bot comments on the story's issue",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// A comment on the story's issue as GitHub delivers it: the issue as the mock holds it, a comment by integriq-example[bot],",
+									"// signed with the webhook secret N.74 stored, the way GitHub signs it (HMAC-SHA256 of the body, hex, sha256= prefix).",
+									"pm.collectionVariables.set('botCommentText', 'Newman webhook comment by integriq-example[bot] ' + Date.now());",
+									"pm.sendRequest({ url: pm.variables.replaceIn('{{mock}}/__issues'), method: 'GET' }, (err, res) => {",
+									"  const all = err ? [] : res.json(); const list = Array.isArray(all) ? all : Object.values(all);",
+									"  const issue = list.find((i) => i.number === 21) || { number: 21, title: 'Synthetic story' };",
+									"  const now = new Date().toISOString(); const id = Date.now();",
+									"  const body = JSON.stringify({ action: 'created', issue: issue,",
+									"    comment: { id: id, body: pm.collectionVariables.get('botCommentText'), user: { login: 'integriq-example[bot]', type: 'Bot' },",
+									"      html_url: 'https://github.com/example/sandbox/issues/21#issuecomment-' + id, created_at: now, updated_at: now },",
+									"    repository: { full_name: 'example/sandbox' }, sender: { login: 'integriq-example[bot]' } });",
+									"  pm.request.body.raw = body;",
+									"  const signature = CryptoJS.HmacSHA256(body, pm.collectionVariables.get('webhookSecret')).toString(CryptoJS.enc.Hex);",
+									"  pm.request.headers.upsert({ key: 'X-Hub-Signature-256', value: 'sha256=' + signature });",
+									"  pm.request.headers.upsert({ key: 'X-GitHub-Delivery', value: 'newman-' + id });",
+									"});"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// The webhook answers 202 with the run it started; a wrong signature or an unknown token would answer 401 or 404.",
+									"pm.test('the delivery is accepted', () => pm.expect(pm.response.code, pm.response.text().slice(0, 300)).to.equal(202));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "X-GitHub-Event",
+								"value": "issue_comment"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{orBase}}/flows/hooks/{{webhookToken}}"
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					}
+				},
+				{
+					"name": "N.80 the bot's comment was not filed on the case",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// Give the run the bot's delivery started the same time N.77 gives the human one.",
+									"setTimeout(() => {}, 3000);"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const text = pm.collectionVariables.get('botCommentText');",
+									"const body = pm.response.json(); const notes = body.results || body || [];",
+									"const hits = (Array.isArray(notes) ? notes : []).filter((n) => n.message === text);",
+									"pm.test('the app\\'s own comment is not filed as a note', () => pm.expect(hits, JSON.stringify(hits).slice(0, 500)).to.have.length(0));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{orBase}}/objects/dossiq/case/{{storyCaseId}}/notes?_limit=200"
+						}
+					}
+				},
+				{
+					"name": "N.81 the bot's comment started no write to GitHub (echo)",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// Let a flow that should not write have the moment one that should would need.",
+									"setTimeout(() => {}, 3000);"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const text = pm.collectionVariables.get('botCommentText');",
+									"const echoes = pm.response.json().filter((r) => (r.method === 'POST' || r.method === 'PATCH') && JSON.stringify(r.body || {}).includes(text));",
+									"pm.test('no write to GitHub carries the comment of the app\\'s bot', () => pm.expect(echoes, JSON.stringify(echoes).slice(0, 500)).to.have.length(0));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{mock}}/__requests"
+						}
+					}
 				}
 			]
 		},
@@ -2070,6 +2405,27 @@
 							}
 						}
 					]
+				},
+				{
+					"name": "cleanup the webhook secret",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('gone', () => pm.expect([200, 204, 404]).to.include(pm.response.code));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{orBase}}/credentials/{{credWebhook}}"
+						}
+					}
 				}
 			]
 		},
