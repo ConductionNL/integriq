@@ -38,7 +38,7 @@ use OCA\Integriq\Service\Helper\RegisterSave;
 use OCA\Integriq\Service\Kiss\CallEventLog;
 use OCA\Integriq\Service\Kiss\KlantinteractiesClient;
 use OCA\Integriq\Service\Kiss\KlantinteractiesProviderInterface;
-use OCA\Integriq\Service\Kiss\LogKlantinteractiesProvider;
+use OCA\Integriq\Service\Kiss\KlantinteractiesProviderRegistry;
 use OCA\Integriq\Service\Security\ActiveSourceLookup;
 use OCA\Integriq\Service\Security\RawSourceResolver;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -119,8 +119,7 @@ class KissSyncService implements KissSyncServiceInterface {
 	 * Constructor.
 	 *
 	 * @param ORObjectService $objectService OR object service for source/klantcontact persistence.
-	 * @param LogKlantinteractiesProvider $logProvider The sandbox provider binding.
-	 * @param KlantinteractiesClient $restProvider The generic REST provider binding.
+	 * @param KlantinteractiesProviderRegistry $providers The Klantinteracties bindings, keyed by provider id.
 	 * @param IL10N $l The localization service.
 	 * @param LoggerInterface $logger Logger for non-fatal diagnostics.
 	 * @param RawSourceResolver $rawSourceResolver Re-resolves the located source raw (ocon#242).
@@ -128,8 +127,7 @@ class KissSyncService implements KissSyncServiceInterface {
 	 */
 	public function __construct(
 		private readonly ORObjectService $objectService,
-		private readonly LogKlantinteractiesProvider $logProvider,
-		private readonly KlantinteractiesClient $restProvider,
+		private readonly KlantinteractiesProviderRegistry $providers,
 		private readonly IL10N $l,
 		private readonly LoggerInterface $logger,
 		private readonly RawSourceResolver $rawSourceResolver,
@@ -547,12 +545,7 @@ class KissSyncService implements KissSyncServiceInterface {
 	 * @spec openspec/specs/kiss-kcc-bridge/spec.md
 	 */
 	public function resolveProvider(array $configuration): KlantinteractiesProviderInterface {
-		$provider = ($configuration['provider'] ?? 'log');
-		if ($provider === 'rest') {
-			return $this->restProvider;
-		}
-
-		return $this->logProvider;
+		return $this->providers->resolve(configuration: $configuration);
 	}//end resolveProvider()
 
 	/**

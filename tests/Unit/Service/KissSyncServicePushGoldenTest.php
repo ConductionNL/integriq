@@ -143,8 +143,7 @@ class KissSyncServicePushGoldenTest extends TestCase {
 
 		return new KissSyncService(
 			$objects,
-			$this->createMock(LogKlantinteractiesProvider::class),
-			$rest,
+			new \OCA\Integriq\Service\Kiss\KlantinteractiesProviderRegistry($this->createMock(LogKlantinteractiesProvider::class), $rest),
 			$l10n,
 			$logger,
 			new RawSourceResolver($objects, $logger),

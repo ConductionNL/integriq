@@ -24,6 +24,7 @@ persisted decrypted.
 - GIVEN a future alternative VNG-Klantinteracties-compatible backend
 - WHEN it implements `KlantinteractiesProviderInterface`
 - THEN it SHALL be selectable via `configuration.provider` with no change to `KissSyncService` or `KissController`
+- @e2e exclude covered by `tests/Unit/Service/Kiss/KlantinteractiesProviderRegistryTest.php::testAThirdBackendIsSelectableByItsProviderId` and `::testABindingAddedLaterIsSelectable` (phpunit); a binding registered under its own provider id is what `KissSyncService::resolveProvider` answers for that `configuration.provider`, and `::testTheShippedBindingsAndTheDefaultStay` keeps log and rest as they were
 
 #### Scenario: the log provider pulls nothing without a network call or secret
 - GIVEN a KISS source with `configuration.provider: log` (or absent)

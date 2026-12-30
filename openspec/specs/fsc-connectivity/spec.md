@@ -23,6 +23,7 @@ persisted decrypted.
 - GIVEN a future alternative FSC-compatible transport (e.g. one backed by a real Outway sidecar with client-certificate auth)
 - WHEN it implements `FscConnectivityProviderInterface`
 - THEN it SHALL be selectable via `configuration.provider` with no change to `FscCallService` or `FscController`
+- @e2e exclude covered by `tests/Unit/Service/Fsc/FscProviderRegistryTest.php::testAThirdTransportIsSelectableByItsProviderId` and `::testABindingAddedLaterIsSelectable` (phpunit); a binding registered under its own provider id is what `FscCallService::resolveProvider` answers for that `configuration.provider`, and `::testTheShippedBindingsAndTheDefaultStay` keeps log and rest as they were
 
 #### Scenario: the log provider performs no network call
 - GIVEN a source with `configuration.provider: log` (or absent)

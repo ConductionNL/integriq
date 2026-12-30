@@ -188,8 +188,10 @@ class SourceRawReadContractTest extends TestCase {
 			),
 			'Kiss' => new KissSyncService(
 				$fake,
-				$this->createMock(LogKlantinteractiesProvider::class),
-				$this->getMockBuilder(KlantinteractiesClient::class)->disableOriginalConstructor()->getMock(),
+				new \OCA\Integriq\Service\Kiss\KlantinteractiesProviderRegistry(
+					$this->createMock(LogKlantinteractiesProvider::class),
+					$this->getMockBuilder(KlantinteractiesClient::class)->disableOriginalConstructor()->getMock()
+				),
 				$this->l10n(),
 				$logger,
 				$resolver,

@@ -163,8 +163,7 @@ class KissSyncServiceTest extends TestCase {
 
 		$this->service = new KissSyncService(
 			$this->objectService,
-			$this->logProvider,
-			$this->restProvider,
+			new \OCA\Integriq\Service\Kiss\KlantinteractiesProviderRegistry($this->logProvider, $this->restProvider),
 			$this->l,
 			$this->logger,
 			new RawSourceResolver($this->objectService, $this->logger),

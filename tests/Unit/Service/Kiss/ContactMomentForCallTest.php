@@ -252,8 +252,7 @@ class ContactMomentForCallTest extends TestCase {
 
 		return new KissSyncService(
 			$objectService,
-			$recorder,
-			$this->getMockBuilder(KlantinteractiesClient::class)->disableOriginalConstructor()->getMock(),
+			new \OCA\Integriq\Service\Kiss\KlantinteractiesProviderRegistry($recorder, $this->getMockBuilder(KlantinteractiesClient::class)->disableOriginalConstructor()->getMock()),
 			$l,
 			new NullLogger(),
 			new RawSourceResolver($objectService, new NullLogger()),
