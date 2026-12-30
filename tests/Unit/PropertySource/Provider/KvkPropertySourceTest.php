@@ -76,7 +76,7 @@ class KvkPropertySourceTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheIdIsKvk(): void {
-		$this->assertSame('kvk', (new KvkPropertySource($this->gateway()))->id());
+		$this->assertSame('kvk', (new KvkPropertySource($this->gateway()))->sourceId());
 	}//end testTheIdIsKvk()
 
 	/**
