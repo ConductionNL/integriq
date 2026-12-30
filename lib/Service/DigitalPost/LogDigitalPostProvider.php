@@ -87,6 +87,8 @@ class LogDigitalPostProvider implements DigitalPostProviderInterface {
 	 * @param array<string,mixed> $config The source configuration.
 	 *
 	 * @return DigitalPostResult A simulated delivery.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) DigitalPostResult::accepted() and refused() are the named constructors of a value object.
 	 */
 	public function send(array $message, array $config = []): DigitalPostResult {
 		unset($config);
@@ -108,6 +110,8 @@ class LogDigitalPostProvider implements DigitalPostProviderInterface {
 	 * @param array<string,mixed> $config The source configuration.
 	 *
 	 * @return DigitalPostResult A simulated delivery.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) DigitalPostResult::accepted() and refused() are the named constructors of a value object.
 	 */
 	public function status(string $providerReference, array $config = []): DigitalPostResult {
 		unset($config);

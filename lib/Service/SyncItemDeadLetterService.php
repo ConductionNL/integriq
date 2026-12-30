@@ -32,7 +32,6 @@ namespace OCA\Integriq\Service;
 
 use DateTime;
 use OCA\Integriq\Exception\InvalidMessageStateException;
-use OCA\Integriq\Service\Exchange\ExchangeRejectionService;
 use OCA\Integriq\Service\Helper\RegisterSave;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
@@ -70,28 +69,6 @@ class SyncItemDeadLetterService implements SyncItemDeadLetterServiceInterface {
 	) {
 
 	}//end __construct()
-
-	/**
-	 * Resolve SynchronizationService lazily from the container. Resolved
-	 * lazily (not constructor-injected) because SynchronizationService
-	 * itself lazily resolves THIS class for failure capture — a direct
-	 * two-way constructor dependency would be circular.
-	 *
-	 * @return SynchronizationService|null
-	 */
-	private function getSynchronizationService(): ?SynchronizationService {
-		try {
-			$service = $this->containerInterface->get(SynchronizationService::class);
-		} catch (\Throwable $e) {
-			return null;
-		}
-
-		if ($service instanceof SynchronizationService) {
-			return $service;
-		}
-
-		return null;
-	}//end getSynchronizationService()
 
 	/**
 	 * Append a single attempt entry to the audit trail.
@@ -337,14 +314,14 @@ class SyncItemDeadLetterService implements SyncItemDeadLetterServiceInterface {
 		// resubmits the record as a single-record exchange job
 		// (learniq-exchange-jobs-native design D6).
 		if (empty($data['exchangeJob']) === false) {
-			$resubmitter = $this->containerInterface->get(ExchangeRejectionService::class);
-			if ($resubmitter instanceof ExchangeRejectionService) {
-				return $resubmitter->resubmit(rejectionId: $entry->getUuid(), actor: $actorUid)['rejection'];
+			$resubmitted = $this->replayDispatch()->resubmitRejection(rejectionId: $entry->getUuid(), actor: $actorUid);
+			if ($resubmitted !== null) {
+				return $resubmitted;
 			}
 		}
 
 		$nowIso = (new DateTime())->format('c');
-		$replayErrorMessage = $this->attemptReplay(data: $data, id: $id);
+		$replayErrorMessage = $this->replayDispatch()->attempt(data: $data, id: $id);
 
 		// On failure the status remains 'failed' and the attempt is recorded.
 		$data = $this->withReplayOutcome(data: $data, actorUid: $actorUid, nowIso: $nowIso, errorMessage: $replayErrorMessage);
@@ -385,6 +362,15 @@ class SyncItemDeadLetterService implements SyncItemDeadLetterServiceInterface {
 	}//end withReplayOutcome()
 
 	/**
+	 * The replay targets, resolved through the container on use.
+	 *
+	 * @return DeadLetterReplayDispatch
+	 */
+	private function replayDispatch(): DeadLetterReplayDispatch {
+		return new DeadLetterReplayDispatch(container: $this->containerInterface, logger: $this->logger);
+	}//end replayDispatch()
+
+	/**
 	 * Refuse to replay a dead-letter entry that is not in the `failed` state.
 	 *
 	 * @param array $data The entry's object data.
@@ -402,33 +388,6 @@ class SyncItemDeadLetterService implements SyncItemDeadLetterServiceInterface {
 		}
 
 	}//end requireReplayable()
-
-	/**
-	 * Re-run the entry's synchronization item once.
-	 *
-	 * @param array  $data The entry's object data.
-	 * @param string $id   The dead-letter entry UUID, for the log.
-	 *
-	 * @return string|null Null when the replay succeeded, otherwise why it failed.
-	 */
-	private function attemptReplay(array $data, string $id): ?string {
-		$synchronizationId  = ($data['synchronization'] ?? null);
-		$synchronizationSvc = $this->getSynchronizationService();
-		if ($synchronizationSvc === null || empty($synchronizationId) === true) {
-			return 'Replay unavailable: SynchronizationService could not be resolved.';
-		}
-
-		try {
-			$synchronization = $synchronizationSvc->getSynchronization(id: $synchronizationId)->jsonSerialize();
-			$synchronizationSvc->replaySynchronizationItem(synchronization: $synchronization, payload: (array)($data['payload'] ?? []));
-		} catch (\Throwable $exception) {
-			$this->logger->warning('SyncItemDeadLetterService: replay attempt failed.', ['id' => $id, 'exception' => $exception->getMessage()]);
-			return $exception->getMessage();
-		}
-
-		return null;
-
-	}//end attemptReplay()
 
 	/**
 	 * Discard a dead-lettered sync item into the terminal `discarded` state
