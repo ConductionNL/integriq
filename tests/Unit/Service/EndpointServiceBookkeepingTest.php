@@ -419,25 +419,41 @@ class EndpointServiceBookkeepingTest extends TestCase {
 	}//end testAnIgnoredFilterIsCheckedAgainInPhp()
 
 	/**
-	 * The same endpoint asked again in one request is answered without another lookup, also when it has no product.
+	 * An endpoint's product is looked up once per request: a second ask for
+	 * the same endpoint answers from memory, another endpoint looks up again.
 	 *
 	 * @return void
 	 */
-	public function testTheAnswerIsKeptPerEndpoint(): void {
+	public function testAProductIsLookedUpOncePerEndpoint(): void {
 		$product = ObjectServiceMockBuilder::objectEntity($this, ['endpoints' => ['ep-1']], 'product-1');
 		$objects = $this->createMock(ORObjectService::class);
-		$objects->expects($this->exactly(2))
-			->method('findAll')
-			->willReturnCallback(
-				static fn (array $config): array => ['results' => (($config['filters']['endpoints'] === 'ep-1') ? [$product] : [])]
-			);
+		$objects->expects($this->exactly(2))->method('findAll')->willReturn(['results' => [$product]]);
 		$service = $this->service(['orObjectService' => $objects]);
 
 		$this->assertSame($product, $service->resolveProductForEndpoint(ObjectServiceMockBuilder::objectEntity($this, [], 'ep-1')));
 		$this->assertSame($product, $service->resolveProductForEndpoint(ObjectServiceMockBuilder::objectEntity($this, [], 'ep-1')));
-		$this->assertNull($service->resolveProductForEndpoint(ObjectServiceMockBuilder::objectEntity($this, [], 'ep-9')));
-		$this->assertNull($service->resolveProductForEndpoint(ObjectServiceMockBuilder::objectEntity($this, [], 'ep-9')));
-	}//end testTheAnswerIsKeptPerEndpoint()
+		$this->assertNull($service->resolveProductForEndpoint(ObjectServiceMockBuilder::objectEntity($this, [], 'ep-2')));
+		$this->assertNull($service->resolveProductForEndpoint(ObjectServiceMockBuilder::objectEntity($this, [], 'ep-2')));
+	}//end testAProductIsLookedUpOncePerEndpoint()
+
+	/**
+	 * A failed lookup (the filtered query and the full read both throw) is not remembered: the next ask tries again.
+	 *
+	 * @return void
+	 */
+	public function testAFailedProductLookupIsTriedAgain(): void {
+		$product = ObjectServiceMockBuilder::objectEntity($this, ['endpoints' => ['ep-1']], 'product-1');
+		$objects = $this->createMock(ORObjectService::class);
+		$objects->expects($this->exactly(3))->method('findAll')->willReturnOnConsecutiveCalls(
+			$this->throwException(new RuntimeException('index gone')),
+			$this->throwException(new RuntimeException('index gone')),
+			['results' => [$product]]
+		);
+		$service = $this->service(['orObjectService' => $objects]);
+
+		$this->assertNull($service->resolveProductForEndpoint(ObjectServiceMockBuilder::objectEntity($this, [], 'ep-1')));
+		$this->assertSame($product, $service->resolveProductForEndpoint(ObjectServiceMockBuilder::objectEntity($this, [], 'ep-1')));
+	}//end testAFailedProductLookupIsTriedAgain()
 
 	/**
 	 * A resolved consumer without a uuid adds no consumer field to the inbound call log.

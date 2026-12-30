@@ -470,11 +470,15 @@ class EndpointService implements EndpointServiceInterface {
 	private array $deprecationHeaders = [];
 
 	/**
-	 * The api_product resolved per endpoint uuid, null when none lists it.
+	 * The api_product each endpoint (by uuid) resolved to in the current
+	 * request, null for none. An authenticated gateway call asks for it twice
+	 * (deprecation headers and the tier rate limit); each lookup loads up to
+	 * 500 products, so the second answer comes from here. Cleared at the
+	 * start of every handleRequest().
 	 *
 	 * @var array<string, ObjectEntity|null>
 	 */
-	private array $productsByEndpoint = [];
+	private array $productByEndpoint = [];
 
 	/**
 	 * The GET endpoint per "<register>/<schema>" target, looked up once per service instance.
@@ -731,11 +735,7 @@ class EndpointService implements EndpointServiceInterface {
 	 * @spec openspec/specs/endpoint-runtime/spec.md#requirement-inbound-observability-logging-for-api-product-scoped-endpoints-req-ep-009
 	 */
 	public function handleRequest(ObjectEntity $endpoint, IRequest $request, string $path): Response {
-		$this->rateLimitHeaders = [];
-		$this->deprecationHeaders = [];
-		$this->proxiedAnswer = false;
-		$this->callerAuthenticated = false;
-		$this->flowRuleRan = false;
+		$this->resetCallState();
 		$startTime = microtime(true);
 
 		// Resolve the endpoint's api_product (if any) once, up front, so both
@@ -2170,8 +2170,8 @@ class EndpointService implements EndpointServiceInterface {
 	 * up to 500 products, the cap used elsewhere for small admin-curated
 	 * collections. Either way the membership is checked again in PHP, so a
 	 * backend that ignores the filter still answers correctly. The answer is
-	 * kept per endpoint for the life of this service: the gateway asks for it
-	 * up to three times in one request.
+	 * kept per endpoint for the current request (`productByEndpoint`, cleared
+	 * by resetCallState()).
 	 *
 	 * When an endpoint's uuid is (unusually) referenced by more than one
 	 * `api_product` row, the first match is used — normal usage keeps each
@@ -2190,14 +2190,15 @@ class EndpointService implements EndpointServiceInterface {
 			return null;
 		}
 
-		if (array_key_exists($endpointUuid, $this->productsByEndpoint) === true) {
-			return $this->productsByEndpoint[$endpointUuid];
+		if (array_key_exists($endpointUuid, $this->productByEndpoint) === true) {
+			return $this->productByEndpoint[$endpointUuid];
 		}
 
 		$filters = ['register' => 'integriq', 'schema' => 'api_product'];
 		try {
 			$matches = $this->findProducts(filters: $filters + ['endpoints' => $endpointUuid]);
 		} catch (\Throwable) {
+			// Any failure of the filtered query, a refused array filter or not, gets one full read before it is logged.
 			try {
 				$matches = $this->findProducts(filters: $filters);
 			} catch (\Throwable $e) {
@@ -2207,7 +2208,7 @@ class EndpointService implements EndpointServiceInterface {
 		}
 
 		$product = $this->productListing(matches: $matches, endpointUuid: $endpointUuid);
-		$this->productsByEndpoint[$endpointUuid] = $product;
+		$this->productByEndpoint[$endpointUuid] = $product;
 		return $product;
 	}//end resolveProductForEndpoint()
 
@@ -2250,12 +2251,12 @@ class EndpointService implements EndpointServiceInterface {
 	}//end productListing()
 
 	/**
-	 * Whether a findAll row is a product whose `endpoints` list holds the uuid.
+	 * Whether an entry of a findAll() answer is a product whose `endpoints` lists the uuid.
 	 *
-	 * @param mixed  $product      One row of a findAll answer.
+	 * @param mixed  $product      The entry.
 	 * @param string $endpointUuid The endpoint's uuid.
 	 *
-	 * @return bool True when the row is a product listing the endpoint.
+	 * @return bool True when it is such a product.
 	 *
 	 * @psalm-assert-if-true ObjectEntity $product
 	 */
@@ -2265,8 +2266,23 @@ class EndpointService implements EndpointServiceInterface {
 		}
 
 		$endpoints = ($product->getObject()['endpoints'] ?? []);
+
 		return is_array($endpoints) === true && in_array($endpointUuid, $endpoints, true) === true;
 	}//end productLists()
+
+	/**
+	 * Clears the state one handleRequest() call keeps for its own response.
+	 *
+	 * @return void
+	 */
+	private function resetCallState(): void {
+		$this->rateLimitHeaders = [];
+		$this->deprecationHeaders = [];
+		$this->productByEndpoint = [];
+		$this->proxiedAnswer = false;
+		$this->callerAuthenticated = false;
+		$this->flowRuleRan = false;
+	}//end resetCallState()
 
 	/**
 	 * Build the RFC 8594 `Deprecation`/`Sunset` header pair for a product's
