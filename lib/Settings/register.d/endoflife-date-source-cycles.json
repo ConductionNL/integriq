@@ -9,7 +9,7 @@
           "slug": "endoflife-date-php-cycles-mapping"
         },
         "name": "endoflife.date PHP cycles mapping",
-        "description": "Maps one /api/php.json cycle entry to an eol_cycle object. `product` is the literal \"php\" (renders verbatim through the Twig mapping engine: no {{ }} markers; design.md Decision 4). `discontinued` uses an explicit `{{ discontinued|default('') }}` Twig template (not a bare dot-path copy) because endoflife.date does not report this key for every product/cycle. A bare field-name mapping value falls through to the Twig-literal branch when the key is absent, which would wrongly write the literal word \"discontinued\" instead of an empty string.",
+        "description": "Maps one /api/php.json cycle entry to an eol_cycle object. `product` is the literal \"php\" (renders verbatim through the Twig mapping engine: no {{ }} markers; design.md Decision 4). `discontinued` uses an explicit `{{ discontinued|default('') }}` Twig template (not a bare dot-path copy) because endoflife.date does not report this key for every product/cycle. A bare field-name mapping value falls through to the Twig-literal branch when the key is absent, which would wrongly write the literal word \"discontinued\" instead of an empty string. `lts` is mapped to one string shape (\"true\", the ISO date upstream sends, or an empty string for false), because the schema can hold only one type (design.md Decision 6).",
         "mapping": {
           "product": "php",
           "cycle": "cycle",
@@ -18,7 +18,7 @@
           "support": "support",
           "latest": "latest",
           "latestReleaseDate": "latestReleaseDate",
-          "lts": "lts",
+          "lts": "{{ lts|default(false) is same as(true) ? 'true' : lts|default('') }}",
           "discontinued": "{{ discontinued|default('') }}"
         },
         "cast": {
@@ -27,7 +27,7 @@
           "discontinued": "string"
         },
         "passThrough": false,
-        "version": "1.0.0"
+        "version": "1.1.0"
       },
       {
         "@self": {
@@ -73,7 +73,7 @@
           "slug": "endoflife-date-nodejs-cycles-mapping"
         },
         "name": "endoflife.date Node.js cycles mapping",
-        "description": "Maps one /api/nodejs.json cycle entry to an eol_cycle object. `product` is the literal \"nodejs\" (renders verbatim through the Twig mapping engine: no {{ }} markers; design.md Decision 4). `discontinued` uses an explicit `{{ discontinued|default('') }}` Twig template (not a bare dot-path copy) because endoflife.date does not report this key for every product/cycle. A bare field-name mapping value falls through to the Twig-literal branch when the key is absent, which would wrongly write the literal word \"discontinued\" instead of an empty string.",
+        "description": "Maps one /api/nodejs.json cycle entry to an eol_cycle object. `product` is the literal \"nodejs\" (renders verbatim through the Twig mapping engine: no {{ }} markers; design.md Decision 4). `discontinued` uses an explicit `{{ discontinued|default('') }}` Twig template (not a bare dot-path copy) because endoflife.date does not report this key for every product/cycle. A bare field-name mapping value falls through to the Twig-literal branch when the key is absent, which would wrongly write the literal word \"discontinued\" instead of an empty string. `lts` is mapped to one string shape (\"true\", the ISO date upstream sends, or an empty string for false), because the schema can hold only one type (design.md Decision 6).",
         "mapping": {
           "product": "nodejs",
           "cycle": "cycle",
@@ -82,7 +82,7 @@
           "support": "support",
           "latest": "latest",
           "latestReleaseDate": "latestReleaseDate",
-          "lts": "lts",
+          "lts": "{{ lts|default(false) is same as(true) ? 'true' : lts|default('') }}",
           "discontinued": "{{ discontinued|default('') }}"
         },
         "cast": {
@@ -91,7 +91,7 @@
           "discontinued": "string"
         },
         "passThrough": false,
-        "version": "1.0.0"
+        "version": "1.1.0"
       },
       {
         "@self": {
@@ -137,7 +137,7 @@
           "slug": "endoflife-date-python-cycles-mapping"
         },
         "name": "endoflife.date Python cycles mapping",
-        "description": "Maps one /api/python.json cycle entry to an eol_cycle object. `product` is the literal \"python\" (renders verbatim through the Twig mapping engine: no {{ }} markers; design.md Decision 4). `discontinued` uses an explicit `{{ discontinued|default('') }}` Twig template (not a bare dot-path copy) because endoflife.date does not report this key for every product/cycle. A bare field-name mapping value falls through to the Twig-literal branch when the key is absent, which would wrongly write the literal word \"discontinued\" instead of an empty string.",
+        "description": "Maps one /api/python.json cycle entry to an eol_cycle object. `product` is the literal \"python\" (renders verbatim through the Twig mapping engine: no {{ }} markers; design.md Decision 4). `discontinued` uses an explicit `{{ discontinued|default('') }}` Twig template (not a bare dot-path copy) because endoflife.date does not report this key for every product/cycle. A bare field-name mapping value falls through to the Twig-literal branch when the key is absent, which would wrongly write the literal word \"discontinued\" instead of an empty string. `lts` is mapped to one string shape (\"true\", the ISO date upstream sends, or an empty string for false), because the schema can hold only one type (design.md Decision 6).",
         "mapping": {
           "product": "python",
           "cycle": "cycle",
@@ -146,7 +146,7 @@
           "support": "support",
           "latest": "latest",
           "latestReleaseDate": "latestReleaseDate",
-          "lts": "lts",
+          "lts": "{{ lts|default(false) is same as(true) ? 'true' : lts|default('') }}",
           "discontinued": "{{ discontinued|default('') }}"
         },
         "cast": {
@@ -155,7 +155,7 @@
           "discontinued": "string"
         },
         "passThrough": false,
-        "version": "1.0.0"
+        "version": "1.1.0"
       },
       {
         "@self": {
@@ -201,7 +201,7 @@
           "slug": "endoflife-date-postgresql-cycles-mapping"
         },
         "name": "endoflife.date PostgreSQL cycles mapping",
-        "description": "Maps one /api/postgresql.json cycle entry to an eol_cycle object. `product` is the literal \"postgresql\" (renders verbatim through the Twig mapping engine: no {{ }} markers; design.md Decision 4). `discontinued` uses an explicit `{{ discontinued|default('') }}` Twig template (not a bare dot-path copy) because endoflife.date does not report this key for every product/cycle. A bare field-name mapping value falls through to the Twig-literal branch when the key is absent, which would wrongly write the literal word \"discontinued\" instead of an empty string.",
+        "description": "Maps one /api/postgresql.json cycle entry to an eol_cycle object. `product` is the literal \"postgresql\" (renders verbatim through the Twig mapping engine: no {{ }} markers; design.md Decision 4). `discontinued` uses an explicit `{{ discontinued|default('') }}` Twig template (not a bare dot-path copy) because endoflife.date does not report this key for every product/cycle. A bare field-name mapping value falls through to the Twig-literal branch when the key is absent, which would wrongly write the literal word \"discontinued\" instead of an empty string. `lts` is mapped to one string shape (\"true\", the ISO date upstream sends, or an empty string for false), because the schema can hold only one type (design.md Decision 6).",
         "mapping": {
           "product": "postgresql",
           "cycle": "cycle",
@@ -210,7 +210,7 @@
           "support": "support",
           "latest": "latest",
           "latestReleaseDate": "latestReleaseDate",
-          "lts": "lts",
+          "lts": "{{ lts|default(false) is same as(true) ? 'true' : lts|default('') }}",
           "discontinued": "{{ discontinued|default('') }}"
         },
         "cast": {
@@ -219,7 +219,7 @@
           "discontinued": "string"
         },
         "passThrough": false,
-        "version": "1.0.0"
+        "version": "1.1.0"
       },
       {
         "@self": {
@@ -265,7 +265,7 @@
           "slug": "endoflife-date-mysql-cycles-mapping"
         },
         "name": "endoflife.date MySQL cycles mapping",
-        "description": "Maps one /api/mysql.json cycle entry to an eol_cycle object. `product` is the literal \"mysql\" (renders verbatim through the Twig mapping engine: no {{ }} markers; design.md Decision 4). `discontinued` uses an explicit `{{ discontinued|default('') }}` Twig template (not a bare dot-path copy) because endoflife.date does not report this key for every product/cycle. A bare field-name mapping value falls through to the Twig-literal branch when the key is absent, which would wrongly write the literal word \"discontinued\" instead of an empty string.",
+        "description": "Maps one /api/mysql.json cycle entry to an eol_cycle object. `product` is the literal \"mysql\" (renders verbatim through the Twig mapping engine: no {{ }} markers; design.md Decision 4). `discontinued` uses an explicit `{{ discontinued|default('') }}` Twig template (not a bare dot-path copy) because endoflife.date does not report this key for every product/cycle. A bare field-name mapping value falls through to the Twig-literal branch when the key is absent, which would wrongly write the literal word \"discontinued\" instead of an empty string. `lts` is mapped to one string shape (\"true\", the ISO date upstream sends, or an empty string for false), because the schema can hold only one type (design.md Decision 6).",
         "mapping": {
           "product": "mysql",
           "cycle": "cycle",
@@ -274,7 +274,7 @@
           "support": "support",
           "latest": "latest",
           "latestReleaseDate": "latestReleaseDate",
-          "lts": "lts",
+          "lts": "{{ lts|default(false) is same as(true) ? 'true' : lts|default('') }}",
           "discontinued": "{{ discontinued|default('') }}"
         },
         "cast": {
@@ -283,7 +283,7 @@
           "discontinued": "string"
         },
         "passThrough": false,
-        "version": "1.0.0"
+        "version": "1.1.0"
       },
       {
         "@self": {
@@ -329,7 +329,7 @@
           "slug": "endoflife-date-nextcloud-cycles-mapping"
         },
         "name": "endoflife.date Nextcloud cycles mapping",
-        "description": "Maps one /api/nextcloud.json cycle entry to an eol_cycle object. `product` is the literal \"nextcloud\" (renders verbatim through the Twig mapping engine: no {{ }} markers; design.md Decision 4). `discontinued` uses an explicit `{{ discontinued|default('') }}` Twig template (not a bare dot-path copy) because endoflife.date does not report this key for every product/cycle. A bare field-name mapping value falls through to the Twig-literal branch when the key is absent, which would wrongly write the literal word \"discontinued\" instead of an empty string.",
+        "description": "Maps one /api/nextcloud.json cycle entry to an eol_cycle object. `product` is the literal \"nextcloud\" (renders verbatim through the Twig mapping engine: no {{ }} markers; design.md Decision 4). `discontinued` uses an explicit `{{ discontinued|default('') }}` Twig template (not a bare dot-path copy) because endoflife.date does not report this key for every product/cycle. A bare field-name mapping value falls through to the Twig-literal branch when the key is absent, which would wrongly write the literal word \"discontinued\" instead of an empty string. `lts` is mapped to one string shape (\"true\", the ISO date upstream sends, or an empty string for false), because the schema can hold only one type (design.md Decision 6).",
         "mapping": {
           "product": "nextcloud",
           "cycle": "cycle",
@@ -338,7 +338,7 @@
           "support": "support",
           "latest": "latest",
           "latestReleaseDate": "latestReleaseDate",
-          "lts": "lts",
+          "lts": "{{ lts|default(false) is same as(true) ? 'true' : lts|default('') }}",
           "discontinued": "{{ discontinued|default('') }}"
         },
         "cast": {
@@ -347,7 +347,7 @@
           "discontinued": "string"
         },
         "passThrough": false,
-        "version": "1.0.0"
+        "version": "1.1.0"
       },
       {
         "@self": {
@@ -393,7 +393,7 @@
           "slug": "endoflife-date-wordpress-cycles-mapping"
         },
         "name": "endoflife.date WordPress cycles mapping",
-        "description": "Maps one /api/wordpress.json cycle entry to an eol_cycle object. `product` is the literal \"wordpress\" (renders verbatim through the Twig mapping engine: no {{ }} markers; design.md Decision 4). `discontinued` uses an explicit `{{ discontinued|default('') }}` Twig template (not a bare dot-path copy) because endoflife.date does not report this key for every product/cycle. A bare field-name mapping value falls through to the Twig-literal branch when the key is absent, which would wrongly write the literal word \"discontinued\" instead of an empty string.",
+        "description": "Maps one /api/wordpress.json cycle entry to an eol_cycle object. `product` is the literal \"wordpress\" (renders verbatim through the Twig mapping engine: no {{ }} markers; design.md Decision 4). `discontinued` uses an explicit `{{ discontinued|default('') }}` Twig template (not a bare dot-path copy) because endoflife.date does not report this key for every product/cycle. A bare field-name mapping value falls through to the Twig-literal branch when the key is absent, which would wrongly write the literal word \"discontinued\" instead of an empty string. `lts` is mapped to one string shape (\"true\", the ISO date upstream sends, or an empty string for false), because the schema can hold only one type (design.md Decision 6).",
         "mapping": {
           "product": "wordpress",
           "cycle": "cycle",
@@ -402,7 +402,7 @@
           "support": "support",
           "latest": "latest",
           "latestReleaseDate": "latestReleaseDate",
-          "lts": "lts",
+          "lts": "{{ lts|default(false) is same as(true) ? 'true' : lts|default('') }}",
           "discontinued": "{{ discontinued|default('') }}"
         },
         "cast": {
@@ -411,7 +411,7 @@
           "discontinued": "string"
         },
         "passThrough": false,
-        "version": "1.0.0"
+        "version": "1.1.0"
       },
       {
         "@self": {
@@ -457,7 +457,7 @@
           "slug": "endoflife-date-laravel-cycles-mapping"
         },
         "name": "endoflife.date Laravel cycles mapping",
-        "description": "Maps one /api/laravel.json cycle entry to an eol_cycle object. `product` is the literal \"laravel\" (renders verbatim through the Twig mapping engine: no {{ }} markers; design.md Decision 4). `discontinued` uses an explicit `{{ discontinued|default('') }}` Twig template (not a bare dot-path copy) because endoflife.date does not report this key for every product/cycle. A bare field-name mapping value falls through to the Twig-literal branch when the key is absent, which would wrongly write the literal word \"discontinued\" instead of an empty string.",
+        "description": "Maps one /api/laravel.json cycle entry to an eol_cycle object. `product` is the literal \"laravel\" (renders verbatim through the Twig mapping engine: no {{ }} markers; design.md Decision 4). `discontinued` uses an explicit `{{ discontinued|default('') }}` Twig template (not a bare dot-path copy) because endoflife.date does not report this key for every product/cycle. A bare field-name mapping value falls through to the Twig-literal branch when the key is absent, which would wrongly write the literal word \"discontinued\" instead of an empty string. `lts` is mapped to one string shape (\"true\", the ISO date upstream sends, or an empty string for false), because the schema can hold only one type (design.md Decision 6).",
         "mapping": {
           "product": "laravel",
           "cycle": "cycle",
@@ -466,7 +466,7 @@
           "support": "support",
           "latest": "latest",
           "latestReleaseDate": "latestReleaseDate",
-          "lts": "lts",
+          "lts": "{{ lts|default(false) is same as(true) ? 'true' : lts|default('') }}",
           "discontinued": "{{ discontinued|default('') }}"
         },
         "cast": {
@@ -475,7 +475,7 @@
           "discontinued": "string"
         },
         "passThrough": false,
-        "version": "1.0.0"
+        "version": "1.1.0"
       },
       {
         "@self": {
