@@ -93,7 +93,7 @@ class SubjectEnvelopeServiceEdgesTest extends TestCase {
 	 */
 	private static function signed(string $payload): string {
 		$key = new JWK(values: ['kty' => 'oct', 'k' => rtrim(string: strtr(base64_encode(string: self::KEY), '+/', '-_'), characters: '=')]);
-		$jws = (new JWSBuilder(signatureAlgorithmManager: new AlgorithmManager(algorithms: [new HS256()])))->create()
+		$jws = (new JWSBuilder(signatureAlgorithmManager: new AlgorithmManager(algorithms: [new HS256()])))
 			->withPayload(payload: $payload)
 			->addSignature(signatureKey: $key, protectedHeader: ['alg' => 'HS256', 'typ' => 'JWT'])
 			->build();

@@ -85,7 +85,7 @@ class LtiAdHocSourceCallPathTest extends TestCase {
 	 * @return void
 	 */
 	public function testAToolKeySetResolvesThroughTheRealCallService(): void {
-		$jwk = JWKFactory::createRSAKey(2048, ['kid' => 'tool-kid', 'alg' => 'RS256', 'use' => 'sig']);
+		$jwk = (new JWKFactory())->rsa(2048, ['kid' => 'tool-kid', 'alg' => 'RS256', 'use' => 'sig']);
 		$callService = $this->callServiceAnswering(body: (string)json_encode(['keys' => [$jwk->toPublic()->jsonSerialize()]]));
 
 		$cacheFactory = $this->createMock(ICacheFactory::class);
