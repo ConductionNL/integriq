@@ -719,7 +719,7 @@
 					"name": "G.5 a dossiq case type",
 					"request": {
 						"method": "GET",
-						"url": "{{base_url}}/index.php/apps/openregister/api/objects/dossiq/caseType?_limit=1",
+						"url": "{{base_url}}/index.php/apps/openregister/api/objects/dossiq/caseType?_limit=500",
 						"header": [
 							{
 								"key": "Content-Type",
@@ -741,8 +741,16 @@
 							"script": {
 								"type": "text/javascript",
 								"exec": [
-									"const t = (pm.response.json().results || [])[0] || {};",
-									"pm.collectionVariables.set('caseType', t.id || t.uuid || (t['@self'] || {}).id || '');"
+									"const all = pm.response.json().results || [];",
+									"const idOf = (o) => (typeof o === 'string' ? o : (o && (o.id || o.uuid || (o['@self'] || {}).id))) || '';",
+									"const t = all[0] || {};",
+									"pm.collectionVariables.set('caseType', idOf(t));",
+									"// A new case starts in its case type's initial status, and a case can only move along an edge, so G.5a",
+									"// needs to know where each type starts: the status:ready status must be that one, or the poll's move",
+									"// to it ends 'no_edge_to_status'.",
+									"const initial = {};",
+									"all.forEach((c) => { initial[idOf(c)] = idOf(c.initialStatus); });",
+									"pm.collectionVariables.set('caseTypeInitialStatuses', JSON.stringify(initial));"
 								]
 							}
 						}
@@ -785,9 +793,12 @@
 									"all.filter((s) => !s.isFinal).forEach((s) => { const t = typeOf(s); (byType[t] = byType[t] || []).push(s); });",
 									"let type = pm.collectionVariables.get('caseType');",
 									"if ((byType[type] || []).length < 3) { type = Object.keys(byType).find((t) => t !== '' && byType[t].length >= 3) || type; }",
-									"const statuses = (byType[type] || []).slice().sort((a, b) => (a.order || 0) - (b.order || 0));",
-									"pm.test('a case type with three open statuses', () => pm.expect(statuses.length).to.be.at.least(3));",
 									"const idOf = (s) => s.id || s.uuid || (s['@self'] || {}).id;",
+									"// The status a new case starts in comes first, so status:ready maps to a status the case already is in.",
+									"let initialId = '';",
+									"try { initialId = (JSON.parse(pm.collectionVariables.get('caseTypeInitialStatuses') || '{}'))[type] || ''; } catch (e) { initialId = ''; }",
+									"const statuses = (byType[type] || []).slice().sort((a, b) => (idOf(b) === initialId) - (idOf(a) === initialId) || (a.order || 0) - (b.order || 0));",
+									"pm.test('a case type with three open statuses', () => pm.expect(statuses.length).to.be.at.least(3));",
 									"if (statuses.length >= 3) {",
 									"  pm.collectionVariables.set('caseType', type);",
 									"  pm.collectionVariables.set('statusReadyUuid', idOf(statuses[0]));",
