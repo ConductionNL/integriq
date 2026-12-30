@@ -140,7 +140,6 @@
   <violation rule="PHPMD\Rule\Naming\ShortMethodName" file="lib/PropertySource/Provider/BagPropertySource.php" method="id"/>
   <violation rule="PHPMD\Rule\Naming\ShortMethodName" file="lib/PropertySource/Provider/BrpPropertySource.php" method="id"/>
   <violation rule="PHPMD\Rule\Naming\ShortMethodName" file="lib/PropertySource/Provider/KvkPropertySource.php" method="id"/>
-  <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/PropertySource/ResolvedValue.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Repair/MaterializeCatalogItems.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Repair/MigrateDsoStamConnection.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Repair/MigrateStoredJobClasses.php"/>
