@@ -104,12 +104,8 @@ class MigrateFlowApplicationId implements IRepairStep {
 		}
 
 		$output->info(
-			sprintf(
-				'MigrateFlowApplicationId: %d flow(s) moved to %s, %d refused as duplicates.',
-				$counts['moved'],
-				self::NEW_APP_ID,
-				$counts['refused']
-			)
+			'MigrateFlowApplicationId: '.$counts['moved'].' flow(s) moved to '.self::NEW_APP_ID
+			.', '.$counts['refused'].' refused as duplicates.'
 		);
 	}//end run()
 
@@ -126,24 +122,35 @@ class MigrateFlowApplicationId implements IRepairStep {
 
 		$taken = array_map(fn (array $row): string => $this->key(row: $row), $this->rowsUnder(app: self::NEW_APP_ID));
 		foreach ($this->rowsUnder(app: self::OLD_APP_ID) as $row) {
-			if (($row['slug'] ?? null) !== null && in_array($this->key(row: $row), $taken, true) === true) {
-				$this->logger->warning(
-					'MigrateFlowApplicationId: flow slug already exists under the new application id; left alone.',
-					['slug' => $row['slug'], 'organisation' => $row['organisation'] ?? null]
-				);
-				$counts['refused']++;
-				continue;
-			}
-
-			$this->db->executeStatement(
-				'UPDATE `*PREFIX*'.self::TABLE.'` SET `app` = ? WHERE `id` = ? AND `app` = ?',
-				[self::NEW_APP_ID, (int) $row['id'], self::OLD_APP_ID]
-			);
-			$counts['moved']++;
+			$counts[$this->moveOne(row: $row, taken: $taken)]++;
 		}
 
 		return $counts;
 	}//end moveAll()
+
+	/**
+	 * Move one flow, unless its slug is already taken under the new id in its organisation.
+	 *
+	 * @param array<string, mixed> $row   The flow row.
+	 * @param array<int, string>   $taken The keys already under the new id.
+	 *
+	 * @return string The outcome: `moved` or `refused`.
+	 */
+	private function moveOne(array $row, array $taken): string {
+		if (($row['slug'] ?? null) !== null && in_array($this->key(row: $row), $taken, true) === true) {
+			$this->logger->warning(
+				'MigrateFlowApplicationId: flow slug already exists under the new application id; left alone.',
+				['slug' => $row['slug'], 'organisation' => $row['organisation'] ?? null]
+			);
+			return 'refused';
+		}
+
+		$this->db->executeStatement(
+			'UPDATE `*PREFIX*'.self::TABLE.'` SET `app` = ? WHERE `id` = ? AND `app` = ?',
+			[self::NEW_APP_ID, (int) $row['id'], self::OLD_APP_ID]
+		);
+		return 'moved';
+	}//end moveOne()
 
 	/**
 	 * The flows stored under one application id.
