@@ -38,10 +38,10 @@ RIS payload → decidesk OR object shape (Twig mappings, lenient on source field
 straight into decidesk's OR objects. One sync per (source × object type), 11 total.
 
 The OpenBesluitvorming meeting and motion syncs read the bulk export
-(`/api/export/snapshot`, NDJSON, `format: jsonl`). One run reads one page of at
-most 1,000 records from its `cursor` (`meeting:` or `motion:`); the following
-page starts at the `X-Next-Cursor` response header, which the sync engine does
-not follow yet (integriq#5562). The agenda item sync reads one meeting at a time
+(`/api/export/snapshot`, NDJSON, `format: jsonl`). A run starts at its `cursor`
+(`meeting:` or `motion:`) and reads pages of at most 1,000 records, sending the
+`X-Next-Cursor` response header of each page as the next `cursor`, until
+`X-Has-More` is false. A run that stops early resumes from the last cursor it read. The agenda item sync reads one meeting at a time
 (`/api/entities/{{meetingId}}`). OpenBesluitvorming
 allows 60 requests a minute per client.
 

@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Tests\Unit\Configuration;
 
+use OCA\Integriq\Service\Synchronization\PageNavigation;
 use PHPUnit\Framework\TestCase;
 use Twig\Environment;
 use Twig\Loader\ArrayLoader;
@@ -249,6 +250,24 @@ class DecideskRisImportBundleTest extends TestCase {
 		}
 
 	}//end testTheOpenBesluitvormingExportSyncsKeepOnlyTheirEntityType()
+
+	/**
+	 * The two export syncs follow the X-Next-Cursor header page after page, so a run reads a whole council.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/sync-cursor-header-pagination/specs/synchronization-engine/spec.md#requirement-a-synchronization-follows-a-next-page-cursor-from-a-response-header
+	 */
+	public function testTheOpenBesluitvormingExportSyncsFollowTheCursorHeader(): void {
+		foreach (['meetings-to-decidesk-meetings', 'motions-to-decidesk-decisions'] as $name) {
+			$sourceConfig = $this->json('synchronizations/openbesluitvorming-' . $name . '.json')['sourceConfig'];
+
+			$this->assertSame('X-Next-Cursor', $sourceConfig['cursorHeader'], $name);
+			$this->assertSame('cursor', $sourceConfig['cursorParameter'], $name);
+			$this->assertSame('X-Has-More', $sourceConfig['hasMoreHeader'], $name);
+			$this->assertSame(PageNavigation::MODE_CURSOR_HEADER, PageNavigation::mode(sourceConfig: $sourceConfig), $name);
+		}
+	}//end testTheOpenBesluitvormingExportSyncsFollowTheCursorHeader()
 
 	/**
 	 * A GemeenteOplossingen export record becomes a Meeting whose title has the
