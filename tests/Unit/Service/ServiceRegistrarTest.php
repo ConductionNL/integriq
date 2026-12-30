@@ -388,6 +388,8 @@ use OCA\Integriq\Service\Tables\TablesSyncAdapter;
 use OCA\Integriq\Service\Tables\TablesSyncAdapterInterface;
 use OCA\Integriq\Service\Adapter\DataInfra\Database\DatabaseConnectionFactoryInterface;
 use OCA\Integriq\Service\Adapter\DataInfra\Database\DbalDatabaseConnectionFactory;
+use OCA\Integriq\Service\Adapter\DataInfra\DatabaseAdapter;
+use OCA\Integriq\Service\Adapter\DataInfra\DatabaseSourceInterface;
 use OCA\Integriq\Service\UwlrEduVService;
 use OCA\Integriq\Service\UwlrEduVServiceInterface;
 use OCA\Integriq\Service\VerzuimloketService;
@@ -591,6 +593,7 @@ class ServiceRegistrarTest extends TestCase {
 		LookupAllowlistInterface::class => LookupAllowlist::class,
 		XmlEncoderInterface::class => ArrayToXml::class,
 		ApiDesignFindingWaiverInterface::class => ApiDesignFindingStore::class,
+		DatabaseSourceInterface::class => DatabaseAdapter::class,
 		MappingLookupInterface::class => MappingLookup::class,
 		HermiqVerdictClient::class => HttpHermiqVerdictClient::class,
 		PassworkCredentialStore::class => BrokerPassworkCredentialStore::class,
