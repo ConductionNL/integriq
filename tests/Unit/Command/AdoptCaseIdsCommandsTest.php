@@ -58,7 +58,7 @@ final class AdoptCaseIdsCommandsTest extends TestCase {
 	 */
 	#[DataProvider('commands')]
 	public function testRegistersItsNameAndTheApplyOption(string $commandClass, string $migrationClass, string $name): void {
-		$command = new $commandClass($this->createMock(originalClassName: $migrationClass));
+		$command = new $commandClass($this->createMock(type: $migrationClass));
 
 		self::assertSame(expected: $name, actual: $command->getName());
 		self::assertStringContainsString(needle: 'Dry run unless --apply is given.', haystack: $command->getDescription());
@@ -71,12 +71,15 @@ final class AdoptCaseIdsCommandsTest extends TestCase {
 	 *
 	 * @param class-string<Command> $commandClass The command.
 	 * @param class-string $migrationClass Its migration.
+	 * @param string $name Its occ name (asserted by the test above).
 	 *
 	 * @return void
+	 *
+	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) the data provider hands every test all three values.
 	 */
 	#[DataProvider('commands')]
-	public function testHandsApplyToItsMigration(string $commandClass, string $migrationClass): void {
-		$migration = $this->createMock(originalClassName: $migrationClass);
+	public function testHandsApplyToItsMigration(string $commandClass, string $migrationClass, string $name): void {
+		$migration = $this->createMock(type: $migrationClass);
 		$migration->expects($this->once())->method('run')->with(true)->willReturn(['scanned' => 4, 'failed' => 0]);
 
 		$tester = new CommandTester(command: new $commandClass($migration));

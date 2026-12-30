@@ -57,8 +57,8 @@ class PeppolInboundStoreTest extends TestCase {
 	 * @return void
 	 */
 	protected function setUp(): void {
-		$this->objects = $this->createMock(originalClassName: ORObjectService::class);
-		$this->logger  = $this->createMock(originalClassName: LoggerInterface::class);
+		$this->objects = $this->createMock(type: ORObjectService::class);
+		$this->logger  = $this->createMock(type: LoggerInterface::class);
 	}//end setUp()
 
 	/**
@@ -79,7 +79,7 @@ class PeppolInboundStoreTest extends TestCase {
 	 * @return ObjectEntity
 	 */
 	private function row(array $data, string $uuid='uuid-1'): ObjectEntity {
-		$row = $this->createMock(originalClassName: ObjectEntity::class);
+		$row = $this->createMock(type: ObjectEntity::class);
 		$row->method('getObject')->willReturn($data);
 		$row->method('getUuid')->willReturn($uuid);
 

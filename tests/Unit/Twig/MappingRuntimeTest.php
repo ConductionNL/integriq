@@ -394,11 +394,11 @@ final class MappingRuntimeTest extends TestCase {
 	 * @spec openspec/specs/authentication-twig/spec.md#scenario-getfilecontents-returns-the-contents-of-the-file-with-that-id
 	 */
 	public function testGetFileContentsOfAnObjectThatIsNotFoundIsNull(): void {
-		$openRegister = $this->createMock(originalClassName: \OCA\OpenRegister\Service\ObjectService::class);
+		$openRegister = $this->createMock(type: \OCA\OpenRegister\Service\ObjectService::class);
 		$openRegister->expects($this->once())->method('find')->with('missing')->willReturn(null);
 		$this->objectService->method('getOpenRegisters')->willReturn($openRegister);
 
-		$fileService = $this->createMock(originalClassName: FileService::class);
+		$fileService = $this->createMock(type: FileService::class);
 		$fileService->expects($this->never())->method('getFilesForEntity');
 
 		$runtime = new MappingRuntime(

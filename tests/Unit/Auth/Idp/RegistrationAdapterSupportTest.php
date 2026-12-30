@@ -23,14 +23,14 @@ namespace OCA\Integriq\Tests\Unit\Auth\Idp;
 use OCA\Integriq\Auth\Idp\Adapter\RegistrationAdapterSupport;
 use OCA\Integriq\Exception\IdpAssertionException;
 use OCA\Integriq\Exception\IdpSecretRefusedException;
-use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\CoversTrait;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The helpers every registration-backed IdP adapter shares: provider id, the assurance spellings that
  * reach the floor, credential reads that never leak a secret refusal, and stream bodies.
  */
-#[CoversClass(RegistrationAdapterSupport::class)]
+#[CoversTrait(RegistrationAdapterSupport::class)]
 class RegistrationAdapterSupportTest extends TestCase {
 
 	/**

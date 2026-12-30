@@ -40,7 +40,7 @@ class EudiOfferRowFactoryTest extends TestCase {
 	 * @return EudiOfferRowFactory
 	 */
 	private function factory(): EudiOfferRowFactory {
-		$signature = $this->createMock(originalClassName: WebhookSignatureService::class);
+		$signature = $this->createMock(type: WebhookSignatureService::class);
 		$signature->method('generateSecret')->willReturn('signing-secret');
 
 		return new EudiOfferRowFactory(signatureService: $signature);

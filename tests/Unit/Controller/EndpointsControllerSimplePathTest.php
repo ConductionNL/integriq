@@ -434,12 +434,12 @@ class EndpointsControllerSimplePathTest extends TestCase {
 	public function testTheFastPathAlsoCarriesDeprecationHeaders(): void {
 		$product = new ObjectEntity();
 		$product->setUuid('prod-1');
-		$service = $this->createMock(originalClassName: EndpointService::class);
+		$service = $this->createMock(type: EndpointService::class);
 		$service->method('resolveProductForEndpoint')->willReturn($product);
 		$service->method('buildDeprecationHeaders')->with($product)
 			->willReturn(['Deprecation' => 'true', 'Sunset' => 'Thu, 31 Dec 2026 00:00:00 GMT']);
 		$service->expects($this->once())->method('recordInboundCallLog')
-			->with($this->anything(), $product, 200, $this->isType(type: 'float'));
+			->with($this->anything(), $product, 200, $this->isFloat());
 
 		$response = $this->serveThroughTheFastPath(service: $service);
 
@@ -458,7 +458,7 @@ class EndpointsControllerSimplePathTest extends TestCase {
 	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-a-non-product-endpoint-s-successful-requests-are-still-not-logged
 	 */
 	public function testANonProductEndpointsSuccessfulRequestIsNotLogged(): void {
-		$service = $this->createMock(originalClassName: EndpointService::class);
+		$service = $this->createMock(type: EndpointService::class);
 		$service->method('resolveProductForEndpoint')->willReturn(null);
 		$service->expects($this->never())->method('recordInboundCallLog');
 		$service->expects($this->never())->method('buildDeprecationHeaders');

@@ -49,7 +49,6 @@ use Psr\Log\LoggerInterface;
 #[CoversClass(\OCA\Integriq\Event\DeliveryRequestedEvent::class)]
 #[CoversClass(\OCA\Integriq\Event\DeliveryConcludedEvent::class)]
 #[UsesClass(\OCA\Integriq\Service\WebhookSignatureService::class)]
-#[UsesClass(\OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder::class)]
 class EventServiceDeliverySeamTest extends TestCase {
 
 	/**

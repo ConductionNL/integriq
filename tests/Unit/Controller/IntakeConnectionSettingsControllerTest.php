@@ -74,9 +74,9 @@ final class IntakeConnectionSettingsControllerTest extends TestCase {
 	 * @return void
 	 */
 	protected function setUp(): void {
-		$this->connection = $this->createMock(originalClassName: PortalConnectionInterface::class);
-		$this->groups = $this->createMock(originalClassName: IntakeGroupsInterface::class);
-		$this->logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$this->connection = $this->createMock(type: PortalConnectionInterface::class);
+		$this->groups = $this->createMock(type: IntakeGroupsInterface::class);
+		$this->logger = $this->createMock(type: LoggerInterface::class);
 	}//end setUp()
 
 	/**
@@ -85,7 +85,7 @@ final class IntakeConnectionSettingsControllerTest extends TestCase {
 	 * @return IntakeConnectionSettingsController
 	 */
 	private function controller(): IntakeConnectionSettingsController {
-		return new class($this->createMock(originalClassName: IRequest::class), $this->connection, $this->createMock(originalClassName: IGroupManager::class), $this->groups, $this->createMock(originalClassName: IL10N::class), $this->logger) extends IntakeConnectionSettingsController {
+		return new class($this->createMock(type: IRequest::class), $this->connection, $this->createMock(type: IGroupManager::class), $this->groups, $this->createMock(type: IL10N::class), $this->logger) extends IntakeConnectionSettingsController {
 			/**
 			 * The intake group.
 			 *
@@ -254,7 +254,7 @@ final class IntakeConnectionSettingsControllerTest extends TestCase {
 				'consumer-1'
 			)
 			->willReturn($stored);
-		$account = $this->createMock(originalClassName: IUser::class);
+		$account = $this->createMock(type: IUser::class);
 		$account->method('getDisplayName')->willReturn('New User');
 		$this->connection->method('resolveAccount')->willReturn($account);
 		$this->groups->expects($this->once())->method('withdraw')->with('intake-test', 'old-user');
