@@ -81,7 +81,8 @@ class ExpressionSourceControllerTest extends TestCase {
 		?string $uid,
 		bool $isAdmin,
 		EnvironmentAllowlist $allowlist,
-		string $key = ''
+		string $key = '',
+		?LoggerInterface $logger = null
 	): ExpressionSourceController {
 		$request = $this->createMock(IRequest::class);
 		$request->method('getParam')->willReturn($key);
@@ -106,7 +107,7 @@ class ExpressionSourceControllerTest extends TestCase {
 			registry: new ExpressionValueSourceRegistry(logger: $this->createMock(LoggerInterface::class)),
 			userSession: $session,
 			groupManager: $groups,
-			logger: $this->createMock(LoggerInterface::class)
+			logger: ($logger ?? $this->createMock(LoggerInterface::class))
 		);
 	}//end controller()
 
@@ -153,6 +154,34 @@ class ExpressionSourceControllerTest extends TestCase {
 	}//end testAnAdministratorAddsAKeyAndItIsRecorded()
 
 	/**
+	 * An administrator's addition is listed with who added it and when, and
+	 * the change is recorded in the log, naming the key and the person.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/expression-value-sources/spec.md#scenario-an-administrator-adds-a-key-and-the-addition-is-recorded
+	 */
+	public function testTheAdditionIsListedWithItsPrincipalAndTimeAndRecorded(): void {
+		$allowlist = $this->allowlist();
+		$logger = $this->createMock(type: LoggerInterface::class);
+		$logger->expects($this->once())
+			->method('info')
+			->with(
+				$this->logicalAnd(
+					$this->stringContains(string: 'beheerder'),
+					$this->stringContains(string: '"BRP_BASE_URL"')
+				)
+			);
+
+		$response = $this->controller(uid: 'beheerder', isAdmin: true, allowlist: $allowlist, key: 'BRP_BASE_URL', logger: $logger)->add();
+
+		$this->assertSame(expected: 201, actual: $response->getStatus());
+		$entry = $allowlist->entries()['BRP_BASE_URL'];
+		$this->assertSame(expected: 'beheerder', actual: $entry['addedBy']);
+		$this->assertNotFalse(condition: strtotime($entry['addedAt']), message: 'the addition carries the time it was made');
+	}//end testTheAdditionIsListedWithItsPrincipalAndTimeAndRecorded()
+
+	/**
 	 * 🔴 A wildcard is refused at the endpoint, with the reason.
 	 *
 	 * @return void
@@ -171,6 +200,8 @@ class ExpressionSourceControllerTest extends TestCase {
 	 * 🔴 The rendered list shows keys and never a value.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/expression-value-sources/spec.md#scenario-adding-a-key-does-not-print-its-value
 	 */
 	public function testTheRenderedListShowsKeysAndNeverAValue(): void {
 		$allowlist = $this->allowlist();
