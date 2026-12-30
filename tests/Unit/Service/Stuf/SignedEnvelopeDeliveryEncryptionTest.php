@@ -148,6 +148,8 @@ class SignedEnvelopeDeliveryEncryptionTest extends TestCase {
 	 * An answer that cannot be decrypted fails the call with the reason; nothing is passed on.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/digikoppeling-adapter/spec.md#scenario-an-answer-that-cannot-be-decrypted-fails-the-call
 	 */
 	public function testAnUndecryptableAnswerFailsTheCall(): void {
 		$delivery = $this->delivery(responses: [new Response(200, [], '<EncryptedAnswer/>')]);

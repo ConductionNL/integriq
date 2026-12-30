@@ -97,6 +97,8 @@ class SynchronizationMockSourceFetchTest extends TestCase {
 	 * A mock source answers with its canned records as one page, and nothing is called.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/source-management/spec.md#scenario-a-synchronization-over-a-mock-source-reads-the-canned-records
 	 */
 	public function testAMockSourceAnswersFromItsConfigurationWithoutACall(): void {
 		$callService = $this->createMock(CallService::class);
@@ -116,6 +118,8 @@ class SynchronizationMockSourceFetchTest extends TestCase {
 	 * A source that stopped carrying every record answers an empty page, not a failed one.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/source-management/spec.md#scenario-a-mock-source-that-stopped-carrying-a-record
 	 */
 	public function testAnEmptyCannedAnswerIsAnEmptyPageNotAFailure(): void {
 		$callService = $this->createMock(CallService::class);
@@ -152,6 +156,9 @@ class SynchronizationMockSourceFetchTest extends TestCase {
 	 * A source without the flag, or with it off, still calls out.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/source-management/spec.md#scenario-removing-the-mock-flag-restores-the-real-upstream-call
+	 * @spec openspec/specs/source-management/spec.md#scenario-a-live-source-is-still-called
 	 */
 	public function testALiveSourceStillCallsOut(): void {
 		$callLog = new ObjectEntity();
@@ -185,6 +192,8 @@ class SynchronizationMockSourceFetchTest extends TestCase {
 	 * Removing the flag, even with the canned body left behind, makes the fetch call the upstream again.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/source-management/spec.md#scenario-removing-the-mock-flag-restores-the-real-upstream-call
 	 */
 	public function testRemovingTheMockFlagRestoresTheRealCall(): void {
 		$callLog = new ObjectEntity();

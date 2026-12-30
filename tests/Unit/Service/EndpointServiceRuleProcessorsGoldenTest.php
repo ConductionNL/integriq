@@ -553,6 +553,11 @@ class EndpointServiceRuleProcessorsGoldenTest extends TestCase {
 	 * Every case behaves as the golden file records.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/webhook-signing/spec.md#scenario-a-correctly-signed-inbound-webhook-passes-the-gate
+	 * @spec openspec/specs/webhook-signing/spec.md#scenario-the-secret-is-used-base64-decoded
+	 * @spec openspec/specs/webhook-signing/spec.md#scenario-a-replayed-request-outside-the-tolerance-window-is-rejected
+	 * @spec openspec/specs/webhook-signing/spec.md#scenario-a-tampered-body-is-rejected-before-side-effects
 	 */
 	public function testEveryCaseMatchesTheGoldenFile(): void {
 		$actual = [];

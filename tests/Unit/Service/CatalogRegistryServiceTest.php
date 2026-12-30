@@ -116,6 +116,8 @@ class CatalogRegistryServiceTest extends TestCase {
 	 * register.d seed fragment carrying a source object (REQ-003).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/psp-source-template/spec.md#scenario-the-template-appears-in-the-catalogs-assembled-entries
 	 */
 	public function testCollectAssemblesFromAllThreeSources(): void {
 		$this->registry->withProviders(
@@ -285,6 +287,8 @@ class CatalogRegistryServiceTest extends TestCase {
 	 * The three service desk templates show under Service management.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/service-desk-connectors/spec.md#scenario-an-administrator-links-topdesk-for-stackiq
 	 */
 	public function testServiceDeskTemplatesAreServiceManagement(): void {
 		$bySlug = array_column($this->makeService()->collect(), null, 'slug');
@@ -595,6 +599,7 @@ class CatalogRegistryServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-21-platform-bookkeeping-catalogue-items/specs/connector-catalog/spec.md#requirement-bookkeeping-connectors-are-catalogue-templates-in-bookkeeping-categories-req-cat-bk-001
+	 * @spec openspec/specs/connector-catalog/spec.md#scenario-a-new-bookkeeping-template-has-no-bookkeeping-category
 	 */
 	public function testEveryBookkeepingTemplateHasABookkeepingCategory(): void {
 		$this->assertSame(['Bank', 'Payments', 'E-invoicing', 'Tax filing', 'Commerce', 'Payroll'], CatalogRegistryService::BOOKKEEPING_CATEGORIES);

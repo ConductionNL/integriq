@@ -178,6 +178,7 @@ class SourcesControllerTest extends TestCase {
 	 * never calls the source.
 	 *
 	 * @spec openspec/changes/archive/2026-11-17-integriq-tenant-scoping/specs/tenant-scoping/spec.md#requirement-a-user-only-reaches-their-own-organisations-integriq-objects-req-ten-001
+	 * @spec openspec/specs/tenant-scoping/spec.md#scenario-a-user-of-organisation-a-cannot-read-organisation-bs-source
 	 *
 	 * @return void
 	 */

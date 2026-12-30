@@ -53,6 +53,7 @@ describe('liveObjectSubscription teardown', () => {
 		unsubscribe.mockClear()
 	})
 
+	// @spec openspec/specs/realtime-updates/spec.md#scenario-navigating-away-releases-the-subscription
 	it('unsubscribes the active handle when the component unmounts', () => {
 		const wrapper = mountHost()
 		wrapper.vm.liveHandle = { id: 'handle-1' }

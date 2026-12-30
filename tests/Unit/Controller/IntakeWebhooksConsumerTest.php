@@ -111,6 +111,7 @@ class IntakeWebhooksConsumerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-10-07-intake-channels-on-the-consumer-model/specs/intake-channels/spec.md#scenario-an-account-without-the-create-right-answers-503
+	 * @spec openspec/specs/intake-channels/spec.md#scenario-an-account-without-the-create-right-answers-503
 	 */
 	public function testAVerdictAccountWithoutCreateAnswers503(): void {
 		$this->addAccount(uid: 'channel-intake', grants: ['read']);
@@ -131,6 +132,7 @@ class IntakeWebhooksConsumerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/intake-access/spec.md#requirement-intake-messages-and-verdicts-are-open-to-the-intake-account-the-handlers-and-administrators-only-req-iac-002
+	 * @spec openspec/specs/intake-access/spec.md#scenario-the-chosen-account-joins-the-intake-group
 	 */
 	public function testAFormSubmissionAccountWithoutCreateAnswers503(): void {
 		$this->addAccount(uid: 'channel-intake', grants: ['read']);
@@ -152,6 +154,8 @@ class IntakeWebhooksConsumerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-10-07-intake-channels-on-the-consumer-model/specs/intake-channels/spec.md#scenario-a-signed-delivery-without-a-session-is-stored-as-the-channels-account
+	 * @spec openspec/specs/intake-channels/spec.md#scenario-a-signed-delivery-without-a-session-is-stored-as-the-channels-account
+	 * @spec openspec/specs/intake-access/spec.md#scenario-the-chosen-account-joins-the-intake-group
 	 */
 	public function testASignedFormSubmissionIsStoredAsTheConnectionsAccount(): void {
 		$this->addWebhookConsumer(profile: WebhookProfiles::intakeChannel(channelId: 'form-submission'), userId: 'channel-intake');
@@ -173,6 +177,7 @@ class IntakeWebhooksConsumerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-10-07-intake-channels-on-the-consumer-model/specs/intake-channels/spec.md#scenario-each-channel-has-its-own-connection
+	 * @spec openspec/specs/intake-channels/spec.md#scenario-each-channel-has-its-own-connection
 	 */
 	public function testEachChannelHasItsOwnConnection(): void {
 		$this->addWebhookConsumer(profile: WebhookProfiles::intakeChannel(channelId: 'verdicts'), userId: 'channel-intake');
@@ -192,6 +197,7 @@ class IntakeWebhooksConsumerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-10-07-intake-channels-on-the-consumer-model/specs/intake-channels/spec.md#scenario-a-wrong-signature-answers-401
+	 * @spec openspec/specs/intake-channels/spec.md#scenario-a-wrong-signature-answers-401
 	 */
 	public function testAWrongSignatureAnswers401(): void {
 		$this->addWebhookConsumer(profile: WebhookProfiles::intakeChannel(channelId: 'form-submission'), userId: 'channel-intake');

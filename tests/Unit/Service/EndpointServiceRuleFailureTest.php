@@ -47,6 +47,8 @@ class EndpointServiceRuleFailureTest extends TestCase {
 	 * A throwing rule answers 500 and the later rule never runs.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/rule-pipeline/spec.md#scenario-rule-exception-surfaces-as-http-500
 	 */
 	public function testAThrowingRuleAnswers500AndStopsThePipeline(): void {
 		$rules = ['r1' => $this->rule(name: 'broken', type: 'bogus-type', order: 1), 'r2' => $this->rule(name: 'later', type: 'error', order: 2)];

@@ -234,6 +234,7 @@ final class StaffToUntisSetTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/staff-timetable-sync/spec.md#requirement-a-new-or-departing-employee-reaches-untis-without-a-manual-step-req-hrs-001
+	 * @spec openspec/specs/staff-timetable-sync/spec.md#scenario-a-leaver-is-made-inactive-not-deleted
 	 */
 	public function testALeaverIsMadeInactiveNotDeleted(): void {
 		$sent = $this->map(slug: 'staff-to-untis-teacher', input: 'employee-leaver.json');

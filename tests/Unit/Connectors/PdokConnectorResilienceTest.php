@@ -148,6 +148,8 @@ class PdokConnectorResilienceTest extends TestCase {
 	/**
 	 * Without a cache factory the connector warns once and still answers from upstream.
 	 *
+	 * @spec openspec/specs/pdok-adapter/spec.md#scenario-icache-unavailable-falls-through-uncached
+	 *
 	 * @return void
 	 */
 	public function testItWorksWithoutACache(): void {
@@ -197,6 +199,8 @@ class PdokConnectorResilienceTest extends TestCase {
 	/**
 	 * Exhausted 429 retries answer stale, count a failure and are logged as an error.
 	 *
+	 * @spec openspec/specs/pdok-adapter/spec.md#scenario-three-consecutive-429-responses-exhaust-retries
+	 *
 	 * @return void
 	 */
 	public function testExhausted429RetriesAnswerStale(): void {
@@ -223,6 +227,8 @@ class PdokConnectorResilienceTest extends TestCase {
 
 	/**
 	 * The fifth consecutive failure opens the breaker, which then short-circuits.
+	 *
+	 * @spec openspec/specs/pdok-adapter/spec.md#scenario-5-consecutive-5xx-responses-open-the-circuit-breaker
 	 *
 	 * @return void
 	 */

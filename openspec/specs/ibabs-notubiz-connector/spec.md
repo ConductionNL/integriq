@@ -23,10 +23,13 @@ The connector MUST establish authenticated connections to the iBabs REST API usi
 #### Scenario: Update rate limit fields from response headers
 - **WHEN** an iBabs API call returns rate limit headers (`X-RateLimit-Remaining`, `X-RateLimit-Reset`) and CallService processes the response
 - **THEN** the Source entity's rate limit fields are updated automatically (existing CallService.sourceRateLimit() behavior) preventing excessive API calls
+- @e2e exclude covered by `tests/Unit/Service/CallServiceRateLimitEntityTest.php::testResponseRateLimitHeadersUpdateTheSourceFields` (phpunit); the remaining and reset headers of a response become the source's rateLimitRemaining and rateLimitReset
 
 #### Scenario: Handle expired or revoked API key
 - **WHEN** the iBabs API key expires or is revoked and the next API call returns HTTP 401
 - **THEN** the CallLog records the failure, the Source status is updated to "error", and a Nextcloud notification is sent to the administrator
+
+- @e2e exclude covered in part by `tests/Unit/Service/IBabsConnectorServiceTest.php::testPushProposalWithAnExpiredKeyAnswersInvalidKey` (phpunit): a 401 on the upload answers failure, no vergaderstuk id and the message 'Invalid API key'; the Source status update and the administrator notification have no code or test yet
 
 ### Requirement: Collegevoorstel Push to iBabs (REQ-RIS-002)
 

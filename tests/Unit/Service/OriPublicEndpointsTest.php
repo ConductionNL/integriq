@@ -300,6 +300,10 @@ class OriPublicEndpointsTest extends TestCase {
 	 * served by one path pattern under the validation prefix.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/ori-public-serving/spec.md#scenario-an-anonymous-caller-reads-the-events-list-without-credentials
+	 * @spec openspec/specs/ori-public-serving/spec.md#scenario-motions-and-amendments-are-discriminated-by-decisiontype-on-list
+	 * @spec openspec/specs/ori-public-serving/spec.md#scenario-draft-meetings-are-excluded-from-the-events-list
 	 */
 	public function testElevenAnonymousEndpointsCarryOriControllersFilters(): void {
 		foreach (self::RESOURCES as $resource => [$schema, $filters]) {
@@ -387,6 +391,9 @@ class OriPublicEndpointsTest extends TestCase {
 	 * each item in OriSerializer's shape; no paging key leaks through.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/ori-public-serving/spec.md#scenario-title-maps-to-name-when-name-is-absent
+	 * @spec openspec/specs/ori-public-serving/spec.md#scenario-collection-envelope-shape-matches-ori-not-the-default-pagination-envelope
 	 */
 	public function testAListAnswersInTheOriShape(): void {
 		$body = $this->afterRules(
@@ -429,6 +436,8 @@ class OriPublicEndpointsTest extends TestCase {
 	 * One object answers the item shape alone: the list rule does not wrap it.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/ori-public-serving/spec.md#scenario-collection-envelope-shape-matches-ori-not-the-default-pagination-envelope
 	 */
 	public function testOneObjectAnswersTheItemWithoutTheListEnvelope(): void {
 		$body = $this->afterRules('events', $this->meeting());
@@ -450,6 +459,7 @@ class OriPublicEndpointsTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-ori-public-serving/specs/ori-public-serving/spec.md#requirement-field-projection-to-ori-popolo-json-ld-shape-req-oripub-003
+	 * @spec openspec/specs/ori-public-serving/spec.md#scenario-email-is-present-only-for-organization-person-types
 	 *
 	 * @spec openspec/specs/ori-public-serving/spec.md#scenario-email-is-present-only-for-organizationperson-types
 	 */
@@ -634,6 +644,8 @@ class OriPublicEndpointsTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-the-collection-is-narrowed-over-the-callers-own-filter
+	 * @spec openspec/specs/ori-public-serving/spec.md#scenario-draft-meetings-are-excluded-from-the-events-list
+	 * @spec openspec/specs/ori-public-serving/spec.md#scenario-an-anonymous-caller-reads-the-events-list-without-credentials
 	 */
 	public function testTheEventsListReachesDecidiqsMeetingsAndOnlyPublishedOnes(): void {
 		$service = $this->service($this->decidiqResolver());
@@ -743,6 +755,8 @@ class OriPublicEndpointsTest extends TestCase {
 	 * unidentified caller is not throttled and the limiter is not asked.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-an-endpoint-without-the-setting-is-not-throttled
 	 */
 	public function testAnEndpointWithoutAnAnonymousLimitIsNotThrottled(): void {
 		$rateLimit = $this->createMock(InboundRateLimitService::class);

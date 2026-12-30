@@ -92,6 +92,7 @@ class LogFscConnectivityProviderTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-07-15-fsc-connectivity/specs/fsc-connectivity/spec.md#scenario-a-known-organisation-and-service-resolve-to-a-routable-endpoint
+	 * @spec openspec/specs/fsc-connectivity/spec.md#scenario-a-known-organisation-and-service-resolve-to-a-routable-endpoint
 	 */
 	public function testResolveServiceResolvesKnownEntry(): void {
 		$resolution = $this->provider->resolveService(
@@ -113,6 +114,7 @@ class LogFscConnectivityProviderTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-07-15-fsc-connectivity/specs/fsc-connectivity/spec.md#scenario-an-unknown-organisation-is-rejected-before-any-call-is-attempted
+	 * @spec openspec/specs/fsc-connectivity/spec.md#scenario-an-unknown-organisation-is-rejected-before-any-call-is-attempted
 	 */
 	public function testResolveServiceThrowsForUnknownOrganisation(): void {
 		$this->expectException(FscDirectoryException::class);
@@ -128,6 +130,7 @@ class LogFscConnectivityProviderTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-07-15-fsc-connectivity/specs/fsc-connectivity/spec.md#scenario-a-known-organisation-with-an-unknown-service-is-rejected
+	 * @spec openspec/specs/fsc-connectivity/spec.md#scenario-a-known-organisation-with-an-unknown-service-is-rejected
 	 */
 	public function testResolveServiceThrowsForUnknownService(): void {
 		$this->expectException(FscDirectoryException::class);

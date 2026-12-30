@@ -28,7 +28,7 @@ instead of `deliverMessage`. The method MUST log + rethrow on any exception, and
 created `event_message` ObjectEntities.
 
 #### Scenario: an event with no matching subscriptions produces zero messages
-@e2e exclude a background fan-out rule (processEvent persists no event_message when no subscription matches) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Service/EventServiceTest.php::testProcessEventReturnsEmptyArrayWhenNoSubscriptions` (phpunit); a background fan-out rule (processEvent persists no event_message when no subscription matches) with no screen of its own
 
 - **GIVEN** an event with `type = 'com.example.foo'` and no active subscriptions
   whose `types` array contains that type
@@ -37,7 +37,7 @@ created `event_message` ObjectEntities.
 - **AND** no `event_message` SHALL be persisted
 
 #### Scenario: a matching push subscription with no configured action triggers immediate webhook delivery
-@e2e exclude an outbound delivery (processEvent persists a pending message and POSTs it to the webhook sink) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Service/EventServiceNextcloudEventTest.php::testDefaultActionDispatchesWebhook` (phpunit); an outbound delivery (processEvent persists a pending message and POSTs it to the webhook sink) with no screen of its own
 
 - **GIVEN** an event matching subscription `S` (style=push, sink=https://x/cb, `action` absent)
 - **WHEN** `processEvent($event)` runs
@@ -132,7 +132,7 @@ NOT select messages whose `status` is `delivered` or `abandoned`, and MUST NOT r
 its `nextAttempt`.
 
 #### Scenario: 2xx delivery marks the message delivered
-@e2e exclude an outbound delivery (a 2xx from the sink marks the message delivered) needing an external webhook receiver; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Service/EventServiceTest.php::testDeliverMessageSuccessMarksDelivered` (phpunit); an outbound delivery (a 2xx from the sink marks the message delivered) needing an external webhook receiver
 
 - **GIVEN** a `pending` push message
 - **WHEN** `deliverMessage(...)` runs AND the sink returns HTTP 200
@@ -141,7 +141,7 @@ its `nextAttempt`.
 - **AND** the method SHALL return `true`
 
 #### Scenario: a failed delivery increments retryCount and schedules a backoff retry
-@e2e exclude an outbound delivery (a 500 from the sink increments retryCount and schedules a 60s backoff) needing an external webhook receiver; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Service/EventServiceTest.php::testDeliverMessageFailureSchedulesBackoff` (phpunit); an outbound delivery (a 500 from the sink increments retryCount and schedules a 60s backoff) needing an external webhook receiver
 
 - **GIVEN** a `pending` push message with `retryCount = 0`, no `retryPolicy` set on its subscription, AND a
   sink returning HTTP 500
@@ -152,7 +152,7 @@ its `nextAttempt`.
 - **AND** the method SHALL return `false`
 
 #### Scenario: Retry-After delays the next attempt beyond the backoff
-@e2e exclude an outbound delivery (a Retry-After header delays nextAttempt beyond the backoff) needing an external webhook receiver; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Service/EventServiceTest.php::testDeliverMessageRetryAfterWins` and `::testRetryAfterIsReadAsSecondsOrAnHttpDate` (phpunit); an outbound delivery (a Retry-After header delays nextAttempt beyond the backoff) needing an external webhook receiver
 
 - **GIVEN** a push message with `retryCount = 0` AND a sink returning HTTP 429
   with `Retry-After: 600`
@@ -161,7 +161,7 @@ its `nextAttempt`.
   because it exceeds the 60s backoff step)
 
 #### Scenario: the final failed attempt transitions the message to terminal abandoned
-@e2e exclude an outbound delivery (the final failed attempt makes the message abandoned) needing an external webhook receiver; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Service/EventServiceTest.php::testDeliverMessageFinalAttemptAbandons` (phpunit); an outbound delivery (the final failed attempt makes the message abandoned) needing an external webhook receiver
 
 - **GIVEN** a push message with `retryCount = 4` and `$maxRetries = 5` AND a
   failing sink
@@ -171,7 +171,7 @@ its `nextAttempt`.
 - **AND** subsequent `processRetries` sweeps SHALL never select it again
 
 #### Scenario: the sweep retries failed messages whose nextAttempt has passed
-@e2e exclude a background job rule (processRetries only retries messages whose nextAttempt has passed) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Service/EventServiceTest.php::testProcessRetriesSelectionMatrix` (phpunit); a background job rule (processRetries only retries messages whose nextAttempt has passed) with no screen of its own
 
 - **GIVEN** a `failed` message with `retryCount = 2` and `nextAttempt` in the
   past, AND a `failed` message with `nextAttempt` one hour in the future
@@ -179,21 +179,21 @@ its `nextAttempt`.
 - **THEN** `deliverMessage` SHALL be invoked for the first message only
 
 #### Scenario: processRetries respects the maxRetries cap
-@e2e exclude a background job rule (processRetries skips messages at the maxRetries cap) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Service/EventServiceTest.php::testProcessRetriesSelectionMatrix` (phpunit); a background job rule (processRetries skips messages at the maxRetries cap) with no screen of its own
 
 - **GIVEN** a `failed` message with `retryCount = 5` and `processRetries($maxRetries=5)`
 - **WHEN** the sweep runs
 - **THEN** `deliverMessage` SHALL NOT be invoked for that message
 
 #### Scenario: delivered and abandoned messages are never swept
-@e2e exclude a background job rule (processRetries never sweeps delivered or abandoned messages) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Service/EventServiceTest.php::testProcessRetriesSelectionMatrix` (phpunit); a background job rule (processRetries never sweeps delivered or abandoned messages) with no screen of its own
 
 - **GIVEN** one `delivered` message and one `abandoned` message
 - **WHEN** `processRetries(5)` runs
 - **THEN** `deliverMessage` SHALL NOT be invoked for either message
 
 #### Scenario: a subscription-declared retryPolicy overrides the default backoff schedule
-@e2e exclude a timing rule (a subscription retryPolicy overrides the backoff and abandon threshold) not observable in a page; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Service/EventServiceNextcloudEventTest.php::testCustomRetryPolicyOverridesBackoffAndAbandonThreshold` (phpunit); a timing rule (a subscription retryPolicy overrides the backoff and abandon threshold) not observable in a page
 
 - **GIVEN** a subscription with `retryPolicy = {baseSeconds: 30, factor: 2, capSeconds: 1800,
   maxRetries: 3}` and a message at `retryCount = 0` whose delivery fails
@@ -202,7 +202,7 @@ its `nextAttempt`.
 - **AND** the message SHALL reach `status='abandoned'` after its 3rd failed attempt (not the default 5th)
 
 #### Scenario: a partial retryPolicy only overrides the keys it sets
-@e2e exclude a timing rule (a partial retryPolicy overrides only maxRetries and keeps the default backoff) not observable in a page; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Service/EventServiceNextcloudEventTest.php::testPartialRetryPolicyOnlyOverridesSetKeys` (phpunit); a timing rule (a partial retryPolicy overrides only maxRetries and keeps the default backoff) not observable in a page
 
 - **GIVEN** a subscription with `retryPolicy = {maxRetries: 8}` only
 - **WHEN** a delivery fails at `retryCount = 0`
@@ -234,7 +234,7 @@ is empty), so the caller can pass it on the next `pull` call to continue paginat
 request.
 
 #### Scenario: a pull call without a cursor returns the first page
-@e2e exclude an HTTP contract (cursor pagination on GET pull of a pull subscription) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Service/EventServiceTest.php::testPullEventsReadsOldestFirstAndAnEmptyPageHasNoCursor` and `::testPullEventsPagesOnCreatedWithoutRepeatsOrSkips` (phpunit); an HTTP contract (cursor pagination on GET pull of a pull subscription) with no screen of its own
 
 - **GIVEN** a pull subscription with 150 pending messages and `pull(subscriptionId)`
   with `limit=100`
@@ -251,7 +251,7 @@ request.
 - **THEN** the response SHALL be HTTP 400 with `error = "Subscription is not pull-based"`
 
 #### Scenario: an empty result returns a null cursor
-@e2e exclude an HTTP contract (pullEvents returns a null cursor on an empty result) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Service/EventServiceTest.php::testPullEventsReadsOldestFirstAndAnEmptyPageHasNoCursor` (phpunit); an HTTP contract (pullEvents returns a null cursor on an empty result) with no screen of its own
 
 - **GIVEN** a pull subscription with zero pending messages
 - **WHEN** `pullEvents(...)` runs
@@ -457,7 +457,7 @@ into the host app's save operation that triggered the underlying OR event.
 - **AND** no `event` OR object MUST be persisted
 
 #### Scenario: the CloudEvent machinery's own writes are never re-forwarded
-@e2e exclude a background listener (CloudEventListener never re-forwards its own event/event_message writes) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/EventListener/CloudEventListenerGoldenTest.php::testSelfReferencesAreSkippedOnEveryKind` (phpunit); a background listener (CloudEventListener never re-forwards its own event/event_message writes) with no screen of its own
 
 - **GIVEN** at least one active `event_subscription` exists
 - **AND** an OR object of register `openconnector`/schema `event` (or
@@ -478,7 +478,7 @@ into the host app's save operation that triggered the underlying OR event.
   guard is schema-specific, not register-wide)
 
 #### Scenario: a null previous-object-state update is skipped, not crashed
-@e2e exclude a background listener (a null old object on update is logged and skipped) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/EventListener/CloudEventListenerGoldenTest.php::testMissingOldStateWarnsOnlyForForwardableObjects` (phpunit); a background listener (a null old object on update is logged and skipped) with no screen of its own
 
 - **GIVEN** at least one active `event_subscription` exists
 - **AND** an `ObjectUpdatedEvent` fires whose `getOldObject()` returns `null`
@@ -522,7 +522,7 @@ config error will not self-resolve on retry) — surfaced to operators via the d
 (`dead-letter-replay` REQ-DLR-002).
 
 #### Scenario: action.kind=synchronization runs the synchronization instead of an HTTP call
-@e2e exclude a background dispatch (action.kind=synchronization runs SynchronizationService instead of an HTTP call) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Service/EventServiceNextcloudEventTest.php::testActionKindSynchronizationRunsSynchronization` (phpunit); a background dispatch (action.kind=synchronization runs SynchronizationService instead of an HTTP call) with no screen of its own
 
 - **GIVEN** a subscription with `action = {kind: 'synchronization', synchronizationId: '<uuid>'}` matching
   an incoming event
@@ -532,7 +532,7 @@ config error will not self-resolve on retry) — surfaced to operators via the d
 - **AND** on a successful run the message SHALL be persisted `status='delivered'`
 
 #### Scenario: action.kind=synchronization failure follows the standard retry/backoff/abandon machine
-@e2e exclude a background dispatch (a failing synchronization action follows the retry/backoff/abandon machine) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Service/EventServiceNextcloudEventTest.php::testActionKindSynchronizationFailureEntersRetryMachine` (phpunit); a background dispatch (a failing synchronization action follows the retry/backoff/abandon machine) with no screen of its own
 
 - **GIVEN** the same subscription AND `SynchronizationService::synchronize` throws
 - **WHEN** the dispatch runs
@@ -541,7 +541,7 @@ config error will not self-resolve on retry) — surfaced to operators via the d
 - **AND** repeated failures SHALL eventually reach `status='abandoned'` exactly as a webhook would
 
 #### Scenario: action.kind=job runs the job instead of an HTTP call
-@e2e exclude a background dispatch (action.kind=job runs JobService::executeJob instead of an HTTP call) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Service/EventServiceNextcloudEventTest.php::testActionKindJobRunsJob` (phpunit); a background dispatch (action.kind=job runs JobService::executeJob instead of an HTTP call) with no screen of its own
 
 - **GIVEN** a subscription with `action = {kind: 'job', jobId: '<uuid>'}` matching an incoming event
 - **WHEN** `processEvent` dispatches the created `event_message`
@@ -549,7 +549,7 @@ config error will not self-resolve on retry) — surfaced to operators via the d
 - **AND** `deliverMessage` SHALL NOT be invoked
 
 #### Scenario: an unrecognised action.kind fails once without entering the retry loop
-@e2e exclude a background dispatch (an unrecognised action.kind fails once without incrementing retryCount) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Service/EventServiceNextcloudEventTest.php::testUnrecognisedActionKindFailsOnceWithoutRetryIncrement` (phpunit); a background dispatch (an unrecognised action.kind fails once without incrementing retryCount) with no screen of its own
 
 - **GIVEN** a subscription with `action = {kind: 'carrier-pigeon'}`
 - **WHEN** `processEvent` dispatches the created `event_message`
@@ -564,7 +564,7 @@ override semantics and defaults). Adding this field MUST NOT change the behaviou
 does not set it.
 
 #### Scenario: a subscription without retryPolicy uses the unchanged global defaults
-@e2e exclude a timing rule (no retryPolicy keeps the 60s / x4 / 6h cap / 5 retries defaults) not observable in a page; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Service/EventServiceNextcloudEventTest.php::testNoRetryPolicyIsByteForByteUnchanged` (phpunit); a timing rule (no retryPolicy keeps the 60s / x4 / 6h cap / 5 retries defaults) not observable in a page
 
 - **GIVEN** a subscription with no `retryPolicy` key
 - **WHEN** its deliveries fail repeatedly
@@ -589,7 +589,7 @@ under `notificaties-api-connector` REQ-006's terms (not a transient failure — 
 incremented), following REQ-008's existing "unrecognised kind" pattern.
 
 #### Scenario: action.kind=notificaties publishes the ZGW notification body instead of an HTTP webhook
-@e2e exclude an outbound delivery (action.kind=notificaties POSTs a ZGW notification via CallService) needing an external Notificaties API; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Service/EventServiceNotificatiesActionTest.php::testActionKindNotificatiesPublishesBodyOn2xx` (phpunit); an outbound delivery (action.kind=notificaties POSTs a ZGW notification via CallService) needing an external Notificaties API
 
 - **GIVEN** a subscription with `action = {kind: 'notificaties', sourceId: '<uuid>', kanaal: 'zaken'}`
   matching an incoming event
@@ -600,7 +600,7 @@ incremented), following REQ-008's existing "unrecognised kind" pattern.
 - **AND** on a 2xx response the message SHALL be persisted `status='delivered'`
 
 #### Scenario: action.kind=notificaties failure follows the standard retry/backoff/abandon machine
-@e2e exclude an outbound delivery (a 500 from the Notificaties API follows the retry/backoff/abandon machine) needing an external Notificaties API; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Service/EventServiceNotificatiesActionTest.php::testActionKindNotificatiesFailureIncrementsRetryCount` (phpunit); an outbound delivery (a 500 from the Notificaties API follows the retry/backoff/abandon machine) needing an external Notificaties API
 
 - **GIVEN** the same subscription AND the remote Notificaties API returns HTTP 500
 - **WHEN** the dispatch runs
@@ -610,7 +610,7 @@ incremented), following REQ-008's existing "unrecognised kind" pattern.
   synchronization dispatch would
 
 #### Scenario: an unresolvable sourceId is a retryable failure, not a hard error
-@e2e exclude a background dispatch (an unresolvable notificaties sourceId is a retryable failure) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Service/EventServiceNotificatiesActionTest.php::testActionKindNotificatiesUnresolvableSourceIsRetryable` (phpunit); a background dispatch (an unresolvable notificaties sourceId is a retryable failure) with no screen of its own
 
 - **GIVEN** a subscription with `action = {kind: 'notificaties', sourceId: 'missing-uuid', kanaal:
   'zaken'}`

@@ -226,6 +226,7 @@ class DsoPkiSettingsControllerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-10-07-bsn-intake-records-access-rules/specs/dso-omgevingsloket/spec.md#scenario-the-chosen-intake-account-joins-the-intake-group
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-the-chosen-intake-account-joins-the-intake-group
 	 */
 	public function testAChosenAccountJoinsTheIntakeGroup(): void {
 		$this->worldGroupGrants = ['dso-intake' => ['create', 'update']];
@@ -286,6 +287,8 @@ class DsoPkiSettingsControllerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-12-intake-handler-group-notice/specs/intake-access/spec.md#scenario-an-empty-handler-group-is-announced
+	 * @spec openspec/specs/intake-access/spec.md#scenario-an-empty-handler-group-is-announced
+	 * @spec openspec/specs/intake-access/spec.md#scenario-the-warning-goes-away-once-a-handler-joins
 	 */
 	public function testGetReportsWhetherTheHandlerGroupIsEmpty(): void {
 		$this->addDsoConsumer(userId: 'dso-intake');

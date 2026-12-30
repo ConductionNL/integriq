@@ -108,6 +108,8 @@ final class MappingTransformRuntimeTest extends TestCase {
 	 * @param list<int|float> $expected The parts.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-sync-steps/spec.md#scenario-a-worklog-over-the-cap-is-split
 	 */
 	#[\PHPUnit\Framework\Attributes\DataProvider('quantities')]
 	public function testAQuantitySplits(float $total, float $cap, int $decimals, float $minimum, array $expected): void {

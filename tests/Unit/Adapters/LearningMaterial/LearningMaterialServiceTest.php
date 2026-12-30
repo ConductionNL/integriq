@@ -259,6 +259,7 @@ class LearningMaterialServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/edurep-source/spec.md#requirement-an-open-file-of-a-record-is-fetched-for-a-copy
+	 * @spec openspec/specs/edurep-source/spec.md#scenario-a-teacher-copies-an-open-file
 	 */
 	public function testDownloadAnswersTheBytesOfAnOpenFileOfTheRecord(): void {
 		$request = ['operation' => 'download', 'id' => 'urn:wikiwijsmaken:1', 'url' => self::OPEN_FILE];
@@ -275,6 +276,7 @@ class LearningMaterialServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/edurep-source/spec.md#requirement-an-open-file-of-a-record-is-fetched-for-a-copy
+	 * @spec openspec/specs/edurep-source/spec.md#scenario-a-restricted-file-stays-at-the-source
 	 */
 	public function testDownloadRefusesAFileTheRecordDoesNotOpenAndAnUnknownRecord(): void {
 		$source = $this->sourceWithFiles();

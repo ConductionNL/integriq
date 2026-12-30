@@ -120,6 +120,8 @@ final class RunSummaryControllerTest extends TestCase {
 	 * January to June is refused with 400 naming the 31-day limit.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/connection-run-monitoring/spec.md#scenario-a-window-longer-than-31-days-is-refused
 	 */
 	public function testJanuaryToJuneIsRefusedNamingTheLimit(): void {
 		$response = $this->makeController(['from' => '2026-01-01', 'to' => '2026-06-30'], $this->createMock(ActionAuthService::class))->show('source-kvk');

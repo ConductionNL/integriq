@@ -584,6 +584,7 @@ class EndpointServiceTest extends TestCase {
 	 * buildiq REQ-BQTR-003 'a call without the key does nothing').
 	 *
 	 * @spec openspec/specs/rule-pipeline/spec.md#requirement-flow-rule-action-type-triggers-a-flow-run-req-rule-009
+	 * @spec openspec/specs/rule-pipeline/spec.md#scenario-an-anonymous-call-starts-no-flow-run
 	 *
 	 * @return void
 	 */
@@ -603,6 +604,7 @@ class EndpointServiceTest extends TestCase {
 	 * that consumer, so the flow runs without a separate authentication rule.
 	 *
 	 * @spec openspec/specs/rule-pipeline/spec.md#requirement-flow-rule-action-type-triggers-a-flow-run-req-rule-009
+	 * @spec openspec/specs/rule-pipeline/spec.md#scenario-a-consumers-key-in-the-call-runs-the-flow-as-that-consumer
 	 *
 	 * @return void
 	 */
@@ -621,6 +623,7 @@ class EndpointServiceTest extends TestCase {
 	 * A key no consumer holds is refused with a 401 and no run starts.
 	 *
 	 * @spec openspec/specs/rule-pipeline/spec.md#requirement-flow-rule-action-type-triggers-a-flow-run-req-rule-009
+	 * @spec openspec/specs/rule-pipeline/spec.md#scenario-a-consumers-key-in-the-call-runs-the-flow-as-that-consumer
 	 *
 	 * @return void
 	 */
@@ -663,6 +666,8 @@ class EndpointServiceTest extends TestCase {
 	 * stands (endpoint-runtime, buildiq REQ-BQTR-003 'a webhook starts the flow').
 	 *
 	 * @spec openspec/specs/endpoint-runtime/spec.md
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-an-endpoint-that-only-starts-a-flow-answers-the-run
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-endpoint-with-no-target-raises-an-error
 	 *
 	 * @return void
 	 */
@@ -778,6 +783,8 @@ class EndpointServiceTest extends TestCase {
 	/**
 	 * renderSelfUrlAndHal stamps an absolute `url` self-link built from the endpoint's own path.
 	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-emitted-resource-carries-an-absolute-self-url
+	 *
 	 * @return void
 	 */
 	public function testRenderSelfUrlAndHalStampsAbsoluteSelfLink(): void {
@@ -799,6 +806,8 @@ class EndpointServiceTest extends TestCase {
 	 * Constructs a second EndpointService bound to a different IURLGenerator
 	 * mock — `urlGenerator` is a constructor-promoted `private readonly`
 	 * property, so it cannot be swapped on an already-built instance.
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-self-url-is-stable-across-environments
 	 *
 	 * @return void
 	 */
@@ -883,6 +892,39 @@ class EndpointServiceTest extends TestCase {
 
 		$this->assertSame(['email'], $missing);
 	}//end testCheckPutMandatoryFieldsReturnsMissingFields()
+
+	/**
+	 * A PUT body that misses a mandatory field is refused with a 400 naming the field,
+	 * on an endpoint with PUT/PATCH semantics; an endpoint without them lets the PUT go ahead.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-put-without-a-mandatory-field-is-rejected
+	 */
+	public function testAPutWithoutAMandatoryFieldIsRejected(): void {
+		$schema = new \OCA\OpenRegister\Db\Schema();
+		$schema->setRequired(['name', 'email']);
+		$this->schemaMapper->method('find')->willReturn($schema);
+
+		$refused = new \OCA\Integriq\Service\EndpointSchemaRequest(
+			endpointData: ['putPatchSemantics' => true],
+			request: ['parameters' => ['name' => 'x']]
+		);
+		$refused->mapper = $this->objectServiceWithSchema(schemaId: 42);
+		$method = new \ReflectionMethod(EndpointService::class, 'missingPutFieldsResponse');
+
+		$response = $method->invoke($this->service, $refused);
+
+		$this->assertSame(expected: 400, actual: $response->getStatus());
+		$this->assertSame(expected: ['error' => 'PUT requires all mandatory fields', 'fields' => ['email']], actual: $response->getData());
+
+		$optedOut = new \OCA\Integriq\Service\EndpointSchemaRequest(
+			endpointData: [],
+			request: ['parameters' => ['name' => 'x']]
+		);
+		$optedOut->mapper = $refused->mapper;
+		$this->assertNull(actual: $method->invoke($this->service, $optedOut));
+	}//end testAPutWithoutAMandatoryFieldIsRejected()
 
 	/**
 	 * checkPutMandatoryFields returns an empty list when every required field is present.
@@ -1235,6 +1277,7 @@ class EndpointServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/execution-trace/spec.md#scenario-a-dry-run-replay-of-an-endpoint-entrypoint-trace-skips-write-rules
+	 * @spec openspec/specs/rule-pipeline/spec.md#scenario-dryrun-suppresses-a-save-object-rule-s-write
 	 */
 	public function testProcessRulesDryRunSuppressesSaveObjectWrite(): void {
 		$ruleService = $this->createMock(RuleService::class);
@@ -1275,6 +1318,9 @@ class EndpointServiceTest extends TestCase {
 	 * "dryRun does not suppress a mapping rule" scenario.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/execution-trace/spec.md#scenario-a-dry-run-replay-of-an-endpoint-entrypoint-trace-skips-write-rules
+	 * @spec openspec/specs/rule-pipeline/spec.md#scenario-dryrun-does-not-suppress-a-mapping-rule
 	 */
 	public function testProcessRulesDryRunDoesNotSuppressMappingRule(): void {
 		$mappingService = $this->createMock(MappingService::class);
@@ -1325,6 +1371,8 @@ class EndpointServiceTest extends TestCase {
 	 * "dryRun forwards isTest to a synchronization rule" scenario.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/rule-pipeline/spec.md#scenario-dryrun-forwards-istest-to-a-synchronization-rule
 	 */
 	public function testProcessRulesDryRunForwardsIsTestToSynchronizationRule(): void {
 		$synchronizationEntity = ObjectServiceMockBuilder::objectEntity($this, ['name' => 'sync-1'], 'sync-uuid-dry');
@@ -1454,6 +1502,7 @@ class EndpointServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/ori-public-serving/spec.md#scenario-fetching-a-draft-meeting-by-id-404s
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-a-fetched-object-failing-the-fixed-filter-set-404s-instead-of-returning
 	 */
 	public function testADraftAnswersTheSameNotFoundAsAMissingObject(): void {
 		$response = $this->singleObjectGet(
@@ -1566,6 +1615,8 @@ class EndpointServiceTest extends TestCase {
 	 * A resumed pipeline skips the rules up to the suspended order.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/approval-workflow/spec.md#scenario-approval-resumes-the-pipeline-with-the-original-context-and-completes
 	 */
 	public function testProcessRulesResumeSkipsRulesThatAlreadyRan(): void {
 		$seen = [];
