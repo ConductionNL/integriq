@@ -4,4 +4,4 @@
 - [x] Move `ExecutionTraceService::persist()` out of the request path for gateway calls
 - [x] Keep the approval-resume upsert by `traceId`
 - [x] Tests for the scenarios
-- [ ] Measure before and after on the sandbox stack
+- [x] Measure before and after on the sandbox stack

@@ -11,6 +11,6 @@
     {"id": 2, "title": "Move the trace save out of the request path for gateway calls", "status": "done"},
     {"id": 3, "title": "Keep the approval-resume upsert by traceId", "status": "done"},
     {"id": 4, "title": "Tests for the scenarios", "status": "done"},
-    {"id": 5, "title": "Measure before and after on the sandbox stack", "status": "todo"}
+    {"id": 5, "title": "Measure before and after on the sandbox stack", "status": "done"}
   ]
 }

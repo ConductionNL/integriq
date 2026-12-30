@@ -20,3 +20,14 @@ Nextcloud does not end the response before shutdown functions run, so the only w
 - New `ExecutionTracePersistJob` (a queued job).
 - `EndpointService::finalizeTrace()` queues a finished trace instead of writing it.
 - Story: ConductionNL/integriq#5842.
+
+## Measured
+
+Sandbox stack (Nextcloud 35 on php -S, sqlite, OpenRegister and integriq enabled), `GET /api/endpoint/j3-newman` as in the J3 journey, admin with an app password, 20 calls per run after 2 warm-up calls:
+
+| code | median | min |
+|---|---:|---:|
+| main 5fb07724, two runs | 792 ms, 768 ms | 515 ms, 680 ms |
+| this change, three runs | 593 ms, 540 ms, 525 ms | 485 ms, 492 ms, 464 ms |
+
+After `occ background-job:worker` ran the 66 queued jobs, the trace list held 66 more traces, one per call.
