@@ -22,6 +22,7 @@ namespace OCA\Integriq\Tests\Unit\Service\Call;
 
 use OCA\Integriq\Service\Call\CallRequestLine;
 use OCA\Integriq\Service\Call\ReadOnlySource;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -139,9 +140,8 @@ class ReadOnlySourceTest extends TestCase {
 	 * @param mixed $allow The malformed readOnlyAllow.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider malformed
 	 */
+	#[DataProvider('malformed')]
 	public function testAMalformedDeclarationAllowsNothing(mixed $allow): void {
 		$refusal = $this->guard(allow: $allow)->refusal(line: new CallRequestLine(method: 'POST', endpoint: '/v1/mutation'), config: []);
 

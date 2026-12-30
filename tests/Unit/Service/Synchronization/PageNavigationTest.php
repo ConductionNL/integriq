@@ -24,12 +24,11 @@ namespace OCA\Integriq\Tests\Unit\Service\Synchronization;
 use InvalidArgumentException;
 use OCA\Integriq\Service\Synchronization\IncrementalCursor;
 use OCA\Integriq\Service\Synchronization\PageNavigation;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Integriq\Service\Synchronization\PageNavigation
- * @covers \OCA\Integriq\Service\Synchronization\IncrementalCursor
- */
+#[CoversClass(\OCA\Integriq\Service\Synchronization\PageNavigation::class)]
+#[CoversClass(\OCA\Integriq\Service\Synchronization\IncrementalCursor::class)]
 class PageNavigationTest extends TestCase {
 
 	/**
@@ -45,6 +44,35 @@ class PageNavigationTest extends TestCase {
 		$this->assertFalse(PageNavigation::isSequential(sourceConfig: ['paginationMode' => 'offset']));
 		$this->assertFalse(PageNavigation::isSequential(sourceConfig: []));
 	}//end testTheMode()
+
+	/**
+	 * `cursorHeader` alone means cursor-header paging, which is read one page at a time.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/sync-cursor-header-pagination/specs/synchronization-engine/spec.md#requirement-a-synchronization-follows-a-next-page-cursor-from-a-response-header
+	 */
+	public function testCursorHeaderMode(): void {
+		$this->assertSame('cursorheader', PageNavigation::mode(sourceConfig: ['cursorHeader' => 'X-Next-Cursor']));
+		$this->assertSame('cursorheader', PageNavigation::mode(sourceConfig: ['paginationMode' => 'cursorHeader']));
+		$this->assertSame('offset', PageNavigation::mode(sourceConfig: ['paginationMode' => 'offset', 'cursorHeader' => 'X-Next-Cursor']));
+		$this->assertTrue(PageNavigation::isSequential(sourceConfig: ['cursorHeader' => 'X-Next-Cursor']));
+	}//end testCursorHeaderMode()
+
+	/**
+	 * A resumed position goes through withToken, which writes a cursor-header cursor where that mode wants it.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/sync-cursor-header-pagination/specs/synchronization-engine/spec.md#requirement-a-synchronization-follows-a-next-page-cursor-from-a-response-header
+	 */
+	public function testWithTokenWritesACursor(): void {
+		$sourceConfig = ['cursorHeader' => 'X-Next-Cursor', 'cursorParameter' => 'after'];
+
+		$this->assertSame(['after' => 'c-5'], PageNavigation::withToken(config: [], sourceConfig: $sourceConfig, token: 'c-5')['query']);
+		$this->assertSame(['nextPageToken' => 't'], PageNavigation::withToken(config: [], sourceConfig: [], token: 't')['query']);
+		$this->assertSame(['after' => 't'], PageNavigation::withToken(config: [], sourceConfig: ['pageTokenPath' => 'meta.after'], token: 't')['query']);
+	}//end testWithTokenWritesACursor()
 
 	/**
 	 * A repeated token ends the read rather than loop; a token can go into a JSON body.

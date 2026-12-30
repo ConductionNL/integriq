@@ -47,6 +47,8 @@ use OCP\IConfig;
 use OCP\IRequest;
 use OCP\IRequestId;
 use OCP\IURLGenerator;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -57,15 +59,15 @@ use ReflectionMethod;
  * An `a2a` endpoint proxies like an `api` endpoint, answers its agent card
  * pointing at the gateway, and a refused call never reaches the agent.
  *
- * @covers \OCA\Integriq\Service\EndpointService
- * @uses   \OCA\Integriq\Service\A2aAgentCardRewriter
- * @uses   \OCA\Integriq\Service\EndpointProxiedAnswer
- * @uses   \OCA\Integriq\Service\Helper\FlowToken
- * @uses   \OCA\Integriq\Service\WebhookSignatureService
- * @uses   \OCA\Integriq\Rule\CompositeFanoutRule
  *
  * @spec openspec/changes/archive/2026-11-17-gateway-a2a-agent-card/specs/endpoint-runtime/spec.md#requirement-an-a2a-agents-card-points-at-the-gateway-req-a2a-001
  */
+#[CoversClass(\OCA\Integriq\Service\EndpointService::class)]
+#[UsesClass(\OCA\Integriq\Service\A2aAgentCardRewriter::class)]
+#[UsesClass(\OCA\Integriq\Service\EndpointProxiedAnswer::class)]
+#[UsesClass(\OCA\Integriq\Service\Helper\FlowToken::class)]
+#[UsesClass(\OCA\Integriq\Service\WebhookSignatureService::class)]
+#[UsesClass(\OCA\Integriq\Rule\CompositeFanoutRule::class)]
 class EndpointServiceA2aTargetTest extends TestCase {
 
 	/**
@@ -115,6 +117,8 @@ class EndpointServiceA2aTargetTest extends TestCase {
 	 * gateway's address, not the agent's own.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-another-agent-reads-the-card-and-stays-behind-the-gateway
 	 */
 	public function testTheCardFetchedThroughTheEndpointNamesTheGateway(): void {
 		$response = $this->dispatch(targetType: 'a2a', path: 'agents/weer/.well-known/agent-card.json', ruleResult: []);
@@ -157,6 +161,8 @@ class EndpointServiceA2aTargetTest extends TestCase {
 	 * reaches the agent.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-a-call-without-a-key-is-refused
 	 */
 	public function testACallWithoutAKeyIsRefusedAndNeverReachesTheAgent(): void {
 		$response = $this->dispatch(
@@ -238,7 +244,7 @@ class EndpointServiceA2aTargetTest extends TestCase {
 			new AvgBsnPolicyRule(),
 			$this->createMock(ApprovalService::class),
 			$this->createMock(IRequestId::class),
-			$this->createMock(originalClassName: EngineFlowRunnerInterface::class),
+			$this->createMock(EngineFlowRunnerInterface::class),
 			$this->createMock(ConsumerScopeService::class),
 			$this->createMock(SchemaMapper::class),
 			$this->createMock(FileService::class),

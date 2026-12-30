@@ -45,7 +45,7 @@ class WatchedFileDeliveryTest extends TestCase {
 		$watched = new WatchedFolder(['targetId' => 'reg/schema'], []);
 		$writer = $this->createMock(WatchedFileWriter::class);
 		$writer->expects($this->once())->method('write')
-			->with($watched, $file, $this->isType('array'))
+			->with($watched, $file, $this->isArray())
 			->willReturn('obj-1');
 		$handOver = $this->createMock(WatchedFileHandOver::class);
 		$handOver->expects($this->never())->method('handOver');

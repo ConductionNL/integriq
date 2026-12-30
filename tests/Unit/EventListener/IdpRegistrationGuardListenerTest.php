@@ -29,6 +29,7 @@ use OCA\OpenRegister\Event\ObjectCreatingEvent;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
 use OCP\EventDispatcher\Event;
 use OCP\IL10N;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use RuntimeException;
@@ -37,10 +38,9 @@ use RuntimeException;
  * The refusal runs on OpenRegister's own create and update path, the one the
  * Authentication settings screen writes through. The events are the real
  * OpenRegister classes (tests/stubs holds copies).
- *
- * @covers \OCA\Integriq\EventListener\IdpRegistrationGuardListener
- * @covers \OCA\Integriq\EventListener\IdpRegistrationSaveCheck
  */
+#[CoversClass(\OCA\Integriq\EventListener\IdpRegistrationGuardListener::class)]
+#[CoversClass(\OCA\Integriq\EventListener\IdpRegistrationSaveCheck::class)]
 class IdpRegistrationGuardListenerTest extends TestCase {
 
 	/**
@@ -51,8 +51,8 @@ class IdpRegistrationGuardListenerTest extends TestCase {
 	 * @return IdpRegistrationGuardListener
 	 */
 	private function listener(?string $schemaSlug = 'idpRegistration'): IdpRegistrationGuardListener {
-		$registerMapper = $this->createMock(originalClassName: RegisterMapper::class);
-		$schemaMapper = $this->createMock(originalClassName: SchemaMapper::class);
+		$registerMapper = $this->createMock(RegisterMapper::class);
+		$schemaMapper = $this->createMock(SchemaMapper::class);
 		$registerMapper->method('find')->willReturn($this->slugObject(slug: 'integriq'));
 		if ($schemaSlug === null) {
 			$schemaMapper->method('find')->willThrowException(new RuntimeException('gone'));
@@ -60,7 +60,7 @@ class IdpRegistrationGuardListenerTest extends TestCase {
 			$schemaMapper->method('find')->willReturn($this->slugObject(slug: $schemaSlug));
 		}
 
-		$l10n = $this->createMock(originalClassName: IL10N::class);
+		$l10n = $this->createMock(IL10N::class);
 		$l10n->method('t')->willReturnCallback(
 			static fn (string $text, array $parameters = []): string => vsprintf($text, $parameters)
 		);
@@ -122,6 +122,7 @@ class IdpRegistrationGuardListenerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-yivi-is-a-provider-on-the-broker-reached-as-an-oidc-registration-req-yivi-001
+	 * @spec openspec/specs/idp-broker-yivi/spec.md#scenario-yivi-over-saml-is-refused
 	 */
 	public function testAYiviRegistrationOverSamlIsRefused(): void {
 		$saml = $this->entity(data: ['provider' => 'yivi', 'kind' => 'saml-sp']);

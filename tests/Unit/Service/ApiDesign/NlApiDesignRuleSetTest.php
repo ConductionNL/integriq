@@ -21,6 +21,8 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service\ApiDesign;
 use OCA\Integriq\Service\ApiDesign\ApiDesignRuleService;
 use OCA\Integriq\Service\ApiDesign\JsonPathSelector;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -28,17 +30,16 @@ use PHPUnit\Framework\TestCase;
  * 2.2.2 (Logius, published 2026-09-29), read from that version's
  * sections/designRules.md. A newer version ships as a new rule set, so this
  * list changes only with it.
- *
- * @covers \OCA\Integriq\Service\ApiDesign\ApiDesignRuleService
- * @uses   \OCA\Integriq\Service\ApiDesign\JsonPathSelector
- * @uses   \OCA\Integriq\Service\ApiDesign\Check\TruthyCheck
- * @uses   \OCA\Integriq\Service\ApiDesign\Check\FalsyCheck
- * @uses   \OCA\Integriq\Service\ApiDesign\Check\PatternCheck
- * @uses   \OCA\Integriq\Service\ApiDesign\Check\EnumCheck
- * @uses   \OCA\Integriq\Service\ApiDesign\Check\CasingCheck
- * @uses   \OCA\Integriq\Service\ApiDesign\Check\SchemaCheck
- * @uses   \OCA\Integriq\Service\ApiDesign\Check\LengthCheck
  */
+#[CoversClass(\OCA\Integriq\Service\ApiDesign\ApiDesignRuleService::class)]
+#[UsesClass(\OCA\Integriq\Service\ApiDesign\JsonPathSelector::class)]
+#[UsesClass(\OCA\Integriq\Service\ApiDesign\Check\TruthyCheck::class)]
+#[UsesClass(\OCA\Integriq\Service\ApiDesign\Check\FalsyCheck::class)]
+#[UsesClass(\OCA\Integriq\Service\ApiDesign\Check\PatternCheck::class)]
+#[UsesClass(\OCA\Integriq\Service\ApiDesign\Check\EnumCheck::class)]
+#[UsesClass(\OCA\Integriq\Service\ApiDesign\Check\CasingCheck::class)]
+#[UsesClass(\OCA\Integriq\Service\ApiDesign\Check\SchemaCheck::class)]
+#[UsesClass(\OCA\Integriq\Service\ApiDesign\Check\LengthCheck::class)]
 class NlApiDesignRuleSetTest extends TestCase {
 
 	private const RECORDED_IDS = [

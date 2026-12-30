@@ -23,20 +23,19 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Twig;
 
 use OCA\Integriq\Service\CallServiceInterface;
-use OCA\Integriq\Service\MappingLookup;
+use OCA\Integriq\Service\MappingLookupInterface;
 use OCA\Integriq\Service\MappingServiceInterface;
 use OCA\Integriq\Service\ObjectService;
 use OCA\Integriq\Service\SynchronizationContractServiceInterface;
 use OCA\Integriq\Twig\MappingRuntime;
 use OCA\Integriq\Twig\MappingRuntimeFactory;
 use OCA\OpenRegister\Service\FileService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use RuntimeException;
 
-/**
- * @covers \OCA\Integriq\Twig\MappingRuntimeFactory
- */
+#[CoversClass(\OCA\Integriq\Twig\MappingRuntimeFactory::class)]
 class MappingRuntimeFactoryTest extends TestCase {
 
 	/**
@@ -56,7 +55,7 @@ class MappingRuntimeFactoryTest extends TestCase {
 			SynchronizationContractServiceInterface::class => $this->createMock(SynchronizationContractServiceInterface::class),
 		];
 		if ($withLookup === true) {
-			$services[MappingLookup::class] = $this->createMock(MappingLookup::class);
+			$services[MappingLookupInterface::class] = $this->createMock(MappingLookupInterface::class);
 		}
 
 		foreach ($without as $id) {
@@ -86,7 +85,7 @@ class MappingRuntimeFactoryTest extends TestCase {
 		$factory = new MappingRuntimeFactory(container: $this->container(withLookup: true));
 
 		$lookup = $factory->lookup();
-		$this->assertInstanceOf(MappingLookup::class, $lookup);
+		$this->assertInstanceOf(MappingLookupInterface::class, $lookup);
 		$this->assertInstanceOf(MappingRuntime::class, $factory->create(lookup: $lookup));
 		$this->assertInstanceOf(MappingRuntime::class, $factory->create(lookup: null));
 	}//end testCreateBuildsTheRuntime()

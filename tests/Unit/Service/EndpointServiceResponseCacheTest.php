@@ -56,6 +56,8 @@ use OCP\IConfig;
 use OCP\IRequest;
 use OCP\IRequestId;
 use OCP\IURLGenerator;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -64,10 +66,9 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
 /**
  * The response cache on the source request path of EndpointService.
- *
- * @covers \OCA\Integriq\Service\EndpointService
- * @uses \OCA\Integriq\Service\Endpoint\EndpointResponseCache
  */
+#[CoversClass(\OCA\Integriq\Service\EndpointService::class)]
+#[UsesClass(\OCA\Integriq\Service\Endpoint\EndpointResponseCache::class)]
 class EndpointServiceResponseCacheTest extends TestCase {
 
 	/**
@@ -211,7 +212,7 @@ class EndpointServiceResponseCacheTest extends TestCase {
 			new AvgBsnPolicyRule(),
 			$this->createMock(\OCA\Integriq\Service\ApprovalService::class),
 			$this->createMock(IRequestId::class),
-			$this->createMock(originalClassName: EngineFlowRunnerInterface::class),
+			$this->createMock(EngineFlowRunnerInterface::class),
 			$scope,
 			$this->createMock(SchemaMapper::class),
 			$this->createMock(ORFileService::class),
@@ -280,6 +281,8 @@ class EndpointServiceResponseCacheTest extends TestCase {
 	 * The same question twice within the lifetime reaches the source once; the second answer is a marked hit.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-a-busy-lookup-no-longer-reaches-the-source-every-time
 	 */
 	public function testTheSameQuestionTwiceReachesTheSourceOnce(): void {
 		$this->callService->expects($this->once())->method('call');

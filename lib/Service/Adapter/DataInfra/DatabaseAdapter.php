@@ -53,12 +53,7 @@ use Psr\Log\LoggerInterface;
  *
  * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
  */
-class DatabaseAdapter extends AbstractCategoryAdapterProvider {
-
-	/**
-	 * The source `type` this adapter serves.
-	 */
-	public const SOURCE_TYPE = 'database';
+class DatabaseAdapter extends AbstractCategoryAdapterProvider implements DatabaseSourceInterface {
 
 	/**
 	 * The drivers this adapter connects with.

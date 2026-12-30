@@ -88,6 +88,8 @@ class IntakeChannelRegistryTest extends TestCase {
 	 * An unknown channel id fails naming itself, and nothing is created.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/intake-channels/spec.md#scenario-an-unknown-channel-id-fails-loudly
 	 */
 	public function testAnUnknownChannelIdFailsLoudly(): void {
 		$this->expectException(IntakeChannelException::class);
@@ -120,6 +122,8 @@ class IntakeChannelRegistryTest extends TestCase {
 	 * before send time rather than at it.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/intake-channels/spec.md#scenario-describe-says-what-a-channel-can-do
 	 */
 	public function testDescribeSaysWhetherAChannelCanReply(): void {
 		$described = [];
@@ -167,6 +171,8 @@ class IntakeChannelRegistryTest extends TestCase {
 	 * A report without coordinates gets none: an invented one looks measured.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/intake-channels/spec.md#scenario-a-channel-without-location-says-nothing-rather-than-zero
 	 */
 	public function testAReportWithoutCoordinatesGetsNoLocation(): void {
 		$message = $this->registry->get('public-space-report')->receive(
@@ -220,6 +226,9 @@ class IntakeChannelRegistryTest extends TestCase {
 	 * A channel that cannot reply says so, and sends nothing anywhere else.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/intake-channels/spec.md#scenario-describe-says-what-a-channel-can-do
+	 * @spec openspec/specs/intake-channels/spec.md#scenario-no-silent-fallback-to-mail
 	 */
 	public function testAChannelThatCannotReplySaysSo(): void {
 		$message = $this->registry->get('form-submission')->receive(

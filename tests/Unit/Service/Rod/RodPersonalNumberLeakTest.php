@@ -48,16 +48,15 @@ use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\EventDispatcher\IEventDispatcher;
 use OCP\IAppConfig;
 use OCP\IL10N;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 use Psr\Log\LoggerInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
-/**
- * @covers \OCA\Integriq\Service\RodService
- * @covers \OCA\Integriq\Service\Rod\RodPersonalNumberRedactor
- * @covers \OCA\Integriq\Service\Rod\RodEnvelopeTranslator
- */
+#[CoversClass(\OCA\Integriq\Service\RodService::class)]
+#[CoversClass(\OCA\Integriq\Service\Rod\RodPersonalNumberRedactor::class)]
+#[CoversClass(\OCA\Integriq\Service\Rod\RodEnvelopeTranslator::class)]
 final class RodPersonalNumberLeakTest extends TestCase {
 
 	/**
@@ -207,6 +206,8 @@ final class RodPersonalNumberLeakTest extends TestCase {
 	 * message, in the stored error and in every log line.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/rod-adapter/spec.md#scenario-a-duo-fault-echoes-the-number
 	 */
 	public function testAnEchoedNumberIsRedactedEverywhere(): void {
 		$this->providerFailure = 'DUO fault: 020_persoon_niet_gevonden for '.self::NUMBER;
@@ -263,6 +264,8 @@ final class RodPersonalNumberLeakTest extends TestCase {
 	 * The exchange dispatcher stores only codes and field names for a rejection.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/rod-adapter/spec.md#scenario-an-exchange-rejection
 	 */
 	public function testAnExchangeRejectionCarriesNoNumber(): void {
 		$this->providerFailure = 'HTTP 500 echoing <burgerservicenummer>'.self::NUMBER.'</burgerservicenummer>';

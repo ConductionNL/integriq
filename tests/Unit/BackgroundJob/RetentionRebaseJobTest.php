@@ -29,6 +29,8 @@ use OCA\OpenRegister\Service\ObjectService;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\IJobList;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
@@ -38,10 +40,9 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
 /**
  * Pages, expiries, the success rule, the next run and the progress.
- *
- * @covers \OCA\Integriq\BackgroundJob\RetentionRebaseJob
- * @uses   \OCA\Integriq\Service\RetentionSettings
  */
+#[CoversClass(\OCA\Integriq\BackgroundJob\RetentionRebaseJob::class)]
+#[UsesClass(\OCA\Integriq\Service\RetentionSettings::class)]
 class RetentionRebaseJobTest extends TestCase {
 
 	/**

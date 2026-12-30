@@ -33,18 +33,18 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use ReflectionMethod;
 
-/**
- * @covers \OCA\Integriq\Service\SynchronizationService
- * @uses   \OCA\Integriq\Service\Format\MappingOutput
- * @uses   \OCA\Integriq\Service\Format\ArrayToXml
- * @uses   \OCA\Integriq\Service\Format\XmlElementBuilder
- * @uses   \OCA\Integriq\Service\Format\CsvCodec
- */
+#[CoversClass(\OCA\Integriq\Service\SynchronizationService::class)]
+#[UsesClass(\OCA\Integriq\Service\Format\MappingOutput::class)]
+#[UsesClass(\OCA\Integriq\Service\Format\ArrayToXml::class)]
+#[UsesClass(\OCA\Integriq\Service\Format\XmlElementBuilder::class)]
+#[UsesClass(\OCA\Integriq\Service\Format\CsvCodec::class)]
 class SynchronizationTargetOutputFormatTest extends TestCase {
 
 	/**
@@ -154,6 +154,8 @@ class SynchronizationTargetOutputFormatTest extends TestCase {
 	 * An XML mapping sends XML with its content type, and no JSON.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/mapping-and-search/spec.md#scenario-an-xml-api-receives-xml
 	 */
 	public function testAnXmlMappingIsSentAsXml(): void {
 		$this->write(service: $this->service(), sync: ['sourceTargetMapping' => 'person-to-xml'], targetConfig: ['headers' => ['Accept' => 'application/xml']]);

@@ -83,7 +83,7 @@ class EndpointServiceErrorHeadersTest extends TestCase {
 	 * @return IRequest
 	 */
 	private function request(): IRequest {
-		$request = $this->createMock(originalClassName: IRequest::class);
+		$request = $this->createMock(IRequest::class);
 		$request->method('getId')->willReturn('req-1');
 
 		return $request;

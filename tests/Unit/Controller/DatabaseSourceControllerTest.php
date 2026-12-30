@@ -22,7 +22,7 @@ namespace OCA\Integriq\Tests\Unit\Controller;
 
 use OCA\Integriq\Controller\DatabaseSourceController;
 use OCA\Integriq\Service\Adapter\DataInfra\Database\DatabaseSourceException;
-use OCA\Integriq\Service\Adapter\DataInfra\DatabaseAdapter;
+use OCA\Integriq\Service\Adapter\DataInfra\DatabaseSourceInterface;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\IRequest;
@@ -38,7 +38,7 @@ class DatabaseSourceControllerTest extends TestCase {
 	/**
 	 * The adapter double.
 	 *
-	 * @var DatabaseAdapter&MockObject
+	 * @var DatabaseSourceInterface&MockObject
 	 */
 	private $adapter;
 
@@ -67,7 +67,7 @@ class DatabaseSourceControllerTest extends TestCase {
 		$objects = ObjectServiceMockBuilder::make($this);
 		$objects->method('find')->willReturn($entity);
 
-		$this->adapter = $this->createMock(DatabaseAdapter::class);
+		$this->adapter = $this->createMock(DatabaseSourceInterface::class);
 		$this->request = $this->createMock(IRequest::class);
 
 		return new DatabaseSourceController(

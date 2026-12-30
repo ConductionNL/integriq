@@ -24,18 +24,19 @@ use OCA\Integriq\Event\StufProviderRequestReceivedEvent;
 use OCA\Integriq\EventListener\StufProviderRequestReceivedListener;
 use OCA\Integriq\Service\StufZkn\StufProviderReceiver;
 use OCP\EventDispatcher\Event;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Integriq\EventListener\StufProviderRequestReceivedListener
- * @covers \OCA\Integriq\Event\StufProviderRequestReceivedEvent
- */
+#[CoversClass(\OCA\Integriq\EventListener\StufProviderRequestReceivedListener::class)]
+#[CoversClass(\OCA\Integriq\Event\StufProviderRequestReceivedEvent::class)]
 class StufProviderRequestReceivedListenerTest extends TestCase {
 
 	/**
 	 * The forwarded request reaches the receiver unchanged, with its source and service, and its answer lands on the event.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/stuf-provider-receiver/spec.md#scenario-dossiq-forwards-its-old-cases-url
 	 */
 	public function testTheReceiversAnswerLandsOnTheEvent(): void {
 		$receiver = $this->createMock(StufProviderReceiver::class);

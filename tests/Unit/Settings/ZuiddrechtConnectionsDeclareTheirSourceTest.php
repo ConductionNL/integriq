@@ -53,6 +53,6 @@ class ZuiddrechtConnectionsDeclareTheirSourceTest extends TestCase {
 			$this->assertSame(expected: [], actual: array_values($owned), message: $change['key']);
 		}
 
-		$this->assertGreaterThan(expected: 0, actual: $checked);
+		$this->assertGreaterThan(minimum: 0, actual: $checked);
 	}//end testNoConnectionChangeSetsRuntimeState()
 }//end class

@@ -30,6 +30,7 @@ use OCA\Integriq\Twig\MappingRuntime;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\FileService;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Uid\UuidV4;
@@ -37,9 +38,8 @@ use OCA\Integriq\Tests\Support\LegacyObjectArgs;
 
 /**
  * Tests for MappingRuntime.
- *
- * @covers \OCA\Integriq\Twig\MappingRuntime
  */
+#[CoversClass(\OCA\Integriq\Twig\MappingRuntime::class)]
 final class MappingRuntimeTest extends TestCase {
 
 	/**
@@ -119,6 +119,8 @@ final class MappingRuntimeTest extends TestCase {
 	/**
 	 * A slug is lowercase, hyphenated, stripped of other characters and of edge or repeated hyphens.
 	 *
+	 * @spec openspec/specs/authentication-twig/spec.md#scenario-createslug-normalises-a-mixed-case-underscored-title
+	 *
 	 * @return void
 	 */
 	public function testCreateSlug(): void {
@@ -158,6 +160,8 @@ final class MappingRuntimeTest extends TestCase {
 	/**
 	 * callSource reads the source in system context, strips its location from an absolute
 	 * endpoint and returns the response body.
+	 *
+	 * @spec openspec/specs/authentication-twig/spec.md#scenario-callsource-strips-the-source-location-prefix-from-the-endpoint
 	 *
 	 * @return void
 	 */
@@ -346,6 +350,7 @@ final class MappingRuntimeTest extends TestCase {
 	 * files and returns null when none of them is the requested file.
 	 *
 	 * @return void
+	 * @spec openspec/specs/authentication-twig/spec.md#scenario-getfilecontents-returns-the-contents-of-the-file-with-that-id
 	 */
 	public function testGetFileContentsWithoutAMatchingFileIsNull(): void {
 		$other = $this->createMock(\OCP\Files\File::class);
@@ -359,6 +364,7 @@ final class MappingRuntimeTest extends TestCase {
 	 * not the first entry (array_filter kept keys, so `$files[0]` missed it).
 	 *
 	 * @return void
+	 * @spec openspec/specs/authentication-twig/spec.md#scenario-getfilecontents-returns-the-contents-of-the-file-with-that-id
 	 */
 	public function testGetFileContentsReturnsTheMatchingFile(): void {
 		$other = $this->createMock(\OCP\Files\File::class);
@@ -380,4 +386,29 @@ final class MappingRuntimeTest extends TestCase {
 
 		$this->assertNull($this->runtime()->getFileContents(7, 'object-1'));
 	}//end testGetFileContentsWithoutOpenRegisterIsNull()
+
+	/**
+	 * getFileContents() is null when OpenRegister does not find the object, and never asks for files.
+	 *
+	 * @return void
+	 * @spec openspec/specs/authentication-twig/spec.md#scenario-getfilecontents-returns-the-contents-of-the-file-with-that-id
+	 */
+	public function testGetFileContentsOfAnObjectThatIsNotFoundIsNull(): void {
+		$openRegister = $this->createMock(type: \OCA\OpenRegister\Service\ObjectService::class);
+		$openRegister->expects($this->once())->method('find')->with('missing')->willReturn(null);
+		$this->objectService->method('getOpenRegisters')->willReturn($openRegister);
+
+		$fileService = $this->createMock(type: FileService::class);
+		$fileService->expects($this->never())->method('getFilesForEntity');
+
+		$runtime = new MappingRuntime(
+			mappingService: $this->mappingService,
+			callService: $this->callService,
+			fileService: $fileService,
+			objectService: $this->objectService,
+			synchronizationContractService: $this->contracts
+		);
+
+		$this->assertNull(actual: $runtime->getFileContents(7, 'missing'));
+	}//end testGetFileContentsOfAnObjectThatIsNotFoundIsNull()
 }//end class

@@ -1,6 +1,6 @@
 {
     "app": "integriq",
-    "description": "One Jira issue: skip it when Jira restricts it, write its result when it is done, write its case (the stored identifier, relations and publication fields are kept; the owner follows the assignee, or the reporter when nobody is assigned), stamp the contract and sync its comments and watchers. Called by the poll and by the webhook, so both write the same.",
+    "description": "One Jira issue: write its result when it is done, write its case (the stored identifier, relations and publication fields are kept; the owner is the assignee's account, else `settings.unassignedOwner` (formerly `caseOwner`), never the reporter), stamp the contract, write the reporter's initiator role, sync its comments and watchers, and, with `settings.planning.enabled`, plan it in planninq (`jira-issue-planning`). A restricted issue is written too, its case marked `vertrouwelijk` and without a reporter role. Called by the poll and by the webhook, so both write the same.",
     "edges": [
         {
             "from": "trigger",
@@ -9,12 +9,7 @@
         },
         {
             "from": "facts",
-            "id": "facts-readable",
-            "to": "readable"
-        },
-        {
-            "from": "readable",
-            "id": "readable-contract",
+            "id": "facts-contract",
             "to": "contract"
         },
         {
@@ -46,6 +41,26 @@
             "from": "commit",
             "id": "commit-children",
             "to": "children"
+        },
+        {
+            "from": "commit",
+            "id": "commit-attachments",
+            "to": "attachments"
+        },
+        {
+            "from": "commit",
+            "id": "commit-planning",
+            "to": "planning"
+        },
+        {
+            "from": "commit",
+            "id": "commit-initiator-map",
+            "to": "initiator-map"
+        },
+        {
+            "from": "initiator-map",
+            "id": "initiator-map-initiator-write",
+            "to": "initiator-write"
         }
     ],
     "enabled": false,
@@ -63,20 +78,6 @@
             },
             "id": "facts",
             "type": "openconnector.apply-mapping"
-        },
-        {
-            "config": {
-                "condition": {
-                    "===": [
-                        {
-                            "var": "json.facts.restricted"
-                        },
-                        false
-                    ]
-                }
-            },
-            "id": "readable",
-            "type": "openregister.filter"
         },
         {
             "config": {
@@ -132,7 +133,8 @@
                         "identifier",
                         "parentCase",
                         "blockingCases",
-                        "associatedCases"
+                        "associatedCases",
+                        "relatedCases"
                     ],
                     "propertiesByName": {
                         "names": [
@@ -157,7 +159,8 @@
                 "output": "written",
                 "owner": [
                     "{{facts.behandelaar}}",
-                    "{{facts.melder}}"
+                    "{{settings.unassignedOwner}}",
+                    "{{settings.caseOwner}}"
                 ],
                 "payloadFrom": "case",
                 "register": "dossiq",
@@ -174,6 +177,8 @@
             "config": {
                 "contractPosition": "contract",
                 "notePosition": "written._write.note",
+                "originKeyPosition": "facts.key",
+                "originUrlPosition": "facts.url",
                 "synchronization": "jira-issues",
                 "targetIdPosition": "written.uuid"
             },
@@ -182,11 +187,60 @@
         },
         {
             "config": {
+                "mapping": "jira-issue-to-initiator",
+                "output": "initiator"
+            },
+            "id": "initiator-map",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "compare": "semantic",
+                "match": [
+                    {
+                        "property": "@self.uuid",
+                        "value": "{{initiator.uuid}}"
+                    }
+                ],
+                "operation": "upsert",
+                "output": "initiatorWritten",
+                "payloadFrom": "initiator.role",
+                "register": "dossiq",
+                "replace": true,
+                "schema": "role",
+                "skipWhen": "initiator.skip"
+            },
+            "id": "initiator-write",
+            "type": "openregister.object-write",
+            "exit": true
+        },
+        {
+            "config": {
                 "fanOut": false,
                 "flow": "jira-issue-children",
                 "wait": true
             },
             "id": "children",
+            "type": "openregister.sub-flow",
+            "exit": true
+        },
+        {
+            "config": {
+                "fanOut": false,
+                "flow": "jira-issue-attachments",
+                "wait": true
+            },
+            "id": "attachments",
+            "type": "openregister.sub-flow",
+            "exit": true
+        },
+        {
+            "config": {
+                "fanOut": false,
+                "flow": "jira-issue-planning",
+                "wait": true
+            },
+            "id": "planning",
             "type": "openregister.sub-flow",
             "exit": true
         }

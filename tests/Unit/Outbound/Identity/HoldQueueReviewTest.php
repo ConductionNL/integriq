@@ -28,15 +28,15 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\AppFramework\Utility\ITimeFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
 /**
  * Tests for holding a refused message for review, releasing it and withdrawing it.
- *
- * @covers \OCA\Integriq\Outbound\Identity\HoldQueue
  */
+#[CoversClass(\OCA\Integriq\Outbound\Identity\HoldQueue::class)]
 class HoldQueueReviewTest extends TestCase {
 
 	/**
@@ -94,6 +94,8 @@ class HoldQueueReviewTest extends TestCase {
 	 * A refused message is held for review with the check, the reason and when, and a held step.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-sender-identity/spec.md#scenario-a-message-with-a-failing-check-waits-for-a-person
 	 */
 	public function testARefusedMessageIsHeldWithTheCheckAndReason(): void {
 		$this->recorder->method('read')->with('msg-1')->willReturn(['status' => MessageRecorder::STATUS_FAILED, 'steps' => [], 'recipients' => []]);

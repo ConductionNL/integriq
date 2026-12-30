@@ -735,10 +735,9 @@ class EventsController extends Controller {
 	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
 	public function deadLetterIndex(): JSONResponse {
 		$statusParam = (string)$this->request->getParam('status', '');
+		$statuses = ['failed', 'abandoned'];
 		if ($statusParam !== '') {
 			$statuses = array_values(array_filter(array_map('trim', explode(',', $statusParam))));
-		} else {
-			$statuses = ['failed', 'abandoned'];
 		}
 
 		$filters = [

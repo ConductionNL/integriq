@@ -20,6 +20,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Tests\Unit\Configuration;
 
+use JWadhams\JsonLogic;
 use OCA\Integriq\Service\MappingService;
 use OCA\Integriq\Tests\Support\OpenRegisterMappingEngine;
 use PHPUnit\Framework\TestCase;
@@ -48,7 +49,7 @@ final class JiraTempoOutboundPackageTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		parent::setUp();
-		$this->engine = OpenRegisterMappingEngine::mappingService(test: $this);
+		$this->engine = OpenRegisterMappingEngine::mappingService(test: $this, emails: ['anna' => 'anna@example.com']);
 	}//end setUp()
 
 	/**
@@ -150,7 +151,7 @@ final class JiraTempoOutboundPackageTest extends TestCase {
 	 */
 	public function testOutboundFlowsIgnoreInboundWrites(): void {
 		$inbound = ['jira-issue-upsert', 'jira-issue-children', 'jira-webhook'];
-		foreach (['jira-case-outbound', 'jira-case-transition', 'jira-note-outbound'] as $name) {
+		foreach (['jira-case-outbound', 'jira-case-transition', 'jira-case-assignee', 'jira-note-outbound'] as $name) {
 			$flow    = json_decode((string)file_get_contents(self::PACKAGE . '/flows/' . $name . '.json'), true, 512, JSON_THROW_ON_ERROR);
 			$trigger = array_values(array_filter($flow['nodes'], static fn (array $node): bool => $node['type'] === 'openregister.trigger-object'));
 			$ignored = ($trigger[0]['config']['ignoreWritesFrom'] ?? []);
@@ -158,6 +159,82 @@ final class JiraTempoOutboundPackageTest extends TestCase {
 			$this->assertSame(expected: [], actual: array_values(array_diff([...$inbound, $name], $ignored)), message: $name);
 		}
 	}//end testOutboundFlowsIgnoreInboundWrites()
+
+	/**
+	 * A linked case's `assignee` account becomes the e-mail address Jira's user search needs;
+	 * a case without an assignee names no user (the flow unassigns the issue), and an unlinked
+	 * case writes nothing (REQ-JTS-022, REQ-JTS-036).
+	 *
+	 * @return void
+	 */
+	public function testAssigneeIsLookedUpByEmail(): void {
+		$linked = ['originSystem' => 'jira-cloud', 'originIdentifier' => 'CON-42'];
+		$props  = [['name' => 'behandelaar', 'value' => 'kees'], ['name' => 'type', 'value' => 'issue']];
+
+		$out = $this->mapWith(slug: 'case-to-jira-assignee', input: ['case' => $linked + ['assignee' => 'anna', 'properties' => $props]]);
+		$this->assertSame(expected: 'CON-42', actual: $out['target']);
+		$this->assertSame(expected: 'anna', actual: $out['user'], message: 'the assignee field, not the behandelaar property');
+		$this->assertSame(expected: 'anna@example.com', actual: $out['email']);
+
+		$out = $this->mapWith(slug: 'case-to-jira-assignee', input: ['case' => $linked + ['assignee' => null, 'properties' => $props]]);
+		$this->assertSame(expected: '', actual: $out['user']);
+		$this->assertSame(expected: '', actual: $out['email']);
+
+		$github = ['originSystem' => 'github', 'originIdentifier' => 'CON-42', 'assignee' => 'anna'];
+		$out    = $this->mapWith(slug: 'case-to-jira-assignee', input: ['case' => $github]);
+		$this->assertNull(actual: $out['target']);
+	}//end testAssigneeIsLookedUpByEmail()
+
+	/**
+	 * The assignee flow starts on a changed `assignee`, and an emptied one unassigns the issue
+	 * (`accountId: null`) through its own call, with its own note when Jira refuses (REQ-JTS-036).
+	 *
+	 * @return void
+	 */
+	public function testAnEmptiedAssigneeUnassignsTheIssue(): void {
+		$flow  = $this->flow(name: 'jira-case-assignee');
+		$nodes = array_column($flow['nodes'], null, 'id');
+		$edges = array_map(static fn (array $edge): string => $edge['from'] . '>' . $edge['to'] . ($edge['fromExit'] ?? ''), $flow['edges']);
+
+		$this->assertSame(expected: ['assignee'], actual: $nodes['trigger']['config']['changedFields']);
+		$this->assertSame(expected: ['!!' => [['var' => 'json.out.target']]], actual: $nodes['linked']['config']['condition']);
+		$this->assertSame(expected: ['!' => [['var' => 'json.out.user']]], actual: $nodes['has-email']['config']['rules'][0]['condition']);
+		$this->assertSame(expected: 'unassign', actual: $nodes['has-email']['config']['rules'][0]['output']);
+		$this->assertSame(expected: ['request' => ['accountId' => null]], actual: $nodes['unassign']['config']['set']);
+		$this->assertSame(expected: '/rest/api/3/issue/{{out.target}}/assignee', actual: $nodes['unassign-send']['config']['endpoint']);
+		$this->assertSame(expected: 'PUT', actual: $nodes['unassign-send']['config']['method']);
+		$this->assertSame(expected: 'request', actual: $nodes['unassign-send']['config']['bodyFrom']);
+		$this->assertContains(needle: 'has-email>unassign', haystack: $edges);
+		$this->assertContains(needle: 'unassign>unassign-send', haystack: $edges);
+		$this->assertContains(needle: 'unassign-send>unassign-refusederror', haystack: $edges);
+	}//end testAnEmptiedAssigneeUnassignsTheIssue()
+
+	/**
+	 * The assignee flow finds the Jira account by e-mail, sets it on the issue, and records an
+	 * unmatched user or a missing e-mail address as a note instead of failing (REQ-JTS-022).
+	 *
+	 * @return void
+	 */
+	public function testAssigneeFlowWritesOrRecordsTheUnmatchedUser(): void {
+		$flow  = $this->flow(name: 'jira-case-assignee');
+		$nodes = array_column($flow['nodes'], null, 'id');
+		$edges = array_map(static fn (array $edge): string => $edge['from'] . '>' . $edge['to'] . ($edge['fromExit'] ?? ''), $flow['edges']);
+
+		$this->assertSame(expected: '/rest/api/3/user/search', actual: $nodes['find']['config']['endpoint']);
+		$this->assertSame(expected: '{{out.email}}', actual: $nodes['find']['config']['query']['query']);
+		$this->assertSame(expected: '/rest/api/3/issue/{{out.target}}/assignee', actual: $nodes['send']['config']['endpoint']);
+		$this->assertSame(expected: 'PUT', actual: $nodes['send']['config']['method']);
+		$this->assertSame(expected: ['request' => ['accountId' => ['var' => 'json.found.0.accountId']]], actual: ['request' => $nodes['request']['config']['compute']['request']]);
+		$match = $nodes['matched']['config']['rules'][0]['condition'];
+		$this->assertTrue(condition: (bool) JsonLogic::apply($match, ['json' => ['found' => [['accountId' => 'a1']]]]), message: 'one match is written');
+		$this->assertFalse(condition: (bool) JsonLogic::apply($match, ['json' => ['found' => []]]), message: 'no match is recorded');
+		$this->assertFalse(condition: (bool) JsonLogic::apply($match, ['json' => ['found' => [['accountId' => 'a1'], ['accountId' => 'a2']]]]), message: 'a search that matches two accounts never picks one');
+		$this->assertContains(needle: 'matched>unmatched', haystack: $edges);
+		$this->assertContains(needle: 'has-email>no-email', haystack: $edges);
+		$this->assertContains(needle: 'send>refusederror', haystack: $edges);
+		$this->assertStringContainsString(needle: 'has the e-mail address of the assignee', haystack: $nodes['unmatched']['config']['message']);
+		$this->assertSame(expected: 'internal', actual: $nodes['unmatched']['config']['visibility']);
+	}//end testAssigneeFlowWritesOrRecordsTheUnmatchedUser()
 
 	/**
 	 * A changed description is sent as Atlassian Document Format; an emptied one clears the issue's.

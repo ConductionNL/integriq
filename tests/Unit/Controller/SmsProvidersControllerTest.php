@@ -57,7 +57,7 @@ class SmsProvidersControllerTest extends TestCase {
 	 * @return object The binding.
 	 */
 	private function binding(string $class, string $id, string $name, array $schema = []): object {
-		$binding = $this->createMock(originalClassName: $class);
+		$binding = $this->createMock($class);
 		$binding->method('getProviderId')->willReturn($id);
 		$binding->method('getProviderName')->willReturn($name);
 		$binding->method('getConfigSchema')->willReturn($schema);
@@ -90,20 +90,20 @@ class SmsProvidersControllerTest extends TestCase {
 			twilio: $this->binding(class: TwilioSmsProvider::class, id: 'twilio', name: 'Twilio')
 		);
 
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(IUserSession::class);
 		$user = null;
 		if ($authenticated === true) {
-			$user = $this->createMock(originalClassName: IUser::class);
+			$user = $this->createMock(IUser::class);
 		}
 
 		$session->method('getUser')->willReturn($user);
 
-		$l10n = $this->createMock(originalClassName: IL10N::class);
+		$l10n = $this->createMock(IL10N::class);
 		$l10n->method('t')->willReturnArgument(0);
 
 		return new SmsProvidersController(
 			appName: 'integriq',
-			request: $this->createMock(originalClassName: IRequest::class),
+			request: $this->createMock(IRequest::class),
 			registry: $registry,
 			userSession: $session,
 			l: $l10n

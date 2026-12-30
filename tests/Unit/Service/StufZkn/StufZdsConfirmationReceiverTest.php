@@ -42,22 +42,22 @@ use OCP\IMemcache;
 use OCP\Security\ICrypto;
 use Opis\JsonSchema\Errors\ErrorFormatter;
 use Opis\JsonSchema\Validator;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
-/**
- * @covers \OCA\Integriq\Service\StufZkn\StufZdsConfirmationReceiver
- * @covers \OCA\Integriq\Service\StufZkn\StufZdsMessageLog
- * @covers \OCA\Integriq\Service\StufZkn\ZdsConfirmation
- * @uses   \OCA\Integriq\Service\StufZkn\StufZdsCredentialResolver
- * @uses   \OCA\Integriq\Service\StufZkn\StufZknAcknowledgementBuilder
- * @uses   \OCA\Integriq\Service\StufZkn\StufZdsResponseReader
- * @uses   \OCA\Integriq\Service\Stuf\StufXmlParser
- * @covers \OCA\Integriq\Event\StufZdsCaseConcludedEvent
- */
+#[CoversClass(\OCA\Integriq\Service\StufZkn\StufZdsConfirmationReceiver::class)]
+#[CoversClass(\OCA\Integriq\Service\StufZkn\StufZdsMessageLog::class)]
+#[CoversClass(\OCA\Integriq\Service\StufZkn\ZdsConfirmation::class)]
+#[UsesClass(\OCA\Integriq\Service\StufZkn\StufZdsCredentialResolver::class)]
+#[UsesClass(\OCA\Integriq\Service\StufZkn\StufZknAcknowledgementBuilder::class)]
+#[UsesClass(\OCA\Integriq\Service\StufZkn\StufZdsResponseReader::class)]
+#[UsesClass(\OCA\Integriq\Service\Stuf\StufXmlParser::class)]
+#[CoversClass(\OCA\Integriq\Event\StufZdsCaseConcludedEvent::class)]
 class StufZdsConfirmationReceiverTest extends TestCase {
 
 	/**
@@ -204,6 +204,8 @@ class StufZdsConfirmationReceiverTest extends TestCase {
 	 * A Bv01 with the source's credentials confirms the row and announces it.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/stuf-zds-case-client/spec.md#scenario-a-bv01-confirms-the-row
 	 */
 	public function testBv01ConfirmsTheOutboundRow(): void {
 		$answer = $this->receiver()->receive(rawXml: self::envelope(code: 'Bv01', crossRef: 'REF-1', identificatie: 'ZAAK-2026-7'));
@@ -254,6 +256,8 @@ class StufZdsConfirmationReceiverTest extends TestCase {
 	 * A Fo01 fails the row with the case system's fout and announces the failure.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/stuf-zds-case-client/spec.md#scenario-a-fo01-fails-the-row
 	 */
 	public function testFo01FailsTheOutboundRow(): void {
 		$answer = $this->receiver()->receive(rawXml: self::envelope(code: 'Fo01', crossRef: 'REF-1', fout: 'StUF064'));
@@ -312,6 +316,8 @@ class StufZdsConfirmationReceiverTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/stuf-zds-case-client/spec.md#requirement-asynchronous-confirmations-conclude-the-message
+	 *
+	 * @spec openspec/specs/stuf-zds-case-client/spec.md#scenario-a-contradicting-later-confirmation-changes-nothing
 	 */
 	public function testAContradictingLaterConfirmationChangesNothing(): void {
 		$receiver = $this->receiver();
@@ -356,6 +362,8 @@ class StufZdsConfirmationReceiverTest extends TestCase {
 	 * An unknown crossRefnummer answers exactly like a wrong password, so it cannot be probed.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/stuf-zds-case-client/spec.md#scenario-an-unknown-crossrefnummer-cannot-be-told-from-a-wrong-password
 	 */
 	public function testAnUnknownCrossRefnummerAnswersLikeAWrongPassword(): void {
 		$unknown = $this->receiver()->receive(rawXml: self::envelope(code: 'Bv01', crossRef: 'REF-404'));

@@ -108,7 +108,7 @@ class McpProxyHandlerTest extends TestCase {
 			}
 		);
 
-		return new McpProxyHandler(calls: $calls, limits: $limits, logger: $this->createMock(originalClassName: LoggerInterface::class));
+		return new McpProxyHandler(calls: $calls, limits: $limits, logger: $this->createMock(LoggerInterface::class));
 	}//end handler()
 
 	/**
@@ -322,6 +322,8 @@ class McpProxyHandlerTest extends TestCase {
 	 * The eleventh call of a tool limited to ten gets 429 and a JSON-RPC error naming it; another tool passes.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-an-expensive-tool-is-limited-on-its-own
 	 */
 	public function testAToolOverItsOwnLimitIsRefused(): void {
 		$handler = $this->handler(allowed: 10);
@@ -411,7 +413,7 @@ class McpProxyHandlerTest extends TestCase {
 		$calls->expects($this->once())->method('relay')->willThrowException(new \RuntimeException('upstream reset'));
 		$limits = $this->createMock(InboundRateLimitService::class);
 		$limits->method('enforce')->willReturn(new RateLimitDecision(allowed: true, hasRateLimit: false, limit: 0, remaining: 0, retryAfter: 0));
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->once())->method('warning')->with('integriq: the MCP relay failed: upstream reset');
 
 		$log = [];

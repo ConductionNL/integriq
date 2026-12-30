@@ -23,14 +23,15 @@ namespace OCA\Integriq\Tests\Unit\Service\SourceWebhook;
 use OCA\Integriq\Service\BrokeredCallConfigurationException;
 use OCA\Integriq\Service\BrokeredCallServiceInterface;
 use OCA\Integriq\Service\SourceWebhook\BrokerWebhookSecrets;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 
 /**
- * @covers \OCA\Integriq\Service\SourceWebhook\BrokerWebhookSecrets
  *
  * @spec openspec/changes/fix-webhook-registration-paths-and-refusals/specs/source-webhooks/spec.md#requirement-a-provider-secret-is-stored-by-credential-name-or-the-registration-is-undone
  */
+#[CoversClass(\OCA\Integriq\Service\SourceWebhook\BrokerWebhookSecrets::class)]
 final class BrokerWebhookSecretsTest extends TestCase {
 
 	/**
@@ -59,7 +60,7 @@ final class BrokerWebhookSecretsTest extends TestCase {
 	 * @return BrokerWebhookSecrets
 	 */
 	private function secrets(callable $resolve): BrokerWebhookSecrets {
-		$calls = $this->createMock(originalClassName: BrokeredCallServiceInterface::class);
+		$calls = $this->createMock(BrokeredCallServiceInterface::class);
 		$calls->method('credentialIdOf')->willReturnCallback(callback: $resolve);
 
 		$broker    = new class ($this->rewritten) {
@@ -79,7 +80,7 @@ final class BrokerWebhookSecretsTest extends TestCase {
 				$this->seen[] = $request->credentialId;
 			}
 		};
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturn(value: $broker);
 
 		return new BrokerWebhookSecrets(brokeredCalls: $calls, container: $container);

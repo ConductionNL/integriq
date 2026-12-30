@@ -36,12 +36,11 @@ use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Integriq\Controller\ExchangeController
- */
+#[CoversClass(\OCA\Integriq\Controller\ExchangeController::class)]
 class ExchangeControllerReadsTest extends TestCase {
 
 	/**

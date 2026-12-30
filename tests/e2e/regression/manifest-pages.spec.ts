@@ -311,12 +311,7 @@ const MANIFEST_PAGES: ManifestPage[] = [
 	{ id: 'OutboundMessages', route: '/messages/outbound', type: 'logs' },
 	{ id: 'Payments', route: '/payments', type: 'index' },
 	{ id: 'SenderIdentities', route: '/outbound/identities', type: 'logs' },
-	{
-		id: 'RecipientOptOuts',
-		route: '/outbound/opt-outs',
-		type: 'custom',
-		component: 'RecipientOptOutsPage',
-	},
+	{ id: 'RecipientOptOuts', route: '/outbound/opt-outs', type: 'index' },
 	{ id: 'RegistrationTargets', route: '/registration-targets', type: 'index' },
 ]
 

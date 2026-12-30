@@ -36,7 +36,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * REQ-DPA-009: allowed and refused outcomes of one subscription check, in the order they are checked.
  *
- * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-the-subscription-is-checked-before-every-send-req-dpa-009
+ * @spec openspec/specs/digital-post-adapter/spec.md#requirement-the-subscription-is-checked-before-every-send-req-dpa-009
  */
 class BerichtenboxValidatieClientTest extends TestCase {
 

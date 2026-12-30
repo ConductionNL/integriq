@@ -85,24 +85,30 @@ class DeliveryPackageDeliverListener implements IEventListener {
 		}
 
 		$outcome = $this->delivery->deliver(package: $package, uuid: (string)$entity->getUuid());
-		if ($outcome['error'] !== '') {
-			$event->setModifiedData(
-				[
-					'status' => 'refused',
-					'remoteReference' => '',
-					'validationErrors' => [['code' => 'delivery-failed', 'version' => '', 'message' => $outcome['error']]],
-				]
-			);
-			return;
-		}
-
-		$event->setModifiedData(
-			[
-				'remoteReference' => $outcome['reference'],
-				'validationErrors' => [],
-				'deliveredAt' => $this->time->getDateTime()->format(DATE_ATOM),
-			]
-		);
+		$event->setModifiedData($this->modifications(outcome: $outcome));
 
 	}//end handle()
+
+	/**
+	 * The fields to write for a delivery outcome.
+	 *
+	 * @param array<string, mixed> $outcome The delivery outcome.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function modifications(array $outcome): array {
+		if ($outcome['error'] !== '') {
+			return [
+				'status' => 'refused',
+				'remoteReference' => '',
+				'validationErrors' => [['code' => 'delivery-failed', 'version' => '', 'message' => $outcome['error']]],
+			];
+		}
+
+		return [
+			'remoteReference' => $outcome['reference'],
+			'validationErrors' => [],
+			'deliveredAt' => $this->time->getDateTime()->format(DATE_ATOM),
+		];
+	}//end modifications()
 }//end class

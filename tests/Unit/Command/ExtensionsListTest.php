@@ -30,6 +30,8 @@ use OCA\Integriq\Service\Extension\ExtensionInventory;
 use OCA\Integriq\Service\Payment\PaymentProviderInterface;
 use OCA\Integriq\Service\Payment\PaymentProviderRegistry;
 use OCP\EventDispatcher\IEventDispatcher;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Console\Tester\CommandTester;
@@ -38,18 +40,18 @@ use Symfony\Component\Console\Tester\CommandTester;
  * GIVEN a refused contribution WHEN `occ integriq:extensions` runs THEN it is
  * listed as refused, beside what was registered.
  *
- * @covers \OCA\Integriq\Command\ExtensionsList
- * @uses   \OCA\Integriq\Service\Extension\ConnectorExtensionCollector
- * @uses   \OCA\Integriq\Service\Extension\ExtensionInventory
- * @uses   \OCA\Integriq\Event\RegisterConnectorExtensionsEvent
- * @uses   \OCA\Integriq\Service\Extension\ConnectorExtensionsCollectEvent
- * @uses   \OCA\Integriq\Intake\IntakeChannelRegistry
- * @uses   \OCA\Integriq\Service\DigitalPost\DigitalPostProviderRegistry
- * @uses   \OCA\Integriq\Service\Payment\PaymentProviderRegistry
- * @uses   \OCA\Integriq\Service\Helper\ProviderIndex
  *
  * @spec openspec/changes/archive/2026-11-24-platform-connector-extension-kit/specs/connector-extension-kit/spec.md#requirement-an-administrator-sees-what-each-extension-contributed-req-cxk-003
  */
+#[CoversClass(\OCA\Integriq\Command\ExtensionsList::class)]
+#[UsesClass(\OCA\Integriq\Service\Extension\ConnectorExtensionCollector::class)]
+#[UsesClass(\OCA\Integriq\Service\Extension\ExtensionInventory::class)]
+#[UsesClass(\OCA\Integriq\Event\RegisterConnectorExtensionsEvent::class)]
+#[UsesClass(\OCA\Integriq\Service\Extension\ConnectorExtensionsCollectEvent::class)]
+#[UsesClass(\OCA\Integriq\Intake\IntakeChannelRegistry::class)]
+#[UsesClass(\OCA\Integriq\Service\DigitalPost\DigitalPostProviderRegistry::class)]
+#[UsesClass(\OCA\Integriq\Service\Payment\PaymentProviderRegistry::class)]
+#[UsesClass(\OCA\Integriq\Service\Helper\ProviderIndex::class)]
 class ExtensionsListTest extends TestCase {
 
 	/**

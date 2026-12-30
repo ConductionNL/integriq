@@ -28,11 +28,10 @@ use OCA\Integriq\Exception\StufZknTranslationException;
 use OCA\Integriq\Service\StufZkn\StufProviderOperationMapper;
 use OCA\Integriq\Service\StufZkn\StufZdsMessageBuilder;
 use OCA\Integriq\Service\StufZkn\StufZknNamespaces;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Integriq\Service\StufZkn\StufZdsMessageBuilder
- */
+#[CoversClass(\OCA\Integriq\Service\StufZkn\StufZdsMessageBuilder::class)]
 class StufZdsMessageBuilderTest extends TestCase {
 
 	/**
@@ -94,6 +93,8 @@ class StufZdsMessageBuilderTest extends TestCase {
 	 * A creeerZaak carries the zaaktype the caller mapped, the zaak entity and the routing quartet.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/stuf-zds-case-client/spec.md#scenario-a-creeerzaak-carries-the-zaaktype-the-caller-mapped
 	 */
 	public function testCaseCreationCarriesTheMappedZaaktypeAndRouting(): void {
 		$message = $this->builder->caseCreation(
@@ -272,6 +273,8 @@ class StufZdsMessageBuilderTest extends TestCase {
 	 * A status without a statustype is refused before anything is built.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/stuf-zds-case-client/spec.md#scenario-a-status-without-a-statustype-is-refused
 	 */
 	public function testCaseStatusUpdateWithoutAStatustypeIsRefused(): void {
 		$this->expectException(StufZknTranslationException::class);

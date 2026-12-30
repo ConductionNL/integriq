@@ -39,6 +39,9 @@ namespace OCA\Integriq\Service\Mail\Transport {
 		 */
 		function imap_open(string $mailbox, string $user, string $password, int $flags = 0, int $retries = 0): mixed {
 			$GLOBALS['__integriq_imap_stub']['calls'][] = ['open', $mailbox, $user, $password, $flags, $retries];
+			if (isset($GLOBALS['__integriq_imap_stub']['openWarns']) === true) {
+				trigger_error('imap_open(): scripted warning', E_USER_WARNING);
+			}
 
 			return ($GLOBALS['__integriq_imap_stub']['open'] ?? false);
 		}//end imap_open()
@@ -110,22 +113,23 @@ namespace OCA\Integriq\Tests\Unit\Service\Mail\Transport {
 	use OCA\Integriq\Service\Mail\MessageParser;
 	use OCA\Integriq\Service\Mail\MsgParser;
 	use OCA\Integriq\Service\Mail\Transport\ImapMailboxTransport;
+	use PHPUnit\Framework\Attributes\CoversClass;
+	use PHPUnit\Framework\Attributes\UsesClass;
 	use PHPUnit\Framework\TestCase;
 	use RuntimeException;
 
 	/**
 	 * The IMAP binding against a scripted IMAP function boundary.
-	 *
-	 * @covers \OCA\Integriq\Service\Mail\Transport\ImapMailboxTransport
-	 * @uses   \OCA\Integriq\Service\Mail\MessageParser
-	 * @uses   \OCA\Integriq\Service\Mail\EmlParser
-	 * @uses   \OCA\Integriq\Service\Mail\MsgParser
-	 * @uses   \OCA\Integriq\Service\Mail\CompoundFileReader
-	 * @uses   \OCA\Integriq\Service\Mail\MailHeaders
-	 * @uses   \OCA\Integriq\Service\Mail\MimePart
-	 * @uses   \OCA\Integriq\Service\Mail\HtmlSanitizer
-	 * @uses   \OCA\Integriq\Service\Mail\ParsedMessage
 	 */
+	#[CoversClass(\OCA\Integriq\Service\Mail\Transport\ImapMailboxTransport::class)]
+	#[UsesClass(\OCA\Integriq\Service\Mail\MessageParser::class)]
+	#[UsesClass(\OCA\Integriq\Service\Mail\EmlParser::class)]
+	#[UsesClass(\OCA\Integriq\Service\Mail\MsgParser::class)]
+	#[UsesClass(\OCA\Integriq\Service\Mail\CompoundFileReader::class)]
+	#[UsesClass(\OCA\Integriq\Service\Mail\MailHeaders::class)]
+	#[UsesClass(\OCA\Integriq\Service\Mail\MimePart::class)]
+	#[UsesClass(\OCA\Integriq\Service\Mail\HtmlSanitizer::class)]
+	#[UsesClass(\OCA\Integriq\Service\Mail\ParsedMessage::class)]
 	class ImapMailboxTransportTest extends TestCase {
 
 		/**
@@ -281,6 +285,33 @@ namespace OCA\Integriq\Tests\Unit\Service\Mail\Transport {
 			$this->assertSame([], $this->calls('close'));
 
 		}//end testFetchReportsARefusedConnection()
+
+		/**
+		 * The warning the extension raises for a refused login does not reach the caller's error handler.
+		 *
+		 * @return void
+		 */
+		public function testARefusedLoginRaisesNoWarning(): void {
+			$GLOBALS['__integriq_imap_stub']['open'] = false;
+			$GLOBALS['__integriq_imap_stub']['openWarns'] = true;
+			$warnings = [];
+			set_error_handler(
+				static function (int $severity, string $message) use (&$warnings): bool {
+					$warnings[] = $message;
+					return true;
+				}
+			);
+
+			try {
+				$this->transport()->fetch(['host' => 'imap.example.org', 'username' => 'u', 'password' => 'p'], null);
+				$this->fail('Expected a MailboxTransportException.');
+			} catch (MailboxTransportException) {
+				$this->assertSame([], $warnings);
+			} finally {
+				restore_error_handler();
+			}
+
+		}//end testARefusedLoginRaisesNoWarning()
 
 		/**
 		 * The defaults give an SSL connection on port 993 to INBOX, with the

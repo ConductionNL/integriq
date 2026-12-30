@@ -37,7 +37,7 @@ use Throwable;
  * otherwise); then it goes to the ebMS adapter. A result decides the status
  * later. A Berichtenbox letter is never `read`: Logius does not tell.
  *
- * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-one-berichtenbox-code-path-built-on-the-client-that-ships-req-dpa-006
+ * @spec openspec/specs/digital-post-adapter/spec.md#requirement-one-berichtenbox-code-path-built-on-the-client-that-ships-req-dpa-006
  */
 class BerichtenboxProvider implements DigitalPostProviderInterface {
 	/**
@@ -90,7 +90,7 @@ class BerichtenboxProvider implements DigitalPostProviderInterface {
 	 *
 	 * @return array<string,mixed> The configuration schema.
 	 *
-	 * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-one-berichtenbox-code-path-built-on-the-client-that-ships-req-dpa-006
+	 * @spec openspec/specs/digital-post-adapter/spec.md#requirement-one-berichtenbox-code-path-built-on-the-client-that-ships-req-dpa-006
 	 */
 	public function getConfigSchema(): array {
 		return [
@@ -140,7 +140,7 @@ class BerichtenboxProvider implements DigitalPostProviderInterface {
 	 *
 	 * @return array<int,string> The refusals, naming what is missing.
 	 *
-	 * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-the-live-binding-speaks-the-interface-logius-publishes-req-dpa-008
+	 * @spec openspec/specs/digital-post-adapter/spec.md#requirement-the-live-binding-speaks-the-interface-logius-publishes-req-dpa-008
 	 */
 	public function activationRefusals(array $config): array {
 		$refusals = [];
@@ -166,7 +166,7 @@ class BerichtenboxProvider implements DigitalPostProviderInterface {
 	 *
 	 * @return DigitalPostResult What Logius answered, or the refusal.
 	 *
-	 * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-the-subscription-is-checked-before-every-send-req-dpa-009
+	 * @spec openspec/specs/digital-post-adapter/spec.md#requirement-the-subscription-is-checked-before-every-send-req-dpa-009
 	 */
 	public function send(array $message, array $config = []): DigitalPostResult {
 		$refusal = $this->unsendable(message: $message, config: $config);
@@ -268,7 +268,7 @@ class BerichtenboxProvider implements DigitalPostProviderInterface {
 	 *
 	 * @return DigitalPostResult The status: `sent` while nothing decided, `delivered` or `failed` once something did.
 	 *
-	 * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-logius-results-decide-the-status-and-a-berichtenbox-letter-is-never-read-req-dpa-011
+	 * @spec openspec/specs/digital-post-adapter/spec.md#requirement-logius-results-decide-the-status-and-a-berichtenbox-letter-is-never-read-req-dpa-011
 	 */
 	public function status(string $providerReference, array $config = []): DigitalPostResult {
 		$letter = new LetterStatusLookup(providerReference: $providerReference, config: $config);
@@ -392,7 +392,7 @@ class BerichtenboxProvider implements DigitalPostProviderInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#scenario-a-result-is-not-lost-when-saving-fails
+	 * @spec openspec/specs/digital-post-adapter/spec.md#scenario-a-result-is-not-lost-when-saving-fails
 	 */
 	public function statusRecorded(string $providerReference, array $config): void {
 		$reference = strtolower($providerReference);
@@ -425,7 +425,7 @@ class BerichtenboxProvider implements DigitalPostProviderInterface {
 	 *
 	 * @return array<int,array<string,mixed>> The inbound items.
 	 *
-	 * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-a-live-berichtenbox-source-has-no-inbound-post-req-dpa-012
+	 * @spec openspec/specs/digital-post-adapter/spec.md#requirement-a-live-berichtenbox-source-has-no-inbound-post-req-dpa-012
 	 */
 	public function pollInbound(array $config = []): array {
 		if ($this->client->flavour() !== 'mock') {

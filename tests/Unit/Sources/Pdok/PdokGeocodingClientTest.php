@@ -23,13 +23,12 @@ namespace OCA\Integriq\Tests\Unit\Sources\Pdok;
 use OCA\Integriq\Adapters\Pdok\PdokGeocodingClient as AdapterGeocodingClient;
 use OCA\Integriq\Sources\Pdok\PdokGeocodingClient;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
-/**
- * @covers \OCA\Integriq\Sources\Pdok\PdokGeocodingClient
- */
+#[CoversClass(\OCA\Integriq\Sources\Pdok\PdokGeocodingClient::class)]
 class PdokGeocodingClientTest extends TestCase {
 
 	/**
@@ -60,9 +59,9 @@ class PdokGeocodingClientTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		parent::setUp();
-		$this->config = $this->createMock(originalClassName: IAppConfig::class);
-		$this->logger = $this->createMock(originalClassName: LoggerInterface::class);
-		$this->client = $this->createMock(originalClassName: AdapterGeocodingClient::class);
+		$this->config = $this->createMock(IAppConfig::class);
+		$this->logger = $this->createMock(LoggerInterface::class);
+		$this->client = $this->createMock(AdapterGeocodingClient::class);
 		$this->client->method('flavour')->willReturn('mock');
 	}//end setUp()
 

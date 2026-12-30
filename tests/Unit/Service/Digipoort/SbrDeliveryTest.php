@@ -19,11 +19,10 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service\Digipoort;
 
 use OCA\Integriq\Service\Digipoort\SbrDelivery;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Integriq\Service\Digipoort\SbrDelivery
- */
+#[CoversClass(\OCA\Integriq\Service\Digipoort\SbrDelivery::class)]
 final class SbrDeliveryTest extends TestCase {
 
 	/**

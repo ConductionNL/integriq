@@ -21,13 +21,13 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Gateway;
 
 use OCA\Integriq\Gateway\GatewayDescriptor;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * What a descriptor answers through its accessors and renders through toArray().
- *
- * @covers \OCA\Integriq\Gateway\GatewayDescriptor
  */
+#[CoversClass(\OCA\Integriq\Gateway\GatewayDescriptor::class)]
 class GatewayDescriptorTest extends TestCase {
 	/**
 	 * A fully declared descriptor.

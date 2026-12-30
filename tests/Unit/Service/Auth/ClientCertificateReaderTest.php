@@ -30,13 +30,13 @@ use OCA\Integriq\Tests\Support\RequestWithServer;
 use OCP\IAppConfig;
 use OCP\IConfig;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 
-/**
- * @covers \OCA\Integriq\Service\Auth\ClientCertificateReader
- * @uses   \OCA\Integriq\Service\Auth\ClientCertificate
- */
+#[CoversClass(\OCA\Integriq\Service\Auth\ClientCertificateReader::class)]
+#[UsesClass(\OCA\Integriq\Service\Auth\ClientCertificate::class)]
 final class ClientCertificateReaderTest extends TestCase {
 
 	/**
@@ -50,7 +50,7 @@ final class ClientCertificateReaderTest extends TestCase {
 	 * @return ClientCertificateReader
 	 */
 	private function reader(array $server, string $header = '', array $proxies = ['10.0.0.0/8'], string $name = 'X-SSL-Client-Cert'): ClientCertificateReader {
-		$request = $this->createMock(originalClassName: RequestWithServer::class);
+		$request = $this->createMock(RequestWithServer::class);
 		// The web server's variables are in $_SERVER; IRequest::getEnv() reads $_ENV and must not be used.
 		// A mock of RequestWithServer, which declares `server`, not a hand-written IRequest: see EndpointsControllerTest::buildController().
 		$request->server = $server;
@@ -209,7 +209,7 @@ final class ClientCertificateReaderTest extends TestCase {
 	 */
 	public function testABlankHeaderNameFallsBackToTheDefault(): void {
 		$pem = ClientCertificateFixtures::pems()['pkio'];
-		$request = $this->createMock(originalClassName: RequestWithServer::class);
+		$request = $this->createMock(RequestWithServer::class);
 		$request->server = ['REMOTE_ADDR' => '10.1.2.3'];
 		$request->expects($this->once())->method('getHeader')
 			->with(ClientCertificateReader::DEFAULT_HEADER)
@@ -230,7 +230,7 @@ final class ClientCertificateReaderTest extends TestCase {
 	 * @return void
 	 */
 	public function testANonListTrustedProxiesSettingTrustsNobody(): void {
-		$request = $this->createMock(originalClassName: RequestWithServer::class);
+		$request = $this->createMock(RequestWithServer::class);
 		$config = $this->createMock(IConfig::class);
 		$config->method('getSystemValue')->with('trusted_proxies', [])->willReturn('10.0.0.0/8');
 

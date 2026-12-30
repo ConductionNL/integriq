@@ -28,15 +28,15 @@ use OCP\L10N\IFactory;
 use OCP\Notification\IAction;
 use OCP\Notification\INotification;
 use OCP\Notification\UnknownNotificationException;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
 /**
  * ApprovalNotifier renders the HITL approval-pending notification and
  * refuses every notification that is not its own.
- *
- * @covers \OCA\Integriq\Notification\ApprovalNotifier
  */
+#[CoversClass(\OCA\Integriq\Notification\ApprovalNotifier::class)]
 class ApprovalNotifierTest extends TestCase {
 	/**
 	 * Language factory mock.

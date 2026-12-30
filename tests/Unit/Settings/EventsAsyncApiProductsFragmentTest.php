@@ -25,14 +25,14 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Settings;
 
 use OCA\Integriq\Repair\InitializeRegister;
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 
 /**
  * The channels fragment, merged.
- *
- * @coversNothing
  */
+#[CoversNothing]
 class EventsAsyncApiProductsFragmentTest extends TestCase {
 
 	private const SETTINGS = __DIR__ . '/../../../lib/Settings';

@@ -25,12 +25,10 @@ namespace OCA\Integriq\Tests\Unit\Settings;
 use OCA\Integriq\Service\Job\WatchedFolderSweepAction;
 use OCA\Integriq\Service\WatchedFolder\WatchedFolder;
 use OCP\BackgroundJob\TimedJob;
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @coversNothing
- * @uses \OCA\Integriq\Service\WatchedFolder\WatchedFolder
- */
+#[CoversNothing]
 final class WatchedFolderSeedTest extends TestCase {
 
 	/**

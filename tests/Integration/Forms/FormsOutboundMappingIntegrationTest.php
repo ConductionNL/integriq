@@ -111,7 +111,7 @@ class FormsOutboundMappingIntegrationTest extends TestCase {
 			$this->createMock(SynchronizationService::class),
 			$this->createMock(JobService::class),
 			$this->callService,
-			$this->createMock(originalClassName: EngineFlowRunnerInterface::class),
+			$this->createMock(EngineFlowRunnerInterface::class),
 			$this->mappingService,
 			new FormsAnswerResolver(),
 			$formsSyncAdapter,
@@ -254,6 +254,8 @@ class FormsOutboundMappingIntegrationTest extends TestCase {
 	 * subscription.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/nextcloud-forms-connector/spec.md#scenario-a-resolution-or-mapping-failure-follows-the-standard-retry-backoff-machine
 	 */
 	public function testAmbiguousQuestionTextFollowsStandardRetryBackoff(): void {
 		$mapping = ObjectServiceMockBuilder::objectEntity($this, ['name' => 'lead-mapping'], 'mapping-1');
@@ -303,6 +305,8 @@ class FormsOutboundMappingIntegrationTest extends TestCase {
 	 * and without any CallService::call() attempt.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/nextcloud-forms-connector/spec.md#scenario-an-unresolvable-mappingid-or-sourceid-fails-without-a-forms-call
 	 */
 	public function testUnresolvableMappingIdFailsWithoutFormsCall(): void {
 		$event = $this->wireSubscription(
@@ -344,7 +348,7 @@ class FormsOutboundMappingIntegrationTest extends TestCase {
 			$this->createMock(SynchronizationService::class),
 			$this->createMock(JobService::class),
 			$this->callService,
-			$this->createMock(originalClassName: EngineFlowRunnerInterface::class),
+			$this->createMock(EngineFlowRunnerInterface::class),
 			$this->mappingService,
 			new FormsAnswerResolver(),
 			$formsSyncAdapter,

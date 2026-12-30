@@ -34,6 +34,7 @@ use OCA\Integriq\Service\SynchronizationService;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCP\IAppConfig;
 use OCP\Lock\ILockingProvider;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -45,9 +46,8 @@ use Symfony\Component\Uid\Uuid;
 
 /**
  * Best-effort run helpers of the synchronization engine.
- *
- * @covers \OCA\Integriq\Service\SynchronizationService
  */
+#[CoversClass(\OCA\Integriq\Service\SynchronizationService::class)]
 class SynchronizationRunHelpersCoverageTest extends TestCase {
 
 	/**
@@ -165,7 +165,7 @@ class SynchronizationRunHelpersCoverageTest extends TestCase {
 	public function testRecordFailedRunLogsFailingLogAndProgressWrites(): void {
 		$this->logService->expects($this->once())->method('update')->willThrowException(new RuntimeException('log write'));
 		$this->progress->expects($this->once())->method('finish')
-			->with('failed', $this->isType('array'), $this->stringContains('RuntimeException: boom'))
+			->with('failed', $this->isArray(), $this->stringContains('RuntimeException: boom'))
 			->willThrowException(new RuntimeException('progress write'));
 
 		$messages = [];

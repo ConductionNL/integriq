@@ -36,6 +36,8 @@ use OCA\Integriq\Rule\RuleRegistrar;
 use OCA\Integriq\Service\SoftwareCatalogueServiceInterface;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
 use OCP\EventDispatcher\IEventDispatcher;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -43,12 +45,11 @@ use Psr\Log\LoggerInterface;
 /**
  * The registrar binds each rule contract and builds the plug-in registry
  * with integriq's own connectRelations plug-in.
- *
- * @covers \OCA\Integriq\Rule\RuleRegistrar
- * @uses   \OCA\Integriq\Rule\Plugin\EndpointRulePluginRegistry
- * @uses   \OCA\Integriq\Rule\Plugin\ConnectRelationsPlugin
- * @uses   \OCA\Integriq\Rule\Plugin\RegisterEndpointRulePluginsEvent
  */
+#[CoversClass(\OCA\Integriq\Rule\RuleRegistrar::class)]
+#[UsesClass(\OCA\Integriq\Rule\Plugin\EndpointRulePluginRegistry::class)]
+#[UsesClass(\OCA\Integriq\Rule\Plugin\ConnectRelationsPlugin::class)]
+#[UsesClass(\OCA\Integriq\Rule\Plugin\RegisterEndpointRulePluginsEvent::class)]
 class RuleRegistrarTest extends TestCase {
 	private const EXPECTED = [
 		EndpointRulePluginRegistryInterface::class => EndpointRulePluginRegistry::class,
@@ -77,7 +78,7 @@ class RuleRegistrarTest extends TestCase {
 	 * @return void
 	 */
 	private function registerAll(): void {
-		$context = $this->createMock(originalClassName: IRegistrationContext::class);
+		$context = $this->createMock(IRegistrationContext::class);
 		$context->method('registerServiceAlias')->willReturnCallback(
 			function (string $alias, string $target): void {
 				$this->aliases[$alias] = $target;
@@ -119,18 +120,18 @@ class RuleRegistrarTest extends TestCase {
 		$this->registerAll();
 
 		$plugin = new ConnectRelationsPlugin(
-			catalogueService: $this->createMock(originalClassName: SoftwareCatalogueServiceInterface::class)
+			catalogueService: $this->createMock(SoftwareCatalogueServiceInterface::class)
 		);
-		$dispatcher = $this->createMock(originalClassName: IEventDispatcher::class);
+		$dispatcher = $this->createMock(IEventDispatcher::class);
 		$dispatcher->expects($this->once())->method('dispatchTyped')
 			->with($this->isInstanceOf(RegisterEndpointRulePluginsEvent::class));
 
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturnMap(
 			[
 				[ConnectRelationsPlugin::class, $plugin],
 				[IEventDispatcher::class, $dispatcher],
-				['Psr\Log\LoggerInterface', $this->createMock(originalClassName: LoggerInterface::class)],
+				['Psr\Log\LoggerInterface', $this->createMock(LoggerInterface::class)],
 			]
 		);
 

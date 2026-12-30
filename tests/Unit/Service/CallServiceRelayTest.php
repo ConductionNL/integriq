@@ -181,7 +181,7 @@ class CallServiceRelayTest extends TestCase {
 	 */
 	public function testTheCallerFieldsAreWrittenOnTheCallLog(): void {
 		$service = $this->service(answer: new Response(status: 200, headers: ['Content-Type' => 'application/json']));
-		$output = $this->createMock(originalClassName: IOutput::class);
+		$output = $this->createMock(IOutput::class);
 		$sink = new McpRelayStream(output: $output, flush: static function (): void {
 		});
 

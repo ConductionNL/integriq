@@ -22,6 +22,8 @@ namespace OCA\Integriq\Tests\Unit\Controller;
 
 use OCA\Integriq\Controller\EventsController;
 use OCA\Integriq\Controller\SyncDeadLetterController;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 
@@ -31,11 +33,10 @@ use ReflectionClass;
  *
  * Regenerate the golden file on the code it must describe with
  * WITHIN_WINDOW_GOLDEN=1.
- *
- * @covers \OCA\Integriq\Controller\EventsController
- * @covers \OCA\Integriq\Controller\SyncDeadLetterController
- * @uses   \OCA\Integriq\Controller\TimeWindow
  */
+#[CoversClass(\OCA\Integriq\Controller\EventsController::class)]
+#[CoversClass(\OCA\Integriq\Controller\SyncDeadLetterController::class)]
+#[UsesClass(\OCA\Integriq\Controller\TimeWindow::class)]
 class WithinWindowGoldenTest extends TestCase {
 
 	private const GOLDEN = __DIR__ . '/../../fixtures/controller/within-window.json';

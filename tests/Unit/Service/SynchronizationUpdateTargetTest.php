@@ -83,15 +83,10 @@ class SynchronizationUpdateTargetTest extends TestCase {
 			}
 		);
 
-		$methods = ['saveObject', 'deleteObject'];
-		$builder = $this->getMockBuilder(ORObjectService::class)->disableOriginalConstructor();
-		if (method_exists(ORObjectService::class, 'renderEntity') === true) {
-			$builder->onlyMethods(array_merge($methods, ['renderEntity']));
-		} else {
-			$builder->onlyMethods($methods)->addMethods(['renderEntity']);
-		}
-
-		$openRegisters = $builder->getMock();
+		$openRegisters = $this->getMockBuilder(\OCA\Integriq\Tests\Helpers\MockableWith::type(ORObjectService::class, ['renderEntity']))
+			->disableOriginalConstructor()
+			->onlyMethods(['saveObject', 'deleteObject', 'renderEntity'])
+			->getMock();
 		$openRegisters->method('saveObject')->willReturnCallback(
 			function (...$legacyArgs) {
 				[$object, $register, $schema, $uuid, $_rbac, $_multitenancy, $silent, $_validation] = LegacyObjectArgs::positional(method: 'saveObject', args: $legacyArgs);

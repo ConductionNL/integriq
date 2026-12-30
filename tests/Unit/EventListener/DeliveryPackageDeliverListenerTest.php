@@ -19,15 +19,16 @@ use OCA\OpenRegister\Db\SchemaMapper;
 use OCA\OpenRegister\Event\ObjectCreatingEvent;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
 use OCP\AppFramework\Utility\ITimeFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
 /**
  * A built package moved to delivered is sent (REQ-WOOM-006).
- *
- * @covers \OCA\Integriq\EventListener\DeliveryPackageDeliverListener
- * @uses   \OCA\Integriq\Service\Publication\SavedObjectSchema
  */
+#[CoversClass(\OCA\Integriq\EventListener\DeliveryPackageDeliverListener::class)]
+#[UsesClass(\OCA\Integriq\Service\Publication\SavedObjectSchema::class)]
 class DeliveryPackageDeliverListenerTest extends TestCase {
 
 	/**
@@ -46,12 +47,12 @@ class DeliveryPackageDeliverListenerTest extends TestCase {
 	 * @return DeliveryPackageDeliverListener
 	 */
 	private function listener(array $outcome, string $schemaSlug = 'publication_delivery_package'): DeliveryPackageDeliverListener {
-		$registerMapper = $this->createMock(originalClassName: RegisterMapper::class);
-		$schemaMapper = $this->createMock(originalClassName: SchemaMapper::class);
+		$registerMapper = $this->createMock(RegisterMapper::class);
+		$schemaMapper = $this->createMock(SchemaMapper::class);
 		$registerMapper->method('find')->willReturn($this->slugged(slug: 'integriq'));
 		$schemaMapper->method('find')->willReturn($this->slugged(slug: $schemaSlug));
 
-		$delivery = $this->createMock(originalClassName: DeliveryPackageDelivery::class);
+		$delivery = $this->createMock(DeliveryPackageDelivery::class);
 		$delivery->method('deliver')->willReturnCallback(
 			function () use ($outcome): array {
 				$this->sent++;
@@ -59,7 +60,7 @@ class DeliveryPackageDeliverListenerTest extends TestCase {
 			}
 		);
 
-		$time = $this->createMock(originalClassName: ITimeFactory::class);
+		$time = $this->createMock(ITimeFactory::class);
 		$time->method('getDateTime')->willReturn(new DateTime('2026-11-29T13:00:00+00:00'));
 
 		return new DeliveryPackageDeliverListener(

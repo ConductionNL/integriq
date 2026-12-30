@@ -26,6 +26,7 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\Files\File;
 use OCP\Files\Folder;
 use OCP\Files\IRootFolder;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -34,9 +35,8 @@ use RuntimeException;
  * Runs every public call of the connector against scripted iBabs answers and
  * records each request, log line, file write and result against a golden
  * file. Regenerate it on the code it must describe with IBABS_GOLDEN=1.
- *
- * @covers \OCA\Integriq\Service\IBabsConnectorService
  */
+#[CoversClass(\OCA\Integriq\Service\IBabsConnectorService::class)]
 class IBabsConnectorServiceGoldenTest extends TestCase {
 
 	private const GOLDEN = __DIR__ . '/../../fixtures/ibabs/connector-calls.json';

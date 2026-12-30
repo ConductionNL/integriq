@@ -19,11 +19,10 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Flow;
 
 use OCA\Integriq\Flow\SourcePreference;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Integriq\Flow\SourcePreference
- */
+#[CoversClass(\OCA\Integriq\Flow\SourcePreference::class)]
 class SourcePreferenceTest extends TestCase
 {
     /**
