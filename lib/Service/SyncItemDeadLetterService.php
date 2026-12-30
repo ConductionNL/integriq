@@ -126,17 +126,7 @@ class SyncItemDeadLetterService implements SyncItemDeadLetterServiceInterface {
 
 		try {
 			$matches = $this->objectService->findAll(
-				config: [
-					'filters' => [
-						'register' => 'integriq',
-						'schema' => 'sync_item_dead_letter',
-						'synchronization' => $synchronizationId,
-						'originId' => $originId,
-						'phase' => self::PHASE_ITEM_PROCESSING,
-						'status' => 'failed',
-					],
-					'limit' => 1,
-				],
+				config: $this->openEntryQuery(synchronizationId: $synchronizationId, originId: $originId),
 				_rbac: false,
 				_multitenancy: false
 			);
@@ -146,6 +136,41 @@ class SyncItemDeadLetterService implements SyncItemDeadLetterServiceInterface {
 			return null;
 		}
 
+		return $this->firstEntity(matches: $matches);
+
+	}//end findOpenEntry()
+
+	/**
+	 * The query for the open dead letter of one item.
+	 *
+	 * @param string $synchronizationId The synchronization uuid.
+	 * @param string $originId          The item's origin id.
+	 *
+	 * @return array<string,mixed> The findAll configuration.
+	 */
+	private function openEntryQuery(string $synchronizationId, string $originId): array {
+		return [
+			'filters' => [
+				'register' => 'integriq',
+				'schema' => 'sync_item_dead_letter',
+				'synchronization' => $synchronizationId,
+				'originId' => $originId,
+				'phase' => self::PHASE_ITEM_PROCESSING,
+				'status' => 'failed',
+			],
+			'limit' => 1,
+		];
+
+	}//end openEntryQuery()
+
+	/**
+	 * The first object entity of a findAll answer.
+	 *
+	 * @param mixed $matches What findAll returned.
+	 *
+	 * @return ObjectEntity|null The entity, or null when there is none.
+	 */
+	private function firstEntity(mixed $matches): ?ObjectEntity {
 		$rows = [];
 		if (is_array($matches) === true) {
 			$rows = ($matches['results'] ?? $matches);
@@ -159,7 +184,7 @@ class SyncItemDeadLetterService implements SyncItemDeadLetterServiceInterface {
 
 		return null;
 
-	}//end findOpenEntry()
+	}//end firstEntity()
 
 	/**
 	 * Keep only the newest attempts so a long-lived entry stays small.
@@ -207,33 +232,43 @@ class SyncItemDeadLetterService implements SyncItemDeadLetterServiceInterface {
 				attempts: $this->appendAttempt(attempts: (array)($entry['attempts'] ?? []), at: $nowIso, error: $error)
 			);
 
-			return $this->objectService->saveObject(
-				object: $entry,
-				options: RegisterSave::options(register: 'integriq', schema: 'sync_item_dead_letter', uuid: $open->getUuid()),
-				_rbac: false
-			);
+			return $this->saveEntry(entry: $entry, uuid: $open->getUuid());
 		}
 
-		$entry = [
-			'synchronization' => $synchronizationId,
-			'originId' => $originId,
-			'phase' => self::PHASE_ITEM_PROCESSING,
-			'payload' => $payload,
-			'error' => $error,
-			'status' => 'failed',
-			'retryCount' => 0,
-			'attempts' => $this->appendAttempt(attempts: [], at: $nowIso, error: $error),
-		];
+		return $this->saveEntry(
+			entry: [
+				'synchronization' => $synchronizationId,
+				'originId' => $originId,
+				'phase' => self::PHASE_ITEM_PROCESSING,
+				'payload' => $payload,
+				'error' => $error,
+				'status' => 'failed',
+				'retryCount' => 0,
+				'attempts' => $this->appendAttempt(attempts: [], at: $nowIso, error: $error),
+			],
+			uuid: null
+		);
 
+	}//end recordFailure()
+
+	/**
+	 * Persist a dead-letter entry, as a new one or over an existing uuid.
+	 *
+	 * @param array       $entry The entry data.
+	 * @param string|null $uuid  The existing entry's uuid, or null for a new one.
+	 *
+	 * @return ObjectEntity The saved entry.
+	 */
+	private function saveEntry(array $entry, ?string $uuid): ObjectEntity {
 		return $this->objectService->saveObject(
 			object: $entry,
-			options: RegisterSave::options(register: 'integriq', schema: 'sync_item_dead_letter'),
+			options: RegisterSave::options(register: 'integriq', schema: 'sync_item_dead_letter', uuid: $uuid),
 			// Engine-written record; the schema is admin-only to write through the
 			// object API (99-audit-records-lockdown, integriq#2145).
 			_rbac: false
 		);
 
-	}//end recordFailure()
+	}//end saveEntry()
 
 	/**
 	 * Replay a dead-lettered sync item back through
