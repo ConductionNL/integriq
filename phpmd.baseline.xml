@@ -137,7 +137,6 @@
   <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/PropertySource/ResolvedValue.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Repair/MaterializeCatalogItems.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Repair/MigrateDsoStamConnection.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Repair/MigrateStoredJobClasses.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Repair/RenameDutchColumns.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Rule/CompositeFanoutRule.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/Adapter/DataInfra/S3Adapter.php"/>
