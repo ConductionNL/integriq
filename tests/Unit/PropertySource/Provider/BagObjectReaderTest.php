@@ -34,6 +34,8 @@ use OCA\Integriq\Adapters\Pdok\PdokWfsClient;
 use OCA\Integriq\Adapters\Pdok\PdokWfsClientHttp;
 use OCA\Integriq\Adapters\Pdok\PdokWfsClientMock;
 use OCA\Integriq\PropertySource\Provider\BagObjectReader;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use RuntimeException;
@@ -43,16 +45,16 @@ use RuntimeException;
  * (the contract), and the HTTP flavours over a Guzzle handler that answers
  * what PDOK answered on 14 Oct 2026 (the shapes).
  *
- * @covers \OCA\Integriq\PropertySource\Provider\BagObjectReader
- * @uses \OCA\Integriq\Adapters\Pdok\PdokGeocodingClient
- * @uses \OCA\Integriq\Adapters\Pdok\PdokGeocodingClientHttp
- * @uses \OCA\Integriq\Adapters\Pdok\PdokGeocodingClientMock
- * @uses \OCA\Integriq\Adapters\Pdok\PdokWfsClient
- * @uses \OCA\Integriq\Adapters\Pdok\PdokWfsClientHttp
- * @uses \OCA\Integriq\Adapters\Pdok\PdokWfsClientMock
  *
  * @spec openspec/specs/registry-field-source/spec.md#requirement-a-bag-object-is-read-by-its-identificatie-and-an-unanswered-read-is-not-a-missing-object
  */
+#[CoversClass(\OCA\Integriq\PropertySource\Provider\BagObjectReader::class)]
+#[UsesClass(\OCA\Integriq\Adapters\Pdok\PdokGeocodingClient::class)]
+#[UsesClass(\OCA\Integriq\Adapters\Pdok\PdokGeocodingClientHttp::class)]
+#[UsesClass(\OCA\Integriq\Adapters\Pdok\PdokGeocodingClientMock::class)]
+#[UsesClass(\OCA\Integriq\Adapters\Pdok\PdokWfsClient::class)]
+#[UsesClass(\OCA\Integriq\Adapters\Pdok\PdokWfsClientHttp::class)]
+#[UsesClass(\OCA\Integriq\Adapters\Pdok\PdokWfsClientMock::class)]
 class BagObjectReaderTest extends TestCase {
 	/**
 	 * Requests the HTTP clients sent.

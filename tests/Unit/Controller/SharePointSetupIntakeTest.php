@@ -27,6 +27,8 @@ use OCA\Integriq\Service\ConfigurationServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\AppFramework\Http\Attribute\AuthorizedAdminSetting;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionMethod;
@@ -34,11 +36,10 @@ use RuntimeException;
 
 /**
  * The real set over a doubled configuration import: what is imported, and what the dialog gets back.
- *
- * @covers \OCA\Integriq\Controller\SharePointSetupController
- * @uses   \OCA\Integriq\Service\Adapter\DocumentCms\SharePointPublicationSet
- * @uses   \OCA\Integriq\Service\Zgw\ZgwSetCatalogue
  */
+#[CoversClass(\OCA\Integriq\Controller\SharePointSetupController::class)]
+#[UsesClass(\OCA\Integriq\Service\Adapter\DocumentCms\SharePointPublicationSet::class)]
+#[UsesClass(\OCA\Integriq\Service\Zgw\ZgwSetCatalogue::class)]
 class SharePointSetupIntakeTest extends TestCase {
 
 	/**

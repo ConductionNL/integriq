@@ -3,33 +3,40 @@
         "allocationKey": "setNullIfValue==",
         "billable": "bool",
         "date": "setNullIfValue==",
+        "description": "setNullIfValue==",
         "domainObjectRef": "setNullIfValue==",
         "domainObjectType": "setNullIfValue==",
         "employeeId": "setNullIfValue==",
+        "endedAt": "setNullIfValue==",
         "hours": "float",
         "projectId": "setNullIfValue==",
-        "userId": "setNullIfValue=="
+        "startedAt": "setNullIfValue==",
+        "userId": "setNullIfValue==",
+        "wbso": "unsetIfValue==,bool"
     },
-    "description": "One part of a Tempo worklog as a humaniq time entry, written as a plain object. Reads `worklog`, `wfacts` (from `tempo-worklog-facts`), `part` ({index, hours}), `caseUuid` and `caseExists`. The first part keeps the worklog's uuid; later parts get `jira:worklog-part:<uuid>#<n>`. The entry holds no Tempo reference: the Tempo worklog id lives on the synchronization contract of `tempo-worklogs`, whose target is the first part. `userId` is the Nextcloud uid the Jira account maps to in `settings.userMap`, so the worker's hours count for them in Launchpad and humaniq; an author outside the map gives null. `employeeId` is the id of the humaniq Employee whose `nextcloudUserId` is that uid (read by the flow into `employeeFound`), else the derived `jira:employee:<accountId>` uuid. humaniq re-stamps `userId` from the linked employee on every write, so the write step freezes the stored value and only a new entry takes the mapped one; otherwise every poll would rewrite an entry whose stamped value differs. `sourceStatus` is written as `active` on every write, so a new entry never depends on a schema default; the flow freezes a stored value.",
+    "description": "One part of a Tempo worklog as a humaniq time entry, written as a plain object. Reads `worklog`, `wfacts` (from `tempo-worklog-facts`), `part` ({index, hours}), `caseUuid`, `caseExists`, `caseFound`, `authorUid` and `employeeFound`. The first part keeps the worklog's uuid; later parts get `jira:worklog-part:<uuid>#<n>`. The entry holds no Tempo reference: the Tempo worklog id lives on the synchronization contract of `tempo-worklogs`, whose target is the first part. `employeeId` is the id of the humaniq Employee whose `nextcloudUserId` is `authorUid`, the Nextcloud uid the Jira account maps to in `settings.userMap`; the flow books nothing for an author without one, so no entry points at an employee that does not exist. `userId` is that uid; humaniq re-stamps it from the employee on every write, so the write step freezes the stored value. A worklog of one part with a start date, a start time and seconds is clocked: `startedAt` is the start in `settings.timeZone` and `endedAt` the start plus the seconds, both in UTC; humaniq derives `hours` and the day from them. A worklog whose start falls on another UTC day than its start date, or that is split, stays booked to its day, because humaniq stamps the day from the UTC start. `wbso` follows the Tempo work attribute `settings.tempo.wbsoAttribute`: true when its value, lower case, is one of `settings.tempo.wbsoValues`. Without that attribute on the worklog the field is left out, so a stored value stays, unless `settings.tempo.wbsoCaseTags` lists tags: then the linked case carrying one of them decides. `projectId` is `settings.tempo.projectMap[<Jira project key>]` when the organisation maps the project, else the planninq project with that key (`projectFound`, read only with `settings.planning.enabled`), else the derived `jira:project:<KEY>` uuid, which is the uuid `jira-issue-planning` creates that planninq project with. The description is the worklog's own, empty when it has none or holds only the text Tempo fills in for an issue (`Working on issue <KEY>`, `Werken aan issue <KEY>`), so no Jira key lands in free text. `sourceStatus` is written as `active` on every write; the flow freezes a stored value.",
     "mapping": {
         "allocationKey": "{% set _acc = '' %}{% for _v in (worklog.attributes['values'] ?? []) %}{% if _v is iterable and (_v.key ?? null) == settings.tempo.accountAttribute %}{% set _acc = _v.value ?? '' %}{% endif %}{% endfor %}{{ _acc }}",
         "billable": "{{ (worklog.billableSeconds ?? false) ? 'true' : 'false' }}",
         "date": "{{ worklog.startDate ?? '' }}",
-        "description": "{% set _d = (worklog.description ?? '') ~ '' %}{% if _d == '' %}{% set _d = wfacts.issueKey %}{% endif %}{% if _d|length > 2000 %}{% set _d = _d|slice(0, 1994) ~ ' [...]' %}{% endif %}{{ _d }}",
+        "description": "{% set _d = ((worklog.description ?? '') ~ '')|trim %}{% if _d matches '/^(working on issue|werken aan issue) [A-Za-z][A-Za-z0-9_]*-[0-9]+$/i' %}{% set _d = '' %}{% endif %}{% if _d|length > 2000 %}{% set _d = _d|slice(0, 1994) ~ ' [...]' %}{% endif %}{{ _d }}",
         "domainObjectRef": "{% if caseExists %}{{ caseUuid }}{% endif %}",
         "domainObjectType": "{% if caseExists %}{{ settings.tempo.caseObjectType }}{% endif %}",
-        "employeeId": "{% set _a = worklog.author.accountId ?? '' %}{% set _u = (authorUid ?? '') ~ '' %}{% set _e = (employeeFound[0] ?? null) %}{% if _u != '' and _e is not null and ((_e.nextcloudUserId ?? '') ~ '') == _u and ((_e.id ?? _e['@self'].id ?? '') ~ '') != '' %}{{ _e.id ?? _e['@self'].id }}{% elseif _a != '' %}{{ uuidFor('jira:employee:' ~ _a, 'url') }}{% endif %}",
+        "employeeId": "{% set _u = (authorUid ?? '') ~ '' %}{% set _e = (employeeFound[0] ?? null) %}{% if _u != '' and _e is not null and ((_e.nextcloudUserId ?? '') ~ '') == _u %}{{ _e.id ?? _e['@self'].id ?? '' }}{% endif %}",
+        "endedAt": "{% set _d = (worklog.startDate ?? '') ~ '' %}{% set _t = (worklog.startTime ?? '') ~ '' %}{% set _s = (worklog.timeSpentSeconds ?? 0) + 0 %}{% if (wfacts.parts ?? [])|length == 1 and _s > 0 and _d matches '/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/' and _t matches '/^[0-9]{2}:[0-9]{2}(:[0-9]{2})?$/' %}{% set _start = _d ~ ' ' ~ _t ~ ' ' ~ (settings.timeZone ?? 'UTC') %}{% if _start|date('Y-m-d', 'UTC') == _d %}{{ _start|date_modify('+' ~ _s ~ ' seconds')|date('c', 'UTC') }}{% endif %}{% endif %}",
         "hours": "{{ part.hours }}",
         "origin": "migration",
-        "projectId": "{% set _k = wfacts.issueKey %}{% if _k != '' and '-' in _k %}{% set _parts = _k|split('-') %}{{ uuidFor('jira:project:' ~ (_parts|slice(0, (_parts|length) - 1)|join('-')), 'url') }}{% endif %}",
+        "projectId": "{% set _k = wfacts.issueKey %}{% if _k != '' and '-' in _k %}{% set _parts = _k|split('-') %}{% set _p = _parts|slice(0, (_parts|length) - 1)|join('-') %}{% set _f = (projectFound ?? [])[0] ?? null %}{% set _fid = '' %}{% if _f is iterable and ((_f.key ?? '') ~ '')|upper == _p|upper %}{% set _fid = (_f.id ?? _f['@self'].id ?? _f.uuid ?? '') ~ '' %}{% endif %}{{ settings.tempo.projectMap[_p] ?? (_fid != '' ? _fid : uuidFor('jira:project:' ~ _p, 'url')) }}{% endif %}",
         "sourceStatus": "active",
+        "startedAt": "{% set _d = (worklog.startDate ?? '') ~ '' %}{% set _t = (worklog.startTime ?? '') ~ '' %}{% set _s = (worklog.timeSpentSeconds ?? 0) + 0 %}{% if (wfacts.parts ?? [])|length == 1 and _s > 0 and _d matches '/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/' and _t matches '/^[0-9]{2}:[0-9]{2}(:[0-9]{2})?$/' %}{% set _start = _d ~ ' ' ~ _t ~ ' ' ~ (settings.timeZone ?? 'UTC') %}{% if _start|date('Y-m-d', 'UTC') == _d %}{{ _start|date('c', 'UTC') }}{% endif %}{% endif %}",
         "userId": "{% set _a = worklog.author.accountId ?? '' %}{% if _a != '' %}{{ settings.userMap[_a] ?? '' }}{% endif %}",
-        "uuid": "{% if part.index == 0 %}{{ wfacts.entryUuid }}{% else %}{{ uuidFor('jira:worklog-part:' ~ wfacts.entryUuid ~ '#' ~ part.index, 'url') }}{% endif %}"
+        "uuid": "{% if part.index == 0 %}{{ wfacts.entryUuid }}{% else %}{{ uuidFor('jira:worklog-part:' ~ wfacts.entryUuid ~ '#' ~ part.index, 'url') }}{% endif %}",
+        "wbso": "{% set _w = '' %}{% set _attr = (settings.tempo.wbsoAttribute ?? '') ~ '' %}{% set _yes = settings.tempo.wbsoValues ?? ['true', 'yes', 'ja', '1', 'wbso'] %}{% if _attr != '' %}{% for _v in (worklog.attributes['values'] ?? []) %}{% if _v is iterable and (_v.key ?? null) == _attr and (_v.value ?? null) is not null and _v.value is not iterable %}{% set _w = ((_v.value ~ '')|trim|lower) in _yes ? 'true' : 'false' %}{% endif %}{% endfor %}{% endif %}{% set _tags = settings.tempo.wbsoCaseTags ?? [] %}{% if _w == '' and _tags|length > 0 and caseExists %}{% set _w = 'false' %}{% for _t in ((caseFound[0] ?? {}).tags ?? []) %}{% if _t is not iterable and ((_t ~ '')|trim|lower) in _tags %}{% set _w = 'true' %}{% endif %}{% endfor %}{% endif %}{{ _w }}"
     },
     "name": "Tempo worklog to humaniq time entry",
     "passThrough": false,
     "reference": "https://integriq.app/configurations/atlassian-jira-tempo/mappings/tempo-worklog-to-time-entry",
     "slug": "tempo-worklog-to-time-entry",
     "unset": [],
-    "version": "1.4.0"
+    "version": "1.5.0"
 }

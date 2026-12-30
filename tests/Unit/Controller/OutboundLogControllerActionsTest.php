@@ -32,14 +32,14 @@ use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Reading a body, retrying messages, forwarding one and asking for the last contact.
- *
- * @covers \OCA\Integriq\Controller\OutboundLogController
  */
+#[CoversClass(\OCA\Integriq\Controller\OutboundLogController::class)]
 final class OutboundLogControllerActionsTest extends TestCase {
 
 	/** @var ActionAuthServiceInterface&MockObject */

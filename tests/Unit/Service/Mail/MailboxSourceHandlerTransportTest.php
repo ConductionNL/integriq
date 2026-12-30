@@ -28,6 +28,8 @@ use OCA\Integriq\Service\Mail\Transport\ImapMailboxTransport;
 use OCA\Integriq\Service\Mail\Transport\MockMailboxTransport;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -37,11 +39,10 @@ use OCA\Integriq\Tests\Support\LegacyObjectArgs;
  * Protocol selection (case and space insensitive, refused when unknown or
  * unusable on this host) and a poll that resumes from its cursor, passes the
  * case pattern on and only moves the cursor forward.
- *
- * @covers \OCA\Integriq\Service\Mail\MailboxSourceHandler
- * @uses   \OCA\Integriq\Service\Mail\ParsedMessage
- * @uses   \OCA\Integriq\Exception\MailboxTransportException
  */
+#[CoversClass(\OCA\Integriq\Service\Mail\MailboxSourceHandler::class)]
+#[UsesClass(\OCA\Integriq\Service\Mail\ParsedMessage::class)]
+#[UsesClass(\OCA\Integriq\Exception\MailboxTransportException::class)]
 class MailboxSourceHandlerTransportTest extends TestCase {
 
 	/**

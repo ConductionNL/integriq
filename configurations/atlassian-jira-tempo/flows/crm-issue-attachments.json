@@ -1,0 +1,151 @@
+{
+    "app": "integriq",
+    "description": "The attachments of one CRM issue, each stored as a file of its pipelinq lead or ticket. Every attachment has a contract on the `crm-attachments` synchronization that links its Jira id to the lead or ticket and keeps its file name, address, author and date; the lead, the ticket and the file hold no Jira id. An attachment whose contract is committed is skipped, so a second sync downloads nothing. The rest are fetched one at a time through the jira-attachment-file rule on the jira-cloud source, streamed to disk. Files people added are never touched. A fetch that saved no file records its error on the contract instead of committing it, so the next run tries that attachment again. `attachments.enabled: false` in the settings turns it off.",
+    "edges": [
+        {
+            "from": "trigger",
+            "id": "trigger-attachments-enabled",
+            "to": "attachments-enabled"
+        },
+        {
+            "from": "attachments-enabled",
+            "id": "attachments-enabled-each",
+            "to": "each"
+        },
+        {
+            "from": "each",
+            "id": "each-contract",
+            "to": "contract"
+        },
+        {
+            "from": "contract",
+            "id": "contract-not-stored",
+            "to": "not-stored"
+        },
+        {
+            "from": "not-stored",
+            "id": "not-stored-file-map",
+            "to": "file-map"
+        },
+        {
+            "from": "file-map",
+            "id": "file-map-note-map",
+            "to": "note-map"
+        },
+        {
+            "from": "note-map",
+            "id": "note-map-fetch",
+            "to": "fetch"
+        },
+        {
+            "from": "fetch",
+            "id": "fetch-commit",
+            "to": "commit"
+        }
+    ],
+    "enabled": false,
+    "name": "crm-issue-attachments",
+    "nodes": [
+        {
+            "config": {},
+            "id": "trigger",
+            "type": "openregister.trigger-manual"
+        },
+        {
+            "config": {
+                "condition": {
+                    "!=": [
+                        {
+                            "var": "json.settings.attachments.enabled"
+                        },
+                        false
+                    ]
+                }
+            },
+            "id": "attachments-enabled",
+            "type": "openregister.filter"
+        },
+        {
+            "config": {
+                "as": "attachment",
+                "keep": [
+                    "crmFacts"
+                ],
+                "keepRecord": false,
+                "path": "issue.fields.attachment"
+            },
+            "id": "each",
+            "type": "openregister.explode"
+        },
+        {
+            "config": {
+                "hashPosition": "attachment.id",
+                "idPosition": "attachment.id",
+                "output": "attachmentContract",
+                "synchronization": "crm-attachments"
+            },
+            "id": "contract",
+            "type": "openconnector.contract"
+        },
+        {
+            "config": {
+                "condition": {
+                    "in": [
+                        {
+                            "var": "json.attachmentContract.outcome"
+                        },
+                        [
+                            "create",
+                            "update"
+                        ]
+                    ]
+                }
+            },
+            "id": "not-stored",
+            "type": "openregister.filter"
+        },
+        {
+            "config": {
+                "mapping": "jira-attachment-file",
+                "output": "fetch"
+            },
+            "id": "file-map",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "mapping": "jira-attachment-contract",
+                "output": "stored"
+            },
+            "id": "note-map",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "objectIdPath": "crmFacts.uuid",
+                "requireSaved": true,
+                "rule": "jira-attachment-file",
+                "synchronization": "crm-attachments"
+            },
+            "id": "fetch",
+            "type": "openconnector.fetch-file",
+            "onError": "continue"
+        },
+        {
+            "config": {
+                "contractPosition": "attachmentContract",
+                "notePosition": "stored.note",
+                "originKeyPosition": "attachment.filename",
+                "originUrlPosition": "attachment.content",
+                "synchronization": "crm-attachments",
+                "targetHashPosition": "fetch",
+                "targetIdPosition": "crmFacts.uuid"
+            },
+            "id": "commit",
+            "type": "openconnector.contract-commit",
+            "exit": true
+        }
+    ],
+    "slug": "crm-issue-attachments",
+    "trigger": "manual"
+}

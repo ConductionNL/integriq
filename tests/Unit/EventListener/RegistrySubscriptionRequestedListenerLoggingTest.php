@@ -24,6 +24,8 @@ use OCA\Integriq\EventListener\RegistrySubscriptionRequestedListener;
 use OCA\Integriq\Service\Registry\SubscriptionRequestHandlerInterface;
 use OCA\Integriq\Service\Registry\SubscriptionResult;
 use OCA\OpenRegister\Event\RegistrySubscriptionRequestedEvent;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -31,10 +33,9 @@ use RuntimeException;
 
 /**
  * A fulfilled request is logged as fulfilled, a failure as failed, and a declined one not at all.
- *
- * @covers \OCA\Integriq\EventListener\RegistrySubscriptionRequestedListener
- * @uses   \OCA\Integriq\Service\Registry\SubscriptionResult
  */
+#[CoversClass(\OCA\Integriq\EventListener\RegistrySubscriptionRequestedListener::class)]
+#[UsesClass(\OCA\Integriq\Service\Registry\SubscriptionResult::class)]
 class RegistrySubscriptionRequestedListenerLoggingTest extends TestCase {
 
 	private SubscriptionRequestHandlerInterface&MockObject $handler;

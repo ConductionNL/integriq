@@ -22,16 +22,16 @@ namespace OCA\Integriq\Tests\Unit\Event;
 use OCA\Integriq\Event\DocumentRenderedEvent;
 use OCA\Integriq\Event\DocumentRenderRequestedEvent;
 use OCA\Integriq\Event\OptOutChangeRequestedEvent;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The answer slots of the render request and opt-out change commands, and
  * the defaults of the rendered event.
- *
- * @covers \OCA\Integriq\Event\DocumentRenderRequestedEvent
- * @covers \OCA\Integriq\Event\DocumentRenderedEvent
- * @covers \OCA\Integriq\Event\OptOutChangeRequestedEvent
  */
+#[CoversClass(\OCA\Integriq\Event\DocumentRenderRequestedEvent::class)]
+#[CoversClass(\OCA\Integriq\Event\DocumentRenderedEvent::class)]
+#[CoversClass(\OCA\Integriq\Event\OptOutChangeRequestedEvent::class)]
 class CommandAnswerEventsTest extends TestCase {
 
 	/**

@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "43cf90e074f2567555bde477a6f9576b",
+    "content-hash": "633d060fe312ee76cc9bef1d62d28900",
     "packages": [
         {
             "name": "adbario/php-dot-notation",
@@ -1007,16 +1007,16 @@
         },
         {
             "name": "masterminds/html5",
-            "version": "2.13.0",
+            "version": "2.15.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Masterminds/html5-php.git",
-                "reference": "a0d4fa584963d60c6abef6606e1f11ad91df07fd"
+                "reference": "22508b6c6e2c2755476053289eb98a7241717519"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Masterminds/html5-php/zipball/a0d4fa584963d60c6abef6606e1f11ad91df07fd",
-                "reference": "a0d4fa584963d60c6abef6606e1f11ad91df07fd",
+                "url": "https://api.github.com/repos/Masterminds/html5-php/zipball/22508b6c6e2c2755476053289eb98a7241717519",
+                "reference": "22508b6c6e2c2755476053289eb98a7241717519",
                 "shasum": ""
             },
             "require": {
@@ -1069,9 +1069,9 @@
             ],
             "support": {
                 "issues": "https://github.com/Masterminds/html5-php/issues",
-                "source": "https://github.com/Masterminds/html5-php/tree/2.13.0"
+                "source": "https://github.com/Masterminds/html5-php/tree/2.15.1"
             },
-            "time": "2026-12-08T21:56:46+00:00"
+            "time": "2026-12-28T19:30:37+00:00"
         },
         {
             "name": "nyholm/psr7",
@@ -1471,33 +1471,33 @@
         },
         {
             "name": "php-http/client-common",
-            "version": "2.7.4",
+            "version": "2.8.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/php-http/client-common.git",
-                "reference": "6602a951a89bd42f73697d162028d4ca326ccafe"
+                "reference": "eb249c9e6bedc8fbcb275cf78df0dc6c0f6f0cd6"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/php-http/client-common/zipball/6602a951a89bd42f73697d162028d4ca326ccafe",
-                "reference": "6602a951a89bd42f73697d162028d4ca326ccafe",
+                "url": "https://api.github.com/repos/php-http/client-common/zipball/eb249c9e6bedc8fbcb275cf78df0dc6c0f6f0cd6",
+                "reference": "eb249c9e6bedc8fbcb275cf78df0dc6c0f6f0cd6",
                 "shasum": ""
             },
             "require": {
-                "php": "^7.1 || ^8.0",
-                "php-http/httplug": "^2.0",
-                "php-http/message": "^1.6",
+                "php": "^8.1",
+                "php-http/httplug": "^2.4",
+                "php-http/message": "^1.15",
                 "psr/http-client": "^1.0",
                 "psr/http-factory": "^1.0",
-                "psr/http-message": "^1.0 || ^2.0",
-                "symfony/options-resolver": "~4.0.15 || ~4.1.9 || ^4.2.1 || ^5.0 || ^6.0 || ^7.0 || ^8.0",
-                "symfony/polyfill-php80": "^1.17"
+                "psr/http-message": "^2.0",
+                "symfony/options-resolver": "^5.4 || ^6.0 || ^7.0 || ^8.0"
             },
             "require-dev": {
-                "doctrine/instantiator": "^1.1",
-                "guzzlehttp/psr7": "^1.4 || ^2.0 || ^3.0",
-                "nyholm/psr7": "^1.2",
-                "phpunit/phpunit": "^7.5.20 || ^8.5.33 || ^9.6.7"
+                "guzzlehttp/psr7": "^2.6 || ^3.0",
+                "nyholm/psr7": "^1.8",
+                "phpspec/prophecy": "^1.18",
+                "phpspec/prophecy-phpunit": "^2.1",
+                "phpunit/phpunit": "^10.5.8"
             },
             "suggest": {
                 "ext-json": "To detect JSON responses with the ContentTypePlugin",
@@ -1532,9 +1532,9 @@
             ],
             "support": {
                 "issues": "https://github.com/php-http/client-common/issues",
-                "source": "https://github.com/php-http/client-common/tree/2.7.4"
+                "source": "https://github.com/php-http/client-common/tree/2.8.1"
             },
-            "time": "2026-12-12T14:57:07+00:00"
+            "time": "2026-12-28T11:20:24+00:00"
         },
         {
             "name": "php-http/discovery",
@@ -1673,16 +1673,16 @@
         },
         {
             "name": "php-http/message",
-            "version": "1.16.2",
+            "version": "1.17.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/php-http/message.git",
-                "reference": "06dd5e8562f84e641bf929bfe699ee0f5ce8080a"
+                "reference": "580b25e3f0f5485960264d903a2b850e7808b2b2"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/php-http/message/zipball/06dd5e8562f84e641bf929bfe699ee0f5ce8080a",
-                "reference": "06dd5e8562f84e641bf929bfe699ee0f5ce8080a",
+                "url": "https://api.github.com/repos/php-http/message/zipball/580b25e3f0f5485960264d903a2b850e7808b2b2",
+                "reference": "580b25e3f0f5485960264d903a2b850e7808b2b2",
                 "shasum": ""
             },
             "require": {
@@ -1699,7 +1699,7 @@
                 "guzzlehttp/psr7": "^1.0 || ^2.0",
                 "laminas/laminas-diactoros": "^2.0 || ^3.0",
                 "php-http/message-factory": "^1.0.2",
-                "phpspec/phpspec": "^5.1 || ^6.3 || ^7.1",
+                "phpunit/phpunit": "^8.5.40 || ^9.6.22 || ^10.5.45 || ^11.5.20 || ^12.4 || ^13.0",
                 "slim/slim": "^3.0"
             },
             "suggest": {
@@ -1736,9 +1736,9 @@
             ],
             "support": {
                 "issues": "https://github.com/php-http/message/issues",
-                "source": "https://github.com/php-http/message/tree/1.16.2"
+                "source": "https://github.com/php-http/message/tree/2.17.0"
             },
-            "time": "2024-10-02T11:34:13+00:00"
+            "time": "2026-12-28T11:27:10+00:00"
         },
         {
             "name": "php-http/promise",
@@ -3194,24 +3194,24 @@
         },
         {
             "name": "robrichards/xmlseclibs",
-            "version": "4.0.2",
+            "version": "5.0.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/robrichards/xmlseclibs.git",
-                "reference": "a8c54900b91d9cd6569b0c87a8f3809bec6d8170"
+                "reference": "2a3e7c60badbbee3094d5cd46ac600afe128e4d8"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/robrichards/xmlseclibs/zipball/a8c54900b91d9cd6569b0c87a8f3809bec6d8170",
-                "reference": "a8c54900b91d9cd6569b0c87a8f3809bec6d8170",
+                "url": "https://api.github.com/repos/robrichards/xmlseclibs/zipball/2a3e7c60badbbee3094d5cd46ac600afe128e4d8",
+                "reference": "2a3e7c60badbbee3094d5cd46ac600afe128e4d8",
                 "shasum": ""
             },
             "require": {
-                "php": ">= 8.0",
-                "phpseclib/phpseclib": "^3.0.57"
-            },
-            "suggest": {
-                "ext-openssl": "Improves phpseclib performance when available"
+                "ext-dom": "*",
+                "ext-libxml": "*",
+                "ext-openssl": "*",
+                "php": ">= 8.3",
+                "phpseclib/phpseclib": "^3.0.60"
             },
             "type": "library",
             "autoload": {
@@ -3233,9 +3233,9 @@
             ],
             "support": {
                 "issues": "https://github.com/robrichards/xmlseclibs/issues",
-                "source": "https://github.com/robrichards/xmlseclibs/tree/4.0.2"
+                "source": "https://github.com/robrichards/xmlseclibs/tree/5.0.3"
             },
-            "time": "2026-11-07T08:54:15+00:00"
+            "time": "2026-12-26T15:44:31+00:00"
         },
         {
             "name": "spomky-labs/pki-framework",
@@ -7348,16 +7348,16 @@
         },
         {
             "name": "conduction/hydra-gates",
-            "version": "v1.19.0",
+            "version": "v1.21.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/ConductionNL/.github.git",
-                "reference": "9e35872e977a619df71b1956eb8a5418106349ec"
+                "reference": "a9ab3a43da41565172e3525b0e7ab21123f60054"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/ConductionNL/.github/zipball/9e35872e977a619df71b1956eb8a5418106349ec",
-                "reference": "9e35872e977a619df71b1956eb8a5418106349ec",
+                "url": "https://api.github.com/repos/ConductionNL/.github/zipball/a9ab3a43da41565172e3525b0e7ab21123f60054",
+                "reference": "a9ab3a43da41565172e3525b0e7ab21123f60054",
                 "shasum": ""
             },
             "require": {
@@ -7396,9 +7396,9 @@
             "support": {
                 "docs": "https://github.com/ConductionNL/.github/blob/main/hydra-gates/README.md",
                 "issues": "https://github.com/ConductionNL/.github/issues",
-                "source": "https://github.com/ConductionNL/.github/tree/v1.19.0"
+                "source": "https://github.com/ConductionNL/.github/tree/v1.21.0"
             },
-            "time": "2026-11-03T13:10:23+00:00"
+            "time": "2026-12-28T09:33:24+00:00"
         },
         {
             "name": "cyclonedx/cyclonedx-library",
@@ -13258,7 +13258,14 @@
             "time": "2026-11-20T22:33:03+00:00"
         }
     ],
-    "aliases": [],
+    "aliases": [
+        {
+            "package": "robrichards/xmlseclibs",
+            "version": "5.0.3.0",
+            "alias": "4.99.0",
+            "alias_normalized": "4.99.0.0"
+        }
+    ],
     "minimum-stability": "stable",
     "stability-flags": {
         "roave/security-advisories": 20
@@ -13275,5 +13282,5 @@
     "platform-overrides": {
         "php": "8.4.29"
     },
-    "plugin-api-version": "2.6.0"
+    "plugin-api-version": "2.9.0"
 }

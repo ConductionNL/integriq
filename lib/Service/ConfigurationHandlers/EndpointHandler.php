@@ -41,6 +41,8 @@ use OCP\AppFramework\Db\Entity;
  * @SuppressWarnings(PHPMD.UnusedFormalParameter)
  */
 class EndpointHandler implements ConfigurationHandlerInterface {
+	use ReadsEntityFields;
+
 	/**
 	 * Constructor.
 	 *
@@ -101,11 +103,7 @@ class EndpointHandler implements ConfigurationHandlerInterface {
 	 * @spec openspec/specs/configuration-export-import/spec.md
 	 */
 	private function exportedArray(Entity $entity): array {
-		if ($entity instanceof ObjectEntity) {
-			$endpointArray = $entity->getObject();
-		} else {
-			$endpointArray = $entity->jsonSerialize();
-		}
+		$endpointArray = $this->entityFields(entity: $entity);
 
 		unset($endpointArray['id'], $endpointArray['uuid']);
 

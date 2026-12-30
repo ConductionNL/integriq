@@ -705,8 +705,12 @@ class EndpointServiceTierPolicyTest extends TestCase {
 	/**
 	 * REQ-OCD-012 — the inbound 429 call_log is written past RBAC: call_log is
 	 * admin-only in the register and a throttled consumer is never an admin.
+	 * The row also carries direction `inbound`, which is the label the 429
+	 * counter increments under.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/consumer-management/spec.md#scenario-inbound-throttle-increments-the-429-counter-with-direction-inbound
 	 */
 	public function testRecordInboundThrottleWritesPastRbac(): void {
 		$consumer = ObjectServiceMockBuilder::objectEntity($this, [], 'consumer-uuid-1');
@@ -728,6 +732,7 @@ class EndpointServiceTierPolicyTest extends TestCase {
 		$this->assertCount(1, $calls);
 		$this->assertSame('call_log', $calls[0]['schema']);
 		$this->assertSame(429, $calls[0]['object']['statusCode']);
+		$this->assertSame(expected: 'inbound', actual: $calls[0]['object']['direction']);
 		$this->assertFalse($calls[0]['rbac'], 'The inbound throttle call_log must be written with _rbac: false');
 	}//end testRecordInboundThrottleWritesPastRbac()
 

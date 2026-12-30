@@ -21,8 +21,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Service\IssueTrackerSync;
 
 use GuzzleHttp\ClientInterface;
-use OCA\Integriq\Service\GitHubApp\GitHubAppCredentialReader;
-use OCA\Integriq\Service\GitHubApp\GitHubAppTokenProvider;
+use OCA\Integriq\Service\AppRegistration\AppRegistrationReader;
 use OCP\IConfig;
 use Psr\Log\LoggerInterface;
 use Throwable;
@@ -49,12 +48,12 @@ final class GitHubAdapterFactory {
 	/**
 	 * Constructor.
 	 *
-	 * @param GitHubAppCredentialReader $credentials The broker read of the App credential.
+	 * @param AppRegistrationReader $credentials The broker read of the App credential.
 	 * @param LoggerInterface           $logger      The run log.
 	 * @param IConfig|null              $config      The system configuration, read for the test-only API root override.
 	 */
 	public function __construct(
-		private readonly GitHubAppCredentialReader $credentials,
+		private readonly AppRegistrationReader $credentials,
 		private readonly LoggerInterface $logger,
 		private readonly ?IConfig $config=null,
 	) {
@@ -153,9 +152,9 @@ final class GitHubAdapterFactory {
 	 * @param IssueSyncConfig $config The configuration.
 	 * @param ClientInterface $http   The HTTP client.
 	 *
-	 * @return GitHubAppTokenProvider|null
+	 * @return GitHubInstallationTokens|null
 	 */
-	private function tokensFor(IssueSyncConfig $config, ClientInterface $http): ?GitHubAppTokenProvider {
+	private function tokensFor(IssueSyncConfig $config, ClientInterface $http): ?GitHubInstallationTokens {
 		if ($config->credentialId === null) {
 			$this->logger->warning('Issue-tracker sync: no GitHub App credential is configured; nothing synced.');
 			return null;
@@ -175,11 +174,11 @@ final class GitHubAdapterFactory {
 	 * @param string          $credentialId The credential broker id.
 	 * @param ClientInterface $http         The HTTP client.
 	 *
-	 * @return GitHubAppTokenProvider
+	 * @return GitHubInstallationTokens
 	 */
-	private function providerFor(string $credentialId, ClientInterface $http): GitHubAppTokenProvider {
+	private function providerFor(string $credentialId, ClientInterface $http): GitHubInstallationTokens {
 		$credential = $this->credentials->read(credentialId: $credentialId);
 
-		return new GitHubAppTokenProvider(http: $http, credential: $credential, apiBase: $this->apiBase());
+		return new GitHubInstallationTokens(http: $http, credential: $credential, apiBase: $this->apiBase());
 	}//end providerFor()
 }//end class

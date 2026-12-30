@@ -23,13 +23,12 @@ namespace OCA\Integriq\Tests\Unit\Sources\Pdok;
 use OCA\Integriq\Adapters\Pdok\PdokGeocodingClient as AdapterGeocodingClient;
 use OCA\Integriq\Sources\Pdok\PdokGeocodingClient;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
-/**
- * @covers \OCA\Integriq\Sources\Pdok\PdokGeocodingClient
- */
+#[CoversClass(\OCA\Integriq\Sources\Pdok\PdokGeocodingClient::class)]
 class PdokGeocodingClientTest extends TestCase {
 
 	/**

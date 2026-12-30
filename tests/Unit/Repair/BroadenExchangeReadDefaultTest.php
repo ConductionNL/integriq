@@ -30,12 +30,11 @@ use OCA\Integriq\Service\ActionAuthServiceInterface;
 use OCP\IAppConfig;
 use OCP\IGroupManager;
 use OCP\Migration\IOutput;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
-/**
- * @covers \OCA\Integriq\Repair\BroadenExchangeReadDefault
- */
+#[CoversClass(\OCA\Integriq\Repair\BroadenExchangeReadDefault::class)]
 final class BroadenExchangeReadDefaultTest extends TestCase {
 
 	/**

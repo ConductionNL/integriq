@@ -27,17 +27,19 @@ use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests that the preview is the send's own resolution and leaves no trace.
  *
- * @covers \OCA\Integriq\Controller\OutboundRecipientsController
- * @uses   \OCA\Integriq\Outbound\RecipientResolver
- * @uses   \OCA\Integriq\Outbound\RecipientSelectionRefusedException
  *
  * @spec openspec/specs/message-recipient-selection/spec.md#requirement-the-resolved-list-is-shown-before-the-send-req-mrs-005
  */
+#[CoversClass(\OCA\Integriq\Controller\OutboundRecipientsController::class)]
+#[UsesClass(\OCA\Integriq\Outbound\RecipientResolver::class)]
+#[UsesClass(\OCA\Integriq\Outbound\RecipientSelectionRefusedException::class)]
 class OutboundRecipientsControllerTest extends TestCase {
 
 	/**

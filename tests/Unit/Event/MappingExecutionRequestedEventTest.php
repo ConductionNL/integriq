@@ -10,11 +10,10 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Event;
 
 use OCA\Integriq\Event\MappingExecutionRequestedEvent;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Integriq\Event\MappingExecutionRequestedEvent
- */
+#[CoversClass(\OCA\Integriq\Event\MappingExecutionRequestedEvent::class)]
 final class MappingExecutionRequestedEventTest extends TestCase {
 
 	public function testItCarriesTheCorrelationId(): void {

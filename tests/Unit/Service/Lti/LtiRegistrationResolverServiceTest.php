@@ -300,6 +300,7 @@ class LtiRegistrationResolverServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/lti-platform/spec.md#scenario-an-lti_deployment-references-exactly-one-registration
+	 * @spec openspec/specs/lti-platform/spec.md#scenario-the-single-reference-constraint-is-re-asserted-at-dispatch-time-deployment-resolution
 	 */
 	public function testDeploymentWithSingleReferenceResolves(): void {
 		$this->registrations['dep-ok'] = ['@schema' => 'lti_deployment', 'ltiToolId' => 'tool-1'];
@@ -321,6 +322,7 @@ class LtiRegistrationResolverServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/lti-platform/spec.md#scenario-an-lti_deployment-references-exactly-one-registration
+	 * @spec openspec/specs/lti-platform/spec.md#scenario-the-single-reference-constraint-is-re-asserted-at-dispatch-time-deployment-resolution
 	 */
 	public function testDeploymentWithBothReferencesIsRejected(): void {
 		$this->registrations['dep-both'] = [
@@ -342,6 +344,7 @@ class LtiRegistrationResolverServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/lti-platform/spec.md#scenario-an-lti_deployment-references-exactly-one-registration
+	 * @spec openspec/specs/lti-platform/spec.md#scenario-the-single-reference-constraint-is-re-asserted-at-dispatch-time-deployment-resolution
 	 */
 	public function testDeploymentWithNeitherReferenceIsRejected(): void {
 		$this->registrations['dep-none'] = ['@schema' => 'lti_deployment'];

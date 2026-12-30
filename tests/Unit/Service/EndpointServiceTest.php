@@ -37,6 +37,7 @@ use OCP\IAppConfig;
 use OCP\IConfig;
 use OCP\IRequestId;
 use OCP\IURLGenerator;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -44,9 +45,8 @@ use OCA\Integriq\Tests\Support\LegacyObjectArgs;
 
 /**
  * Tests for the endpoint request handling service (OR cutover — no deleted Db types).
- *
- * @covers \OCA\Integriq\Service\EndpointService
  */
+#[CoversClass(\OCA\Integriq\Service\EndpointService::class)]
 class EndpointServiceTest extends TestCase {
 
 	/**
@@ -898,6 +898,39 @@ class EndpointServiceTest extends TestCase {
 	}//end testCheckPutMandatoryFieldsReturnsMissingFields()
 
 	/**
+	 * A PUT body that misses a mandatory field is refused with a 400 naming the field,
+	 * on an endpoint with PUT/PATCH semantics; an endpoint without them lets the PUT go ahead.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-put-without-a-mandatory-field-is-rejected
+	 */
+	public function testAPutWithoutAMandatoryFieldIsRejected(): void {
+		$schema = new \OCA\OpenRegister\Db\Schema();
+		$schema->setRequired(['name', 'email']);
+		$this->schemaMapper->method('find')->willReturn($schema);
+
+		$refused = new \OCA\Integriq\Service\EndpointSchemaRequest(
+			endpointData: ['putPatchSemantics' => true],
+			request: ['parameters' => ['name' => 'x']]
+		);
+		$refused->mapper = $this->objectServiceWithSchema(schemaId: 42);
+		$method = new \ReflectionMethod(EndpointService::class, 'missingPutFieldsResponse');
+
+		$response = $method->invoke($this->service, $refused);
+
+		$this->assertSame(expected: 400, actual: $response->getStatus());
+		$this->assertSame(expected: ['error' => 'PUT requires all mandatory fields', 'fields' => ['email']], actual: $response->getData());
+
+		$optedOut = new \OCA\Integriq\Service\EndpointSchemaRequest(
+			endpointData: [],
+			request: ['parameters' => ['name' => 'x']]
+		);
+		$optedOut->mapper = $refused->mapper;
+		$this->assertNull(actual: $method->invoke($this->service, $optedOut));
+	}//end testAPutWithoutAMandatoryFieldIsRejected()
+
+	/**
 	 * checkPutMandatoryFields returns an empty list when every required field is present.
 	 *
 	 * @return void
@@ -1248,7 +1281,7 @@ class EndpointServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/execution-trace/spec.md#scenario-a-dry-run-replay-of-an-endpoint-entrypoint-trace-skips-write-rules
-	 * @spec openspec/specs/rule-pipeline/spec.md#scenario-dryrun-suppresses-a-save-object-rules-write
+	 * @spec openspec/specs/rule-pipeline/spec.md#scenario-dryrun-suppresses-a-save-object-rule-s-write
 	 */
 	public function testProcessRulesDryRunSuppressesSaveObjectWrite(): void {
 		$ruleService = $this->createMock(RuleService::class);

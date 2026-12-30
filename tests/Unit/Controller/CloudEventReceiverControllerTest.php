@@ -29,6 +29,8 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IRequest;
 use OCP\IUser;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
@@ -36,12 +38,12 @@ use RuntimeException;
 /**
  * The receiver URL: signature first, then the envelope, then store once and route.
  *
- * @covers \OCA\Integriq\Controller\CloudEventReceiverController
- * @uses   \OCA\Integriq\Broker\CloudEventHttpBinding
- * @uses   \OCA\Integriq\Service\Dso\DsoIdentity
  *
  * @spec openspec/changes/archive/2026-11-20-cloudevents-receiver/specs/events-cloudevents/spec.md#requirement-outside-systems-shall-send-cloudevents-to-a-receiver-that-checks-and-routes-them-req-017
  */
+#[CoversClass(\OCA\Integriq\Controller\CloudEventReceiverController::class)]
+#[UsesClass(\OCA\Integriq\Broker\CloudEventHttpBinding::class)]
+#[UsesClass(\OCA\Integriq\Service\Dso\DsoIdentity::class)]
 class CloudEventReceiverControllerTest extends TestCase {
 
 	/**

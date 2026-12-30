@@ -24,11 +24,14 @@ namespace OCA\Integriq\Tests\Unit\Service;
 use OCA\Integriq\Service\EventService;
 use OCA\Integriq\Service\ExecutionTraceService;
 use OCA\Integriq\Service\Helper\ExecutionTraceContext;
+use OCA\Integriq\Exception\ReplayRefusedException;
 use OCA\Integriq\Service\JobService;
 use OCA\Integriq\Service\SynchronizationService;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -40,11 +43,10 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 /**
  * An unparsable start time and a resume continuation still persist one trace;
  * a job replay always runs for real; a failing replay is logged and recorded as failed.
- *
- * @covers \OCA\Integriq\Service\ExecutionTraceService
- * @uses   \OCA\Integriq\Service\Helper\ExecutionTraceContext
- * @uses   \OCA\Integriq\Service\TraceReplayRequest
  */
+#[CoversClass(\OCA\Integriq\Service\ExecutionTraceService::class)]
+#[UsesClass(\OCA\Integriq\Service\Helper\ExecutionTraceContext::class)]
+#[UsesClass(\OCA\Integriq\Service\TraceReplayRequest::class)]
 class ExecutionTraceServiceCoverageTest extends TestCase {
 
 	/**
@@ -146,8 +148,6 @@ class ExecutionTraceServiceCoverageTest extends TestCase {
 	 * The approval-resume continuation is logged and saved under the same traceId.
 	 *
 	 * @return void
-	 *
-	 * @spec openspec/specs/execution-trace/spec.md#scenario-an-approval-suspended-executions-resume-appends-to-the-same-trace
 	 */
 	public function testAResumeContinuationIsLoggedAndSavedUnderTheSameId(): void {
 		$trace = new ExecutionTraceContext(entryPoint: 'endpoint', entryPointId: 'ep-1', traceId: 'trace-2');
@@ -197,8 +197,8 @@ class ExecutionTraceServiceCoverageTest extends TestCase {
 	}//end testANonArrayStepInputReplaysWithAnEmptyPayload()
 
 	/**
-	 * A job replay loads the job without access checks and runs it for real
-	 * (forceRun) into the new trace, even when the replay is a dry run.
+	 * A forced job replay loads the job without access checks and runs it for real
+	 * (forceRun) into the new trace.
 	 *
 	 * @return void
 	 */
@@ -225,19 +225,41 @@ class ExecutionTraceServiceCoverageTest extends TestCase {
 			->with(
 				$job,
 				true,
-				$this->callback(static fn (ExecutionTraceContext $trace): bool => $trace->getReplayOf() === 'orig-1' && $trace->isDryRun() === true)
+				$this->callback(static fn (ExecutionTraceContext $trace): bool => $trace->getReplayOf() === 'orig-1' && $trace->isDryRun() === false)
 			)
 			->willReturn($job);
 		$this->container->expects($this->once())->method('get')->with(JobService::class)->willReturn($jobService);
 		$this->logger->expects($this->never())->method('warning');
 
-		$this->service->replay(traceId: 'orig-1', actorUid: 'admin');
+		$this->service->replay(traceId: 'orig-1', actorUid: 'admin', force: true);
 
 		$this->assertSame('job', $this->saved['entryPoint']);
 		$this->assertSame('job-1', $this->saved['entryPointId']);
 		$this->assertSame('success', $this->saved['status']);
 		$this->assertTrue($this->saved['isReplay']);
 	}//end testAJobReplayRunsTheJobIntoTheNewTrace()
+
+	/**
+	 * A dry-run replay of a job trace is refused: the job is not run, nothing is saved.
+	 *
+	 * @return void
+	 */
+	public function testADryRunReplayOfAJobTraceIsRefusedWithoutRunningTheJob(): void {
+		$this->objects->expects($this->once())
+			->method('find')
+			->willReturn($this->original(entryPoint: 'job', entryPointId: 'job-1'));
+		$this->container->expects($this->never())->method('get');
+		$this->saved = null;
+
+		try {
+			$this->service->replay(traceId: 'orig-1', actorUid: 'admin');
+			$this->fail('A dry-run replay of a job trace must be refused.');
+		} catch (ReplayRefusedException $exception) {
+			$this->assertStringContainsString('force: true', $exception->getMessage());
+		}
+
+		$this->assertNull($this->saved);
+	}//end testADryRunReplayOfAJobTraceIsRefusedWithoutRunningTheJob()
 
 	/**
 	 * A job that fails to run is logged and recorded as a failed replay.

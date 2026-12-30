@@ -10,11 +10,10 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Outbound;
 
 use OCA\Integriq\Outbound\RetryMessage;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Integriq\Outbound\RetryMessage
- */
+#[CoversClass(\OCA\Integriq\Outbound\RetryMessage::class)]
 final class RetryMessageTest extends TestCase {
 
 	public function testAnOptOutContextThatIsNoArrayIsAskedAsService(): void {

@@ -26,16 +26,17 @@ use DOMDocument;
 use DOMXPath;
 use OCA\Integriq\Adapters\Digikoppeling\WsSecurityEncryptor;
 use OCA\Integriq\Exception\DigikoppelingException;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Every answer that cannot be decrypted fails naming why, never with an empty
  * Body; an envelope without a Header gets one for the key (REQ-WSE-001).
  *
- * @covers \OCA\Integriq\Adapters\Digikoppeling\WsSecurityEncryptor
  *
  * @spec openspec/changes/archive/2026-11-17-sources-ws-security-encryption/specs/digikoppeling-adapter/spec.md#requirement-a-soap-source-encrypts-its-body-and-decrypts-the-answer-req-wse-001
  */
+#[CoversClass(\OCA\Integriq\Adapters\Digikoppeling\WsSecurityEncryptor::class)]
 class WsSecurityEncryptorRefusalsTest extends TestCase {
 
 	/**

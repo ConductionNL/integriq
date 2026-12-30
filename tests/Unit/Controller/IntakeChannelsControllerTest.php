@@ -43,6 +43,8 @@ use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
@@ -51,15 +53,15 @@ use OCA\Integriq\Tests\Support\LegacyObjectArgs;
 /**
  * Tests the public inbound leg, which is where the refusals live.
  *
- * @covers \OCA\Integriq\Controller\IntakeChannelsController
- * @uses   \OCA\Integriq\Intake\InboundMessage
- * @uses   \OCA\Integriq\Intake\ReplyResult
- * @uses   \OCA\Integriq\Service\Dso\DsoIdentity
- * @uses   \OCA\Integriq\Exception\IntakeChannelException
- * @uses   \OCA\Integriq\Exception\IntakeRoutingException
  *
  * @spec openspec/specs/intake-channels/spec.md#requirement-a-submission-arrives-over-a-signed-webhook-and-maps-to-a-case-type-req-ic-003
  */
+#[CoversClass(\OCA\Integriq\Controller\IntakeChannelsController::class)]
+#[UsesClass(\OCA\Integriq\Intake\InboundMessage::class)]
+#[UsesClass(\OCA\Integriq\Intake\ReplyResult::class)]
+#[UsesClass(\OCA\Integriq\Service\Dso\DsoIdentity::class)]
+#[UsesClass(\OCA\Integriq\Exception\IntakeChannelException::class)]
+#[UsesClass(\OCA\Integriq\Exception\IntakeRoutingException::class)]
 class IntakeChannelsControllerTest extends TestCase {
 
 	/**

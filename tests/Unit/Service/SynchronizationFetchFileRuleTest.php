@@ -38,6 +38,8 @@ use OCP\App\IAppManager;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\BackgroundJob\IJobList;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -52,12 +54,11 @@ use OCA\Integriq\Tests\Support\LegacyObjectArgs;
  *
  * Regenerate the golden file on the code it must describe with
  * FETCH_FILE_RULE_GOLDEN=1.
- *
- * @covers \OCA\Integriq\Service\SynchronizationService
- * @uses   \OCA\Integriq\Service\Synchronization\FileFetchItem
- * @uses   \OCA\Integriq\Service\Synchronization\FileFetchRequest
- * @uses   \OCA\Integriq\Service\Synchronization\FileFetchRun
  */
+#[CoversClass(\OCA\Integriq\Service\SynchronizationService::class)]
+#[UsesClass(\OCA\Integriq\Service\Synchronization\FileFetchItem::class)]
+#[UsesClass(\OCA\Integriq\Service\Synchronization\FileFetchRequest::class)]
+#[UsesClass(\OCA\Integriq\Service\Synchronization\FileFetchRun::class)]
 class SynchronizationFetchFileRuleTest extends TestCase {
 
 	private const GOLDEN = __DIR__ . '/../../fixtures/synchronization/fetch-file-rule.json';

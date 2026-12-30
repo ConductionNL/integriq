@@ -26,14 +26,14 @@ use OCA\Integriq\Outbound\Identity\HoldQueue;
 use OCA\Integriq\Outbound\Identity\HoldQueueInterface;
 use OCA\Integriq\Outbound\OutboundRetryServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
 /**
  * Tests for releasing a held message.
- *
- * @covers \OCA\Integriq\Outbound\Identity\HeldMessageRelease
  */
+#[CoversClass(\OCA\Integriq\Outbound\Identity\HeldMessageRelease::class)]
 class HeldMessageReleaseTest extends TestCase {
 
 	/**

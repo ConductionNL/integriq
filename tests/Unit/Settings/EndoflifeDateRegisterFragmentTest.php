@@ -128,7 +128,7 @@ class EndoflifeDateRegisterFragmentTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/endoflife-date-source/spec.md#scenario-eol-product-and-eol-cycle-schemas-are-present-after-install
-	 * @spec openspec/specs/endoflife-date-source/spec.md#scenario-eol-cycle-schema-covers-the-briefs-required-fields
+	 * @spec openspec/specs/endoflife-date-source/spec.md#scenario-eol-cycle-schema-covers-the-brief-s-required-fields
 	 */
 	public function testSchemasFragmentDeclaresEolProductAndEolCycleWithRequiredFields(): void {
 		$fragment = $this->decodeFragment(self::SCHEMAS_FRAGMENT_PATH);

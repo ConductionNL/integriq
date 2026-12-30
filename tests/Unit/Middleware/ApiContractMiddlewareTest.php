@@ -23,14 +23,14 @@ use OCP\AppFramework\Http\DataDisplayResponse;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\AppFramework\Http\Response;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
 
 /**
  * Pins the `API-Version` header and the problem details shape of API errors.
- *
- * @covers \OCA\Integriq\Middleware\ApiContractMiddleware
  */
+#[CoversClass(\OCA\Integriq\Middleware\ApiContractMiddleware::class)]
 class ApiContractMiddlewareTest extends TestCase {
 
 	/**

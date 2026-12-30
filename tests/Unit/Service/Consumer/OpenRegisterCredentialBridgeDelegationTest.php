@@ -34,6 +34,8 @@ use OCA\OpenRegister\Service\ObjectService;
 use OCP\AppFramework\Http\Response;
 use OCP\IRequest;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
@@ -41,12 +43,11 @@ use PHPUnit\Framework\TestCase;
  * Basic, OAuth, CORS and payload checks go straight to OpenRegister with the
  * caller's arguments; a refusal comes back as integriq's own exception with
  * the same message and details, and no consumer stays resolved.
- *
- * @covers \OCA\Integriq\Service\Consumer\OpenRegisterCredentialBridge
- * @uses \OCA\Integriq\Service\Consumer\OpenRegisterEntryPoints
- * @uses \OCA\Integriq\Service\Consumer\IntegriqConsumerSource
- * @uses \OCA\Integriq\Exception\AuthenticationException
  */
+#[CoversClass(\OCA\Integriq\Service\Consumer\OpenRegisterCredentialBridge::class)]
+#[UsesClass(\OCA\Integriq\Service\Consumer\OpenRegisterEntryPoints::class)]
+#[UsesClass(\OCA\Integriq\Service\Consumer\IntegriqConsumerSource::class)]
+#[UsesClass(\OCA\Integriq\Exception\AuthenticationException::class)]
 class OpenRegisterCredentialBridgeDelegationTest extends TestCase {
 
 	/**

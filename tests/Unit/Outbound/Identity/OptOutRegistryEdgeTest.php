@@ -31,17 +31,18 @@ use OCA\Integriq\Outbound\Identity\RecipientKey;
 use OCA\Integriq\Outbound\Identity\UnsubscribeTokenService;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * Tests for the log page, the protected check and an incomplete erasure.
- *
- * @covers \OCA\Integriq\Outbound\Identity\OptOutRegistry
- * @uses   \OCA\Integriq\Outbound\Identity\OptOutMatcher
- * @uses   \OCA\Integriq\Db\OptOutLogEntry
  */
+#[CoversClass(\OCA\Integriq\Outbound\Identity\OptOutRegistry::class)]
+#[UsesClass(\OCA\Integriq\Outbound\Identity\OptOutMatcher::class)]
+#[UsesClass(\OCA\Integriq\Db\OptOutLogEntry::class)]
 class OptOutRegistryEdgeTest extends TestCase {
 
 	/**

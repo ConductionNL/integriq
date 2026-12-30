@@ -1,0 +1,3 @@
+- [x] Spec delta: REQ-005 refuses a dry-run replay of a job trace
+- [x] `ExecutionTraceService::replay()` refuses it before a trace is opened; the controller maps it to 409
+- [x] Unit tests for the refusal, the 409 and the forced replay

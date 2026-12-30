@@ -30,6 +30,7 @@ use OCA\Integriq\Twig\MappingRuntime;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\FileService;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Uid\UuidV4;
@@ -37,9 +38,8 @@ use OCA\Integriq\Tests\Support\LegacyObjectArgs;
 
 /**
  * Tests for MappingRuntime.
- *
- * @covers \OCA\Integriq\Twig\MappingRuntime
  */
+#[CoversClass(\OCA\Integriq\Twig\MappingRuntime::class)]
 final class MappingRuntimeTest extends TestCase {
 
 	/**

@@ -523,7 +523,7 @@ class EudiCredentialOfferServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/eudi-wallet-credential-issuance/spec.md#scenario-dc-sd-jwt-is-minted-and-signed-with-the-issuers-active-key
+	 * @spec openspec/specs/eudi-wallet-credential-issuance/spec.md#scenario-dc-sd-jwt-is-minted-and-signed-with-the-issuer-s-active-key
 	 */
 	public function testDcSdJwtIsMintedAndSignedWithIssuerKey(): void {
 		$service = $this->makeService();

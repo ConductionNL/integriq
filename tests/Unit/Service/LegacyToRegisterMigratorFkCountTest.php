@@ -29,6 +29,7 @@ use OCP\DB\IPreparedStatement;
 use OCP\DB\IResult;
 use OCP\IDBConnection;
 use OCP\Security\ISecureRandom;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionMethod;
@@ -37,9 +38,8 @@ use RuntimeException;
 
 /**
  * Row counts of LegacyToRegisterMigrator's FK rewrite pass.
- *
- * @covers \OCA\Integriq\Service\Migration\LegacyToRegisterMigrator
  */
+#[CoversClass(\OCA\Integriq\Service\Migration\LegacyToRegisterMigrator::class)]
 class LegacyToRegisterMigratorFkCountTest extends TestCase {
 
 	/**

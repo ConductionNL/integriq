@@ -31,6 +31,7 @@ use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -39,9 +40,8 @@ use OCA\Integriq\Tests\Support\LegacyObjectArgs;
 
 /**
  * Manual job run and test run: authentication, the action check, the lookup and the result codes.
- *
- * @covers \OCA\Integriq\Controller\JobsController
  */
+#[CoversClass(\OCA\Integriq\Controller\JobsController::class)]
 class JobsControllerTest extends TestCase {
 
 	/**

@@ -26,15 +26,16 @@ use OCA\Integriq\Service\Call\SourcePacer;
 use OCP\ICache;
 use OCP\ICacheFactory;
 use OCP\IMemcache;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * A fake clock, an in-memory compare-and-swap cache, and the pacer between them.
- *
- * @covers \OCA\Integriq\Service\Call\SourcePacer
- * @covers \OCA\Integriq\Service\Call\PacingDecision
- * @uses \OCA\Integriq\Service\Call\PacerClock
  */
+#[CoversClass(\OCA\Integriq\Service\Call\SourcePacer::class)]
+#[CoversClass(\OCA\Integriq\Service\Call\PacingDecision::class)]
+#[UsesClass(\OCA\Integriq\Service\Call\PacerClock::class)]
 class SourcePacerTest extends TestCase {
 
 	/**

@@ -22,13 +22,14 @@ namespace OCA\Integriq\Tests\Unit\Service\GitHubApp;
 
 use OCA\Integriq\Exception\DsoSignatureException;
 use OCA\Integriq\Service\BrokeredCallService;
-use OCA\Integriq\Service\SessionlessCredentials;
 use OCA\Integriq\Service\Dso\DsoAccountRights;
 use OCA\Integriq\Service\Dso\DsoConnection;
-use OCA\Integriq\Service\GitHubApp\GitHubAppCredentialReader;
+use OCA\Integriq\Service\AppRegistration\AppRegistrationReader;
+use OCA\Integriq\Service\Intake\BrokerSignatureCheck;
 use OCA\Integriq\Service\Intake\WebhookConnection;
 use OCA\Integriq\Service\Intake\WebhookProfile;
 use OCA\Integriq\Service\WebhookSignatureService;
+use OCA\Integriq\Tests\Unit\Service\JiraTempoSync\Doubles\FakeSystemOperation;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Integrations\HmacCheck;
 use OCA\OpenRegister\Service\ObjectService;
@@ -38,13 +39,17 @@ use OCP\IUserSession;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
-use Psr\Log\NullLogger;
 use RuntimeException;
 
 /**
  * REQ-GHA-008: a personal App credential is read, and GitHub's signature verified, with no session.
  */
 final class GitHubAppSessionlessTest extends TestCase {
+	/**
+	 * A contract name no OpenRegister serves: how an OpenRegister without the broker contracts looks.
+	 */
+	private const NO_SUCH_CONTRACT = 'OCA\\OpenRegister\\Kernel\\Contracts\\Integrations\\NoSuchContract';
+
 	/**
 	 * The App credential as the conversion stores it.
 	 */
@@ -63,7 +68,7 @@ final class GitHubAppSessionlessTest extends TestCase {
 	 * @return void
 	 */
 	public function testABackgroundReadWithNoSessionResolvesThroughOpenRegister(): void {
-		$reader = new GitHubAppCredentialReader(container: $this->container(user: null, access: $this->brokerContracts()));
+		$reader = new AppRegistrationReader(container: $this->container(user: null, access: $this->brokerContracts()));
 
 		$credential = $reader->read(credentialId: 'cred-1');
 
@@ -78,7 +83,7 @@ final class GitHubAppSessionlessTest extends TestCase {
 	 */
 	public function testASessionKeepsTheSessionPath(): void {
 		$user   = $this->createMock(originalClassName: IUser::class);
-		$reader = new GitHubAppCredentialReader(container: $this->container(user: $user, access: $this->brokerContracts()));
+		$reader = new AppRegistrationReader(container: $this->container(user: $user, access: $this->brokerContracts()));
 
 		$this->assertSame(expected: '1', actual: $reader->read(credentialId: 'cred-1')['appId']);
 		$this->assertSame(expected: [['resolveInjectable', 'cred-1', 'integriq']], actual: $this->calls);
@@ -90,7 +95,7 @@ final class GitHubAppSessionlessTest extends TestCase {
 	 * @return void
 	 */
 	public function testARefusedBackgroundReadNamesNoSecret(): void {
-		$reader = new GitHubAppCredentialReader(container: $this->container(user: null, access: $this->brokerContracts()));
+		$reader = new AppRegistrationReader(container: $this->container(user: null, access: $this->brokerContracts()));
 
 		try {
 			$reader->read(credentialId: 'unknown');
@@ -107,14 +112,11 @@ final class GitHubAppSessionlessTest extends TestCase {
 	 * @return void
 	 */
 	public function testWithoutTheApiTheSessionPathIsUsedAndTheReasonLogged(): void {
-		$sessionless = $this->createMock(originalClassName: SessionlessCredentials::class);
-		$sessionless->method('unavailableReason')->willReturn(SessionlessCredentials::NO_API);
-		$sessionless->expects($this->never())->method('resolve');
 		$logger = $this->createMock(originalClassName: LoggerInterface::class);
 		$logger->expects($this->once())->method('warning')->with($this->stringContains(string: 'no sessionless credential contract'));
 
 		$container = $this->container(user: null, access: $this->brokerContracts());
-		$reader    = new GitHubAppCredentialReader(container: $container, sessionless: $sessionless, logger: $logger);
+		$reader    = new AppRegistrationReader(container: $container, logger: $logger, contract: self::NO_SUCH_CONTRACT);
 
 		$this->assertSame(expected: '2', actual: $reader->read(credentialId: 'cred-1')['installationId']);
 		$this->assertSame(expected: [['resolveInjectable', 'cred-1', 'integriq']], actual: $this->calls);
@@ -126,12 +128,13 @@ final class GitHubAppSessionlessTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheBrokerContractsServeBothUses(): void {
-		$sessionless = new SessionlessCredentials(container: $this->container(user: null, access: $this->brokerContracts()), logger: new NullLogger());
-		$body        = '{"action":"opened"}';
+		$container = $this->container(user: null, access: $this->brokerContracts());
+		$body      = '{"action":"opened"}';
 
-		$this->assertSame(expected: self::APP_JSON, actual: $sessionless->resolve(credentialId: 'cred-1', purpose: 'github-app'));
-		$signed = self::delivery(body: $body, signature: self::sign(body: $body));
-		$this->assertTrue(condition: $sessionless->verifyGitHub(credentialId: 'cred-1', delivery: $signed));
+		$reader    = new AppRegistrationReader(container: $container);
+
+		$this->assertSame(expected: 'pem-fixture', actual: $reader->read(credentialId: 'cred-1')['privateKeyPem']);
+		$this->assertTrue(condition: $this->brokerCheck(container: $container, body: $body, signature: self::sign(body: $body)));
 		$this->assertSame(
 			expected: [
 				['contractResolve', 'cred-1', 'integriq', 'owner-1'],
@@ -148,15 +151,14 @@ final class GitHubAppSessionlessTest extends TestCase {
 	 * @return void
 	 */
 	public function testOpenRegisterVerifiesTheGitHubSignature(): void {
-		$logger      = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger    = $this->createMock(originalClassName: LoggerInterface::class);
 		$logger->expects($this->never())->method($this->anything());
-		$sessionless = new SessionlessCredentials(container: $this->container(user: null, access: $this->brokerContracts()), logger: $logger);
-		$body        = '{"action":"opened"}';
+		$container = $this->container(user: null, access: $this->brokerContracts());
+		$body      = '{"action":"opened"}';
 
-		$wrong       = 'sha256='.hash_hmac('sha256', $body, 'wrong');
-		$signed = self::delivery(body: $body, signature: self::sign(body: $body));
-		$this->assertTrue(condition: $sessionless->verifyGitHub(credentialId: 'cred-1', delivery: $signed));
-		$this->assertFalse(condition: $sessionless->verifyGitHub(credentialId: 'cred-1', delivery: self::delivery(body: $body, signature: $wrong)));
+		$wrong = 'sha256='.hash_hmac('sha256', $body, 'wrong');
+		$this->assertTrue(condition: $this->brokerCheck(container: $container, body: $body, signature: self::sign(body: $body), logger: $logger));
+		$this->assertFalse(condition: $this->brokerCheck(container: $container, body: $body, signature: $wrong, logger: $logger));
 		$this->assertSame(expected: ['verifyHmac', 'cred-1', 'integriq', 'owner-1', 'jsonMember:webhookSecret'], actual: $this->calls[0]);
 	}//end testOpenRegisterVerifiesTheGitHubSignature()
 
@@ -173,17 +175,14 @@ final class GitHubAppSessionlessTest extends TestCase {
 				$lines[] = $message;
 			}
 		);
-		$body    = '{"a":1}';
-		$user    = $this->createMock(originalClassName: IUser::class);
-		$session = new SessionlessCredentials(container: $this->container(user: $user, access: $this->brokerContracts()), logger: $logger);
-		$this->assertSame(expected: 'a user session is present', actual: $session->unavailableReason());
-		$signed = self::delivery(body: $body, signature: self::sign(body: $body));
-		$this->assertFalse(condition: $session->verifyGitHub(credentialId: 'cred-1', delivery: $signed));
+		$body = '{"a":1}';
+		$user = $this->createMock(originalClassName: IUser::class);
+		$session = $this->container(user: $user, access: $this->brokerContracts());
+		$this->assertFalse(condition: $this->brokerCheck(container: $session, body: $body, signature: self::sign(body: $body), logger: $logger));
 
 		$broken = $this->createMock(originalClassName: ContainerInterface::class);
 		$broken->method('get')->willThrowException(new RuntimeException('none'));
-		$noScope = new SessionlessCredentials(container: $broken, logger: $logger);
-		$this->assertFalse(condition: $noScope->verifyGitHub(credentialId: 'cred-1', delivery: self::delivery(body: $body, signature: 'x')));
+		$this->assertFalse(condition: $this->brokerCheck(container: $broken, body: $body, signature: 'x', logger: $logger));
 
 		$this->assertCount(expectedCount: 2, haystack: $lines);
 		$this->assertStringContainsString(needle: 'a user session is present', haystack: $lines[0]);
@@ -201,15 +200,15 @@ final class GitHubAppSessionlessTest extends TestCase {
 		$trust       = ['scheme' => 'github', 'credentialRef' => 'cred-1', 'header' => 'X-Hub-Signature-256'];
 		$signatures  = $this->createMock(originalClassName: WebhookSignatureService::class);
 		$signatures->expects($this->never())->method('verify');
-		$sessionless = new SessionlessCredentials(container: $this->container(user: null, access: $this->brokerContracts()), logger: new NullLogger());
+		$container   = $this->container(user: null, access: $this->brokerContracts());
 		$body        = '{"action":"opened"}';
 
-		$identity = $this->receiver(trust: $trust, signatures: $signatures, sessionless: $sessionless)
+		$identity = $this->receiver(trust: $trust, signatures: $signatures, container: $container)
 			->authenticate(profile: self::profile(), rawBody: $body, headerOf: static fn (string $name): string => self::sign(body: $body));
 		$this->assertSame(expected: 'consumer-1', actual: $identity->consumerUuid);
 
 		$this->expectException(exception: DsoSignatureException::class);
-		$this->receiver(trust: $trust, signatures: $signatures, sessionless: $sessionless)
+		$this->receiver(trust: $trust, signatures: $signatures, container: $container)
 			->authenticate(profile: self::profile(), rawBody: $body, headerOf: static fn (string $name): string => 'sha256=bad');
 	}//end testTheReceiverVerifiesABrokerHeldSecretThroughOpenRegister()
 
@@ -223,16 +222,12 @@ final class GitHubAppSessionlessTest extends TestCase {
 		$trust       = ['scheme' => 'github', 'credentialRef' => 'cred-1', 'header' => 'X-Hub-Signature-256'];
 		$signatures  = $this->createMock(originalClassName: WebhookSignatureService::class);
 		$signatures->expects($this->never())->method('verify');
-		$sessionless = new SessionlessCredentials(
-			container: $this->container(user: null, access: $this->brokerContracts()),
-			logger: new NullLogger(),
-			contracts: ['hmac' => 'OCA\\OpenRegister\\Kernel\\Contracts\\Integrations\\NoSuchContract', 'injection' => 'OCA\\OpenRegister\\Kernel\\Contracts\\Integrations\\NoSuchContract']
-		);
+		$container   = $this->container(user: null, access: $this->brokerContracts());
 		$body        = '{"action":"opened"}';
 
 		$this->expectException(exception: DsoSignatureException::class);
 		try {
-			$this->receiver(trust: $trust, signatures: $signatures, sessionless: $sessionless)
+			$this->receiver(trust: $trust, signatures: $signatures, container: $container, hmacContract: self::NO_SUCH_CONTRACT)
 				->authenticate(profile: self::profile(), rawBody: $body, headerOf: static fn (string $name): string => self::sign(body: $body));
 		} finally {
 			$this->assertSame(expected: [], actual: $this->calls);
@@ -246,9 +241,7 @@ final class GitHubAppSessionlessTest extends TestCase {
 	 */
 	public function testAStoredSecretIsUsedWhenOpenRegisterCannotVerify(): void {
 		$trust       = ['scheme' => 'github', 'credentialRef' => 'cred-1', 'secret' => 's', 'header' => 'X-Hub-Signature-256'];
-		$sessionless = $this->createMock(originalClassName: SessionlessCredentials::class);
-		$sessionless->method('unavailableReason')->willReturn(SessionlessCredentials::NO_API);
-		$sessionless->expects($this->never())->method('verifyGitHub');
+		$container   = $this->container(user: null, access: $this->brokerContracts());
 		$seen       = [];
 		$signatures = $this->createMock(originalClassName: WebhookSignatureService::class);
 		$signatures->method('verify')->willReturnCallback(
@@ -259,9 +252,10 @@ final class GitHubAppSessionlessTest extends TestCase {
 			}
 		);
 
-		$this->receiver(trust: $trust, signatures: $signatures, sessionless: $sessionless)
+		$this->receiver(trust: $trust, signatures: $signatures, container: $container, hmacContract: self::NO_SUCH_CONTRACT)
 			->authenticate(profile: self::profile(), rawBody: '{}', headerOf: static fn (string $name): string => 'sha256=x');
 		$this->assertSame(expected: ['scheme' => 'github', 'secret' => 's', 'toleranceSeconds' => 300], actual: $seen);
+		$this->assertSame(expected: [], actual: $this->calls);
 	}//end testAStoredSecretIsUsedWhenOpenRegisterCannotVerify()
 
 	/**
@@ -276,18 +270,6 @@ final class GitHubAppSessionlessTest extends TestCase {
 	}//end sign()
 
 	/**
-	 * A delivery as the receiver hands it over.
-	 *
-	 * @param string $body      The raw body.
-	 * @param string $signature The X-Hub-Signature-256 value.
-	 *
-	 * @return array{payload: string, signature: string}
-	 */
-	private static function delivery(string $body, string $signature): array {
-		return ['payload' => $body, 'signature' => $signature];
-	}//end delivery()
-
-	/**
 	 * The GitHub issues webhook profile.
 	 *
 	 * @return WebhookProfile
@@ -297,15 +279,89 @@ final class GitHubAppSessionlessTest extends TestCase {
 	}//end profile()
 
 	/**
+	 * Whether a receiver that leaves the decision to OpenRegister accepts a GitHub delivery for cred-1.
+	 *
+	 * @param ContainerInterface   $container The container the receiver asks.
+	 * @param string               $body      The raw body.
+	 * @param string               $signature The X-Hub-Signature-256 header.
+	 * @param LoggerInterface|null $logger    The receiver's log.
+	 *
+	 * @return bool
+	 */
+	private function brokerCheck(ContainerInterface $container, string $body, string $signature, ?LoggerInterface $logger=null): bool {
+		$trust      = ['scheme' => 'github', 'credentialRef' => 'cred-1', 'header' => 'X-Hub-Signature-256'];
+		$signatures = $this->createMock(originalClassName: WebhookSignatureService::class);
+		$signatures->expects($this->never())->method('verify');
+
+		try {
+			$this->receiver(trust: $trust, signatures: $signatures, container: $container, logger: $logger)
+				->authenticate(profile: self::profile(), rawBody: $body, headerOf: static fn (string $name): string => $signature);
+		} catch (DsoSignatureException) {
+			return false;
+		}
+
+		return true;
+	}//end brokerCheck()
+
+	/**
+	 * The container, also serving the given log (or none).
+	 *
+	 * @param ContainerInterface   $container The container.
+	 * @param LoggerInterface|null $logger    The log to serve, or null to serve none.
+	 *
+	 * @return ContainerInterface
+	 */
+	private static function withLogger(ContainerInterface $container, ?LoggerInterface $logger): ContainerInterface {
+		return new class($container, $logger) implements ContainerInterface {
+			/**
+			 * @param ContainerInterface   $inner  The container.
+			 * @param LoggerInterface|null $logger The log.
+			 */
+			public function __construct(private readonly ContainerInterface $inner, private readonly ?LoggerInterface $logger) {
+			}
+
+			/**
+			 * @param string $id The service id.
+			 *
+			 * @return mixed
+			 */
+			public function get(string $id): mixed {
+				if ($id === LoggerInterface::class && $this->logger !== null) {
+					return $this->logger;
+				}
+
+				return $this->inner->get($id);
+			}
+
+			/**
+			 * @param string $id The service id.
+			 *
+			 * @return bool
+			 */
+			public function has(string $id): bool {
+				return ($id === LoggerInterface::class && $this->logger !== null) || $this->inner->has($id);
+			}
+		};
+	}//end withLogger()
+
+	/**
 	 * A receiver whose one consumer has the given trust, an enabled account and every right.
 	 *
 	 * @param array<string, mixed>        $trust       The consumer's trust settings.
 	 * @param WebhookSignatureService     $signatures  The stored-secret check.
-	 * @param SessionlessCredentials|null $sessionless OpenRegister's check.
+	 * @param ContainerInterface|null     $container    Serves OpenRegister's check; none leaves only the stored secret.
+	 * @param LoggerInterface|null        $logger       The receiver's log.
+	 * @param string                      $hmacContract The HMAC contract name the receiver asks for.
 	 *
 	 * @return WebhookConnection
 	 */
-	private function receiver(array $trust, WebhookSignatureService $signatures, ?SessionlessCredentials $sessionless): WebhookConnection {
+	private function receiver(
+		array $trust,
+		WebhookSignatureService $signatures,
+		?ContainerInterface $container,
+		?LoggerInterface $logger=null,
+		string $hmacContract=BrokerSignatureCheck::HMAC_CONTRACT
+	): WebhookConnection {
 		$consumer = new ObjectEntity();
 		$consumer->setUuid('consumer-1');
 		$consumer->setObject(['userId' => 'bot', 'authorizationConfiguration' => $trust]);
@@ -319,12 +375,17 @@ final class GitHubAppSessionlessTest extends TestCase {
 		$rights = $this->createMock(originalClassName: DsoAccountRights::class);
 		$rights->method('missing')->willReturn([]);
 
+		$brokerCheck = null;
+		if ($container !== null) {
+			$brokerCheck = new BrokerSignatureCheck(container: self::withLogger(container: $container, logger: $logger), hmacContract: $hmacContract);
+		}
+
 		return new WebhookConnection(
 			consumers: $connections,
 			signatureService: $signatures,
 			userManager: $users,
 			rights: $rights,
-			sessionless: $sessionless
+			brokerCheck: $brokerCheck
 		);
 	}//end receiver()
 
@@ -341,8 +402,8 @@ final class GitHubAppSessionlessTest extends TestCase {
 		$session->method('getUser')->willReturn($user);
 		$map = [
 			IUserSession::class                         => $session,
-			SessionlessCredentials::HMAC_CONTRACT       => $access,
-			SessionlessCredentials::INJECTION_CONTRACT  => $access,
+			BrokerSignatureCheck::HMAC_CONTRACT         => $access,
+			BrokeredCallService::INJECTION_CONTRACT     => $access,
 			BrokeredCallService::BROKER_CLASS           => $this->sessionBroker(),
 			ObjectService::class                        => $this->credentialObjects(),
 			IUserManager::class                         => $this->owners(),
@@ -389,7 +450,7 @@ final class GitHubAppSessionlessTest extends TestCase {
 			public function verifyHmac(HmacCheck $check): bool {
 				$this->test->record(call: ['verifyHmac', $check->credentialId, $check->appId, $check->actingUserId, $check->signature->scheme->secretSelector]);
 
-				return $check->signature->matches(stored: $this->test->secretOf(credentialId: $check->credentialId));
+				return FakeSystemOperation::hmacMatches(signature: $check->signature, stored: $this->test->secretOf(credentialId: $check->credentialId));
 			}
 		};
 	}//end brokerContracts()

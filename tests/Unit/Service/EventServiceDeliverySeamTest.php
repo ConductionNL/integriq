@@ -37,19 +37,19 @@ use OCA\Integriq\Service\WebhookSignatureService;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCP\EventDispatcher\IEventDispatcher;
 use OCP\Http\Client\IClientService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * Unit tests for the EventService delivery seam.
- *
- * @covers \OCA\Integriq\Service\EventService
- * @covers \OCA\Integriq\Event\DeliveryRequestedEvent
- * @covers \OCA\Integriq\Event\DeliveryConcludedEvent
- *
- * @uses \OCA\Integriq\Service\WebhookSignatureService
- * @uses \OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder
  */
+#[CoversClass(\OCA\Integriq\Service\EventService::class)]
+#[CoversClass(\OCA\Integriq\Event\DeliveryRequestedEvent::class)]
+#[CoversClass(\OCA\Integriq\Event\DeliveryConcludedEvent::class)]
+#[UsesClass(\OCA\Integriq\Service\WebhookSignatureService::class)]
+#[UsesClass(\OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder::class)]
 class EventServiceDeliverySeamTest extends TestCase {
 
 	/**

@@ -32,6 +32,7 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\Http\Client\IClient;
 use OCP\Http\Client\IClientService;
 use OCP\Http\Client\IResponse;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -39,9 +40,8 @@ use Psr\Log\LoggerInterface;
 /**
  * Pins the request deliverMessage() sends, the trace step it records and the
  * message it saves, for the paths EventServiceTest does not reach.
- *
- * @covers \OCA\Integriq\Service\EventService
  */
+#[CoversClass(\OCA\Integriq\Service\EventService::class)]
 class EventServiceDeliverMessageTest extends TestCase {
 
 	/**

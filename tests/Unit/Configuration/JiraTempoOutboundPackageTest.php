@@ -161,27 +161,53 @@ final class JiraTempoOutboundPackageTest extends TestCase {
 	}//end testOutboundFlowsIgnoreInboundWrites()
 
 	/**
-	 * A linked case's `behandelaar` account becomes the e-mail address Jira's user search needs;
-	 * an unlinked case, or one without an assignee, writes nothing (REQ-JTS-022).
+	 * A linked case's `assignee` account becomes the e-mail address Jira's user search needs;
+	 * a case without an assignee names no user (the flow unassigns the issue), and an unlinked
+	 * case writes nothing (REQ-JTS-022, REQ-JTS-036).
 	 *
 	 * @return void
 	 */
 	public function testAssigneeIsLookedUpByEmail(): void {
 		$linked = ['originSystem' => 'jira-cloud', 'originIdentifier' => 'CON-42'];
-		$props  = [['name' => 'behandelaar', 'value' => 'anna'], ['name' => 'type', 'value' => 'issue']];
+		$props  = [['name' => 'behandelaar', 'value' => 'kees'], ['name' => 'type', 'value' => 'issue']];
 
-		$out = $this->mapWith(slug: 'case-to-jira-assignee', input: ['case' => $linked + ['properties' => $props]]);
+		$out = $this->mapWith(slug: 'case-to-jira-assignee', input: ['case' => $linked + ['assignee' => 'anna', 'properties' => $props]]);
 		$this->assertSame(expected: 'CON-42', actual: $out['target']);
-		$this->assertSame(expected: 'anna', actual: $out['user']);
+		$this->assertSame(expected: 'anna', actual: $out['user'], message: 'the assignee field, not the behandelaar property');
 		$this->assertSame(expected: 'anna@example.com', actual: $out['email']);
 
-		$out = $this->mapWith(slug: 'case-to-jira-assignee', input: ['case' => $linked + ['properties' => [['name' => 'type', 'value' => 'issue']]]]);
+		$out = $this->mapWith(slug: 'case-to-jira-assignee', input: ['case' => $linked + ['assignee' => null, 'properties' => $props]]);
 		$this->assertSame(expected: '', actual: $out['user']);
 		$this->assertSame(expected: '', actual: $out['email']);
 
-		$out = $this->mapWith(slug: 'case-to-jira-assignee', input: ['case' => ['originSystem' => 'github', 'originIdentifier' => 'CON-42', 'properties' => $props]]);
+		$github = ['originSystem' => 'github', 'originIdentifier' => 'CON-42', 'assignee' => 'anna'];
+		$out    = $this->mapWith(slug: 'case-to-jira-assignee', input: ['case' => $github]);
 		$this->assertNull(actual: $out['target']);
 	}//end testAssigneeIsLookedUpByEmail()
+
+	/**
+	 * The assignee flow starts on a changed `assignee`, and an emptied one unassigns the issue
+	 * (`accountId: null`) through its own call, with its own note when Jira refuses (REQ-JTS-036).
+	 *
+	 * @return void
+	 */
+	public function testAnEmptiedAssigneeUnassignsTheIssue(): void {
+		$flow  = $this->flow(name: 'jira-case-assignee');
+		$nodes = array_column($flow['nodes'], null, 'id');
+		$edges = array_map(static fn (array $edge): string => $edge['from'] . '>' . $edge['to'] . ($edge['fromExit'] ?? ''), $flow['edges']);
+
+		$this->assertSame(expected: ['assignee'], actual: $nodes['trigger']['config']['changedFields']);
+		$this->assertSame(expected: ['!!' => [['var' => 'json.out.target']]], actual: $nodes['linked']['config']['condition']);
+		$this->assertSame(expected: ['!' => [['var' => 'json.out.user']]], actual: $nodes['has-email']['config']['rules'][0]['condition']);
+		$this->assertSame(expected: 'unassign', actual: $nodes['has-email']['config']['rules'][0]['output']);
+		$this->assertSame(expected: ['request' => ['accountId' => null]], actual: $nodes['unassign']['config']['set']);
+		$this->assertSame(expected: '/rest/api/3/issue/{{out.target}}/assignee', actual: $nodes['unassign-send']['config']['endpoint']);
+		$this->assertSame(expected: 'PUT', actual: $nodes['unassign-send']['config']['method']);
+		$this->assertSame(expected: 'request', actual: $nodes['unassign-send']['config']['bodyFrom']);
+		$this->assertContains(needle: 'has-email>unassign', haystack: $edges);
+		$this->assertContains(needle: 'unassign>unassign-send', haystack: $edges);
+		$this->assertContains(needle: 'unassign-send>unassign-refusederror', haystack: $edges);
+	}//end testAnEmptiedAssigneeUnassignsTheIssue()
 
 	/**
 	 * The assignee flow finds the Jira account by e-mail, sets it on the issue, and records an
