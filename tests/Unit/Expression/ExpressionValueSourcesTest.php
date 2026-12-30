@@ -117,6 +117,33 @@ class ExpressionValueSourcesTest extends TestCase {
 	}//end testTheAllowlistRefusesEveryShapeThatCouldWidenLater()
 
 	/**
+	 * A wildcard or an empty entry is refused with a reason that says why:
+	 * every key has to be listed by its exact name.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/expression-value-sources/spec.md#scenario-no-wildcard-is-accepted
+	 */
+	public function testNoWildcardIsAccepted(): void {
+		$allowlist = $this->allowlist();
+
+		$wildcard = $allowlist->refusalFor(key: '*');
+		$this->assertNotNull(actual: $wildcard);
+		$this->assertStringContainsString(needle: 'every key must be listed by its exact name', haystack: (string)$wildcard);
+
+		$empty = $allowlist->refusalFor(key: '');
+		$this->assertNotNull(actual: $empty);
+		$this->assertStringContainsString(
+			needle: 'everything',
+			haystack: (string)$empty,
+			message: 'an empty entry is refused because it would read as every key'
+		);
+
+		$this->assertSame(expected: ['added' => false, 'reason' => $wildcard], actual: $allowlist->add(key: '*', principal: 'beheerder'));
+		$this->assertSame(expected: [], actual: $allowlist->entries(), message: 'a refused save leaves the allowlist unchanged');
+	}//end testNoWildcardIsAccepted()
+
+	/**
 	 * The control: an ordinary variable name is accepted.
 	 *
 	 * Without it, the refusals above could be passing on a validator that
