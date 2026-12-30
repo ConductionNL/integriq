@@ -14,7 +14,7 @@ Integriq MUST ship a credential-free source for the euro foreign exchange refere
 - GIVEN the ECB file for 2026-09-25
 - WHEN the daily synchronization runs twice
 - THEN one `exchange_rate` per currency exists for 2026-09-25 and one published event names that date
-- @e2e exclude scheduled synchronization; covered by PHPUnit against a stored file
+- @e2e exclude scheduled synchronization; covered by `tests/Unit/BackgroundJob/ExchangeRate/ExchangeRateImportServiceTest.php::testNewDateIsStoredAndAnnouncedOnce` and `::testTwoDailyRunsStoreEachCurrencyOnce` (phpunit) against a stored file
 
 ### Requirement: A sibling app asks for a rate on a date (REQ-FX-002)
 
