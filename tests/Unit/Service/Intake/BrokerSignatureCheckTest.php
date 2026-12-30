@@ -82,7 +82,7 @@ final class BrokerSignatureCheckTest extends TestCase {
 	 */
 	public function testASessionNeverAsksTheBroker(): void {
 		$signedIn = new BrokerSignatureCheck(
-			container: $this->container(user: $this->createMock(originalClassName: IUser::class), verdict: true, owner: $this->owner(owner: 'owner-1'))
+			container: $this->container(user: $this->createMock(IUser::class), verdict: true, owner: $this->owner(owner: 'owner-1'))
 		);
 		$this->assertSame(expected: BrokerSignatureCheck::SESSION, actual: $signedIn->unavailableReason());
 		$this->assertFalse(condition: $signedIn->matches(credentialId: 'cred-1', delivery: self::delivery()));
@@ -141,7 +141,7 @@ final class BrokerSignatureCheckTest extends TestCase {
 	 * @return CredentialOwner
 	 */
 	private function owner(?string $owner): CredentialOwner {
-		$credentialOwner = $this->createMock(originalClassName: CredentialOwner::class);
+		$credentialOwner = $this->createMock(CredentialOwner::class);
 		$credentialOwner->method('ownerOf')->willReturn($owner);
 
 		return $credentialOwner;
@@ -157,7 +157,7 @@ final class BrokerSignatureCheckTest extends TestCase {
 	 * @return ContainerInterface
 	 */
 	private function container(?IUser $user, bool $verdict, ?CredentialOwner $owner=null): ContainerInterface {
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(IUserSession::class);
 		$session->method('getUser')->willReturn($user);
 		$test   = $this;
 		$broker = new class($test, $verdict) {
@@ -180,7 +180,7 @@ final class BrokerSignatureCheckTest extends TestCase {
 			}
 		};
 		$map = [IUserSession::class => $session, BrokerSignatureCheck::HMAC_CONTRACT => $broker, CredentialOwner::class => $owner];
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturnCallback(static fn (string $id): mixed => $map[$id] ?? throw new RuntimeException('no '.$id));
 
 		return $container;

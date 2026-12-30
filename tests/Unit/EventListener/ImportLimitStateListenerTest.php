@@ -39,7 +39,7 @@ class ImportLimitStateListenerTest extends TestCase {
 	 */
 	public function testTheIndexPageGetsTheRequestLimit(): void {
 		$provided = [];
-		$state    = $this->createMock(originalClassName: IInitialState::class);
+		$state    = $this->createMock(IInitialState::class);
 		$state->expects($this->once())->method('provideLazyInitialState')->willReturnCallback(
 			static function (string $key, \Closure $value) use (&$provided): void {
 				$provided[$key] = $value;
@@ -58,7 +58,7 @@ class ImportLimitStateListenerTest extends TestCase {
 	 * @return void
 	 */
 	public function testOtherPagesGetNothing(): void {
-		$state = $this->createMock(originalClassName: IInitialState::class);
+		$state = $this->createMock(IInitialState::class);
 		$state->expects($this->never())->method('provideLazyInitialState');
 		$listener = new ImportLimitStateListener(initialState: $state);
 
