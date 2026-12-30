@@ -108,6 +108,8 @@ class RegressionSuiteServiceTest extends TestCase {
 	 * A mapping with a passing and a failing case records total 2, passed 1, failed 1 and the diff.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/integration-regression-tests/spec.md#scenario-an-edited-mapping-breaks-a-case
 	 */
 	public function testAPassingAndAFailingCaseAreCountedWithTheDiff(): void {
 		$this->cases = [

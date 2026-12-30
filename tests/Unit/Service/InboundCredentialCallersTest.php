@@ -346,6 +346,8 @@ class InboundCredentialCallersTest extends TestCase {
 	/**
 	 * A token signed with the consumer's key gets in as the consumer's user.
 	 *
+	 * @spec openspec/specs/authorization-jwt/spec.md#scenario-a-token-signed-with-the-consumers-key-gets-in
+	 *
 	 *
 	 * @param string $algorithm The algorithm.
 	 * @param string $consumer  The consumer.
@@ -379,6 +381,8 @@ class InboundCredentialCallersTest extends TestCase {
 	/**
 	 * A jti presented a second time is refused, also by a fresh service on the same cache.
 	 *
+	 * @spec openspec/specs/authorization-jwt/spec.md#scenario-a-reused-jti-and-a-future-iat-are-refused
+	 *
 	 * @return void
 	 */
 	public function testReusedJtiIsRefused(): void {
@@ -394,6 +398,8 @@ class InboundCredentialCallersTest extends TestCase {
 
 	/**
 	 * A token issued in the future, beyond the clock skew, is refused.
+	 *
+	 * @spec openspec/specs/authorization-jwt/spec.md#scenario-a-reused-jti-and-a-future-iat-are-refused
 	 *
 	 * @return void
 	 */
@@ -443,6 +449,8 @@ class InboundCredentialCallersTest extends TestCase {
 	/**
 	 * An issuer that is no integriq consumer is refused.
 	 *
+	 * @spec openspec/specs/authorization-jwt/spec.md#scenario-a-token-for-the-wrong-consumer-is-refused
+	 *
 	 * @return void
 	 */
 	public function testUnknownIssuerIsRefused(): void {
@@ -456,6 +464,8 @@ class InboundCredentialCallersTest extends TestCase {
 	/**
 	 * A token naming one consumer but signed with another key is refused.
 	 *
+	 * @spec openspec/specs/authorization-jwt/spec.md#scenario-a-token-for-the-wrong-consumer-is-refused
+	 *
 	 * @return void
 	 */
 	public function testTokenSignedWithAnotherKeyIsRefused(): void {
@@ -468,6 +478,8 @@ class InboundCredentialCallersTest extends TestCase {
 
 	/**
 	 * A token whose header algorithm is not the consumer's configured one is refused.
+	 *
+	 * @spec openspec/specs/authorization-jwt/spec.md#scenario-a-token-for-the-wrong-consumer-is-refused
 	 *
 	 * The HS256 token claims the RS256 consumer: algorithm confusion.
 	 *
@@ -506,6 +518,8 @@ class InboundCredentialCallersTest extends TestCase {
 
 	/**
 	 * The LTI timing check refuses an over-long lifetime and a future iat.
+	 *
+	 * @spec openspec/specs/authorization-jwt/spec.md#scenario-the-lti-timing-check-keeps-the-cap
 	 *
 	 * @return void
 	 */
