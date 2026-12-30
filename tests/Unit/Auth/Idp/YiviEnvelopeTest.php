@@ -551,6 +551,29 @@ class YiviEnvelopeTest extends TestCase {
 	}//end testAYiviLoginCarriesItsRegistrationsTrust()
 
 	/**
+	 * A Yivi login at `low` for a form that asks `low` carries trust `low`,
+	 * while a DigiD login at Basis stays below the government floor.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/idp-broker-yivi/spec.md#scenario-a-yivi-login-reaches-a-low-trust-form
+	 */
+	public function testAYiviLoginReachesALowTrustForm(): void {
+		$mapper = new TrustLevelMapper();
+		$back = $this->roundTrip(
+			service: $this->service(registration: $this->registration(overrides: ['yiviTrust' => 'low']), trust: $mapper),
+			asked: self::EMAIL,
+			claims: ['email' => 'sanne@example.nl'],
+			trust: 'low'
+		);
+		$this->assertStringStartsWith(prefix: self::RETURN_URL . '?code=', string: $back);
+		$this->assertCount(expectedCount: 1, haystack: $this->issued);
+		$this->assertSame(expected: 'low', actual: $this->issued[0]->getTrust());
+
+		$this->assertFalse($mapper->meetsFloor($mapper->map('digid', 'Basis')));
+	}//end testAYiviLoginReachesALowTrustForm()
+
+	/**
 	 * Absent `yiviTrust` is `low`, the schema default.
 	 *
 	 * @return void
