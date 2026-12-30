@@ -679,13 +679,13 @@ per time of day. It MUST refuse any other calendar with a reason that names the
 field a cron cannot express, and MUST NOT round or drop it.
 
 #### Scenario: a weekday calendar becomes a cron
-@e2e exclude an OCC command (integriq:job-to-flow rendering a weekday calendar as cron 0 7 * * 1-5); no screen exists yet for the job to flow generator; asserted by PHPUnit
+@e2e exclude an OCC command (integriq:job-to-flow rendering a weekday calendar as cron 0 7 * * 1-5); no screen exists yet for the job to flow generator; covered by `tests/Unit/Service/JobToFlowGeneratorCalendarTest.php::testAWeekdayCalendarBecomesACron` (phpunit)
 - GIVEN a job at 07:00 on Monday to Friday
 - WHEN the generator runs
 - THEN the generated flow's cron is `0 7 * * 1-5`
 
 #### Scenario: the last day of the month is refused
-@e2e exclude an OCC command (integriq:job-to-flow refusing dayOfMonth last with a reason naming the field); no screen exists yet for the job to flow generator; asserted by PHPUnit
+@e2e exclude an OCC command (integriq:job-to-flow refusing dayOfMonth last with a reason naming the field); no screen exists yet for the job to flow generator; covered by `tests/Unit/Service/JobToFlowGeneratorCalendarTest.php::testInexpressibleCalendarsAreRefusedByName` (phpunit, the `last day of the month` case)
 - GIVEN a job with `dayOfMonth: last`
 - WHEN the generator runs
 - THEN it refuses with a reason naming `dayOfMonth`, and no flow document is produced
