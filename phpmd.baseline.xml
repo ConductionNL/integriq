@@ -129,8 +129,6 @@
   <violation rule="PHPMD\Rule\CleanCode\ErrorControlOperator" file="lib/Outbound/Identity/OutboundSecurityService.php" method="verify"/>
   <violation rule="PHPMD\Rule\CleanCode\ErrorControlOperator" file="lib/Outbound/Identity/OutboundSecurityService.php" method="sign"/>
   <violation rule="PHPMD\Rule\CleanCode\ErrorControlOperator" file="lib/Outbound/Identity/OutboundSecurityService.php" method="encrypt"/>
-  <violation rule="PHPMD\Rule\CleanCode\ErrorControlOperator" file="lib/Outbound/Identity/OutboundSecurityService.php" method="remove"/>
-  <violation rule="PHPMD\Rule\CleanCode\ErrorControlOperator" file="lib/Outbound/Identity/SystemDnsResolver.php" method="txt"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Outbound/MessageBodyReader.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Outbound/MessageRecorder.php"/>
   <violation rule="PHPMD\Rule\Naming\ShortMethodName" file="lib/PropertySource/PropertySourceProviderInterface.php" method="id"/>

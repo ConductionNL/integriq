@@ -32,6 +32,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Outbound\Identity;
 
 use OCA\Integriq\Outbound\MessageRecorder;
+use OCA\Integriq\Service\Helper\QuietCall;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\ICertificateManager;
@@ -360,7 +361,7 @@ class OutboundSecurityService {
 	private function remove(array $paths): void {
 		foreach ($paths as $path) {
 			if ($path !== '' && file_exists($path) === true) {
-				@unlink($path);
+				(new QuietCall())->run(static fn (): bool => unlink($path));
 			}
 		}
 
