@@ -34,7 +34,7 @@ class CorvGateway extends MessageGateway {
 	 */
 	public function gatewayId(): string {
 		return 'corv';
-	}//end id()
+	}//end gatewayId()
 
 	/**
 	 * The CORV message types this gateway carries.

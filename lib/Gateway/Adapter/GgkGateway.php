@@ -34,7 +34,7 @@ class GgkGateway extends MessageGateway {
 	 */
 	public function gatewayId(): string {
 		return 'ggk';
-	}//end id()
+	}//end gatewayId()
 
 	/**
 	 * The GGK message types this gateway carries.
