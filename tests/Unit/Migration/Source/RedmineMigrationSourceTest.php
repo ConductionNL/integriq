@@ -180,7 +180,7 @@ class RedmineMigrationSourceTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheAdapterIdIsRedmine(): void {
-		$this->assertSame(expected: RedmineMigrationSource::ID, actual: (new RedmineMigrationSource($this->gateway()))->id());
+		$this->assertSame(expected: RedmineMigrationSource::ID, actual: (new RedmineMigrationSource($this->gateway()))->sourceId());
 		$this->assertSame(expected: 'redmine', actual: RedmineMigrationSource::ID);
 	}//end testTheAdapterIdIsRedmine()
 
