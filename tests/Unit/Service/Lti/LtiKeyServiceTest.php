@@ -264,7 +264,7 @@ class LtiKeyServiceTest extends TestCase {
 
 		$first = $service->generateKey('lti_platform', 'plat-1');
 		$before = $service->getActiveKeyEntry('lti_platform', 'plat-1');
-		$privateJwk = \Jose\Component\KeyManagement\JWKFactory::createFromKey(
+		$privateJwk = (new \Jose\Component\KeyManagement\JWKFactory())->fromKey(
 			(string)base64_decode((string)$before['privateKeySecret'], true),
 			null,
 			['kid' => $first['kid'], 'alg' => 'RS256', 'use' => 'sig']
@@ -272,7 +272,6 @@ class LtiKeyServiceTest extends TestCase {
 		$algorithms = new \Jose\Component\Core\AlgorithmManager([new \Jose\Component\Signature\Algorithm\RS256()]);
 		$token = (new \Jose\Component\Signature\Serializer\CompactSerializer())->serialize(
 			(new \Jose\Component\Signature\JWSBuilder($algorithms))
-				->create()
 				->withPayload('{"iss":"integriq","sub":"launch"}')
 				->addSignature($privateJwk, ['alg' => 'RS256', 'kid' => $first['kid']])
 				->build(),
