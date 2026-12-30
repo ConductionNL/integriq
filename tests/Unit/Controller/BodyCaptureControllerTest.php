@@ -23,6 +23,7 @@ namespace OCA\Integriq\Tests\Unit\Controller;
 use DateTimeImmutable;
 use OCA\Integriq\Controller\BodyCaptureController;
 use OCA\Integriq\Outbound\Call\BodyCapturePolicy;
+use OCA\Integriq\Outbound\Call\BodyCaptureSourceStore;
 use OCA\Integriq\Tests\Helpers\RegisterSchemaValidator;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
@@ -155,7 +156,7 @@ class BodyCaptureControllerTest extends TestCase {
 			$request,
 			$session,
 			$groups,
-			$objectService,
+			new BodyCaptureSourceStore($objectService),
 			new BodyCapturePolicy($appConfig, $clock),
 			$l10n
 		);
