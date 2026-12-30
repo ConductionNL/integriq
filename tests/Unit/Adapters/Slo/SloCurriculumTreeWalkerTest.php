@@ -58,6 +58,8 @@ class SloCurriculumTreeWalkerTest extends TestCase {
 
 	/**
 	 * @return void
+	 *
+	 * @spec openspec/specs/slo-curriculum-import/spec.md#scenario-a-renewed-kerndoelenset-keeps-its-kernzin-level
 	 */
 	public function testRenewedKerndoelensetKeepsItsKernzinLevel(): void {
 		$client = new SloCurriculumClientMock();
@@ -102,6 +104,8 @@ class SloCurriculumTreeWalkerTest extends TestCase {
 
 	/**
 	 * @return void
+	 *
+	 * @spec openspec/specs/slo-curriculum-import/spec.md#scenario-the-primary-school-filter-keeps-only-primary-kerndoelen
 	 */
 	public function testPrimaryFilterKeepsOnlyPrimaryKerndoelen(): void {
 		$client = new SloCurriculumClientMock();
@@ -170,6 +174,8 @@ class SloCurriculumTreeWalkerTest extends TestCase {
 
 	/**
 	 * @return void
+	 *
+	 * @spec openspec/specs/slo-curriculum-import/spec.md#scenario-a-deprecated-entity-is-skipped-and-counted
 	 */
 	public function testDeprecatedUnreleasedAndDuplicatesAreSkippedAndCounted(): void {
 		$root = (new JsonTagReader())->decode(

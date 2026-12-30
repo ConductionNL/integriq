@@ -351,6 +351,8 @@ class ContactMomentForCallTest extends TestCase {
 	 * the duration, linked to the case.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/kiss-kcc-bridge/spec.md#scenario-the-agent-records-the-call
 	 */
 	public function testTheAgentRecordsTheCall(): void {
 		$openRegister = $this->openRegister();

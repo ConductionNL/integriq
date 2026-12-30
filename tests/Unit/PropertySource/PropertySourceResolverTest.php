@@ -128,6 +128,9 @@ class PropertySourceResolverTest extends TestCase {
 	 * A value read from the source carries provider, identifier and read time.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/registry-field-source/spec.md#scenario-a-declared-provider-answers-a-resolve
+	 * @spec openspec/specs/registry-field-source/spec.md#scenario-a-bag-address-says-it-is-the-bags
 	 */
 	public function testAResolvedValueCarriesItsProvenance(): void {
 		$provider = $this->provider();
@@ -147,6 +150,8 @@ class PropertySourceResolverTest extends TestCase {
 	 * A hand-typed value says nobody looked it up.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/registry-field-source/spec.md#scenario-a-hand-typed-address-says-nobody-looked-it-up
 	 */
 	public function testAManualValueCarriesNoProviderId(): void {
 		$manual = $this->resolver($this->provider())->manual(['straat' => 'Kerkstraat']);
@@ -162,6 +167,8 @@ class PropertySourceResolverTest extends TestCase {
 	 * how old the entry is.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/registry-field-source/spec.md#scenario-a-cached-answer-reports-its-age
 	 */
 	public function testACachedAnswerReportsItsAge(): void {
 		$provider = $this->provider(600);
@@ -180,6 +187,8 @@ class PropertySourceResolverTest extends TestCase {
 	 * replaced.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/registry-field-source/spec.md#scenario-a-stale-entry-triggers-a-source-read
 	 */
 	public function testAStaleEntryTriggersASourceRead(): void {
 		$provider = $this->provider(600);
@@ -197,6 +206,8 @@ class PropertySourceResolverTest extends TestCase {
 	 * A caller may demand a fresh read inside the budget.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/registry-field-source/spec.md#scenario-a-caller-demands-a-fresh-read
 	 */
 	public function testACallerCanDemandAFreshRead(): void {
 		$provider = $this->provider(600);
@@ -234,6 +245,8 @@ class PropertySourceResolverTest extends TestCase {
 	 * than a blank that reads like an answer.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/registry-field-source/spec.md#scenario-an-unreachable-source-with-nothing-cached-returns-no-value-and-says-so
 	 */
 	public function testAnUnreachableSourceWithNothingCachedReturnsNoValueAndSaysSo(): void {
 		$provider = $this->provider(60);
@@ -251,6 +264,8 @@ class PropertySourceResolverTest extends TestCase {
 	 * payload it carried is discarded.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/registry-field-source/spec.md#scenario-a-suggestion-is-not-an-answer
 	 */
 	public function testASuggestionIsResolvedByItsIdentifierBeforeItIsStored(): void {
 		$provider = $this->provider(600);

@@ -96,6 +96,8 @@ class SourceRequestedListenerTest extends TestCase {
 	 * A request for an unknown base URL creates an enabled, credential-free Source that says who asked.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/source-requested-event/spec.md#scenario-the-first-request-creates-the-source
 	 */
 	public function testCreatesTheSourceWhenNoneExists(): void {
 		$this->store->method('findSourceBySlug')->with(slug: 'url-https-hooks-example-org-8443')->willReturn(null);
@@ -135,6 +137,8 @@ class SourceRequestedListenerTest extends TestCase {
 	 * Asking twice returns the Source the first request made, and creates nothing.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/source-requested-event/spec.md#scenario-a-second-request-returns-the-same-source
 	 */
 	public function testReturnsTheExistingSourceWithoutCreating(): void {
 		$this->store->method('findSourceBySlug')->willReturn($this->entity(uuid: 'src-9'));
@@ -172,6 +176,8 @@ class SourceRequestedListenerTest extends TestCase {
 	 * A host Nextcloud's remote-host rule refuses (a local or private address) is refused.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/source-requested-event/spec.md#scenario-a-private-address-is-refused
 	 */
 	public function testRefusesAHostTheInstanceMayNotCall(): void {
 		$validator = $this->createMock(IRemoteHostValidator::class);
@@ -233,6 +239,8 @@ class SourceRequestedListenerTest extends TestCase {
 	 * A Source of its own keeps the callback's path and query, names its owner, and stores the Authorization write-only.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/source-requested-event/spec.md#scenario-an-abonnements-callback-becomes-a-source-of-its-own
 	 */
 	public function testCreatesASourceOfItsOwnWithItsPathAndAuthorization(): void {
 		$this->store->method('findSourceBySlug')->with(slug: 'url-https-hooks-example-org-abonnement-ab12')->willReturn(null);
@@ -262,6 +270,8 @@ class SourceRequestedListenerTest extends TestCase {
 	 * A Source of its own whose record changed its callback or Authorization is updated, not duplicated.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/source-requested-event/spec.md#scenario-an-abonnements-callback-becomes-a-source-of-its-own
 	 */
 	public function testASourceOfItsOwnFollowsItsRecord(): void {
 		$this->store->method('findSourceBySlug')->willReturn(
@@ -312,6 +322,8 @@ class SourceRequestedListenerTest extends TestCase {
 	 * A slug held by a Source another app (or an administrator) owns is never taken over.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/source-requested-event/spec.md#requirement-a-record-can-have-a-source-of-its-own-that-follows-it
 	 */
 	public function testRefusesASourceOfItsOwnThatBelongsToAnotherApp(): void {
 		$this->store->method('findSourceBySlug')->willReturn(

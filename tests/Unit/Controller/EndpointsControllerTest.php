@@ -117,6 +117,8 @@ class EndpointsControllerTest extends TestCase {
 	 * methods, headers and max-age.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-options-preflight-carries-configured-cors-headers
 	 */
 	public function testPreflightedCorsEchoesTheOriginAndAdvertisesTheConfiguredPolicy(): void {
 		$response = $this->buildController(['HTTP_ORIGIN' => 'https://partner.example.org'])
@@ -365,6 +367,8 @@ class EndpointsControllerTest extends TestCase {
 	 * endpoint is registered for, and never reaches the endpoint service.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-a-switched-off-endpoint-answers-like-an-unknown-path
 	 */
 	public function testASwitchedOffEndpointAnswersLikeAnUnknownPath(): void {
 		$controller = $this->controllerFor(
@@ -416,6 +420,8 @@ class EndpointsControllerTest extends TestCase {
 	 * REQ-EP-015: an endpoint that does not declare `enabled` is served.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-an-endpoint-without-the-setting-is-served
 	 */
 	public function testAnEndpointWithoutTheSettingIsServed(): void {
 		$answer = $this->controllerFor(
@@ -438,6 +444,8 @@ class EndpointsControllerTest extends TestCase {
 	 * the fast path, so /motions/{id} answered an amendment again.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-a-public-endpoint-with-fixed-filters-is-not-served-by-the-fast-path
 	 */
 	public function testAnEndpointWithFixedFiltersNeverTakesTheFastPath(): void {
 		$endpoint = ['isPublic' => true, 'targetType' => 'register/schema', 'targetId' => '1/2'];

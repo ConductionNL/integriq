@@ -223,6 +223,8 @@ class CallServiceWithheldBodiesTest extends TestCase {
 	 * Inside an open investigation window the record still holds no body.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-call-log/spec.md#scenario-a-call-inside-an-investigation-window-is-recorded-without-bodies
 	 */
 	public function testAnAnsweredCallIsARecordWithoutBodiesEvenInsideAWindow(): void {
 		$service = $this->service(new Response(200, ['X-Echo' => self::ASKED], '{"personen":[{"burgerservicenummer":"' . self::ANSWERED . '"}]}'));
@@ -249,6 +251,8 @@ class CallServiceWithheldBodiesTest extends TestCase {
 	 * A failure keeps no replay request: that would be the request body by another name.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-call-log/spec.md#scenario-a-failed-call-keeps-no-replay-request
 	 */
 	public function testAFailedCallKeepsNoReplayRequest(): void {
 		$service = $this->service(new Response(500, [], 'geen persoon voor ' . self::ASKED));
@@ -266,6 +270,8 @@ class CallServiceWithheldBodiesTest extends TestCase {
 	 * The switch wins over `logBody`: it cannot be undone by another option on the same call.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-call-log/spec.md#scenario-another-option-cannot-put-the-bodies-back
 	 */
 	public function testTheSwitchWinsOverLogBody(): void {
 		$service = $this->service(new Response(200, [], '{"burgerservicenummer":"' . self::ANSWERED . '"}'));
@@ -312,6 +318,8 @@ class CallServiceWithheldBodiesTest extends TestCase {
 	 * A call without a user in the session, such as a background job, records no user.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-call-log/spec.md#scenario-a-call-without-a-user
 	 */
 	public function testACallWithoutAUserRecordsNoUser(): void {
 		$service = $this->service(new Response(200, [], '{}'), null);

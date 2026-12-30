@@ -144,6 +144,7 @@ class NotificatiesSubscriberServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/notificaties-api-connector/spec.md#requirement-abonnement-registration-update-and-deletion-against-the-remote-api-req-001
+	 * @spec openspec/specs/notificaties-api-connector/spec.md#scenario-registering-an-abonnement-persists-it-active-with-the-remote-assigned-url
 	 */
 	public function testCreateAbonnementPersistsActiveWithRemoteUrl(): void {
 		$this->stubSourceFound();
@@ -225,6 +226,7 @@ class NotificatiesSubscriberServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/notificaties-api-connector/spec.md#requirement-abonnement-registration-update-and-deletion-against-the-remote-api-req-001
+	 * @spec openspec/specs/notificaties-api-connector/spec.md#scenario-a-failed-registration-is-recorded-as-an-error-not-silently-dropped
 	 */
 	public function testCreateAbonnementRecordsErrorOnRemote503(): void {
 		$this->stubSourceFound();
@@ -254,6 +256,7 @@ class NotificatiesSubscriberServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/notificaties-api-connector/spec.md#requirement-abonnement-lifecycle-status-is-observable-req-007
+	 * @spec openspec/specs/notificaties-api-connector/spec.md#scenario-a-newly-created-abonnement-is-briefly-pending-before-settling
 	 */
 	public function testCreateAbonnementIsPendingBeforeSettling(): void {
 		$this->stubSourceFound();
@@ -288,6 +291,7 @@ class NotificatiesSubscriberServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/notificaties-api-connector/spec.md#requirement-abonnement-registration-update-and-deletion-against-the-remote-api-req-001
+	 * @spec openspec/specs/notificaties-api-connector/spec.md#scenario-deleting-an-abonnement-that-still-exists-remotely-fails-safely
 	 */
 	public function testDeleteAbonnementFailsSafelyOnRemote500(): void {
 		$abonnement = ObjectServiceMockBuilder::objectEntity(
@@ -453,6 +457,7 @@ class NotificatiesSubscriberServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/notificaties-api-connector/spec.md#requirement-abonnement-deletion-cascades-its-companion-consumer-req-004
+	 * @spec openspec/specs/notificaties-api-connector/spec.md#scenario-deleting-an-abonnement-removes-its-companion-consumer
 	 */
 	public function testDeleteAbonnementCascadesConsumer(): void {
 		$abonnement = ObjectServiceMockBuilder::objectEntity(
@@ -495,6 +500,7 @@ class NotificatiesSubscriberServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/notificaties-api-connector/spec.md#requirement-abonnement-deletion-cascades-its-companion-consumer-req-004
+	 * @spec openspec/specs/notificaties-api-connector/spec.md#scenario-a-consumer-deletion-failure-does-not-block-the-abonnements-deleted-status
 	 */
 	public function testDeleteAbonnementConsumerDeleteFailureDoesNotBlock(): void {
 		$abonnement = ObjectServiceMockBuilder::objectEntity(
@@ -536,6 +542,7 @@ class NotificatiesSubscriberServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/notificaties-api-connector/spec.md#requirement-inbound-notifications-are-normalized-into-the-existing-cloudevents-pipe-req-003
+	 * @spec openspec/specs/notificaties-api-connector/spec.md#scenario-a-well-formed-zaak-created-notification-produces-a-matching-internal-event
 	 */
 	public function testHandleInboundNotificationEmitsCloudEvent(): void {
 		$this->eventService->expects($this->once())
@@ -747,6 +754,7 @@ class NotificatiesSubscriberServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/notificaties-api-connector/spec.md#requirement-inbound-notifications-are-normalized-into-the-existing-cloudevents-pipe-req-003
+	 * @spec openspec/specs/notificaties-api-connector/spec.md#scenario-a-malformed-notification-body-is-rejected-before-any-event-is-created
 	 */
 	public function testHandleInboundNotificationRejectsMissingKanaal(): void {
 		$this->eventService->expects($this->never())->method('emitCloudEvent');
@@ -770,6 +778,7 @@ class NotificatiesSubscriberServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/notificaties-api-connector/spec.md#requirement-zgw-notification-publish-body-shape-req-005
+	 * @spec openspec/specs/notificaties-api-connector/spec.md#scenario-an-or-object-update-event-is-mapped-to-an-update-notification
 	 */
 	public function testBuildNotificationBodyMapsUpdateEvent(): void {
 		$event = ObjectServiceMockBuilder::objectEntity(
@@ -803,6 +812,7 @@ class NotificatiesSubscriberServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/notificaties-api-connector/spec.md#requirement-zgw-notification-publish-body-shape-req-005
+	 * @spec openspec/specs/notificaties-api-connector/spec.md#scenario-static-kenmerken-merge-with-event-supplied-kenmerken-event-wins-on-key-collision
 	 */
 	public function testBuildNotificationBodyKenmerkenMergeEventWins(): void {
 		$event = ObjectServiceMockBuilder::objectEntity(

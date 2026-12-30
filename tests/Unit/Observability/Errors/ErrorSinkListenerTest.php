@@ -132,6 +132,8 @@ class ErrorSinkListenerTest extends TestCase {
 	 * An openregister exception at level error is queued once, as the sink event.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/execution-trace/spec.md#scenario-an-error-in-openregister-reaches-the-organisations-sentry
 	 */
 	public function testAnOpenRegisterErrorIsQueuedForTheSink(): void {
 		$event = new BeforeMessageLoggedEvent(
@@ -177,6 +179,8 @@ class ErrorSinkListenerTest extends TestCase {
 	 * event of another class queue nothing.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/execution-trace/spec.md#scenario-a-message-below-the-level-or-from-an-unlisted-app-stays-home
 	 */
 	public function testUnlistedAppsAndLowLevelsAreNotQueued(): void {
 		$listener = $this->listener();
@@ -204,6 +208,8 @@ class ErrorSinkListenerTest extends TestCase {
 	 * it does during the request.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/execution-trace/spec.md#scenario-a-sink-that-is-down-changes-nothing-for-the-request
 	 */
 	public function testTheListenerMakesNoHttpCall(): void {
 		$constructor = (new ReflectionClass(ErrorSinkListener::class))->getConstructor();

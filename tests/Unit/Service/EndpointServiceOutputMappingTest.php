@@ -191,6 +191,8 @@ class EndpointServiceOutputMappingTest extends TestCase {
 	 * consumer calls for one zaak, THEN the answer carries zaaknummer only.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-a-consumer-gets-the-partners-shape-not-the-registers
 	 */
 	public function testOneZaakIsAnsweredInThePartnersShape(): void {
 		$this->assertSame(

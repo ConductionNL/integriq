@@ -49,6 +49,7 @@ Integriq MUST ship a live `UwlrResultImportClient` and bind it when the supplier
 - GIVEN a Cito source with the live flag on
 - WHEN the import runs for a group
 - THEN the batch Cito returns is mapped onto the lvs-import-contract payload
+- @e2e exclude covered by `tests/Unit/Adapters/Lvs/UwlrResultImportClientHttpTest.php::testCitoResultsArriveForAGroup` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a refused credential stops the batch
 - GIVEN a live source whose credential the supplier refuses

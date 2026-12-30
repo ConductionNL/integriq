@@ -55,6 +55,8 @@ class OpenRegisterDependencyCheckTest extends TestCase {
 	/**
 	 * When OpenRegister is disabled the check reports an error naming it.
 	 *
+	 * @spec openspec/specs/app-distribution-metadata/spec.md#scenario-openregister-disabled-raises-an-admin-notice
+	 *
 	 * @return void
 	 */
 	public function testErrorWhenOpenRegisterDisabled(): void {
@@ -66,6 +68,8 @@ class OpenRegisterDependencyCheckTest extends TestCase {
 
 	/**
 	 * When OpenRegister is enabled the check is silent (success).
+	 *
+	 * @spec openspec/specs/app-distribution-metadata/spec.md#scenario-openregister-enabled-leaves-behaviour-unchanged
 	 *
 	 * @return void
 	 */

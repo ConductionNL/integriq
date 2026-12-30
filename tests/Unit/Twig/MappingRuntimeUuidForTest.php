@@ -127,6 +127,8 @@ final class MappingRuntimeUuidForTest extends TestCase {
 	 * @param string      $expected  The uuid Python gives.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-sync-steps/spec.md#scenario-without-a-namespace-the-id-is-unchanged
 	 */
 	#[\PHPUnit\Framework\Attributes\DataProvider('namespaceVectors')]
 	public function testANamespaceGivesTheRfcUuid(string $name, ?string $namespace, string $expected): void {

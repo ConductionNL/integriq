@@ -78,6 +78,7 @@ class AttachingSubmitterTest extends TestCase {
 	 * the attachments are queued for the created case as the submit's account.
 	 *
 	 * @spec openspec/specs/open-formulieren-intake/spec.md#scenario-the-attachments-are-stored-on-the-created-case-after-the-answer
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#scenario-an-attachment-that-cannot-be-fetched-does-not-fail-the-submission
 	 *
 	 * @return void
 	 */

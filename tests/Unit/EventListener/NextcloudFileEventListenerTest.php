@@ -69,6 +69,7 @@ class NextcloudFileEventListenerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-07-15-nextcloud-event-hub/specs/nextcloud-event-triggers/spec.md#requirement-file-events-must-be-normalized-to-cloudevents-req-001
+	 * @spec openspec/specs/nextcloud-event-triggers/spec.md#scenario-a-file-upload-produces-a-matching-event
 	 */
 	public function testNodeCreatedEventProducesMatchingCloudEvent(): void {
 		$node = $this->node(42, '/foo.pdf', 'application/pdf');

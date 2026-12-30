@@ -677,6 +677,8 @@ class EndpointServiceBookkeepingTest extends TestCase {
 	/**
 	 * An error rule that includes the JSON-logic result answers it as its errors.
 	 *
+	 * @spec openspec/specs/rule-pipeline/spec.md#scenario-error-rule-includes-the-json-logic-result
+	 *
 	 * @return void
 	 */
 	public function testAnErrorRuleCanIncludeTheLogicResult(): void {

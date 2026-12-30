@@ -92,6 +92,7 @@ not by editing the transmission service.
 - WHEN a document is submitted
 - THEN a synthetic `MOCK-PEPPOL-<n>` transmission id SHALL be returned with no
   outbound HTTP call and no credential read
+@e2e exclude partly covered by tests/Unit/Service/Peppol/LogPeppolAccessPointProviderTest.php::testSubmitDocumentReturnsIncrementingMockId (phpunit: the log provider answers a distinct synthetic `MOCK-PEPPOL-<n>` id from an empty source configuration). That it makes no outbound HTTP call is not asserted; the provider has no HTTP client to call.
 
 #### Scenario: the rest provider brokers its API key
 
@@ -101,6 +102,7 @@ not by editing the transmission service.
 - THEN the outbound call SHALL be dispatched through the credential broker with
   the AP API key injected at call time
 - AND the API key SHALL NOT appear in the source configuration, exports, or logs
+@e2e exclude partly covered by tests/Unit/Service/Peppol/RestPeppolDispatchGoldenTest.php::testPostSendsJsonThroughTheBrokerInOrder (phpunit: a submission is dispatched through the credential broker by `credentialRef`, in the order has-reference, prepare, dispatch). That the key never reaches exports or logs is not asserted.
 
 ### Requirement: Event-driven outbound transmission with status lifecycle (REQ-003)
 
@@ -123,6 +125,7 @@ never silently dropped. Consuming the event MUST be idempotent per
 - WHEN the connector consumes the event
 - THEN a `peppol_transmission` SHALL be persisted `status='queued'` then `sent`
   carrying the AP `transmissionId`
+@e2e exclude covered by tests/Unit/Service/PeppolTransmissionServiceTest.php::testHandleOutboundRequestedCreatesAndSendsTransmission (phpunit: the transmission is saved twice, queued then sent, and ends `sent` carrying the provider's transmission id).
 
 #### Scenario: an exhausted transmission is dead-lettered, not dropped
 
@@ -130,6 +133,7 @@ never silently dropped. Consuming the event MUST be idempotent per
 - WHEN the retry budget is exhausted
 - THEN the transmission SHALL land on the dead-letter surface for audited replay
 - AND its status SHALL be `failed`
+@e2e exclude partly covered by tests/Unit/Service/PeppolTransmissionServiceTest.php::testHandleOutboundRequestedStaysDeadLetteredWhenBudgetExhausted (phpunit: a transmission with its attempts used up stays `failed` and is neither saved nor submitted again). That it shows on the dead-letter surface is not asserted here.
 
 #### Scenario: a redelivered request does not double-transmit
 
@@ -137,6 +141,7 @@ never silently dropped. Consuming the event MUST be idempotent per
   a given `objectUri`+`documentType`
 - WHEN the same event is delivered again
 - THEN no second AP submission SHALL occur (idempotent)
+@e2e exclude covered by tests/Unit/Service/PeppolTransmissionServiceTest.php::testHandleOutboundRequestedIsIdempotentForAlreadySentTransmission (phpunit: a request for an already sent transmission saves nothing, submits nothing and emits no event).
 
 ### Requirement: Delivery-status CloudEvents on every state change (REQ-004)
 
@@ -222,6 +227,7 @@ usable with none configured.
 - WHEN a transmission is attempted
 - THEN it SHALL fail with an actionable config error
 - AND no plaintext-key fallback SHALL be used
+@e2e exclude covered by tests/Unit/Service/Peppol/RestPeppolAccessPointProviderTest.php::testSubmitDocumentWithoutCredentialRefFailsClosed (phpunit: without a usable `credentialRef` the rest provider throws a provider exception and never dispatches).
 
 ### Requirement: The inbound webhook acts as the Peppol connection's account (REQ-020)
 
@@ -234,6 +240,7 @@ usable with none configured.
 - WHEN the access point posts a correctly signed delivery callback without a session
 - THEN the answer is 200
 - AND the transmission is updated by that account
+@e2e exclude covered by tests/Unit/Controller/PeppolWebhookConsumerTest.php::testASignedCallbackIsStoredAsTheConnectionsAccount (phpunit: answer 200, the transmission becomes `delivered` through an update by the connection's account, and the session user is restored afterwards).
 
 #### Scenario: A connection without a usable account answers 503
 
@@ -241,12 +248,14 @@ usable with none configured.
 - WHEN a correctly signed callback arrives
 - THEN the answer is 503 `peppol_account_unavailable`
 - AND nothing is written
+@e2e exclude covered by tests/Unit/Controller/PeppolWebhookConsumerTest.php::testAConnectionWithoutAnAccountAnswers503 (phpunit: answer 503 `peppol_account_unavailable`, no write to `peppol_transmission`, and an alert is raised).
 
 #### Scenario: A wrong signature answers 401
 
 - GIVEN a `peppol-webhook` consumer
 - WHEN a callback arrives signed with another secret
 - THEN the answer is 401 and nothing is written
+@e2e exclude covered by tests/Unit/Controller/PeppolWebhookConsumerTest.php::testAWrongSignatureAnswers401 (phpunit: answer 401 and no write to `peppol_transmission`).
 
 ### Requirement: The outbound consumer reacts only to integriq's own event schema (REQ-007)
 
@@ -256,6 +265,7 @@ The outbound consumer MUST start a transmission for a created object whose regis
 - GIVEN shillinq saves an object in register `integriq`, schema `event`, with type `nl.conduction.peppol.outbound.requested` for invoice 2026-0142, and OpenRegister stamps numeric ids on it
 - WHEN the object is created
 - THEN a `peppol_transmission` for that invoice is queued
+@e2e exclude covered by tests/Unit/Service/PeppolOutboundConsumerTest.php::testOwnEventWithNumericIdsStartsATransmission (phpunit: an own-register `event` object whose ids are numeric starts a transmission).
 
 #### Scenario: another register carries the same type
 - GIVEN an object in another app's register whose payload has type `nl.conduction.peppol.outbound.requested`
@@ -276,6 +286,7 @@ Before submitting, the connector MUST read the UBL named by `payloadFileUri` whe
 - GIVEN a request whose `payloadFileUri` names a file that does not exist
 - WHEN the transmission is submitted
 - THEN the transmission is `failed` with "payload not readable" and the reference, and no call reaches the access point
+@e2e exclude covered by tests/Unit/Service/PeppolTransmissionServiceTest.php::testUnreadableReferenceFailsWithoutCallingTheAccessPoint (phpunit: the transmission is `failed` with "payload not readable" and the reference, and the access point is never called).
 
 ### Requirement: An inbound document is stored where the receiving app can read it (REQ-009)
 
@@ -285,8 +296,10 @@ For a verified inbound-document notification, the connector MUST fetch the docum
 - GIVEN a signed notification that supplier `0106:12345678` sent an invoice
 - WHEN `POST /api/peppol/inbound` receives it
 - THEN a `peppol_inbound_document` holds the UBL as a file, and the emitted event names its path and file id, so shillinq can read the invoice
+@e2e exclude covered by tests/Unit/Service/PeppolTransmissionServiceTest.php::testAnInboundDocumentIsStoredAndAnnouncedWithItsFile (phpunit: the fetched UBL is stored as a file on the `peppol_inbound_document` object, which becomes `stored`, and one event is emitted with the file).
 
 #### Scenario: the access point fails on the fetch
 - GIVEN a signed notification whose document fetch answers HTTP 500
 - WHEN the notification is received
 - THEN the webhook answers 200, the object is `fetch-failed`, and no inbound event is emitted until a retry succeeds
+@e2e exclude covered by tests/Unit/Service/PeppolTransmissionServiceTest.php::testAFailedFetchLeavesTheRecordFetchFailedAndEmitsNothing (phpunit: an HTTP 500 on the fetch leaves the record `fetch-failed` with the access point's message, stores no file and emits no event).

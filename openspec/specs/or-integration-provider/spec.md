@@ -30,6 +30,7 @@ strategy `query-time`.
   Integriq has synced
 - **THEN** the `sync-contract` provider is returned with its declared metadata
 - **AND** OR renders a `Synced from` leaf in the object's sidebar.
+- @e2e exclude covered by `tests/Unit/Service/Integration/SynchronizationContractProviderContractTest.php::testBootMakesTheProviderDiscoverableInTheRegistry` and `tests/Unit/Service/Integration/SynchronizationContractProviderContractTest.php::testTheLeafDeclaresItsMetadataAndAddsNoPermissionOfItsOwn` (phpunit); boot hands the provider to OpenRegister's registry, which returns it by `sync-contract` with its metadata; the sidebar leaf itself is OpenRegister's rendering
 
 ### Requirement: Read-only, RBAC-inherited provider (REQ-OCIP-002)
 

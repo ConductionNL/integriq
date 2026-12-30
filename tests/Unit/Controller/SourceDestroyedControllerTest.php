@@ -169,6 +169,8 @@ final class SourceDestroyedControllerTest extends TestCase {
 	 * A forged call is refused before the body is read, and nothing is deleted.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-a-forged-destruction-call-is-refused
 	 */
 	public function testAForgedCallIsRefusedBeforeTheBodyIsRead(): void {
 		$request = $this->request((new WebhookSignatureService($this->createMock(LoggerInterface::class)))->sign(self::BODY, 'not-the-secret'));

@@ -510,6 +510,11 @@ class IntegriqAgentToolsTest extends TestCase {
 		];
 	}
 
+	/**
+	 * @spec openspec/specs/openconnector-mcp-tool-surface/spec.md#scenario-a-token-cannot-be-replayed-onto-another-batch
+	 *
+	 * @spec openspec/specs/openconnector-mcp-tool-surface/spec.md#scenario-a-client-without-a-token-never-executes
+	 */
 	#[DataProvider('refusals')]
 	public function testPhaseTwoRefusesAndTheBatchStaysStaged(callable $pick): void {
 		$tools = $this->tools();

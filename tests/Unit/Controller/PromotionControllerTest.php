@@ -141,6 +141,8 @@ class PromotionControllerTest extends TestCase {
 	 * 400 and nothing is dispatched.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/environments-and-promotion/spec.md#scenario-promotion-without-confirmation-is-rejected
 	 */
 	public function testConfirmWithoutConfirmationReturns400(): void {
 		$this->promotionService->expects($this->never())->method('promote');
@@ -235,6 +237,7 @@ class PromotionControllerTest extends TestCase {
 	 * with 403 on BOTH preview and confirm, before any export or remote call.
 	 *
 	 * @spec openspec/specs/environments-and-promotion/spec.md#scenario-a-user-without-the-environmentpromote-action-permission-cannot-promote
+	 * @spec openspec/specs/environments-and-promotion/spec.md#scenario-a-user-without-the-environment-promote-action-permission-cannot-promote
 	 *
 	 * @return void
 	 */

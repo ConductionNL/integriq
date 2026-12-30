@@ -111,6 +111,8 @@ class EventServiceRequestedSourceActionTest extends TestCase {
 	 * A Source another app owns is never called: a configuration error, no retry.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/source-requested-event/spec.md#scenario-a-source-owned-by-another-app-is-not-called
 	 */
 	public function testRefusesASourceTheRequestingAppDoesNotOwn(): void {
 		$event = $this->wire(owner: 'pipelinq', statusCode: 204);
