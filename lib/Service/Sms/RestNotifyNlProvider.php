@@ -562,7 +562,6 @@ class RestNotifyNlProvider implements SmsProviderInterface {
 		);
 
 		$jws = $jwsBuilder
-			->create()
 			->withPayload($payload)
 			->addSignature($jwk, ['alg' => 'HS256', 'typ' => 'JWT'])
 			->build();

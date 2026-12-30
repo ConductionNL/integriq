@@ -20,6 +20,7 @@ namespace OCA\Integriq\Tests\Unit\Service;
 
 use OCA\Integriq\Service\EndpointTargetResolver;
 use OCA\OpenRegister\Db\RegisterMapper;
+use OCA\OpenRegister\Db\Schema;
 use OCA\OpenRegister\Db\SchemaMapper;
 use OCP\AppFramework\Db\DoesNotExistException;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -80,14 +81,14 @@ final class EndpointTargetResolverTest extends TestCase {
 	 * @return object
 	 */
 	private function schema(int $id, string $slug): object {
-		return new class($id, $slug) {
+		return new class($id, $slug) extends Schema {
 			/**
 			 * Constructor.
 			 *
 			 * @param int    $id   The id.
 			 * @param string $slug The slug.
 			 */
-			public function __construct(private int $id, private string $slug) {
+			public function __construct(private int $schemaId, private string $schemaSlug) {
 			}
 
 			/**
@@ -96,7 +97,7 @@ final class EndpointTargetResolverTest extends TestCase {
 			 * @return int
 			 */
 			public function getId(): int {
-				return $this->id;
+				return $this->schemaId;
 			}
 
 			/**
@@ -105,7 +106,7 @@ final class EndpointTargetResolverTest extends TestCase {
 			 * @return string
 			 */
 			public function getSlug(): string {
-				return $this->slug;
+				return $this->schemaSlug;
 			}
 		};
 	}//end schema()

@@ -50,9 +50,9 @@ class SchemaMapper {
 	 * @param string $slug      The slug.
 	 * @param array  $schemaIds The candidate schema ids.
 	 *
-	 * @return object|null
+	 * @return Schema|null
 	 */
-	public function findBySlugInIds(string $slug, array $schemaIds): ?object {
+	public function findBySlugInIds(string $slug, array $schemaIds): ?Schema {
 		return null;
 	}
 }

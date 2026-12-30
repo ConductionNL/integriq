@@ -376,14 +376,14 @@ class OidcRelyingPartyAdapter implements GovernmentIdpAdapterInterface {
 		}
 
 		try {
-			$key = JWKFactory::createFromKey(key: $match[0]);
+			$key = (new JWKFactory())->fromKey(key: $match[0]);
 			$algorithm = match ($key->get('kty')) {
 				'RSA' => 'RS256',
 				'EC' => 'ES256',
 				default => throw new IdpAssertionException(message: 'The signing key is neither RSA nor EC.'),
 			};
 			$payload = $this->clientAssertionPayload(audience: $audience);
-			$jws = (new JWSBuilder(self::algorithms()))->create()
+			$jws = (new JWSBuilder(self::algorithms()))
 				->withPayload($payload)
 				->addSignature($key, ['alg' => $algorithm, 'typ' => 'JWT'])
 				->build();
@@ -437,11 +437,11 @@ class OidcRelyingPartyAdapter implements GovernmentIdpAdapterInterface {
 		$keys = $this->getJson(url: $discovery['jwks_uri'], what: 'JWKS');
 		try {
 			$jws = (new CompactSerializer())->unserialize($idToken);
-			$verified = (new JWSVerifier(self::algorithms()))->verifyWithKeySet(
+			$verified = (new JWSVerifier(self::algorithms()))->verify(
 				$jws,
 				JWKSet::createFromKeyData($keys),
 				0
-			);
+			)->isVerified();
 			$claims = json_decode((string)$jws->getPayload(), true);
 		} catch (Throwable $exception) {
 			throw new IdpAssertionException(message: 'The ID token cannot be read ('.$exception::class.'), so it is refused.');

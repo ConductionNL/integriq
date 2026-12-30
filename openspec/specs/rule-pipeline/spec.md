@@ -545,6 +545,7 @@ rule types already establish.
 
 
 #### Scenario: a `flow` rule triggers a flow run mid-pipeline
+- @e2e exclude covered in part by `tests/Unit/Service/EndpointServiceTest.php::testAFlowRuleTriggersItsFlowMidPipelineInOrder` (phpunit); three flow rules at order 10, 20 (passing condition) and 30 run their flows in that order, whatever order the endpoint lists them in. Not covered: an `authentication` rule at order 10 and a `save_object` rule at order 30, which need the real pipeline
 
 - **GIVEN** an endpoint with rules at order 10 (`authentication`), order
   20 (`flow`, `configRef` pointing at an enabled flow), and order 30

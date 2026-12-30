@@ -121,6 +121,8 @@ class TraceCaseRecorderTest extends TestCase {
 	 * A mapping step becomes a case for that mapping whose input and expected output equal the snapshot.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/integration-regression-tests/spec.md#scenario-a-real-run-becomes-a-case
 	 */
 	public function testAMappingStepBecomesACaseEqualToItsSnapshot(): void {
 		$case = $this->recorder(trace: self::syncTrace())->record(
