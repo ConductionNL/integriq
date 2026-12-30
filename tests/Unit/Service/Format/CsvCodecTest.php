@@ -40,6 +40,7 @@ class CsvCodecTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-mapping-formats-and-lookups/specs/mapping-and-search/spec.md#scenario-a-quoted-line-break-survives
+	 * @spec openspec/specs/mapping-and-search/spec.md#scenario-a-quoted-line-break-survives
 	 */
 	public function testAQuotedLineBreakStaysOneField(): void {
 		$rows = CsvCodec::decode("naam,adres\nJansen,\"Dorpsstraat 1\n1234 AB Ergens\"\nDe Vries,Kerkweg 2\n");

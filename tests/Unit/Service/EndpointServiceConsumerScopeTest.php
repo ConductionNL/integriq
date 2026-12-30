@@ -217,7 +217,11 @@ class EndpointServiceConsumerScopeTest extends TestCase {
 		$endpoint = ObjectServiceMockBuilder::objectEntity($this, ['method' => 'GET'], 'endpoint-uuid-1');
 		$consumer = ObjectServiceMockBuilder::objectEntity(
 			$this,
-			['authorizationType' => 'apiKey', 'ips' => ['203.0.113.4']],
+			[
+				'authorizationType' => 'apiKey',
+				'ips'               => ['203.0.113.4'],
+				'rateLimit'         => ['requestsPerWindow' => 2, 'windowSeconds' => 60],
+			],
 			'consumer-uuid-1'
 		);
 

@@ -99,7 +99,7 @@
 							"
 							@update:modelValue="toggleSelect(row)" />
 					</td>
-					<td>{{ row.synchronization }}</td>
+					<td>{{ row.synchronizationName || row.synchronization }}</td>
 					<td>{{ row.originId || '—' }}</td>
 					<td>
 						<span
@@ -109,7 +109,7 @@
 						</span>
 					</td>
 					<td>{{ row.retryCount || 0 }}</td>
-					<td>{{ row.created }}</td>
+					<td>{{ formatTime(row.created) }}</td>
 					<td class="syncDeadLetters__errorCell">
 						{{ row.errorPreview || row.error }}
 					</td>
@@ -121,6 +121,24 @@
 				</tr>
 			</tbody>
 		</table>
+
+		<div v-if="!loading && rows.length" class="syncDeadLetters__paging" data-testid="dead-letters-paging">
+			<span>
+				{{
+					t('integriq', '{from} to {to} of {total}', {
+						from: offset + 1,
+						to: offset + rows.length,
+						total,
+					})
+				}}
+			</span>
+			<NcButton :disabled="!hasPrevious" @click="goToPage(-1)">
+				{{ t('integriq', 'Previous') }}
+			</NcButton>
+			<NcButton :disabled="!hasNext" @click="goToPage(1)">
+				{{ t('integriq', 'Next') }}
+			</NcButton>
+		</div>
 
 		<SyncDeadLetterDetailModal
 			:open="detail.open"
@@ -171,6 +189,21 @@ export default {
 	methods: {
 		n,
 		t,
+
+		/**
+		 * A timestamp in the reader's locale.
+		 *
+		 * @param {string|null} value An ISO 8601 timestamp.
+		 * @return {string} The localized time, or a dash when there is none.
+		 * @spec openspec/specs/dead-letter-replay/spec.md#requirement-sync-item-dead-letter-ui-in-the-synchronizations-section-req-dlr-012
+		 */
+		formatTime(value) {
+			const date = new Date(value)
+			if (!value) {
+				return '—'
+			}
+			return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString()
+		},
 
 		/**
 		 * @return {string} The list endpoint.
@@ -238,6 +271,13 @@ export default {
 </script>
 
 <style scoped>
+.syncDeadLetters__paging {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	margin-top: 12px;
+}
+
 .syncDeadLetters {
 	padding: 20px;
 }

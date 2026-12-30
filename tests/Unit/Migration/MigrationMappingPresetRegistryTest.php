@@ -42,6 +42,8 @@ class MigrationMappingPresetRegistryTest extends TestCase {
 
 	/**
 	 * @return void
+	 *
+	 * @spec openspec/specs/migration-mapping-presets/spec.md#scenario-a-preset-resolves-to-a-usable-columnmapping
 	 */
 	public function testGetReturnsUsableColumnMapping(): void {
 		$registry = new MigrationMappingPresetRegistry();
@@ -81,6 +83,8 @@ class MigrationMappingPresetRegistryTest extends TestCase {
 
 	/**
 	 * @return void
+	 *
+	 * @spec openspec/specs/migration-mapping-presets/spec.md#scenario-an-authenticated-user-lists-the-available-presets
 	 */
 	public function testDescribeAllSerialisesMappingAsArray(): void {
 		$registry = new MigrationMappingPresetRegistry();

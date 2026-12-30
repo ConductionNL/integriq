@@ -156,7 +156,7 @@ class MappingFunctionRegistrationListenerTest extends TestCase {
 			callService: $this->createMock(CallServiceInterface::class),
 			fileService: $this->createMock(FileService::class),
 			objectService: $this->createMock(ObjectService::class),
-			synchronizationContractService: $this->createMock(SynchronizationContractServiceInterface::class),
+			contractService: $this->createMock(SynchronizationContractServiceInterface::class),
 		);
 
 		return $runtime->uuidFor(name: $name);

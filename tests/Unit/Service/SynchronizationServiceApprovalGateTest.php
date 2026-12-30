@@ -179,6 +179,8 @@ class SynchronizationServiceApprovalGateTest extends TestCase {
 	 * `pending_approval`, and updateTarget is never called.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-a-gated-synchronization-pauses-before-any-writes
 	 */
 	public function testGatedSyncPausesBeforeWrites(): void {
 		$this->stubSuccessfulSinglePageFetch();

@@ -146,6 +146,8 @@ class EndpointServiceMcpTargetTest extends TestCase {
 	 * An api endpoint still takes the buffered path.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/api-product-gateway/spec.md#scenario-endpoint-enforcement-is-unchanged
 	 */
 	public function testAnApiEndpointIsUnchanged(): void {
 		$response = $this->dispatch(targetType: 'api', ruleResult: []);

@@ -233,6 +233,8 @@ class BrpRelationReaderTest extends TestCase {
 	 * @param string $reason The reason expected.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/registry-field-source/spec.md#scenario-pdok-that-does-not-answer-is-not-an-empty-register
 	 */
 	#[DataProvider('failures')]
 	public function testARegistryThatDoesNotAnswerIsNotAvailable(\Throwable $failure, string $reason): void {

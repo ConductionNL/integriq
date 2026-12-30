@@ -98,10 +98,10 @@ class DashboardDatasourceService implements DashboardDatasourceServiceInterface 
 	 * @param ICacheFactory $cacheFactory Builds the distributed cache used for resolved values.
 	 * @param LoggerInterface $logger Logger for non-fatal upstream/decode failures.
 	 * @param integer $rateLimitPerWindow Max resolve calls per source within
-	 *                                    `rateLimitWindowSeconds`; excess calls are
+	 *                                    `rateLimitWindow`; excess calls are
 	 *                                    served from cache or rejected without
 	 *                                    hitting upstream.
-	 * @param integer $rateLimitWindowSeconds Rate-limit window, in seconds.
+	 * @param integer $rateLimitWindow Rate-limit window, in seconds.
 	 */
 	public function __construct(
 		private readonly OrObjectService $orObjectService,
@@ -110,7 +110,7 @@ class DashboardDatasourceService implements DashboardDatasourceServiceInterface 
 		ICacheFactory $cacheFactory,
 		private readonly LoggerInterface $logger,
 		private readonly int $rateLimitPerWindow = 30,
-		private readonly int $rateLimitWindowSeconds = 60,
+		private readonly int $rateLimitWindow = 60,
 	) {
 		$this->cache = $cacheFactory->createDistributed('integriq.dashboarddatasource');
 
@@ -313,11 +313,11 @@ class DashboardDatasourceService implements DashboardDatasourceServiceInterface 
 	 */
 	private function isRateLimited(string $sourceId): bool {
 		$now = time();
-		$windowStart = (intdiv($now, $this->rateLimitWindowSeconds) * $this->rateLimitWindowSeconds);
+		$windowStart = (intdiv($now, $this->rateLimitWindow) * $this->rateLimitWindow);
 		$key = 'oc_ddc_rl_' . hash('sha256', $sourceId) . '_' . $windowStart;
 
 		$count = ((int)($this->cache->get($key) ?? 0) + 1);
-		$this->cache->set($key, $count, $this->rateLimitWindowSeconds);
+		$this->cache->set($key, $count, $this->rateLimitWindow);
 
 		return ($count > $this->rateLimitPerWindow);
 	}//end isRateLimited()

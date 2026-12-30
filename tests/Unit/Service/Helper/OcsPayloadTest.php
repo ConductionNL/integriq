@@ -22,13 +22,13 @@ use stdClass;
 final class OcsPayloadTest extends TestCase {
 
 	public function testAnArrayIsKeptAsItIs(): void {
-		$this->assertSame(['id' => 3, 'rows' => [1]], OcsPayload::asArray(value: ['id' => 3, 'rows' => [1]]));
-		$this->assertSame([], OcsPayload::asArray(value: []));
+		$this->assertSame(['id' => 3, 'rows' => [1]], (new OcsPayload())->asArray(value: ['id' => 3, 'rows' => [1]]));
+		$this->assertSame([], (new OcsPayload())->asArray(value: []));
 	}
 
 	#[DataProvider('notArrays')]
 	public function testAnythingElseIsEmpty(mixed $value): void {
-		$this->assertSame([], OcsPayload::asArray(value: $value));
+		$this->assertSame([], (new OcsPayload())->asArray(value: $value));
 	}
 
 	/**

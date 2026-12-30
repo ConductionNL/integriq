@@ -472,6 +472,8 @@ class SynchronizationFlowGeneratorTest extends TestCase {
 	 * The write step names the target register and schema, and every mapped field.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-the-flow-steps-claim-the-contract-before-the-write
 	 */
 	public function testWriteStepEnumeratesTheMappingsOutputProperties(): void {
 		$flow = $this->generator->generateFrom(synchronization: $this->synchronization());
@@ -1113,6 +1115,8 @@ class SynchronizationFlowGeneratorTest extends TestCase {
 	 * gate reads the same object under `json.source` and says `!== false`.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-conditions-gate-the-map-step
 	 */
 	public function testConditionsBecomeADropGateOnTheFirstPerItemStep(): void {
 		$synchronization = $this->synchronization(

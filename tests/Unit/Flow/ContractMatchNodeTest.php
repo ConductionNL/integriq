@@ -326,6 +326,8 @@ class ContractMatchNodeTest extends TestCase {
 	 * ONE lookup for the page; create/update/skip/invalid decided per item.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-the-flow-steps-claim-the-contract-before-the-write
 	 */
 	public function testOneBulkLookupDecidesTheWholePage(): void {
 		$this->givenOwner();
@@ -1039,6 +1041,8 @@ class ContractMatchNodeTest extends TestCase {
 
 	/**
 	 * A contract without a target uuid gets one saved into it before the write.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-the-flow-steps-claim-the-contract-before-the-write
 	 */
 	public function testAContractWithoutTargetGetsOneBeforeTheWrite(): void {
 		$this->givenOwner();

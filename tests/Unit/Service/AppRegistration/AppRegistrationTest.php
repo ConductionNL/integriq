@@ -345,6 +345,8 @@ class AppRegistrationTest extends TestCase {
 	 * A registration without `ownerCheck` sends the browser on as before, without a lookup.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/github-app-connection/spec.md#scenario-a-personal-owner-and-a-registration-without-a-check-are-not-looked-up
 	 */
 	public function testARegistrationWithoutOwnerCheckSkipsTheLookup(): void {
 		unset($this->stored['configuration']['registration']['ownerCheck']);

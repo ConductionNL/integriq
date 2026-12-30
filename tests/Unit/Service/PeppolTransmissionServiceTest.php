@@ -625,6 +625,8 @@ class PeppolTransmissionServiceTest extends TestCase {
 	/**
 	 * A signed delivery callback for a known transmissionId advances the transmission and emits a status event.
 	 *
+	 * @spec openspec/specs/peppol-access-point-connector/spec.md#scenario-a-signed-delivery-callback-advances-the-transmission
+	 *
 	 * @return void
 	 */
 	public function testHandleDeliveryCallbackAdvancesKnownTransmission(): void {
@@ -684,6 +686,8 @@ class PeppolTransmissionServiceTest extends TestCase {
 	/**
 	 * A rejection callback with no supplied detail is given a non-empty default (REQ-004).
 	 *
+	 * @spec openspec/specs/peppol-access-point-connector/spec.md#scenario-a-rejection-carries-a-detail-message
+	 *
 	 * @return void
 	 */
 	public function testHandleDeliveryCallbackRejectionGetsNonEmptyDefaultDetail(): void {
@@ -707,6 +711,39 @@ class PeppolTransmissionServiceTest extends TestCase {
 		$this->assertNotEmpty($captured['detail']);
 
 	}//end testHandleDeliveryCallbackRejectionGetsNonEmptyDefaultDetail()
+
+	/**
+	 * A rejection callback with a reason emits a status event whose payload says rejected and carries the reason (REQ-004).
+	 *
+	 * @spec openspec/specs/peppol-access-point-connector/spec.md#scenario-a-rejection-carries-a-detail-message
+	 *
+	 * @return void
+	 */
+	public function testARejectionEmitsAnEventWithItsDetail(): void {
+		$existing = $this->entity(
+			['objectUri' => '/objects/ar-invoice/1', 'status' => 'sent', 'transmissionId' => 'AP-TX-123'],
+			'tx-uuid-1'
+		);
+		$this->objectService->method('findAll')->willReturn(['results' => [$existing], 'total' => 1]);
+		$this->objectService->method('saveObject')->willReturnCallback(
+			fn (array $object): ObjectEntity => $this->entity($object, 'tx-uuid-1')
+		);
+		$emitted = null;
+		$this->eventService->expects($this->once())
+			->method('emitCloudEvent')
+			->willReturnCallback(
+				static function (string $type, string $source, ?string $subject, array $data) use (&$emitted): array {
+					$emitted = $data;
+					return [];
+				}
+			);
+
+		$this->service->handleDeliveryCallback('AP-TX-123', 'rejected', 'Unknown recipient');
+
+		$this->assertSame('rejected', $emitted['status']);
+		$this->assertSame('Unknown recipient', $emitted['detail']);
+
+	}//end testARejectionEmitsAnEventWithItsDetail()
 
 	/**
 	 * A callback for an unknown transmissionId is a no-op (recorded via log) — never a crash.

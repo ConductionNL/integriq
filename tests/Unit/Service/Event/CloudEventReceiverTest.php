@@ -95,6 +95,8 @@ class CloudEventReceiverTest extends TestCase {
 	 * A new event is stored under its derived uuid, marked as routed, and routed.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/cloud-event-management/spec.md#scenario-valid-cloudevents-envelope-is-persisted-and-routed
 	 */
 	public function testANewEventIsStoredAndRouted(): void {
 		$uuid = $this->receiver->uuidFor(receiver: 'webshop', cloudEvent: $this->event());
