@@ -97,10 +97,7 @@
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Intake/IntakeRoutingService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Intake/IntakeRoutingService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Migration/MigrationMappingPresetRegistry.php"/>
-  <violation rule="PHPMD\Rule\Naming\ShortMethodName" file="lib/Migration/MigrationSourceAdapterInterface.php" method="id"/>
-  <violation rule="PHPMD\Rule\Naming\ShortMethodName" file="lib/Migration/Source/FileMigrationSource.php" method="id"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Migration/Source/FileMigrationSource.php"/>
-  <violation rule="PHPMD\Rule\Naming\ShortMethodName" file="lib/Migration/Source/RedmineMigrationSource.php" method="id"/>
   <violation rule="PHPMD\Rule\Design\TooManyPublicMethods" file="lib/Observability/Errors/ErrorSinkSettings.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Observability/ObservabilityBindings.php"/>
   <violation rule="PHPMD\Rule\Design\TooManyMethods" file="lib/Observability/Otel/SpanMapper.php"/>

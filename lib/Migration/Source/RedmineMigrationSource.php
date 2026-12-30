@@ -95,7 +95,7 @@ class RedmineMigrationSource implements MigrationSourceAdapterInterface {
 	 *
 	 * @return string Source id.
 	 */
-	public function id(): string {
+	public function sourceId(): string {
 		return self::ID;
 	}//end id()
 
