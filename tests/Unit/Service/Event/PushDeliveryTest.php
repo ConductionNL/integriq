@@ -60,8 +60,8 @@ final class PushDeliveryTest extends TestCase {
 		$delivery = new PushDelivery(message: new ObjectEntity(), trace: null);
 		$after    = microtime(as_float: true);
 
-		$this->assertGreaterThanOrEqual(expected: $before, actual: $delivery->startedAt);
-		$this->assertLessThanOrEqual(expected: $after, actual: $delivery->startedAt);
+		$this->assertGreaterThanOrEqual(minimum: $before, actual: $delivery->startedAt);
+		$this->assertLessThanOrEqual(maximum: $after, actual: $delivery->startedAt);
 	}//end testTheStartTimeIsTakenAtCreation()
 
 	/**

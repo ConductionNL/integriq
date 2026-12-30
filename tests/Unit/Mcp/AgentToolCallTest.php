@@ -37,7 +37,7 @@ final class AgentToolCallTest extends TestCase {
 	 * @return void
 	 */
 	public function testStartsWithToolAndUserAndNoAgentOrIds(): void {
-		$user = $this->createStub(originalClassName: IUser::class);
+		$user = $this->createStub(type: IUser::class);
 
 		$call = new AgentToolCall(tool: 'integriq_contract_match', user: $user);
 
@@ -53,7 +53,7 @@ final class AgentToolCallTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheAgentAndTheTargetIdsCanBeAttributed(): void {
-		$call = new AgentToolCall(tool: 'integriq_contract_match', user: $this->createStub(originalClassName: IUser::class));
+		$call = new AgentToolCall(tool: 'integriq_contract_match', user: $this->createStub(type: IUser::class));
 
 		$call->agentId = 'agent-7';
 		$call->ids     = ['case-1', 'case-2'];
@@ -68,7 +68,7 @@ final class AgentToolCallTest extends TestCase {
 	 * @return void
 	 */
 	public function testCallsDoNotShareTheirIds(): void {
-		$user  = $this->createStub(originalClassName: IUser::class);
+		$user  = $this->createStub(type: IUser::class);
 		$first = new AgentToolCall(tool: 'a', user: $user);
 		$other = new AgentToolCall(tool: 'b', user: $user);
 
@@ -83,7 +83,7 @@ final class AgentToolCallTest extends TestCase {
 	 * @return void
 	 */
 	public function testToolAndUserAreReadOnly(): void {
-		$call = new AgentToolCall(tool: 'a', user: $this->createStub(originalClassName: IUser::class));
+		$call = new AgentToolCall(tool: 'a', user: $this->createStub(type: IUser::class));
 
 		$this->expectException(exception: \Error::class);
 		$call->tool = 'b';

@@ -39,8 +39,8 @@ final class UploadPlanTest extends TestCase {
 	 */
 	private function plan(): UploadPlan {
 		return new UploadPlan(
-			target: $this->createStub(originalClassName: File::class),
-			partsFolder: $this->createStub(originalClassName: Folder::class),
+			target: $this->createStub(type: File::class),
+			partsFolder: $this->createStub(type: Folder::class),
 		);
 	}//end plan()
 
@@ -50,8 +50,8 @@ final class UploadPlanTest extends TestCase {
 	 * @return void
 	 */
 	public function testStartsWithItsFilesAndNoPartsOrObject(): void {
-		$target = $this->createStub(originalClassName: File::class);
-		$parts  = $this->createStub(originalClassName: Folder::class);
+		$target = $this->createStub(type: File::class);
+		$parts  = $this->createStub(type: Folder::class);
 
 		$plan = new UploadPlan(target: $target, partsFolder: $parts);
 
@@ -85,6 +85,6 @@ final class UploadPlanTest extends TestCase {
 		$plan = $this->plan();
 
 		$this->expectException(exception: \Error::class);
-		$plan->target = $this->createStub(originalClassName: File::class);
+		$plan->target = $this->createStub(type: File::class);
 	}//end testTheTargetIsReadOnly()
 }//end class
