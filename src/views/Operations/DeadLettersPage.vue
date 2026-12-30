@@ -139,6 +139,13 @@ export default {
 		},
 	},
 
+	/**
+	 * Open the queue that holds entries when no queue was asked for.
+	 *
+	 * @return {void}
+	 *
+	 * @spec openspec/specs/dead-letter-replay/spec.md
+	 */
 	mounted() {
 		if (this.$route?.query?.[QUEUE_PARAM] === undefined) {
 			this.openQueueThatHoldsEntries()
