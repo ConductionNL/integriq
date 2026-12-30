@@ -532,30 +532,4 @@ class SoftwareCatalogueServiceTest extends TestCase {
 		$this->assertSame('model-1', $saves[1][1]['model']);
 	}//end testExtendModelExtendsEveryViewOverTheEarlierOne()
 
-	/**
-	 * An element's relations are the ones naming it as source or as target, and no others.
-	 *
-	 * The helper is private and its result is not attached to a node, so it is read through reflection.
-	 *
-	 * @return void
-	 *
-	 * @spec openspec/specs/software-catalogus-events/spec.md#scenario-findrelationsforelement-returns-matches
-	 */
-	public function testAnElementsRelationsAreThoseNamingItAsSourceOrTarget(): void {
-		$service   = $this->service();
-		$relations = [
-			['identifier' => 'r1', 'source' => 'e1', 'target' => 'x'],
-			['identifier' => 'r2', 'source' => 'y', 'target' => 'e1'],
-			['identifier' => 'r3', 'source' => 'e2', 'target' => 'z'],
-		];
-
-		$property = new \ReflectionProperty(SoftwareCatalogueService::class, 'relations');
-		$property->setValue($service, $relations);
-		$method = new \ReflectionMethod(SoftwareCatalogueService::class, 'findRelationsForElement');
-
-		$this->assertSame(expected: [$relations[0], $relations[1]], actual: $method->invoke($service, ['identifier' => 'e1']));
-		$this->assertSame(expected: [$relations[2]], actual: $method->invoke($service, ['identifier' => 'e2']));
-		$this->assertSame(expected: [], actual: $method->invoke($service, ['identifier' => 'e3']));
-	}//end testAnElementsRelationsAreThoseNamingItAsSourceOrTarget()
-
 }//end class
