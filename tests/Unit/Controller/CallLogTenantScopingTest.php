@@ -37,18 +37,19 @@ use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Another organisation's call answers as an unknown one, and nothing replays.
- *
- * @covers \OCA\Integriq\Outbound\Call\CallRecorder
- * @covers \OCA\Integriq\Controller\CallLogController
- * @uses   \OCA\Integriq\Outbound\BodyRedactor
- * @uses   \OCA\Integriq\Outbound\Call\BodyCapturePolicy
- * @uses   \OCA\Integriq\Service\Security\SensitiveFieldRegistry
  */
+#[CoversClass(\OCA\Integriq\Outbound\Call\CallRecorder::class)]
+#[CoversClass(\OCA\Integriq\Controller\CallLogController::class)]
+#[UsesClass(\OCA\Integriq\Outbound\BodyRedactor::class)]
+#[UsesClass(\OCA\Integriq\Outbound\Call\BodyCapturePolicy::class)]
+#[UsesClass(\OCA\Integriq\Service\Security\SensitiveFieldRegistry::class)]
 class CallLogTenantScopingTest extends TestCase {
 
 	/**
@@ -129,6 +130,7 @@ class CallLogTenantScopingTest extends TestCase {
 	 * organisation filter on, and the controller answers it.
 	 *
 	 * @spec openspec/specs/outbound-call-log/spec.md
+	 * @spec openspec/specs/outbound-call-log/spec.md#scenario-the-call-log-pages-keep-working
 	 *
 	 * @return void
 	 */
@@ -161,6 +163,8 @@ class CallLogTenantScopingTest extends TestCase {
 	 * Showing another organisation's call answers 404.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/tenant-scoping/spec.md#scenario-logs-and-events-stay-within-the-organisation
 	 */
 	public function testShowingAnotherOrganisationsCallIs404(): void {
 		$response = $this->controller()->show('call-theirs');

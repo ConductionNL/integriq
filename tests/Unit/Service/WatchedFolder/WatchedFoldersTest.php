@@ -36,14 +36,14 @@ use OCP\Files\File;
 use OCP\Files\Folder;
 use OCP\ICache;
 use OCP\ICacheFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
-/**
- * @covers \OCA\Integriq\Service\WatchedFolder\WatchedFolders
- * @covers \OCA\Integriq\Service\WatchedFolder\WatchedFolderMap
- * @uses   \OCA\Integriq\Service\WatchedFolder\WatchedFolder
- */
+#[CoversClass(\OCA\Integriq\Service\WatchedFolder\WatchedFolders::class)]
+#[CoversClass(\OCA\Integriq\Service\WatchedFolder\WatchedFolderMap::class)]
+#[UsesClass(\OCA\Integriq\Service\WatchedFolder\WatchedFolder::class)]
 final class WatchedFoldersTest extends TestCase {
 
 	/**
@@ -152,7 +152,7 @@ final class WatchedFoldersTest extends TestCase {
 			return $object;
 		};
 
-		$objects = $this->createMock(originalClassName: ObjectService::class);
+		$objects = $this->createMock(ObjectService::class);
 		$objects->method('findAll')->willReturnCallback(
 			function (array $config) use ($stored, $entity): array {
 				$this->listings++;
@@ -176,14 +176,14 @@ final class WatchedFoldersTest extends TestCase {
 			}
 		);
 
-		$inbox     = $this->createMock(originalClassName: Folder::class);
-		$processed = $this->createMock(originalClassName: Folder::class);
+		$inbox     = $this->createMock(Folder::class);
+		$processed = $this->createMock(Folder::class);
 		$inbox->method('getId')->willReturn(7);
 		$processed->method('getId')->willReturn(70);
-		$inside = $this->createMock(originalClassName: File::class);
+		$inside = $this->createMock(File::class);
 		$inside->method('getId')->willReturn(42);
 		$inside->method('getParent')->willReturn($inbox);
-		$below = $this->createMock(originalClassName: File::class);
+		$below = $this->createMock(File::class);
 		$below->method('getId')->willReturn(99);
 		$below->method('getParent')->willReturn($processed);
 		$inbox->method('getById')->willReturnCallback(static fn (int $id): array => [42 => [$inside], 99 => [$below]][$id] ?? []);
@@ -193,7 +193,7 @@ final class WatchedFoldersTest extends TestCase {
 				throw new RemoteFileException(message: 'The folder "/Gone" does not exist.');
 			}
 		};
-		$files = $this->createMock(originalClassName: NextcloudFolderFiles::class);
+		$files = $this->createMock(NextcloudFolderFiles::class);
 		$files->method('folder')->willReturnCallback(
 			static function (array $source) use ($inbox, $missing): Folder {
 				$missing($source);
@@ -207,7 +207,7 @@ final class WatchedFoldersTest extends TestCase {
 			}
 		);
 
-		$jobList = $this->createMock(originalClassName: IJobList::class);
+		$jobList = $this->createMock(IJobList::class);
 		$jobList->method('has')->willReturnCallback(
 			fn (string $job, mixed $argument): bool => $job === WatchedFileIngestJob::class && in_array($argument, $this->jobs, true)
 		);
@@ -217,7 +217,7 @@ final class WatchedFoldersTest extends TestCase {
 			}
 		);
 
-		return new WatchedFolders(objects: $objects, files: $files, jobs: $jobList, logger: $this->createMock(originalClassName: LoggerInterface::class));
+		return new WatchedFolders(objects: $objects, files: $files, jobs: $jobList, logger: $this->createMock(LoggerInterface::class));
 	}//end folders()
 
 	/**
@@ -226,7 +226,7 @@ final class WatchedFoldersTest extends TestCase {
 	 * @return ICacheFactory
 	 */
 	private function cacheFactory(): ICacheFactory {
-		$cache = $this->createMock(originalClassName: ICache::class);
+		$cache = $this->createMock(ICache::class);
 		$cache->method('get')->willReturnCallback(fn (string $key): mixed => ($this->cached[$key] ?? null));
 		$cache->method('set')->willReturnCallback(
 			function (string $key, mixed $value): bool {
@@ -234,7 +234,7 @@ final class WatchedFoldersTest extends TestCase {
 				return true;
 			}
 		);
-		$cacheFactory = $this->createMock(originalClassName: ICacheFactory::class);
+		$cacheFactory = $this->createMock(ICacheFactory::class);
 		$cacheFactory->method('createDistributed')->willReturn($cache);
 
 		return $cacheFactory;

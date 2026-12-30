@@ -38,14 +38,14 @@ final class ActingUserTest extends TestCase {
 	 * @return ActingUser
 	 */
 	private function actingUser(IUser $known): ActingUser {
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(IUserSession::class);
 		$session->method('getUser')->willReturn(null);
 		$session->method('setVolatileActiveUser')->willReturnCallback(
 			function (?IUser $user): void {
 				$this->active[] = $user;
 			}
 		);
-		$users = $this->createMock(originalClassName: IUserManager::class);
+		$users = $this->createMock(IUserManager::class);
 		$users->method('get')->willReturnCallback(
 			static function (string $uid) use ($known): ?IUser {
 				if ($uid === 'beheerder') {
@@ -65,7 +65,7 @@ final class ActingUserTest extends TestCase {
 	 * @return void
 	 */
 	public function testRunAsActsAsTheUserAndRestoresThePriorOne(): void {
-		$owner = $this->createMock(originalClassName: IUser::class);
+		$owner = $this->createMock(IUser::class);
 
 		$result = $this->actingUser(known: $owner)->runAs(user: $owner, work: static fn (): string => 'done');
 
@@ -79,7 +79,7 @@ final class ActingUserTest extends TestCase {
 	 * @return void
 	 */
 	public function testRunAsRestoresThePriorUserWhenTheWorkThrows(): void {
-		$owner = $this->createMock(originalClassName: IUser::class);
+		$owner = $this->createMock(IUser::class);
 
 		try {
 			$this->actingUser(known: $owner)->runAs(
@@ -102,7 +102,7 @@ final class ActingUserTest extends TestCase {
 	 * @return void
 	 */
 	public function testFindResolvesOnlyAnExistingUser(): void {
-		$owner = $this->createMock(originalClassName: IUser::class);
+		$owner = $this->createMock(IUser::class);
 		$acting = $this->actingUser(known: $owner);
 
 		$this->assertSame(expected: $owner, actual: $acting->find(userId: ' beheerder '));

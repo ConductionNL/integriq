@@ -44,7 +44,7 @@ use Psr\Log\LoggerInterface;
 /**
  * REQ-DPA-004, REQ-DPA-008 and REQ-DPA-009, below the provider.
  *
- * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-the-live-binding-speaks-the-interface-logius-publishes-req-dpa-008
+ * @spec openspec/specs/digital-post-adapter/spec.md#requirement-the-live-binding-speaks-the-interface-logius-publishes-req-dpa-008
  */
 class BerichtenboxTransportClientsTest extends TestCase {
 	private const CONTRACT = __DIR__ . '/../../../../lib/Adapters/Berichtenbox/Logius';
@@ -135,7 +135,7 @@ class BerichtenboxTransportClientsTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#scenario-nothing-is-signed
+	 * @spec openspec/specs/digital-post-adapter/spec.md#scenario-nothing-is-signed
 	 */
 	public function testTheSubscriptionCheckReadsEveryAnswer(): void {
 		$captured = [];

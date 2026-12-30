@@ -22,15 +22,16 @@ namespace OCA\Integriq\Tests\Unit\Gateway;
 
 use OCA\Integriq\Gateway\GatewayRegistry;
 use OCA\Integriq\Gateway\InboundRouteReceipt;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * What a receipt records for a known and an unknown route.
- *
- * @covers \OCA\Integriq\Gateway\InboundRouteReceipt
- * @uses   \OCA\Integriq\Gateway\GatewayRegistry
- * @uses   \OCA\Integriq\Gateway\GatewayDescriptor
  */
+#[CoversClass(\OCA\Integriq\Gateway\InboundRouteReceipt::class)]
+#[UsesClass(\OCA\Integriq\Gateway\GatewayRegistry::class)]
+#[UsesClass(\OCA\Integriq\Gateway\GatewayDescriptor::class)]
 class InboundRouteReceiptTest extends TestCase {
 	/**
 	 * A registry holding one route with a met and a handed-on obligation.

@@ -29,6 +29,7 @@ use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IUser;
 use OCP\IUserManager;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use OCA\Integriq\Tests\Support\LegacyObjectArgs;
@@ -532,9 +533,8 @@ class DeferredViewCascadeJobTest extends TestCase {
 	 * @param array<string, mixed> $entry The malformed entry.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider malformedEntries
 	 */
+	#[DataProvider('malformedEntries')]
 	public function testMalformedEntriesNeverReachTheObjectService(array $entry): void {
 		$userManager = $this->createMock(IUserManager::class);
 		$userManager->method('get')->willReturn($this->user('alice'));

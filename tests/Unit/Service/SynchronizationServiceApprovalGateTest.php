@@ -179,6 +179,8 @@ class SynchronizationServiceApprovalGateTest extends TestCase {
 	 * `pending_approval`, and updateTarget is never called.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-a-gated-synchronization-pauses-before-any-writes
 	 */
 	public function testGatedSyncPausesBeforeWrites(): void {
 		$this->stubSuccessfulSinglePageFetch();
@@ -353,7 +355,7 @@ class SynchronizationServiceApprovalGateTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/connectors-inavigator-case-types/specs/synchronization-engine/spec.md#requirement-a-gated-run-stores-its-change-set-on-the-approval-request-req-inav-003
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-gated-run-stores-its-change-set-on-the-approval-request-req-inav-003
 	 */
 	public function testAGatedRunStoresItsChangeSetAndWritesNothing(): void {
 		$this->stubACaseTypeResync();
@@ -390,7 +392,7 @@ class SynchronizationServiceApprovalGateTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/connectors-inavigator-case-types/specs/synchronization-engine/spec.md#requirement-a-gated-run-stores-its-change-set-on-the-approval-request-req-inav-003
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-gated-run-stores-its-change-set-on-the-approval-request-req-inav-003
 	 */
 	public function testARunThatMayNotDeleteListsNoRemovals(): void {
 		$this->stubACaseTypeResync();
@@ -418,7 +420,7 @@ class SynchronizationServiceApprovalGateTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/connectors-inavigator-case-types/specs/synchronization-engine/spec.md#requirement-accepting-writes-the-previewed-change-set-or-asks-again-req-inav-004
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-accepting-writes-the-previewed-change-set-or-asks-again-req-inav-004
 	 */
 	public function testAnAcceptAfterTheSourceChangedWritesNothingAndAsksAgain(): void {
 		$this->stubACaseTypeResync();
@@ -453,7 +455,7 @@ class SynchronizationServiceApprovalGateTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/connectors-inavigator-case-types/specs/synchronization-engine/spec.md#requirement-accepting-writes-the-previewed-change-set-or-asks-again-req-inav-004
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-accepting-writes-the-previewed-change-set-or-asks-again-req-inav-004
 	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-approval-resumes-the-batch-write-via-a-bypass-token-not-a-re-serialized-payload
 	 */
 	public function testAnAcceptOfAnUnchangedSourceWrites(): void {

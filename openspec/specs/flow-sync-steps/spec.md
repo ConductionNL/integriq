@@ -58,7 +58,7 @@ The Twig function `uuidFor(name, namespace)` MUST return the RFC 4122 UUIDv5 of 
 - **THEN** the result equals the uuid the Python importer computed for the same name
 
 #### Scenario: Without a namespace the id is unchanged
-@e2e exclude pure function; covered by PHPUnit
+@e2e exclude pure function; covered by `tests/Unit/Twig/MappingRuntimeUuidForTest.php::testANamespaceGivesTheRfcUuid` (phpunit, the `empty` and `null` cases)
 - **GIVEN** a mapping that already writes `{{ uuidFor('course-marketplace:go1:course:' ~ id) }}`
 - **WHEN** it runs after this change
 - **THEN** it gives the same uuid as before
@@ -89,7 +89,7 @@ integriq MUST offer the Twig functions `textChunks(text, size, labelFormat)` (ch
 - **THEN** it returns 3 parts labelled `(1/3)`, `(2/3)`, `(3/3)` and no part exceeds 990 characters plus its label
 
 #### Scenario: A worklog over the cap is split
-@e2e exclude pure function
+@e2e exclude pure function; covered by `tests/Unit/Twig/MappingTransformRuntimeTest.php::testAQuantitySplits` (phpunit, the `remainder to the first` case)
 - **GIVEN** 50 hours and a cap of 24
 - **WHEN** `splitQuantity(50, 24, 2)` runs
 - **THEN** it returns 16.67, 16.67 and 16.66
@@ -127,10 +127,32 @@ The node `integriq.contract-merge` MUST compare each configured field of the sou
 - **THEN** the issue title wins and an audit entry `sync.conflict` names both values
 
 #### Scenario: An echo is skipped
-@e2e exclude node behaviour; covered by PHPUnit
+@e2e exclude node behaviour; covered by `tests/Unit/Flow/ContractMergeNodeTest.php::testEchoAndUntouchedAreUnchanged` (phpunit)
 - **GIVEN** both sides hold the value this sync wrote to the other
 - **WHEN** the merge runs
 - **THEN** the item is unchanged and nothing is audited
+
+### Requirement: Mapping functions land as structured values (REQ-FSS-007)
+
+A mapping rule that is a single call to one of integriq's mapping functions SHALL put the function's value in the mapped object with its native type, through OpenRegister's engine. A rule that returns a list SHALL NOT need `|json_encode` plus a `jsonToArray` cast. integriq's functions SHALL be registered under the owner `integriq`.
+
+#### Scenario: A split lands as a list
+- @e2e exclude covered by `tests/Unit/Twig/MappingStructuredResultsTest.php::testASplitLandsAsAList` (phpunit)
+- **WHEN** a mapping rule is `{{ textChunks(body, 9) }}` over a body of three words
+- **THEN** the mapped object holds the list of chunks, not a JSON string.
+- @e2e exclude covered by `tests/Unit/Twig/MappingTransformRuntimeTest.php::testAListResultLandsAsAList` (phpunit); the chunks land as a list, not a JSON string
+
+#### Scenario: A quantity split lands as numbers
+- @e2e exclude covered by `tests/Unit/Twig/MappingStructuredResultsTest.php::testAQuantitySplitLandsAsNumbers` (phpunit)
+- **WHEN** a mapping rule is `{{ splitQuantity(hours, 24) }}` with `hours: 50`
+- **THEN** the mapped object holds `[16.67, 16.67, 16.66]` as numbers.
+- @e2e exclude covered by `tests/Unit/Twig/MappingTransformRuntimeTest.php::testAListResultLandsAsAList` (phpunit); [16.67, 16.67, 16.66] as numbers
+
+#### Scenario: A filtered result is asked for explicitly
+- @e2e exclude covered by `tests/Unit/Twig/MappingStructuredResultsTest.php::testAFilteredResultIsAskedForExplicitly` (phpunit)
+- **WHEN** a mapping rule is `{{ structured(sortBy(items, "n", "number")|column("n")) }}`
+- **THEN** the mapped object holds the sorted list of numbers.
+- @e2e exclude covered by `tests/Unit/Twig/MappingTransformRuntimeTest.php::testAListResultLandsAsAList` (phpunit); structured() keeps the sorted numbers as a list
 
 ### Requirement: A flow advances the incremental cursor only after a successful run (REQ-FNG-001)
 

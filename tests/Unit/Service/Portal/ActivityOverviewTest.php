@@ -125,6 +125,8 @@ class ActivityOverviewTest extends TestCase {
 	 * nothing matched gets null, and an unmapped activity follows as a row.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-the-overview
 	 */
 	public function testRowsCarryTheirLastArrivalAndTheUnmappedFollow(): void {
 		$this->row('kap', ['activityId' => 'kap', 'activityName' => 'Kappen van een houtopstand', 'caseTypes' => [['reference' => 'OV', 'variant' => 'regulier']]]);
@@ -150,6 +152,7 @@ class ActivityOverviewTest extends TestCase {
 	 * The mapper hands a case type's variant on with it.
 	 *
 	 * @spec openspec/changes/archive/2026-11-12-dso-activity-overview/specs/dso-omgevingsloket/spec.md#requirement-a-case-type-entry-of-a-mapping-row-may-name-its-variant-req-dso-013
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-a-row-maps-an-activity-to-a-case-type-route
 	 *
 	 * @return void
 	 */

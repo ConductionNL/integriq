@@ -26,13 +26,14 @@ use OCA\Integriq\Command\Integration\NamedUserScope;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
 use OCP\IUser;
 use OCP\IUserManager;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
- * @covers \OCA\Integriq\Command\Integration\NamedUserScope
  *
  * @spec openspec/changes/archive/2026-11-30-platform-integrations-as-code/specs/integrations-as-code/spec.md#requirement-a-directory-imports-with-a-preview-and-only-when-confirmed-req-iac-003
  */
+#[CoversClass(\OCA\Integriq\Command\Integration\NamedUserScope::class)]
 class NamedUserScopeTest extends TestCase {
 
 	/**
@@ -41,12 +42,12 @@ class NamedUserScopeTest extends TestCase {
 	 * @return void
 	 */
 	public function testResolveTrimsAndRefusesABlankUid(): void {
-		$user        = $this->createMock(originalClassName: IUser::class);
-		$userManager = $this->createMock(originalClassName: IUserManager::class);
+		$user        = $this->createMock(IUser::class);
+		$userManager = $this->createMock(IUserManager::class);
 		$userManager->expects($this->exactly(count: 2))->method('get')->willReturnMap([['admin', $user], ['nobody', null]]);
 		$scope = new NamedUserScope(
 			userManager: $userManager,
-			objectService: $this->createMock(originalClassName: OrObjectService::class)
+			objectService: $this->createMock(OrObjectService::class)
 		);
 
 		$this->assertNull(actual: $scope->resolve(uid: ''));
@@ -62,13 +63,13 @@ class NamedUserScopeTest extends TestCase {
 	 * @return void
 	 */
 	public function testRunGoesThroughOpenRegistersRunAs(): void {
-		$user          = $this->createMock(originalClassName: IUser::class);
-		$objectService = $this->createMock(originalClassName: OrObjectService::class);
+		$user          = $this->createMock(IUser::class);
+		$objectService = $this->createMock(OrObjectService::class);
 		$objectService->expects($this->once())->method('runAs')
-			->with($user, $this->isType(type: 'callable'))
+			->with($user, $this->isCallable())
 			->willReturnCallback(static fn (IUser $user, callable $operation): mixed => $operation());
 		$scope = new NamedUserScope(
-			userManager: $this->createMock(originalClassName: IUserManager::class),
+			userManager: $this->createMock(IUserManager::class),
 			objectService: $objectService
 		);
 

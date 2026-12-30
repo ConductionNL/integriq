@@ -28,7 +28,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/messaging-payment-command-settlements-and-point-of-sale/specs/live-payment-providers/spec.md#requirement-every-provider-settlement-is-reported-once-with-its-transactions-req-lpp-008
+ * @spec openspec/specs/live-payment-providers/spec.md#requirement-every-provider-settlement-is-reported-once-with-its-transactions-req-lpp-008
  */
 
 declare(strict_types=1);
@@ -46,7 +46,7 @@ use Throwable;
 /**
  * Pulls provider settlements, stores each once and reports it as a CloudEvent.
  *
- * @spec openspec/changes/messaging-payment-command-settlements-and-point-of-sale/specs/live-payment-providers/spec.md#requirement-every-provider-settlement-is-reported-once-with-its-transactions-req-lpp-008
+ * @spec openspec/specs/live-payment-providers/spec.md#requirement-every-provider-settlement-is-reported-once-with-its-transactions-req-lpp-008
  */
 class PaymentSettlementService implements PaymentSettlementServiceInterface {
 
@@ -104,7 +104,7 @@ class PaymentSettlementService implements PaymentSettlementServiceInterface {
 	 *
 	 * @return array{sources: int, reported: int, failed: int}
 	 *
-	 * @spec openspec/changes/messaging-payment-command-settlements-and-point-of-sale/specs/live-payment-providers/spec.md#requirement-every-provider-settlement-is-reported-once-with-its-transactions-req-lpp-008
+	 * @spec openspec/specs/live-payment-providers/spec.md#requirement-every-provider-settlement-is-reported-once-with-its-transactions-req-lpp-008
 	 */
 	public function pullAll(): array {
 		$report = ['sources' => 0, 'reported' => 0, 'failed' => 0];
@@ -140,7 +140,7 @@ class PaymentSettlementService implements PaymentSettlementServiceInterface {
 	 *
 	 * @throws \OCA\Integriq\Exception\PaymentProviderException When the provider errors.
 	 *
-	 * @spec openspec/changes/messaging-payment-command-settlements-and-point-of-sale/specs/live-payment-providers/spec.md#requirement-every-provider-settlement-is-reported-once-with-its-transactions-req-lpp-008
+	 * @spec openspec/specs/live-payment-providers/spec.md#requirement-every-provider-settlement-is-reported-once-with-its-transactions-req-lpp-008
 	 */
 	public function pull(array $source, PaymentProviderInterface $provider): int {
 		$sourceSlug = (string)($source['slug'] ?? '');

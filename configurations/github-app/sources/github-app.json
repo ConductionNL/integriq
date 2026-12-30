@@ -31,6 +31,10 @@
             "marginSeconds": 120,
             "rejectKeyPrefixes": ["ghp_", "github_pat_", "gho_", "ghu_"]
         },
+        "probeEndpoint": "/installation/repositories?per_page=1",
+        "probeExpect": {
+            "bodyHas": "repositories"
+        },
         "registration": {
             "manifestTemplate": {
                 "name": "{{ name }}",

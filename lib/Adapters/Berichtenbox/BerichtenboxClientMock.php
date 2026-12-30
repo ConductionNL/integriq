@@ -26,7 +26,7 @@ namespace OCA\Integriq\Adapters\Berichtenbox;
  * reports a result, so a simulated letter stays `sent`; it never pretends a
  * letter was delivered. A BSN is accepted and never echoed or logged.
  *
- * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md#requirement-the-feature-flag-selects-the-binding-and-a-flagged-instance-without-credentials-refuses-req-dpa-005
+ * @spec openspec/specs/digital-post-adapter/spec.md#requirement-the-feature-flag-selects-the-binding-and-a-flagged-instance-without-credentials-refuses-req-dpa-005
  */
 final class BerichtenboxClientMock extends BerichtenboxClient {
 	/**

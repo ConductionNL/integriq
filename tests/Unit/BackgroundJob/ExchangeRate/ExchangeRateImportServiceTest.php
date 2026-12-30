@@ -277,6 +277,8 @@ class ExchangeRateImportServiceTest extends TestCase {
 	 * Scenario "the daily run stores Friday's rates": two runs, one rate per
 	 * currency for the date and one published event.
 	 *
+	 * @spec openspec/specs/exchange-rate-source/spec.md#scenario-the-daily-run-stores-fridays-rates
+	 *
 	 * @return void
 	 */
 	public function testTwoDailyRunsStoreEachCurrencyOnce(): void {
@@ -296,7 +298,9 @@ class ExchangeRateImportServiceTest extends TestCase {
 
 	/**
 	 * A new date is stored as exchange_rate objects in register integriq, in
-	 * system context, and announced once.
+	 * system context, and announced once: two runs, 29 rates for the date and one event naming it.
+	 *
+	 * @spec openspec/specs/exchange-rate-source/spec.md#scenario-the-daily-run-stores-fridays-rates
 	 *
 	 * @return void
 	 */

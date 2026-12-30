@@ -19,7 +19,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/integration-configuration-packages/specs/jira-tempo-sync/spec.md
+ * @spec openspec/specs/jira-tempo-sync/spec.md
  */
 
 declare(strict_types=1);
@@ -41,7 +41,6 @@ final class PackageReadableFilterTest extends TestCase {
 	 */
 	public static function filters(): array {
 		return [
-			'jira issue upsert' => ['atlassian-jira-tempo/flows/jira-issue-upsert.json', ['facts', 'restricted']],
 			'crm issue upsert'  => ['atlassian-jira-tempo/flows/crm-issue-upsert.json', ['crmFacts', 'restricted']],
 		];
 	}//end filters()

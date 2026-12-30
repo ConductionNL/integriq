@@ -118,6 +118,11 @@ final class SignedWebhookReceiptGoldenTest extends TestCase {
 	 * @param string       $profile  The webhook.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/iwmo-ijw-adapter/spec.md#scenario-an-unsigned-retour-is-rejected-before-any-processing
+	 * @spec openspec/specs/verzuimloket-adapter/spec.md#scenario-an-unsigned-retour-is-rejected-before-any-processing
+	 * @spec openspec/specs/rod-adapter/spec.md#scenario-an-unsigned-retour-is-rejected-before-any-processing
+	 * @spec openspec/specs/oso-adapter/spec.md#scenario-an-unsigned-import-request-is-rejected-before-any-processing
 	 */
 	#[DataProvider('receivers')]
 	public function testAnUnverifiedDeliveryIsTheGatesAnswer(string $class, string $route, string $property, string $service, string $method, string $profile): void {
@@ -144,6 +149,11 @@ final class SignedWebhookReceiptGoldenTest extends TestCase {
 	 * @param string       $profile  The webhook.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/iwmo-ijw-adapter/spec.md#scenario-a-verified-retour-always-acknowledges-receipt
+	 * @spec openspec/specs/verzuimloket-adapter/spec.md#scenario-a-verified-retour-always-acknowledges-receipt
+	 * @spec openspec/specs/rod-adapter/spec.md#scenario-a-verified-retour-always-acknowledges-receipt
+	 * @spec openspec/specs/oso-adapter/spec.md#scenario-a-verified-import-request-always-acknowledges-receipt
 	 */
 	#[DataProvider('receivers')]
 	public function testAVerifiedDeliveryIsStored(string $class, string $route, string $property, string $service, string $method, string $profile): void {

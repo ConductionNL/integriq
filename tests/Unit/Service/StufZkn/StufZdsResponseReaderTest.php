@@ -21,11 +21,10 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service\StufZkn;
 
 use OCA\Integriq\Service\StufZkn\StufZdsResponseReader;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Integriq\Service\StufZkn\StufZdsResponseReader
- */
+#[CoversClass(\OCA\Integriq\Service\StufZkn\StufZdsResponseReader::class)]
 class StufZdsResponseReaderTest extends TestCase {
 
 	/**

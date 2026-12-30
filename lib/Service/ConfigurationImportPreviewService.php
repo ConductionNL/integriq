@@ -141,7 +141,7 @@ class ConfigurationImportPreviewService implements ConfigurationImportPreviewSer
 			throw new InvalidArgumentException('OAS must contain a components property');
 		}
 
-		$refusals = ReadOnlyImportGuard::refusals(document: $oas, missing: $this->sourceGuardSchema?->missingProperties());
+		$refusals = (new ReadOnlyImportGuard())->refusals(document: $oas, missing: $this->sourceGuardSchema?->missingProperties());
 		if ($refusals !== []) {
 			throw new InvalidArgumentException(implode(' ', $refusals));
 		}

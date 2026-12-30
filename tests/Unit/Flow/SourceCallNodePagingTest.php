@@ -121,6 +121,8 @@ class SourceCallNodePagingTest extends TestCase {
 	 * Offset paging: startAt moves on by the comments read until the announced total.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-sync-steps/spec.md#scenario-offset-paging
 	 */
 	public function testOffsetPagingReadsUntilTheTotal(): void {
 		$this->pages = [
@@ -145,6 +147,8 @@ class SourceCallNodePagingTest extends TestCase {
 	 * Body-token paging: the token of each answer is sent for the next page until the last page.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-sync-steps/spec.md#scenario-body-token-paging
 	 */
 	public function testBodyTokenPagingFollowsTheToken(): void {
 		$this->pages = [
@@ -167,6 +171,8 @@ class SourceCallNodePagingTest extends TestCase {
 	 * Link-header paging: rel="next" is followed on the same source, the list at the body root joined.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-sync-steps/spec.md#scenario-link-header-paging
 	 */
 	public function testLinkHeaderPagingFollowsNextOnTheSameSource(): void {
 		$this->pages = [
@@ -202,6 +208,23 @@ class SourceCallNodePagingTest extends TestCase {
 		$this->assertFalse($out['pagination']['complete']);
 		$this->assertSame('next_page_off_origin', $out['pagination']['failureReason']);
 	}//end testANextLinkOnAnotherOriginIsNotFollowed()
+
+	/**
+	 * A page asking for the request already made stops the read as repeated.
+	 *
+	 * @return void
+	 */
+	public function testARepeatedPageStopsTheReadIncomplete(): void {
+		$this->pages = [
+			['body' => [['id' => 1]], 'headers' => ['Link' => ['</items>; rel="next"']]],
+		];
+
+		$out = $this->callStep(config: ['endpoint' => '/items', 'paginate' => ['mode' => 'linkHeader']]);
+
+		$this->assertCount(1, $this->calls);
+		$this->assertFalse($out['pagination']['complete']);
+		$this->assertSame('repeated_page', $out['pagination']['failureReason']);
+	}//end testARepeatedPageStopsTheReadIncomplete()
 
 	/**
 	 * The page limit stops the read and says so.

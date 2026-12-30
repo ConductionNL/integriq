@@ -34,6 +34,7 @@ use OCP\AppFramework\Http\JSONResponse;
 use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUser;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
@@ -322,8 +323,9 @@ class ApprovalDecisionServiceGoldenTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @dataProvider approveCases
+	 * @spec openspec/specs/approval-workflow/spec.md#scenario-a-resumed-chain-failure-is-recorded-not-silently-swallowed
 	 */
+	#[DataProvider('approveCases')]
 	public function testApprove(array $data, array $answers, ?array $expectedLog, array $expected): void {
 		$response = $this->service($answers)->approve($this->entity($data, 'req-1'), $this->user(), 'ok');
 
@@ -359,6 +361,8 @@ class ApprovalDecisionServiceGoldenTest extends TestCase {
 	 * A rejection of an endpoint request only records the rejection.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/approval-workflow/spec.md#scenario-rejection-is-fully-audited
 	 */
 	public function testARejectionWithoutARunOnlyRecordsIt(): void {
 		$this->service([])->reject($this->entity(['endpointId' => 'ep-1'], 'req-1'), $this->user(), 'no');

@@ -93,6 +93,8 @@ class ExchangeJobRunner implements ExchangeJobRunnerInterface {
 			return $stopped;
 		}
 
+		$this->recordDeadRun(run: $run, jobId: $jobId);
+
 		return $this->askAndDispatch(run: $run, jobId: $jobId);
 
 	}//end run()
@@ -161,7 +163,7 @@ class ExchangeJobRunner implements ExchangeJobRunnerInterface {
 	 *
 	 * @return array{level: string, message: string} The job_log entry.
 	 *
-	 * @spec openspec/changes/class-roster-import-target/specs/exchange-jobs/spec.md#requirement-a-class-roster-import-job-reads-the-schools-classes-from-the-oneroster-source-its-scope-names
+	 * @spec openspec/specs/exchange-jobs/spec.md#requirement-a-class-roster-import-job-reads-the-schools-classes-from-the-oneroster-source-its-scope-names
 	 */
 	private function askAndDispatch(ExchangeJobRun $run, string $jobId): array {
 		$this->markRunning(run: $run, jobId: $jobId);
@@ -180,6 +182,24 @@ class ExchangeJobRunner implements ExchangeJobRunnerInterface {
 	}//end askAndDispatch()
 
 	/**
+	 * Save the earlier run as failed when it died, before a new run starts.
+	 *
+	 * @param ExchangeJobRun $run   The run.
+	 * @param string         $jobId The job's uuid.
+	 *
+	 * @return void
+	 */
+	private function recordDeadRun(ExchangeJobRun $run, string $jobId): void {
+		if ($this->rules->abandoned(data: $run->data) === false) {
+			return;
+		}
+
+		$run->data = $this->rules->recordedAsFailed(data: $run->data);
+		$this->jobs->saveJob(data: $run->data, uuid: $jobId);
+
+	}//end recordDeadRun()
+
+	/**
 	 * Save the job as running, with its start time.
 	 *
 	 * @param ExchangeJobRun $run   The run.
@@ -190,6 +210,7 @@ class ExchangeJobRunner implements ExchangeJobRunnerInterface {
 	private function markRunning(ExchangeJobRun $run, string $jobId): void {
 		$run->data['exchangeStatus'] = ExchangeJobService::STATUS_RUNNING;
 		$run->data['startedAt'] = (new DateTime())->format('c');
+		unset($run->data['exchangeError']);
 		$this->jobs->saveJob(data: $run->data, uuid: $jobId);
 
 	}//end markRunning()

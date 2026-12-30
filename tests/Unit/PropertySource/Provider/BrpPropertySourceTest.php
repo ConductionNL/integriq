@@ -24,6 +24,7 @@ use OCA\Integriq\PropertySource\Exception\MissingSourceConfigurationException;
 use OCA\Integriq\PropertySource\Exception\SourceUnreachableException;
 use OCA\Integriq\PropertySource\Provider\BrpPropertySource;
 use OCA\Integriq\PropertySource\RegistrySourceGateway;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -82,6 +83,8 @@ class BrpPropertySourceTest extends TestCase {
 	 * call is made.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/registry-field-source/spec.md#scenario-a-binding-without-a-source-is-a-configuration-error
 	 */
 	public function testAMissingSourceFailsBeforeAnyCall(): void {
 		$gateway = $this->gateway();
@@ -151,9 +154,8 @@ class BrpPropertySourceTest extends TestCase {
 	 * @param list<string> $expected The fields read.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider fieldRequests
 	 */
+	#[DataProvider('fieldRequests')]
 	public function testTheReadAsksForThePropertysFields(mixed $fields, array $expected): void {
 		$gateway = $this->gateway();
 		$gateway->expects($this->once())->method('read')

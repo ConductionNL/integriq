@@ -53,6 +53,8 @@ class FormsAnswerResolverTest extends TestCase {
 	 * TC-7: resolution by numeric question id.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/nextcloud-forms-connector/spec.md#scenario-resolution-by-numeric-question-id
 	 */
 	public function testResolveByNumericQuestionId(): void {
 		$questions = [['id' => 7, 'text' => 'Company name', 'name' => '', 'type' => 'short']];
@@ -83,6 +85,8 @@ class FormsAnswerResolverTest extends TestCase {
 	 * TC-8: resolution by unambiguous question text.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/nextcloud-forms-connector/spec.md#scenario-resolution-by-unambiguous-question-text
 	 */
 	public function testResolveByUnambiguousQuestionText(): void {
 		$questions = [['id' => 7, 'text' => 'Company name', 'name' => '', 'type' => 'short']];
@@ -98,6 +102,8 @@ class FormsAnswerResolverTest extends TestCase {
 	 * TC-9: ambiguous question text is a hard config error, never a guess.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/nextcloud-forms-connector/spec.md#scenario-ambiguous-question-text-is-a-hard-config-error-never-a-guess
 	 */
 	public function testAmbiguousQuestionTextThrowsNamingBothIds(): void {
 		$questions = [
@@ -120,6 +126,8 @@ class FormsAnswerResolverTest extends TestCase {
 	 * TC-10: a multiple-choice question resolves to an array.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/nextcloud-forms-connector/spec.md#scenario-a-multiple-choice-question-resolves-to-an-array
 	 */
 	public function testMultipleTypeQuestionResolvesToArray(): void {
 		$questions = [['id' => 4, 'text' => 'Interested in', 'name' => '', 'type' => 'multiple']];
@@ -167,6 +175,8 @@ class FormsAnswerResolverTest extends TestCase {
 	 * TC unnumbered: an unanswered optional question resolves to null.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/nextcloud-forms-connector/spec.md#scenario-an-unanswered-optional-question-resolves-to-null
 	 */
 	public function testUnansweredQuestionResolvesToNull(): void {
 		$questions = [['id' => 9, 'text' => 'Optional feedback', 'name' => '', 'type' => 'long']];

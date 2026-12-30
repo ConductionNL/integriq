@@ -60,7 +60,7 @@ final class PersonalDataSetGuard {
 	 *
 	 * @spec openspec/specs/staff-timetable-sync/spec.md#requirement-only-allow-listed-fields-leave-the-hr-register-req-hrs-003
 	 */
-	public static function refusals(array $document): array {
+	public function refusals(array $document): array {
 		if (self::carriesPersonalData(document: $document) === false) {
 			return [];
 		}

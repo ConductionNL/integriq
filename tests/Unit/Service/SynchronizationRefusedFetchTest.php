@@ -52,10 +52,10 @@ class SynchronizationRefusedFetchTest extends TestCase {
 	private function close(array $fetchInfo): array {
 		$engine = (new ReflectionClass(SynchronizationService::class))->newInstanceWithoutConstructor();
 
-		$logs = $this->createMock(originalClassName: SynchronizationLogService::class);
+		$logs = $this->createMock(SynchronizationLogService::class);
 		$logs->method('update')->willReturnArgument(0);
 
-		$progress = $this->createMock(originalClassName: SynchronizationRunProgressService::class);
+		$progress = $this->createMock(SynchronizationRunProgressService::class);
 		$progress->method('finish')->willReturnCallback(
 			function (string $status, array $counters=[], ?string $message=null): void {
 				$this->finished[] = ['status' => $status, 'message' => $message];
@@ -83,6 +83,8 @@ class SynchronizationRefusedFetchTest extends TestCase {
 	 * A first page answered 400: the run fails and says what the source answered.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-a-refused-page-closes-the-run-as-failed-not-as-a-success-that-found-nothing
 	 */
 	public function testARefusedFirstPageFailsTheRun(): void {
 		[$status, $log] = $this->close(

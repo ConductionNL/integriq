@@ -54,6 +54,7 @@ use OCP\IConfig;
 use OCP\IRequest;
 use OCP\IRequestId;
 use OCP\IURLGenerator;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -66,9 +67,8 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  * envelope) and the dispatch, and records every rule, mapping, call, trace
  * and log against a golden file. Regenerate it on the code it must describe
  * with ENDPOINT_HANDLE_GOLDEN=1.
- *
- * @covers \OCA\Integriq\Service\EndpointService
  */
+#[CoversClass(\OCA\Integriq\Service\EndpointService::class)]
 class EndpointServiceHandleRequestGoldenTest extends TestCase {
 
 	private const GOLDEN = __DIR__ . '/../../fixtures/endpoint/handle-request.json';
@@ -211,7 +211,7 @@ class EndpointServiceHandleRequestGoldenTest extends TestCase {
 		$mappings->method('getRuleMapping')->willReturnCallback(
 			function ($mappingId): Mapping {
 				$this->trace[] = ['mapping' => $mappingId];
-				return $this->createMock(originalClassName: Mapping::class);
+				return $this->createMock(Mapping::class);
 			}
 		);
 		$mappings->method('executeMapping')->willReturnCallback(
@@ -264,7 +264,7 @@ class EndpointServiceHandleRequestGoldenTest extends TestCase {
 					new AvgBsnPolicyRule(),
 					$this->createMock(ApprovalService::class),
 					$this->createMock(IRequestId::class),
-					$this->createMock(originalClassName: EngineFlowRunnerInterface::class),
+					$this->createMock(EngineFlowRunnerInterface::class),
 					$consumerScope,
 					$this->createMock(SchemaMapper::class),
 					$this->createMock(ORFileService::class),

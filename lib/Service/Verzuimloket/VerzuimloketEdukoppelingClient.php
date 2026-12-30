@@ -92,7 +92,7 @@ class VerzuimloketEdukoppelingClient implements VerzuimloketProviderInterface, S
 	public function getConfigSchema(): array {
 		return SignedEnvelopeDelivery::configSchema(
 			endpointDescription: 'DUO Verzuimloket Edukoppeling endpoint URL (WUS transport profile).',
-			certificateDescription: 'Broker credentialRef for the PKIoverheid / DUO software-vendor certificate. '
+			certificateNote: 'Broker credentialRef for the PKIoverheid / DUO software-vendor certificate. '
 				. 'Never stored here (ADR-007). Activation is gated on the DUO certificate holder decision '
 				. '(M3(c), open in decisions.md).'
 		);

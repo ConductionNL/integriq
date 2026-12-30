@@ -36,6 +36,7 @@ use OCA\Integriq\Service\SynchronizationContractService;
 use OCA\Integriq\Service\SynchronizationService;
 use OCA\OpenRegister\Service\FileService;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use ReflectionClass;
@@ -111,11 +112,11 @@ class OssCatalogueConnectorFragmentTest extends TestCase {
 	private function mappingService(): MappingService {
 		return OpenRegisterMappingEngine::mappingService(
 			test: $this,
-			callService: $this->createMock(originalClassName: CallService::class),
-			fileService: $this->createMock(originalClassName: FileService::class),
-			objectService: $this->createMock(originalClassName: ObjectService::class),
-			orObjectService: $this->createMock(originalClassName: OrObjectService::class),
-			synchronizationContractService: $this->createMock(originalClassName: SynchronizationContractService::class),
+			callService: $this->createMock(CallService::class),
+			fileService: $this->createMock(FileService::class),
+			objectService: $this->createMock(ObjectService::class),
+			orObjectService: $this->createMock(OrObjectService::class),
+			synchronizationContractService: $this->createMock(SynchronizationContractService::class),
 		);
 	}//end mappingService()
 
@@ -187,10 +188,10 @@ class OssCatalogueConnectorFragmentTest extends TestCase {
 	 * @param string $filename The fragment's basename.
 	 * @param string $source   The source value the rows carry.
 	 *
-	 * @dataProvider fragmentProvider
 	 *
 	 * @return void
 	 */
+	#[DataProvider('fragmentProvider')]
 	public function testTheConnectorWritesOssProductAndItsJobShipsOff(string $filename, string $source): void {
 		$objects = $this->objects(filename: $filename);
 

@@ -77,7 +77,7 @@ final class DisableOriRuledEndpointsTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheSeededPersonAndMembershipEndpointsAreSwitchedOff(): void {
-		$this->repair()->run(output: $this->createMock(originalClassName: IOutput::class));
+		$this->repair()->run(output: $this->createMock(IOutput::class));
 
 		$this->assertFalse(condition: $this->stored['u-persons']['enabled']);
 		$this->assertFalse(condition: $this->stored['u-memberships']['enabled']);
@@ -98,11 +98,11 @@ final class DisableOriRuledEndpointsTest extends TestCase {
 	 * @return void
 	 */
 	public function testALaterUpgradeLeavesAnAdministratorsChoiceAlone(): void {
-		$this->repair()->run(output: $this->createMock(originalClassName: IOutput::class));
+		$this->repair()->run(output: $this->createMock(IOutput::class));
 		$this->stored['u-persons']['enabled'] = true;
 		$saves = $this->saves;
 
-		$this->repair()->run(output: $this->createMock(originalClassName: IOutput::class));
+		$this->repair()->run(output: $this->createMock(IOutput::class));
 
 		$this->assertTrue(condition: $this->stored['u-persons']['enabled']);
 		$this->assertSame(expected: $saves, actual: $this->saves);
@@ -119,7 +119,7 @@ final class DisableOriRuledEndpointsTest extends TestCase {
 		$this->stored['u-votes']['enabled'] = false;
 		$this->stored['u-voteevents']['enabled'] = false;
 
-		$this->repair()->run(output: $this->createMock(originalClassName: IOutput::class));
+		$this->repair()->run(output: $this->createMock(IOutput::class));
 
 		$this->assertSame(expected: 0, actual: $this->saves);
 		$this->assertTrue(condition: $this->config[DisableOriRuledEndpoints::MARKER_KEY]);
@@ -132,7 +132,7 @@ final class DisableOriRuledEndpointsTest extends TestCase {
 	 */
 	public function testAFailedSaveLeavesTheMarkerUnsetSoTheNextUpgradeRetries(): void {
 		$this->saveFails = true;
-		$output = $this->createMock(originalClassName: IOutput::class);
+		$output = $this->createMock(IOutput::class);
 		$output->expects($this->once())->method('warning');
 
 		$this->repair()->run(output: $output);
@@ -146,7 +146,7 @@ final class DisableOriRuledEndpointsTest extends TestCase {
 	 * @return DisableOriRuledEndpoints
 	 */
 	private function repair(): DisableOriRuledEndpoints {
-		$objects = $this->createMock(originalClassName: ObjectService::class);
+		$objects = $this->createMock(ObjectService::class);
 		$objects->method('findAll')->willReturnCallback(callback: 
 			function (array $config = []): array {
 				$this->assertSame(expected: 'integriq', actual: $config['filters']['register']);
@@ -175,10 +175,10 @@ final class DisableOriRuledEndpointsTest extends TestCase {
 				return new ObjectEntity();
 			}
 		);
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturn(value: $objects);
 
-		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$appConfig = $this->createMock(IAppConfig::class);
 		$appConfig->method('getValueBool')->willReturnCallback(
 			callback: fn (string $app, string $key, bool $default = false): bool => ($this->config[$key] ?? $default)
 		);

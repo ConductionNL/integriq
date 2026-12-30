@@ -158,6 +158,8 @@ class ScimProvisioningServiceTest extends TestCase {
 	 * nothing.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/directory-sync/spec.md#scenario-a-leaver-is-deactivated-the-same-day
 	 */
 	public function testADeactivationDisablesAndNeverDeletes(): void {
 		$user = $this->createMock(IUser::class);
@@ -181,7 +183,7 @@ class ScimProvisioningServiceTest extends TestCase {
 	 *
 	 * @spec openspec/specs/directory-sync/spec.md#scenario-a-leaver-is-deactivated-the-same-day
 	 *
-	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#scenario-a-leaver-is-deactivated-the-same-day
+	 * @spec openspec/specs/directory-sync/spec.md#scenario-a-leaver-is-deactivated-the-same-day
 	 */
 	public function testADeactivationIsRecorded(): void {
 		$user = $this->createMock(IUser::class);
@@ -251,9 +253,9 @@ class ScimProvisioningServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#scenario-a-consumer-cannot-make-itself-an-administrator
+	 * @spec openspec/specs/directory-sync/spec.md#scenario-a-consumer-cannot-make-itself-an-administrator
 	 *
-	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#requirement-scim-must-not-write-the-administrator-group-req-ds-008
+	 * @spec openspec/specs/directory-sync/spec.md#requirement-scim-must-not-write-the-administrator-group-req-ds-008
 	 */
 	public function testAConsumerCannotMakeItselfAnAdministrator(): void {
 		// The refusal must precede the lookup, so the group is never even resolved
@@ -292,11 +294,11 @@ class ScimProvisioningServiceTest extends TestCase {
 	 * absent from the incoming list, so a refusal placed after the removal loop
 	 * would pass a test that only checked the add path.
 	 *
-	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#scenario-a-consumer-cannot-empty-the-administrator-group
+	 * @spec openspec/specs/directory-sync/spec.md#scenario-a-consumer-cannot-empty-the-administrator-group
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#requirement-scim-must-not-write-the-administrator-group-req-ds-008
+	 * @spec openspec/specs/directory-sync/spec.md#requirement-scim-must-not-write-the-administrator-group-req-ds-008
 	 */
 	public function testAConsumerCannotEmptyTheAdministratorGroup(): void {
 		$this->groupManager->expects($this->never())->method('get');
@@ -342,7 +344,7 @@ class ScimProvisioningServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#requirement-scim-must-not-write-the-administrator-group-req-ds-008
+	 * @spec openspec/specs/directory-sync/spec.md#requirement-scim-must-not-write-the-administrator-group-req-ds-008
 	 */
 	public function testAdminIsRefusedEvenWhenDeclaredManaged(): void {
 		$this->groupManager->expects($this->never())->method('get');
@@ -369,7 +371,7 @@ class ScimProvisioningServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#requirement-a-scim-call-is-answered-as-a-named-consumer-req-ds-007
+	 * @spec openspec/specs/directory-sync/spec.md#requirement-a-scim-call-is-answered-as-a-named-consumer-req-ds-007
 	 */
 	public function testAConsumerCannotDeactivateAnAdministrator(): void {
 		$user = $this->createMock(IUser::class);
@@ -393,7 +395,7 @@ class ScimProvisioningServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#requirement-a-scim-call-is-answered-as-a-named-consumer-req-ds-007
+	 * @spec openspec/specs/directory-sync/spec.md#requirement-a-scim-call-is-answered-as-a-named-consumer-req-ds-007
 	 */
 	public function testAConsumerCannotRewriteAnAdministratorsEmail(): void {
 		$user = $this->createMock(IUser::class);
@@ -421,7 +423,7 @@ class ScimProvisioningServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 * @spec openspec/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
 	public function testAnUnboundedCountIsCapped(): void {
 		$this->userManager->expects($this->once())
@@ -438,9 +440,9 @@ class ScimProvisioningServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 * @spec openspec/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 *
-	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#scenario-a-page-size-is-bounded-and-an-unreadable-one-is-treated-as-absent
+	 * @spec openspec/specs/directory-sync/spec.md#scenario-a-scim-client-pages-past-the-first-page-2116
 	 */
 	public function testASmallerPageSizeIsHonoured(): void {
 		$this->userManager->expects($this->once())
@@ -468,9 +470,9 @@ class ScimProvisioningServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 * @spec openspec/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 *
-	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#scenario-a-page-size-is-bounded-and-an-unreadable-one-is-treated-as-absent
+	 * @spec openspec/specs/directory-sync/spec.md#scenario-a-scim-client-pages-past-the-first-page-2116
 	 */
 	public function testANegativeCountCannotBypassTheCap(): void {
 		$this->userManager->expects($this->never())->method('search');
@@ -492,7 +494,7 @@ class ScimProvisioningServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 * @spec openspec/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
 	public function testAFilteredLookupIsAlsoClamped(): void {
 		$this->userManager->expects($this->never())->method('get');
@@ -511,7 +513,7 @@ class ScimProvisioningServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 * @spec openspec/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
 	public function testListGroupsCapsAnUnboundedCount(): void {
 		$this->groupManager->expects($this->once())
@@ -528,7 +530,7 @@ class ScimProvisioningServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 * @spec openspec/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
 	public function testListGroupsRefusesANegativeCount(): void {
 		$this->groupManager->expects($this->never())->method('search');
@@ -542,7 +544,7 @@ class ScimProvisioningServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 * @spec openspec/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
 	public function testListGroupsHonoursASmallerPageSize(): void {
 		$this->groupManager->expects($this->once())
@@ -576,7 +578,7 @@ class ScimProvisioningServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 * @spec openspec/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
 	public function testAGroupsFullMembershipIsReturned(): void {
 		$members = [];
@@ -615,11 +617,11 @@ class ScimProvisioningServiceTest extends TestCase {
 	 * A group no connection declares is refused, and the refusal names it so an
 	 * operator can extend the mapping.
 	 *
-	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#scenario-an-unmanaged-group-is-refused-and-names-itself
+	 * @spec openspec/specs/directory-sync/spec.md#scenario-an-unmanaged-group-is-refused-and-names-itself
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#requirement-scim-writes-only-the-groups-a-connection-declares-it-manages-req-ds-009
+	 * @spec openspec/specs/directory-sync/spec.md#requirement-scim-writes-only-the-groups-a-connection-declares-it-manages-req-ds-009
 	 */
 	public function testAnUnmanagedGroupIsRefusedAndNamed(): void {
 		$this->groupManager->expects($this->never())->method('get');
@@ -646,9 +648,9 @@ class ScimProvisioningServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#requirement-scim-writes-only-the-groups-a-connection-declares-it-manages-req-ds-009
+	 * @spec openspec/specs/directory-sync/spec.md#requirement-scim-writes-only-the-groups-a-connection-declares-it-manages-req-ds-009
 	 *
-	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#scenario-no-configured-connection-means-no-writable-group
+	 * @spec openspec/specs/directory-sync/spec.md#scenario-no-configured-connection-means-no-writable-group
 	 */
 	public function testNoConfiguredConnectionRefusesEveryWrite(): void {
 		$this->groupManager->expects($this->never())->method('get');
@@ -666,11 +668,11 @@ class ScimProvisioningServiceTest extends TestCase {
 	/**
 	 * A declared managed group still reconciles exactly as it did before.
 	 *
-	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#scenario-a-managed-group-is-written-normally
+	 * @spec openspec/specs/directory-sync/spec.md#scenario-a-managed-group-is-written-normally
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#requirement-scim-writes-only-the-groups-a-connection-declares-it-manages-req-ds-009
+	 * @spec openspec/specs/directory-sync/spec.md#requirement-scim-writes-only-the-groups-a-connection-declares-it-manages-req-ds-009
 	 */
 	public function testAManagedGroupIsWrittenNormally(): void {
 		$dana = $this->createMock(IUser::class);

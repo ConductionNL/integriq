@@ -1,0 +1,13 @@
+{
+    "configuration": "parity-fixture",
+    "files": {
+        "sources": ["sources/crm.json", "sources/no-slug.json"],
+        "mappings": ["mappings/contact-to-person.json"],
+        "rules": ["rules/only-active.json"],
+        "endpoints": ["endpoints/contacts.json"],
+        "synchronizations": ["synchronizations/crm-contacts.json"],
+        "jobs": ["jobs/nightly.json"],
+        "flows": ["flows/on-contact.json"]
+    },
+    "format": 1
+}

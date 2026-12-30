@@ -227,6 +227,7 @@ class MappingExecutionRequestedListenerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/woo-index-mapping/spec.md#requirement-a-sibling-app-runs-a-mapping-by-slug-through-a-typed-event-req-woom-001
+	 * @spec openspec/specs/woo-index-mapping/spec.md#scenario-an-unknown-slug-is-refused
 	 */
 	public function testAnUnknownSlugIsRefused(): void {
 		$event = $this->dispatch(slug: 'does-not-exist', input: []);
@@ -242,6 +243,7 @@ class MappingExecutionRequestedListenerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/woo-index-mapping/spec.md#requirement-a-mapping-names-the-apps-allowed-to-run-it-by-event-req-woom-002
+	 * @spec openspec/specs/woo-index-mapping/spec.md#scenario-a-mapping-written-for-a-synchronization-is-not-callable
 	 */
 	public function testAMappingWithoutCallableByIsNotCallable(): void {
 		$event = $this->dispatch(slug: 'lowercase-keys', input: ['in' => 'x']);
@@ -283,7 +285,7 @@ class MappingExecutionRequestedListenerTest extends TestCase {
 	 */
 	public function testAnAppEventLooksTheMappingUpWithoutTheCallersScope(): void {
 		$seen = [];
-		$orObjectService = $this->createMock(originalClassName: OrObjectService::class);
+		$orObjectService = $this->createMock(OrObjectService::class);
 		$orObjectService->method('find')->willReturnCallback(
 			function (...$args) use (&$seen): ObjectEntity {
 				$seen[] = ['rbac' => ($args['_rbac'] ?? $args[2] ?? true), 'multitenancy' => ($args['_multitenancy'] ?? $args[3] ?? true)];
@@ -292,11 +294,11 @@ class MappingExecutionRequestedListenerTest extends TestCase {
 		);
 		$mappingService = OpenRegisterMappingEngine::mappingService(
 			test: $this,
-			callService: $this->createMock(originalClassName: CallService::class),
-			fileService: $this->createMock(originalClassName: FileService::class),
-			objectService: $this->createMock(originalClassName: ObjectService::class),
+			callService: $this->createMock(CallService::class),
+			fileService: $this->createMock(FileService::class),
+			objectService: $this->createMock(ObjectService::class),
 			orObjectService: $orObjectService,
-			synchronizationContractService: $this->createMock(originalClassName: SynchronizationContractService::class),
+			synchronizationContractService: $this->createMock(SynchronizationContractService::class),
 		);
 		$listener = new MappingExecutionRequestedListener(mappingService: $mappingService, logger: new NullLogger());
 

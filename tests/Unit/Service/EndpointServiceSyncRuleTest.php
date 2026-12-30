@@ -111,10 +111,9 @@ class EndpointServiceSyncRuleTest extends TestCase {
 			}
 		);
 
-		$openRegisters = $this->getMockBuilder(ORObjectService::class)
+		$openRegisters = $this->getMockBuilder(\OCA\Integriq\Tests\Helpers\MockableWith::type(ORObjectService::class, ['clearCurrents']))
 			->disableOriginalConstructor()
-			->onlyMethods(['find'])
-			->addMethods(['clearCurrents'])
+			->onlyMethods(['find', 'clearCurrents'])
 			->getMock();
 		$openRegisters->method('clearCurrents')->willReturnCallback(
 			function () {
@@ -152,7 +151,7 @@ class EndpointServiceSyncRuleTest extends TestCase {
 			new AvgBsnPolicyRule(),
 			$this->createMock(ApprovalService::class),
 			$this->createMock(IRequestId::class),
-			$this->createMock(originalClassName: EngineFlowRunnerInterface::class),
+			$this->createMock(EngineFlowRunnerInterface::class),
 			$this->createMock(ConsumerScopeService::class),
 			$this->createMock(SchemaMapper::class),
 			$this->createMock(FileService::class),

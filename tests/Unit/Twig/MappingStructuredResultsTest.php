@@ -27,7 +27,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * A list-valued rule keeps its native type through the mapping engine instead of becoming a JSON string.
  *
- * @spec openspec/changes/mapping-structured-results/specs/flow-sync-steps/spec.md#scenario-a-split-lands-as-a-list
+ * @spec openspec/specs/flow-sync-steps/spec.md#scenario-a-split-lands-as-a-list
  */
 final class MappingStructuredResultsTest extends TestCase {
 
@@ -71,8 +71,8 @@ final class MappingStructuredResultsTest extends TestCase {
 		$chunks = $this->rule(rule: '{{ textChunks(body, 9) }}', input: ['body' => 'alpha beta gamma']);
 
 		$this->assertIsArray(actual: $chunks);
-		$this->assertGreaterThan(expected: 1, actual: count($chunks));
-		$this->assertContainsOnly(type: 'string', haystack: $chunks);
+		$this->assertGreaterThan(minimum: 1, actual: count($chunks));
+		$this->assertContainsOnlyString($chunks);
 	}//end testASplitLandsAsAList()
 
 	/**

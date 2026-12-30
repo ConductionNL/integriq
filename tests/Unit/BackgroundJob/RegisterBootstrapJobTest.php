@@ -25,15 +25,15 @@ use OCA\Integriq\Repair\InitializeRegisterInterface;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IAppConfig;
 use OCP\Migration\IOutput;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
 /**
  * The job runs the register repair step once per installed version.
- *
- * @covers \OCA\Integriq\BackgroundJob\RegisterBootstrapJob
  */
+#[CoversClass(\OCA\Integriq\BackgroundJob\RegisterBootstrapJob::class)]
 class RegisterBootstrapJobTest extends TestCase {
 
 	/**

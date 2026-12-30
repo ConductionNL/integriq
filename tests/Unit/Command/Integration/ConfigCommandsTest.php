@@ -95,11 +95,11 @@ class ConfigCommandsTest extends TestCase {
 		$this->configurations = $this->createMock(ConfigurationServiceInterface::class);
 		$this->preview        = $this->createMock(ConfigurationImportPreviewServiceInterface::class);
 		$this->codec          = new ConfigurationDirectoryCodec(sensitiveFields: new SensitiveFieldRegistry());
-		$this->userManager    = $this->createMock(originalClassName: IUserManager::class);
-		$this->objectService  = $this->createMock(originalClassName: OrObjectService::class);
+		$this->userManager    = $this->createMock(IUserManager::class);
+		$this->objectService  = $this->createMock(OrObjectService::class);
 		$this->actedAs        = [];
 
-		$admin = $this->createMock(originalClassName: IUser::class);
+		$admin = $this->createMock(IUser::class);
 		$admin->method('getUID')->willReturn('admin');
 		$this->userManager->method('get')->willReturnMap([['admin', $admin]]);
 		$this->objectService->method('runAs')->willReturnCallback(

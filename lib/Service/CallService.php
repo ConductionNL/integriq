@@ -308,6 +308,9 @@ class CallService implements CallServiceInterface {
 	 * and three optional source kinds); every call site names its arguments, so a
 	 * parameter object would only move the list.
 	 *
+	 * @psalm-suppress InternalClass  Twig marks its sandbox extension internal; it is the only way to
+	 * @psalm-suppress InternalMethod sandbox a template, and WebhookTemplates builds its sandbox the same way.
+	 *
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-brokered-dispatch-through-credentialbrokerservice-req-sbc-002
 	 */
 	public function __construct(
@@ -824,20 +827,18 @@ class CallService implements CallServiceInterface {
 	 */
 	public function removeFiles(array $config): void {
 		if (isset($config['cert']) === true) {
+			$filename = $config['cert'];
 			if (is_array($config['cert']) === true) {
 				$filename = $config['cert'][0];
-			} else {
-				$filename = $config['cert'];
 			}
 
 			$this->removeFile(filename: $filename);
 		}
 
 		if (isset($config['ssl_key']) === true) {
+			$filename = $config['ssl_key'];
 			if (is_array($config['ssl_key']) === true) {
 				$filename = $config['ssl_key'][0];
-			} else {
-				$filename = $config['ssl_key'];
 			}
 
 			$this->removeFile(filename: $filename);
@@ -1095,10 +1096,9 @@ class CallService implements CallServiceInterface {
 			// Some sources carry just `localhost:8080` with no scheme.
 			$location = preg_replace('/^https?:\/\//i', '', $location);
 			$hostNoPath = strstr((string)$location, '/', true);
+			$host       = (string)$location;
 			if ($hostNoPath !== false) {
 				$host = (string)$hostNoPath;
-			} else {
-				$host = (string)$location;
 			}
 
 			$hostNoPort = strstr($host, ':', true);
@@ -1264,11 +1264,13 @@ class CallService implements CallServiceInterface {
 			// parameters, so this substitutes the page value into the body at
 			// the configured dot-path instead. Defaults to the pre-existing
 			// query-string substitution when `paginationIn` is absent/`query`.
+			if (($pagination['paginationIn'] ?? 'query') !== 'body') {
+				$config['query'][$pagination['paginationQuery']] = $pagination['page'];
+			}
+
 			if (($pagination['paginationIn'] ?? 'query') === 'body') {
 				$config = $this->applyBodyPagination(config: array_merge($config, ['pagination' => $pagination]));
 				unset($config['pagination']);
-			} else {
-				$config['query'][$pagination['paginationQuery']] = $pagination['page'];
 			}
 		}
 
@@ -2240,10 +2242,9 @@ class CallService implements CallServiceInterface {
 		$statusCode = $data['response']['statusCode'];
 
 		[$successExpires, $errorExpires] = $expires;
+		$expiresChosen = $errorExpires;
 		if ($statusCode < 400) {
 			$expiresChosen = $successExpires;
-		} else {
-			$expiresChosen = $errorExpires;
 		}
 
 		// A call to a source is an outbound call. The source logs page is scoped
@@ -2696,10 +2697,9 @@ class CallService implements CallServiceInterface {
 	private function sleepRetryBackoff(array $policy, int $attempt): void {
 		$base = (int)$policy['baseDelayMs'];
 
+		$delay = $base;
 		if (($policy['backoffStrategy'] ?? 'fixed') === 'exponential') {
 			$delay = (int)min(($base * (2 ** ($attempt - 1))), (int)$policy['maxDelayMs']);
-		} else {
-			$delay = $base;
 		}
 
 		if (($policy['jitter'] ?? false) === true) {

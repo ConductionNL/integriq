@@ -27,17 +27,19 @@ use OCA\Integriq\EventListener\ExchangeRateRequestedListener;
 use OCA\Integriq\EventListener\ExchangeRateService;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\EventDispatcher\Event;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
 /**
- * @covers \OCA\Integriq\EventListener\ExchangeRateRequestedListener
- * @covers \OCA\Integriq\Event\ExchangeRateRequestedEvent
- * @uses   \OCA\Integriq\EventListener\ExchangeRateService
  *
  * @spec openspec/changes/archive/2026-11-21-sources-ecb-exchange-rates/specs/exchange-rate-source/spec.md#requirement-a-sibling-app-asks-for-a-rate-on-a-date-req-fx-002
  */
+#[CoversClass(\OCA\Integriq\EventListener\ExchangeRateRequestedListener::class)]
+#[CoversClass(\OCA\Integriq\Event\ExchangeRateRequestedEvent::class)]
+#[UsesClass(\OCA\Integriq\EventListener\ExchangeRateService::class)]
 class ExchangeRateRequestedListenerTest extends TestCase {
 
 	/**
@@ -73,6 +75,8 @@ class ExchangeRateRequestedListenerTest extends TestCase {
 	 * Shillinq books a dollar invoice on a Sunday: Friday's rate, inverted.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/exchange-rate-source/spec.md#scenario-shillinq-books-a-dollar-invoice-on-a-sunday
 	 */
 	public function testShillinqBooksADollarInvoiceOnASunday(): void {
 		$event = new ExchangeRateRequestedEvent(sourceApp: 'shillinq', baseCurrency: 'usd', quoteCurrency: 'EUR', asOf: '2026-09-27');
@@ -90,6 +94,8 @@ class ExchangeRateRequestedListenerTest extends TestCase {
 	 * A pair without the euro is derived through the euro and says so.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/exchange-rate-source/spec.md#scenario-a-pair-without-the-euro
 	 */
 	public function testAPairWithoutTheEuroIsDerived(): void {
 		$event = new ExchangeRateRequestedEvent(
@@ -110,6 +116,8 @@ class ExchangeRateRequestedListenerTest extends TestCase {
 	 * No rate within the allowed age: refusal `no-rate` with the newest date, no exception.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/exchange-rate-source/spec.md#scenario-no-recent-rate
 	 */
 	public function testNoRecentRateIsRefusedNotThrown(): void {
 		$logger = $this->createMock(LoggerInterface::class);

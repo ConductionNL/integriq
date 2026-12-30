@@ -32,6 +32,7 @@ namespace OCA\Integriq\Notification;
 
 use InvalidArgumentException;
 use OCA\Integriq\Kernel\AppIdentity;
+use OCP\IL10N;
 use OCP\IURLGenerator;
 use OCP\L10N\IFactory;
 use OCP\Notification\INotification;
@@ -123,11 +124,7 @@ class ApprovalNotifier implements INotifier {
 	 * @spec openspec/specs/approval-workflow/spec.md
 	 */
 	public function prepare(INotification $notification, string $languageCode): INotification {
-		if ($notification->getApp() !== AppIdentity::APP_ID) {
-			throw $this->unknownNotification();
-		}
-
-		if ($notification->getSubject() !== 'approval_pending') {
+		if ($notification->getApp() !== AppIdentity::APP_ID || $notification->getSubject() !== 'approval_pending') {
 			throw $this->unknownNotification();
 		}
 
@@ -147,6 +144,22 @@ class ApprovalNotifier implements INotifier {
 			)
 		);
 
+		$this->parseActions(l: $l, notification: $notification);
+
+		return $notification;
+	}//end prepare()
+
+	/**
+	 * Give each Approve/Reject action its parsed label.
+	 *
+	 * @param IL10N         $l            The localisation.
+	 * @param INotification $notification The notification whose actions are parsed.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/approval-workflow/spec.md
+	 */
+	private function parseActions(IL10N $l, INotification $notification): void {
 		foreach ($notification->getActions() as $action) {
 			$label = $l->t('Reject');
 			if ($action->getLabel() === 'approve') {
@@ -155,7 +168,5 @@ class ApprovalNotifier implements INotifier {
 
 			$notification->addParsedAction($action->setParsedLabel($label));
 		}
-
-		return $notification;
-	}//end prepare()
+	}//end parseActions()
 }//end class

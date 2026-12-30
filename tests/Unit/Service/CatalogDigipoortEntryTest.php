@@ -10,7 +10,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/connectors-digipoort-sbr-filing/tasks.md#task-4-catalogue-item-log-page-and-docs
+ * @spec openspec/changes/archive/2026-12-26-connectors-digipoort-sbr-filing/tasks.md#task-4-catalogue-item-log-page-and-docs
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -24,14 +24,14 @@ use OCA\Integriq\Service\CatalogRegistryService;
 use OCA\OpenRegister\Service\Integration\IntegrationRegistry;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
 /**
  * The catalogue lists Digipoort under Tax filing, backed by the dormant seeded source.
- *
- * @covers \OCA\Integriq\Service\CatalogRegistryService
  */
+#[CoversClass(\OCA\Integriq\Service\CatalogRegistryService::class)]
 class CatalogDigipoortEntryTest extends TestCase {
 	/**
 	 * The service over the shipped fragments.

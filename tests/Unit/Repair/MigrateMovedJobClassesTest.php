@@ -32,28 +32,32 @@ use OCA\Integriq\Service\Job\FlowAction;
 use OCA\Integriq\Service\Job\PingAction;
 use OCA\Integriq\Service\Job\SynchronizationAction;
 use OCA\Integriq\Service\Synchronization\FetchFilesJob;
+use OCA\Integriq\Service\SystemWrite;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
 use OCP\DB\QueryBuilder\IExpressionBuilder;
 use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\IDBConnection;
 use OCP\Migration\IOutput;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
 use RuntimeException;
 use Throwable;
+use OCA\OpenRegister\Kernel\Contracts\SystemOperationContextInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
 /**
  * Tests the moved-class rewrite on job objects and on queued background jobs.
- *
- * @covers \OCA\Integriq\Repair\MigrateMovedJobClasses
- * @uses   \OCA\Integriq\Repair\MigrateStoredJobClasses
- * @uses   \OCA\Integriq\Service\Job\MovedJobClasses
- * @uses   \OCA\Integriq\Service\SystemWrite
  */
+#[CoversClass(\OCA\Integriq\Repair\MigrateMovedJobClasses::class)]
+#[UsesClass(\OCA\Integriq\Repair\MigrateStoredJobClasses::class)]
+#[UsesClass(\OCA\Integriq\Service\Job\MovedJobClasses::class)]
+#[UsesClass(\OCA\Integriq\Service\SystemWrite::class)]
 class MigrateMovedJobClassesTest extends TestCase {
 	/**
 	 * Every old name with the name it must be rewritten to.
@@ -191,9 +195,8 @@ class MigrateMovedJobClassesTest extends TestCase {
 	 * @param string $newName The expected name
 	 *
 	 * @return void
-	 *
-	 * @dataProvider movedNames
 	 */
+	#[DataProvider('movedNames')]
 	public function testRewritesTheOldNameOnAJobObject(string $oldName, string $newName): void {
 		$rows = ['job-1' => ['name' => 'Nightly', 'jobClass' => $oldName, 'arguments' => ['x' => 1]]];
 		$updates = [];
@@ -202,6 +205,37 @@ class MigrateMovedJobClassesTest extends TestCase {
 
 		$this->assertSame(['name' => 'Nightly', 'jobClass' => $newName, 'arguments' => ['x' => 1]], $rows['job-1']);
 	}//end testRewritesTheOldNameOnAJobObject()
+
+	/**
+	 * The pass runs in the system scope of the SystemWrite the step is given,
+	 * the one the container builds with OpenRegister's scope contract. A step
+	 * that dropped it got a SystemWrite without a container, which refuses on
+	 * an OpenRegister that only offers the contract, so `occ maintenance:repair`
+	 * reported an error and exited 1.
+	 *
+	 * @return void
+	 */
+	public function testThePassRunsInTheGivenSystemScope(): void {
+		$rows = ['job-1' => ['jobClass' => 'OCA\\Integriq\\Action\\PingAction']];
+		$updates = [];
+		$scope = $this->createMock(SystemOperationContextInterface::class);
+		$scope->expects($this->once())->method('run')->willReturnCallback(static fn (callable $operation) => $operation());
+		$scopeContainer = $this->createMock(ContainerInterface::class);
+		$scopeContainer->method('get')->with(SystemWrite::CONTRACT)->willReturn($scope);
+
+		$store = $this->makeStore($rows);
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->with(OrObjectService::class)->willReturn($store);
+		$step = new MigrateMovedJobClasses(
+			$container,
+			new NullLogger(),
+			$this->makeConnection($updates),
+			new SystemWrite(container: $scopeContainer)
+		);
+		$step->run($this->createMock(IOutput::class));
+
+		$this->assertSame(['jobClass' => PingAction::class], $rows['job-1']);
+	}//end testThePassRunsInTheGivenSystemScope()
 
 	/**
 	 * A second run over what the first run wrote changes nothing.

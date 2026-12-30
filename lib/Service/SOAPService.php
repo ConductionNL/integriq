@@ -161,11 +161,11 @@ class SOAPService {
 
 		unset($passedConfig['wsdl'], $passedConfig['soapVersion']);
 
-		if ($permanent === true) {
-			$wsdlProvider = new PermanentWsdlLoaderProvider(new Psr18Loader($this->client, new HttpFactory()));
-		} else {
-			$wsdlProvider = new TemporaryWsdlLoaderProvider(new Psr18Loader($this->client, new HttpFactory()));
-		}
+		$loader       = new Psr18Loader($this->client, new HttpFactory());
+		$wsdlProvider = match ($permanent) {
+			true => new PermanentWsdlLoaderProvider($loader),
+			default => new TemporaryWsdlLoaderProvider($loader),
+		};
 
 		try {
 			$engine = new SimpleEngine(

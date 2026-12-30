@@ -32,6 +32,8 @@ use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IRequest;
 use OCP\IUser;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use RuntimeException;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
@@ -39,15 +41,15 @@ use Psr\Log\NullLogger;
 /**
  * The public vendor callback route.
  *
- * @covers \OCA\Integriq\Controller\SmsStatusController
- * @covers \OCA\Integriq\Service\Sms\SmsReceiptDelivery
- * @uses   \OCA\Integriq\Service\Dso\DsoIdentity
- * @uses   \OCA\Integriq\Service\Sms\SmsStatusCallback
- * @uses   \OCA\Integriq\Exception\SmsProviderException
  *
  * @spec openspec/changes/archive/2026-11-24-messaging-sms-providers-and-notifynl-mail/specs/notifynl-sms-channel/spec.md#requirement-vendor-delivery-status-reaches-the-stored-message-req-smsp-004
  * @spec openspec/changes/archive/2026-11-30-sms-status-callback-on-the-consumer-model/specs/notifynl-sms-channel/spec.md#requirement-a-vendor-delivery-receipt-acts-as-the-sms-status-connections-account-req-smsp-006
  */
+#[CoversClass(\OCA\Integriq\Controller\SmsStatusController::class)]
+#[CoversClass(\OCA\Integriq\Service\Sms\SmsReceiptDelivery::class)]
+#[UsesClass(\OCA\Integriq\Service\Dso\DsoIdentity::class)]
+#[UsesClass(\OCA\Integriq\Service\Sms\SmsStatusCallback::class)]
+#[UsesClass(\OCA\Integriq\Exception\SmsProviderException::class)]
 class SmsStatusControllerTest extends TestCase {
 
 	/**
@@ -72,11 +74,11 @@ class SmsStatusControllerTest extends TestCase {
 	 * @return WebhookGateInterface
 	 */
 	private function gate(?JSONResponse $refusal = null): WebhookGateInterface {
-		$gate = $this->createMock(originalClassName: WebhookGateInterface::class);
+		$gate = $this->createMock(WebhookGateInterface::class);
 		$gate->method('identifyAccount')->willReturnCallback(
 			function (string $profile) use ($refusal): DsoIdentity|JSONResponse {
 				$this->calls[] = 'identify ' . $profile;
-				return ($refusal ?? new DsoIdentity(account: $this->createMock(originalClassName: IUser::class), consumerUuid: 'consumer-sms'));
+				return ($refusal ?? new DsoIdentity(account: $this->createMock(IUser::class), consumerUuid: 'consumer-sms'));
 			}
 		);
 		$gate->method('deliver')->willReturnCallback(
@@ -210,7 +212,7 @@ class SmsStatusControllerTest extends TestCase {
 	 * @spec openspec/changes/archive/2026-11-30-sms-status-callback-on-the-consumer-model/specs/notifynl-sms-channel/spec.md#scenario-a-signed-receipt-without-a-session-is-stored-as-the-connections-account
 	 */
 	public function testTheCallbackRunsAsTheConnectionsAccount(): void {
-		$service = $this->createMock(originalClassName: SmsStatusCallbackService::class);
+		$service = $this->createMock(SmsStatusCallbackService::class);
 		$service->method('sourceFor')->willReturnCallback(
 			function (): ObjectEntity {
 				$this->calls[] = 'sourceFor';
@@ -242,7 +244,7 @@ class SmsStatusControllerTest extends TestCase {
 	 * @spec openspec/changes/archive/2026-11-30-sms-status-callback-on-the-consumer-model/specs/notifynl-sms-channel/spec.md#scenario-a-missing-connection-answers-503
 	 */
 	public function testAnUnusableConnectionAnswers503AndLooksAtNothing(): void {
-		$service = $this->createMock(originalClassName: SmsStatusCallbackService::class);
+		$service = $this->createMock(SmsStatusCallbackService::class);
 		$service->expects($this->never())->method('sourceFor');
 		$service->expects($this->never())->method('receive');
 		$refusal = new JSONResponse(data: ['error' => 'smsstatus_connection_not_configured'], statusCode: Http::STATUS_SERVICE_UNAVAILABLE);
@@ -262,7 +264,7 @@ class SmsStatusControllerTest extends TestCase {
 	 * @spec openspec/changes/archive/2026-11-30-sms-status-callback-on-the-consumer-model/specs/notifynl-sms-channel/spec.md#scenario-a-refused-write-answers-503
 	 */
 	public function testARefusedWriteAnswers503(): void {
-		$service = $this->createMock(originalClassName: SmsStatusCallbackService::class);
+		$service = $this->createMock(SmsStatusCallbackService::class);
 		$service->method('sourceFor')->willReturn(new ObjectEntity());
 		$service->method('receive')->willThrowException(new RuntimeException(message: 'update refused'));
 

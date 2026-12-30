@@ -21,11 +21,10 @@ namespace OCA\Integriq\Tests\Unit\BackgroundJob;
 use OCA\Integriq\BackgroundJob\MessageRetryJobScheduler;
 use OCA\Integriq\BackgroundJob\StufZdsRetryJob;
 use OCP\BackgroundJob\IJobList;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Integriq\BackgroundJob\MessageRetryJobScheduler
- */
+#[CoversClass(\OCA\Integriq\BackgroundJob\MessageRetryJobScheduler::class)]
 class MessageRetryJobSchedulerTest extends TestCase {
 
 	public function testARetryIsScheduledAsAStufZdsRetryJobForThatMessage(): void {

@@ -592,4 +592,19 @@ final class EBoekhoudenShillinqPackageTest extends TestCase {
 		$this->assertSame(expected: ['!' => [['var' => 'json.changes.relationChanges.items.0']]], actual: $nodes['relations-route']['config']['rules'][0]['condition']);
 		$this->assertSame(expected: 'changes.relationChanges.items', actual: $nodes['relations']['config']['path']);
 	}//end testThePullFlowReadsOnlyTheRelationsToRead()
+
+	/**
+	 * A re-run of the same source data answers the same source references and hashes, so shillinq writes nothing new.
+	 *
+	 * @return void
+	 */
+	public function testARerunOfTheSameDataAnswersTheSameReferencesAndHashes(): void {
+		$mutation = self::json(self::FIXTURES . '/mutation-302.json');
+		$first    = $this->map('eboekhouden-mutation', ['mutation' => $mutation, 'ledgerCodes' => self::ledgerCodes()])['transaction'];
+		$second   = $this->map('eboekhouden-mutation', ['mutation' => $mutation, 'ledgerCodes' => self::ledgerCodes()])['transaction'];
+
+		$this->assertSame(expected: $first['sourceRef'], actual: $second['sourceRef']);
+		$this->assertSame(expected: $first['hash'], actual: $second['hash']);
+		$this->assertMatchesRegularExpression(pattern: '/^[0-9a-f]{64}$/', string: $first['hash']);
+	}//end testARerunOfTheSameDataAnswersTheSameReferencesAndHashes()
 }//end class

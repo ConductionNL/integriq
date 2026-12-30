@@ -30,6 +30,7 @@ namespace OCA\Integriq\Tests\Unit\Settings;
 
 use OCA\Integriq\Controller\DSOController;
 use OCA\Integriq\Service\DsoIngestService;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -63,10 +64,10 @@ class DsoVerzoekDeclaresNoCaseHandoffTest extends TestCase {
 	 *
 	 * @param string $file The register file, relative to the app root.
 	 *
-	 * @dataProvider registers
 	 *
 	 * @return void
 	 */
+	#[DataProvider('registers')]
 	public function testTheVerzoekSchemaDeclaresNoHandoff(string $file): void {
 		$register = json_decode((string)file_get_contents($this->root() . '/' . $file), true);
 		$schema = ($register['components']['schemas']['dso_verzoek'] ?? null);

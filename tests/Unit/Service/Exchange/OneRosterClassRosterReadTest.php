@@ -15,7 +15,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/class-roster-import-target/specs/exchange-jobs/spec.md#requirement-a-class-roster-import-job-reads-the-schools-classes-from-the-oneroster-source-its-scope-names
+ * @spec openspec/specs/exchange-jobs/spec.md#requirement-a-class-roster-import-job-reads-the-schools-classes-from-the-oneroster-source-its-scope-names
  */
 
 declare(strict_types=1);
@@ -26,13 +26,13 @@ use OCA\Integriq\Adapters\Support\SupplierCallException;
 use OCA\Integriq\Adapters\Support\SupplierSourceCall;
 use OCA\Integriq\Service\Exchange\OneRosterClassRoster;
 use OCA\Integriq\Service\Exchange\OneRosterClassRosterRead;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * A OneRoster source is read page by page into class-roster job records.
- *
- * @covers \OCA\Integriq\Service\Exchange\OneRosterClassRosterRead
  */
+#[CoversClass(\OCA\Integriq\Service\Exchange\OneRosterClassRosterRead::class)]
 final class OneRosterClassRosterReadTest extends TestCase {
 
 	/**
@@ -50,7 +50,7 @@ final class OneRosterClassRosterReadTest extends TestCase {
 	 * @return OneRosterClassRosterRead
 	 */
 	private function read(array $collections): OneRosterClassRosterRead {
-		$calls = $this->createMock(originalClassName: SupplierSourceCall::class);
+		$calls = $this->createMock(SupplierSourceCall::class);
 		$calls->method('json')->willReturnCallback(
 			function (string $slug, string $endpoint, string $method='GET', array $config=[], bool $withholdBodies=false) use ($collections): array {
 				$offset        = (int) $config['query']['offset'];
@@ -73,7 +73,7 @@ final class OneRosterClassRosterReadTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/class-roster-import-target/specs/exchange-jobs/spec.md#scenario-the-job-reads-its-source-and-hands-the-classes-to-learniq
+	 * @spec openspec/specs/exchange-jobs/spec.md#scenario-the-job-reads-its-source-and-hands-the-classes-to-learniq
 	 */
 	public function testTheCollectionsBecomeOneRecordPerClass(): void {
 		$records = $this->read(
@@ -126,7 +126,7 @@ final class OneRosterClassRosterReadTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/class-roster-import-target/specs/exchange-jobs/spec.md#scenario-a-school-with-more-classes-than-one-page
+	 * @spec openspec/specs/exchange-jobs/spec.md#scenario-a-school-with-more-classes-than-one-page
 	 */
 	public function testALongCollectionIsReadPageByPage(): void {
 		$classes = [];
@@ -150,7 +150,7 @@ final class OneRosterClassRosterReadTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/class-roster-import-target/specs/exchange-jobs/spec.md#scenario-a-job-without-a-source-or-with-a-failing-source-hands-nothing-over
+	 * @spec openspec/specs/exchange-jobs/spec.md#scenario-a-job-without-a-source-or-with-a-failing-source-hands-nothing-over
 	 */
 	public function testAnAnswerWithoutTheCollectionStopsTheRead(): void {
 		$this->expectException(exception: SupplierCallException::class);
@@ -165,10 +165,10 @@ final class OneRosterClassRosterReadTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/class-roster-import-target/specs/exchange-jobs/spec.md#scenario-a-school-with-more-classes-than-one-page
+	 * @spec openspec/specs/exchange-jobs/spec.md#scenario-a-school-with-more-classes-than-one-page
 	 */
 	public function testAReadWithoutEndStopsAtThePageLimit(): void {
-		$calls = $this->createMock(originalClassName: SupplierSourceCall::class);
+		$calls = $this->createMock(SupplierSourceCall::class);
 		$calls->method('json')->willReturn(['classes' => array_fill(0, OneRosterClassRosterRead::PAGE_SIZE, ['sourcedId' => 'cls-same'])]);
 		$read = new OneRosterClassRosterRead(calls: $calls, roster: new OneRosterClassRoster());
 

@@ -48,7 +48,7 @@ import DsoPkiSettings from './DsoPkiSettings.vue'
 import ErrorSinkSettings from './ErrorSinkSettings.vue'
 import EudiIssuerKeySettings from './EudiIssuerKeySettings.vue'
 import ExpressionSourceSettings from './ExpressionSourceSettings.vue'
-import GitHubAppConnectionSettings from './GitHubAppConnectionSettings.vue'
+import GitHubAppSettings from './GitHubAppSettings.vue'
 import IdpRegistrationSettings from './IdpRegistrationSettings.vue'
 import InformationCategoryStarterSetSettings from './InformationCategoryStarterSetSettings.vue'
 import IssueSyncPointer from './IssueSyncPointer.vue'
@@ -82,7 +82,7 @@ import { adminSettingsTabs } from './adminSettingsTabs.js'
  * @spec openspec/specs/connection-run-monitoring/spec.md#requirement-an-opened-alert-notifies-the-group-an-administrator-named-req-crun-005
  * @spec openspec/changes/archive/2026-10-07-digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#requirement-digital-post-is-stored-as-its-service-account-req-dpa-007
  * @spec openspec/changes/archive/2026-11-24-platform-admin-defaults/specs/logs-and-statistics/spec.md#requirement-an-administrator-sets-retention-on-the-admin-page-req-adef-002
- * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-the-transport-certificate-is-held-encrypted-and-named-by-reference-req-dpa-004
+ * @spec openspec/specs/digital-post-adapter/spec.md#requirement-the-transport-certificate-is-held-encrypted-and-named-by-reference-req-dpa-004
  * @spec openspec/changes/archive/2026-11-24-mapping-formats-and-lookups/specs/mapping-and-search/spec.md#requirement-the-lookup-allowlist-is-administered-and-every-change-is-recorded-req-mfl-005
  * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#requirement-administrators-maintain-the-activity-table-on-the-admin-settings-page-req-dso-012
  * @spec openspec/changes/archive/2026-11-20-call-log-personal-data-masking/specs/outbound-call-log/spec.md#requirement-personal-data-is-masked-before-a-body-is-logged-req-pdm-001
@@ -106,7 +106,7 @@ export default {
 		ErrorSinkSettings,
 		EudiIssuerKeySettings,
 		ExpressionSourceSettings,
-		GitHubAppConnectionSettings,
+		GitHubAppSettings,
 		IdpRegistrationSettings,
 		IssueSyncPointer,
 		MappingLookupSettings,

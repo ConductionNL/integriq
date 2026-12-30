@@ -101,6 +101,8 @@ class MigrationSourceRegistryTest extends TestCase {
 	 * A second incumbent is a registration. The engine is not touched.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/migration-sources/spec.md#scenario-a-second-incumbent-needs-no-engine-change
 	 */
 	public function testASecondAdapterIsJustAnotherRegistration(): void {
 		$registry = new MigrationSourceRegistry([$this->adapter('redmine')]);
@@ -115,6 +117,9 @@ class MigrationSourceRegistryTest extends TestCase {
 	 * The preview reports a count and a sample per kind, and writes nothing.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/migration-sources/spec.md#scenario-a-rehearsal-reads-the-real-system-and-writes-nothing
+	 * @spec openspec/specs/migration-sources/spec.md#scenario-an-administrator-sees-the-size-before-committing
 	 */
 	public function testThePreviewReportsCountsAndSamplesAndWritesNothing(): void {
 		$reader = new MigrationPreviewReader(new MigrationSourceRegistry([$this->adapter('redmine')]));
@@ -134,6 +139,8 @@ class MigrationSourceRegistryTest extends TestCase {
 	 * rather than presented as the size of the source.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/migration-sources/spec.md#scenario-a-truncated-read-says-truncated-not-small
 	 */
 	public function testATruncatedReadSaysTruncatedNotSmall(): void {
 		$reader = new MigrationPreviewReader(

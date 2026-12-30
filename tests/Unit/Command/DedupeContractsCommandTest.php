@@ -26,15 +26,15 @@ namespace OCA\Integriq\Tests\Unit\Command;
 use OCA\Integriq\Command\DedupeContracts;
 use OCA\Integriq\Service\SynchronizationContractServiceInterface;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Tester\CommandTester;
 
 /**
  * Dry run, apply, shortfall and synchronization discovery.
- *
- * @covers \OCA\Integriq\Command\DedupeContracts
  */
+#[CoversClass(\OCA\Integriq\Command\DedupeContracts::class)]
 class DedupeContractsCommandTest extends TestCase {
 
 	private SynchronizationContractServiceInterface&MockObject $contracts;

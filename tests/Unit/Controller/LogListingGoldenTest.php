@@ -32,6 +32,8 @@ use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IURLGenerator;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -43,11 +45,10 @@ use RuntimeException;
  *
  * Regenerate the golden file on the code it must describe with
  * LOG_LISTING_GOLDEN=1.
- *
- * @covers \OCA\Integriq\Controller\JobsController
- * @covers \OCA\Integriq\Controller\SynchronizationsController
- * @uses   \OCA\Integriq\Service\SearchService
  */
+#[CoversClass(\OCA\Integriq\Controller\JobsController::class)]
+#[CoversClass(\OCA\Integriq\Controller\SynchronizationsController::class)]
+#[UsesClass(\OCA\Integriq\Service\SearchService::class)]
 class LogListingGoldenTest extends TestCase {
 
 	private const GOLDEN = __DIR__ . '/../../fixtures/controller/log-listing.json';

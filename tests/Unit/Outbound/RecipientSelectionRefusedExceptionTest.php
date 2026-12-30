@@ -21,13 +21,13 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Outbound;
 
 use OCA\Integriq\Outbound\RecipientSelectionRefusedException;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The exception exposes what it was built with.
- *
- * @covers \OCA\Integriq\Outbound\RecipientSelectionRefusedException
  */
+#[CoversClass(\OCA\Integriq\Outbound\RecipientSelectionRefusedException::class)]
 class RecipientSelectionRefusedExceptionTest extends TestCase {
 
 	/**

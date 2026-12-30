@@ -23,14 +23,13 @@ use OCA\Integriq\Service\IBabsConnectorServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
 use OCP\AppFramework\Utility\ITimeFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 use OCA\Integriq\Tests\Support\LegacyObjectArgs;
 
-/**
- * @covers \OCA\Integriq\BackgroundJob\RISPollJob
- */
+#[CoversClass(\OCA\Integriq\BackgroundJob\RISPollJob::class)]
 class RISPollJobOutcomeTest extends TestCase {
 
 	/**

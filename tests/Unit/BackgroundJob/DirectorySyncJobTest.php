@@ -21,14 +21,13 @@ namespace OCA\Integriq\Tests\Unit\BackgroundJob;
 use OCA\Integriq\BackgroundJob\DirectorySyncJob;
 use OCA\Integriq\Directory\DirectorySyncServiceInterface;
 use OCP\AppFramework\Utility\ITimeFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionMethod;
 use RuntimeException;
 
-/**
- * @covers \OCA\Integriq\BackgroundJob\DirectorySyncJob
- */
+#[CoversClass(\OCA\Integriq\BackgroundJob\DirectorySyncJob::class)]
 class DirectorySyncJobTest extends TestCase {
 
 	private function runJob(DirectorySyncJob $job): void {

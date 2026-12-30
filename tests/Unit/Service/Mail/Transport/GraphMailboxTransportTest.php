@@ -26,15 +26,16 @@ use OCA\Integriq\Service\Mail\Transport\GraphMailboxTransport;
 use OCP\Http\Client\IClient;
 use OCP\Http\Client\IClientService;
 use OCP\Http\Client\IResponse;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
 /**
  * Graph transport refusals over a mocked HTTP client.
- *
- * @covers \OCA\Integriq\Service\Mail\Transport\GraphMailboxTransport
- * @uses   \OCA\Integriq\Exception\MailboxTransportException
  */
+#[CoversClass(\OCA\Integriq\Service\Mail\Transport\GraphMailboxTransport::class)]
+#[UsesClass(\OCA\Integriq\Exception\MailboxTransportException::class)]
 class GraphMailboxTransportTest extends TestCase {
 
 	/**
