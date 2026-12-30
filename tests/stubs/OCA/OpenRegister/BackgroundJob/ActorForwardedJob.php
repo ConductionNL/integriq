@@ -35,8 +35,9 @@ declare(strict_types=1);
 namespace OCA\OpenRegister\BackgroundJob;
 
 use OCA\OpenRegister\Service\Deferral\DeferredListenerContext;
-use OCA\OpenRegister\Service\OrganisationService;
+use OCA\OpenRegister\Service\OrganisationServiceInterface;
 use OCP\AppFramework\Utility\ITimeFactory;
+use OCA\OpenRegister\BackgroundJob\Support\ActorForwardingServices;
 use OCP\BackgroundJob\QueuedJob;
 use OCP\IUserManager;
 use OCP\IUserSession;
@@ -47,25 +48,29 @@ use Psr\Log\LoggerInterface;
  */
 abstract class ActorForwardedJob extends QueuedJob {
 
+	private readonly IUserSession $userSession;
+
+	private readonly IUserManager $userManager;
+
+	private readonly OrganisationServiceInterface $organisation;
+
+	protected readonly LoggerInterface $logger;
+
+	private readonly ?\OCA\OpenRegister\Service\Deferral\DeferredEntryStore $entryStore;
+
 	/**
-	 * Wire the identity plumbing shared by all actor-forwarded jobs.
+	 * Wire the identity plumbing shared by all actor-forwarded jobs, as the real class does.
 	 *
-	 * @param ITimeFactory $time Time factory for the parent job class.
-	 * @param IUserSession $userSession Session to impersonate on / restore.
-	 * @param IUserManager $userManager Resolver for the captured user id.
-	 * @param OrganisationService $organisation Active-organisation resolver (drift detection).
-	 * @param LoggerInterface $logger PSR logger (shared with subclasses).
-	 * @param \OCA\OpenRegister\Service\Deferral\DeferredEntryStore|null $entryStore Deferred entry store (unused by the stub).
+	 * @param ITimeFactory            $time  Time factory for the parent job class.
+	 * @param ActorForwardingServices $actor The session, user manager, organisation resolver, logger and entry store.
 	 */
-	public function __construct(
-		ITimeFactory $time,
-		private readonly IUserSession $userSession,
-		private readonly IUserManager $userManager,
-		private readonly OrganisationService $organisation,
-		protected readonly LoggerInterface $logger,
-		private readonly ?\OCA\OpenRegister\Service\Deferral\DeferredEntryStore $entryStore = null,
-	) {
+	public function __construct(ITimeFactory $time, ActorForwardingServices $actor) {
 		parent::__construct(time: $time);
+		$this->userSession  = $actor->userSession;
+		$this->userManager  = $actor->userManager;
+		$this->organisation = $actor->organisation;
+		$this->logger       = $actor->logger;
+		$this->entryStore   = $actor->entryStore;
 	}
 
 	/**

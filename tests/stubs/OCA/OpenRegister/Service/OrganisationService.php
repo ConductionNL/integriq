@@ -18,7 +18,7 @@ namespace OCA\OpenRegister\Service;
 /**
  * Minimal stub for OCA\OpenRegister\Service\OrganisationService.
  */
-class OrganisationService {
+class OrganisationService implements OrganisationServiceInterface {
 	public function getOrganisation(string $userId): ?array {
 		return null;
 	}

@@ -19,11 +19,12 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\BackgroundJob;
 
 use OCA\Integriq\BackgroundJob\DeferredViewCascadeJob;
+use OCA\OpenRegister\BackgroundJob\Support\ActorForwardingServices;
 use OCA\Integriq\Service\SourceMappingService;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\Deferral\DeferredListenerContext;
 use OCA\OpenRegister\Service\ObjectService;
-use OCA\OpenRegister\Service\OrganisationService;
+use OCA\OpenRegister\Service\OrganisationServiceInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectDeletion;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IUser;
@@ -120,10 +121,7 @@ class DeferredViewCascadeJobTest extends TestCase {
 
 		return new DeferredViewCascadeJob(
 			$this->createMock(ITimeFactory::class),
-			$userSession,
-			$userManager,
-			$this->createMock(OrganisationService::class),
-			$logger,
+			new ActorForwardingServices($userSession, $userManager, $this->createMock(OrganisationServiceInterface::class), $logger),
 			$sourceMapping
 		);
 	}//end job()
@@ -420,10 +418,7 @@ class DeferredViewCascadeJobTest extends TestCase {
 
 		$job = new DeferredViewCascadeJob(
 			$this->createMock(ITimeFactory::class),
-			$this->tracingSession(),
-			$userManager,
-			$this->createMock(OrganisationService::class),
-			$logger,
+			new ActorForwardingServices($this->tracingSession(), $userManager, $this->createMock(OrganisationServiceInterface::class), $logger),
 			$sourceMapping
 		);
 
@@ -478,10 +473,7 @@ class DeferredViewCascadeJobTest extends TestCase {
 
 		$job = new DeferredViewCascadeJob(
 			$this->createMock(ITimeFactory::class),
-			$this->tracingSession(),
-			$userManager,
-			$this->createMock(OrganisationService::class),
-			$logger,
+			new ActorForwardingServices($this->tracingSession(), $userManager, $this->createMock(OrganisationServiceInterface::class), $logger),
 			$sourceMapping
 		);
 
@@ -613,10 +605,7 @@ class DeferredViewCascadeJobTest extends TestCase {
 
 		$job = new DeferredViewCascadeJob(
 			$this->createMock(ITimeFactory::class),
-			$this->tracingSession(),
-			$userManager,
-			$this->createMock(OrganisationService::class),
-			$logger,
+			new ActorForwardingServices($this->tracingSession(), $userManager, $this->createMock(OrganisationServiceInterface::class), $logger),
 			$sourceMapping
 		);
 

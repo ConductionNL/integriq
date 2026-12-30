@@ -152,6 +152,8 @@ parameters:
         # "extends unknown class" is a *general* error PHPStan refuses to baseline —
         # same limitation, same remedy, as SynchronizationContractProvider above.
         - lib/BackgroundJob/DeferredViewCascadeJob.php
+        # DeferredObjectSyncJob extends the same ActorForwardedJob base: same remedy.
+        - lib/BackgroundJob/DeferredObjectSyncJob.php
         # ConnectionAlertRecipientResolver implements
         # OCA\OpenRegister\Notifications\Service\Notification\RecipientResolverInterface, the
         # contract OpenRegister's notification engine resolves `expression`

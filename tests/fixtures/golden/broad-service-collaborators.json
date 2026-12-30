@@ -1,4 +1,5 @@
 {
+    "OCA\\Integriq\\BackgroundJob\\DeferredObjectSyncJob::$synchronizer": "OCA\\Integriq\\Service\\SynchronizationService",
     "OCA\\Integriq\\BackgroundJob\\EventRetryJob::$eventService": "OCA\\Integriq\\Service\\EventService",
     "OCA\\Integriq\\BackgroundJob\\ExchangeRate\\ExchangeRateImportService::$eventService": "OCA\\Integriq\\Service\\EventService",
     "OCA\\Integriq\\BackgroundJob\\ProcessEventJob::$eventService": "OCA\\Integriq\\Service\\EventService",
@@ -6,6 +7,7 @@
     "OCA\\Integriq\\Controller\\EventsController::$eventService": "OCA\\Integriq\\Service\\EventService",
     "OCA\\Integriq\\Controller\\ProductChannelsController::$events": "OCA\\Integriq\\Service\\EventService",
     "OCA\\Integriq\\Controller\\SynchronizationsController::$synchronizationService": "OCA\\Integriq\\Service\\SynchronizationService",
+    "OCA\\Integriq\\EventListener\\ActiveSubscriptionGate::$eventService": "OCA\\Integriq\\Service\\EventService",
     "OCA\\Integriq\\EventListener\\CloudEventListener::$eventService": "OCA\\Integriq\\Service\\EventService",
     "OCA\\Integriq\\EventListener\\DeliveryRequestedListener::$eventService": "OCA\\Integriq\\Service\\EventService",
     "OCA\\Integriq\\EventListener\\NextcloudCalendarEventListener::$eventService": "OCA\\Integriq\\Service\\EventService",
@@ -13,9 +15,6 @@
     "OCA\\Integriq\\EventListener\\NextcloudFileTagEventListener::$eventService": "OCA\\Integriq\\Service\\EventService",
     "OCA\\Integriq\\EventListener\\NextcloudFormsEventListener::$eventService": "OCA\\Integriq\\Service\\EventService",
     "OCA\\Integriq\\EventListener\\NextcloudTablesEventListener::$eventService": "OCA\\Integriq\\Service\\EventService",
-    "OCA\\Integriq\\EventListener\\ObjectCreatedEventListener::$synchronizationService": "OCA\\Integriq\\Service\\SynchronizationService",
-    "OCA\\Integriq\\EventListener\\ObjectDeletedEventListener::$synchronizationService": "OCA\\Integriq\\Service\\SynchronizationService",
-    "OCA\\Integriq\\EventListener\\ObjectUpdatedEventListener::$synchronizationService": "OCA\\Integriq\\Service\\SynchronizationService",
     "OCA\\Integriq\\Flow\\ContractCursorHold::$service": "OCA\\Integriq\\Service\\SynchronizationService",
     "OCA\\Integriq\\Flow\\ContractSweepNode::$syncService": "OCA\\Integriq\\Service\\SynchronizationService",
     "OCA\\Integriq\\Flow\\FetchFileNode::$synchronizations": "OCA\\Integriq\\Service\\SynchronizationService",

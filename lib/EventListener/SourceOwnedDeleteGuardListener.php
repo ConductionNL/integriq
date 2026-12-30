@@ -30,6 +30,8 @@ use OCA\Integriq\Service\ListenerSchemaResolverInterface;
 use OCA\Integriq\Service\Ownership\LocalDeleteGuardInterface;
 use OCA\Integriq\Service\Ownership\OwnershipReadFailed;
 use OCA\Integriq\Service\Ownership\RecordOwnershipServiceInterface;
+use OCA\Integriq\EventListener\Synchronization\SyncedPairIndex;
+use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Event\ObjectDeletingEvent;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
@@ -73,12 +75,14 @@ class SourceOwnedDeleteGuardListener implements IEventListener {
 	 * @param LocalDeleteGuardInterface       $guard     Decides, and words the refusal.
 	 * @param LoggerInterface                 $logger    Names a guard that failed.
 	 * @param ListenerSchemaResolverInterface $schemas   Tells integriq's own register apart.
+	 * @param SyncedPairIndex                 $pairs     The register/schema pairs a synchronization can own.
 	 */
 	public function __construct(
 		private readonly RecordOwnershipServiceInterface $ownership,
 		private readonly LocalDeleteGuardInterface $guard,
 		private readonly LoggerInterface $logger,
 		private readonly ListenerSchemaResolverInterface $schemas,
+		private readonly SyncedPairIndex $pairs,
 	) {
 
 	}//end __construct()
@@ -118,18 +122,11 @@ class SourceOwnedDeleteGuardListener implements IEventListener {
 
 		try {
 			$entity = $event->getObject();
-			$data = $entity->getObject();
-			$override = ($data[LocalDeleteGuardInterface::OVERRIDE_KEY] ?? null);
-			if (is_array($override) === true && trim((string)($override['reason'] ?? '')) !== '') {
+			if ($this->needsOwnershipLookup(entity: $entity) === false) {
 				return;
 			}
 
-			$uuid = (string)$entity->getUuid();
-			if ($uuid === '') {
-				return;
-			}
-
-			$ownership = $this->ownership->forObjectOrFail($uuid);
+			$ownership = $this->ownership->forObjectOrFail((string)$entity->getUuid());
 			$this->guard->guard($ownership);
 		} catch (InvalidArgumentException $refusal) {
 			$event->setErrors(
@@ -145,6 +142,29 @@ class SourceOwnedDeleteGuardListener implements IEventListener {
 		}//end try
 
 	}//end handle()
+
+	/**
+	 * Whether the delete of an object needs its ownership looked up.
+	 *
+	 * Not when somebody gave a reason to override the guard, when the object has no uuid, or
+	 * when no synchronization reads or writes its pair, so no source can own it.
+	 *
+	 * @param ObjectEntity $entity The object being deleted.
+	 *
+	 * @return bool True when the ownership must be looked up.
+	 */
+	private function needsOwnershipLookup(ObjectEntity $entity): bool {
+		$override = ($entity->getObject()[LocalDeleteGuardInterface::OVERRIDE_KEY] ?? null);
+		if (is_array($override) === true && trim((string)($override['reason'] ?? '')) !== '') {
+			return false;
+		}
+
+		if ((string)$entity->getUuid() === '') {
+			return false;
+		}
+
+		return $this->pairs->mayOwn(register: $entity->getRegister(), schema: $entity->getSchema());
+	}//end needsOwnershipLookup()
 
 	/**
 	 * Refuse the delete of a record integriq maintains when the guard failed.

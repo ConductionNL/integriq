@@ -23,7 +23,7 @@
 
 namespace OCA\Integriq\EventListener;
 
-use OCA\Integriq\Service\SynchronizationServiceInterface;
+use OCA\Integriq\EventListener\Synchronization\FollowedObjectSync;
 use OCA\OpenRegister\Event\ObjectCreatedEvent;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
@@ -32,15 +32,17 @@ use OCP\EventDispatcher\IEventListener;
  * Event listener that triggers synchronization on object creation.
  *
  * @SuppressWarnings(PHPMD.LongVariable)
+ *
+ * @spec openspec/specs/synchronization-engine/spec.md#requirement-synchronization-orchestration-and-direction-routing-req-001
  */
 class ObjectCreatedEventListener implements IEventListener {
 	/**
 	 * Constructor.
 	 *
-	 * @param SynchronizationServiceInterface $synchronizationService Service that performs the synchronization.
+	 * @param FollowedObjectSync $followed Queues the synchronization of a followed object onto a background job.
 	 */
 	public function __construct(
-		private readonly SynchronizationServiceInterface $synchronizationService,
+		private readonly FollowedObjectSync $followed,
 	) {
 
 	}//end __construct()
@@ -51,25 +53,13 @@ class ObjectCreatedEventListener implements IEventListener {
 	 * @param Event $event Event payload to handle.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-synchronization-orchestration-and-direction-routing-req-001
 	 */
 	public function handle(Event $event): void {
-		if ($event instanceof ObjectCreatedEvent === false) {
-			return;
+		if ($event instanceof ObjectCreatedEvent === true && method_exists($event, 'getObject') === true) {
+			$this->followed->sync(object: $event->getObject(), mutation: 'create');
 		}
-
-		if (method_exists($event, 'getObject') === false) {
-			return;
-		}
-
-		$object = $event->getObject();
-		if ($object === null) {
-			return;
-		}
-
-		$this->synchronizationService->handleObjectEventSynchronization(
-			object: $object,
-			eventMutationType: 'create'
-		);
 
 	}//end handle()
 }//end class

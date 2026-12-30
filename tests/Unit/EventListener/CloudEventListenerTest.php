@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\EventListener;
 
 use OCA\Integriq\EventListener\CloudEventListener;
+use OCA\Integriq\EventListener\ActiveSubscriptionGate;
 use OCA\Integriq\Service\Event\EventLoopGuard;
 use OCA\Integriq\Service\EventService;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -124,6 +125,49 @@ class CloudEventListenerTest extends TestCase {
 		$listener->handle(new ObjectUpdatedEvent(newObject: $object, oldObject: $object));
 		$listener->handle(new ObjectDeletedEvent($object));
 	}//end testSkipsAllForwardingWhenNoActiveSubscriptions()
+
+	/**
+	 * With the cached gate, the listener asks the gate, not the subscriptions themselves.
+	 *
+	 * @return void
+	 */
+	public function testTheCachedGateAnswersInsteadOfAReadPerWrite(): void {
+		$object = $this->entity('someapp', 'person');
+
+		$eventService = $this->createMock(EventService::class);
+		$eventService->expects($this->never())->method('hasActiveSubscriptions');
+		$eventService->expects($this->never())->method('handleObjectCreated');
+		$gate = $this->createMock(ActiveSubscriptionGate::class);
+		$gate->method('isSubscription')->willReturn(false);
+		$gate->expects($this->never())->method('forget');
+		$gate->expects($this->exactly(3))->method('anyActive')->willReturn(false);
+
+		$listener = new CloudEventListener($eventService, $this->createMock(LoggerInterface::class), new EventLoopGuard(), $gate);
+		$listener->handle(new ObjectCreatedEvent($object));
+		$listener->handle(new ObjectUpdatedEvent(newObject: $object, oldObject: $object));
+		$listener->handle(new ObjectDeletedEvent($object));
+	}//end testTheCachedGateAnswersInsteadOfAReadPerWrite()
+
+	/**
+	 * A saved event subscription drops the gate's cached answer before it is asked.
+	 *
+	 * @return void
+	 */
+	public function testASavedSubscriptionDropsTheCachedAnswer(): void {
+		$object = $this->entity('integriq', 'event_subscription');
+		$object->setObject(['sink' => 'https://hooks.example.org', 'protocol' => 'HTTP', 'status' => 'active']);
+
+		$eventService = $this->createMock(EventService::class);
+		$gate = $this->createMock(ActiveSubscriptionGate::class);
+		$gate->expects($this->once())->method('isSubscription')
+			->with(['sink' => 'https://hooks.example.org', 'protocol' => 'HTTP', 'status' => 'active'])
+			->willReturn(true);
+		$gate->expects($this->once())->method('forget');
+		$gate->expects($this->once())->method('anyActive')->willReturn(false);
+
+		$listener = new CloudEventListener($eventService, $this->createMock(LoggerInterface::class), new EventLoopGuard(), $gate);
+		$listener->handle(new ObjectCreatedEvent($object));
+	}//end testASavedSubscriptionDropsTheCachedAnswer()
 
 	/**
 	 * REQ: self-reference guard — an `event` object (openconnector register)
