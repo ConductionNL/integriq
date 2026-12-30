@@ -78,7 +78,6 @@
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Flow/ContractSweepNode.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Flow/FetchFileNode.php"/>
   <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/Flow/FlowConfigGuard.php"/>
-  <violation rule="PHPMD\Rule\Naming\LongVariable" file="lib/Flow/FlowNodeListener.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassLength" file="lib/Flow/SourceCallNode.php"/>
   <violation rule="PHPMD\Rule\Design\TooManyMethods" file="lib/Flow/SourceCallNode.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Flow/SourceCallNode.php"/>
