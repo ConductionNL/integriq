@@ -546,7 +546,7 @@ class EudiCredentialOfferService implements EudiCredentialOfferServiceInterface 
 		$verifier = new JWSVerifier($algorithmManager);
 		$jwkSet = new JWKSet([new JWK($jwkHeader)]);
 
-		if ($verifier->verifyWithKeySet(jws: $jws, jwkset: $jwkSet, signatureIndex: 0) === false) {
+		if ($verifier->verify(jws: $jws, keys: $jwkSet, signatureIndex: 0)->isVerified() === false) {
 			throw new EudiIssuanceException(
 				message: 'proof.jwt signature does not match its embedded key',
 				httpStatus: 400,
