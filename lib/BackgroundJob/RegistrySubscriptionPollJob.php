@@ -83,6 +83,8 @@ class RegistrySubscriptionPollJob extends TimedJob {
 	 * @spec openspec/specs/registry-subscription-connector/spec.md
 	 */
 	protected function run($argument): void {
+		unset($argument);
+
 		foreach ($this->registry->all() as $registryId => $provider) {
 			$identities = array_keys($this->roster->identities($registryId));
 			if ($identities === []) {

@@ -221,10 +221,12 @@ class StUFXMLBuilder {
 			}
 
 			$el = $doc->createElementNS(self::NS_BG, 'BG:' . $xmlName);
+			if (isset($fields[$key]) === false) {
+				$el->setAttributeNS(self::NS_STUF, 'StUF:noValue', 'geenWaarde');
+			}
+
 			if (isset($fields[$key]) === true) {
 				$el->nodeValue = (string)$fields[$key];
-			} else {
-				$el->setAttributeNS(self::NS_STUF, 'StUF:noValue', 'geenWaarde');
 			}
 
 			$obj->appendChild($el);
