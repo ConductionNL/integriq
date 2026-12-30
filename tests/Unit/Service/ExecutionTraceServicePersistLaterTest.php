@@ -13,6 +13,7 @@ use OCA\Integriq\BackgroundJob\ExecutionTracePersistJob;
 use OCA\Integriq\Service\ExecutionTraceService;
 use OCA\Integriq\Service\Helper\ExecutionTraceContext;
 use OCA\Integriq\Service\Helper\ExecutionTraceContextInterface;
+use OCA\Integriq\Service\Helper\TraceEnding;
 use OCA\Integriq\Service\Otel\TraceExportQueue;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\Integriq\Tests\Support\LegacyObjectArgs;
@@ -54,7 +55,7 @@ final class ExecutionTraceServicePersistLaterTest extends TestCase {
 		$trace->addStep(type: 'call', name: 'GET /zaken', status: 'success', detail: ['timing' => null]);
 		$error = ['message' => 'boom', 'ruleType' => null, 'ruleName' => null];
 
-		$result = $this->service($orObjectService, $jobList, $exportQueue)->persistLater(trace: $trace, status: 'failed', error: $error);
+		$result = $this->service($orObjectService, $jobList, $exportQueue)->persistLater(trace: $trace, ending: new TraceEnding(status: 'failed', error: $error));
 
 		$this->assertTrue($result);
 		$this->assertSame(ExecutionTracePersistJob::class, $queued[0]);
@@ -82,9 +83,27 @@ final class ExecutionTraceServicePersistLaterTest extends TestCase {
 		$service = $this->service($this->savingObjectService(status: $status), $jobList);
 		$trace = new ExecutionTraceContext(entryPoint: 'endpoint', traceId: 'trace-running');
 
-		$this->assertFalse($service->persistLater(trace: $trace, status: 'running'));
+		$this->assertFalse($service->persistLater(trace: $trace, ending: new TraceEnding(status: 'running')));
 		$this->assertSame('running', $status);
 	}//end testARunningTraceIsWrittenInTheRequest()
+
+	/**
+	 * The approval resume is written in the request, as an update of the
+	 * suspended trace.
+	 *
+	 * @return void
+	 */
+	public function testAResumeIsWrittenInTheRequest(): void {
+		$jobList = $this->createMock(IJobList::class);
+		$jobList->expects($this->never())->method('add');
+
+		$status = null;
+		$service = $this->service($this->savingObjectService(status: $status), $jobList);
+		$trace = new ExecutionTraceContext(entryPoint: 'endpoint', traceId: 'trace-resumed');
+
+		$this->assertFalse($service->persistLater(trace: $trace, ending: new TraceEnding(status: 'success', resume: true)));
+		$this->assertSame('success', $status);
+	}//end testAResumeIsWrittenInTheRequest()
 
 	/**
 	 * A trace too large for a job argument is written in the request, so no
@@ -101,7 +120,7 @@ final class ExecutionTraceServicePersistLaterTest extends TestCase {
 		$trace = new ExecutionTraceContext(entryPoint: 'endpoint', traceId: 'trace-large');
 		$trace->addStep(type: 'call', name: 'big', status: 'success', detail: ['output' => str_repeat('x', 40000)]);
 
-		$this->assertFalse($service->persistLater(trace: $trace, status: 'success'));
+		$this->assertFalse($service->persistLater(trace: $trace, ending: new TraceEnding(status: 'success')));
 		$this->assertSame('success', $status);
 	}//end testATraceTooLargeForAJobIsWrittenInTheRequest()
 
@@ -114,7 +133,7 @@ final class ExecutionTraceServicePersistLaterTest extends TestCase {
 		$status = null;
 		$service = $this->service($this->savingObjectService(status: $status), null);
 
-		$this->assertFalse($service->persistLater(trace: new ExecutionTraceContext(entryPoint: 'endpoint'), status: 'success'));
+		$this->assertFalse($service->persistLater(trace: new ExecutionTraceContext(entryPoint: 'endpoint'), ending: new TraceEnding(status: 'success')));
 		$this->assertSame('success', $status);
 	}//end testWithoutAJobListTheTraceIsWrittenInTheRequest()
 

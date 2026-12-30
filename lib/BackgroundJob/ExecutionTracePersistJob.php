@@ -81,12 +81,8 @@ class ExecutionTracePersistJob extends QueuedJob {
 	 * @spec openspec/changes/gateway-trace-save-after-response/specs/execution-trace/spec.md#requirement-trace-persistence-as-one-execution_trace-object-per-execution-req-004
 	 */
 	public function run(mixed $argument): void {
-		$payload = null;
-		if (is_array($argument) === true && is_array($argument['payload'] ?? null) === true) {
-			$payload = $argument['payload'];
-		}
-
-		if ($payload === null || is_string($payload['traceId'] ?? null) === false || $payload['traceId'] === '') {
+		$payload = self::payloadIn(argument: $argument);
+		if ($payload === null) {
 			$this->logger->warning('ExecutionTracePersistJob: dropped a queued trace without a traceId.');
 			return;
 		}
@@ -101,6 +97,27 @@ class ExecutionTracePersistJob extends QueuedJob {
 		}
 
 	}//end run()
+
+	/**
+	 * The trace payload in a job argument, or null when it has none or no traceId.
+	 *
+	 * @param mixed $argument The job argument.
+	 *
+	 * @return array<string, mixed>|null The payload.
+	 */
+	private static function payloadIn(mixed $argument): ?array {
+		$payload = null;
+		if (is_array($argument) === true && is_array($argument['payload'] ?? null) === true) {
+			$payload = $argument['payload'];
+		}
+
+		if (is_string($payload['traceId'] ?? null) === false || $payload['traceId'] === '') {
+			return null;
+		}
+
+		return $payload;
+
+	}//end payloadIn()
 
 	/**
 	 * Whether a trace payload fits in this job's argument: the server's own

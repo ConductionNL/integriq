@@ -38,6 +38,7 @@ use OCA\Integriq\Exception\ReplayRefusedException;
 use OCA\Integriq\Service\Helper\RegisterSave;
 use OCA\Integriq\Service\Otel\TraceExportQueue;
 use OCA\Integriq\Service\Helper\ExecutionTraceContext;
+use OCA\Integriq\Service\Helper\TraceEnding;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
@@ -127,7 +128,7 @@ class ExecutionTraceService implements ExecutionTraceServiceInterface {
 			);
 		}
 
-		$saved = $this->save(payload: $this->payloadOf(trace: $trace, status: $status, error: $error));
+		$saved = $this->save(payload: $this->payloadOf(trace: $trace, ending: new TraceEnding(status: $status, error: $error)));
 
 		$this->exportQueue?->queue(trace: $trace, status: $status);
 
@@ -142,29 +143,44 @@ class ExecutionTraceService implements ExecutionTraceServiceInterface {
 	 *
 	 * The payload is built now, so the stored trace is the same as the one
 	 * {@see persist()} would write. The trace is still written in the request
-	 * when no job list is available, when the trace is still running (a
-	 * suspended approval, whose resume must not be overwritten by a later
-	 * job), or when its JSON does not fit in a job argument.
+	 * when it ends an approval resume, when it is still running (a suspended
+	 * approval, whose resume must not be overwritten by a later job), when no
+	 * job list is available, or when its JSON does not fit in a job argument.
 	 *
 	 * @param ExecutionTraceContext $trace  The assembled context to persist.
-	 * @param string                $status success|failed|short_circuited; running is written at once.
-	 * @param array|null            $error  Terminal error {message, ruleType, ruleName}, when applicable.
+	 * @param TraceEnding           $ending How the execution ended.
 	 *
 	 * @return boolean True when the save was queued, false when it was written in the request.
 	 *
 	 * @spec openspec/changes/gateway-trace-save-after-response/specs/execution-trace/spec.md#requirement-trace-persistence-as-one-execution_trace-object-per-execution-req-004
 	 */
-	public function persistLater(ExecutionTraceContext $trace, string $status, ?array $error = null): bool {
-		$payload = $this->payloadOf(trace: $trace, status: $status, error: $error);
-		if ($this->jobList === null || $status === 'running' || ExecutionTracePersistJob::fits(payload: $payload) === false) {
-			$this->persist(trace: $trace, status: $status, error: $error);
+	public function persistLater(ExecutionTraceContext $trace, TraceEnding $ending): bool {
+		$payload = $this->payloadOf(trace: $trace, ending: $ending);
+		if ($this->mustWriteNow(ending: $ending, payload: $payload) === true) {
+			$this->persist(trace: $trace, status: $ending->status, error: $ending->error, resume: $ending->resume);
 			return false;
 		}
 
-		$this->jobList->add(ExecutionTracePersistJob::class, ['payload' => $payload]);
+		$this->jobList?->add(ExecutionTracePersistJob::class, ['payload' => $payload]);
 		return true;
 
 	}//end persistLater()
+
+	/**
+	 * Whether a trace has to be written in the request rather than queued.
+	 *
+	 * @param TraceEnding          $ending  How the execution ended.
+	 * @param array<string, mixed> $payload The payload that would be queued.
+	 *
+	 * @return boolean True when it is written now.
+	 */
+	private function mustWriteNow(TraceEnding $ending, array $payload): bool {
+		return $this->jobList === null
+			|| $ending->resume === true
+			|| $ending->status === 'running'
+			|| ExecutionTracePersistJob::fits(payload: $payload) === false;
+
+	}//end mustWriteNow()
 
 	/**
 	 * Write a trace payload that {@see persistLater()} queued, then queue its
@@ -199,50 +215,73 @@ class ExecutionTraceService implements ExecutionTraceServiceInterface {
 	 * Build the stored form of a trace.
 	 *
 	 * @param ExecutionTraceContext $trace  The assembled context.
-	 * @param string                $status The trace status.
-	 * @param array|null            $error  Terminal error, when applicable.
+	 * @param TraceEnding           $ending How the execution ended.
 	 *
 	 * @return array<string, mixed> The execution_trace object payload.
 	 */
-	private function payloadOf(ExecutionTraceContext $trace, string $status, ?array $error): array {
+	private function payloadOf(ExecutionTraceContext $trace, TraceEnding $ending): array {
+		$payload = [
+			'traceId' => $trace->getTraceId(),
+			'entryPoint' => $trace->getEntryPoint(),
+			'entryPointId' => $trace->getEntryPointId(),
+			'status' => $ending->status,
+			'steps' => $trace->getSteps(),
+			'error' => $ending->error,
+			'replayOf' => $trace->getReplayOf(),
+			'isReplay' => $trace->isReplay(),
+			'dryRun' => $trace->isDryRun(),
+			'triggeredBy' => $trace->getTriggeredBy(),
+		];
+
+		return array_merge($payload, $this->timingsOf(trace: $trace), $this->spanIdsOf(trace: $trace));
+
+	}//end payloadOf()
+
+	/**
+	 * The start, end and duration of a trace, ending now.
+	 *
+	 * @param ExecutionTraceContext $trace The assembled context.
+	 *
+	 * @return array<string, mixed> The timing fields of the payload.
+	 */
+	private function timingsOf(ExecutionTraceContext $trace): array {
 		$now = new DateTime();
 		$startedAtTs = strtotime($trace->getStartedAt());
 		if ($startedAtTs === false) {
 			$startedAtTs = $now->getTimestamp();
 		}
 
-		$payload = [
-			'traceId' => $trace->getTraceId(),
-			'entryPoint' => $trace->getEntryPoint(),
-			'entryPointId' => $trace->getEntryPointId(),
-			'status' => $status,
+		return [
 			'startedAt' => $trace->getStartedAt(),
 			'finishedAt' => $now->format(DateTime::ATOM),
 			'durationMs' => max(0, ($now->getTimestamp() - $startedAtTs)) * 1000,
-			'steps' => $trace->getSteps(),
-			'error' => $error,
-			'replayOf' => $trace->getReplayOf(),
-			'isReplay' => $trace->isReplay(),
-			'dryRun' => $trace->isDryRun(),
-			'triggeredBy' => $trace->getTriggeredBy(),
 			'startedAtUs' => $trace->getStartedAtUs(),
 			'finishedAtUs' => (int)round(microtime(true) * 1000000),
 		];
+
+	}//end timingsOf()
+
+	/**
+	 * The caller's span ids, each only when the caller sent one: the schema
+	 * types them as hex strings, not null (REQ-OTEL-004).
+	 *
+	 * @param ExecutionTraceContext $trace The assembled context.
+	 *
+	 * @return array<string, string> parentSpanId and otelTraceId, when known.
+	 */
+	private function spanIdsOf(ExecutionTraceContext $trace): array {
+		$ids = [];
 		if ($trace->getParentSpanId() !== null) {
-			// Only written when a caller's traceparent was accepted: the
-			// schema types it as a 16-hex string, not null (REQ-OTEL-004).
-			$payload['parentSpanId'] = $trace->getParentSpanId();
+			$ids['parentSpanId'] = $trace->getParentSpanId();
 		}
 
 		if ($trace->getInboundOtelTraceId() !== null) {
-			// The caller's W3C trace id, apart from the record's own uuid
-			// (REQ-OTEL-004).
-			$payload['otelTraceId'] = $trace->getInboundOtelTraceId();
+			$ids['otelTraceId'] = $trace->getInboundOtelTraceId();
 		}
 
-		return $payload;
+		return $ids;
 
-	}//end payloadOf()
+	}//end spanIdsOf()
 
 	/**
 	 * Save a trace payload as the execution_trace object whose uuid is its traceId.

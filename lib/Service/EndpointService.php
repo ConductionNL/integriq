@@ -68,6 +68,7 @@ use OCA\Integriq\Service\Endpoint\UpstreamRequest;
 use OCA\Integriq\Service\Endpoint\UpstreamRouter;
 use OCA\Integriq\Service\Endpoint\UpstreamSelector;
 use OCA\Integriq\Service\Helper\ExecutionTraceContext;
+use OCA\Integriq\Service\Helper\TraceEnding;
 use OCA\Integriq\Service\Helper\FlowToken;
 use OCA\Integriq\Service\Helper\OrganisationBoundary;
 use OCA\Integriq\Service\MessageValidation\EndpointMessageGate;
@@ -1201,13 +1202,8 @@ class EndpointService implements EndpointServiceInterface {
 		$status   = $this->traceStatus(response: $response, error: $error);
 
 		try {
-			if ($resume === true) {
-				$this->executionTraceService->persist(trace: $trace, status: $status, error: $error, resume: true);
-			} else {
-				// The call does not wait for the OpenRegister create: a finished
-				// trace is written by a background job (integriq#5842).
-				$this->executionTraceService->persistLater(trace: $trace, status: $status, error: $error);
-			}
+			// A finished trace is written by a background job (integriq#5842).
+			$this->executionTraceService->persistLater(trace: $trace, ending: new TraceEnding(status: $status, error: $error, resume: $resume));
 		} catch (\Throwable $exception) {
 			$this->logger->warning(
 				'EndpointService: failed to persist execution_trace.',

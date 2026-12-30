@@ -37,6 +37,7 @@ use OCA\Integriq\Service\EndpointService;
 use OCA\Integriq\Service\EndpointTargetResolver;
 use OCA\Integriq\Service\ExecutionTraceService;
 use OCA\Integriq\Service\Helper\ExecutionTraceContext;
+use OCA\Integriq\Service\Helper\TraceEnding;
 use OCA\Integriq\Service\Helper\RegisterSave;
 use OCA\Integriq\Service\MessageValidation\EndpointMessageGate;
 use OCA\Integriq\Service\MessageValidation\ValidationOutcome;
@@ -162,8 +163,8 @@ class EndpointServiceBookkeepingTest extends TestCase {
 		$traces = $this->createMock(ExecutionTraceService::class);
 		$traces->expects($this->never())->method('persist');
 		$traces->expects($this->exactly(3))->method('persistLater')->willReturnCallback(
-			function (ExecutionTraceContext $trace, string $status) use (&$statuses): bool {
-				$statuses[] = $status;
+			function (ExecutionTraceContext $trace, TraceEnding $ending) use (&$statuses): bool {
+				$statuses[] = $ending->status;
 				return true;
 			}
 		);
@@ -199,7 +200,7 @@ class EndpointServiceBookkeepingTest extends TestCase {
 					static fn (ExecutionTraceContext $persisted): bool => $persisted === $trace
 						&& array_column($persisted->getSteps(), 'type') === ['rule', 'mapping', 'call']
 				),
-				'success'
+				$this->callback(static fn (TraceEnding $ending): bool => $ending->status === 'success' && $ending->resume === false)
 			)
 			->willReturn(true);
 
@@ -219,8 +220,8 @@ class EndpointServiceBookkeepingTest extends TestCase {
 		$persisted = [];
 		$traces = $this->createMock(ExecutionTraceService::class);
 		$traces->method('persistLater')->willReturnCallback(
-			function (ExecutionTraceContext $trace, string $status, ?array $error = null) use (&$persisted): bool {
-				$persisted[] = [$status, $error];
+			function (ExecutionTraceContext $trace, TraceEnding $ending) use (&$persisted): bool {
+				$persisted[] = [$ending->status, $ending->error];
 				return true;
 			}
 		);
@@ -304,9 +305,9 @@ class EndpointServiceBookkeepingTest extends TestCase {
 
 		$persisted = [];
 		$traces = $this->createMock(ExecutionTraceService::class);
-		$traces->expects($this->once())->method('persist')->willReturnCallback(
-			function (ExecutionTraceContext $trace, string $status, ?array $error = null, bool $resume = false) use (&$persisted): ObjectEntity {
-				$persisted = ['trace' => $trace, 'status' => $status, 'resume' => $resume, 'error' => $error];
+		$traces->expects($this->once())->method('persistLater')->willReturnCallback(
+			function (ExecutionTraceContext $trace, TraceEnding $ending) use (&$persisted): bool {
+				$persisted = ['trace' => $trace, 'status' => $ending->status, 'resume' => $ending->resume, 'error' => $ending->error];
 				return new ObjectEntity();
 			}
 		);

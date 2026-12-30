@@ -31,6 +31,7 @@ use OCA\Integriq\Service\EndpointService;
 use OCA\Integriq\Service\ExecutionTraceService;
 use OCA\Integriq\Service\EngineFlowRunnerInterface;
 use OCA\Integriq\Service\Helper\ExecutionTraceContext;
+use OCA\Integriq\Service\Helper\TraceEnding;
 use OCA\Integriq\Service\MappingService;
 use OCA\Integriq\Service\MessageValidation\EndpointMessageGate;
 use OCA\Integriq\Service\MessageValidation\JsonSchemaChecker;
@@ -244,8 +245,8 @@ class EndpointServiceHandleRequestGoldenTest extends TestCase {
 			}
 		);
 		$traces->method('persistLater')->willReturnCallback(
-			function (ExecutionTraceContext $trace, string $status, ?array $error = null) use ($record): bool {
-				$record($trace, $status, $error);
+			function (ExecutionTraceContext $trace, TraceEnding $ending) use ($record): bool {
+				$record($trace, $ending->status, $ending->error, $ending->resume);
 				return true;
 			}
 		);
