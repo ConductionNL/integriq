@@ -4,14 +4,10 @@
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Adapters/Slo/SloCurriculumTreeWalker.php"/>
   <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/Adapters/Support/SupplierSourceCall.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/AppInfo/Application.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Auth/Idp/Adapter/OidcLoginStore.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Auth/Idp/Adapter/OidcRelyingPartyAdapter.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Auth/Idp/Adapter/OidcRelyingPartyAdapter.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Auth/Idp/Adapter/OidcRelyingPartyAdapter.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Auth/Idp/EnvelopeCodeStore.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Auth/Idp/EnvelopeReplayGuard.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Auth/Idp/IdpLoginService.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Auth/Idp/IdpLoginStateStore.php"/>
   <violation rule="PHPMD\Rule\Design\TooManyPublicMethods" file="lib/Auth/Idp/IdpRegistration.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Auth/Idp/IdpRegistrationService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Auth/Idp/SubjectEnvelopeService.php"/>
