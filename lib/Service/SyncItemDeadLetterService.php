@@ -46,6 +46,13 @@ use Psr\Log\LoggerInterface;
  * @spec openspec/specs/synchronization-engine/spec.md#requirement-per-item-isolation-and-dead-letter-capture-during-extern-to-intern-sync-req-008
  */
 class SyncItemDeadLetterService implements SyncItemDeadLetterServiceInterface {
+	private const PHASE_ITEM_PROCESSING = 'item-processing';
+
+	/**
+	 * Most attempts kept on one dead letter.
+	 */
+	private const MAX_ATTEMPTS = 50;
+
 	/**
 	 * Constructor.
 	 *
@@ -105,6 +112,58 @@ class SyncItemDeadLetterService implements SyncItemDeadLetterServiceInterface {
 	}//end appendAttempt()
 
 	/**
+	 * Find the open (`failed`) dead letter of one item of one synchronization.
+	 *
+	 * @param string      $synchronizationId The synchronization uuid.
+	 * @param string|null $originId          The item's origin id; none means no lookup.
+	 *
+	 * @return ObjectEntity|null The open entry, or null when there is none.
+	 */
+	private function findOpenEntry(string $synchronizationId, ?string $originId): ?ObjectEntity {
+		if ($originId === null || $originId === '' || $synchronizationId === '') {
+			return null;
+		}
+
+		$matches = $this->objectService->findAll(
+			config: [
+				'filters' => [
+					'register' => 'integriq',
+					'schema' => 'sync_item_dead_letter',
+					'synchronization' => $synchronizationId,
+					'originId' => $originId,
+					'phase' => self::PHASE_ITEM_PROCESSING,
+					'status' => 'failed',
+				],
+				'limit' => 1,
+			],
+			_rbac: false,
+			_multitenancy: false
+		);
+
+		$rows = (is_array($matches) === true ? ($matches['results'] ?? $matches) : []);
+		foreach ($rows as $row) {
+			if ($row instanceof ObjectEntity) {
+				return $row;
+			}
+		}
+
+		return null;
+
+	}//end findOpenEntry()
+
+	/**
+	 * Keep only the newest attempts so a long-lived entry stays small.
+	 *
+	 * @param array $attempts The attempts, oldest first.
+	 *
+	 * @return array The newest MAX_ATTEMPTS attempts.
+	 */
+	private function boundAttempts(array $attempts): array {
+		return array_values(array_slice($attempts, -self::MAX_ATTEMPTS));
+
+	}//end boundAttempts()
+
+	/**
 	 * Captures a per-object synchronization failure as a `sync_item_dead_letter`
 	 * entry (synchronization-engine spec REQ-008).
 	 *
@@ -126,11 +185,29 @@ class SyncItemDeadLetterService implements SyncItemDeadLetterServiceInterface {
 		?string $originId = null,
 	): ObjectEntity {
 		$nowIso = (new DateTime())->format('c');
+		$synchronizationId = (string)($synchronization['uuid'] ?? $synchronization['id'] ?? '');
+
+		$open = $this->findOpenEntry(synchronizationId: $synchronizationId, originId: $originId);
+		if ($open !== null) {
+			$entry = $open->getObject();
+			$entry['payload'] = $payload;
+			$entry['error'] = $error;
+			$entry['retryCount'] = ((int)($entry['retryCount'] ?? 0) + 1);
+			$entry['attempts'] = $this->boundAttempts(
+				attempts: $this->appendAttempt(attempts: (array)($entry['attempts'] ?? []), at: $nowIso, error: $error)
+			);
+
+			return $this->objectService->saveObject(
+				object: $entry,
+				options: RegisterSave::options(register: 'integriq', schema: 'sync_item_dead_letter', uuid: $open->getUuid()),
+				_rbac: false
+			);
+		}
 
 		$entry = [
-			'synchronization' => (string)($synchronization['uuid'] ?? $synchronization['id'] ?? ''),
+			'synchronization' => $synchronizationId,
 			'originId' => $originId,
-			'phase' => 'item-processing',
+			'phase' => self::PHASE_ITEM_PROCESSING,
 			'payload' => $payload,
 			'error' => $error,
 			'status' => 'failed',
