@@ -41,25 +41,26 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\EventDispatcher\IEventDispatcher;
 use OCP\IL10N;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * Another organisation's objects are not reached through these services.
- *
- * @covers \OCA\Integriq\Service\RegressionSuiteService
- * @covers \OCA\Integriq\Service\ConnectionMonitorService
- * @covers \OCA\Integriq\Service\RecordProvenanceService
- * @covers \OCA\Integriq\Service\RunSummaryService
- * @covers \OCA\Integriq\Service\EnvironmentService
- * @covers \OCA\Integriq\Service\Portal\ActivityOverview
- * @uses   \OCA\Integriq\Service\ConnectionCertificateReader
- * @uses   \OCA\Integriq\Service\Dso\DsoActivityTable
- * @uses   \OCA\Integriq\Service\Dso\DsoActivityMapper
- * @uses   \OCA\Integriq\Service\Dso\DsoUnmappedActivities
- * @uses   \OCA\Integriq\Service\Regression\OutputComparator
  */
+#[CoversClass(\OCA\Integriq\Service\RegressionSuiteService::class)]
+#[CoversClass(\OCA\Integriq\Service\ConnectionMonitorService::class)]
+#[CoversClass(\OCA\Integriq\Service\RecordProvenanceService::class)]
+#[CoversClass(\OCA\Integriq\Service\RunSummaryService::class)]
+#[CoversClass(\OCA\Integriq\Service\EnvironmentService::class)]
+#[CoversClass(\OCA\Integriq\Service\Portal\ActivityOverview::class)]
+#[UsesClass(\OCA\Integriq\Service\ConnectionCertificateReader::class)]
+#[UsesClass(\OCA\Integriq\Service\Dso\DsoActivityTable::class)]
+#[UsesClass(\OCA\Integriq\Service\Dso\DsoActivityMapper::class)]
+#[UsesClass(\OCA\Integriq\Service\Dso\DsoUnmappedActivities::class)]
+#[UsesClass(\OCA\Integriq\Service\Regression\OutputComparator::class)]
 class UserReachableReadsTenantScopingTest extends TestCase {
 
 	/**

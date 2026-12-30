@@ -81,7 +81,7 @@ final class GitHubStoryToCaseTest extends TestCase {
 	}//end settings()
 
 	/**
-	 * A merged case with these labels and this body.
+	 * A merged case with these labels (its tags) and this body.
 	 *
 	 * @param list<string> $labels The labels.
 	 * @param string       $body   The description.
@@ -94,9 +94,9 @@ final class GitHubStoryToCaseTest extends TestCase {
 			'title'             => 'A story',
 			'description'       => $body,
 			'externalReference' => 'github:example-org/example-repo#7',
+			'tags'              => $labels,
 			'properties'        => [
 				['name' => 'eigen', 'value' => 'own value'],
-				['name' => 'labels', 'value' => json_encode($labels)],
 				['name' => 'taken', 'value' => '[{"text":"stale","done":false}]'],
 			],
 		];
@@ -115,13 +115,13 @@ final class GitHubStoryToCaseTest extends TestCase {
 	}//end entries()
 
 	/**
-	 * A story's sections and checklist become case properties, its labels case tags.
+	 * A story's sections and checklist become case properties; its tags pass through.
 	 *
 	 * @return void
 	 */
 	public function testStoryStructureLandsOnTheCase(): void {
-		$stored = ['tags' => ['publicatie:klaar', 'old-label'], 'properties' => [['name' => 'labels', 'value' => '["old-label"]']]];
-		$item   = ['case' => self::mergedCase(['story', 'points:3'], self::BODY), 'stored' => $stored, 'settings' => $this->settings()];
+		$stored = ['tags' => ['publicatie:klaar', 'old-label'], 'properties' => []];
+		$item   = ['case' => self::mergedCase(['publicatie:klaar', 'story', 'points:3'], self::BODY), 'stored' => $stored, 'settings' => $this->settings()];
 		$case   = $this->engine->executeMapping(self::mapping('github-story-to-case'), $item);
 
 		$this->assertSame(['publicatie:klaar', 'story', 'points:3'], $case['tags']);
@@ -152,7 +152,7 @@ final class GitHubStoryToCaseTest extends TestCase {
 		$stored = ['tags' => ['publicatie:klaar'], 'properties' => []];
 		$case   = $this->engine->executeMapping(self::mapping('github-story-to-case'), ['case' => $merged, 'stored' => $stored, 'settings' => $this->settings()]);
 
-		$this->assertSame(['publicatie:klaar'], $case['tags']);
+		$this->assertSame(['bug'], $case['tags']);
 		$this->assertEquals($merged['properties'], $case['properties']);
 		$this->assertNull($case['parentCase']);
 
@@ -162,7 +162,7 @@ final class GitHubStoryToCaseTest extends TestCase {
 	}//end testOtherIssuePassesThrough()
 
 	/**
-	 * A new story case without a stored case still gets its labels as tags.
+	 * A new story case without a stored case keeps its labels as tags and gets its task list.
 	 *
 	 * @return void
 	 */

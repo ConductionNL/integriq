@@ -23,14 +23,15 @@ namespace OCA\Integriq\Tests\Unit\Service\SourceWebhook;
 use OCA\Integriq\Service\BrokeredCallConfigurationException;
 use OCA\Integriq\Service\BrokeredCallServiceInterface;
 use OCA\Integriq\Service\SourceWebhook\BrokerWebhookSecrets;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 
 /**
- * @covers \OCA\Integriq\Service\SourceWebhook\BrokerWebhookSecrets
  *
  * @spec openspec/changes/fix-webhook-registration-paths-and-refusals/specs/source-webhooks/spec.md#requirement-a-provider-secret-is-stored-by-credential-name-or-the-registration-is-undone
  */
+#[CoversClass(\OCA\Integriq\Service\SourceWebhook\BrokerWebhookSecrets::class)]
 final class BrokerWebhookSecretsTest extends TestCase {
 
 	/**

@@ -1,0 +1,17 @@
+{
+  "change": "sync-service-account",
+  "project": "integriq",
+  "repo": "ConductionNL/integriq",
+  "base_branch": "main",
+  "tracking_issue": 5745,
+  "feature_branch": "feature/5745/sync-service-account",
+  "created": "2026-12-28",
+  "tasks": [
+    {"id": 1, "title": "Repair step creates the group and the user and enrols the user.", "status": "done"},
+    {"id": 2, "title": "Declare the step in install and post-migration.", "status": "done"},
+    {"id": 3, "title": "unassignedOwner defaults to integriq-sync in both settings mappings.", "status": "done"},
+    {"id": 4, "title": "Unit tests of the repair step.", "status": "done"},
+    {"id": 5, "title": "README updates.", "status": "done"},
+    {"id": 6, "title": "Standing grant and runAs on cloud after openregister#17040.", "status": "todo"}
+  ]
+}

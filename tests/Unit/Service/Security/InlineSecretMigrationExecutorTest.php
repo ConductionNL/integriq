@@ -41,6 +41,7 @@ use OCA\Integriq\Tests\Helpers\MigrationSimulatingObjectService;
 use OCA\OpenRegister\Service\Credential\CredentialMint;
 use OCA\OpenRegister\Service\Credential\CredentialMintOptions;
 use OCA\OpenRegister\Db\ObjectEntity;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\AbstractLogger;
@@ -390,9 +391,7 @@ class ValueMintBroker {
 	}//end resolveInjectable()
 }//end class
 
-/**
- * @covers \OCA\Integriq\Service\Security\InlineSecretMigrationExecutor
- */
+#[CoversClass(\OCA\Integriq\Service\Security\InlineSecretMigrationExecutor::class)]
 class InlineSecretMigrationExecutorTest extends TestCase {
 
 	private const SECRET = 'super-secret-live-apikey-DO-NOT-LEAK';

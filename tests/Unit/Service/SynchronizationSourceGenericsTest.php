@@ -33,16 +33,15 @@ use OCA\Integriq\Tests\Support\OpenRegisterMappingEngine;
 use OCA\OpenRegister\Service\FileService as OrFileService;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
-/**
- * @covers \OCA\Integriq\Service\SynchronizationService
- * @covers \OCA\Integriq\Service\Synchronization\PageNavigation
- * @covers \OCA\Integriq\Service\Synchronization\IncrementalCursor
- */
+#[CoversClass(\OCA\Integriq\Service\SynchronizationService::class)]
+#[CoversClass(\OCA\Integriq\Service\Synchronization\PageNavigation::class)]
+#[CoversClass(\OCA\Integriq\Service\Synchronization\IncrementalCursor::class)]
 class SynchronizationSourceGenericsTest extends TestCase {
 
 	private const LOCATION = 'https://api.example.org/4';

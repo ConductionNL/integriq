@@ -43,15 +43,15 @@ use OCA\Integriq\Service\SynchronizationService;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCP\EventDispatcher\IEventDispatcher;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversMethod;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
  * The engine's refusal of a policy it does not know.
- *
- * @covers \OCA\Integriq\Service\SynchronizationService::deleteInvalidObjects
  */
+#[CoversMethod(\OCA\Integriq\Service\SynchronizationService::class, 'deleteInvalidObjects')]
 class SynchronizationServiceUnknownPolicyTest extends TestCase {
 
 	/**

@@ -29,6 +29,8 @@ use OCA\Integriq\Tests\Helpers\RecordingLogger;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\AppFramework\Http\Response;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
@@ -38,14 +40,13 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
 /**
  * The gate over the real validators; OpenRegister is the boundary.
- *
- * @covers \OCA\Integriq\Service\MessageValidation\EndpointMessageGate
- * @uses   \OCA\Integriq\Service\MessageValidationService
- * @uses   \OCA\Integriq\Service\MessageValidation\JsonSchemaChecker
- * @uses   \OCA\Integriq\Service\MessageValidation\XsdChecker
- * @uses   \OCA\Integriq\Service\MessageValidation\OpenApiChecker
- * @uses   \OCA\Integriq\Service\MessageValidation\ValidationOutcome
  */
+#[CoversClass(\OCA\Integriq\Service\MessageValidation\EndpointMessageGate::class)]
+#[UsesClass(\OCA\Integriq\Service\MessageValidationService::class)]
+#[UsesClass(\OCA\Integriq\Service\MessageValidation\JsonSchemaChecker::class)]
+#[UsesClass(\OCA\Integriq\Service\MessageValidation\XsdChecker::class)]
+#[UsesClass(\OCA\Integriq\Service\MessageValidation\OpenApiChecker::class)]
+#[UsesClass(\OCA\Integriq\Service\MessageValidation\ValidationOutcome::class)]
 class EndpointMessageGateTest extends TestCase {
 
 	private const JSON_SCHEMA = 'schema-json';

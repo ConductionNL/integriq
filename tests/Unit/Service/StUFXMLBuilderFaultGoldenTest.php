@@ -23,11 +23,10 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service;
 
 use OCA\Integriq\Service\StUFXMLBuilder;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Integriq\Service\StUFXMLBuilder
- */
+#[CoversClass(\OCA\Integriq\Service\StUFXMLBuilder::class)]
 class StUFXMLBuilderFaultGoldenTest extends TestCase {
 	private const GOLDEN = __DIR__ . '/../../fixtures/golden/stuf-xml-builder-faults.json';
 

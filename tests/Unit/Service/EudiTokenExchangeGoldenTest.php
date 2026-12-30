@@ -33,6 +33,7 @@ use OCA\OpenRegister\Service\ObjectService;
 use OCP\Http\Client\IClientService;
 use OCP\ICache;
 use OCP\ICacheFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
@@ -44,9 +45,8 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  * no user identity enters the exchange: the code (and its tx_code) alone
  * decide. Regenerate the file on the code it must describe with
  * EUDI_TOKEN_GOLDEN=1.
- *
- * @covers \OCA\Integriq\Service\EudiCredentialOfferService
  */
+#[CoversClass(\OCA\Integriq\Service\EudiCredentialOfferService::class)]
 class EudiTokenExchangeGoldenTest extends TestCase {
 
 	private const GOLDEN = __DIR__ . '/../../fixtures/eudi/token-exchange.json';

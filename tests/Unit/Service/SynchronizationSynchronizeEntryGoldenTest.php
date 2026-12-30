@@ -37,6 +37,8 @@ use OCP\EventDispatcher\IEventDispatcher;
 use OCP\IAppConfig;
 use OCP\ISession;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -51,22 +53,21 @@ use Psr\Log\LoggerInterface;
  *
  * Regenerate the golden file on the code it must describe with
  * SYNC_ENTRY_GOLDEN=1.
- *
- * @covers \OCA\Integriq\Service\SynchronizationService
- * @uses   \OCA\Integriq\Service\Synchronization\ExternSyncRun
- * @uses   \OCA\Integriq\Service\Helper\ExecutionTraceContext
- * @uses   \OCA\Integriq\Service\Helper\FlowToken
- * @uses   \OCA\Integriq\Service\MessageValidation\SynchronizationMessageGate
- * @uses   \OCA\Integriq\Service\ResponseDecoder
- * @uses   \OCA\Integriq\Service\Security\SensitiveFieldRegistry
- * @uses   \OCA\Integriq\Service\SynchronizationLogService
- * @uses   \OCA\Integriq\Service\SynchronizationRunLog
- * @uses   \OCA\Integriq\Service\SynchronizationRunProgressService
- * @uses   \OCA\Integriq\Service\Synchronization\ApiFetch
- * @uses   \OCA\Integriq\Service\Synchronization\ChangeSetBuilder
- * @uses   \OCA\Integriq\Service\Synchronization\SourceItemRequest
- * @uses   \OCA\Integriq\Service\Synchronization\SourcePage
  */
+#[CoversClass(\OCA\Integriq\Service\SynchronizationService::class)]
+#[UsesClass(\OCA\Integriq\Service\Synchronization\ExternSyncRun::class)]
+#[UsesClass(\OCA\Integriq\Service\Helper\ExecutionTraceContext::class)]
+#[UsesClass(\OCA\Integriq\Service\Helper\FlowToken::class)]
+#[UsesClass(\OCA\Integriq\Service\MessageValidation\SynchronizationMessageGate::class)]
+#[UsesClass(\OCA\Integriq\Service\ResponseDecoder::class)]
+#[UsesClass(\OCA\Integriq\Service\Security\SensitiveFieldRegistry::class)]
+#[UsesClass(\OCA\Integriq\Service\SynchronizationLogService::class)]
+#[UsesClass(\OCA\Integriq\Service\SynchronizationRunLog::class)]
+#[UsesClass(\OCA\Integriq\Service\SynchronizationRunProgressService::class)]
+#[UsesClass(\OCA\Integriq\Service\Synchronization\ApiFetch::class)]
+#[UsesClass(\OCA\Integriq\Service\Synchronization\ChangeSetBuilder::class)]
+#[UsesClass(\OCA\Integriq\Service\Synchronization\SourceItemRequest::class)]
+#[UsesClass(\OCA\Integriq\Service\Synchronization\SourcePage::class)]
 class SynchronizationSynchronizeEntryGoldenTest extends TestCase {
 
 	private const GOLDEN = __DIR__ . '/../../fixtures/synchronization/synchronize-entry.json';

@@ -24,15 +24,16 @@ use OCA\Integriq\Service\SourceWebhook\RegistrationRules;
 use OCA\Integriq\Service\SourceWebhook\WebhookRun;
 use OCA\Integriq\Service\SourceWebhook\WebhookTemplates;
 use OCA\OpenRegister\Db\ObjectEntity;
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Renders the package's own create body, so a change to the shipped template is tested.
  *
- * @coversNothing
  *
  * @spec openspec/changes/fix-webhook-registration-paths-and-refusals/specs/source-webhooks/spec.md#requirement-a-project-filter-quotes-its-keys-and-is-left-out-without-projects
  */
+#[CoversNothing]
 final class PackageProjectFilterTest extends TestCase {
 
 	/**

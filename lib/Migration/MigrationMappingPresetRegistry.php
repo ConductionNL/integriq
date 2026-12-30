@@ -62,6 +62,7 @@ final class MigrationMappingPresetRegistry {
 			$rows = $decoded['presets'];
 		}
 
+		$readMapping = ColumnMapping::fromArray(...);
 		foreach ($rows as $row) {
 			if (is_array($row) === false || is_array($row['mapping'] ?? null) === false) {
 				continue;
@@ -76,7 +77,7 @@ final class MigrationMappingPresetRegistry {
 				'id' => $id,
 				'sourceSystem' => (string)($row['sourceSystem'] ?? ''),
 				'description' => (string)($row['description'] ?? ''),
-				'mapping' => ColumnMapping::fromArray(stored: $row['mapping']),
+				'mapping' => $readMapping(stored: $row['mapping']),
 			];
 		}
 	}//end __construct()

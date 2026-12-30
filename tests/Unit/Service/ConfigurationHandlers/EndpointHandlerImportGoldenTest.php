@@ -22,6 +22,8 @@ use OCA\Integriq\Service\ConfigurationHandlers\EndpointHandler;
 use OCA\Integriq\Service\Security\SensitiveFieldRegistry;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use OCA\Integriq\Tests\Support\LegacyObjectArgs;
 
@@ -29,12 +31,11 @@ use OCA\Integriq\Tests\Support\LegacyObjectArgs;
  * Every slug/id translation import() makes, recorded as the save it ends in.
  * Regenerate the golden file on the code it must describe with
  * ENDPOINT_IMPORT_GOLDEN=1.
- *
- * @covers \OCA\Integriq\Service\ConfigurationHandlers\EndpointHandler
- * @uses   \OCA\Integriq\Service\Security\SensitiveFieldRegistry
- * @uses   \OCA\Integriq\Service\Security\RedactedValueFilter
- * @uses   \OCA\Integriq\Service\Security\SensitiveValueMasker
  */
+#[CoversClass(\OCA\Integriq\Service\ConfigurationHandlers\EndpointHandler::class)]
+#[UsesClass(\OCA\Integriq\Service\Security\SensitiveFieldRegistry::class)]
+#[UsesClass(\OCA\Integriq\Service\Security\RedactedValueFilter::class)]
+#[UsesClass(\OCA\Integriq\Service\Security\SensitiveValueMasker::class)]
 class EndpointHandlerImportGoldenTest extends TestCase {
 
 	private const GOLDEN = __DIR__ . '/../../../fixtures/configuration/endpoint-handler-import.json';

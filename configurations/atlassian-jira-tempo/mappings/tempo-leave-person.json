@@ -1,0 +1,13 @@
+{
+    "cast": {},
+    "description": "The Nextcloud account of the person whose leave `tempo-leave` writes. Reads `accountId` (the Jira account), `author` (the Jira user) and `settings`. `uid` is the account `resolveUser` finds through the user map, the e-mail address or the display name, empty when none is found. The flow looks the person's humaniq Employee up by it.",
+    "mapping": {
+        "uid": "{% set _a = accountId ~ '' %}{% set _u = resolveUser((settings.userMap[_a] ?? '') ~ '') %}{% if _u is null %}{% set _u = resolveUser((author.emailAddress ?? '') ~ '') %}{% endif %}{% if _u is null %}{% set _u = resolveUser((author.displayName ?? '') ~ '') %}{% endif %}{{ _u ?? '' }}"
+    },
+    "name": "Tempo leave person",
+    "passThrough": false,
+    "reference": "https://integriq.app/configurations/atlassian-jira-tempo/mappings/tempo-leave-person",
+    "slug": "tempo-leave-person",
+    "unset": [],
+    "version": "1.0.0"
+}

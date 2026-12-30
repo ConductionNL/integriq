@@ -39,11 +39,10 @@ use OCA\Integriq\Service\Security\AuthenticationConfigAuditor;
 use OCA\Integriq\Service\Security\InlineSecretMigrationPlanner;
 use OCA\Integriq\Tests\Helpers\MigrationSimulatingObjectService;
 use OCA\Integriq\Tests\Helpers\RecordingLogger;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Integriq\Service\Security\AuthenticationConfigAuditor
- */
+#[CoversClass(\OCA\Integriq\Service\Security\AuthenticationConfigAuditor::class)]
 class AuthenticationConfigAuditorTest extends TestCase {
 
 	/**

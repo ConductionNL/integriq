@@ -23,13 +23,13 @@ namespace OCA\Integriq\Tests\Unit\Service;
 use OCA\Integriq\Service\EndpointProxiedCall;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The object holds its eight parts as given.
- *
- * @covers \OCA\Integriq\Service\EndpointProxiedCall
  */
+#[CoversClass(\OCA\Integriq\Service\EndpointProxiedCall::class)]
 class EndpointProxiedCallTest extends TestCase
 {
 

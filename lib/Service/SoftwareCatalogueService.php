@@ -354,9 +354,6 @@ class SoftwareCatalogueService implements SoftwareCatalogueServiceInterface {
 						return;
 					}
 
-					// Find relations for this element.
-					$relations = $this->findRelationsForElement(element: $element);
-
 					// Extend the node with element properties.
 					$node['element'] = $element;
 
@@ -498,34 +495,4 @@ class SoftwareCatalogueService implements SoftwareCatalogueServiceInterface {
 
 		return null;
 	}//end findRelationForConnection()
-
-	/**
-	 * Finds all relations for a given element.
-	 *
-	 * Iterate over each relation to find those associated with the given element.
-	 *
-	 * Check if the element's ID matches the source or target of the relation.
-	 *
-	 * Add the matching relation to the relations array.
-	 *
-	 * Return the array of found relations.
-	 *
-	 * @param array $element The element to find relations for.
-	 *
-	 * @return array Array of relations.
-	 *
-	 * @spec openspec/specs/software-catalogus-events/spec.md
-	 */
-	private function findRelationsForElement(array $element): array {
-		$relations = [];
-		foreach ($this->relations as $relation) {
-			if ($relation['source'] === $element['identifier']
-				|| $relation['target'] === $element['identifier']
-			) {
-				$relations[] = $relation;
-			}
-		}
-
-		return $relations;
-	}//end findRelationsForElement()
 }//end class
