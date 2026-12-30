@@ -293,42 +293,59 @@ final class DeadLetterReads {
 	 */
 	public function detail(string $id): JSONResponse {
 		try {
-			$entry = $this->orObjectService->find(
-				id: $id,
-				options: new ObjectFindOptions(register: 'integriq', schema: 'sync_item_dead_letter'),
-				_rbac: false
-			);
+			$entry = $this->findIntegriqObject(id: $id, schema: 'sync_item_dead_letter');
 		} catch (DoesNotExistException $e) {
 			return new JSONResponse(['error' => $this->l->t('Entry not found')], 404);
 		}
 
 		$data = $entry->getObject();
-		$synchronizationCtx = null;
-		$synchronizationId = ($data['synchronization'] ?? null);
-		if ($synchronizationId !== null && $synchronizationId !== '') {
-			try {
-				$synchronization = $this->orObjectService->find(
-					id: (string)$synchronizationId,
-					options: new ObjectFindOptions(register: 'integriq', schema: 'synchronization'),
-					_rbac: false
-				);
-				$syncData = $synchronization->getObject();
-				$synchronizationCtx = [
-					'name' => ($syncData['name'] ?? null),
-					'sourceId' => ($syncData['sourceId'] ?? null),
-					'targetId' => ($syncData['targetId'] ?? null),
-				];
-			} catch (DoesNotExistException $e) {
-				$synchronizationCtx = null;
-			}
+
+		$context = $this->synchronizationContext(synchronizationId: ($data['synchronization'] ?? null));
+
+		return new JSONResponse(['entry' => $data, 'synchronization' => $context]);
+	}//end detail()
+
+	/**
+	 * The name, source and target of the synchronization a dead-letter entry belongs to.
+	 *
+	 * @param mixed $synchronizationId The entry's synchronization UUID, if any.
+	 *
+	 * @return array{name: mixed, sourceId: mixed, targetId: mixed}|null The context, or null when there is none.
+	 *
+	 * @spec openspec/specs/dead-letter-replay/spec.md#requirement-sync-item-dead-letter-inspection-req-dlr-008
+	 */
+	private function synchronizationContext(mixed $synchronizationId): ?array {
+		if ($synchronizationId === null || $synchronizationId === '') {
+			return null;
 		}
 
-		return new JSONResponse(
-			[
-				'entry' => $data,
-				'synchronization' => $synchronizationCtx,
-			]
-		);
+		try {
+			$syncData = $this->findIntegriqObject(id: (string)$synchronizationId, schema: 'synchronization')->getObject();
+		} catch (DoesNotExistException $e) {
+			return null;
+		}
 
-	}//end detail()
+		return [
+			'name' => ($syncData['name'] ?? null),
+			'sourceId' => ($syncData['sourceId'] ?? null),
+			'targetId' => ($syncData['targetId'] ?? null),
+		];
+	}//end synchronizationContext()
+	/**
+	 * One object of an integriq schema, read without RBAC as the dead-letter endpoints do.
+	 *
+	 * @param string $id     The object UUID.
+	 * @param string $schema The schema slug in the integriq register.
+	 *
+	 * @return mixed The object entity.
+	 *
+	 * @throws DoesNotExistException When the object does not exist.
+	 */
+	private function findIntegriqObject(string $id, string $schema): mixed {
+		return $this->orObjectService->find(
+			id: $id,
+			options: new ObjectFindOptions(register: 'integriq', schema: $schema),
+			_rbac: false
+		);
+	}//end findIntegriqObject()
 }//end class
