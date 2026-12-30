@@ -653,6 +653,48 @@ class IBabsConnectorServiceTest extends TestCase {
 	}//end testRetrieveBesluitenlijstStoresFile()
 
 	/**
+	 * A besluitenlijst that is already stored is overwritten in place, not created again.
+	 *
+	 * @return void
+	 */
+	public function testRetrieveBesluitenlijstOverwritesAStoredFile(): void {
+		$source = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['configuration' => ['organisatieId' => 'org-123']],
+			'ibabs-source-16'
+		);
+
+		$pdfContent = '%PDF-1.4 new';
+		$callLogEntity = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['statusCode' => 200, 'response' => ['statusCode' => 200, 'body' => $pdfContent]],
+			'call-log-8'
+		);
+
+		$this->callService
+			->method('call')
+			->willReturn($callLogEntity);
+
+		$storedFile = $this->createMock(\OCP\Files\File::class);
+		$storedFile->expects($this->once())->method('putContent')->with($pdfContent);
+
+		$mockUserFolder = $this->createMock(Folder::class);
+		$mockUserFolder->method('nodeExists')->willReturn(true);
+		$mockUserFolder->method('get')->willReturn($storedFile);
+		$mockUserFolder->expects($this->never())->method('newFile');
+
+		$this->rootFolder
+			->method('getUserFolder')
+			->willReturn($mockUserFolder);
+
+		$result = $this->service->retrieveBesluitenlijst($source, 'verg-1', '2026-06-01', 'admin');
+
+		$this->assertTrue($result['success']);
+		$this->assertSame('/RIS-besluiten/2026/2026-06-01/besluitenlijst.pdf', $result['filePath']);
+
+	}//end testRetrieveBesluitenlijstOverwritesAStoredFile()
+
+	/**
 	 * A poll that finds no besluit yet keeps the sync record as it is and asks again next run.
 	 *
 	 * @return void

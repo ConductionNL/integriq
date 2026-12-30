@@ -135,7 +135,7 @@ class DSOSignatureVerifierServiceTest extends TestCase {
 		$webhookSigner = new WebhookSignatureService($logger);
 
 		$this->service = new DSOSignatureVerifierService(
-			webhookSignatureService: $webhookSigner,
+			webhookSigner: $webhookSigner,
 			logger: $logger,
 		);
 

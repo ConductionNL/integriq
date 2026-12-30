@@ -95,11 +95,11 @@ final class PromotionRun {
 	 * Constructor.
 	 *
 	 * @param string $configurationId The configuration group id.
-	 * @param string $targetEnvironmentSlug The target environment's slug.
+	 * @param string $targetSlug The target environment's slug.
 	 */
 	public function __construct(
 		public readonly string $configurationId,
-		public readonly string $targetEnvironmentSlug,
+		public readonly string $targetSlug,
 	) {
 		$this->startedAt = new DateTime();
 	}//end __construct()

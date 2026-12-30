@@ -111,7 +111,7 @@ class SourcePaginateNodeTest extends TestCase {
 		$urlGenerator->method('imagePath')->willReturn('/apps/integriq/img/flow-synchronization-run.svg');
 
 		$this->node = new SourcePaginateNode(
-			synchronizationService: $this->synchronizationService,
+			syncService: $this->synchronizationService,
 			flowOwner: new FlowOwner(
 				userManager: $this->userManager,
 				userSession: $this->createMock(IUserSession::class),

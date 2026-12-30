@@ -110,7 +110,7 @@ class SynchronizationRunNodeTest extends TestCase {
 		$urlGenerator->method('imagePath')->willReturn('/apps/integriq/img/flow-synchronization-run.svg');
 
 		$this->node = new SynchronizationRunNode(
-			synchronizationService: $this->synchronizationService,
+			syncService: $this->synchronizationService,
 			flowOwner: new FlowOwner(
 				userManager: $this->userManager,
 				userSession: $this->userSession,

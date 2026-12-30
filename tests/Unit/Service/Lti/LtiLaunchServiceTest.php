@@ -337,6 +337,26 @@ class LtiLaunchServiceTest extends TestCase {
 	}//end testValidLaunchRedirectsAndConsumesNonce()
 
 	/**
+	 * The launch reference is added with `?` to a target without a query, and with `&` to one that has a query.
+	 *
+	 * @return void
+	 */
+	public function testLaunchRedirectUrlPicksTheQuerySeparator(): void {
+		$service  = $this->makeService(resolver: $this->makeResolver(), jwksResolver: $this->makeJwksResolver());
+		$redirect = new \ReflectionMethod(objectOrMethod: $service, method: 'launchRedirectUrl');
+
+		$this->assertSame(
+			expected: 'https://tool.example/app?lti_launch=ref-1',
+			actual: $redirect->invokeArgs(object: $service, args: ['https://tool.example/app', 'ref-1'])
+		);
+		$this->assertSame(
+			expected: 'https://tool.example/app?view=course&lti_launch=ref-1',
+			actual: $redirect->invokeArgs(object: $service, args: ['https://tool.example/app?view=course', 'ref-1'])
+		);
+
+	}//end testLaunchRedirectUrlPicksTheQuerySeparator()
+
+	/**
 	 * A replayed nonce (second launch with the same nonce) is rejected 401.
 	 *
 	 * @return void

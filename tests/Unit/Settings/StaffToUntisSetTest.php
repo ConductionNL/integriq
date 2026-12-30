@@ -404,7 +404,7 @@ final class StaffToUntisSetTest extends TestCase {
 			$this->assertFalse(condition: $mapping['passThrough']);
 		}
 
-		$this->assertSame(expected: [], actual: PersonalDataSetGuard::refusals(document: $set));
+		$this->assertSame(expected: [], actual: (new PersonalDataSetGuard())->refusals(document: $set));
 	}//end testTheSetIsPersonalDataWithAllowListMappingsOnly()
 
 	/**
@@ -418,7 +418,7 @@ final class StaffToUntisSetTest extends TestCase {
 		$set = $this->set();
 		$set['components']['mappings']['staff-to-untis-teacher']['passThrough'] = true;
 
-		$refusals = PersonalDataSetGuard::refusals(document: $set);
+		$refusals = (new PersonalDataSetGuard())->refusals(document: $set);
 
 		$this->assertCount(expectedCount: 1, haystack: $refusals);
 		$this->assertStringContainsString(needle: '"staff-to-untis-teacher"', haystack: $refusals[0]);

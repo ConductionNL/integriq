@@ -137,7 +137,7 @@ class ContractMatchNodeTest extends TestCase {
 		);
 
 		return new ContractMatchNode(
-			synchronizationContractService: $this->contractService,
+			contractStore: $this->contractService,
 			flowOwner: new FlowOwner(
 				userManager: $this->userManager,
 				userSession: $this->createMock(IUserSession::class),

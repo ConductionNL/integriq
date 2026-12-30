@@ -22,6 +22,7 @@ namespace OCA\Integriq\Tests\Unit\Service\ApiDesign;
 
 use InvalidArgumentException;
 use OCA\Integriq\Service\ApiDesign\ApiDesignFindingStore;
+use OCA\Integriq\Service\ApiDesign\ApiDesignFindingWaiverInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
@@ -108,6 +109,16 @@ class ApiDesignFindingStoreTest extends TestCase {
 		self::assertArrayHasKey('other-version', $this->objects->objects['api_design_finding']);
 
 	}//end testReplaceKeepsMatchingWaiversAndDropsTheRest()
+
+	/**
+	 * The store is the waiver other components receive.
+	 *
+	 * @return void
+	 */
+	public function testTheStoreIsTheFindingWaiver(): void {
+		self::assertInstanceOf(expected: ApiDesignFindingWaiverInterface::class, actual: $this->store);
+
+	}//end testTheStoreIsTheFindingWaiver()
 
 	/**
 	 * Waiving records who, why and when.

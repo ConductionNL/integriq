@@ -592,7 +592,7 @@ class SynchronizationFetchSourcePageTest extends TestCase {
 		$users->method('get')->willReturn($owner);
 
 		return new SourcePaginateNode(
-			synchronizationService: $this->service,
+			syncService: $this->service,
 			flowOwner: new FlowOwner(userManager: $users, userSession: $this->createMock(IUserSession::class), l10n: $l10n),
 			l10n: $l10n,
 			urlGenerator: $this->createMock(IURLGenerator::class),

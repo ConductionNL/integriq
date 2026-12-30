@@ -96,7 +96,7 @@ class ContractCommitNodeTest extends TestCase {
 		$urlGenerator->method('imagePath')->willReturn('/apps/integriq/img/flow-synchronization-run.svg');
 
 		$this->node = new ContractCommitNode(
-			synchronizationContractService: $this->contractService,
+			contractStore: $this->contractService,
 			flowOwner: new FlowOwner(
 				userManager: $this->userManager,
 				userSession: $this->createMock(IUserSession::class),

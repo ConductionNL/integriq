@@ -159,4 +159,30 @@ class CaseReferenceDetectorTest extends TestCase {
 		$this->assertFalse($this->detector->isUsable('not-a-regex'));
 
 	}//end testIsUsableMirrorsCompilation()
+
+	/**
+	 * A pattern that does not compile is refused without a PHP warning reaching the caller's handler.
+	 *
+	 * @return void
+	 */
+	public function testABrokenPatternRaisesNoWarning(): void {
+		$warnings = [];
+		set_error_handler(
+			static function (int $severity, string $message) use (&$warnings): bool {
+				$warnings[] = $message;
+				return true;
+			}
+		);
+		try {
+			$usable = $this->detector->isUsable('/(unclosed');
+			$found = $this->detector->detectInText('INT-2026-0001', '/(unclosed');
+		} finally {
+			restore_error_handler();
+		}
+
+		$this->assertFalse($usable);
+		$this->assertNull($found);
+		$this->assertSame([], $warnings);
+
+	}//end testABrokenPatternRaisesNoWarning()
 }//end class
