@@ -323,7 +323,7 @@ secret in node configuration would therefore widen its exposure by construction.
 - AND no secret value appears in the node's configuration, its log output, or the item
 
 #### Scenario: A secret in node config is rejected
-@e2e exclude covered by `tests/Unit/Flow/SourceCallNodeTest.php::testValidateRejectsForbiddenField` (phpunit); validateConfig(; a server-side rule with no screen of its own
+@e2e exclude covered by `tests/Unit/Flow/SourceCallNodeTest.php::testValidateRejectsForbiddenField` (phpunit); validateConfig() rejects a token, password or API-key field; a server-side rule with no screen of its own
 
 - GIVEN a step whose configuration contains a token, password or API key field
 - WHEN the configuration is validated
@@ -370,7 +370,7 @@ OpenRegister's convention, and MUST return false for any other value.
 - @e2e exclude covered by `tests/Unit/Flow/SourceCallNodeTest.php::testValidateRejectsBlankEndpoint` (phpunit); a blank endpoint makes validateConfig() throw naming endpoint
 
 #### Scenario: Scope is answered with Nextcloud's constants
-@e2e exclude covered by `tests/Unit/Flow/SourceCallNodeTest.php::testIsAvailableForScope` (phpunit); isAvailableForScope(; a PHP service call with no screen of its own
+@e2e exclude covered by `tests/Unit/Flow/SourceCallNodeTest.php::testIsAvailableForScope` (phpunit); isAvailableForScope() answers IManager::SCOPE_ADMIN and SCOPE_USER and false otherwise; a PHP service call with no screen of its own
 
 - GIVEN the node
 - WHEN `isAvailableForScope()` is asked for `IManager::SCOPE_ADMIN` and for `IManager::SCOPE_USER`
