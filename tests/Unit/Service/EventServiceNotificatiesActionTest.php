@@ -90,7 +90,7 @@ class EventServiceNotificatiesActionTest extends TestCase {
 			$this->createMock(SynchronizationService::class),
 			$this->createMock(JobService::class),
 			$this->callService,
-			$this->createMock(originalClassName: EngineFlowRunnerInterface::class),
+			$this->createMock(EngineFlowRunnerInterface::class),
 		);
 
 	}//end setUp()

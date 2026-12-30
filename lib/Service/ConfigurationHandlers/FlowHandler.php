@@ -24,6 +24,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Service\ConfigurationHandlers;
 
 use InvalidArgumentException;
+use OCP\IUserSession;
 use Psr\Container\ContainerInterface;
 use Throwable;
 
@@ -70,10 +71,12 @@ class FlowHandler {
 	/**
 	 * Constructor.
 	 *
-	 * @param ContainerInterface $container Resolves OpenRegister's flow portability when OpenRegister is installed.
+	 * @param ContainerInterface $container   Resolves OpenRegister's flow portability when OpenRegister is installed.
+	 * @param IUserSession|null  $userSession The session of the administrator importing, who becomes the run-as user of a trigger that names none.
 	 */
 	public function __construct(
 		private readonly ContainerInterface $container,
+		private readonly ?IUserSession $userSession=null,
 	) {
 	}//end __construct()
 
@@ -251,6 +254,8 @@ class FlowHandler {
 	 * @param array<string, array<string, string>> $lookup Per entity type, slugs mapped to ids.
 	 *
 	 * @return array<int, mixed>
+	 *
+	 * @spec openspec/changes/portable-flows/specs/configuration-export-import/spec.md#requirement-an-import-onto-a-published-flow-becomes-a-new-draft-version
 	 */
 	public function translateNodes(array $nodes, array $lookup): array {
 		foreach ($nodes as $position => $node) {
@@ -268,8 +273,72 @@ class FlowHandler {
 			$nodes[$position] = $node;
 		}
 
-		return $nodes;
+		return $this->fillRunAs(nodes: $nodes);
 	}//end translateNodes()
+
+	/**
+	 * The nodes with an empty `runAs` set to the user importing, so the flow can be published.
+	 *
+	 * A package ships `runAs` empty to stay instance-neutral, and OpenRegister
+	 * refuses to publish a trigger without one. The importing administrator is
+	 * the default (decision 27 Dec 2026, integriq#5461). A `runAs` the package
+	 * already names is never replaced, and an import with no signed-in user
+	 * (a command line import) leaves it empty for the administrator to set.
+	 *
+	 * @param array<int, mixed> $nodes The flow's nodes.
+	 *
+	 * @return array<int, mixed>
+	 *
+	 * @spec openspec/changes/flows-run-as-importing-admin/specs/configuration-export-import/spec.md
+	 */
+	public function fillRunAs(array $nodes): array {
+		$uid = $this->importingUid();
+		if ($uid === '') {
+			return $nodes;
+		}
+
+		foreach ($nodes as $position => $node) {
+			if (self::hasEmptyRunAs(node: $node) === true) {
+				$node['config']['runAs'] = $uid;
+				$nodes[$position]        = $node;
+			}
+		}
+
+		return $nodes;
+	}//end fillRunAs()
+
+	/**
+	 * Whether a node declares a `runAs` and leaves it empty.
+	 *
+	 * @param mixed $node A flow node.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/changes/flows-run-as-importing-admin/specs/configuration-export-import/spec.md
+	 */
+	private static function hasEmptyRunAs(mixed $node): bool {
+		if (is_array($node) === false || is_array($node['config'] ?? null) === false) {
+			return false;
+		}
+
+		return array_key_exists('runAs', $node['config']) === true && trim((string)$node['config']['runAs']) === '';
+	}//end hasEmptyRunAs()
+
+	/**
+	 * The user id of the signed-in importer, or '' when no one is signed in.
+	 *
+	 * @return string
+	 *
+	 * @spec openspec/changes/flows-run-as-importing-admin/specs/configuration-export-import/spec.md
+	 */
+	private function importingUid(): string {
+		$user = $this->userSession?->getUser();
+		if ($user === null) {
+			return '';
+		}
+
+		return trim($user->getUID());
+	}//end importingUid()
 
 	/**
 	 * OpenRegister's flow portability, or null when OpenRegister (or a version with it) is not installed.

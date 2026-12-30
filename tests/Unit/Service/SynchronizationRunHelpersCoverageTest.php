@@ -165,7 +165,7 @@ class SynchronizationRunHelpersCoverageTest extends TestCase {
 	public function testRecordFailedRunLogsFailingLogAndProgressWrites(): void {
 		$this->logService->expects($this->once())->method('update')->willThrowException(new RuntimeException('log write'));
 		$this->progress->expects($this->once())->method('finish')
-			->with('failed', $this->isType('array'), $this->stringContains('RuntimeException: boom'))
+			->with('failed', $this->isArray(), $this->stringContains('RuntimeException: boom'))
 			->willThrowException(new RuntimeException('progress write'));
 
 		$messages = [];

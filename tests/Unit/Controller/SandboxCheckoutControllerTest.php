@@ -49,7 +49,7 @@ class SandboxCheckoutControllerTest extends TestCase {
 
 		return new SandboxCheckoutController(
 			appName: 'integriq',
-			request: $this->createMock(originalClassName: IRequest::class),
+			request: $this->createMock(IRequest::class),
 			settler: $settler,
 			urlGenerator: $urlGenerator
 		);
@@ -62,7 +62,7 @@ class SandboxCheckoutControllerTest extends TestCase {
 	 * @return void
 	 */
 	public function testASettledPaymentRedirectsToItsReturnAddress(): void {
-		$payments = $this->createMock(originalClassName: SandboxPaymentSettler::class);
+		$payments = $this->createMock(SandboxPaymentSettler::class);
 		$payments->expects($this->once())->method('settle')->with('MOCK-PAY-1-0123456789abcdef')
 			->willReturn(['result' => 'applied', 'redirectUrl' => 'https://portal.example/done']);
 
@@ -80,7 +80,7 @@ class SandboxCheckoutControllerTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnUnusableReturnAddressFallsBackToTheRoot(): void {
-		$payments = $this->createMock(originalClassName: SandboxPaymentSettler::class);
+		$payments = $this->createMock(SandboxPaymentSettler::class);
 		$payments->method('settle')->willReturn(['result' => 'noop', 'redirectUrl' => 'javascript:alert(1)']);
 
 		$response = $this->controller(settler: $payments)->pay(id: 'MOCK-PAY-1-0123456789abcdef');
@@ -95,7 +95,7 @@ class SandboxCheckoutControllerTest extends TestCase {
 	 * @return void
 	 */
 	public function testNothingToSettleAnswers404(): void {
-		$payments = $this->createMock(originalClassName: SandboxPaymentSettler::class);
+		$payments = $this->createMock(SandboxPaymentSettler::class);
 		$payments->method('settle')->willReturn(null);
 
 		$controller = $this->controller(settler: $payments);

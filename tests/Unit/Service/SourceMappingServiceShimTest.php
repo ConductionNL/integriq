@@ -87,13 +87,7 @@ class SourceMappingServiceShimTest extends TestCase {
 	 * @return IAppManager&\PHPUnit\Framework\MockObject\MockObject
 	 */
 	private function appManagerReporting(array $enabled) {
-		if (method_exists(IAppManager::class, 'getEnabledApps') === true) {
-			$appManager = $this->createMock(IAppManager::class);
-		} else {
-			$appManager = $this->getMockBuilder(IAppManager::class)
-				->addMethods(['getEnabledApps'])
-				->getMockForAbstractClass();
-		}
+		$appManager = $this->createMock(\OCA\Integriq\Tests\Helpers\MockableWith::type(IAppManager::class, ['getEnabledApps']));
 
 		$appManager->method('getEnabledApps')->willReturn($enabled);
 

@@ -374,13 +374,7 @@ class XMLResponseTest extends TestCase {
 		// inside, so the double is built whichever way that environment allows
 		// rather than assuming one of them.
 		$sql = 'SELECT secret_column FROM oc_secrets';
-		if (method_exists(IQueryBuilder::class, '__toString') === true) {
-			$builder = $this->createMock(IQueryBuilder::class);
-		} else {
-			$builder = $this->getMockBuilder(IQueryBuilder::class)
-				->addMethods(['__toString'])
-				->getMockForAbstractClass();
-		}
+		$builder = $this->createMock(\OCA\Integriq\Tests\Helpers\MockableWith::type(IQueryBuilder::class, ['__toString']));
 
 		$builder->method('__toString')->willReturn($sql);
 

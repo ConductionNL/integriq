@@ -17,6 +17,7 @@ import type { ApiClient } from './workflows/_fixture.ts'
 import { expect, test } from '@playwright/test'
 import { resolveAppRoot } from './support/appRoot.ts'
 import { flowRunButton, flowTitle, openFlowRuns } from './support/flowBoard.ts'
+import { executeFlowRunWorker, flowRunWorkerJobId } from './support/flowWorker.ts'
 import { makeApiClient } from './workflows/_fixture.ts'
 
 const FLOWS_API = '/index.php/apps/openregister/api/flows'
@@ -173,8 +174,14 @@ test.describe('Flow detail: run by hand and run history', () => {
 
 		// Open it once the engine has finished, so its log is stored: wait for the
 		// stored run to leave the queue, then reload so the list shows its status.
+		// The run waits for OpenRegister's FlowRunWorker, and a CI instance on
+		// AJAX cron reaches that job only now and then, so each poll runs it.
+		const worker = flowRunWorkerJobId()
 		await expect
-			.poll(() => runStatus(id), { timeout: 90_000 })
+			.poll(() => {
+				executeFlowRunWorker(worker)
+				return runStatus(id)
+			}, { timeout: 90_000 })
 			.not.toMatch(/^(queued|running|none)$/)
 		await page.reload({ waitUntil: 'domcontentloaded' })
 		await expect(flowTitle(page)).toHaveText(name, { timeout: 30_000 })

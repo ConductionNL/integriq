@@ -82,7 +82,7 @@ class EventSubscriptionStatusDefaultTest extends TestCase {
 		);
 
 		$this->assertGreaterThanOrEqual(
-			expected: 2,
+			minimum: 2,
 			actual: $count,
 			message: 'hasActiveSubscriptions() and activeSubscriptions() both filter on status'
 		);

@@ -211,7 +211,7 @@ class OriPublicEndpointsTest extends TestCase {
 			new AvgBsnPolicyRule(),
 			$this->createMock(\OCA\Integriq\Service\ApprovalService::class),
 			$this->createMock(IRequestId::class),
-			$this->createMock(originalClassName: EngineFlowRunnerInterface::class),
+			$this->createMock(EngineFlowRunnerInterface::class),
 			$consumerScope,
 			$schemaMapper,
 			$this->createMock(\OCA\OpenRegister\Service\FileService::class),
@@ -571,6 +571,20 @@ class OriPublicEndpointsTest extends TestCase {
 						return $this->slug;
 					}
 				};
+			}
+		);
+
+		// The slug is matched among the register's own ids, as SchemaMapper::findBySlugInIds() does.
+		$schemaMapper->method('findBySlugInIds')->willReturnCallback(
+			static function (string $slug, array $schemaIds) use ($schemaMapper) {
+				foreach ($schemaIds as $schemaId) {
+					$schema = $schemaMapper->find(id: $schemaId);
+					if (strcasecmp($schema->getSlug(), $slug) === 0) {
+						return $schema;
+					}
+				}
+
+				return null;
 			}
 		);
 

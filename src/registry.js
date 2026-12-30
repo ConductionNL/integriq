@@ -148,6 +148,10 @@ const MigrationTestRunPanel = lazyComponent(
 	() => import('./components/MigrationTestRunPanel.vue'),
 	'MigrationTestRunPanel',
 )
+const SourceAppRegistrationPanel = lazyComponent(
+	() => import('./components/SourceAppRegistrationPanel.vue'),
+	'SourceAppRegistrationPanel',
+)
 const SourceHostKeyPanel = lazyComponent(
 	() => import('./components/SourceHostKeyPanel.vue'),
 	'SourceHostKeyPanel',
@@ -235,10 +239,6 @@ const NotificatiesAbonnementenPage = lazyComponent(
 const DeadLettersPage = lazyComponent(
 	() => import('./views/Operations/DeadLettersPage.vue'),
 	'DeadLettersPage',
-)
-const RecipientOptOutsPage = lazyComponent(
-	() => import('./views/RecipientOptOuts/RecipientOptOutsPage.vue'),
-	'RecipientOptOutsPage',
 )
 const RuleDetailPage = lazyComponent(
 	() => import('./views/Rule/RuleDetailPage.vue'),
@@ -366,6 +366,11 @@ export default {
 	// (GET/POST /api/sources/{id}/host-key). Renders nothing for any other
 	// kind of source. sources-sftp-adapter REQ-SFTP-001.
 	SourceHostKeyPanel,
+	// SourceDetail body widget: registers the source's provider app (GitHub is
+	// the first template) through POST /api/sources/{id}/app-registration/start,
+	// and shows whether the callback connected it. Renders nothing for a source
+	// whose template declares no app registration.
+	SourceAppRegistrationPanel,
 	// ConsumerDetail body widget: the consumer's API keys (generated, shown
 	// once with a copy button, last used, revoked) and its pinned client
 	// certificates, over /api/consumers/{id}/credentials (administrator only).
@@ -567,7 +572,6 @@ export default {
 	// not the generic OR object CRUD a CnIndexPage drives. See
 	// notificaties-api-subscriber REQ-008.
 	NotificatiesAbonnementenPage,
-	RecipientOptOutsPage,
 
 	// Execution trace detail (custom page): step-timeline + dry-run/forced
 	// Replay over one execution_trace, backed by the
@@ -605,7 +609,6 @@ export const registry = {
 		kind: 'page',
 		component: NotificatiesAbonnementenPage,
 	},
-	RecipientOptOutsPage: { kind: 'page', component: RecipientOptOutsPage },
 	MappingDetailPage: { kind: 'page', component: MappingDetailPage },
 	RuleDetailPage: { kind: 'page', component: RuleDetailPage },
 	SynchronizationDetailPage: {

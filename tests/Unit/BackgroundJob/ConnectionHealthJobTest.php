@@ -67,11 +67,11 @@ class ConnectionHealthJobTest extends TestCase {
 	 */
 	private function container(ConnectionRegistryService $registry, ConnectionProbeService $probe, ?CertificateExpiryAlertService $expiry = null): ContainerInterface {
 		if ($expiry === null) {
-			$expiry = $this->createMock(originalClassName: CertificateExpiryAlertService::class);
+			$expiry = $this->createMock(CertificateExpiryAlertService::class);
 			$expiry->method('evaluate')->willReturn(['opened' => 0, 'cleared' => 0]);
 		}
 
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			static function (string $id) use ($registry, $probe, $expiry): object {
 				if ($id === ConnectionProbeServiceInterface::class) {
@@ -96,9 +96,9 @@ class ConnectionHealthJobTest extends TestCase {
 	 */
 	public function testRunsHourly(): void {
 		$job = new ConnectionHealthJob(
-			time: $this->createMock(originalClassName: ITimeFactory::class),
-			container: $this->createMock(originalClassName: ContainerInterface::class),
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			time: $this->createMock(ITimeFactory::class),
+			container: $this->createMock(ContainerInterface::class),
+			logger: $this->createMock(LoggerInterface::class)
 		);
 
 		$interval = new \ReflectionProperty(\OCP\BackgroundJob\TimedJob::class, 'interval');
@@ -140,9 +140,9 @@ class ConnectionHealthJobTest extends TestCase {
 
 		$this->runJob(
 			job: new ConnectionHealthJob(
-				time: $this->createMock(originalClassName: ITimeFactory::class),
+				time: $this->createMock(ITimeFactory::class),
 				container: $this->container(registry: $registry, probe: $probe),
-				logger: $this->createMock(originalClassName: LoggerInterface::class)
+				logger: $this->createMock(LoggerInterface::class)
 			)
 		);
 
@@ -204,9 +204,9 @@ class ConnectionHealthJobTest extends TestCase {
 
 		$this->runJob(
 			job: new ConnectionHealthJob(
-				time: $this->createMock(originalClassName: ITimeFactory::class),
+				time: $this->createMock(ITimeFactory::class),
 				container: $this->container(registry: $registry, probe: $probe),
-				logger: $this->createMock(originalClassName: LoggerInterface::class)
+				logger: $this->createMock(LoggerInterface::class)
 			)
 		);
 
@@ -227,21 +227,21 @@ class ConnectionHealthJobTest extends TestCase {
 	 * @return array{0:ConnectionRegistryService,1:ConnectionProbeService}
 	 */
 	private function realServices(ConnectionStore $store, SourceTestService $sourceTest): array {
-		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$appConfig = $this->createMock(IAppConfig::class);
 		$appConfig->method('getValueString')->willReturnMap(
 			[
 				['dossiq', 'register', '', true, 'dossiq'],
 			]
 		);
-		$time = $this->createMock(originalClassName: ITimeFactory::class);
+		$time = $this->createMock(ITimeFactory::class);
 		$time->method('now')->willReturn(new DateTimeImmutable('2026-09-14T12:00:00+00:00'));
 		$resolver = new ConnectionStatusResolver(appConfig: $appConfig, timeFactory: $time);
 
-		$appManager = $this->createMock(originalClassName: IAppManager::class);
+		$appManager = $this->createMock(IAppManager::class);
 		$appManager->method('getEnabledApps')->willReturn([]);
 		$appManager->method('isEnabledForAnyone')->willReturn(true);
 
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(LoggerInterface::class);
 		$registry = new ConnectionRegistryService(
 			appManager: $appManager,
 			validator: new ConnectionDeclarationValidator(),
@@ -254,7 +254,7 @@ class ConnectionHealthJobTest extends TestCase {
 			registry: $registry,
 			resolver: $resolver,
 			sourceTest: $sourceTest,
-			catalog: $this->createMock(originalClassName: CatalogRegistryService::class),
+			catalog: $this->createMock(CatalogRegistryService::class),
 			logger: $logger
 		);
 
@@ -276,12 +276,12 @@ class ConnectionHealthJobTest extends TestCase {
 			->onlyMethods(['probeDue'])->getMock();
 		$probe->expects($this->once())->method('probeDue')->willReturn(3);
 
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->exactly(count: 2))->method('error');
 
 		$this->runJob(
 			job: new ConnectionHealthJob(
-				time: $this->createMock(originalClassName: ITimeFactory::class),
+				time: $this->createMock(ITimeFactory::class),
 				container: $this->container(registry: $registry, probe: $probe),
 				logger: $logger
 			)
@@ -310,20 +310,20 @@ class ConnectionHealthJobTest extends TestCase {
 			->onlyMethods(['probeDue'])->getMock();
 		$probe->method('probeDue')->willReturn(0);
 
-		$expiry = $this->createMock(originalClassName: CertificateExpiryAlertService::class);
+		$expiry = $this->createMock(CertificateExpiryAlertService::class);
 		$expiry->expects($this->once())->method('evaluate')->with($this->isInstanceOf(\DateTimeImmutable::class))->willReturnCallback(
 			static function () use (&$calls): array {
 				$calls[] = 'expiry';
 				throw new \RuntimeException('keepiq gone');
 			}
 		);
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->once())->method('error')
 			->with($this->anything(), $this->callback(static fn (array $context): bool => $context['phase'] === 'certificate expiry alerts'));
 
 		$this->runJob(
 			job: new ConnectionHealthJob(
-				time: $this->createMock(originalClassName: ITimeFactory::class),
+				time: $this->createMock(ITimeFactory::class),
 				container: $this->container(registry: $registry, probe: $probe, expiry: $expiry),
 				logger: $logger
 			)

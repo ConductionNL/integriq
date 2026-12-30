@@ -100,6 +100,7 @@ use OCA\Integriq\Service\Security\SensitiveFieldRegistry;
 use OCA\Integriq\Service\Tables\TablesSyncAdapter;
 use OCA\Integriq\Service\Format\CsvCodec;
 use OCA\Integriq\Util\SafeXmlParser;
+use OCA\OpenRegister\Contract\RegisterSchemaSlugs;
 use OCA\OpenRegister\Db\Mapping as OrMapping;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\BulkBatchDefaults;
@@ -471,6 +472,25 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	public const EXTEND_BEFORE_CONDITIONS_FETCH_OBJECT = 'extendInputFetchObjectBeforeConditions';
 	public const FILE_TAG_TYPE = 'files';
 	public const VALID_MUTATION_TYPES = ['create', 'update', 'delete'];
+
+	/**
+	 * Synchronization lookups of the object-event path, by filter, with the time they were read.
+	 *
+	 * Every object write in any app fires integriq's object-event listeners, and a POST fires both
+	 * the created and the updated event, so without this each write ran the same synchronization
+	 * queries twice. Static because the listeners do not share one service instance; a lookup
+	 * expires after EVENT_LOOKUP_TTL_SECONDS so a long-running process (a cron job, an occ command)
+	 * still sees synchronizations saved elsewhere, and all are dropped as soon as an object that
+	 * may be a synchronization is written here.
+	 *
+	 * @var array<string, array{at: float, rows: array<int, mixed>}>
+	 */
+	private static array $eventLookups = [];
+
+	/**
+	 * How long one object-event synchronization lookup is reused, in seconds.
+	 */
+	private const EVENT_LOOKUP_TTL_SECONDS = 5.0;
 
 	/**
 	 * The most origin ids `{{ retryOriginIds }}` lists when the synchronization sets no `retryOriginIdsLimit`.
@@ -951,6 +971,21 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		return array_values(($matches['results'] ?? $matches));
 	}//end findAllSynchronizationObjects()
+
+	/**
+	 * Whether an object event can reach any synchronization at all.
+	 *
+	 * Both lookups are kept for the request, so an event for a register/schema that nothing
+	 * reads from or listens to costs no hydration and no further reads.
+	 *
+	 * @param string $sourceId The event object's register/schema.
+	 *
+	 * @return bool False when nothing reads from that register/schema and no synchronization has related-object triggers.
+	 */
+	private function eventReachesSynchronizations(string $sourceId): bool {
+		return $this->eventSynchronizationObjects(filters: ['sourceId' => $sourceId]) !== []
+			|| $this->eventSynchronizationObjects(filters: ['sourceType' => 'register/schema']) !== [];
+	}//end eventReachesSynchronizations()
 
 	/**
 	 * Find all synchronizations matching the given filters and hydrate them.
@@ -1941,24 +1976,39 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		}
 
 		$relatedSourceId = "$register/$schema";
-		$synchronizations = $this->findAllSynchronizations(filters: ['sourceType' => 'register/schema']);
+		$candidates = $this->eventSynchronizationObjects(filters: ['sourceType' => 'register/schema']);
 
-		return array_values(
-			array_filter(
-				$synchronizations,
-				function (array $synchronization) use ($relatedSourceId, $mutationType): bool {
-					$sourceConfig = ($synchronization['sourceConfig'] ?? []);
-					$triggerConfig = ($sourceConfig['triggerFromRelatedObjects'] ?? null);
-
-					if (is_array($triggerConfig) === false || isset($triggerConfig[$relatedSourceId]) === false) {
-						return false;
-					}
-
-					return $this->isRelatedTriggerConfigAllowed(triggerSourceConfig: $triggerConfig[$relatedSourceId], mutationType: $mutationType);
-				}
+		// Filter on the stored data and serialize only the matches: serializing every
+		// synchronization cost about 1.5 ms each, on every object write in every app.
+		$matches = array_filter(
+			$candidates,
+			fn (array|ObjectEntity $candidate): bool => $this->isRelatedTriggerConfigAllowed(
+				triggerSourceConfig: $this->relatedTriggerConfig(candidate: $candidate, relatedSourceId: $relatedSourceId),
+				mutationType: $mutationType
 			)
 		);
+
+		return array_values(
+			array_map(fn ($object): array => $this->toSynchronization(synchronization: $object), $matches)
+		);
 	}//end findAllByRelatedObjectTrigger()
+
+	/**
+	 * The related-object trigger config a synchronization holds for one register/schema, from its stored data.
+	 *
+	 * @param array|ObjectEntity $candidate The synchronization, as stored row or array.
+	 * @param string $relatedSourceId The related object's register/schema.
+	 *
+	 * @return mixed The trigger config for that register/schema, or null when there is none.
+	 */
+	private function relatedTriggerConfig(array|ObjectEntity $candidate, string $relatedSourceId): mixed {
+		$synchronization = $candidate;
+		if ($candidate instanceof ObjectEntity) {
+			$synchronization = ($candidate->getObject() ?? []);
+		}
+
+		return ($synchronization['sourceConfig']['triggerFromRelatedObjects'][$relatedSourceId] ?? null);
+	}//end relatedTriggerConfig()
 
 	/**
 	 * Validates trigger configuration for one related source entry.
@@ -2080,6 +2130,98 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	}//end conditionsHold()
 
 	/**
+	 * The synchronization objects matching the filters, read once per request on the object-event path.
+	 *
+	 * @param array<string, string> $filters The filters on the synchronization schema.
+	 *
+	 * @return array<int, mixed> The synchronization objects.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md
+	 */
+	private function eventSynchronizationObjects(array $filters): array {
+		$key = (string) json_encode($filters);
+		$now = microtime(true);
+		$kept = (self::$eventLookups[$key] ?? null);
+		if ($kept === null || ($now - $kept['at']) > self::EVENT_LOOKUP_TTL_SECONDS) {
+			$kept = ['at' => $now, 'rows' => $this->storedSynchronizationObjects(filters: $filters)];
+			self::$eventLookups[$key] = $kept;
+		}
+
+		return $kept['rows'];
+	}//end eventSynchronizationObjects()
+
+	/**
+	 * The synchronization objects matching the filters, as stored rows without rendering.
+	 *
+	 * The event path only reads `sourceId` and `sourceConfig`, and rendering every synchronization
+	 * was most of integriq's cost on an object write. Falls back to the rendered read when the
+	 * slug search is not available.
+	 *
+	 * @param array<string, string> $filters The filters on the synchronization schema.
+	 *
+	 * @return array<int, mixed> The synchronization objects.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md
+	 */
+	private function storedSynchronizationObjects(array $filters): array {
+		try {
+			$found = $this->orObjectService->searchObjectsBySlug(
+				target: new RegisterSchemaSlugs(register: 'integriq', schema: 'synchronization'),
+				filters: $filters,
+				_rbac: false
+			);
+			if (is_array($found) === true) {
+				return array_values($found);
+			}
+		} catch (\Throwable $e) {
+			$this->logger->debug('integriq synchronization slug search failed; reading rendered: ' . $e->getMessage(), ['exception' => $e]);
+		}
+
+		return $this->findAllSynchronizationObjects(filters: $filters);
+	}//end storedSynchronizationObjects()
+
+	/**
+	 * Drop every kept object-event synchronization lookup, so the next event reads them again.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md
+	 */
+	public static function forgetEventLookups(): void {
+		self::$eventLookups = [];
+	}//end forgetEventLookups()
+
+	/**
+	 * The event's object as an array; drops the kept lookups when it may be a synchronization.
+	 *
+	 * @param ObjectEntity $object The object from the event.
+	 *
+	 * @return array<string, mixed> The object as an array.
+	 */
+	private function eventObjectArray(ObjectEntity $object): array {
+		$objectArray = $object->jsonSerialize();
+		if ($this->mayBeSynchronization(objectArray: $objectArray) === true) {
+			self::forgetEventLookups();
+		}
+
+		return $objectArray;
+	}//end eventObjectArray()
+
+	/**
+	 * Whether the written object may be a synchronization, which makes the kept lookups stale.
+	 *
+	 * Errs towards yes: any object with a source id or a source type empties the lookups, which
+	 * only costs the next event a fresh read.
+	 *
+	 * @param array<string, mixed> $objectArray The written object.
+	 *
+	 * @return bool True when the lookups must be read again.
+	 */
+	private function mayBeSynchronization(array $objectArray): bool {
+		return array_key_exists('sourceId', $objectArray) === true || array_key_exists('sourceType', $objectArray) === true;
+	}//end mayBeSynchronization()
+
+	/**
 	 * Finds all synchronizations by the given source ID, which is a combination of register and schema.
 	 *
 	 * @param $register The register id.
@@ -2157,6 +2299,49 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	}//end handleObjectEventSynchronization()
 
 	/**
+	 * The event object as an array, or null when no synchronization can be reached from it.
+	 *
+	 * The object is read first: writing a synchronization drops the kept lookups, and the
+	 * reach check must see that write.
+	 *
+	 * @param ObjectEntity $object The object from the event.
+	 * @param string $eventMutationType The triggering mutation: create|update|delete
+	 *
+	 * @return array|null The object array, or null for an invalid event or an unreached register/schema.
+	 */
+	private function reachingEventObjectArray(ObjectEntity $object, string $eventMutationType): ?array {
+		$sourceId = $this->eventSourceId(object: $object, eventMutationType: $eventMutationType);
+		if ($sourceId === null) {
+			return null;
+		}
+
+		$objectArray = $this->eventObjectArray(object: $object);
+		if ($this->eventReachesSynchronizations(sourceId: $sourceId) === false) {
+			return null;
+		}
+
+		return $objectArray;
+	}//end reachingEventObjectArray()
+
+	/**
+	 * The event object's register/schema, or null for an invalid mutation or an unplaced object.
+	 *
+	 * @param ObjectEntity $object The object from the event.
+	 * @param string $eventMutationType The triggering mutation: create|update|delete
+	 *
+	 * @return string|null The register/schema source id.
+	 */
+	private function eventSourceId(ObjectEntity $object, string $eventMutationType): ?string {
+		$register = $object->getRegister();
+		$schema = $object->getSchema();
+		if (in_array($eventMutationType, self::VALID_MUTATION_TYPES, true) === false || $register === null || $schema === null) {
+			return null;
+		}
+
+		return "$register/$schema";
+	}//end eventSourceId()
+
+	/**
 	 * Run direct and related-object-trigger synchronizations for an object event.
 	 *
 	 * @param ObjectEntity $object The object from the event.
@@ -2165,17 +2350,10 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @return void
 	 */
 	private function doHandleObjectEventSynchronization(ObjectEntity $object, string $eventMutationType): void {
-		if (in_array($eventMutationType, self::VALID_MUTATION_TYPES, true) === false) {
+		$objectArray = $this->reachingEventObjectArray(object: $object, eventMutationType: $eventMutationType);
+		if ($objectArray === null) {
 			return;
 		}
-
-		$register = $object->getRegister();
-		$schema = $object->getSchema();
-		if ($register === null || $schema === null) {
-			return;
-		}
-
-		$objectArray = $object->jsonSerialize();
 
 		$processedSynchronizationIds = $this->pushDirectSynchronizations(
 			object: $object,
@@ -2208,7 +2386,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$register = $object->getRegister();
 		$schema = $object->getSchema();
 		$processedSynchronizationIds = [];
-		$directSynchronizations = $this->findAllBySourceId(register: $register, schema: $schema);
+		$directSynchronizations = $this->eventSynchronizationObjects(filters: ['sourceId' => "$register/$schema"]);
 		foreach ($directSynchronizations as $synchronizationObject) {
 			$synchronization = $this->toSynchronization(synchronization: $synchronizationObject);
 			if ($this->shouldTriggerOnEvent(synchronization: $synchronization, eventMutationType: $eventMutationType) === false) {

@@ -52,25 +52,25 @@ class DigitalPostProvidersControllerTest extends TestCase {
 	private function controller(array $providers, bool $authenticated = true): DigitalPostProvidersController {
 		$bindings = [];
 		foreach ($providers as $id => $schema) {
-			$binding = $this->createMock(originalClassName: DigitalPostProviderInterface::class);
+			$binding = $this->createMock(DigitalPostProviderInterface::class);
 			$binding->method('getProviderId')->willReturn($id);
 			$binding->method('getConfigSchema')->willReturn($schema);
 			$bindings[] = $binding;
 		}
 
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(IUserSession::class);
 		if ($authenticated === true) {
-			$session->method('getUser')->willReturn($this->createMock(originalClassName: IUser::class));
+			$session->method('getUser')->willReturn($this->createMock(IUser::class));
 		} else {
 			$session->method('getUser')->willReturn(null);
 		}
 
-		$l10n = $this->createMock(originalClassName: IL10N::class);
+		$l10n = $this->createMock(IL10N::class);
 		$l10n->method('t')->willReturnArgument(0);
 
 		return new DigitalPostProvidersController(
 			appName: 'integriq',
-			request: $this->createMock(originalClassName: IRequest::class),
+			request: $this->createMock(IRequest::class),
 			registry: new DigitalPostProviderRegistry(providers: $bindings),
 			userSession: $session,
 			l: $l10n

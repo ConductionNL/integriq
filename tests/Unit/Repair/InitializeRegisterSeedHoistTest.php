@@ -194,13 +194,13 @@ final class InitializeRegisterSeedHoistTest extends TestCase {
 				return [];
 			}
 		);
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturn($service);
-		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$appConfig = $this->createMock(IAppConfig::class);
 		$appConfig->method('getValueString')->willReturn('1.0.0');
 
-		$step = new InitializeRegister(container: $container, appConfig: $appConfig, logger: $this->createMock(originalClassName: LoggerInterface::class));
-		$step->run(output: $this->createMock(originalClassName: IOutput::class));
+		$step = new InitializeRegister(container: $container, appConfig: $appConfig, logger: $this->createMock(LoggerInterface::class));
+		$step->run(output: $this->createMock(IOutput::class));
 
 		$seen = [];
 		foreach ($captured['components']['objects'] as $object) {

@@ -48,8 +48,8 @@ class Microsoft365DelegatedSearchTest extends TestCase {
 	 * @return void
 	 */
 	protected function setUp(): void {
-		$this->broker = $this->createMock(originalClassName: CredentialBrokerService::class);
-		$this->grants = $this->createMock(originalClassName: PersonalCredentialLookup::class);
+		$this->broker = $this->createMock(CredentialBrokerService::class);
+		$this->grants = $this->createMock(PersonalCredentialLookup::class);
 	}//end setUp()
 
 	/**
@@ -58,20 +58,20 @@ class Microsoft365DelegatedSearchTest extends TestCase {
 	 * @return Microsoft365Adapter
 	 */
 	private function adapter(): Microsoft365Adapter {
-		$config = $this->createMock(originalClassName: IAppConfig::class);
+		$config = $this->createMock(IAppConfig::class);
 		$config->method('getValueString')->willReturnCallback(
 			static fn (string $app, string $key, string $default=''): string => match ($key) {
 				Microsoft365Adapter::SEARCH_REGION_KEY, Microsoft365Adapter::DELEGATED_PROVIDER_KEY => $default,
 				default => 'cred-app',
 			}
 		);
-		$l10n = $this->createMock(originalClassName: IL10N::class);
+		$l10n = $this->createMock(IL10N::class);
 		$l10n->method('t')->willReturnArgument(0);
 
 		$adapter = new Microsoft365Adapter(
 			credentialBroker: $this->broker,
 			appConfig: $config,
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			logger: $this->createMock(LoggerInterface::class),
 			l10n: $l10n
 		);
 		$adapter->useDelegatedGrants(personalCredentials: $this->grants);

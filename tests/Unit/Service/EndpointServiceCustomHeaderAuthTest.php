@@ -67,7 +67,7 @@ final class EndpointServiceCustomHeaderAuthTest extends TestCase {
 			);
 		}
 
-		$this->authorizationService = $this->createMock(originalClassName: OpenRegisterCredentialBridge::class);
+		$this->authorizationService = $this->createMock(OpenRegisterCredentialBridge::class);
 
 		$reflection = new ReflectionClass(EndpointService::class);
 		$this->service = $reflection->newInstanceWithoutConstructor();
