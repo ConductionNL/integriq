@@ -173,7 +173,7 @@ class OptOutFixture {
 	 * @return UnsubscribeTokenService The service.
 	 */
 	public function tokens(): UnsubscribeTokenService {
-		$urls = $this->test->getMockBuilder(IURLGenerator::class)->getMock();
+		$urls = (fn () => $this->getMockBuilder(IURLGenerator::class))->call($this->test)->getMock();
 		$urls->method('getAbsoluteURL')->willReturnCallback(fn (string $url): string => rtrim($this->baseUrl, '/') . $url);
 
 		return new UnsubscribeTokenService(
@@ -196,7 +196,7 @@ class OptOutFixture {
 	 * @return OutboundSendGate The gate.
 	 */
 	public function gate(?MessageRecorder $recorder = null): OutboundSendGate {
-		$recorder = ($recorder ?? $this->test->getMockBuilder(MessageRecorder::class)->disableOriginalConstructor()->getMock());
+		$recorder = ($recorder ?? (fn () => $this->getMockBuilder(MessageRecorder::class))->call($this->test)->disableOriginalConstructor()->getMock());
 
 		return new OutboundSendGate($this->registry(), $this->composer(), $recorder, $this->logger());
 
@@ -238,7 +238,7 @@ class OptOutFixture {
 	 * @return IAppConfig The config.
 	 */
 	public function appConfig(): IAppConfig {
-		$appConfig = $this->test->getMockBuilder(IAppConfig::class)->getMock();
+		$appConfig = (fn () => $this->getMockBuilder(IAppConfig::class))->call($this->test)->getMock();
 		$appConfig->method('getValueString')->willReturnCallback(
 			fn (string $app, string $key, string $default = ''): string => ($this->configValues()[$key] ?? $default)
 		);
@@ -273,7 +273,7 @@ class OptOutFixture {
 	 * @return ITimeFactory The clock.
 	 */
 	public function clock(): ITimeFactory {
-		$clock = $this->test->getMockBuilder(ITimeFactory::class)->getMock();
+		$clock = (fn () => $this->getMockBuilder(ITimeFactory::class))->call($this->test)->getMock();
 		$clock->method('getTime')->willReturnCallback(fn (): int => ($this->nowSource !== null ? ($this->nowSource)() : $this->now));
 
 		return $clock;
@@ -286,7 +286,7 @@ class OptOutFixture {
 	 * @return ISecureRandom The source.
 	 */
 	public function random(): ISecureRandom {
-		$random = $this->test->getMockBuilder(ISecureRandom::class)->getMock();
+		$random = (fn () => $this->getMockBuilder(ISecureRandom::class))->call($this->test)->getMock();
 		$random->method('generate')->willReturnCallback(
 			function (int $length): string {
 				$this->randomCount++;

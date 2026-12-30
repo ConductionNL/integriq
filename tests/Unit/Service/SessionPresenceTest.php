@@ -44,7 +44,7 @@ final class SessionPresenceTest extends TestCase {
 		$presence = new SessionPresence();
 
 		$this->assertFalse(condition: $presence->presentIn(container: $this->container(user: null)));
-		$this->assertTrue(condition: $presence->presentIn(container: $this->container(user: $this->createMock(originalClassName: IUser::class))));
+		$this->assertTrue(condition: $presence->presentIn(container: $this->container(user: $this->createMock(IUser::class))));
 	}//end testAUserMakesTheSessionPresent()
 
 	/**
@@ -55,7 +55,7 @@ final class SessionPresenceTest extends TestCase {
 	 * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-background-jobs-and-the-webhook-use-the-app-credential-without-a-session-req-gha-008
 	 */
 	public function testAnUnreadableSessionCountsAsPresent(): void {
-		$broken = $this->createMock(originalClassName: ContainerInterface::class);
+		$broken = $this->createMock(ContainerInterface::class);
 		$broken->method('get')->willThrowException(new RuntimeException('none'));
 
 		$this->assertTrue(condition: (new SessionPresence())->presentIn(container: null));
@@ -70,9 +70,9 @@ final class SessionPresenceTest extends TestCase {
 	 * @return ContainerInterface
 	 */
 	private function container(?IUser $user): ContainerInterface {
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(IUserSession::class);
 		$session->method('getUser')->willReturn($user);
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturn($session);
 
 		return $container;

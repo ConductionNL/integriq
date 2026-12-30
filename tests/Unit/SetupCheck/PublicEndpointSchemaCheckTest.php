@@ -49,7 +49,7 @@ final class PublicEndpointSchemaCheckTest extends TestCase {
 	 * @return PublicEndpointSchemaCheck The check.
 	 */
 	private function check(?array $endpoints, array $rawRows = []): PublicEndpointSchemaCheck {
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(ContainerInterface::class);
 		if ($endpoints === null) {
 			$container->method('get')->willThrowException(new RuntimeException('no OpenRegister'));
 		} else {
@@ -163,7 +163,7 @@ final class PublicEndpointSchemaCheckTest extends TestCase {
 			$container->method('get')->willReturnCallback(static fn (string $id): object => $services[$id]);
 		}
 
-		$l10n = $this->createMock(originalClassName: IL10N::class);
+		$l10n = $this->createMock(IL10N::class);
 		$l10n->method('t')->willReturnCallback(static fn (string $text, array $parameters = []): string => vsprintf($text, $parameters));
 
 		return new PublicEndpointSchemaCheck(container: $container, l10n: $l10n);

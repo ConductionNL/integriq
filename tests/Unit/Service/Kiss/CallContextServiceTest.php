@@ -68,7 +68,7 @@ class CallContextServiceTest extends TestCase {
 		$search = null;
 
 		if ($parties !== null) {
-			$search = $this->createMock(originalClassName: CallerSearchInterface::class);
+			$search = $this->createMock(CallerSearchInterface::class);
 
 			if ($throwOn === 'parties') {
 				$search->method('findPartiesByPhoneNumber')
@@ -88,7 +88,7 @@ class CallContextServiceTest extends TestCase {
 		return new CallContextService(
 			lookup: new CallerLookup(),
 			directory: new CallerDirectory(search: $search),
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			logger: $this->createMock(LoggerInterface::class)
 		);
 
 	}//end service()

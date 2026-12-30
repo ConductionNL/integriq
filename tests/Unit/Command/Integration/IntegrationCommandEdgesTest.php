@@ -147,8 +147,8 @@ class IntegrationCommandEdgesTest extends TestCase {
 		$codec->method('readDirectory')->willReturn([]);
 		$codec->method('join')->willReturn(['components' => []]);
 
-		$user      = $this->createMock(originalClassName: \OCP\IUser::class);
-		$userScope = $this->createMock(originalClassName: NamedUserScope::class);
+		$user      = $this->createMock(\OCP\IUser::class);
+		$userScope = $this->createMock(NamedUserScope::class);
 		$userScope->method('resolve')->willReturn($user);
 		$userScope->method('run')->willReturnCallback(static fn ($user, callable $operation): mixed => $operation());
 

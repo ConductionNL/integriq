@@ -23,7 +23,7 @@ namespace OCA\Integriq\Tests\Unit\Command;
 use OCA\Integriq\Command\AdoptExternalRefs;
 use OCA\Integriq\Command\ContractIds\CaseGitHubIdsMigration;
 use OCA\Integriq\Command\ContractIds\TimeEntryTempoRefsMigration;
-use OCA\Integriq\Service\CaseJiraIdsMigration;
+use OCA\Integriq\Command\ContractIds\CaseJiraIdsMigration;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Tester\CommandTester;
 

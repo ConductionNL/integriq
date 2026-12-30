@@ -176,9 +176,9 @@ class JiraIssuesPollItemsTest extends TestCase {
 		self::assertSame(expected: 'openregister.iterate', actual: $step['type']);
 		self::assertSame(expected: 'cursor', actual: $step['config']['paging']);
 		self::assertFalse(condition: $step['config']['collect']);
-		self::assertGreaterThan(expected: 0, actual: $step['config']['passesPerRun']);
-		self::assertLessThanOrEqual(expected: 900, actual: $step['config']['maxSecondsPerRun']);
-		self::assertGreaterThanOrEqual(expected: 10000, actual: $step['config']['maxIterations']);
+		self::assertGreaterThan(minimum: 0, actual: $step['config']['passesPerRun']);
+		self::assertLessThanOrEqual(maximum: 900, actual: $step['config']['maxSecondsPerRun']);
+		self::assertGreaterThanOrEqual(minimum: 10000, actual: $step['config']['maxIterations']);
 	}//end assertSlicedPaging()
 
 	/**

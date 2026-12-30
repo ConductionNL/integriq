@@ -66,11 +66,11 @@ class CtiEventIntakeTest extends TestCase {
 	private function intake(?CtiProviderInterface $provider): CtiEventIntake {
 		$this->dispatched = [];
 
-		$resolver = $this->createMock(originalClassName: CtiSourceResolver::class);
+		$resolver = $this->createMock(CtiSourceResolver::class);
 		$resolver->method('provider')->willReturn($provider);
 
 		$store = [];
-		$cache = $this->createMock(originalClassName: ICache::class);
+		$cache = $this->createMock(ICache::class);
 		// A closure with `use (&$store)`, NOT an arrow function: an arrow
 		// function captures by VALUE, so it would never see the writes below
 		// and every retry would look like a first sight. The test would then
@@ -86,11 +86,11 @@ class CtiEventIntakeTest extends TestCase {
 				return true;
 			}
 		);
-		$factory = $this->createMock(originalClassName: ICacheFactory::class);
+		$factory = $this->createMock(ICacheFactory::class);
 		$factory->method('isAvailable')->willReturn(true);
 		$factory->method('createDistributed')->willReturn($cache);
 
-		$dispatcher = $this->createMock(originalClassName: IEventDispatcher::class);
+		$dispatcher = $this->createMock(IEventDispatcher::class);
 		$dispatcher->method('dispatchTyped')->willReturnCallback(
 			function (Event $event): void {
 				$this->dispatched[] = $event;
@@ -103,10 +103,10 @@ class CtiEventIntakeTest extends TestCase {
 			context: new CallContextService(
 				lookup: new CallerLookup(),
 				directory: new CallerDirectory(search: null),
-				logger: $this->createMock(originalClassName: LoggerInterface::class)
+				logger: $this->createMock(LoggerInterface::class)
 			),
 			dispatcher: $dispatcher,
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			logger: $this->createMock(LoggerInterface::class),
 			callEvents: new CallEventLog(
 				objectService: $this->getMockBuilder(ORObjectService::class)->disableOriginalConstructor()->getMock()
 			)
@@ -124,7 +124,7 @@ class CtiEventIntakeTest extends TestCase {
 	 * @return CtiProviderInterface The binding.
 	 */
 	private function provider(bool $verifies, array $events = [], bool $throwsOnVerify = false): CtiProviderInterface {
-		$provider = $this->createMock(originalClassName: CtiProviderInterface::class);
+		$provider = $this->createMock(CtiProviderInterface::class);
 
 		if ($throwsOnVerify === true) {
 			$provider->method('verify')->willThrowException(new RuntimeException('config is nonsense'));

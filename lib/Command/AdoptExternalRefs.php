@@ -33,7 +33,7 @@ namespace OCA\Integriq\Command;
 
 use OCA\Integriq\Command\ContractIds\CaseGitHubIdsMigration;
 use OCA\Integriq\Command\ContractIds\TimeEntryTempoRefsMigration;
-use OCA\Integriq\Service\CaseJiraIdsMigration;
+use OCA\Integriq\Command\ContractIds\CaseJiraIdsMigration;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;

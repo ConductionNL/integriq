@@ -95,8 +95,8 @@ class ConnectionProbeServiceTest extends TestCase {
 			}
 		);
 
-		$this->sourceTest = $this->createMock(originalClassName: SourceTestService::class);
-		$this->catalog = $this->createMock(originalClassName: CatalogRegistryService::class);
+		$this->sourceTest = $this->createMock(SourceTestService::class);
+		$this->catalog = $this->createMock(CatalogRegistryService::class);
 	}//end setUp()
 
 	/**
@@ -107,20 +107,20 @@ class ConnectionProbeServiceTest extends TestCase {
 	 * @return ConnectionProbeService
 	 */
 	private function makeService(?LoggerInterface $logger = null): ConnectionProbeService {
-		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$appConfig = $this->createMock(IAppConfig::class);
 		$appConfig->method('getValueString')->willReturn('');
-		$time = $this->createMock(originalClassName: ITimeFactory::class);
+		$time = $this->createMock(ITimeFactory::class);
 		$time->method('now')->willReturn(new DateTimeImmutable('2026-09-14T12:00:00+00:00'));
 		$resolver = new ConnectionStatusResolver(appConfig: $appConfig, timeFactory: $time);
 
-		$appManager = $this->createMock(originalClassName: \OCP\App\IAppManager::class);
+		$appManager = $this->createMock(\OCP\App\IAppManager::class);
 		$appManager->method('isEnabledForAnyone')->willReturn(true);
 		$registry = new ConnectionRegistryService(
 			appManager: $appManager,
 			validator: new \OCA\Integriq\Service\ConnectionDeclarationValidator(),
 			resolver: $resolver,
 			store: $this->store,
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			logger: $this->createMock(LoggerInterface::class)
 		);
 
 		return new ConnectionProbeService(
@@ -129,7 +129,7 @@ class ConnectionProbeServiceTest extends TestCase {
 			resolver: $resolver,
 			sourceTest: $this->sourceTest,
 			catalog: $this->catalog,
-			logger: ($logger ?? $this->createMock(originalClassName: LoggerInterface::class))
+			logger: ($logger ?? $this->createMock(LoggerInterface::class))
 		);
 	}//end makeService()
 
@@ -575,7 +575,7 @@ class ConnectionProbeServiceTest extends TestCase {
 			['uuid' => 'c-gone', 'data' => ['app' => 'dossiq', 'key' => 'b', 'source' => 's-gone']],
 		]);
 		$this->sourceTest->method('run')->willThrowException(new \RuntimeException('kaput'));
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->once())->method('error')->with(
 			$this->stringContains('could not record a probe'),
 			$this->callback(static fn (array $context): bool => $context['uuid'] === 'c-boom' && $context['reason'] === 'kaput')

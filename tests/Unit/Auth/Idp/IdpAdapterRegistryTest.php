@@ -46,10 +46,10 @@ class IdpAdapterRegistryTest extends TestCase {
 	 * @return array{0: IdpAdapterRegistry, 1: GovernmentIdpAdapterInterface} The registry and its bound adapter.
 	 */
 	private function registry(string $bound): array {
-		$adapter = $this->createMock(originalClassName: GovernmentIdpAdapterInterface::class);
+		$adapter = $this->createMock(GovernmentIdpAdapterInterface::class);
 		$adapter->method('getProviderId')->willReturn($bound);
 
-		return [new IdpAdapterRegistry(boundAdapter: $adapter, logger: $this->createMock(originalClassName: LoggerInterface::class)), $adapter];
+		return [new IdpAdapterRegistry(boundAdapter: $adapter, logger: $this->createMock(LoggerInterface::class)), $adapter];
 	}//end registry()
 
 	/**

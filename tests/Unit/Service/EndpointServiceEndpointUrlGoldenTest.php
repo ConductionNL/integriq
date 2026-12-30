@@ -90,7 +90,7 @@ class EndpointServiceEndpointUrlGoldenTest extends TestCase {
 		$stored = new ObjectEntity();
 		$stored->setRegister('7');
 		$stored->setSchema('8');
-		$mapper = $this->getMockBuilder(\stdClass::class)->addMethods(['find'])->getMock();
+		$mapper = $this->getMockBuilder(\OCA\Integriq\Tests\Helpers\MockableWith::type(\stdClass::class, ['find']))->onlyMethods(['find'])->getMock();
 		$mapper->method('find')->willReturnCallback(
 			function ($id) use ($stored) {
 				$this->log[] = ['objectEntity.find', $id];

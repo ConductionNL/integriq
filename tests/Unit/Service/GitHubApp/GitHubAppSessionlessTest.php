@@ -82,7 +82,7 @@ final class GitHubAppSessionlessTest extends TestCase {
 	 * @return void
 	 */
 	public function testASessionKeepsTheSessionPath(): void {
-		$user   = $this->createMock(originalClassName: IUser::class);
+		$user   = $this->createMock(IUser::class);
 		$reader = new AppRegistrationReader(container: $this->container(user: $user, access: $this->brokerContracts()));
 
 		$this->assertSame(expected: '1', actual: $reader->read(credentialId: 'cred-1')['appId']);
@@ -112,7 +112,7 @@ final class GitHubAppSessionlessTest extends TestCase {
 	 * @return void
 	 */
 	public function testWithoutTheApiTheSessionPathIsUsedAndTheReasonLogged(): void {
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->once())->method('warning')->with($this->stringContains(string: 'no sessionless credential contract'));
 
 		$container = $this->container(user: null, access: $this->brokerContracts());
@@ -151,7 +151,7 @@ final class GitHubAppSessionlessTest extends TestCase {
 	 * @return void
 	 */
 	public function testOpenRegisterVerifiesTheGitHubSignature(): void {
-		$logger    = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger    = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->never())->method($this->anything());
 		$container = $this->container(user: null, access: $this->brokerContracts());
 		$body      = '{"action":"opened"}';
@@ -169,18 +169,18 @@ final class GitHubAppSessionlessTest extends TestCase {
 	 */
 	public function testARefusedCheckIsFalseWithAReasonAndNoSecret(): void {
 		$lines  = [];
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(LoggerInterface::class);
 		$logger->method('warning')->willReturnCallback(
 			static function (string $message) use (&$lines): void {
 				$lines[] = $message;
 			}
 		);
 		$body = '{"a":1}';
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(IUser::class);
 		$session = $this->container(user: $user, access: $this->brokerContracts());
 		$this->assertFalse(condition: $this->brokerCheck(container: $session, body: $body, signature: self::sign(body: $body), logger: $logger));
 
-		$broken = $this->createMock(originalClassName: ContainerInterface::class);
+		$broken = $this->createMock(ContainerInterface::class);
 		$broken->method('get')->willThrowException(new RuntimeException('none'));
 		$this->assertFalse(condition: $this->brokerCheck(container: $broken, body: $body, signature: 'x', logger: $logger));
 
@@ -198,7 +198,7 @@ final class GitHubAppSessionlessTest extends TestCase {
 	 */
 	public function testTheReceiverVerifiesABrokerHeldSecretThroughOpenRegister(): void {
 		$trust       = ['scheme' => 'github', 'credentialRef' => 'cred-1', 'header' => 'X-Hub-Signature-256'];
-		$signatures  = $this->createMock(originalClassName: WebhookSignatureService::class);
+		$signatures  = $this->createMock(WebhookSignatureService::class);
 		$signatures->expects($this->never())->method('verify');
 		$container   = $this->container(user: null, access: $this->brokerContracts());
 		$body        = '{"action":"opened"}';
@@ -220,7 +220,7 @@ final class GitHubAppSessionlessTest extends TestCase {
 	 */
 	public function testWithoutOpenRegistersSessionlessApiABrokerHeldSecretRefuses(): void {
 		$trust       = ['scheme' => 'github', 'credentialRef' => 'cred-1', 'header' => 'X-Hub-Signature-256'];
-		$signatures  = $this->createMock(originalClassName: WebhookSignatureService::class);
+		$signatures  = $this->createMock(WebhookSignatureService::class);
 		$signatures->expects($this->never())->method('verify');
 		$container   = $this->container(user: null, access: $this->brokerContracts());
 		$body        = '{"action":"opened"}';
@@ -243,7 +243,7 @@ final class GitHubAppSessionlessTest extends TestCase {
 		$trust       = ['scheme' => 'github', 'credentialRef' => 'cred-1', 'secret' => 's', 'header' => 'X-Hub-Signature-256'];
 		$container   = $this->container(user: null, access: $this->brokerContracts());
 		$seen       = [];
-		$signatures = $this->createMock(originalClassName: WebhookSignatureService::class);
+		$signatures = $this->createMock(WebhookSignatureService::class);
 		$signatures->method('verify')->willReturnCallback(
 			static function (string $rawBody, string $headerValue, array $config) use (&$seen): bool {
 				$seen = $config;
@@ -290,7 +290,7 @@ final class GitHubAppSessionlessTest extends TestCase {
 	 */
 	private function brokerCheck(ContainerInterface $container, string $body, string $signature, ?LoggerInterface $logger=null): bool {
 		$trust      = ['scheme' => 'github', 'credentialRef' => 'cred-1', 'header' => 'X-Hub-Signature-256'];
-		$signatures = $this->createMock(originalClassName: WebhookSignatureService::class);
+		$signatures = $this->createMock(WebhookSignatureService::class);
 		$signatures->expects($this->never())->method('verify');
 
 		try {
@@ -365,14 +365,14 @@ final class GitHubAppSessionlessTest extends TestCase {
 		$consumer = new ObjectEntity();
 		$consumer->setUuid('consumer-1');
 		$consumer->setObject(['userId' => 'bot', 'authorizationConfiguration' => $trust]);
-		$connections = $this->createMock(originalClassName: DsoConnection::class);
+		$connections = $this->createMock(DsoConnection::class);
 		$connections->method('findConsumers')->willReturn([$consumer]);
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(IUser::class);
 		$user->method('getUID')->willReturn('bot');
 		$user->method('isEnabled')->willReturn(true);
-		$users = $this->createMock(originalClassName: IUserManager::class);
+		$users = $this->createMock(IUserManager::class);
 		$users->method('get')->willReturn($user);
-		$rights = $this->createMock(originalClassName: DsoAccountRights::class);
+		$rights = $this->createMock(DsoAccountRights::class);
 		$rights->method('missing')->willReturn([]);
 
 		$brokerCheck = null;
@@ -398,7 +398,7 @@ final class GitHubAppSessionlessTest extends TestCase {
 	 * @return ContainerInterface
 	 */
 	private function container(?IUser $user, object $access): ContainerInterface {
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(IUserSession::class);
 		$session->method('getUser')->willReturn($user);
 		$map = [
 			IUserSession::class                         => $session,
@@ -408,7 +408,7 @@ final class GitHubAppSessionlessTest extends TestCase {
 			ObjectService::class                        => $this->credentialObjects(),
 			IUserManager::class                         => $this->owners(),
 		];
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturnCallback(static fn (string $id): mixed => $map[$id] ?? throw new RuntimeException('no '.$id));
 
 		return $container;
@@ -463,7 +463,7 @@ final class GitHubAppSessionlessTest extends TestCase {
 	private function credentialObjects(): ObjectService {
 		$credential = new ObjectEntity();
 		$credential->setOwner('owner-1');
-		$objects = $this->createMock(originalClassName: ObjectService::class);
+		$objects = $this->createMock(ObjectService::class);
 		$objects->method('find')->willReturn($credential);
 
 		return $objects;
@@ -475,9 +475,9 @@ final class GitHubAppSessionlessTest extends TestCase {
 	 * @return IUserManager
 	 */
 	private function owners(): IUserManager {
-		$owner = $this->createMock(originalClassName: IUser::class);
+		$owner = $this->createMock(IUser::class);
 		$owner->method('isEnabled')->willReturn(true);
-		$users = $this->createMock(originalClassName: IUserManager::class);
+		$users = $this->createMock(IUserManager::class);
 		$users->method('get')->willReturn($owner);
 
 		return $users;
