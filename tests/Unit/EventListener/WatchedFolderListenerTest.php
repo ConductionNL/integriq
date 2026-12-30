@@ -39,6 +39,8 @@ final class WatchedFolderListenerTest extends TestCase {
 	 * A file in a watched folder queues one job per synchronization that watches it, and reads nothing.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/data-infra-connectors/spec.md#scenario-the-upload-request-does-no-ingest-work
 	 */
 	public function testTheListenerOnlyQueues(): void {
 		$file    = $this->file(id: 42, folderId: 7);

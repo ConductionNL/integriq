@@ -119,7 +119,7 @@ class BagPropertySourceTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheIdIsBag(): void {
-		$this->assertSame('bag', (new BagPropertySource($this->geocoding()))->id());
+		$this->assertSame('bag', (new BagPropertySource($this->geocoding()))->sourceId());
 	}//end testTheIdIsBag()
 
 	/**

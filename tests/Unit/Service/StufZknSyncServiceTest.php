@@ -342,6 +342,8 @@ XML;
 	 * A successful outbound send (log provider) persists a sent record.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/stuf-zkn-bridge/spec.md#scenario-a-successful-outbound-send-persists-a-sent-record
 	 */
 	public function testSendKennisgevingPersistsSentRecordOnSuccess(): void {
 		$this->sources[] = $this->sourceEntity();
@@ -367,6 +369,8 @@ XML;
 	 * A provider send failure persists a failed record with the error, then rethrows.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/stuf-zkn-bridge/spec.md#scenario-a-failed-outbound-send-persists-a-failed-record-and-rethrows
 	 */
 	public function testSendKennisgevingPersistsFailedRecordAndRethrows(): void {
 		$this->sources[] = $this->sourceEntity(['provider' => 'rest']);
@@ -453,6 +457,7 @@ XML;
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-07-16-stuf-zkn-bridge/specs/stuf-zkn-bridge/spec.md#scenario-a-redelivered-inbound-message-is-acknowledged-without-duplicating-state
+	 * @spec openspec/specs/stuf-zkn-bridge/spec.md#scenario-a-redelivered-inbound-message-is-acknowledged-without-duplicating-state
 	 */
 	public function testRedeliveredInboundMessageDoesNotDuplicate(): void {
 		$first = $this->service->receiveInbound($this->zakLk01(referenceNumber: 'REF-DUP'));
@@ -484,6 +489,8 @@ XML;
 	 * verwerkingssoort=V (vervallen) on an existing zaak marks it vervallen rather than deleting it.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/stuf-zkn-bridge/spec.md#scenario-vervallen-marks-an-existing-zaak-vervallen-rather-than-deleting-it
 	 */
 	public function testVervallenMarksExistingZaakVervallenRatherThanDeleting(): void {
 		$this->targets['zaken:zaak:ZAAK-1'] = $this->entity(
@@ -521,6 +528,7 @@ XML;
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-07-16-stuf-zkn-bridge/specs/stuf-zkn-bridge/spec.md#scenario-inbound-receipt-works-even-with-no-active-source-configured
+	 * @spec openspec/specs/stuf-zkn-bridge/spec.md#scenario-inbound-receipt-works-even-with-no-active-source-configured
 	 */
 	public function testReceiveInboundWorksWithoutAnyConfiguredSource(): void {
 		$reply = $this->service->receiveInbound($this->zakLk01());
@@ -535,6 +543,7 @@ XML;
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-07-16-stuf-zkn-bridge/specs/stuf-zkn-bridge/spec.md#scenario-one-failing-retry-does-not-abort-the-sweep
+	 * @spec openspec/specs/stuf-zkn-bridge/spec.md#scenario-one-failing-retry-does-not-abort-the-sweep
 	 */
 	public function testRetryFailedIsIsolatedPerRow(): void {
 		$this->sources[] = $this->sourceEntity();

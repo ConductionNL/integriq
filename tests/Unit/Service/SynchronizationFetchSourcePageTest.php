@@ -531,6 +531,7 @@ class SynchronizationFetchSourcePageTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-one-synchronization-reads-many-scopes-each-with-its-own-cursor-req-fng-002
+	 * @spec openspec/specs/flow-sync-steps/spec.md#scenario-a-key-reads-its-own-watermark
 	 */
 	public function testACursorKeyReadsItsOwnWatermark(): void {
 		$this->pages = [

@@ -151,6 +151,8 @@ class PaymentIntentServiceReviewTest extends TestCase {
 	 * A mistyped provider stops the payment with its name, and nothing is stored (REQ-PRV-004).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/live-payment-providers/spec.md#scenario-a-mistyped-provider-stops-a-payment-instead-of-faking-it
 	 */
 	public function testCreatePaymentRefusesAnUnknownProviderAndStoresNothing(): void {
 		$source = $this->entity(data: ['slug' => 'ideal', 'type' => 'payment', 'configuration' => ['provider' => 'Mollie']], uuid: 'src-1');
@@ -170,6 +172,8 @@ class PaymentIntentServiceReviewTest extends TestCase {
 	 * A source with no provider value keeps running on the log binding (REQ-PRV-004).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/live-payment-providers/spec.md#scenario-the-log-provider-creates-a-payment-without-a-network-call-or-secret
 	 */
 	public function testCreatePaymentWithoutProviderRunsTheLogBinding(): void {
 		$source = $this->entity(data: ['slug' => 'ideal', 'type' => 'payment', 'configuration' => []], uuid: 'src-1');
@@ -353,6 +357,8 @@ class PaymentIntentServiceReviewTest extends TestCase {
 	 * the probe gets the binding and the bare credentialRef only (REQ-PRV-003).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/live-payment-providers/spec.md#scenario-a-refused-key-is-reported-before-going-live
 	 */
 	public function testCheckProviderPinsTheTargetAndPassesOnlyTheCredentialRef(): void {
 		$configuration = [

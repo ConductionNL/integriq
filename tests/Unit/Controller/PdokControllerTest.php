@@ -42,6 +42,8 @@ class PdokControllerTest extends TestCase {
 	/**
 	 * Missing `q` on suggest returns 400 with the documented error envelope.
 	 *
+	 * @spec openspec/specs/pdok-adapter/spec.md#scenario-missing-required-parameter-returns-400
+	 *
 	 * @return void
 	 */
 	public function testSuggestMissingQueryReturns400(): void {
@@ -176,6 +178,8 @@ class PdokControllerTest extends TestCase {
 	}//end testFreeForwardsQueryAndPagingToTheConnector()
 
 	/**
+	 * @spec openspec/specs/pdok-adapter/spec.md#scenario-unauthenticated-request-is-rejected-by-requirelogin
+	 *
 	 * The endpoint is `#[NoAdminRequired]`; an anonymous caller gets 401 and
 	 * the connector is never reached.
 	 *

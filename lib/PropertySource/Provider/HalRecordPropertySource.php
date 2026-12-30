@@ -52,7 +52,7 @@ class HalRecordPropertySource implements PropertySourceProviderInterface {
 	 *
 	 * @SuppressWarnings(PHPMD.ShortMethodName) id() is named by PropertySourceProviderInterface.
 	 */
-	public function id(): string {
+	public function sourceId(): string {
 		return $this->registry->providerId;
 	}//end id()
 
@@ -111,7 +111,7 @@ class HalRecordPropertySource implements PropertySourceProviderInterface {
 			return [];
 		}
 
-		$body = $this->gateway->read($this->id(), $this->slugOf(config: $config), $this->registry->collection, $search);
+		$body = $this->gateway->read($this->sourceId(), $this->slugOf(config: $config), $this->registry->collection, $search);
 
 		$out = [];
 		foreach ($this->embeddedRecords(body: $body) as $record) {
@@ -138,15 +138,15 @@ class HalRecordPropertySource implements PropertySourceProviderInterface {
 	 */
 	public function resolve(string $identifier, array $config = []): array {
 		$body = $this->gateway->read(
-			$this->id(),
+			$this->sourceId(),
 			$this->slugOf(config: $config),
 			$this->registry->collection . '/' . rawurlencode($identifier)
 		);
 
 		if ((string)($body[$this->registry->identifierField] ?? '') !== $identifier) {
 			throw new SourceUnreachableException(
-				providerId: $this->id(),
-				message: sprintf('The %s registry returned no record for "%s".', $this->id(), $identifier)
+				providerId: $this->sourceId(),
+				message: sprintf('The %s registry returned no record for "%s".', $this->sourceId(), $identifier)
 			);
 		}
 

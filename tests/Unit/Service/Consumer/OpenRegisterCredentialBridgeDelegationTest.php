@@ -215,6 +215,8 @@ class OpenRegisterCredentialBridgeDelegationTest extends TestCase {
 	/**
 	 * A payload valid for more than an hour is refused, with the figures.
 	 *
+	 * @spec openspec/specs/authorization-jwt/spec.md#scenario-a-two-hour-token-is-refused
+	 *
 	 * @return void
 	 */
 	public function testAPayloadValidForMoreThanAnHourIsRefused(): void {
@@ -243,16 +245,20 @@ class OpenRegisterCredentialBridgeDelegationTest extends TestCase {
 	}//end testAnUnreadableJwtPayloadIsNotCapped()
 
 	/**
-	 * A long-lived JWT is refused after OpenRegister accepted it, and the acting user is dropped.
+	 * A long-lived JWT is refused after OpenRegister accepted it, the acting user is dropped and no consumer is resolved.
+	 *
+	 * @spec openspec/specs/authorization-jwt/spec.md#scenario-a-two-hour-token-is-refused
 	 *
 	 * @return void
 	 */
 	public function testALongLivedJwtDropsTheActingUser(): void {
 		$this->userSession->expects($this->once())->method('setVolatileActiveUser')->with(null);
+		$bridge = $this->bridge();
 
-		$refused = $this->refusal(fn () => $this->bridge()->authorizeJwt(authorization: $this->bearer(['iat' => 0, 'exp' => 7200])));
+		$refused = $this->refusal(fn () => $bridge->authorizeJwt(authorization: $this->bearer(['iat' => 0, 'exp' => 7200])));
 
 		$this->assertSame('The token lifetime exceeds the maximum allowed duration', $refused->getMessage());
+		$this->assertNull($bridge->getResolvedConsumer());
 	}//end testALongLivedJwtDropsTheActingUser()
 
 	/**

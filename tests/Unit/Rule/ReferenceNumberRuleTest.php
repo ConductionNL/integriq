@@ -45,6 +45,8 @@ class ReferenceNumberRuleTest extends TestCase {
 	/**
 	 * The default (no scheme configured) reference is a UUIDv4.
 	 *
+	 * @spec openspec/specs/rule-pipeline/spec.md#scenario-response-carries-a-unique-referentienummer
+	 *
 	 * @return void
 	 */
 	public function testDefaultReferenceIsUuidV4(): void {
@@ -60,6 +62,8 @@ class ReferenceNumberRuleTest extends TestCase {
 	/**
 	 * Two invocations produce two different references.
 	 *
+	 * @spec openspec/specs/rule-pipeline/spec.md#scenario-response-carries-a-unique-referentienummer
+	 *
 	 * @return void
 	 */
 	public function testReferenceIsUnique(): void {
@@ -72,6 +76,8 @@ class ReferenceNumberRuleTest extends TestCase {
 
 	/**
 	 * A configured scheme overrides the default UUIDv4-only shape.
+	 *
+	 * @spec openspec/specs/rule-pipeline/spec.md#scenario-configured-numbering-scheme-overrides-the-default
 	 *
 	 * @return void
 	 */

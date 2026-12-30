@@ -196,6 +196,8 @@ class CtiEventIntakeTest extends TestCase {
 	 * A retry does not pop the panel twice.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/kiss-kcc-bridge/spec.md#scenario-a-repeated-event-is-processed-once
 	 */
 	public function testARetryDoesNotPopThePanelTwice(): void {
 		$events = [['kind' => 'ringing', 'callId' => '42', 'callerNumber' => '+31612345678', 'agentId' => '', 'at' => '']];

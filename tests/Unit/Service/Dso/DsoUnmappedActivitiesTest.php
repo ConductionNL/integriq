@@ -107,6 +107,8 @@ class DsoUnmappedActivitiesTest extends TestCase {
 	 * Activities are grouped by identifier, counted, and dated by their last
 	 * verzoek; one a row now maps drops out; one without identifiers is counted.
 	 *
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-unmapped-activiteiten-summarised-on-dashboard
+	 *
 	 * @return void
 	 */
 	public function testUnmappedActivitiesAreGroupedCountedAndDated(): void {

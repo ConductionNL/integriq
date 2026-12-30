@@ -30,3 +30,4 @@ Integriq MUST serve an OpenAPI 3.1 document for the endpoints of public API prod
 - GIVEN a public product "Zaken API" with a register endpoint and an imported endpoint
 - WHEN a developer fetches `/api/products/<id>/openapi.json`
 - THEN both paths are described with their schemas and the API key scheme, and the upstream address appears nowhere
+- @e2e exclude covered by `tests/Unit/Service/OpenApi/OpenApiPublishServiceTest.php::testAProductDocumentDescribesItsEndpointsWithoutTheSourceLocation` (phpunit); the document of a product with a register and an imported endpoint lists both paths with their schemas and the API key scheme, and holds neither the upstream host nor the credential

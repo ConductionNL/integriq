@@ -162,6 +162,8 @@ class EventServiceOrganisationFanOutTest extends TestCase {
 	 * Organisation A's object write reaches A's subscription and the one without an organisation, never B's.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/tenant-scoping/spec.md#scenario-logs-and-events-stay-within-the-organisation
 	 */
 	public function testAnObjectEventReachesOnlyItsOwnOrganisation(): void {
 		$object = new ObjectEntity();

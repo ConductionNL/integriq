@@ -33,6 +33,7 @@ use OCA\Integriq\Service\Mtls\MtlsTransportOptionsBuilder;
 use OCA\Integriq\Service\Mtls\MtlsTransportService;
 use OCP\IL10N;
 use OCP\Security\ICrypto;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
@@ -229,6 +230,7 @@ class FscDirectoryClientTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-07-15-fsc-connectivity/specs/fsc-connectivity/spec.md#scenario-the-rest-provider-sends-the-expected-bearer-auth-header-on-call
+	 * @spec openspec/specs/fsc-connectivity/spec.md#scenario-the-rest-provider-sends-the-expected-bearer-auth-header-on-call
 	 */
 	public function testCallSendsBearerAuthorizationHeader(): void {
 		$client = $this->buildClient([new Response(200, [], json_encode(['ok' => true]))]);
@@ -477,10 +479,9 @@ class FscDirectoryClientTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @dataProvider refusedEndpoints
-	 *
 	 * @spec openspec/changes/fsc-endpoint-https/specs/fsc-connectivity/spec.md#scenario-a-directory-answer-with-a-plain-http-endpoint-is-refused
 	 */
+	#[DataProvider('refusedEndpoints')]
 	public function testResolveServiceRefusesAnEndpointThatIsNotHttps(string $endpoint): void {
 		$client = $this->buildClient([new Response(200, [], json_encode(['endpoint' => $endpoint]))]);
 
@@ -499,10 +500,9 @@ class FscDirectoryClientTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @dataProvider refusedEndpoints
-	 *
 	 * @spec openspec/changes/fsc-endpoint-https/specs/fsc-connectivity/spec.md#scenario-a-call-to-a-non-https-endpoint-is-refused-before-it-is-sent
 	 */
+	#[DataProvider('refusedEndpoints')]
 	public function testCallRefusesAnEndpointThatIsNotHttps(string $endpoint): void {
 		$client = $this->buildClient([new Response(200, [], '{}')]);
 

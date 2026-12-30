@@ -150,6 +150,8 @@ class SourceMappingServiceShimTest extends TestCase {
 	 * re-fetches via `action/findOne` filtered on the inserted id.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/object-service-shim/spec.md#scenario-saveobject-posts-a-document-and-re-fetches-by-inserted-id
 	 */
 	public function testSaveObjectPostsInsertOneThenRefetchesByInsertedId(): void {
 		$config = $this->configWithResponses(
@@ -184,6 +186,8 @@ class SourceMappingServiceShimTest extends TestCase {
 	 * Scenario: findObjects returns the raw decoded Data API body.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/object-service-shim/spec.md#scenario-findobjects-returns-the-raw-decoded-data-api-body
 	 */
 	public function testFindObjectsPostsActionFindAndReturnsTheDecodedBody(): void {
 		$body = ['documents' => [['id' => 'a'], ['id' => 'b']]];
@@ -206,6 +210,8 @@ class SourceMappingServiceShimTest extends TestCase {
 	 * forwarded it would fail this test, which is the whole point.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/object-service-shim/spec.md#scenario-deleteobject-returns-an-empty-array-regardless-of-upstream-response
 	 */
 	public function testDeleteObjectAlwaysReturnsAnEmptyArray(): void {
 		$config = $this->configWithResponses(
@@ -230,6 +236,8 @@ class SourceMappingServiceShimTest extends TestCase {
 	 * that: `mongodbCluster` survives into the client's config.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/object-service-shim/spec.md#scenario-getclient-returns-a-guzzle-client-built-from-caller-supplied-config
 	 */
 	public function testGetClientPassesTheOriginalConfigIncludingMongodbCluster(): void {
 		$config = $this->configWithResponses([]);
@@ -255,6 +263,8 @@ class SourceMappingServiceShimTest extends TestCase {
 	 * caller-supplied `_id` would let a caller overwrite an existing document.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/object-service-shim/spec.md#scenario-caller-supplied-id-is-overwritten-by-minted-uuid
 	 */
 	public function testCallerSuppliedIdIsOverwrittenByAMintedUuid(): void {
 		$config = $this->configWithResponses(
@@ -318,6 +328,8 @@ class SourceMappingServiceShimTest extends TestCase {
 	 * Scenario: aggregateObjects forwards filters + pipeline verbatim.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/object-service-shim/spec.md#scenario-aggregateobjects-forwards-filters--pipeline-verbatim
 	 */
 	public function testAggregateObjectsForwardsFiltersAndPipelineVerbatim(): void {
 		$filters = ['status' => 'published'];
@@ -347,6 +359,8 @@ class SourceMappingServiceShimTest extends TestCase {
 	 * THEN the method catches and returns null, and does NOT rethrow.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/object-service-shim/spec.md#scenario-openregister-is-installed-but-the-container-binding-is-missing
 	 */
 	public function testGetOpenRegistersReturnsNullWhenTheContainerBindingIsMissing(): void {
 		$appManager = $this->appManagerReporting(['integriq', 'openregister']);
@@ -366,6 +380,8 @@ class SourceMappingServiceShimTest extends TestCase {
 	 * The app-not-installed path must not even ask the container.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/object-service-shim/spec.md#scenario-openregister-app-is-not-installed
 	 */
 	public function testGetOpenRegistersDoesNotTouchTheContainerWhenTheAppIsAbsent(): void {
 		$appManager = $this->appManagerReporting(['integriq']);
@@ -396,6 +412,8 @@ class SourceMappingServiceShimTest extends TestCase {
 	 * to both exist, and would silently resolve the wrong one.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/object-service-shim/spec.md#scenario-register--schema-resolves-an-or-mapper
 	 */
 	public function testRegisterAndSchemaResolveAnOpenRegisterMapper(): void {
 		$expectedMapper = new \stdClass();
@@ -433,6 +451,8 @@ class SourceMappingServiceShimTest extends TestCase {
 	 * @param int|null $register The register argument.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/object-service-shim/spec.md#scenario-any-other-input-combination-throws
 	 */
 	#[DataProvider('rejectedMapperArguments')]
 	public function testGetMapperThrowsForEveryOtherInputCombination(

@@ -84,6 +84,8 @@ exports[`dead-letter bulk golden > EventDeliveriesPage: bulk commit as recorded 
         "/index.php/apps/integriq/api/events/dead-letter",
         {
           "params": {
+            "limit": 50,
+            "offset": 0,
             "status": "failed,abandoned",
           },
         },
@@ -137,6 +139,8 @@ exports[`dead-letter bulk golden > EventDeliveriesPage: bulk commit as recorded 
         "/index.php/apps/integriq/api/events/dead-letter",
         {
           "params": {
+            "limit": 50,
+            "offset": 0,
             "status": "failed,abandoned",
           },
         },
@@ -497,6 +501,8 @@ exports[`dead-letter bulk golden > EventDeliveriesPage: bulk commit as recorded 
         "/index.php/apps/integriq/api/events/dead-letter",
         {
           "params": {
+            "limit": 50,
+            "offset": 0,
             "status": "failed,abandoned",
           },
         },
@@ -550,6 +556,8 @@ exports[`dead-letter bulk golden > EventDeliveriesPage: bulk commit as recorded 
         "/index.php/apps/integriq/api/events/dead-letter",
         {
           "params": {
+            "limit": 50,
+            "offset": 0,
             "status": "failed,abandoned",
           },
         },
@@ -648,6 +656,8 @@ exports[`dead-letter bulk golden > EventDeliveriesPage: bulk commit as recorded 
         "/index.php/apps/integriq/api/events/dead-letter",
         {
           "params": {
+            "limit": 50,
+            "offset": 0,
             "status": "failed,abandoned",
           },
         },
@@ -701,6 +711,8 @@ exports[`dead-letter bulk golden > EventDeliveriesPage: bulk commit as recorded 
         "/index.php/apps/integriq/api/events/dead-letter",
         {
           "params": {
+            "limit": 50,
+            "offset": 0,
             "status": "failed,abandoned",
           },
         },
@@ -799,6 +811,8 @@ exports[`dead-letter bulk golden > EventDeliveriesPage: bulk commit as recorded 
         "/index.php/apps/integriq/api/events/dead-letter",
         {
           "params": {
+            "limit": 50,
+            "offset": 0,
             "status": "failed,abandoned",
           },
         },
@@ -852,6 +866,8 @@ exports[`dead-letter bulk golden > EventDeliveriesPage: bulk commit as recorded 
         "/index.php/apps/integriq/api/events/dead-letter",
         {
           "params": {
+            "limit": 50,
+            "offset": 0,
             "status": "failed,abandoned",
           },
         },
@@ -1062,6 +1078,8 @@ exports[`dead-letter bulk golden > EventDeliveriesPage: selection and debounced 
     "/index.php/apps/integriq/api/events/dead-letter",
     {
       "params": {
+        "limit": 50,
+        "offset": 0,
         "status": "failed,abandoned",
       },
     },
@@ -1168,6 +1186,8 @@ exports[`dead-letter bulk golden > SyncDeadLetterPage: bulk commit as recorded w
         "/index.php/apps/integriq/api/sync-dead-letter",
         {
           "params": {
+            "limit": 50,
+            "offset": 0,
             "status": "failed",
           },
         },
@@ -1221,6 +1241,8 @@ exports[`dead-letter bulk golden > SyncDeadLetterPage: bulk commit as recorded w
         "/index.php/apps/integriq/api/sync-dead-letter",
         {
           "params": {
+            "limit": 50,
+            "offset": 0,
             "status": "failed",
           },
         },
@@ -1581,6 +1603,8 @@ exports[`dead-letter bulk golden > SyncDeadLetterPage: bulk commit as recorded w
         "/index.php/apps/integriq/api/sync-dead-letter",
         {
           "params": {
+            "limit": 50,
+            "offset": 0,
             "status": "failed",
           },
         },
@@ -1634,6 +1658,8 @@ exports[`dead-letter bulk golden > SyncDeadLetterPage: bulk commit as recorded w
         "/index.php/apps/integriq/api/sync-dead-letter",
         {
           "params": {
+            "limit": 50,
+            "offset": 0,
             "status": "failed",
           },
         },
@@ -1732,6 +1758,8 @@ exports[`dead-letter bulk golden > SyncDeadLetterPage: bulk commit as recorded w
         "/index.php/apps/integriq/api/sync-dead-letter",
         {
           "params": {
+            "limit": 50,
+            "offset": 0,
             "status": "failed",
           },
         },
@@ -1785,6 +1813,8 @@ exports[`dead-letter bulk golden > SyncDeadLetterPage: bulk commit as recorded w
         "/index.php/apps/integriq/api/sync-dead-letter",
         {
           "params": {
+            "limit": 50,
+            "offset": 0,
             "status": "failed",
           },
         },
@@ -1883,6 +1913,8 @@ exports[`dead-letter bulk golden > SyncDeadLetterPage: bulk commit as recorded w
         "/index.php/apps/integriq/api/sync-dead-letter",
         {
           "params": {
+            "limit": 50,
+            "offset": 0,
             "status": "failed",
           },
         },
@@ -1936,6 +1968,8 @@ exports[`dead-letter bulk golden > SyncDeadLetterPage: bulk commit as recorded w
         "/index.php/apps/integriq/api/sync-dead-letter",
         {
           "params": {
+            "limit": 50,
+            "offset": 0,
             "status": "failed",
           },
         },
@@ -2146,6 +2180,8 @@ exports[`dead-letter bulk golden > SyncDeadLetterPage: selection and debounced r
     "/index.php/apps/integriq/api/sync-dead-letter",
     {
       "params": {
+        "limit": 50,
+        "offset": 0,
         "status": "failed",
       },
     },

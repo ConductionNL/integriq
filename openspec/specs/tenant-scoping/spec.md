@@ -35,6 +35,7 @@ Integriq MUST NOT widen an admin's view beyond what OpenRegister grants. An admi
 - GIVEN OpenRegister's admin override is off and an admin whose active organisation is A
 - WHEN the admin opens the Sources page
 - THEN only organisation A's sources are listed
+- @e2e exclude covered by `tests/Unit/Settings/SourcesPageTenantScopeTest.php::testTheSourcesPageAsksForNoScopeOverride` and `tests/Unit/Settings/SourcesPageTenantScopeTest.php::testTheSourceSchemaDeclaresNoScopeOverride` (phpunit); the Sources page is an index page over OpenRegister's object API, so the organisation filter is OpenRegister's, and the tests prove integriq widens it neither in the page nor in the source schema
 
 ### Requirement: System paths run unscoped only with a stated reason (REQ-TEN-003)
 

@@ -83,6 +83,8 @@ class BrpPropertySourceTest extends TestCase {
 	 * call is made.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/registry-field-source/spec.md#scenario-a-binding-without-a-source-is-a-configuration-error
 	 */
 	public function testAMissingSourceFailsBeforeAnyCall(): void {
 		$gateway = $this->gateway();
@@ -206,7 +208,7 @@ class BrpPropertySourceTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheIdIsBrp(): void {
-		$this->assertSame('brp', (new BrpPropertySource($this->gateway()))->id());
+		$this->assertSame('brp', (new BrpPropertySource($this->gateway()))->sourceId());
 	}//end testTheIdIsBrp()
 
 	/**

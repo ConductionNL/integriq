@@ -149,6 +149,10 @@ class Wave0GatheringConnectorRegisterFragmentTest extends TestCase {
 	 * @param string $target Expected `targetId` ("register/schema").
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/native-data-gathering-provider/spec.md#scenario-fresh-install-self-provisions-a-wave-0-connector
+	 *
+	 * @spec openspec/specs/native-data-gathering-provider/spec.md#scenario-a-live-verified-connector-ships-with-its-job-disabled
 	 */
 	#[DataProvider('fragmentProvider')]
 	public function testFragmentBundlesEnabledSourceMappingSynchronizationAndDisabledJob(

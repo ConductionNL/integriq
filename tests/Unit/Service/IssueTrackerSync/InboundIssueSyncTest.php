@@ -180,6 +180,8 @@ final class InboundIssueSyncTest extends TestCase {
 	 * An issue in scope becomes a case of the mapped case type.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/issue-tracker-sync/spec.md#scenario-an-issue-in-scope-becomes-a-case-of-the-mapped-case-type
 	 */
 	public function testAnIssueInScopeBecomesACase(): void {
 		$outcome = $this->sync()->apply(event: $this->event(event: 'issues', fixture: 'issues.opened.json'), config: $this->config());
@@ -225,6 +227,8 @@ final class InboundIssueSyncTest extends TestCase {
 	 * updates that one case (REQ-ITS-010, race between create and save).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/issue-tracker-sync/spec.md#scenario-the-webhook-of-a-just-published-issue-creates-no-second-case
 	 */
 	public function testTheWebhookOfAJustPublishedIssueCreatesNoSecondCase(): void {
 		$sync = $this->sync();
@@ -264,6 +268,8 @@ final class InboundIssueSyncTest extends TestCase {
 	 * An issue outside the scope is left alone.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/issue-tracker-sync/spec.md#scenario-an-issue-outside-the-scope-is-left-alone
 	 */
 	public function testAnIssueOutsideTheScopeIsLeftAlone(): void {
 		$outcome = $this->sync()->apply(
@@ -344,6 +350,8 @@ final class InboundIssueSyncTest extends TestCase {
 	 * A comment from a mapped user becomes a case note authored by that user, with the link.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/issue-tracker-sync/spec.md#scenario-a-comment-becomes-a-case-note
 	 */
 	public function testACommentBecomesACaseNote(): void {
 		$outcome = $this->sync()->apply(
@@ -424,6 +432,8 @@ final class InboundIssueSyncTest extends TestCase {
 	 * A repeated delivery changes nothing; a dry run does not use up its delivery id.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/issue-tracker-sync/spec.md#scenario-a-repeated-delivery-is-ignored
 	 */
 	public function testARepeatedDeliveryIsIgnored(): void {
 		$sync = $this->sync();

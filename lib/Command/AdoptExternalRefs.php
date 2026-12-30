@@ -63,24 +63,61 @@ class AdoptExternalRefs extends Command {
 	private const VERBS = ['to change', 'changed'];
 
 	/**
-	 * Per migration, in the order they run: what it cleans, and which of its counts mean
-	 * changed and had no contract.
+	 * The words for a count of objects left without a contract.
+	 */
+	private const NO_CONTRACT = ['without a contract', 'without a contract'];
+
+	/**
+	 * The words for a count of contracts the run creates.
+	 */
+	private const CREATED = ['contracts to create', 'contracts created'];
+
+	/**
+	 * What each migration cleans and how its counts read, in the order the constructor takes them.
+	 */
+	private const REPORTS = [
+		[
+			'label'           => 'dossiq case (Jira)',
+			'changed'         => 'casesCleared',
+			'withoutContract' => 'noContract',
+			'contractWords'   => self::NO_CONTRACT,
+		],
+		[
+			'label'           => 'dossiq case (GitHub)',
+			'changed'         => 'casesCleared',
+			'withoutContract' => 'contractsCreated',
+			'contractWords'   => self::CREATED,
+		],
+		[
+			'label'           => 'humaniq timeEntry (Tempo)',
+			'changed'         => 'entriesCleared',
+			'withoutContract' => 'contractsCreated',
+			'contractWords'   => self::CREATED,
+		],
+	];
+
+	/**
+	 * Per migration, in the order they run: what it cleans, which of its counts mean
+	 * changed and had no contract, and how that second count reads in a dry run (0) and
+	 * a real run (1). Jira cases without a contract are left for the case sync; GitHub
+	 * cases and Tempo entries get a contract, so their count says so.
 	 *
 	 * @var list<array{
 	 *     migration: CaseJiraIdsMigration|CaseGitHubIdsMigration|TimeEntryTempoRefsMigration,
 	 *     label: string,
 	 *     changed: string,
-	 *     withoutContract: string
+	 *     withoutContract: string,
+	 *     contractWords: list<string>
 	 * }>
 	 */
 	private readonly array $reports;
 
 	/**
-	 * The word for the changed count in this run.
+	 * This run's mode: 0 for a dry run, 1 for a real run.
 	 *
-	 * @var string
+	 * @var integer
 	 */
-	private string $verb = 'to change';
+	private int $mode = 0;
 
 	/**
 	 * Constructor.
@@ -95,11 +132,12 @@ class AdoptExternalRefs extends Command {
 		TimeEntryTempoRefsMigration $timeEntries,
 	) {
 		parent::__construct();
-		$this->reports = [
-			['migration' => $caseJira, 'label' => 'dossiq case (Jira)', 'changed' => 'casesCleared', 'withoutContract' => 'noContract'],
-			['migration' => $caseGitHub, 'label' => 'dossiq case (GitHub)', 'changed' => 'casesCleared', 'withoutContract' => 'contractsCreated'],
-			['migration' => $timeEntries, 'label' => 'humaniq timeEntry (Tempo)', 'changed' => 'entriesCleared', 'withoutContract' => 'contractsCreated'],
-		];
+		$migrations    = [$caseJira, $caseGitHub, $timeEntries];
+		$this->reports = array_map(
+			static fn (array $report, object $migration): array => ['migration' => $migration] + $report,
+			self::REPORTS,
+			$migrations
+		);
 	}//end __construct()
 
 	/**
@@ -131,7 +169,7 @@ class AdoptExternalRefs extends Command {
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		$apply = ((bool)$input->getOption(name: 'dry-run')) === false;
 		$output->writeln(messages: self::MODES[(int)$apply]);
-		$this->verb = self::VERBS[(int)$apply];
+		$this->mode = (int)$apply;
 
 		$failed = 0;
 		foreach ($this->reports as $report) {
@@ -146,18 +184,19 @@ class AdoptExternalRefs extends Command {
 	/**
 	 * One schema's line of the report.
 	 *
-	 * @param array{label: string, changed: string, withoutContract: string} $report The migration's report keys.
-	 * @param array<string, int>                                           $counts The counts it returned.
+	 * @param array{label: string, changed: string, withoutContract: string, contractWords: list<string>} $report The report keys.
+	 * @param array<string, int>                                                                          $counts The counts.
 	 *
 	 * @return string
 	 */
 	private function line(array $report, array $counts): string {
 		return sprintf(
-			'%-28s %d %s, %d without a contract, %d failed',
+			'%-28s %d %s, %d %s, %d failed',
 			$report['label'],
 			($counts[$report['changed']] ?? 0),
-			$this->verb,
+			self::VERBS[$this->mode],
 			($counts[$report['withoutContract']] ?? 0),
+			$report['contractWords'][$this->mode],
 			($counts['failed'] ?? 0)
 		);
 	}//end line()
