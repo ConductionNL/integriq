@@ -164,6 +164,8 @@ final class ContractMergeNodeTest extends TestCase {
 	 * An echo and an untouched pair are unchanged and not written.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-sync-steps/spec.md#scenario-an-echo-is-skipped
 	 */
 	public function testEchoAndUntouchedAreUnchanged(): void {
 		$hashes = ['title' => FieldMerge::hash(value: 'Old'), 'body' => FieldMerge::hash(value: 'B')];
