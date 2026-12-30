@@ -302,14 +302,9 @@ class AuthenticationService implements AuthenticationServiceInterface {
 		}
 
 		$callConfig['form_params']['client_assertion_type'] = $configuration['client_assertion_type'];
-		$callConfig['form_params']['client_assertion'] = $this->fetchJWTToken(
-			configuration: [
-				'algorithm' => 'PS256',
-				'secret' => $configuration['private_key'],
-				'x5t' => $configuration['x5t'],
-				'payload' => $configuration['payload'],
-			]
-		);
+		$assertion = ['algorithm' => 'PS256', 'secret' => $configuration['private_key']];
+		$assertion += ['x5t' => $configuration['x5t'], 'payload' => $configuration['payload']];
+		$callConfig['form_params']['client_assertion'] = $this->fetchJWTToken(configuration: $assertion);
 
 		return $callConfig;
 	}//end withClientAssertion()
