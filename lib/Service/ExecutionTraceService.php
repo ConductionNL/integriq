@@ -34,13 +34,14 @@ namespace OCA\Integriq\Service;
 
 use DateTime;
 use OCA\Integriq\Exception\ReplayRefusedException;
-use OCA\Integriq\Service\Helper\RegisterSave;
 use OCA\Integriq\Service\Otel\TraceExportQueue;
 use OCA\Integriq\Service\Helper\ExecutionTraceContext;
 use OCA\Integriq\Service\Helper\TraceEnding;
 use OCA\Integriq\Service\Helper\TracePayload;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\BackgroundJob\IJobList;
@@ -222,7 +223,10 @@ class ExecutionTraceService implements ExecutionTraceServiceInterface {
 	private function save(array $payload): ObjectEntity {
 		return $this->orObjectService->saveObject(
 			object: $payload,
-			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA, uuid: (string)$payload['traceId']),
+			options: new ObjectSaveOptions(
+				target: new ObjectFindTarget(register: self::REGISTER, schema: self::SCHEMA),
+				uuid: (string)$payload['traceId']
+			),
 			_rbac: false,
 			_multitenancy: false
 		);
@@ -482,11 +486,11 @@ class ExecutionTraceService implements ExecutionTraceServiceInterface {
 	 * @return void
 	 */
 	private function replaySynchronizationItem(TraceReplayRequest $request, ExecutionTraceContext $trace): void {
-		$synchronizationService = $this->containerInterface->get(SynchronizationService::class);
-		$synchronization = $synchronizationService->getSynchronization(id: $request->entryPointId)->jsonSerialize();
+		$syncService = $this->containerInterface->get(SynchronizationService::class);
+		$synchronization = $syncService->getSynchronization(id: $request->entryPointId)->jsonSerialize();
 		$payload = $this->extractStepInput(steps: $request->steps, type: 'synchronization');
 
-		$synchronizationService->replaySynchronizationItem(
+		$syncService->replaySynchronizationItem(
 			synchronization: $synchronization,
 			payload: $payload,
 			isTest: ($request->force === false),

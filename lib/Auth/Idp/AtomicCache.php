@@ -52,7 +52,7 @@ final class AtomicCache {
 	 *
 	 * @spec openspec/specs/digid-eherkenning-auth-adapter/spec.md#requirement-replay-audience-confusion-and-idp-initiated-flows-are-rejected
 	 */
-	public static function distributed(ICacheFactory $cacheFactory, string $prefix): ?IMemcache {
+	public function distributed(ICacheFactory $cacheFactory, string $prefix): ?IMemcache {
 		if ($cacheFactory->isAvailable() === false) {
 			return null;
 		}
