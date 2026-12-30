@@ -90,7 +90,7 @@ accepted but **not enforced** — the user/group membership gate is commented ou
 the implementation (see Notes).
 
 #### Scenario: a correct username + password sets the session user
-@e2e exclude a PHP service call (authorizeBasic sets the session user on a correct password) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered in part by `tests/Unit/Service/Consumer/OpenRegisterCredentialBridgeDelegationTest.php::testBasicAndOAuthAreHandedOnAsGiven` (phpunit); integriq hands the header and the allow-lists to OpenRegister as given and resolves no consumer; the session user is set by OpenRegister, which that test does not drive; a PHP service call with no screen of its own
 
 - **GIVEN** `Authorization: Basic <base64("alice:correctpw")>` and `alice` exists in
   Nextcloud with that password
@@ -99,7 +99,7 @@ the implementation (see Notes).
 - **AND** no exception SHALL be thrown
 
 #### Scenario: an unknown user or wrong password is rejected
-@e2e exclude a PHP service call (authorizeBasic throws 'Invalid username or password') with no screen of its own; asserted by PHPUnit
+@e2e exclude covered in part by `tests/Unit/Service/Consumer/OpenRegisterCredentialBridgeDelegationTest.php::testBasicAndOAuthRefusalsAreTranslated` (phpunit); OpenRegister's refusal comes back as integriq's AuthenticationException with the same message and details; the password check itself is OpenRegister's; a PHP service call with no screen of its own
 
 - **GIVEN** `IUserManager::checkPassword` returns `false`
 - **WHEN** `authorizeBasic(...)` runs
@@ -126,7 +126,7 @@ session — it relies on the caller having already authenticated via the standar
 Nextcloud OAuth2 flow before reaching this rule.
 
 #### Scenario: an OAuth-authenticated session passes
-@e2e exclude a PHP service call (authorizeOAuth passes a logged-in Bearer session without mutating it) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered in part by `tests/Unit/Service/Consumer/OpenRegisterCredentialBridgeDelegationTest.php::testBasicAndOAuthAreHandedOnAsGiven` (phpunit); integriq hands the Bearer header and the allow-lists to OpenRegister as given; the session check is OpenRegister's; a PHP service call with no screen of its own
 
 - **GIVEN** the Nextcloud user is logged in via the OAuth2 app and the request carries
   `Authorization: Bearer <token>`
@@ -135,7 +135,7 @@ Nextcloud OAuth2 flow before reaching this rule.
 - **AND** SHALL NOT modify the user session
 
 #### Scenario: a request without an active OAuth session is rejected
-@e2e exclude a PHP service call (authorizeOAuth throws 'Not authorized' without a logged-in session) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered in part by `tests/Unit/Service/Consumer/OpenRegisterCredentialBridgeDelegationTest.php::testBasicAndOAuthRefusalsAreTranslated` (phpunit); OpenRegister's refusal comes back as integriq's AuthenticationException with the same message and details; the session check is OpenRegister's; a PHP service call with no screen of its own
 
 - **GIVEN** the Nextcloud session is not logged in
 - **WHEN** `authorizeOAuth(...)` runs with a `Bearer` header
@@ -144,7 +144,7 @@ Nextcloud OAuth2 flow before reaching this rule.
   token
 
 #### Scenario: a non-Bearer authorization scheme is rejected
-@e2e exclude a PHP service call (authorizeOAuth throws 'Invalid method' on a non-Bearer header) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered in part by `tests/Unit/Service/Consumer/OpenRegisterCredentialBridgeDelegationTest.php::testBasicAndOAuthRefusalsAreTranslated` (phpunit); a refusal from OpenRegister for the header comes back with its message and details unchanged; the scheme check is OpenRegister's; a PHP service call with no screen of its own
 
 - **GIVEN** the header is `Authorization: Basic …` (or any prefix other than
   `Bearer`)
@@ -209,7 +209,7 @@ after-middleware. When the request carries an `HTTP_ORIGIN` header, the method M
 does not carry `HTTP_ORIGIN`, the response MUST be returned unchanged.
 
 #### Scenario: a cross-origin request gets its origin echoed back
-@e2e exclude a response-header rule (corsAfterController echoes Origin as Access-Control-Allow-Origin) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered in part by `tests/Unit/Service/Consumer/OpenRegisterCredentialBridgeDelegationTest.php::testCorsIsOpenRegistersResponse` (phpunit); integriq returns OpenRegister's response unchanged; the header rule is OpenRegister's, which that test does not drive; a response-header rule with no screen of its own
 
 - **GIVEN** the request carries `Origin: https://app.example.test`
 - **AND** the response does NOT include `Access-Control-Allow-Credentials: true`
