@@ -80,6 +80,8 @@ class IncrementalCursorLedgerTest extends TestCase {
 	 * A completed run moves the cursor to the highest watermark its reads proposed.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-sync-steps/spec.md#scenario-a-completed-run-advances-the-cursor
 	 */
 	public function testACompletedRunAdvancesTheCursor(): void {
 		$this->propose(run: 'run-1', read: new CursorRead(key: '', watermark: '2026-12-05T00:00:00Z', complete: false, failed: false));
@@ -128,6 +130,8 @@ class IncrementalCursorLedgerTest extends TestCase {
 	 * A failed run leaves the cursor where it was and drops its proposal.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-sync-steps/spec.md#scenario-a-failed-run-leaves-the-cursor
 	 */
 	public function testAFailedRunLeavesTheCursor(): void {
 		$this->propose(run: 'run-1', read: new CursorRead(key: '', watermark: '2026-12-05T00:00:00Z', complete: true, failed: false));
@@ -160,6 +164,8 @@ class IncrementalCursorLedgerTest extends TestCase {
 	 * A run that left an item out keeps every cursor key where it was, also when it completes.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-sync-steps/spec.md#scenario-a-left-out-item-holds-the-cursor
 	 */
 	public function testAHeldRunNeverMovesAnyCursor(): void {
 		$this->propose(run: 'run-1', read: new CursorRead(key: '', watermark: '2026-12-05T00:00:00Z', complete: true, failed: false));

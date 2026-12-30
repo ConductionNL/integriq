@@ -117,6 +117,37 @@ final class TimeEntryTempoRefsMigrationTest extends TestCase {
 	}//end testADryRunOnlyCounts()
 
 	/**
+	 * A dry run reads whether the contract it would create is taken, and counts that entry as failed as an apply would.
+	 *
+	 * @return void
+	 */
+	public function testADryRunCountsATakenWorklogAsFailed(): void {
+		$objects = $this->createMock(OrObjectService::class);
+		$store   = $this->createMock(SynchronizationContractServiceInterface::class);
+		$objects->expects($this->never())->method('saveObject');
+		$store->expects($this->never())->method('claim');
+		$taken = SynchronizationContractService::deriveContractUuid(synchronizationId: 'tempo-worklogs', originId: '1001');
+		$store->expects($this->exactly(2))->method('findObject')->willReturnCallback(
+			fn (string|int $id): ?ObjectEntity => match ($id) {
+				$taken => $this->entity(uuid: $taken, data: ['targetId' => 'another-entry']),
+				default => null,
+			}
+		);
+
+		$entries   = [
+			'entry-1' => ['hours' => 2, 'sourceRef' => '1001'],
+			'entry-2' => ['hours' => 3, 'sourceRef' => '1002'],
+		];
+		$contracts = [];
+
+		$counts = $this->migration(entries: $entries, contracts: $contracts, objects: $objects, store: $store)->run(apply: false);
+
+		$this->assertSame(1, $counts['failed']);
+		$this->assertSame(1, $counts['contractsCreated']);
+		$this->assertSame(1, $counts['entriesCleared']);
+	}//end testADryRunCountsATakenWorklogAsFailed()
+
+	/**
 	 * An apply fills the existing contract's key, creates the missing contract and saves each entry silently without `sourceRef` only.
 	 *
 	 * @return void

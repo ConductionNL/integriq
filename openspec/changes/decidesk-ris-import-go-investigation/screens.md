@@ -1,3 +1,3 @@
 # Screens
 
-- No screen: API investigation backlog item
+- No screen: a configuration bundle imported through Integriq's existing import.

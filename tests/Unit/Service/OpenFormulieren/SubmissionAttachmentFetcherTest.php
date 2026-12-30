@@ -209,6 +209,7 @@ class SubmissionAttachmentFetcherTest extends TestCase {
 	 * unreachable one is recorded failed and the next is still stored.
 	 *
 	 * @spec openspec/specs/open-formulieren-intake/spec.md#scenario-an-attachment-that-cannot-be-fetched-does-not-stop-the-others
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#scenario-the-attachments-are-stored-on-the-created-case-after-the-answer
 	 *
 	 * @return void
 	 */

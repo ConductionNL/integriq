@@ -91,15 +91,15 @@ final class PropertySourceBindingsTest extends TestCase {
 		$this->assertSame([PropertySourceRegistry::class], array_keys($factories));
 
 		$bag = $this->createMock(BagPropertySource::class);
-		$bag->method('id')->willReturn('bag');
+		$bag->method('sourceId')->willReturn('bag');
 		$brp = $this->createMock(BrpPropertySource::class);
-		$brp->method('id')->willReturn('brp');
+		$brp->method('sourceId')->willReturn('brp');
 		$kvk = $this->createMock(KvkPropertySource::class);
-		$kvk->method('id')->willReturn('kvk');
+		$kvk->method('sourceId')->willReturn('kvk');
 		$brk = $this->createMock(BrkPropertySource::class);
-		$brk->method('id')->willReturn('brk');
+		$brk->method('sourceId')->willReturn('brk');
 		$woz = $this->createMock(WozPropertySource::class);
-		$woz->method('id')->willReturn('woz');
+		$woz->method('sourceId')->willReturn('woz');
 		$logger    = $this->createMock(LoggerInterface::class);
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturnMap(

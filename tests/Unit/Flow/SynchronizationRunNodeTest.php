@@ -234,6 +234,8 @@ class SynchronizationRunNodeTest extends TestCase {
 	 * Three synchronised objects produce three items, each carrying the summary.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-nodes/spec.md#scenario-a-synchronisation-of-three-objects-produces-three-items
 	 */
 	public function testThreeObjectsProduceThreeItems(): void {
 		$this->givenSynchronization();
@@ -277,6 +279,8 @@ class SynchronizationRunNodeTest extends TestCase {
 	 * A zero-object run emits exactly one summary-only item, never nothing.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-nodes/spec.md#scenario-a-synchronisation-of-zero-objects-still-emits-a-visible-result
 	 */
 	public function testZeroObjectsEmitsOneSummaryOnlyItem(): void {
 		$this->givenSynchronization();
@@ -303,6 +307,8 @@ class SynchronizationRunNodeTest extends TestCase {
 	 * Exceeding the ceiling raises loudly and returns no truncated subset.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-nodes/spec.md#scenario-exceeding-the-fan-out-ceiling-fails-loudly-and-never-truncates
 	 */
 	public function testCeilingBreachRaisesAndNeverTruncates(): void {
 		$this->givenSynchronization();
@@ -339,6 +345,8 @@ class SynchronizationRunNodeTest extends TestCase {
 	 * A raised ceiling emits the full list and logs the growth warning.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-nodes/spec.md#scenario-a-raised-ceiling-is-explicit-in-the-flow-document
 	 */
 	public function testRaisedCeilingEmitsEverythingAndWarns(): void {
 		$this->givenSynchronization();
@@ -394,6 +402,8 @@ class SynchronizationRunNodeTest extends TestCase {
 	 * A failing synchronisation raises so `onError` decides.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-nodes/spec.md#scenario-a-failed-synchronization-honours-onerror
 	 */
 	public function testFailedSynchronizationRaises(): void {
 		$this->givenSynchronization();
@@ -438,6 +448,8 @@ class SynchronizationRunNodeTest extends TestCase {
 	 * An unattributed run refuses and starts no synchronisation.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-nodes/spec.md#scenario-an-unattributed-run-refuses-to-synchronize
 	 */
 	public function testUnattributedRunStartsNoSynchronization(): void {
 		$this->synchronizationService->expects($this->never())->method('synchronize');

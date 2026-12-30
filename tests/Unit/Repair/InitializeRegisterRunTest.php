@@ -105,6 +105,8 @@ final class InitializeRegisterRunTest extends TestCase {
 	 * A successful import hands the merged descriptor and the fragment-tagged version over.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/repair-and-app-boot/spec.md#scenario-install-with-or-present-imports-the-register
 	 */
 	public function testImportsMergedDescriptorWithFragmentTaggedVersion(): void {
 		$captured = [];
@@ -192,6 +194,8 @@ final class InitializeRegisterRunTest extends TestCase {
 	 * A failing import warns and logs an error without rethrowing.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/repair-and-app-boot/spec.md#scenario-import-failure-does-not-fail-the-upgrade
 	 */
 	public function testFailingImportWarnsAndLogs(): void {
 		$service = new AppImporterDouble(

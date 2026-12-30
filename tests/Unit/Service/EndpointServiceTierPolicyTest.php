@@ -209,6 +209,9 @@ class EndpointServiceTierPolicyTest extends TestCase {
 	 * Retry-After.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/api-product-gateway/spec.md#scenario-over-tier-request-returns-429
+	 * @spec openspec/specs/api-product-gateway/spec.md#scenario-product-tier-counters-are-independent-of-the-consumers-own-ratelimit
 	 */
 	public function testOverTierRequestReturns429WithRetryAfter(): void {
 		$endpoint = ObjectServiceMockBuilder::objectEntity($this, ['method' => 'GET'], 'endpoint-uuid-1');
@@ -372,6 +375,7 @@ class EndpointServiceTierPolicyTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/api-product-gateway/spec.md#requirement-a-subscription-can-end-on-a-date-req-devp-005
+	 * @spec openspec/specs/api-product-gateway/spec.md#scenario-a-pilot-subscription-stops-on-its-end-date
 	 */
 	public function testAnEndedSubscriptionIsRefusedNamingItsEndDate(): void {
 		$endpoint = ObjectServiceMockBuilder::objectEntity($this, ['method' => 'GET'], 'endpoint-uuid-1');
@@ -482,6 +486,8 @@ class EndpointServiceTierPolicyTest extends TestCase {
 	 * rateLimit reaches enforce(), keyed plainly (no product: prefix).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/api-product-gateway/spec.md#scenario-a-non-product-endpoint-is-unaffected
 	 */
 	public function testNonProductEndpointUsesConsumerLevelPolicyUnchanged(): void {
 		$endpoint = ObjectServiceMockBuilder::objectEntity($this, ['method' => 'GET'], 'endpoint-uuid-not-in-any-product');
@@ -621,6 +627,34 @@ class EndpointServiceTierPolicyTest extends TestCase {
 	}//end testRecordInboundCallLogPersistsRowWithProductAndEndpoint()
 
 	/**
+	 * REQ-EP-009 — a product-scoped request that fails with HTTP 500 is logged
+	 * with the same product/endpoint linkage, so it counts toward the product's
+	 * error rate.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-an-errored-product-scoped-request-is-logged-too
+	 */
+	public function testRecordInboundCallLogRecordsAnErroredRequest(): void {
+		$endpoint = ObjectServiceMockBuilder::objectEntity($this, [], 'endpoint-uuid-1');
+		$product = ObjectServiceMockBuilder::objectEntity($this, [], 'product-uuid-1');
+		$captured = null;
+		$this->orObjectService->expects($this->once())->method('saveObject')->willReturnCallback(
+			function (array $object) use (&$captured) {
+				$captured = $object;
+				return ObjectServiceMockBuilder::objectEntity($this, $object, 'call-log-2');
+			}
+		);
+
+		$this->service->recordInboundCallLog(endpoint: $endpoint, product: $product, statusCode: 500, durationMs: 7.0);
+
+		$this->assertSame('inbound', $captured['direction']);
+		$this->assertSame(500, $captured['statusCode']);
+		$this->assertSame('product-uuid-1', $captured['product']);
+		$this->assertSame('endpoint-uuid-1', $captured['endpoint']);
+	}//end testRecordInboundCallLogRecordsAnErroredRequest()
+
+	/**
 	 * REQ-APGU-001: the inbound call_log row names the consumer the request
 	 * authenticated as, so the analytics can split per consumer; without a
 	 * resolved consumer the row carries no consumer at all.
@@ -671,8 +705,12 @@ class EndpointServiceTierPolicyTest extends TestCase {
 	/**
 	 * REQ-OCD-012 — the inbound 429 call_log is written past RBAC: call_log is
 	 * admin-only in the register and a throttled consumer is never an admin.
+	 * The row also carries direction `inbound`, which is the label the 429
+	 * counter increments under.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/consumer-management/spec.md#scenario-inbound-throttle-increments-the-429-counter-with-direction-inbound
 	 */
 	public function testRecordInboundThrottleWritesPastRbac(): void {
 		$consumer = ObjectServiceMockBuilder::objectEntity($this, [], 'consumer-uuid-1');
@@ -694,6 +732,7 @@ class EndpointServiceTierPolicyTest extends TestCase {
 		$this->assertCount(1, $calls);
 		$this->assertSame('call_log', $calls[0]['schema']);
 		$this->assertSame(429, $calls[0]['object']['statusCode']);
+		$this->assertSame(expected: 'inbound', actual: $calls[0]['object']['direction']);
 		$this->assertFalse($calls[0]['rbac'], 'The inbound throttle call_log must be written with _rbac: false');
 	}//end testRecordInboundThrottleWritesPastRbac()
 

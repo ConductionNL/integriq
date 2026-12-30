@@ -213,6 +213,8 @@ final class SynchronizationPayrollExchangeTest extends TestCase {
 	 * An `sftp` target delivers the file and writes verzonden, the path and the time back onto the handoff, silently.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-a-handoff-becomes-a-file-in-the-bureaus-drop
 	 */
 	public function testAnSftpTargetDeliversTheFileAndWritesTheOutcomeBack(): void {
 		$file = $this->mappedFile();
@@ -305,6 +307,7 @@ final class SynchronizationPayrollExchangeTest extends TestCase {
 	 * An API push's write-back can stamp the time with `{{ now }}`.
 	 *
 	 * @spec openspec/changes/archive/2026-11-28-connectors-hr-data-exchange/specs/synchronization-engine/spec.md#requirement-a-write-back-can-stamp-the-time-req-hrx-006
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-the-delivery-time-is-recorded
 	 *
 	 * @return void
 	 */
@@ -335,6 +338,7 @@ final class SynchronizationPayrollExchangeTest extends TestCase {
 	 * A push's embedRelated adds the mutations and the administration to the object before it is mapped.
 	 *
 	 * @spec openspec/changes/archive/2026-11-28-connectors-hr-data-exchange/specs/synchronization-engine/spec.md#requirement-a-push-can-carry-the-objects-that-point-at-the-pushed-object-req-hrx-003
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-a-handoff-carries-its-mutations
 	 *
 	 * @return void
 	 */
@@ -366,6 +370,7 @@ final class SynchronizationPayrollExchangeTest extends TestCase {
 	 * After a pull run, the handoff its payslips name is moved, and the run records how many were moved.
 	 *
 	 * @spec openspec/changes/archive/2026-11-28-connectors-hr-data-exchange/specs/synchronization-engine/spec.md#requirement-a-pull-can-move-the-object-its-written-objects-point-at-req-hrx-004
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-two-payslips-move-their-handoff-once
 	 *
 	 * @return void
 	 */

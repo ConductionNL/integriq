@@ -42,6 +42,7 @@ class NextcloudCalendarEventListenerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-07-15-nextcloud-event-hub/specs/nextcloud-event-triggers/spec.md#requirement-calendar-events-must-be-normalized-to-cloudevents-with-an-oca-stability-caveat-req-002
+	 * @spec openspec/specs/nextcloud-event-triggers/spec.md#scenario-a-calendar-event-creation-is-captured
 	 */
 	public function testCalendarObjectCreatedEventProducesMatchingCloudEvent(): void {
 		$eventService = $this->createMock(EventService::class);

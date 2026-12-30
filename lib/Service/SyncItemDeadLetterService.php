@@ -46,6 +46,13 @@ use Psr\Log\LoggerInterface;
  * @spec openspec/specs/synchronization-engine/spec.md#requirement-per-item-isolation-and-dead-letter-capture-during-extern-to-intern-sync-req-008
  */
 class SyncItemDeadLetterService implements SyncItemDeadLetterServiceInterface {
+	private const PHASE_ITEM_PROCESSING = 'item-processing';
+
+	/**
+	 * Most attempts kept on one dead letter.
+	 */
+	private const MAX_ATTEMPTS = 50;
+
 	/**
 	 * Constructor.
 	 *
@@ -105,6 +112,104 @@ class SyncItemDeadLetterService implements SyncItemDeadLetterServiceInterface {
 	}//end appendAttempt()
 
 	/**
+	 * Find the open (`failed`) dead letter of one item of one synchronization.
+	 *
+	 * @param string      $synchronizationId The synchronization uuid.
+	 * @param string|null $originId          The item's origin id; none means no lookup.
+	 *
+	 * @return ObjectEntity|null The open entry, or null when there is none.
+	 */
+	private function findOpenEntry(string $synchronizationId, ?string $originId): ?ObjectEntity {
+		if ($originId === null || $originId === '' || $synchronizationId === '') {
+			return null;
+		}
+
+		return $this->firstEntity(matches: $this->queryOpenEntries(synchronizationId: $synchronizationId, originId: $originId));
+
+	}//end findOpenEntry()
+
+	/**
+	 * Ask the register for the open entry of one item; a failed lookup answers nothing.
+	 *
+	 * @param string $synchronizationId The synchronization uuid.
+	 * @param string $originId          The item's origin id.
+	 *
+	 * @return mixed What findAll returned, or null when the lookup failed.
+	 */
+	private function queryOpenEntries(string $synchronizationId, string $originId): mixed {
+		try {
+			return $this->objectService->findAll(
+				config: $this->openEntryQuery(synchronizationId: $synchronizationId, originId: $originId),
+				_rbac: false,
+				_multitenancy: false
+			);
+		} catch (\Throwable $exception) {
+			// A failed lookup must not lose the failure: fall back to a new entry.
+			$this->logger->warning('SyncItemDeadLetterService: open entry lookup failed.', ['exception' => $exception->getMessage()]);
+			return null;
+		}
+
+	}//end queryOpenEntries()
+
+	/**
+	 * The query for the open dead letter of one item.
+	 *
+	 * @param string $synchronizationId The synchronization uuid.
+	 * @param string $originId          The item's origin id.
+	 *
+	 * @return array<string,mixed> The findAll configuration.
+	 */
+	private function openEntryQuery(string $synchronizationId, string $originId): array {
+		return [
+			'filters' => [
+				'register' => 'integriq',
+				'schema' => 'sync_item_dead_letter',
+				'synchronization' => $synchronizationId,
+				'originId' => $originId,
+				'phase' => self::PHASE_ITEM_PROCESSING,
+				'status' => 'failed',
+			],
+			'limit' => 1,
+		];
+
+	}//end openEntryQuery()
+
+	/**
+	 * The first object entity of a findAll answer.
+	 *
+	 * @param mixed $matches What findAll returned.
+	 *
+	 * @return ObjectEntity|null The entity, or null when there is none.
+	 */
+	private function firstEntity(mixed $matches): ?ObjectEntity {
+		$rows = [];
+		if (is_array($matches) === true) {
+			$rows = ($matches['results'] ?? $matches);
+		}
+
+		foreach ($rows as $row) {
+			if ($row instanceof ObjectEntity) {
+				return $row;
+			}
+		}
+
+		return null;
+
+	}//end firstEntity()
+
+	/**
+	 * Keep only the newest attempts so a long-lived entry stays small.
+	 *
+	 * @param array $attempts The attempts, oldest first.
+	 *
+	 * @return array The newest MAX_ATTEMPTS attempts.
+	 */
+	private function boundAttempts(array $attempts): array {
+		return array_values(array_slice($attempts, -self::MAX_ATTEMPTS));
+
+	}//end boundAttempts()
+
+	/**
 	 * Captures a per-object synchronization failure as a `sync_item_dead_letter`
 	 * entry (synchronization-engine spec REQ-008).
 	 *
@@ -125,28 +230,81 @@ class SyncItemDeadLetterService implements SyncItemDeadLetterServiceInterface {
 		string $error,
 		?string $originId = null,
 	): ObjectEntity {
-		$nowIso = (new DateTime())->format('c');
-
-		$entry = [
+		$failure = [
 			'synchronization' => (string)($synchronization['uuid'] ?? $synchronization['id'] ?? ''),
 			'originId' => $originId,
-			'phase' => 'item-processing',
 			'payload' => $payload,
 			'error' => $error,
-			'status' => 'failed',
-			'retryCount' => 0,
-			'attempts' => $this->appendAttempt(attempts: [], at: $nowIso, error: $error),
 		];
 
+		$open = $this->findOpenEntry(synchronizationId: $failure['synchronization'], originId: $originId);
+		if ($open !== null) {
+			return $this->saveEntry(entry: $this->repeatedFailure(entry: $open->getObject(), failure: $failure), uuid: $open->getUuid());
+		}
+
+		return $this->saveEntry(entry: $this->firstFailure(failure: $failure), uuid: null);
+
+	}//end recordFailure()
+
+	/**
+	 * The data of a dead letter for an item that has no open one.
+	 *
+	 * @param array $failure The failure: synchronization, originId, payload and error.
+	 *
+	 * @return array The entry data.
+	 */
+	private function firstFailure(array $failure): array {
+		return [
+			'synchronization' => $failure['synchronization'],
+			'originId' => $failure['originId'],
+			'phase' => self::PHASE_ITEM_PROCESSING,
+			'payload' => $failure['payload'],
+			'error' => $failure['error'],
+			'status' => 'failed',
+			'retryCount' => 0,
+			'attempts' => $this->appendAttempt(attempts: [], at: (new DateTime())->format('c'), error: $failure['error']),
+		];
+
+	}//end firstFailure()
+
+	/**
+	 * An open entry's data after the same item failed again.
+	 *
+	 * @param array $entry   The open entry's data.
+	 * @param array $failure The failure: synchronization, originId, payload and error.
+	 *
+	 * @return array The updated data.
+	 */
+	private function repeatedFailure(array $entry, array $failure): array {
+		$entry['payload'] = $failure['payload'];
+		$entry['error'] = $failure['error'];
+		$entry['retryCount'] = ((int)($entry['retryCount'] ?? 0) + 1);
+		$entry['attempts'] = $this->boundAttempts(
+			attempts: $this->appendAttempt(attempts: (array)($entry['attempts'] ?? []), at: (new DateTime())->format('c'), error: $failure['error'])
+		);
+
+		return $entry;
+
+	}//end repeatedFailure()
+
+	/**
+	 * Persist a dead-letter entry, as a new one or over an existing uuid.
+	 *
+	 * @param array       $entry The entry data.
+	 * @param string|null $uuid  The existing entry's uuid, or null for a new one.
+	 *
+	 * @return ObjectEntity The saved entry.
+	 */
+	private function saveEntry(array $entry, ?string $uuid): ObjectEntity {
 		return $this->objectService->saveObject(
 			object: $entry,
-			options: RegisterSave::options(register: 'integriq', schema: 'sync_item_dead_letter'),
+			options: RegisterSave::options(register: 'integriq', schema: 'sync_item_dead_letter', uuid: $uuid),
 			// Engine-written record; the schema is admin-only to write through the
 			// object API (99-audit-records-lockdown, integriq#2145).
 			_rbac: false
 		);
 
-	}//end recordFailure()
+	}//end saveEntry()
 
 	/**
 	 * Replay a dead-lettered sync item back through

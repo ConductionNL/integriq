@@ -165,6 +165,8 @@ class CallServiceResidencyTest extends TestCase {
 	 * With the mode on, a source without residency is refused and no request leaves.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/data-residency/spec.md#scenario-a-call-to-an-unknown-destination-is-refused
 	 */
 	public function testAnUnknownDestinationIsRefusedBeforeSending(): void {
 		$service = $this->service(euOnly: true);
@@ -194,6 +196,8 @@ class CallServiceResidencyTest extends TestCase {
 	 * With the mode on, a source in the EU is called.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/data-residency/spec.md#scenario-a-call-to-an-eu-destination-goes-out
 	 */
 	public function testAnEuDestinationIsCalled(): void {
 		$service = $this->service(euOnly: true);
@@ -208,6 +212,8 @@ class CallServiceResidencyTest extends TestCase {
 	 * A settings read that fails refuses a source without residency.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/data-residency/spec.md#scenario-a-failed-settings-read-refuses-rather-than-sends
 	 */
 	public function testABrokenSettingsReadRefuses(): void {
 		$service = $this->service(euOnly: null);

@@ -125,6 +125,7 @@ class MailSchemaLockdownTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/mail-intake/spec.md#requirement-a-message-is-not-readable-by-everyone-who-can-log-in-req-mail-010
+	 * @spec openspec/specs/mail-intake/spec.md#scenario-the-declaration-is-a-rule-list-not-an-empty-block
 	 */
 	public function testNoSchemaUsesAnEmptyBlockWhichWouldCloseNothing(): void {
 		foreach (self::LOCKED_SCHEMAS as $name) {
@@ -146,6 +147,8 @@ class MailSchemaLockdownTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/mail-intake/spec.md#requirement-a-message-is-not-readable-by-everyone-who-can-log-in-req-mail-010
+	 * @spec openspec/specs/mail-intake/spec.md#scenario-the-declaration-is-a-rule-list-not-an-empty-block
+	 * @spec openspec/specs/mail-intake/spec.md#scenario-an-ordinary-account-cannot-read-an-intercepted-message
 	 */
 	public function testEveryActionIsDeclaredAndGrantedToNobody(): void {
 		foreach (self::LOCKED_SCHEMAS as $name) {

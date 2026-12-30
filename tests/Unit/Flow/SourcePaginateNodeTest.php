@@ -1251,6 +1251,8 @@ class SourcePaginateNodeTest extends TestCase {
 	 * that one object, wrapped as the legacy run wraps it, not its fields (#1968).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-a-single-object-source-yields-one-item
 	 */
 	public function testASingleObjectSourceYieldsTheObjectNotItsFields(): void {
 		$this->givenOwner();

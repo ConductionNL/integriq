@@ -126,6 +126,8 @@ final class CasePublisherTest extends TestCase {
 	 * Scenario "A ready case becomes a linked issue".
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/issue-tracker-sync/spec.md#scenario-a-ready-case-becomes-a-linked-issue
 	 */
 	public function testAReadyCaseBecomesALinkedIssue(): void {
 		$outcome = $this->publisher()->publish(target: $this->target(), candidate: self::candidate());
@@ -173,6 +175,8 @@ final class CasePublisherTest extends TestCase {
 	 * Scenario "A body with personal data goes to review instead".
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/issue-tracker-sync/spec.md#scenario-a-body-with-personal-data-goes-to-review-instead
 	 */
 	public function testABodyWithPersonalDataGoesToReview(): void {
 		$outcome = $this->publisher()->publish(target: $this->target(), candidate: self::candidate(values: ['body' => 'Contact: j.jansen@voorbeeldgemeente.nl']));
@@ -200,6 +204,8 @@ final class CasePublisherTest extends TestCase {
 	 * Scenario "A dry run lists the planned issues": archive and private targets.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/issue-tracker-sync/spec.md#scenario-a-dry-run-lists-the-planned-issues
 	 */
 	public function testADryRunListsThePlannedIssues(): void {
 		$candidates = [self::candidate(), self::candidate(values: ['caseId' => 'c-2', 'target' => 'archive']), self::candidate(values: ['caseId' => 'c-3', 'target' => 'private:internal-repo'])];

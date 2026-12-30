@@ -155,6 +155,10 @@ class EventServiceNotificatiesActionTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/events-cloudevents/spec.md#requirement-a-subscription-s-action-dispatch-must-support-a-notificaties-kind-for-zgw-notificaties-api-publishing-req-010
+	 *
+	 * @spec openspec/specs/events-cloudevents/spec.md#scenario-action-kind-notificaties-publishes-the-zgw-notification-body-instead-of-an-http-webhook
+	 *
+	 * @spec openspec/specs/events-cloudevents/spec.md#scenario-actionkindnotificaties-publishes-the-zgw-notification-body-instead-of-an-http-webhook
 	 */
 	public function testActionKindNotificatiesPublishesBodyOn2xx(): void {
 		$source = ObjectServiceMockBuilder::objectEntity($this, ['location' => 'https://notificaties.example'], 'source-1');
@@ -193,6 +197,8 @@ class EventServiceNotificatiesActionTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/events-cloudevents/spec.md#requirement-a-subscription-s-action-dispatch-must-support-a-notificaties-kind-for-zgw-notificaties-api-publishing-req-010
+	 *
+	 * @spec openspec/specs/events-cloudevents/spec.md#scenario-actionkindnotificaties-failure-follows-the-standard-retrybackoffabandon-machine
 	 */
 	public function testActionKindNotificatiesFailureIncrementsRetryCount(): void {
 		$source = ObjectServiceMockBuilder::objectEntity($this, ['location' => 'https://notificaties.example'], 'source-1');
@@ -217,6 +223,8 @@ class EventServiceNotificatiesActionTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/events-cloudevents/spec.md#requirement-a-subscription-s-action-dispatch-must-support-a-notificaties-kind-for-zgw-notificaties-api-publishing-req-010
+	 *
+	 * @spec openspec/specs/events-cloudevents/spec.md#scenario-an-unresolvable-sourceid-is-a-retryable-failure-not-a-hard-error
 	 */
 	public function testActionKindNotificatiesUnresolvableSourceIsRetryable(): void {
 		$event = $this->wireSubscription(['kind' => 'notificaties', 'sourceId' => 'missing-uuid', 'channel' => 'zaken']);
@@ -238,6 +246,7 @@ class EventServiceNotificatiesActionTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/notificaties-api-connector/spec.md#requirement-a-publish-action-missing-kanaal-is-a-configuration-error-not-a-transient-failure-req-006
+	 * @spec openspec/specs/notificaties-api-connector/spec.md#scenario-a-notificaties-action-with-no-kanaal-fails-once-does-not-enter-the-retry-loop
 	 */
 	public function testActionKindNotificatiesMissingKanaalIsConfigError(): void {
 		$event = $this->wireSubscription(['kind' => 'notificaties', 'sourceId' => 'source-1']);

@@ -139,6 +139,8 @@ final class RelatedWriteBackTest extends TestCase {
 	 * Two payslips of one handoff move it to ontvangen once, with the time and the count, through a normal save.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-two-payslips-move-their-handoff-once
 	 */
 	public function testTheHandoffIsMovedOnceAfterTheRun(): void {
 		$moved = $this->writeBack()->apply(synchronization: $this->pull(), targetIds: ['slip-1', 'slip-2', 'slip-1']);

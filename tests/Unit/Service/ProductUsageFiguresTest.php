@@ -60,6 +60,8 @@ class ProductUsageFiguresTest extends TestCase {
 	/**
 	 * No rows: zero, not an error.
 	 *
+	 * @spec openspec/specs/api-product-gateway/spec.md#scenario-a-product-with-no-recorded-traffic-reports-zero-not-an-error
+	 *
 	 * @return void
 	 */
 	public function testNoRowsAreZero(): void {
@@ -73,8 +75,30 @@ class ProductUsageFiguresTest extends TestCase {
 	}//end testNoRowsAreZero()
 
 	/**
+	 * The scenario of recent traffic: 100 rows of which 5 are 4xx or 5xx give
+	 * a request count of 100 and an error rate of 0.05.
+	 *
+	 * @spec openspec/specs/api-product-gateway/spec.md#scenario-analytics-reflect-recent-traffic
+	 *
+	 * @return void
+	 */
+	public function testHundredRowsWithFiveErrorsGiveAnErrorRateOfFiveHundredths(): void {
+		$rows = [];
+		for ($i = 0; $i < 100; $i++) {
+			$rows[] = ['statusCode' => [400, 404, 500, 502, 503][$i] ?? 200, 'responseTime' => 25];
+		}
+
+		$result = (new ProductUsageFigures())->figures(rows: $rows);
+
+		$this->assertSame(100, $result['requestCount']);
+		$this->assertSame(0.05, $result['errorRate']);
+	}//end testHundredRowsWithFiveErrorsGiveAnErrorRateOfFiveHundredths()
+
+	/**
 	 * The totals count 4xx and 5xx as errors and take nearest-rank percentiles;
 	 * a row without a response time counts as a request only.
+	 *
+	 * @spec openspec/specs/api-product-gateway/spec.md#scenario-latency-percentiles-are-computed-from-responsetime
 	 *
 	 * @return void
 	 */
@@ -97,6 +121,8 @@ class ProductUsageFiguresTest extends TestCase {
 	/**
 	 * The scenario of two consumers, one failing one time in five: each has
 	 * its own figures, the busiest first, and they add up to the total.
+	 *
+	 * @spec openspec/specs/api-product-gateway/spec.md#scenario-an-administrator-sees-which-partner-causes-the-errors
 	 *
 	 * @return void
 	 */
@@ -121,6 +147,8 @@ class ProductUsageFiguresTest extends TestCase {
 	/**
 	 * The scenario of a slow endpoint: three endpoints, highest request count
 	 * first, the slow one with its own p95.
+	 *
+	 * @spec openspec/specs/api-product-gateway/spec.md#scenario-an-administrator-sees-which-endpoint-is-slow
 	 *
 	 * @return void
 	 */

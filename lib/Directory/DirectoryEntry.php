@@ -43,7 +43,7 @@ class DirectoryEntry implements JsonSerializable {
 	 *
 	 * @param string $userId The Nextcloud account id this entry maps onto.
 	 * @param array<int,string> $directoryGroups The directory group names the entry belongs to.
-	 * @param boolean $active Whether the directory still lists the account as active.
+	 * @param AccountState $state Whether the directory still lists the account as active.
 	 * @param array<string,mixed> $attributes Free-form directory attributes the mapping may read.
 	 * @param string|null $displayName The directory display name, for the run report only.
 	 *
@@ -52,7 +52,7 @@ class DirectoryEntry implements JsonSerializable {
 	public function __construct(
 		private readonly string $userId,
 		private readonly array $directoryGroups = [],
-		private readonly bool $active = true,
+		private readonly AccountState $state = AccountState::Active,
 		private readonly array $attributes = [],
 		private readonly ?string $displayName = null,
 	) {
@@ -91,7 +91,7 @@ class DirectoryEntry implements JsonSerializable {
 	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-directory-connection-synchronises-users-and-groups-req-ds-001
 	 */
 	public function isActive(): bool {
-		return $this->active;
+		return $this->state === AccountState::Active;
 
 	}//end isActive()
 
@@ -146,9 +146,9 @@ class DirectoryEntry implements JsonSerializable {
 			}
 		}
 
-		$active = true;
-		if (array_key_exists('active', $row) === true) {
-			$active = (bool)$row['active'];
+		$state = AccountState::Active;
+		if (array_key_exists('active', $row) === true && (bool)$row['active'] === false) {
+			$state = AccountState::Disabled;
 		}
 
 		$displayName = null;
@@ -159,7 +159,7 @@ class DirectoryEntry implements JsonSerializable {
 		return new self(
 			userId: (string)($row['userName'] ?? $row['userId'] ?? $row['id'] ?? ''),
 			directoryGroups: array_values(array_unique($groups)),
-			active: $active,
+			state: $state,
 			attributes: ($row['attributes'] ?? []),
 			displayName: $displayName,
 		);
@@ -178,7 +178,7 @@ class DirectoryEntry implements JsonSerializable {
 			'userId' => $this->userId,
 			'displayName' => $this->displayName,
 			'groups' => $this->directoryGroups,
-			'active' => $this->active,
+			'active' => $this->isActive(),
 		];
 
 	}//end jsonSerialize()

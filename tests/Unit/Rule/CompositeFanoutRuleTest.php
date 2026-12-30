@@ -65,6 +65,8 @@ class CompositeFanoutRuleTest extends TestCase {
 	/**
 	 * A parent + one child body are both created atomically, and the response is the created parent.
 	 *
+	 * @spec openspec/specs/rule-pipeline/spec.md#scenario-composite-fan-out-creates-all-children-atomically
+	 *
 	 * @return void
 	 */
 	public function testCreatesParentAndChildAtomically(): void {
@@ -102,6 +104,8 @@ class CompositeFanoutRuleTest extends TestCase {
 
 	/**
 	 * A child write failure rolls back every write made so far (parent included) and raises one error.
+	 *
+	 * @spec openspec/specs/rule-pipeline/spec.md#scenario-any-child-failure-rolls-the-whole-composite-back
 	 *
 	 * @return void
 	 */
