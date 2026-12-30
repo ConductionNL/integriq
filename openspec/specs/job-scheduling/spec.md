@@ -622,7 +622,7 @@ dates to skip. A job without `schedule` MUST behave as `type: interval`.
 - e2e: tests/e2e/job-calendar-schedule.spec.ts
 
 #### Scenario: an existing interval job is unchanged
-@e2e exclude a background job (a job with interval 3600 and no schedule getting nextRun one hour later on the cron loop) with no screen of its own; asserted by PHPUnit
+@e2e exclude a background job (a job with interval 3600 and no schedule getting nextRun one hour later on the cron loop) with no screen of its own; covered by `tests/Unit/Service/JobServiceCalendarTest.php::testAnIntervalJobWithoutAScheduleIsUnchanged` (phpunit)
 - GIVEN a job saved before this change with `interval` 3600 and no `schedule`
 - WHEN it runs
 - THEN its next run is one hour later, as before
@@ -635,19 +635,19 @@ calendar job with no `nextRun`, or whose schedule changed since `nextRun` was
 computed, MUST get its next run computed and MUST NOT run on that tick.
 
 #### Scenario: the last working day of the month
-@e2e exclude a pure computation (the calendar calculator resolving lastWorkingDay to Friday 30 October 2026) with no screen of its own; asserted by PHPUnit
+@e2e exclude a pure computation (the calendar calculator resolving lastWorkingDay to Friday 30 October 2026) with no screen of its own; covered by `tests/Unit/Service/JobCalendarScheduleTest.php::testLastWorkingDayOfTheMonth` (phpunit)
 - GIVEN a job with `dayOfMonth: lastWorkingDay` at 18:00 and 31 October 2026 falling on a Saturday
 - WHEN the calculator computes the next run from 1 October 2026
 - THEN the result is Friday 30 October 2026 at 18:00
 
 #### Scenario: a skipped date is skipped
-@e2e exclude a pure computation (the calendar calculator skipping a date in the skipped-dates list) with no screen of its own; asserted by PHPUnit
+@e2e exclude a pure computation (the calendar calculator skipping a date in the skipped-dates list) with no screen of its own; covered by `tests/Unit/Service/JobCalendarScheduleTest.php::testASkippedDateIsSkipped` (phpunit)
 - GIVEN a working-day job at 07:00 with 25 December 2026 in its skipped dates
 - WHEN the calculator computes the next run from 24 December 2026 at 08:00
 - THEN the result is Monday 28 December 2026 at 07:00
 
 #### Scenario: a failure waits for the next slot
-@e2e exclude a background job (JobService advancing a failed calendar job to its next slot) with no screen of its own; asserted by PHPUnit
+@e2e exclude a background job (JobService advancing a failed calendar job to its next slot) with no screen of its own; covered by `tests/Unit/Service/JobServiceCalendarTest.php::testAFailedCalendarRunWaitsForTheNextSlot` (phpunit)
 - GIVEN a calendar job at 07:00 on working days whose run fails on Tuesday
 - WHEN `JobService` advances the timeline
 - THEN the next run is Wednesday at 07:00, not the next tick
@@ -656,7 +656,7 @@ computed, MUST get its next run computed and MUST NOT run on that tick.
 - GIVEN a calendar job whose next run is Monday at 07:00
 - WHEN an administrator changes its time to 09:00
 - THEN on the next tick the next run becomes Monday at 09:00 and the job does not run early
-- @e2e exclude a cron tick; covered by PHPUnit on JobService::run
+- @e2e exclude a cron tick; covered by `tests/Unit/Service/JobServiceCalendarTest.php::testAnEditedCalendarIsRescheduledNotRun` (phpunit) on JobService::run
 
 ### Requirement: The job form previews the next five run times (REQ-JCAL-003)
 
