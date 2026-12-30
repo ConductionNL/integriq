@@ -6121,6 +6121,9 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "// The tier counts requests in a 60 s window aligned to the clock: start its budget early in a window so the next two requests spend the same one.",
+                  "const intoWindow = Date.now() % 60000;",
+                  "if (intoWindow > 45000) { setTimeout(() => {}, 60000 - intoWindow + 250); }",
                   "const b64url = (wa) => CryptoJS.enc.Base64.stringify(wa).replace(/=+$/, '').replace(/\\+/g, '-').replace(/\\//g, '_');",
                   "const enc = (o) => b64url(CryptoJS.enc.Utf8.parse(JSON.stringify(o)));",
                   "const now = Math.floor(Date.now() / 1000);",
