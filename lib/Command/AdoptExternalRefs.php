@@ -73,6 +73,30 @@ class AdoptExternalRefs extends Command {
 	private const CREATED = ['contracts to create', 'contracts created'];
 
 	/**
+	 * What each migration cleans and how its counts read, in the order the constructor takes them.
+	 */
+	private const REPORTS = [
+		[
+			'label'           => 'dossiq case (Jira)',
+			'changed'         => 'casesCleared',
+			'withoutContract' => 'noContract',
+			'contractWords'   => self::NO_CONTRACT,
+		],
+		[
+			'label'           => 'dossiq case (GitHub)',
+			'changed'         => 'casesCleared',
+			'withoutContract' => 'contractsCreated',
+			'contractWords'   => self::CREATED,
+		],
+		[
+			'label'           => 'humaniq timeEntry (Tempo)',
+			'changed'         => 'entriesCleared',
+			'withoutContract' => 'contractsCreated',
+			'contractWords'   => self::CREATED,
+		],
+	];
+
+	/**
 	 * Per migration, in the order they run: what it cleans, which of its counts mean
 	 * changed and had no contract, and how that second count reads in a dry run (0) and
 	 * a real run (1). Jira cases without a contract are left for the case sync; GitHub
@@ -108,29 +132,12 @@ class AdoptExternalRefs extends Command {
 		TimeEntryTempoRefsMigration $timeEntries,
 	) {
 		parent::__construct();
-		$this->reports = [
-			[
-				'migration'       => $caseJira,
-				'label'           => 'dossiq case (Jira)',
-				'changed'         => 'casesCleared',
-				'withoutContract' => 'noContract',
-				'contractWords'   => self::NO_CONTRACT,
-			],
-			[
-				'migration'       => $caseGitHub,
-				'label'           => 'dossiq case (GitHub)',
-				'changed'         => 'casesCleared',
-				'withoutContract' => 'contractsCreated',
-				'contractWords'   => self::CREATED,
-			],
-			[
-				'migration'       => $timeEntries,
-				'label'           => 'humaniq timeEntry (Tempo)',
-				'changed'         => 'entriesCleared',
-				'withoutContract' => 'contractsCreated',
-				'contractWords'   => self::CREATED,
-			],
-		];
+		$migrations    = [$caseJira, $caseGitHub, $timeEntries];
+		$this->reports = array_map(
+			static fn (array $report, object $migration): array => ['migration' => $migration] + $report,
+			self::REPORTS,
+			$migrations
+		);
 	}//end __construct()
 
 	/**
