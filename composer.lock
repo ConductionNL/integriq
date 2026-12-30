@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "45d428ffcd348267b60fd5df9bb5d57b",
+    "content-hash": "e260c786ebf75d5cf05ab494769380a0",
     "packages": [
         {
             "name": "adbario/php-dot-notation",
@@ -2101,16 +2101,16 @@
         },
         {
             "name": "php-standard-library/php-standard-library",
-            "version": "6.4.4",
+            "version": "6.5.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/php-standard-library/php-standard-library.git",
-                "reference": "4db9868970620c76e890ddfab7988a7a3efa28b4"
+                "reference": "a97f19772983f4196514cbb6e1652af7f8cc9d21"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/php-standard-library/php-standard-library/zipball/4db9868970620c76e890ddfab7988a7a3efa28b4",
-                "reference": "4db9868970620c76e890ddfab7988a7a3efa28b4",
+                "url": "https://api.github.com/repos/php-standard-library/php-standard-library/zipball/a97f19772983f4196514cbb6e1652af7f8cc9d21",
+                "reference": "a97f19772983f4196514cbb6e1652af7f8cc9d21",
                 "shasum": ""
             },
             "require": {
@@ -2202,12 +2202,12 @@
                 "php-standard-library/vec": "self.version"
             },
             "require-dev": {
-                "carthage-software/mago": "^1.66.3",
+                "carthage-software/mago": "^1.74.0",
                 "ext-brotli": "*",
-                "infection/infection": "^0.32.7",
+                "infection/infection": "^0.35.16",
                 "php-coveralls/php-coveralls": "^2.9.1",
                 "phpbench/phpbench": "^1.7.0",
-                "phpunit/phpunit": "^13.1.14"
+                "phpunit/phpunit": "^13.5.7"
             },
             "suggest": {
                 "ext-sockets": "Gives every TCP connection accepted by Psl\\TCP a private stream context, so TLS options and peer certificates cannot leak between connections of one listener, reports the errno of a failed TCP connect and of a failed receive on a connected UDP socket, connects a UDP socket in place, and binds a Unix socket before it connects",
@@ -2220,7 +2220,7 @@
             "type": "library",
             "extra": {
                 "branch-alias": {
-                    "dev-next": "6.4.x-dev"
+                    "dev-next": "6.5.x-dev"
                 }
             },
             "autoload": {
@@ -2376,7 +2376,7 @@
             "description": "PHP Standard Library",
             "support": {
                 "issues": "https://github.com/php-standard-library/php-standard-library/issues",
-                "source": "https://github.com/php-standard-library/php-standard-library/tree/6.4.4"
+                "source": "https://github.com/php-standard-library/php-standard-library/tree/6.5.0"
             },
             "funding": [
                 {
@@ -2388,7 +2388,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-26T12:18:38+00:00"
+            "time": "2026-12-30T18:10:28+00:00"
         },
         {
             "name": "phpseclib/phpseclib",
@@ -3250,16 +3250,16 @@
         },
         {
             "name": "spomky-labs/pki-framework",
-            "version": "1.6.5",
+            "version": "1.7.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Spomky-Labs/pki-framework.git",
-                "reference": "4f6f5a392a0175e7a2dd90c040325b669bbcfd1f"
+                "reference": "1b1f82dcc32c7d88257d73262899748160bbf135"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Spomky-Labs/pki-framework/zipball/4f6f5a392a0175e7a2dd90c040325b669bbcfd1f",
-                "reference": "4f6f5a392a0175e7a2dd90c040325b669bbcfd1f",
+                "url": "https://api.github.com/repos/Spomky-Labs/pki-framework/zipball/1b1f82dcc32c7d88257d73262899748160bbf135",
+                "reference": "1b1f82dcc32c7d88257d73262899748160bbf135",
                 "shasum": ""
             },
             "require": {
@@ -3278,7 +3278,7 @@
                 "ext-bcmath": "For better performance (or GMP)",
                 "ext-gmp": "For better performance (or BCMath)",
                 "ext-openssl": "For OpenSSL based cyphering",
-                "ext-sodium": "To verify Ed25519 signatures where the OpenSSL extension has no EdDSA"
+                "ext-sodium": "To verify Ed25519 signatures and derive missing Ed25519 and X25519 public keys where the OpenSSL extension cannot"
             },
             "type": "library",
             "autoload": {
@@ -3333,7 +3333,7 @@
             ],
             "support": {
                 "issues": "https://github.com/Spomky-Labs/pki-framework/issues",
-                "source": "https://github.com/Spomky-Labs/pki-framework/tree/1.6.5"
+                "source": "https://github.com/Spomky-Labs/pki-framework/tree/1.7.0"
             },
             "funding": [
                 {
@@ -3345,7 +3345,7 @@
                     "type": "patreon"
                 }
             ],
-            "time": "2026-12-23T17:40:10+00:00"
+            "time": "2026-12-23T21:13:03+00:00"
         },
         {
             "name": "symfony/cache",
@@ -5929,26 +5929,24 @@
         },
         {
             "name": "web-token/jwt-library",
-            "version": "4.3.1",
+            "version": "5.0.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/web-token/jwt-library.git",
-                "reference": "f04599474d46d782106b9656f3d4a89aa8868794"
+                "reference": "186a9a434225757c339546d6e0ef4fffbf6f789c"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/web-token/jwt-library/zipball/f04599474d46d782106b9656f3d4a89aa8868794",
-                "reference": "f04599474d46d782106b9656f3d4a89aa8868794",
+                "url": "https://api.github.com/repos/web-token/jwt-library/zipball/186a9a434225757c339546d6e0ef4fffbf6f789c",
+                "reference": "186a9a434225757c339546d6e0ef4fffbf6f789c",
                 "shasum": ""
             },
             "require": {
-                "brick/math": "^0.12|^0.13|^0.14|^0.15|^0.16|^0.17|^0.18|^0.19|^0.20|^1.0",
-                "php": ">=8.2",
+                "brick/math": "^0.18 || ^0.19 || ^0.20 || ^1.0",
+                "php": ">=8.4",
                 "psr/clock": "^1.0",
                 "spomky-labs/pki-framework": "^1.2.1",
-                "symfony/deprecation-contracts": "^2.5|^3.0",
-                "web-token/jwt-rsa15": "^4.3",
-                "web-token/jwt-unsecured": "^4.3"
+                "symfony/deprecation-contracts": "^2.5 || ^3.0"
             },
             "conflict": {
                 "spomky-labs/jose": "*"
@@ -5957,11 +5955,13 @@
                 "ext-bcmath": "GMP or BCMath is highly recommended to improve the library performance",
                 "ext-gmp": "GMP or BCMath is highly recommended to improve the library performance",
                 "ext-openssl": "For key management (creation, optimization, etc.) and some algorithms (AES, RSA, ECDSA, etc.)",
-                "ext-sodium": "Sodium is required for OKP key creation, EdDSA signature algorithm and ECDH-ES key encryption with OKP keys",
-                "paragonie/sodium_compat": "Sodium is required for OKP key creation, EdDSA signature algorithm and ECDH-ES key encryption with OKP keys",
+                "ext-sodium": "Preferred backend of the Ed25519 and X25519 OKP keys; ext-openssl serves the four OKP curves otherwise",
+                "paragonie/sodium_compat": "Derives the public key of an Ed25519 private key that has no \"x\" parameter when it is signed with sodium",
                 "spomky-labs/aes-key-wrap": "For all Key Wrapping algorithms (AxxxKW, AxxxGCMKW, PBES2-HSxxx+AyyyKW...)",
                 "symfony/console": "Needed to use console commands",
-                "symfony/http-client": "To enable JKU/X5U support."
+                "symfony/http-client": "To enable JKU/X5U support.",
+                "web-token/jwt-rsa15": "For the RSA1_5 key encryption algorithm, which only legacy systems should need",
+                "web-token/jwt-unsecured": "For the \"none\" algorithm of unsecured JWS"
             },
             "type": "library",
             "autoload": {
@@ -6004,7 +6004,7 @@
                 "symfony"
             ],
             "support": {
-                "source": "https://github.com/web-token/jwt-library/tree/4.3.1"
+                "source": "https://github.com/web-token/jwt-library/tree/5.0.0"
             },
             "funding": [
                 {
@@ -6016,133 +6016,7 @@
                     "type": "patreon"
                 }
             ],
-            "time": "2026-12-04T08:34:22+00:00"
-        },
-        {
-            "name": "web-token/jwt-rsa15",
-            "version": "4.3.1",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/web-token/jwt-rsa15.git",
-                "reference": "a5b6ab912f9d9d775a09612e504a9d97c98bb644"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/web-token/jwt-rsa15/zipball/a5b6ab912f9d9d775a09612e504a9d97c98bb644",
-                "reference": "a5b6ab912f9d9d775a09612e504a9d97c98bb644",
-                "shasum": ""
-            },
-            "require": {
-                "php": ">=8.2",
-                "web-token/jwt-library": "^4.3"
-            },
-            "type": "library",
-            "autoload": {
-                "psr-4": {
-                    "Jose\\Rsa15\\": ""
-                }
-            },
-            "notification-url": "https://packagist.org/downloads/",
-            "license": [
-                "MIT"
-            ],
-            "authors": [
-                {
-                    "name": "Florent Morselli",
-                    "homepage": "https://github.com/Spomky"
-                },
-                {
-                    "name": "All contributors",
-                    "homepage": "https://github.com/web-token/jwt-framework/contributors"
-                }
-            ],
-            "description": "The RSA1_5 key encryption algorithm for the JWT Framework.",
-            "homepage": "https://github.com/web-token",
-            "keywords": [
-                "JOSE",
-                "JWE",
-                "JWK",
-                "JWKSet",
-                "JWS",
-                "Jot",
-                "RFC7515",
-                "RFC7516",
-                "RFC7517",
-                "RFC7518",
-                "RFC7519",
-                "RFC7520",
-                "bundle",
-                "jwa",
-                "jwt",
-                "symfony"
-            ],
-            "support": {
-                "source": "https://github.com/web-token/jwt-rsa15/tree/4.3.1"
-            },
-            "time": "2026-08-29T19:33:34+00:00"
-        },
-        {
-            "name": "web-token/jwt-unsecured",
-            "version": "4.3.1",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/web-token/jwt-unsecured.git",
-                "reference": "0e092afc284993f80d57f7645385c212bb04f929"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/web-token/jwt-unsecured/zipball/0e092afc284993f80d57f7645385c212bb04f929",
-                "reference": "0e092afc284993f80d57f7645385c212bb04f929",
-                "shasum": ""
-            },
-            "require": {
-                "php": ">=8.2",
-                "web-token/jwt-library": "^4.3"
-            },
-            "type": "library",
-            "autoload": {
-                "psr-4": {
-                    "Jose\\Unsecured\\": ""
-                }
-            },
-            "notification-url": "https://packagist.org/downloads/",
-            "license": [
-                "MIT"
-            ],
-            "authors": [
-                {
-                    "name": "Florent Morselli",
-                    "homepage": "https://github.com/Spomky"
-                },
-                {
-                    "name": "All contributors",
-                    "homepage": "https://github.com/web-token/jwt-framework/contributors"
-                }
-            ],
-            "description": "Unsecured JWS (the \"none\" algorithm) for the JWT Framework.",
-            "homepage": "https://github.com/web-token",
-            "keywords": [
-                "JOSE",
-                "JWE",
-                "JWK",
-                "JWKSet",
-                "JWS",
-                "Jot",
-                "RFC7515",
-                "RFC7516",
-                "RFC7517",
-                "RFC7518",
-                "RFC7519",
-                "RFC7520",
-                "bundle",
-                "jwa",
-                "jwt",
-                "symfony"
-            ],
-            "support": {
-                "source": "https://github.com/web-token/jwt-unsecured/tree/4.3.1"
-            },
-            "time": "2026-11-08T12:30:03+00:00"
+            "time": "2026-12-25T14:09:31+00:00"
         },
         {
             "name": "webmozart/assert",

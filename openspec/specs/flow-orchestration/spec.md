@@ -304,6 +304,7 @@ MUST catch the throwable, record `flow_run_log` for that step with
 - **WHEN** the runner processes that step and it throws
 - **THEN** `flow_run.status` becomes `dead_letter` (not `stopped`)
 - **AND** no step after order 20 executes
+- @e2e exclude covered in part by `tests/Unit/Service/FlowStepsToGraphTranslatorTest.php::testADeadLetterPolicyReachesTheEngineNodeDistinctFromStop` (phpunit), which asserts a `dead_letter` step reaches its engine node under that policy, distinct from `stop`, and the chain order is kept. What the engine does with it (the run status and halting) is OpenRegister's behaviour.
 
 ### Requirement: a flow runs via cron, endpoint rule, event, or manual trigger (REQ-007)
 

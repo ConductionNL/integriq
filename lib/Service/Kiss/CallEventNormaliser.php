@@ -101,7 +101,7 @@ class CallEventNormaliser {
 	 * @return mixed The scalar value, or null.
 	 */
 	private function field(MappedPayload $source, string $name): mixed {
-		return $this->at(payload: $source->payload, path: $source->pathOf(field: $name));
+		return $this->valueAt(payload: $source->payload, path: $source->pathOf(field: $name));
 
 	}//end field()
 
@@ -197,7 +197,7 @@ class CallEventNormaliser {
 	 *
 	 * @return mixed The value, or null.
 	 */
-	private function at(array $payload, string $path): mixed {
+	private function valueAt(array $payload, string $path): mixed {
 		if ($path === '') {
 			return null;
 		}
@@ -217,7 +217,7 @@ class CallEventNormaliser {
 
 		return $value;
 
-	}//end at()
+	}//end valueAt()
 
 	/**
 	 * A timestamp as ISO 8601.

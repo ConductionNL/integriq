@@ -25,6 +25,7 @@ namespace OCA\Integriq\Service;
 
 use DateTime;
 use GuzzleHttp\Client;
+use GuzzleHttp\ClientInterface;
 use OCA\Integriq\Service\Authentication\SignedJwtExchange;
 use SensitiveParameter;
 use Jose\Component\Core\AlgorithmManager;
@@ -129,6 +130,13 @@ class AuthenticationService implements AuthenticationServiceInterface {
 	private readonly SignedJwtExchange $signedJwtExchange;
 
 	/**
+	 * The HTTP client for the Decos token request; a default one is built when null.
+	 *
+	 * @var ClientInterface|null
+	 */
+	private readonly ?ClientInterface $httpClient;
+
+	/**
 	 * Setting up the class with required service.
 	 *
 	 * Sandbox the authentication Twig environment — templates here expand OAuth/JWT
@@ -139,6 +147,7 @@ class AuthenticationService implements AuthenticationServiceInterface {
 	 *
 	 * @param ArrayLoader            $loader            The ArrayLoader for Twig.
 	 * @param SignedJwtExchange|null $signedJwtExchange The signed JWT exchange; a default one when null.
+	 * @param ClientInterface|null   $httpClient        The client for the Decos token request; a default one when null.
 	 *
 	 * @psalm-suppress InternalClass  Twig marks its sandbox extension internal; it is the only way to
 	 * @psalm-suppress InternalMethod sandbox a template, and WebhookTemplates builds its sandbox the same way.
@@ -146,7 +155,9 @@ class AuthenticationService implements AuthenticationServiceInterface {
 	public function __construct(
 		ArrayLoader $loader,
 		?SignedJwtExchange $signedJwtExchange=null,
+		?ClientInterface $httpClient=null,
 	) {
+		$this->httpClient = $httpClient;
 		$this->twig = new Environment(loader: $loader);
 		$this->signedJwtExchange = ($signedJwtExchange ?? new SignedJwtExchange());
 
@@ -405,7 +416,7 @@ class AuthenticationService implements AuthenticationServiceInterface {
 	 */
 	public function fetchDecosToken(array $configuration): string {
 		$url = $configuration['tokenUrl'];
-		$tokenLocation = $configuration['tokenLocation'];
+		$tokenLocation = ($configuration['tokenLocation'] ?? null);
 		unset($configuration['tokenUrl']);
 
 		// C4: SSRF guard — validate the token endpoint before making the outbound call.
@@ -413,8 +424,8 @@ class AuthenticationService implements AuthenticationServiceInterface {
 
 		$callConfig['json'] = $configuration;
 
-		$client = new Client();
-		$response = $client->post(uri: $url, options: $callConfig);
+		$client = ($this->httpClient ?? new Client());
+		$response = $client->request('POST', $url, $callConfig);
 
 		$result = json_decode(json: $response->getBody()->getContents(), associative: true);
 
@@ -434,7 +445,7 @@ class AuthenticationService implements AuthenticationServiceInterface {
 	 * the key leaked indefinitely. Use tempnam() + chmod 0600 + try/finally so:
 	 * - the filename is unpredictable,
 	 * - the bytes are never readable to other local users,
-	 * - cleanup runs even when JWKFactory::createFromKeyFile throws.
+	 * - cleanup runs even when JWKFactory::fromKeyFile throws.
 	 *
 	 * @param array $configuration The auth configuration for the source.
 	 *
@@ -530,7 +541,6 @@ class AuthenticationService implements AuthenticationServiceInterface {
 		// the remote service.  Now we let the exception propagate so callers can log and
 		// surface a proper error response.
 		$jws = $jwsBuilder
-			->create()
 			->withPayload(json_encode($payload))
 			->addSignature($jwk, $header)
 			->build();

@@ -55,7 +55,7 @@ class BagPropertySource implements PropertySourceProviderInterface {
 	 *
 	 * @return string Provider id.
 	 */
-	public function id(): string {
+	public function sourceId(): string {
 		return self::ID;
 	}//end id()
 
