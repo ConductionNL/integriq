@@ -39,7 +39,6 @@ use OCA\Integriq\Exception\TablesUpstreamException;
 use OCA\Integriq\Service\CallServiceInterface;
 use OCA\Integriq\Service\Helper\OcsApi;
 use OCA\Integriq\Service\Helper\OcsApiDispatcher;
-use OCA\Integriq\Service\Helper\OcsPayload;
 use OCA\Integriq\Service\Helper\OcsRequest;
 use OCA\OpenRegister\Db\ObjectEntity;
 use Psr\Log\LoggerInterface;
@@ -87,7 +86,7 @@ class TablesOcsClient implements TablesClientInterface {
 		$body = $this->dispatch(source: $source, endpoint: self::BASE_PATH . '/tables', method: 'GET');
 
 		$tables = [];
-		foreach (OcsPayload::asArray(value: $body) as $table) {
+		foreach ($this->asArray(value: $body) as $table) {
 			if (is_array($table) === false) {
 				continue;
 			}
@@ -121,7 +120,7 @@ class TablesOcsClient implements TablesClientInterface {
 		$body = $this->dispatch(source: $source, endpoint: self::BASE_PATH . "/tables/{$tableId}/columns", method: 'GET');
 
 		$columns = [];
-		foreach (OcsPayload::asArray(value: $body) as $column) {
+		foreach ($this->asArray(value: $body) as $column) {
 			if (is_array($column) === false) {
 				continue;
 			}
@@ -176,7 +175,7 @@ class TablesOcsClient implements TablesClientInterface {
 		);
 
 		$rows = [];
-		foreach (OcsPayload::asArray(value: $body) as $row) {
+		foreach ($this->asArray(value: $body) as $row) {
 			if (is_array($row) === false) {
 				continue;
 			}
@@ -204,7 +203,7 @@ class TablesOcsClient implements TablesClientInterface {
 	public function getRow(ObjectEntity $source, int $rowId): array {
 		$body = $this->dispatch(source: $source, endpoint: self::BASE_PATH . "/rows/{$rowId}", method: 'GET');
 
-		return $this->normaliseRow(row: OcsPayload::asArray(value: $body));
+		return $this->normaliseRow(row: $this->asArray(value: $body));
 	}//end getRow()
 
 	/**
@@ -230,7 +229,7 @@ class TablesOcsClient implements TablesClientInterface {
 			config: ['json' => ['data' => $data]]
 		);
 
-		return $this->normaliseRow(row: OcsPayload::asArray(value: $body));
+		return $this->normaliseRow(row: $this->asArray(value: $body));
 	}//end createRow()
 
 	/**
@@ -256,7 +255,7 @@ class TablesOcsClient implements TablesClientInterface {
 			config: ['json' => ['data' => $data]]
 		);
 
-		return $this->normaliseRow(row: OcsPayload::asArray(value: $body));
+		return $this->normaliseRow(row: $this->asArray(value: $body));
 	}//end updateRow()
 
 	/**
@@ -368,8 +367,24 @@ class TablesOcsClient implements TablesClientInterface {
 		return [
 			'id' => (int)($row['id'] ?? 0),
 			'tableId' => (int)($row['tableId'] ?? 0),
-			'data' => OcsPayload::asArray(value: ($row['data'] ?? null)),
+			'data' => $this->asArray(value: ($row['data'] ?? null)),
 		];
 
 	}//end normaliseRow()
+
+	/**
+	 * Coerce a decoded OCS payload member to an array, treating any non-array as empty.
+	 *
+	 * @param mixed $value The decoded member.
+	 *
+	 * @return array The member, or an empty array.
+	 */
+	private function asArray(mixed $value): array {
+		if (is_array($value) === true) {
+			return $value;
+		}
+
+		return [];
+
+	}//end asArray()
 }//end class

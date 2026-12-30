@@ -183,6 +183,32 @@ final class CrmParityTest extends TestCase {
 	}//end sorted()
 
 	/**
+	 * An object without the fields crm-issues-complete deliberately writes differently from the importer.
+	 *
+	 * Those fields are covered by CrmIssueCompleteTest: the comments and the reporter left `notes` for
+	 * object notes and the submitter fields, and `channelMetadata` lost what has a field of its own. The
+	 * flow always writes `assignee`, null when nobody is assigned, where the importer left it out.
+	 *
+	 * @param array<string, mixed> $object   A lead or ticket.
+	 * @param bool                 $importer Whether it is the importer's.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function unchanged(array $object, bool $importer): array {
+		$changed = ['externalSystem', 'externalKey', 'notes', 'client', 'collaborators', 'submitterName', 'submitterEmail', 'submittedAt', 'stageEnteredAt', 'slaDeadline', 'statusChanges'];
+		$object  = array_diff_key($object, array_flip($changed));
+		if ($importer === true) {
+			$object['assignee'] ??= null;
+		}
+
+		if (isset($object['channelMetadata']) === true) {
+			$object['channelMetadata'] = array_diff_key($object['channelMetadata'], array_flip(['externalKey', 'issueType', 'slaPolicy', 'labels']));
+		}
+
+		return $object;
+	}//end unchanged()
+
+	/**
 	 * The flow writes as many leads and tickets as the importer, under the same uuids.
 	 *
 	 * @return void
@@ -223,7 +249,9 @@ final class CrmParityTest extends TestCase {
 		// The justification names the day the policy was made; the importer ran on another day than this test.
 		$day = static fn (array $policy): array => array_replace($policy, ['justification' => preg_replace('/\d{4}-\d{2}-\d{2}/', '<day>', (string)($policy['justification'] ?? ''))]);
 		self::assertEquals(expected: self::sorted(value: $day($sla)), actual: self::sorted(value: $day($written['sla']['payload'])), message: 'SLA policy');
-		self::assertEquals(expected: array_map([self::class, 'sorted'], $built['leads']), actual: array_map([self::class, 'sorted'], $written['lead']), message: 'leads');
-		self::assertEquals(expected: array_map([self::class, 'sorted'], $built['tickets']), actual: array_map([self::class, 'sorted'], $written['ticket']), message: 'tickets');
+		$importer = static fn (array $objects): array => array_map(static fn (array $o): array => self::sorted(value: self::unchanged(object: $o, importer: true)), $objects);
+		$flow     = static fn (array $objects): array => array_map(static fn (array $o): array => self::sorted(value: self::unchanged(object: $o, importer: false)), $objects);
+		self::assertEquals(expected: $importer($built['leads']), actual: $flow($written['lead']), message: 'leads');
+		self::assertEquals(expected: $importer($built['tickets']), actual: $flow($written['ticket']), message: 'tickets');
 	}//end testEveryPayloadMatchesTheImporter()
 }//end class

@@ -10,14 +10,14 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service\Helper;
 
 use OCA\Integriq\Service\Helper\ProviderIds;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * An empty provider id means the log provider, and a list of ids reads as
  * a comma list or "(none)".
- *
- * @covers \OCA\Integriq\Service\Helper\ProviderIds
  */
+#[CoversClass(\OCA\Integriq\Service\Helper\ProviderIds::class)]
 final class ProviderIdsTest extends TestCase {
 
 	public function testAnEmptyIdIsTheLogProvider(): void {

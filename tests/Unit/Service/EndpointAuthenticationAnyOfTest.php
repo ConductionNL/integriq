@@ -18,14 +18,14 @@ use OCA\Integriq\Service\Consumer\OpenRegisterCredentialBridge;
 use OCA\Integriq\Service\EndpointService;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\AppFramework\Http\JSONResponse;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 
 /**
  * The first method that passes lets the call through; with none, the 401 names each reason.
- *
- * @covers \OCA\Integriq\Service\EndpointService
  */
+#[CoversClass(\OCA\Integriq\Service\EndpointService::class)]
 final class EndpointAuthenticationAnyOfTest extends TestCase {
 
 	private const DATA = ['headers' => ['Authorization' => 'Bearer k'], 'body' => 'b'];

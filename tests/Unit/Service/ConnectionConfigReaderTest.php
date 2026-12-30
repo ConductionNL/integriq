@@ -23,13 +23,13 @@ namespace OCA\Integriq\Tests\Unit\Service;
 use OCA\Integriq\Service\ConnectionConfigReader;
 use OCP\Exceptions\AppConfigTypeConflictException;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Missing app ids, missing keys and type conflicts each read the way the callers expect.
- *
- * @covers \OCA\Integriq\Service\ConnectionConfigReader
  */
+#[CoversClass(\OCA\Integriq\Service\ConnectionConfigReader::class)]
 class ConnectionConfigReaderTest extends TestCase {
 
 	/**

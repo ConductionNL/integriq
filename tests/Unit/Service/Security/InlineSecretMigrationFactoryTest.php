@@ -24,13 +24,12 @@ use OCA\Integriq\Service\Security\InlineSecretMigrationExecutor;
 use OCA\Integriq\Service\Security\InlineSecretMigrationFactory;
 use OCA\Integriq\Service\Security\InlineSecretMigrationPlanner;
 use OCA\Integriq\Tests\Helpers\RenderBoundarySimulatingObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
 
-/**
- * @covers \OCA\Integriq\Service\Security\InlineSecretMigrationFactory
- */
+#[CoversClass(\OCA\Integriq\Service\Security\InlineSecretMigrationFactory::class)]
 class InlineSecretMigrationFactoryTest extends TestCase {
 
 	/**

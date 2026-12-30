@@ -28,11 +28,10 @@ namespace OCA\Integriq\Tests\Unit\Service;
 
 use JWadhams\JsonLogic;
 use OCA\Integriq\Service\FlowTokenConditionTranslator;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Integriq\Service\FlowTokenConditionTranslator
- */
+#[CoversClass(\OCA\Integriq\Service\FlowTokenConditionTranslator::class)]
 class FlowTokenConditionTranslatorTest extends TestCase {
 
 	/**

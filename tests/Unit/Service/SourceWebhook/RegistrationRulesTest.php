@@ -23,13 +23,14 @@ namespace OCA\Integriq\Tests\Unit\Service\SourceWebhook;
 use OCA\Integriq\Service\SourceWebhook\RegistrationRules;
 use OCA\Integriq\Service\SourceWebhook\WebhookRun;
 use OCA\OpenRegister\Db\ObjectEntity;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
- * @covers \OCA\Integriq\Service\SourceWebhook\RegistrationRules
  *
  * @spec openspec/changes/fix-webhook-registration-paths-and-refusals/specs/source-webhooks/spec.md#requirement-a-registration-with-an-empty-required-variable-is-refused
  */
+#[CoversClass(\OCA\Integriq\Service\SourceWebhook\RegistrationRules::class)]
 final class RegistrationRulesTest extends TestCase {
 
 	/**

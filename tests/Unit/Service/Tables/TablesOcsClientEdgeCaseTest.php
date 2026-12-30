@@ -22,7 +22,6 @@ namespace OCA\Integriq\Tests\Unit\Service\Tables;
 use OCA\Integriq\Service\CallService;
 use OCA\Integriq\Service\Helper\OcsApi;
 use OCA\Integriq\Service\Helper\OcsApiDispatcher;
-use OCA\Integriq\Service\Helper\OcsPayload;
 use OCA\Integriq\Service\Helper\OcsRequest;
 use OCA\Integriq\Service\Tables\TablesOcsClient;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
@@ -41,7 +40,6 @@ use Psr\Log\LoggerInterface;
 #[CoversClass(TablesOcsClient::class)]
 #[UsesClass(OcsApi::class)]
 #[UsesClass(OcsApiDispatcher::class)]
-#[UsesClass(OcsPayload::class)]
 #[UsesClass(OcsRequest::class)]
 class TablesOcsClientEdgeCaseTest extends TestCase {
 

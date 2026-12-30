@@ -275,7 +275,7 @@ final class WebhookFlowPayloadTest extends TestCase {
 	}//end testGitHubEventsAreRoutedOnTheHeader()
 
 	/**
-	 * A GitHub comment becomes one note keyed by the comment id, with its text and a link back.
+	 * A GitHub comment becomes one note keyed by the comment id, with its text; the link back travels beside the text.
 	 *
 	 * @return void
 	 */
@@ -287,6 +287,7 @@ final class WebhookFlowPayloadTest extends TestCase {
 		$this->assertTrue($note['hasText']);
 		$this->assertFalse($note['own']);
 		$this->assertStringContainsString('An example comment', $note['message']);
-		$this->assertStringContainsString('issuecomment-700001', $note['message']);
+		$this->assertStringNotContainsString('issuecomment-700001', $note['message']);
+		$this->assertStringContainsString('issuecomment-700001', $note['url']);
 	}//end testAGitHubCommentMapsToOneNote()
 }//end class

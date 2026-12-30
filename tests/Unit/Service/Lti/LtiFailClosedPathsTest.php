@@ -49,6 +49,8 @@ use OCP\IUser;
 use OCP\IUserManager;
 use OCP\Security\ICrypto;
 use OCP\Security\ISecureRandom;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
@@ -58,15 +60,14 @@ use OCA\Integriq\Tests\Support\LegacyObjectArgs;
 
 /**
  * Fail-closed and fallback paths across the LTI services.
- *
- * @covers \OCA\Integriq\Service\Lti\LtiKeyService
- * @covers \OCA\Integriq\Service\Lti\LtiJwksResolverService
- * @covers \OCA\Integriq\Service\Lti\LtiPlatformHint
- * @covers \OCA\Integriq\Service\Lti\LtiPlatformDetailsService
- * @covers \OCA\Integriq\Service\Lti\LtiNrpsService
- * @covers \OCA\Integriq\Service\Lti\LtiIdentityLinkService
- * @uses   \OCA\Integriq\Exception\LtiValidationException
  */
+#[CoversClass(\OCA\Integriq\Service\Lti\LtiKeyService::class)]
+#[CoversClass(\OCA\Integriq\Service\Lti\LtiJwksResolverService::class)]
+#[CoversClass(\OCA\Integriq\Service\Lti\LtiPlatformHint::class)]
+#[CoversClass(\OCA\Integriq\Service\Lti\LtiPlatformDetailsService::class)]
+#[CoversClass(\OCA\Integriq\Service\Lti\LtiNrpsService::class)]
+#[CoversClass(\OCA\Integriq\Service\Lti\LtiIdentityLinkService::class)]
+#[UsesClass(\OCA\Integriq\Exception\LtiValidationException::class)]
 class LtiFailClosedPathsTest extends TestCase {
 
 	/**

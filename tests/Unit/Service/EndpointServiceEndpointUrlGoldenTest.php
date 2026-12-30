@@ -27,6 +27,7 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Db\SchemaMapper;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\IURLGenerator;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 
@@ -36,9 +37,8 @@ use ReflectionClass;
  *
  * Regenerate the golden file on the code it must describe with
  * ENDPOINT_URL_GOLDEN=1.
- *
- * @covers \OCA\Integriq\Service\EndpointService
  */
+#[CoversClass(\OCA\Integriq\Service\EndpointService::class)]
 class EndpointServiceEndpointUrlGoldenTest extends TestCase {
 
 	private const GOLDEN = __DIR__ . '/../../fixtures/endpoint/generate-endpoint-url.json';

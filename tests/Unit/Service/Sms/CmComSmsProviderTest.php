@@ -11,12 +11,11 @@ namespace OCA\Integriq\Tests\Unit\Service\Sms;
 
 use OCA\Integriq\Service\BrokeredCallService;
 use OCA\Integriq\Service\Sms\CmComSmsProvider;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
-/**
- * @covers \OCA\Integriq\Service\Sms\CmComSmsProvider
- */
+#[CoversClass(\OCA\Integriq\Service\Sms\CmComSmsProvider::class)]
 final class CmComSmsProviderTest extends TestCase {
 
 	public function testTheProviderNameIsCmCom(): void {
