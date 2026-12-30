@@ -50,6 +50,13 @@ use OCP\IUserSession;
  */
 class SyncDeadLetterController extends Controller {
 	/**
+	 * Synchronization names resolved so far in this request.
+	 *
+	 * @var array<string,string>
+	 */
+	private array $synchronizationNames = [];
+
+	/**
 	 * Constructor for the SyncDeadLetterController.
 	 *
 	 * @param string $appName The name of the app.
@@ -81,12 +88,61 @@ class SyncDeadLetterController extends Controller {
 	 */
 	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
 	public function index(): JSONResponse {
-		$statusParam = (string)$this->request->getParam('status', '');
-		$statuses = ['failed'];
-		if ($statusParam !== '') {
-			$statuses = array_values(array_filter(array_map('trim', explode(',', $statusParam))));
+		$statuses = $this->requestedStatuses();
+		$matches = $this->orObjectService->findAll(config: $this->listConfig(statuses: $statuses));
+		$rows = $this->rowsOf(entries: ($matches['results'] ?? $matches), statuses: $statuses);
+
+		$total = count($rows);
+		if (isset($matches['total']) === true) {
+			$total = (int)$matches['total'];
 		}
 
+		return new JSONResponse(['results' => $rows, 'total' => max($total, count($rows))]);
+	}//end index()
+
+	/**
+	 * The statuses the caller asked for; failed when none.
+	 *
+	 * @return array<int,string> The statuses.
+	 *
+	 * @spec openspec/specs/dead-letter-replay/spec.md#requirement-sync-item-dead-letter-listing-with-filters-and-pagination-req-dlr-007
+	 */
+	private function requestedStatuses(): array {
+		$statusParam = (string)$this->request->getParam('status', '');
+		if ($statusParam === '') {
+			return ['failed'];
+		}
+
+		return array_values(array_filter(array_map('trim', explode(',', $statusParam))));
+	}//end requestedStatuses()
+
+	/**
+	 * The findAll configuration of the listing.
+	 *
+	 * @param array<int,string> $statuses The statuses to list.
+	 *
+	 * @return array<string,mixed> The configuration.
+	 *
+	 * @spec openspec/specs/dead-letter-replay/spec.md#requirement-sync-item-dead-letter-listing-with-filters-and-pagination-req-dlr-007
+	 */
+	private function listConfig(array $statuses): array {
+		return [
+			'filters' => $this->listFilters(statuses: $statuses),
+			'limit' => (int)$this->request->getParam('limit', 50),
+			'offset' => (int)$this->request->getParam('offset', 0),
+		];
+	}//end listConfig()
+
+	/**
+	 * The register filters of the listing.
+	 *
+	 * @param array<int,string> $statuses The statuses to list.
+	 *
+	 * @return array<string,mixed> The filters.
+	 *
+	 * @spec openspec/specs/dead-letter-replay/spec.md#requirement-sync-item-dead-letter-listing-with-filters-and-pagination-req-dlr-007
+	 */
+	private function listFilters(array $statuses): array {
 		$filters = [
 			'register' => 'integriq',
 			'schema' => 'sync_item_dead_letter',
@@ -98,34 +154,117 @@ class SyncDeadLetterController extends Controller {
 			$filters['synchronization'] = (string)$synchronizationId;
 		}
 
-		$matches = $this->orObjectService->findAll(
-			config: [
-				'filters' => $filters,
-				'limit' => (int)$this->request->getParam('limit', 50),
-				'offset' => (int)$this->request->getParam('offset', 0),
-			]
-		);
-		$entries = ($matches['results'] ?? $matches);
+		return $filters;
+	}//end listFilters()
 
-		$from = $this->request->getParam('from');
-		$to = $this->request->getParam('to');
+	/**
+	 * The rows of the entries that match the statuses and the time window.
+	 *
+	 * @param iterable          $entries  The dead-letter entities.
+	 * @param array<int,string> $statuses The statuses to keep.
+	 *
+	 * @return array<int,array<string,mixed>> The listing rows.
+	 *
+	 * @spec openspec/specs/dead-letter-replay/spec.md#requirement-sync-item-dead-letter-listing-with-filters-and-pagination-req-dlr-007
+	 */
+	private function rowsOf(iterable $entries, array $statuses): array {
 		$rows = [];
 		foreach ($entries as $entry) {
-			$data = $entry->getObject();
-			if (in_array(($data['status'] ?? ''), $statuses, true) === false) {
-				continue;
+			$data = $this->rowOf(entry: $entry);
+			if ($this->isListed(data: $data, statuses: $statuses) === true) {
+				$rows[] = $data;
 			}
-
-			if ($this->withinWindow(created: ($data['created'] ?? null), from: $from, to: $to) === false) {
-				continue;
-			}
-
-			$data['errorPreview'] = $this->truncate(value: (string)($data['error'] ?? ''), length: 200);
-			$rows[] = $data;
 		}
 
-		return new JSONResponse(['results' => $rows, 'total' => count($rows)]);
-	}//end index()
+		return $rows;
+	}//end rowsOf()
+
+	/**
+	 * One listing row: the entry's data with its created time, error preview and synchronization name.
+	 *
+	 * @param object $entry The dead-letter entity.
+	 *
+	 * @return array<string,mixed> The row.
+	 *
+	 * @spec openspec/specs/dead-letter-replay/spec.md#requirement-sync-item-dead-letter-listing-with-filters-and-pagination-req-dlr-007
+	 */
+	private function rowOf(object $entry): array {
+		$data = $entry->getObject();
+		if (($data['created'] ?? null) === null) {
+			$data['created'] = $entry->getCreated()?->format('c');
+		}
+
+		$data['errorPreview'] = $this->truncate(value: (string)($data['error'] ?? ''), length: 200);
+		$data['synchronizationName'] = $this->synchronizationName(id: (string)($data['synchronization'] ?? ''));
+
+		return $data;
+	}//end rowOf()
+
+	/**
+	 * Whether a row has a wanted status and falls in the requested time window.
+	 *
+	 * @param array<string,mixed> $data     The row.
+	 * @param array<int,string>   $statuses The statuses to keep.
+	 *
+	 * @return boolean
+	 *
+	 * @spec openspec/specs/dead-letter-replay/spec.md#requirement-sync-item-dead-letter-listing-with-filters-and-pagination-req-dlr-007
+	 */
+	private function isListed(array $data, array $statuses): bool {
+		if (in_array(($data['status'] ?? ''), $statuses, true) === false) {
+			return false;
+		}
+
+		return $this->withinWindow(
+			created: ($data['created'] ?? null),
+			from: $this->request->getParam('from'),
+			to: $this->request->getParam('to')
+		);
+	}//end isListed()
+
+	/**
+	 * The display name of a synchronization, looked up once per request.
+	 *
+	 * @param string $id The synchronization uuid.
+	 *
+	 * @return string The name, or an empty string when it cannot be read.
+	 *
+	 * @spec openspec/specs/dead-letter-replay/spec.md#requirement-sync-item-dead-letter-listing-with-filters-and-pagination-req-dlr-007
+	 */
+	private function synchronizationName(string $id): string {
+		if ($id === '') {
+			return '';
+		}
+
+		if (isset($this->synchronizationNames[$id]) === false) {
+			$this->synchronizationNames[$id] = $this->readSynchronizationName(id: $id);
+		}
+
+		return $this->synchronizationNames[$id];
+	}//end synchronizationName()
+
+	/**
+	 * Read one synchronization's name from the register.
+	 *
+	 * @param string $id The synchronization uuid.
+	 *
+	 * @return string The name, or an empty string when it cannot be read.
+	 *
+	 * @spec openspec/specs/dead-letter-replay/spec.md#requirement-sync-item-dead-letter-listing-with-filters-and-pagination-req-dlr-007
+	 */
+	private function readSynchronizationName(string $id): string {
+		try {
+			$found = $this->orObjectService->find(
+				id: $id,
+				options: new ObjectFindOptions(register: 'integriq', schema: 'synchronization'),
+				_rbac: false
+			);
+		} catch (\Throwable $exception) {
+			return '';
+		}
+
+		return (string)(($found?->getObject() ?? [])['name'] ?? '');
+	}//end readSynchronizationName()
 
 	/**
 	 * Whether a `created` timestamp falls within an optional [from, to] window.
@@ -135,6 +274,8 @@ class SyncDeadLetterController extends Controller {
 	 * @param string|null $to Upper bound (ISO 8601), or null.
 	 *
 	 * @return boolean
+	 *
+	 * @spec openspec/specs/dead-letter-replay/spec.md#requirement-sync-item-dead-letter-listing-with-filters-and-pagination-req-dlr-007
 	 */
 	private function withinWindow(?string $created, ?string $from, ?string $to): bool {
 		return (new TimeWindow(from: $from, to: $to))->contains(timestamp: $created);
@@ -147,6 +288,8 @@ class SyncDeadLetterController extends Controller {
 	 * @param integer $length Maximum length.
 	 *
 	 * @return string The truncated value.
+	 *
+	 * @spec openspec/specs/dead-letter-replay/spec.md#requirement-sync-item-dead-letter-listing-with-filters-and-pagination-req-dlr-007
 	 */
 	private function truncate(string $value, int $length): string {
 		if (strlen($value) <= $length) {

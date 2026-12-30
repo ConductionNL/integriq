@@ -56,7 +56,7 @@ class PropertySourceRegistry implements PropertySourceRegistryInterface {
 	 * @return bool True when this provider took the id.
 	 */
 	public function register(PropertySourceProviderInterface $provider): bool {
-		$id = $provider->id();
+		$id = $provider->sourceId();
 		if (isset($this->providers[$id]) === true) {
 			$this->logger?->warning(
 				'property-source.collision',

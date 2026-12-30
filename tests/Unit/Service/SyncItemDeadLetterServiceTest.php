@@ -122,6 +122,90 @@ class SyncItemDeadLetterServiceTest extends TestCase {
 	}//end testRecordFailurePersistsDeadLetterEntry()
 
 	/**
+	 * REQ-008 - a repeat failure updates the open entry instead of adding one.
+	 *
+	 * @return void
+	 */
+	public function testRepeatFailureUpdatesTheOpenEntry(): void {
+		$open = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['status' => 'failed', 'retryCount' => 2, 'attempts' => [['at' => 'x', 'error' => 'old']], 'error' => 'old'],
+			'dl-open'
+		);
+		$this->objectService->method('findAll')->willReturn(['results' => [$open]]);
+
+		$this->service->recordFailure(synchronization: ['uuid' => 'sync-1'], payload: ['n' => 2], error: 'new', originId: 'o-1');
+
+		$this->assertCount(1, $this->saved);
+		$this->assertSame('dl-open', $this->saved[0]['uuid']);
+		$this->assertSame('new', $this->saved[0]['object']['error']);
+		$this->assertSame(['n' => 2], $this->saved[0]['object']['payload']);
+		$this->assertSame(3, $this->saved[0]['object']['retryCount']);
+		$this->assertCount(2, $this->saved[0]['object']['attempts']);
+	}//end testRepeatFailureUpdatesTheOpenEntry()
+
+	/**
+	 * REQ-008 - the attempts history of an open entry stays bounded.
+	 *
+	 * @return void
+	 */
+	public function testRepeatFailureBoundsTheAttempts(): void {
+		$attempts = array_fill(0, 50, ['at' => 'x', 'error' => 'old']);
+		$open = ObjectServiceMockBuilder::objectEntity($this, ['status' => 'failed', 'attempts' => $attempts], 'dl-open');
+		$this->objectService->method('findAll')->willReturn(['results' => [$open]]);
+
+		$this->service->recordFailure(synchronization: ['uuid' => 'sync-1'], payload: [], error: 'new', originId: 'o-1');
+
+		$this->assertCount(50, $this->saved[0]['object']['attempts']);
+		$this->assertSame('new', $this->saved[0]['object']['attempts'][49]['error']);
+	}//end testRepeatFailureBoundsTheAttempts()
+
+	/**
+	 * REQ-008 - no open entry means a new one, filtered on the open state.
+	 *
+	 * @return void
+	 */
+	public function testFailureWithoutOpenEntryCreatesANewOne(): void {
+		$this->objectService->expects($this->once())->method('findAll')
+			->with($this->callback(static fn (array $config): bool => ($config['filters']['status'] ?? null) === 'failed' && ($config['filters']['originId'] ?? null) === 'o-1'))
+			->willReturn(['results' => []]);
+
+		$this->service->recordFailure(synchronization: ['uuid' => 'sync-1'], payload: [], error: 'boom', originId: 'o-1');
+
+		$this->assertCount(1, $this->saved);
+		$this->assertNull($this->saved[0]['uuid']);
+		$this->assertSame(0, $this->saved[0]['object']['retryCount']);
+	}//end testFailureWithoutOpenEntryCreatesANewOne()
+
+	/**
+	 * REQ-008 - a failing lookup still dead-letters the failure as a new entry.
+	 *
+	 * @return void
+	 */
+	public function testFailedLookupFallsBackToANewEntry(): void {
+		$this->objectService->method('findAll')->willThrowException(new \RuntimeException('db down'));
+
+		$this->service->recordFailure(synchronization: ['uuid' => 'sync-1'], payload: [], error: 'boom', originId: 'o-1');
+
+		$this->assertCount(1, $this->saved);
+		$this->assertNull($this->saved[0]['uuid']);
+	}//end testFailedLookupFallsBackToANewEntry()
+
+	/**
+	 * REQ-008 - a failure without an origin id is never merged.
+	 *
+	 * @return void
+	 */
+	public function testFailureWithoutOriginIdIsNeverMerged(): void {
+		$this->objectService->expects($this->never())->method('findAll');
+
+		$this->service->recordFailure(synchronization: ['uuid' => 'sync-1'], payload: [], error: 'boom');
+
+		$this->assertCount(1, $this->saved);
+		$this->assertNull($this->saved[0]['uuid']);
+	}//end testFailureWithoutOriginIdIsNeverMerged()
+
+	/**
 	 * REQ-DLR-009 — replaying a failed entry against a successfully-resolved
 	 * SynchronizationService sets status='replayed', stamps replayedBy/At,
 	 * and preserves the existing attempts[] history.

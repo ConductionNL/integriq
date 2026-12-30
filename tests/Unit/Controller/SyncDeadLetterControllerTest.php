@@ -116,6 +116,29 @@ class SyncDeadLetterControllerTest extends TestCase {
 	}//end testIndexDefaultsToFailedOnly()
 
 	/**
+	 * REQ-DLR-007 - a row names its synchronization and the listing carries the full total.
+	 *
+	 * @return void
+	 */
+	public function testIndexNamesTheSynchronizationAndReportsTheFullTotal(): void {
+		$entries = [ObjectServiceMockBuilder::objectEntity($this, ['status' => 'failed', 'synchronization' => 'sync-1'], 'e1')];
+		$sync = ObjectServiceMockBuilder::objectEntity($this, ['name' => 'Ubuntu cycles'], 'sync-1');
+
+		$this->request->method('getParam')->willReturnCallback(
+			static function (string $key, $default = null) {
+				return $default;
+			}
+		);
+		$this->orObjectService->method('findAll')->willReturn(['results' => $entries, 'total' => 63210]);
+		$this->orObjectService->method('find')->willReturn($sync);
+
+		$data = $this->controller->index()->getData();
+
+		$this->assertSame('Ubuntu cycles', $data['results'][0]['synchronizationName']);
+		$this->assertSame(63210, $data['total']);
+	}//end testIndexNamesTheSynchronizationAndReportsTheFullTotal()
+
+	/**
 	 * REQ-DLR-009 — replay maps an invalid-state exception to HTTP 409.
 	 *
 	 * @return void

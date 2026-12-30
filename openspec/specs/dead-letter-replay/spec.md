@@ -218,6 +218,14 @@ and a truncated `error` preview. The endpoint MUST NOT carry
 - **WHEN** an admin calls `GET /api/sync-dead-letter?synchronizationId=S1`
 - **THEN** only `S1` entries SHALL be returned
 
+#### Scenario: every dead letter is reachable and names its synchronization
+@e2e exclude covered by `tests/Unit/Controller/SyncDeadLetterControllerTest.php::testIndexNamesTheSynchronizationAndReportsTheFullTotal` (phpunit) and `tests/vitest/deadLetterListPaging.spec.js` (vitest)
+
+- **GIVEN** 63,210 failed sync dead letters
+- **WHEN** the dead-letter page lists them
+- **THEN** the listing SHALL report the full total, the page SHALL show 50 rows with Previous and Next, and each row SHALL carry the synchronization's name and its created time
+- **AND** the detail view SHALL link the synchronization, show attempt times in the reader's locale and show the error without the PHP class and file prefix
+
 #### Scenario: A non-admin user is rejected from sync-item dead letters
 
 - **GIVEN** an authenticated non-admin user

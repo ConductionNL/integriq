@@ -57,6 +57,13 @@ use OCP\IUserSession;
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects)
  */
 class CatalogController extends Controller {
+
+	/**
+	 * Builds the save options of a write to one register and schema.
+	 *
+	 * @var RegisterSave
+	 */
+	private readonly RegisterSave $saves;
 	/**
 	 * Constructor for the CatalogController.
 	 *
@@ -73,6 +80,7 @@ class CatalogController extends Controller {
 	 * @param IUserSession $userSession The user session.
 	 * @param ActionAuthServiceInterface $actionAuth The action authorization service.
 	 * @param CatalogStatusRefresher|null $statusRefresher Writes a changed card status back (#1187).
+	 * @param RegisterSave|null $saves Builds the save options of a write; a new one when omitted.
 	 *
 	 * @return void
 	 */
@@ -86,8 +94,10 @@ class CatalogController extends Controller {
 		private readonly IUserSession $userSession,
 		private readonly ActionAuthServiceInterface $actionAuth,
 		private readonly ?CatalogStatusRefresher $statusRefresher=null,
+		?RegisterSave $saves=null,
 	) {
 		parent::__construct(appName: $appName, request: $request);
+		$this->saves = ($saves ?? new RegisterSave());
 	}//end __construct()
 
 	/**
@@ -263,7 +273,7 @@ class CatalogController extends Controller {
 			$existingData['isEnabled'] = true;
 			$saved = $this->objectService->saveObject(
 				object: $existingData,
-				options: RegisterSave::options(register: 'integriq', schema: 'source', uuid: $existing->getUuid())
+				options: $this->saves->saveOptions(register: 'integriq', schema: 'source', uuid: $existing->getUuid())
 			);
 
 			return new JSONResponse(
@@ -285,7 +295,7 @@ class CatalogController extends Controller {
 		$seedPayload['isEnabled'] = true;
 		$created = $this->objectService->saveObject(
 			object: $seedPayload,
-			options: RegisterSave::options(register: 'integriq', schema: 'source')
+			options: $this->saves->saveOptions(register: 'integriq', schema: 'source')
 		);
 
 		return new JSONResponse(
