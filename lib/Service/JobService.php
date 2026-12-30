@@ -748,10 +748,11 @@ class JobService implements JobServiceInterface {
 	 */
 	private function recordJobRun(ObjectEntity $job, array $jobData, bool $forceRun, array $outcome): ObjectEntity {
 		$jobConfig = $jobData;
-		$jobData['lastRun'] = (new DateTime())->format('c');
 		if ($forceRun === false) {
-			$jobData = $this->scheduleAfterRun(jobData: $jobData, jobConfig: $jobConfig, outcome: $outcome);
+			$jobData = $this->scheduleAfterRun(jobConfig: $jobConfig, outcome: $outcome);
 		}
+
+		$jobData['lastRun'] = (new DateTime())->format('c');
 
 		$stackTrace = [];
 		if ($forceRun === true) {
@@ -897,7 +898,6 @@ class JobService implements JobServiceInterface {
 	/**
 	 * Sets the next run of a scheduled (not forced) run, and disables a single-run job that succeeded.
 	 *
-	 * @param array $jobData The job data being saved.
 	 * @param array $jobConfig The job's data as loaded.
 	 * @param array{result: mixed, exception: \Throwable|null, executionTime: int} $outcome The run outcome.
 	 *
@@ -905,10 +905,11 @@ class JobService implements JobServiceInterface {
 	 *
 	 * @spec openspec/specs/job-scheduling/spec.md
 	 */
-	private function scheduleAfterRun(array $jobData, array $jobConfig, array $outcome): array {
+	private function scheduleAfterRun(array $jobConfig, array $outcome): array {
 		$isCalendar = $this->calendar->isCalendar(jobData: $jobConfig);
+		$jobData = $jobConfig;
 		if ($isCalendar === true) {
-			$jobData = $this->withCalendarNextRun(jobData: $jobData);
+			$jobData = $this->withCalendarNextRun(jobData: $jobConfig);
 		}
 
 		if ($isCalendar === false) {
