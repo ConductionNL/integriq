@@ -47,6 +47,8 @@ use Symfony\Component\Uid\Uuid;
  * @SuppressWarnings(PHPMD.UnusedFormalParameter)
  */
 class SynchronizationHandler implements ConfigurationHandlerInterface {
+	use ReadsEntityFields;
+
 
 	/**
 	 * The id lists of a synchronization and the mapping type their ids translate by.
@@ -71,7 +73,7 @@ class SynchronizationHandler implements ConfigurationHandlerInterface {
 	/**
 	 * Export a synchronization entity to its serialised configuration form.
 	 *
-	 * @param Entity $entity The synchronization entity to export.
+	 * @param Entity|ObjectEntity $entity The synchronization entity to export.
 	 * @param array<string,mixed> $mappings The global mappings for ID/slug conversion.
 	 *                                      Shape: `[$type => ['idToSlug' => array, 'slugToId' => array]]` where `$type`
 	 *                                      is one of `register|schema|source|mapping|action|followUp|condition`. The
@@ -84,12 +86,8 @@ class SynchronizationHandler implements ConfigurationHandlerInterface {
 	 *
 	 * @spec openspec/specs/configuration-export-import/spec.md#requirement-req-005--redact-source-credentials-from-exported-configurations
 	 */
-	public function export(Entity $entity, array $mappings, array &$mappingIds = []): array {
-		if ($entity instanceof ObjectEntity) {
-			$syncArray = $entity->getObject();
-		} else {
-			$syncArray = $entity->jsonSerialize();
-		}
+	public function export(Entity|ObjectEntity $entity, array $mappings, array &$mappingIds = []): array {
+		$syncArray = $this->entityFields(entity: $entity);
 
 		unset($syncArray['id'], $syncArray['uuid']);
 

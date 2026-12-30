@@ -231,6 +231,7 @@ class StufZknClientTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/mtls-client-certificate-transport/spec.md#requirement-each-adapter-routes-through-the-mtls-transport-only-when-configured-proving-no-orphaned-capability-req-004
+	 * @spec openspec/specs/stuf-zkn-bridge/spec.md#scenario-the-rest-provider-sends-the-expected-content-type-and-mtls-routing
 	 */
 	public function testSendRoutesThroughMtlsTransportWhenConfigured(): void {
 		$mtlsTransport = $this->createMock(MtlsTransportService::class);

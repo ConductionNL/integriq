@@ -222,6 +222,8 @@ class JobServiceCalendarTest extends TestCase {
 	 * A calendar job that fails on Tuesday waits for Wednesday at 07:00, not the next tick.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/job-scheduling/spec.md#scenario-a-failure-waits-for-the-next-slot
 	 */
 	public function testAFailedCalendarRunWaitsForTheNextSlot(): void {
 		$this->actionOutcome = new RuntimeException('partner down');
@@ -299,6 +301,8 @@ class JobServiceCalendarTest extends TestCase {
 	 * An edited calendar is picked up on the next tick, and the job does not run early.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/job-scheduling/spec.md#scenario-an-edited-calendar-is-picked-up
 	 */
 	public function testAnEditedCalendarIsRescheduledNotRun(): void {
 		$edited = array_merge(self::WORKING_DAYS_AT_SEVEN, ['times' => ['09:00']]);
@@ -369,6 +373,8 @@ class JobServiceCalendarTest extends TestCase {
 	 * An interval job without a schedule still moves by its interval.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/job-scheduling/spec.md#scenario-an-existing-interval-job-is-unchanged
 	 */
 	public function testAnIntervalJobWithoutAScheduleIsUnchanged(): void {
 		$before = time();

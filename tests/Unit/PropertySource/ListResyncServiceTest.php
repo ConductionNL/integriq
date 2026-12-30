@@ -149,6 +149,8 @@ class ListResyncServiceTest extends TestCase {
 	 * A failed resync leaves the previous list in place and reports the failure.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/registry-field-source/spec.md#scenario-a-failed-resync-leaves-the-previous-list-in-place
 	 */
 	public function testAFailedResyncLeavesThePreviousListInPlace(): void {
 		$provider = $this->provider();

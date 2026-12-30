@@ -93,6 +93,8 @@ class SynchronizationsControllerResetCursorTest extends TestCase {
 	 * watermark in the response.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-reset-cursor-clears-the-watermark
 	 */
 	public function testResetCursorClearsWatermarkAndReturnsUpdatedPayload(): void {
 		$synchronization = ObjectServiceMockBuilder::objectEntity(

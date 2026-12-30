@@ -70,7 +70,7 @@ class CallServiceRelayLogFieldsTest extends TestCase {
 	 * @return CallService
 	 */
 	private function service(): CallService {
-		$objectService = $this->createMock(originalClassName: ObjectService::class);
+		$objectService = $this->createMock(ObjectService::class);
 		$objectService->method('saveObject')->willReturnCallback(
 			function ($object = [], ObjectSaveOptions $options = new ObjectSaveOptions()) {
 				$this->saved[] = ['object' => $object, 'schema' => $options->target->schema];
@@ -81,31 +81,31 @@ class CallServiceRelayLogFieldsTest extends TestCase {
 			}
 		);
 
-		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$appConfig = $this->createMock(IAppConfig::class);
 		$appConfig->method('hasKey')->willReturn(false);
 		$appConfig->method('getValueInt')->willReturnArgument(2);
 
-		$clock = $this->createMock(originalClassName: ClockInterface::class);
+		$clock = $this->createMock(ClockInterface::class);
 		$clock->method('now')->willReturn(new DateTimeImmutable('2026-11-25T12:00:00+00:00'));
 
-		$brokered = $this->createMock(originalClassName: BrokeredCallService::class);
+		$brokered = $this->createMock(BrokeredCallService::class);
 		$brokered->method('hasCredentialRef')->willReturn(false);
 
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(IUserSession::class);
 		$session->method('getUser')->willReturn(null);
 
 		$service = new CallService(
 			objectService: $objectService,
 			loader: new ArrayLoader([]),
-			authenticationService: $this->createMock(originalClassName: AuthenticationService::class),
+			authenticationService: $this->createMock(AuthenticationService::class),
 			appConfig: $appConfig,
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			logger: $this->createMock(LoggerInterface::class),
 			brokeredCallService: $brokered,
 			sensitiveFieldRegistry: new SensitiveFieldRegistry(),
 			bodyCapturePolicy: new BodyCapturePolicy(appConfig: $appConfig, clock: $clock, userSession: $session),
 		);
 
-		$client = $this->createMock(originalClassName: Client::class);
+		$client = $this->createMock(Client::class);
 		$client->method('request')->willReturn(new Response(200, ['Content-Type' => 'application/json'], '{"jsonrpc":"2.0","id":1,"result":{}}'));
 		$property = new ReflectionProperty(CallService::class, 'client');
 		$property->setValue($service, $client);

@@ -86,6 +86,8 @@ class CloudEventListenerGoldenTest extends TestCase {
 	 * Self-referencing objects are skipped on update and delete too; others are forwarded.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/events-cloudevents/spec.md#scenario-the-cloudevent-machinerys-own-writes-are-never-re-forwarded
 	 */
 	public function testSelfReferencesAreSkippedOnEveryKind(): void {
 		$own = $this->entity('25', 'own');
@@ -112,6 +114,8 @@ class CloudEventListenerGoldenTest extends TestCase {
 	 * A self-referencing update without an old state is skipped silently; another one warns.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/events-cloudevents/spec.md#scenario-a-null-previous-object-state-update-is-skipped-not-crashed
 	 */
 	public function testMissingOldStateWarnsOnlyForForwardableObjects(): void {
 		$eventService = $this->eventService();

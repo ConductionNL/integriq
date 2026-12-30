@@ -480,6 +480,10 @@
 			     as, and its group. Leaves an existing account as it is apart from
 			     a missing membership. Idempotent, never throws. -->
 			<step>OCA\Integriq\Repair\EnsureSyncServiceAccount</step>
+			<!-- One GitHub App flow (integriq#5809): the retired GitHub App screen's
+			     `github_app_connection` key and the personal credential it named go.
+			     Post-migration only: a first install has neither. Never throws. -->
+			<step>OCA\Integriq\Repair\RemoveGitHubAppConnectionKey</step>
 		</post-migration>
 		<!-- ocon#1180. A FIRST install runs neither `postSchemaChange` nor the
 		     `post-migration` steps above: `Installer::installAppLastSteps()` passes
@@ -683,6 +687,7 @@
 		<command>OCA\Integriq\Command\DedupeContracts</command>
 		<command>OCA\Integriq\Command\AdoptCaseJiraIds</command>
 		<command>OCA\Integriq\Command\AdoptCaseGitHubIds</command>
+		<command>OCA\Integriq\Command\AdoptExternalRefs</command>
 		<!-- stop-cloudevent-recursion section 5: deletes the CloudEvents generated from
 		     other CloudEvents (source /objects/com.nextcloud.openregister.object.*) and the
 		     event messages whose event is gone. Dry run unless the apply option is given. -->

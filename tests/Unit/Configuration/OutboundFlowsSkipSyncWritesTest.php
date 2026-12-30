@@ -191,7 +191,7 @@ final class OutboundFlowsSkipSyncWritesTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheOutboundTriggersAreFound(): void {
-		$this->assertGreaterThanOrEqual(expected: 9, actual: count(self::triggers()));
+		$this->assertGreaterThanOrEqual(minimum: 9, actual: count(self::triggers()));
 	}//end testTheOutboundTriggersAreFound()
 
 	/**

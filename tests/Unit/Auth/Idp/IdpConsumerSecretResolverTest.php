@@ -49,10 +49,10 @@ class IdpConsumerSecretResolverTest extends TestCase {
 	 * @return IdpConsumerSecretResolver
 	 */
 	private function resolver(?object $broker, ?LoggerInterface $logger = null): IdpConsumerSecretResolver {
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(ContainerInterface::class);
 		$container->expects($this->never())->method('get');
 
-		return new class($container, ($logger ?? $this->createMock(originalClassName: LoggerInterface::class)), $broker) extends IdpConsumerSecretResolver {
+		return new class($container, ($logger ?? $this->createMock(LoggerInterface::class)), $broker) extends IdpConsumerSecretResolver {
 			/**
 			 * Constructor.
 			 *
@@ -181,7 +181,7 @@ class IdpConsumerSecretResolverTest extends TestCase {
 	 * @return void
 	 */
 	public function testWithoutABrokerThereIsNoSecret(): void {
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->once())->method('warning')->with(
 			'Integriq idp-broker: the credential broker is unavailable, so consumer portal cannot redeem.'
 		);
@@ -196,7 +196,7 @@ class IdpConsumerSecretResolverTest extends TestCase {
 	 * @return void
 	 */
 	public function testABrokerWithoutResolveInjectableCountsAsNone(): void {
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->once())->method('warning');
 		$consumer = new IdpConsumer(id: 'portal', enabled: true, secretRef: 'cred-1');
 
@@ -221,7 +221,7 @@ class IdpConsumerSecretResolverTest extends TestCase {
 				throw new RuntimeException('secret detail');
 			}//end resolveInjectable()
 		};
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->once())->method('warning')->with(
 			'Integriq idp-broker: the credential broker refused the exchange secret of consumer portal (RuntimeException).'
 		);
@@ -236,12 +236,12 @@ class IdpConsumerSecretResolverTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheRealLookupTakesTheBrokerFromTheContainer(): void {
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(ContainerInterface::class);
 		$container->expects($this->once())
 			->method('get')
 			->with(IdpConsumerSecretResolver::BROKER_CLASS)
 			->willReturn($this->broker(secret: 'from-container'));
-		$resolver = new IdpConsumerSecretResolver(container: $container, logger: $this->createMock(originalClassName: LoggerInterface::class));
+		$resolver = new IdpConsumerSecretResolver(container: $container, logger: $this->createMock(LoggerInterface::class));
 
 		$this->assertSame(
 			expected: 'from-container',
@@ -256,9 +256,9 @@ class IdpConsumerSecretResolverTest extends TestCase {
 	 * @return void
 	 */
 	public function testAContainerFailureCountsAsNoBroker(): void {
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willThrowException(new RuntimeException('not registered'));
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->once())->method('warning')->with(
 			'Integriq idp-broker: the credential broker is unavailable, so consumer portal cannot redeem.'
 		);

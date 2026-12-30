@@ -36,7 +36,7 @@ final class RemoteFileTargetTest extends TestCase {
 	 * @return RemoteFileTarget
 	 */
 	private function target(): RemoteFileTarget {
-		$client = $this->createMock(originalClassName: RemoteFileClient::class);
+		$client = $this->createMock(RemoteFileClient::class);
 		$client->method('deliver')->willReturnCallback(
 			function (array $source, string $path, $stream): void {
 				$this->delivered[] = ['path' => $path, 'text' => (string)stream_get_contents($stream)];

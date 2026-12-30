@@ -45,6 +45,7 @@ class NextcloudTablesEventListenerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-07-15-nextcloud-event-hub/specs/nextcloud-event-triggers/spec.md#requirement-tables-row-events-must-be-normalized-to-cloudevents-when-the-tables-app-is-installed-req-003
+	 * @spec openspec/specs/nextcloud-event-triggers/spec.md#scenario-a-row-update-produces-a-matching-event-when-tables-is-installed
 	 */
 	public function testRowUpdatedEventProducesMatchingCloudEvent(): void {
 		$row = new Row(tableId: 3, rowId: 17, previousValues: [1 => 'old'], values: [1 => 'new']);

@@ -4,7 +4,7 @@
  * Integriq repair step: keep every source sending what it sent before request options and lifecycle settings were split.
  *
  * A call now carries only a source's declared request options and its
- * `configuration.request` ({@see SourceConfiguration}). Before, every key of
+ * `configuration.request` ({@see SourceConfigurationSeparatorInterface}). Before, every key of
  * `configuration` was merged into the call. This step copies the keys that are
  * neither declared request options nor known lifecycle settings into
  * `configuration.request`, so those calls do not change. Known lifecycle
@@ -32,7 +32,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Repair;
 
 use OCA\Integriq\Kernel\AppIdentity;
-use OCA\Integriq\Service\Call\SourceConfiguration;
+use OCA\Integriq\Service\Call\SourceConfigurationSeparatorInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
@@ -95,13 +95,13 @@ class SeparateSourceRequestOptions implements IRepairStep {
 	 * @param ContainerInterface  $container           Resolves OpenRegister lazily, so the step is a no-op without it.
 	 * @param IAppConfig          $appConfig           Holds the run-once marker.
 	 * @param LoggerInterface     $logger              Key names only, never values.
-	 * @param SourceConfiguration $sourceConfiguration Splits a configuration.
+	 * @param SourceConfigurationSeparatorInterface $sourceConfiguration Splits a configuration.
 	 */
 	public function __construct(
 		private readonly ContainerInterface $container,
 		private readonly IAppConfig $appConfig,
 		private readonly LoggerInterface $logger,
-		private readonly SourceConfiguration $sourceConfiguration = new SourceConfiguration(),
+		private readonly SourceConfigurationSeparatorInterface $sourceConfiguration,
 	) {
 	}//end __construct()
 

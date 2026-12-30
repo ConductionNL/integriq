@@ -114,7 +114,7 @@ final class IssuePollerTest extends TestCase {
 	 * @return GitHubIssueAdapter
 	 */
 	private function adapter(array $responses): GitHubIssueAdapter {
-		$client = $this->createMock(originalClassName: ClientInterface::class);
+		$client = $this->createMock(ClientInterface::class);
 		$client->method('request')->willReturnCallback(
 			function (string $method, string $url) use (&$responses): Response {
 				$this->calls[] = $method.' '.$url;
@@ -154,7 +154,7 @@ final class IssuePollerTest extends TestCase {
 	 * @return IssuePoller
 	 */
 	private function poller(): IssuePoller {
-		$store = $this->createMock(originalClassName: IssueCaseStore::class);
+		$store = $this->createMock(IssueCaseStore::class);
 		$store->method('findByReference')->willReturnCallback(
 			function (IssueSyncConfig $config, string $reference): ?array {
 				foreach ($this->cases as $id => $case) {
@@ -179,7 +179,7 @@ final class IssuePollerTest extends TestCase {
 			}
 		);
 
-		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$appConfig = $this->createMock(IAppConfig::class);
 		$appConfig->method('getValueString')->willReturnCallback(
 			fn (string $app, string $key, string $default=''): string => ($this->appConfig[$key] ?? $default)
 		);
@@ -190,7 +190,7 @@ final class IssuePollerTest extends TestCase {
 			}
 		);
 
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(LoggerInterface::class);
 		foreach (['info', 'warning', 'error'] as $level) {
 			$logger->method($level)->willReturnCallback(
 				function (string|\Stringable $message) use ($level): void {
@@ -202,7 +202,7 @@ final class IssuePollerTest extends TestCase {
 		$inbound = new InboundIssueSync(
 			store: $store,
 			mapper: new IssueCaseMapper(),
-			deliveries: new ProcessedDeliveries(cacheFactory: $this->createMock(originalClassName: ICacheFactory::class)),
+			deliveries: new ProcessedDeliveries(cacheFactory: $this->createMock(ICacheFactory::class)),
 			state: $this->syncState(),
 		);
 
@@ -229,6 +229,8 @@ final class IssuePollerTest extends TestCase {
 	 * the cursor moves to the newest updated_at seen.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/issue-tracker-sync/spec.md#scenario-a-missed-webhook-is-caught-by-polling
 	 */
 	public function testAMissedEditIsCaughtAndTheCursorMoves(): void {
 		$this->appConfig[PollCursors::APP_CONFIG_KEY] = json_encode(['example-org/example-repo' => '2026-12-19T00:00:00Z']);
@@ -272,6 +274,7 @@ final class IssuePollerTest extends TestCase {
 	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-a-dry-run-writes-nothing-req-its-008
 	 *
 	 * @return void
+	 * @spec openspec/specs/issue-tracker-sync/spec.md#scenario-a-dry-run-backfill-only-logs
 	 */
 	public function testADryRunBackfillOnlyLogs(): void {
 		$report = $this->poller()->pollAll(adapter: $this->adapter(responses: $this->pages()), config: $this->config(overrides: ['dryRun' => true]));
@@ -290,6 +293,8 @@ final class IssuePollerTest extends TestCase {
 	 * logs why, the cursor stays and the next repository waits for the reset.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/issue-tracker-sync/spec.md#scenario-the-budget-floor-pauses-a-backfill
 	 */
 	public function testTheBudgetFloorPausesABackfill(): void {
 		$responses = $this->pages(firstHeaders: ['X-RateLimit-Remaining' => '499', 'X-RateLimit-Reset' => (string) (time() + 3600)]);

@@ -1,0 +1,48 @@
+{
+    "_comment": "Recorded from the deleted Service/GitHubApp classes (GitHubAppManifest, GitHubAppTokenProvider) on 28 Dec 2026, so AppRegistrationTest keeps them as its reference.",
+    "manifestPublicHook": {
+        "name": "Zuiddrecht integriq",
+        "url": "https://cloud.example/",
+        "redirect_url": "https://cloud.example/index.php/apps/integriq/api/sources/source-uuid/app-registration/callback",
+        "setup_url": "https://cloud.example/index.php/apps/integriq/api/sources/source-uuid/app-registration/callback",
+        "setup_on_update": true,
+        "public": false,
+        "default_permissions": {
+            "issues": "write",
+            "metadata": "read"
+        },
+        "hook_attributes": {
+            "url": "https://cloud.example/index.php/apps/openregister/api/v1/flows/hooks/abc",
+            "active": true
+        },
+        "default_events": [
+            "issues",
+            "issue_comment",
+            "label"
+        ]
+    },
+    "manifestPrivateHook": {
+        "name": "Zuiddrecht integriq",
+        "url": "https://cloud.example/",
+        "redirect_url": "https://cloud.example/index.php/apps/integriq/api/sources/source-uuid/app-registration/callback",
+        "setup_url": "https://cloud.example/index.php/apps/integriq/api/sources/source-uuid/app-registration/callback",
+        "setup_on_update": true,
+        "public": false,
+        "default_permissions": {
+            "issues": "write",
+            "metadata": "read"
+        }
+    },
+    "organizationAction": "https://github.com/organizations/example-org/settings/apps/new?state=%7Bstate%7D",
+    "privateAddressIsPublic": false,
+    "tokenRequest": {
+        "uri": "https://api.github.com/app/installations/777/access_tokens",
+        "method": "POST",
+        "accept": "application/vnd.github+json",
+        "claims": {
+            "iat": 1766299940,
+            "exp": 1766300540,
+            "iss": "4242"
+        }
+    }
+}

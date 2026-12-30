@@ -337,6 +337,8 @@ class IdpRegistrationServiceTest extends TestCase {
 	 * A second registration for the same organisation and provider is refused, naming the first.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/idp-broker-configuration/spec.md#scenario-a-duplicate-registration-is-refused
 	 */
 	public function testADuplicateRegistrationIsRefused(): void {
 		$this->stored = [$this->object('reg-1', self::oidc())];
@@ -521,8 +523,8 @@ class IdpRegistrationServiceTest extends TestCase {
 	public function testAReadySamlRegistrationGetsTheBuiltInSamlAdapter(): void {
 		$this->stored = [$this->object(uuid: 'reg-1', data: self::oidc(overrides: ['kind' => 'saml-sp', 'idpMetadataUrl' => 'https://idp.example/md']))];
 		$built = [];
-		$factory = $this->createMock(originalClassName: SamlServiceProviderAdapterFactory::class);
-		$adapter = $this->createMock(originalClassName: SamlServiceProviderAdapter::class);
+		$factory = $this->createMock(SamlServiceProviderAdapterFactory::class);
+		$adapter = $this->createMock(SamlServiceProviderAdapter::class);
 		$factory->expects($this->once())->method('build')->willReturnCallback(
 			function (IdpRegistration $registration) use (&$built, $adapter): SamlServiceProviderAdapter {
 				$built[] = $registration->id;

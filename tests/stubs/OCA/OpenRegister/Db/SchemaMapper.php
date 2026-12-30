@@ -43,4 +43,16 @@ class SchemaMapper {
 	public function findBySlug(string $slug): ?object {
 		return null;
 	}
+
+	/**
+	 * Mirrors the real signature: the first schema with this slug (case-insensitive) among the given ids.
+	 *
+	 * @param string $slug      The slug.
+	 * @param array  $schemaIds The candidate schema ids.
+	 *
+	 * @return object|null
+	 */
+	public function findBySlugInIds(string $slug, array $schemaIds): ?object {
+		return null;
+	}
 }

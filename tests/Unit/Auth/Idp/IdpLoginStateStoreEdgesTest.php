@@ -44,7 +44,7 @@ class IdpLoginStateStoreEdgesTest extends TestCase {
 	 * @return ICacheFactory
 	 */
 	private function factory(?IMemcache $cache): ICacheFactory {
-		$factory = $this->createMock(originalClassName: ICacheFactory::class);
+		$factory = $this->createMock(ICacheFactory::class);
 		$factory->method('isAvailable')->willReturn($cache !== null);
 		if ($cache !== null) {
 			$factory->method('createDistributed')->willReturn($cache);
@@ -131,10 +131,10 @@ class IdpLoginStateStoreEdgesTest extends TestCase {
 	 * @return void
 	 */
 	public function testAStateTheCacheRefusesIsNotStored(): void {
-		$cache = $this->createMock(originalClassName: IMemcache::class);
+		$cache = $this->createMock(IMemcache::class);
 		$cache->expects($this->once())
 			->method('add')
-			->with(hash(algo: 'sha256', data: 'req-1'), $this->isType(type: 'string'), IdpLoginStateStore::TTL_SECONDS)
+			->with(hash(algo: 'sha256', data: 'req-1'), $this->isString(), IdpLoginStateStore::TTL_SECONDS)
 			->willReturn(false);
 
 		$this->expectRefusal(message: 'The login state could not be stored, so no login starts.');
@@ -148,7 +148,7 @@ class IdpLoginStateStoreEdgesTest extends TestCase {
 	 * @return void
 	 */
 	public function testAStateWhoseRelayEntryTheCacheRefusesIsNotStored(): void {
-		$cache = $this->createMock(originalClassName: IMemcache::class);
+		$cache = $this->createMock(IMemcache::class);
 		$cache->expects($this->exactly(2))
 			->method('add')
 			->willReturnOnConsecutiveCalls(true, false);

@@ -51,7 +51,7 @@ class ReadOnlyImportGuardTest extends TestCase {
 	 * @return void
 	 */
 	public function testALaggingSchemaRefusesReadOnlySources(): void {
-		$refusals = ReadOnlyImportGuard::refusals(document: $this->document(), missing: ['readOnly', 'readOnlyAllow']);
+		$refusals = (new ReadOnlyImportGuard())->refusals(document: $this->document(), missing: ['readOnly', 'readOnlyAllow']);
 
 		$this->assertCount(expectedCount: 2, haystack: $refusals);
 		$this->assertStringContainsString(needle: '"ledger-api"', haystack: $refusals[0]);
@@ -65,11 +65,11 @@ class ReadOnlyImportGuardTest extends TestCase {
 	 * @return void
 	 */
 	public function testUnknownFailsClosedAndReadyPasses(): void {
-		$unknown = ReadOnlyImportGuard::refusals(document: $this->document(), missing: null);
+		$unknown = (new ReadOnlyImportGuard())->refusals(document: $this->document(), missing: null);
 
 		$this->assertCount(expectedCount: 2, haystack: $unknown);
 		$this->assertStringContainsString(needle: 'could not be read', haystack: $unknown[0]);
-		$this->assertSame(expected: [], actual: ReadOnlyImportGuard::refusals(document: $this->document(), missing: []));
+		$this->assertSame(expected: [], actual: (new ReadOnlyImportGuard())->refusals(document: $this->document(), missing: []));
 	}//end testUnknownFailsClosedAndReadyPasses()
 
 	/**
@@ -78,8 +78,8 @@ class ReadOnlyImportGuardTest extends TestCase {
 	 * @return void
 	 */
 	public function testNoReadOnlySourceIsNeverRefused(): void {
-		$this->assertSame(expected: [], actual: ReadOnlyImportGuard::refusals(document: ['components' => ['sources' => [['readOnly' => null]]]], missing: null));
-		$this->assertSame(expected: [], actual: ReadOnlyImportGuard::refusals(document: ['components' => ['sources' => 'x']], missing: null));
-		$this->assertSame(expected: [], actual: ReadOnlyImportGuard::refusals(document: [], missing: null));
+		$this->assertSame(expected: [], actual: (new ReadOnlyImportGuard())->refusals(document: ['components' => ['sources' => [['readOnly' => null]]]], missing: null));
+		$this->assertSame(expected: [], actual: (new ReadOnlyImportGuard())->refusals(document: ['components' => ['sources' => 'x']], missing: null));
+		$this->assertSame(expected: [], actual: (new ReadOnlyImportGuard())->refusals(document: [], missing: null));
 	}//end testNoReadOnlySourceIsNeverRefused()
 }//end class

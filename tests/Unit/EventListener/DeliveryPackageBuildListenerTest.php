@@ -55,12 +55,12 @@ class DeliveryPackageBuildListenerTest extends TestCase {
 	 * @return DeliveryPackageBuildListener
 	 */
 	private function listener(string $schemaSlug = 'publication_delivery_package'): DeliveryPackageBuildListener {
-		$registerMapper = $this->createMock(originalClassName: RegisterMapper::class);
-		$schemaMapper = $this->createMock(originalClassName: SchemaMapper::class);
+		$registerMapper = $this->createMock(RegisterMapper::class);
+		$schemaMapper = $this->createMock(SchemaMapper::class);
 		$registerMapper->method('find')->willReturn($this->slugged(slug: 'integriq'));
 		$schemaMapper->method('find')->willReturn($this->slugged(slug: $schemaSlug));
 
-		$time = $this->createMock(originalClassName: ITimeFactory::class);
+		$time = $this->createMock(ITimeFactory::class);
 		$time->method('getDateTime')->willReturn(new DateTime('2026-11-29T12:00:00+00:00'));
 
 		return new DeliveryPackageBuildListener(

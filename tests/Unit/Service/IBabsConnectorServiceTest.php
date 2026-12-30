@@ -153,6 +153,8 @@ class IBabsConnectorServiceTest extends TestCase {
 	 * Test that testConnection returns success on HTTP 200.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#scenario-test-connection-to-ibabs
 	 */
 	public function testTestConnectionSuccess(): void {
 		$source = ObjectServiceMockBuilder::objectEntity(
@@ -182,6 +184,8 @@ class IBabsConnectorServiceTest extends TestCase {
 	 * Test that testConnection returns failure on HTTP 401.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#scenario-test-connection-to-ibabs
 	 */
 	public function testTestConnectionInvalidKey(): void {
 		$source = ObjectServiceMockBuilder::objectEntity(
@@ -260,6 +264,8 @@ class IBabsConnectorServiceTest extends TestCase {
 	 * Test that pushVoorstel succeeds on HTTP 201.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#scenario-push-voorstel-with-metadata
 	 */
 	public function testPushVoorstelSuccess(): void {
 		$source = ObjectServiceMockBuilder::objectEntity(
@@ -293,6 +299,8 @@ class IBabsConnectorServiceTest extends TestCase {
 	 * Test that pushVoorstel propagates geheimhouding flag.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#scenario-mark-geheimhouding-documents-as-vertrouwelijk
 	 */
 	public function testPushVoorstelGeheimhouding(): void {
 		$source = ObjectServiceMockBuilder::objectEntity(
@@ -521,6 +529,8 @@ class IBabsConnectorServiceTest extends TestCase {
 	 * Test that pollBesluiten maps returned besluit status correctly.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#scenario-poll-finds-aangenomen-status
 	 */
 	public function testPollBesluitenMapsStatus(): void {
 		$source = ObjectServiceMockBuilder::objectEntity(
@@ -572,6 +582,8 @@ class IBabsConnectorServiceTest extends TestCase {
 	 * Test retrieveBesluitenlijst returns pending when besluitenlijst not yet published.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#scenario-retry-until-besluitenlijst-published
 	 */
 	public function testRetrieveBesluitenlijstNotYetPublished(): void {
 		$source = ObjectServiceMockBuilder::objectEntity(
@@ -601,6 +613,8 @@ class IBabsConnectorServiceTest extends TestCase {
 	 * Test retrieveBesluitenlijst stores file in correct path on success.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#scenario-download-and-link-besluitenlijst
 	 */
 	public function testRetrieveBesluitenlijstStoresFile(): void {
 		$source = ObjectServiceMockBuilder::objectEntity(
@@ -639,11 +653,54 @@ class IBabsConnectorServiceTest extends TestCase {
 	}//end testRetrieveBesluitenlijstStoresFile()
 
 	/**
+	 * A besluitenlijst that is already stored is overwritten in place, not created again.
+	 *
+	 * @return void
+	 */
+	public function testRetrieveBesluitenlijstOverwritesAStoredFile(): void {
+		$source = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['configuration' => ['organisatieId' => 'org-123']],
+			'ibabs-source-16'
+		);
+
+		$pdfContent = '%PDF-1.4 new';
+		$callLogEntity = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['statusCode' => 200, 'response' => ['statusCode' => 200, 'body' => $pdfContent]],
+			'call-log-8'
+		);
+
+		$this->callService
+			->method('call')
+			->willReturn($callLogEntity);
+
+		$storedFile = $this->createMock(\OCP\Files\File::class);
+		$storedFile->expects($this->once())->method('putContent')->with($pdfContent);
+
+		$mockUserFolder = $this->createMock(Folder::class);
+		$mockUserFolder->method('nodeExists')->willReturn(true);
+		$mockUserFolder->method('get')->willReturn($storedFile);
+		$mockUserFolder->expects($this->never())->method('newFile');
+
+		$this->rootFolder
+			->method('getUserFolder')
+			->willReturn($mockUserFolder);
+
+		$result = $this->service->retrieveBesluitenlijst($source, 'verg-1', '2026-06-01', 'admin');
+
+		$this->assertTrue($result['success']);
+		$this->assertSame('/RIS-besluiten/2026/2026-06-01/besluitenlijst.pdf', $result['filePath']);
+
+	}//end testRetrieveBesluitenlijstOverwritesAStoredFile()
+
+	/**
 	 * A poll that finds no besluit yet keeps the sync record as it is and asks again next run.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#requirement-inbound-besluit-sync-req-ris-031
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#scenario-poll-finds-no-besluit-yet
 	 */
 	public function testPollDecisionsLeavesASyncedRecordWithoutBesluit(): void {
 		$source = ObjectServiceMockBuilder::objectEntity(
@@ -678,6 +735,7 @@ class IBabsConnectorServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#requirement-inbound-besluit-sync-req-ris-031
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#scenario-ris-api-unavailable-during-poll
 	 */
 	public function testPollDecisionsSurvivesAnUnavailableRis(): void {
 		$source = ObjectServiceMockBuilder::objectEntity(
@@ -716,6 +774,7 @@ class IBabsConnectorServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#requirement-inbound-besluit-sync-req-ris-031
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#scenario-retrieve-aangenomen-besluit
 	 */
 	public function testRetrievedAangenomenBesluitCarriesStatusAndBesluitdatum(): void {
 		$source = ObjectServiceMockBuilder::objectEntity(
@@ -745,6 +804,8 @@ class IBabsConnectorServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#requirement-inbound-besluit-sync-req-ris-031
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#scenario-retrieve-aangehouden-besluit
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#scenario-retrieve-verworpen-besluit
 	 */
 	public function testRetrievedVerworpenAndAangehoudenBesluitMapToTheirOwnStatus(): void {
 		$source = ObjectServiceMockBuilder::objectEntity(
@@ -783,6 +844,7 @@ class IBabsConnectorServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#requirement-collegevoorstel-push-to-ibabs-req-ris-002
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#scenario-handle-payload-too-large-on-upload
 	 */
 	public function testPushProposalPayloadTooLargeAsksForCompression(): void {
 		$source = ObjectServiceMockBuilder::objectEntity(
@@ -800,5 +862,29 @@ class IBabsConnectorServiceTest extends TestCase {
 		$this->assertStringContainsString('compressing', $result['message']);
 
 	}//end testPushProposalPayloadTooLargeAsksForCompression()
+
+	/**
+	 * A 401 on the proposal upload names the key as invalid and gives no vergaderstuk id.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#scenario-handle-expired-or-revoked-api-key
+	 */
+	public function testPushProposalWithAnExpiredKeyAnswersInvalidKey(): void {
+		$source = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['configuration' => ['organisatieId' => 'org-123']],
+			'ibabs-source-34'
+		);
+		$unauthorised = ObjectServiceMockBuilder::objectEntity($this, ['statusCode' => 401], 'call-log-34');
+		$this->callService->method('call')->willReturn($unauthorised);
+
+		$result = $this->service->pushProposal($source, ['onderwerp' => 'Voorstel met verlopen sleutel']);
+
+		$this->assertFalse($result['success']);
+		$this->assertNull($result['vergaderstukId']);
+		$this->assertSame('Invalid API key', $result['message']);
+
+	}//end testPushProposalWithAnExpiredKeyAnswersInvalidKey()
 
 }//end class

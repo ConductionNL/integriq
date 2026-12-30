@@ -166,6 +166,7 @@ class IdpMetadataServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/idp-broker-configuration/spec.md#scenario-a-broker-fetches-an-organisation-s-saml-metadata
+	 * @spec openspec/specs/idp-broker-configuration/spec.md#scenario-a-broker-fetches-an-organisations-saml-metadata
 	 */
 	public function testTheSamlMetadataNamesTheEntityTheCertificateAndTheCallback(): void {
 		$this->seam->expects($this->once())->method('read')->with('reg-1', 'org-x', 'signing', 'cred-signing')

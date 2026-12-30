@@ -5001,7 +5001,7 @@
 				"spec": "openspec/specs/job-management",
 				"requirement": [
 					"openspec/specs/job-management :: Job execution runtime (REQ-JOB-001)",
-					"openspec/specs/job-management :: Job dry-run (test mode) (REQ-JOB-002)"
+					"openspec/specs/job-management :: Job test run (REQ-JOB-002)"
 				]
 			},
 			"reachedOn": "/jobs (Jobs index) row action, Run/Test",

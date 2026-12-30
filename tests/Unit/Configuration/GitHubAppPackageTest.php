@@ -54,7 +54,7 @@ final class GitHubAppPackageTest extends TestCase {
 	 * @return void
 	 */
 	public function testThePackageJoinsToTheGitHubAppSource(): void {
-		$codec  = new ConfigurationDirectoryCodec(sensitiveFields: $this->createMock(originalClassName: SecretRedactorInterface::class));
+		$codec  = new ConfigurationDirectoryCodec(sensitiveFields: $this->createMock(SecretRedactorInterface::class));
 		$joined = $codec->join(files: self::files())['components'];
 
 		self::assertSame(expected: ['github-app'], actual: array_keys($joined['sources']));

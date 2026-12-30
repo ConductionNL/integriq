@@ -21,6 +21,13 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(\OCA\Integriq\Service\Helper\FlowToken::class)]
 final class FlowTokenSnapshotsTest extends TestCase {
 
+	/**
+	 * Proves the scenario named below.
+	 *
+	 * @spec openspec/specs/flow-token-helper/spec.md#scenario-amended-seeds-from-original-at-construction
+	 *
+	 * @return void
+	 */
 	public function testEachAmendedSnapshotStartsAsItsOriginal(): void {
 		$token = new FlowToken(
 			requestOriginal: ['method' => 'POST'],
@@ -47,6 +54,13 @@ final class FlowTokenSnapshotsTest extends TestCase {
 		$this->assertSame(['out' => 2], $token->getSyncOutputOriginal());
 	}
 
+	/**
+	 * Proves the scenario named below.
+	 *
+	 * @spec openspec/specs/flow-token-helper/spec.md#scenario-serialise-round-trips-an-8-key-array
+	 *
+	 * @return void
+	 */
 	public function testSerialisingWritesEverySnapshotByName(): void {
 		$token = new FlowToken(requestOriginal: ['method' => 'GET'], responseOriginal: ['status' => 200], syncInputOriginal: ['a' => 1]);
 		$token->setRequestAmended(requestAmended: ['method' => 'PUT']);
@@ -66,5 +80,55 @@ final class FlowTokenSnapshotsTest extends TestCase {
 			$token->__serialize()
 		);
 		$this->assertStringContainsString('s:17:"syncOutputAmended";a:1:{s:1:"z";i:26;}', serialize($token));
+	}
+
+	/**
+	 * An array handed to the request setter is stored and returned as it came.
+	 *
+	 * @spec openspec/specs/flow-token-helper/spec.md#scenario-array-argument-is-stored-verbatim
+	 *
+	 * @return void
+	 */
+	public function testAnArrayRequestIsStoredVerbatim(): void {
+		$request = ['method' => 'GET', 'parameters' => ['x' => 1]];
+		$token   = new FlowToken();
+
+		$this->assertSame($request, $token->setRequestOriginal(requestOriginal: $request));
+		$this->assertSame($request, $token->getRequestOriginal());
+	}
+
+	/**
+	 * The sync input and output setters keep what they are given, an empty output included.
+	 *
+	 * @spec openspec/specs/flow-token-helper/spec.md#scenario-setsyncinputoriginal-stores-verbatim
+	 * @spec openspec/specs/flow-token-helper/spec.md#scenario-setsyncoutputoriginal-allows-empty-array
+	 *
+	 * @return void
+	 */
+	public function testSyncOriginalsAreStoredVerbatim(): void {
+		$token = new FlowToken(syncOutputOriginal: ['old' => true]);
+
+		$token->setSyncInputOriginal(syncInputOriginal: ['records' => [1, 2, 3]]);
+		$token->setSyncOutputOriginal(syncOutputOriginal: []);
+
+		$this->assertSame(['records' => [1, 2, 3]], $token->getSyncInputOriginal());
+		$this->assertSame([], $token->getSyncOutputOriginal());
+	}
+
+	/**
+	 * Setting the original again leaves an amended snapshot as it was rewritten.
+	 *
+	 * @spec openspec/specs/flow-token-helper/spec.md#scenario-re-setting-original-does-not-re-seed-amended
+	 *
+	 * @return void
+	 */
+	public function testResettingTheOriginalDoesNotReseedTheAmended(): void {
+		$token = new FlowToken(requestOriginal: ['a' => 1]);
+		$token->setRequestAmended(requestAmended: ['b' => 2]);
+
+		$token->setRequestOriginal(requestOriginal: ['c' => 3]);
+
+		$this->assertSame(['c' => 3], $token->getRequestOriginal());
+		$this->assertSame(['b' => 2], $token->getRequestAmended());
 	}
 }

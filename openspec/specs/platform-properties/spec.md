@@ -14,6 +14,7 @@ Integriq SHALL install and run as a Nextcloud app on a server the customer opera
 - GIVEN a Nextcloud 32 server with OpenRegister installed and no route to any Conduction service
 - WHEN an administrator runs `occ app:enable integriq`
 - THEN the app enables and its sources, endpoints and logs pages load
+- @e2e exclude needs a Nextcloud server with no outbound route, which the end-to-end suite cannot create; it can only be checked by hand on such a server
 
 #### Scenario: An administrator switches off an outside system
 - GIVEN a seeded source that points at an outside system
@@ -29,6 +30,7 @@ Integriq SHALL run on the database of the Nextcloud installation and SHALL suppo
 - GIVEN a Nextcloud installation on MySQL 8.0 with OpenRegister enabled
 - WHEN integriq is enabled and an administrator creates a source and runs a synchronization
 - THEN the source and the synchronization log are stored and can be read back
+- @e2e exclude needs a Nextcloud on a MySQL 8.0 server; no workflow in this repository runs one, so it can only be checked by hand on such a server; the databases the app declares are covered by `tests/Unit/AppInfo/DeclaredDatabasesTest.php::testInfoXmlListsPostgresMysqlAndSqlite` (phpunit)
 
 #### Scenario: The declared databases
 - GIVEN `appinfo/info.xml` at any release tag
@@ -44,6 +46,7 @@ Integriq SHALL have no login, password store or session of its own for people. I
 - GIVEN an instance where people sign in through user_oidc or user_saml
 - WHEN a signed-in administrator opens the integriq admin settings
 - THEN the page opens without asking for other credentials
+- @e2e exclude needs an identity provider with user_oidc or user_saml enabled, which a CI instance does not have; what the repository holds is that `appinfo/info.xml` registers the admin settings as the Nextcloud admin setting `OCA\Integriq\Settings\IntegriqAdmin`, so Nextcloud's own session, single sign-on included, decides who reaches them
 
 #### Scenario: A person who is not signed in
 - GIVEN no Nextcloud session

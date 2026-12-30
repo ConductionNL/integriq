@@ -151,6 +151,7 @@ OpenRegister `lockObject` / `unlockObject`.
 
 **Notes:**
 - `processExtendInputRule` and `RuleService::extendExternalUrl` both write `body._extendedInput`; the pipeline `unset()`s `body._extendedInput` after the rule loop completes.
+- @e2e exclude covered in part by `tests/Unit/Service/EndpointServiceTest.php::testProcessLockingRuleReturnsLockPayloadArray` and `::testProcessLockingRuleNormalisesUnlockBoolean` (phpunit); the lock payload is asserted, that the target object is locked is not; backend behaviour with no browser surface
 
 ### Requirement: Authentication and Error Rules (REQ-RULE-003)
 
@@ -173,18 +174,21 @@ optionally including the JSON-Logic result as an `errors` array.
 - **WHEN** the rule runs
 - **THEN** the response is HTTP 403 with a "forbidden" error and the pipeline
   short-circuits.
+- @e2e exclude covered by `tests/Unit/Service/EndpointAuthenticationRuleGoldenTest.php::testTheEdges` (phpunit); a call with no key header answers 403 with the forbidden error, and so does a rule with no configuration; backend behaviour with no browser surface
 
 #### Scenario: invalid apikey returns 401
 
 - **GIVEN** an `authentication` rule of type `apikey` and an invalid key
 - **WHEN** the rule runs
 - **THEN** the response is HTTP 401 carrying the exception message and details.
+- @e2e exclude covered by `tests/Unit/Service/EndpointAuthenticationRuleGoldenTest.php::testARefusedCallAnswers401` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: unsupported auth type returns 501
 
 - **GIVEN** an `authentication` rule with an unsupported type
 - **WHEN** the rule runs
 - **THEN** the response is HTTP 501 Not Implemented.
+- @e2e exclude covered by `tests/Unit/Service/EndpointAuthenticationRuleGoldenTest.php::testTheEdges` (phpunit); an unknown authentication type answers 501; backend behaviour with no browser surface
 
 #### Scenario: error rule includes the JSON-Logic result
 
@@ -233,6 +237,7 @@ it as a `DataDownloadResponse`.
 - **WHEN** the rule runs
 - **THEN** a `DataDownloadResponse` carrying the file content, name, and mime
   type is returned and the pipeline short-circuits.
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceRuleProcessorsGoldenTest.php::testEveryCaseMatchesTheGoldenFile` (phpunit), the `download-object-file` and `download-filename-parameter` cases, and `tests/Unit/Service/DownloadRuleFileTest.php::testTheOnlyListedFileIsServed`; backend behaviour with no browser surface
 
 #### Scenario: fileparts_create before object exists raises an error
 

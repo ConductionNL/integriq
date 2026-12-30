@@ -211,7 +211,7 @@ class EndpointServiceHandleRequestGoldenTest extends TestCase {
 		$mappings->method('getRuleMapping')->willReturnCallback(
 			function ($mappingId): Mapping {
 				$this->trace[] = ['mapping' => $mappingId];
-				return $this->createMock(originalClassName: Mapping::class);
+				return $this->createMock(Mapping::class);
 			}
 		);
 		$mappings->method('executeMapping')->willReturnCallback(
@@ -264,7 +264,7 @@ class EndpointServiceHandleRequestGoldenTest extends TestCase {
 					new AvgBsnPolicyRule(),
 					$this->createMock(ApprovalService::class),
 					$this->createMock(IRequestId::class),
-					$this->createMock(originalClassName: EngineFlowRunnerInterface::class),
+					$this->createMock(EngineFlowRunnerInterface::class),
 					$consumerScope,
 					$this->createMock(SchemaMapper::class),
 					$this->createMock(ORFileService::class),

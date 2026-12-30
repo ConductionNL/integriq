@@ -121,17 +121,32 @@ class ContractLinks {
 		}
 
 		foreach ($this->contracts(field: 'originKey', uuid: trim($key)) as $contract) {
-			$data = ($contract->getObject() ?? []);
-			foreach (self::OBJECT_FIELD as $field) {
-				$candidate = $this->text(value: ($data[$field] ?? null));
-				if ($candidate !== null && preg_match(self::UUID, $candidate) === 1) {
-					$uuids[$candidate] = true;
-				}
+			foreach ($this->uuidEnds(data: ($contract->getObject() ?? [])) as $uuid) {
+				$uuids[$uuid] = true;
 			}
 		}
 
 		return array_keys($uuids);
 	}//end objectsForKey()
+
+	/**
+	 * The ends of one contract that read as a uuid.
+	 *
+	 * @param array<string, mixed> $data The contract's data.
+	 *
+	 * @return list<string> The uuids.
+	 */
+	private function uuidEnds(array $data): array {
+		$ends = [];
+		foreach (self::OBJECT_FIELD as $field) {
+			$candidate = $this->text(value: ($data[$field] ?? null));
+			if ($candidate !== null && preg_match(self::UUID, $candidate) === 1) {
+				$ends[] = $candidate;
+			}
+		}
+
+		return $ends;
+	}//end uuidEnds()
 
 	/**
 	 * One link from one contract.

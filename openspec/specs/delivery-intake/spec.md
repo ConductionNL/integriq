@@ -30,11 +30,13 @@ fail-closes.
 - **WHEN** the listener handles a `DeliveryRequestedEvent`
 - **THEN** `isHandled()` MUST be true, `getResultId()` MUST be the event uuid, and
   `getMatchedSubscriptions()` MUST be 1
+- @e2e exclude covered by `tests/Unit/EventListener/DeliveryRequestedListenerTest.php::testHandledRequestCarriesResultSlot` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: An ingest failure leaves the request unhandled
 
 - **WHEN** persisting or fanning out the request throws
 - **THEN** the event MUST stay unhandled and MUST carry no result id
+- @e2e exclude covered by `tests/Unit/EventListener/DeliveryRequestedListenerTest.php::testIngestFailureLeavesEventUnhandled` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Delivery requests ride the CloudEvents pipeline unchanged
 
@@ -50,6 +52,7 @@ direct call into the legacy synchronization/rule/job runners.
 - **WHEN** a request from `dossiq` for channel `gemeenteblad` is ingested
 - **THEN** the persisted event MUST have type `nl.conduction.delivery.requested`, source
   `/apps/dossiq/delivery`, and `data.delivery.sourceApp = 'dossiq'` with the correlation id
+- @e2e exclude covered by `tests/Unit/Service/EventServiceDeliverySeamTest.php::testIngestDeliveryRequestPersistsProvenanceEvent` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A provenance-carrying delivery concludes with a typed terminal event
 
@@ -67,16 +70,19 @@ failure SHALL be logged and swallowed — the message record stays the source of
 - **WHEN** delivery succeeds
 - **THEN** a `DeliveryConcludedEvent` with status `delivered` and the echoed correlation id MUST be
   dispatched
+- @e2e exclude covered by `tests/Unit/Service/EventServiceDeliverySeamTest.php::testRecordDeliverySuccessDispatchesConcluded` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: A spent retry budget concludes abandoned
 
 - **WHEN** a provenance-carrying message fails with no retries remaining
 - **THEN** a `DeliveryConcludedEvent` with status `abandoned` and the last error MUST be dispatched
+- @e2e exclude covered by `tests/Unit/Service/EventServiceDeliverySeamTest.php::testRecordFailureTerminalDispatchesAbandoned` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: Ordinary traffic never concludes
 
 - **WHEN** a message without a `data.delivery` provenance block reaches any terminal state
 - **THEN** no `DeliveryConcludedEvent` is dispatched
+- @e2e exclude covered by `tests/Unit/Service/EventServiceDeliverySeamTest.php::testNoConclusionWithoutProvenance` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A delivery request's correlation id is the trace id of the calls made for it
 

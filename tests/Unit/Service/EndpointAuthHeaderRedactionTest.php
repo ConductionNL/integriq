@@ -75,8 +75,8 @@ final class EndpointAuthHeaderRedactionTest extends TestCase {
 			);
 		}
 
-		$this->authorizationService = $this->createMock(originalClassName: OpenRegisterCredentialBridge::class);
-		$this->logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$this->authorizationService = $this->createMock(OpenRegisterCredentialBridge::class);
+		$this->logger = $this->createMock(LoggerInterface::class);
 
 		$reflection = new ReflectionClass(EndpointService::class);
 		$this->service = $reflection->newInstanceWithoutConstructor();

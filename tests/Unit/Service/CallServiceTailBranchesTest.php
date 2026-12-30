@@ -110,7 +110,7 @@ class CallServiceTailBranchesTest extends TestCase {
 		?SensitiveFieldRegistry $registry = null,
 		?CaseSystemOperations $caseSystem = null,
 	): CallService {
-		$objectService = $this->createMock(originalClassName: ObjectService::class);
+		$objectService = $this->createMock(ObjectService::class);
 		$objectService->method('saveObject')->willReturnCallback(
 			function ($object = [], ObjectSaveOptions $options = new ObjectSaveOptions()) {
 				$this->saved[] = ['object' => $object, 'schema' => (string)$options->target->schema];
@@ -121,26 +121,26 @@ class CallServiceTailBranchesTest extends TestCase {
 			}
 		);
 
-		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$appConfig = $this->createMock(IAppConfig::class);
 		$appConfig->method('hasKey')->willReturn(false);
 		$appConfig->method('getValueInt')->willReturnArgument(2);
 		$appConfig->method('getValueString')->willReturnArgument(2);
 
-		$clock = $this->createMock(originalClassName: ClockInterface::class);
+		$clock = $this->createMock(ClockInterface::class);
 		$clock->method('now')->willReturn(new DateTimeImmutable('2026-12-07T12:00:00+00:00'));
 
-		$brokered = $this->createMock(originalClassName: BrokeredCallService::class);
+		$brokered = $this->createMock(BrokeredCallService::class);
 		$brokered->method('hasCredentialRef')->willReturn(false);
 
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(IUserSession::class);
 		$session->method('getUser')->willReturn(null);
 
 		$service = new CallService(
 			objectService: $objectService,
 			loader: new ArrayLoader([]),
-			authenticationService: $this->createMock(originalClassName: AuthenticationService::class),
+			authenticationService: $this->createMock(AuthenticationService::class),
 			appConfig: $appConfig,
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			logger: $this->createMock(LoggerInterface::class),
 			brokeredCallService: $brokered,
 			sensitiveFieldRegistry: ($registry ?? new SensitiveFieldRegistry()),
 			bodyCapturePolicy: new BodyCapturePolicy(appConfig: $appConfig, clock: $clock, userSession: $session),
@@ -148,7 +148,7 @@ class CallServiceTailBranchesTest extends TestCase {
 		);
 
 		if ($client === null) {
-			$client = $this->createMock(originalClassName: Client::class);
+			$client = $this->createMock(Client::class);
 			$client->method('request')->willReturn(new Response(200, ['Content-Type' => 'application/json'], '{"ok":true}'));
 		}
 
@@ -258,6 +258,8 @@ class CallServiceTailBranchesTest extends TestCase {
 	 * An early error log on a source with an error retention carries an expiry.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/platform-properties/spec.md#scenario-an-administrator-switches-off-an-outside-system
 	 */
 	public function testEarlyErrorLogCarriesExpiry(): void {
 		$result = $this->service()->call(source: $this->source(data: ['isEnabled' => false, 'errorRetention' => 3600]));
@@ -267,7 +269,7 @@ class CallServiceTailBranchesTest extends TestCase {
 		$this->assertSame(expected: 409, actual: $logs[0]['statusCode']);
 		$this->assertSame(expected: 'This source is not enabled', actual: $logs[0]['statusMessage']);
 		$this->assertArrayHasKey(key: 'expires', array: $logs[0]);
-		$this->assertGreaterThan(expected: time(), actual: strtotime($logs[0]['expires']));
+		$this->assertGreaterThan(minimum: time(), actual: strtotime($logs[0]['expires']));
 		$this->assertSame(expected: 409, actual: $result->getObject()['statusCode']);
 	}//end testEarlyErrorLogCarriesExpiry()
 
@@ -297,7 +299,7 @@ class CallServiceTailBranchesTest extends TestCase {
 		$this->assertCount(expectedCount: 1, haystack: $logs);
 		$this->assertSame(expected: 200, actual: $logs[0]['statusCode']);
 		$this->assertArrayHasKey(key: 'expires', array: $logs[0]);
-		$this->assertGreaterThan(expected: time(), actual: strtotime($logs[0]['expires']));
+		$this->assertGreaterThan(minimum: time(), actual: strtotime($logs[0]['expires']));
 	}//end testSuccessLogCarriesExpiry()
 
 	/**
@@ -406,7 +408,7 @@ class CallServiceTailBranchesTest extends TestCase {
 	public function testCaseSystemSourceIsAnsweredByTheHandler(): void {
 		$source = $this->source(data: ['type' => CaseSystemOperations::SOURCE_TYPE]);
 		$handlerResponse = new Response(201, [], '{"id":"z1"}');
-		$caseSystem = $this->createMock(originalClassName: CaseSystemOperations::class);
+		$caseSystem = $this->createMock(CaseSystemOperations::class);
 		$caseSystem->expects($this->once())->method('handle')
 			->with($source, 'zaken', ['body' => 'x'])
 			->willReturn($handlerResponse);
@@ -426,7 +428,7 @@ class CallServiceTailBranchesTest extends TestCase {
 	 * @return void
 	 */
 	public function testMaskingFallsBackToTheExchangeOnNonArray(): void {
-		$registry = $this->createMock(originalClassName: SensitiveFieldRegistry::class);
+		$registry = $this->createMock(SensitiveFieldRegistry::class);
 		$registry->method('maskPersonalData')->willReturn('masked');
 
 		$exchange = ['body' => 'bsn 123456782'];
@@ -488,9 +490,11 @@ class CallServiceTailBranchesTest extends TestCase {
 	 * A source with no remaining rate-limit budget is refused with 429 before anything is sent.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/source-management/spec.md#scenario-rate-limit-zero-blocks-the-call
 	 */
 	public function testExhaustedRateLimitIsRefused(): void {
-		$client = $this->createMock(originalClassName: Client::class);
+		$client = $this->createMock(Client::class);
 		$client->expects($this->never())->method('request');
 
 		$result = $this->service(client: $client)->call(
@@ -514,7 +518,7 @@ class CallServiceTailBranchesTest extends TestCase {
 	 * @return void
 	 */
 	public function testThrownTransportFailureIsRetriedWhenConfigured(): void {
-		$client = $this->createMock(originalClassName: Client::class);
+		$client = $this->createMock(Client::class);
 		$client->expects($this->exactly(count: 2))->method('request')->willReturnOnConsecutiveCalls(
 			$this->throwException(exception: new RuntimeException('connection timed out')),
 			new Response(200, [], '{"ok":true}')
@@ -543,7 +547,7 @@ class CallServiceTailBranchesTest extends TestCase {
 	 * @return void
 	 */
 	public function testThrownTransportFailureIsRethrownByDefault(): void {
-		$client = $this->createMock(originalClassName: Client::class);
+		$client = $this->createMock(Client::class);
 		$client->expects($this->once())->method('request')->willThrowException(new RuntimeException('connection timed out'));
 
 		$this->expectException(exception: RuntimeException::class);
@@ -556,7 +560,7 @@ class CallServiceTailBranchesTest extends TestCase {
 	 * @return void
 	 */
 	public function testRelayToDisabledSourceShortCircuits(): void {
-		$client = $this->createMock(originalClassName: Client::class);
+		$client = $this->createMock(Client::class);
 		$client->expects($this->never())->method('request');
 
 		$result = $this->service(client: $client)->relay(
