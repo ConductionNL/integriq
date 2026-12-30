@@ -33,6 +33,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Service;
 
 use DateTime;
+use OCA\Integriq\BackgroundJob\ExecutionTracePersistJob;
 use OCA\Integriq\Exception\ReplayRefusedException;
 use OCA\Integriq\Service\Helper\RegisterSave;
 use OCA\Integriq\Service\Otel\TraceExportQueue;
@@ -41,6 +42,7 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\AppFramework\Db\DoesNotExistException;
+use OCP\BackgroundJob\IJobList;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
@@ -86,12 +88,15 @@ class ExecutionTraceService implements ExecutionTraceServiceInterface {
 	 * @param LoggerInterface $logger Logger for non-fatal diagnostics.
 	 * @param TraceExportQueue|null $exportQueue Queues a finished, sampled trace for OpenTelemetry export
 	 *                                           (REQ-OTEL-002); absent, nothing is exported.
+	 * @param IJobList|null $jobList Queues a finished trace's save for {@see persistLater()}; absent,
+	 *                               every trace is written in the request.
 	 */
 	public function __construct(
 		private readonly ORObjectService $orObjectService,
 		private readonly ContainerInterface $containerInterface,
 		private readonly LoggerInterface $logger,
 		private readonly ?TraceExportQueue $exportQueue = null,
+		private readonly ?IJobList $jobList = null,
 	) {
 	}//end __construct()
 
@@ -115,6 +120,91 @@ class ExecutionTraceService implements ExecutionTraceServiceInterface {
 	 * @spec openspec/specs/execution-trace/spec.md#requirement-trace-persistence-as-one-execution_trace-object-per-execution-req-004
 	 */
 	public function persist(ExecutionTraceContext $trace, string $status, ?array $error = null, bool $resume = false): ObjectEntity {
+		if ($resume === true) {
+			$this->logger->debug(
+				'ExecutionTraceService: persisting approval-resume continuation.',
+				['traceId' => $trace->getTraceId()]
+			);
+		}
+
+		$saved = $this->save(payload: $this->payloadOf(trace: $trace, status: $status, error: $error));
+
+		$this->exportQueue?->queue(trace: $trace, status: $status);
+
+		return $saved;
+
+	}//end persist()
+
+	/**
+	 * Queue a finished trace to be written by a background job instead of in
+	 * the request that produced it, so the caller does not wait for the
+	 * OpenRegister create (about 330 ms of a gateway call, integriq#5842).
+	 *
+	 * The payload is built now, so the stored trace is the same as the one
+	 * {@see persist()} would write. The trace is still written in the request
+	 * when no job list is available, when the trace is still running (a
+	 * suspended approval, whose resume must not be overwritten by a later
+	 * job), or when its JSON does not fit in a job argument.
+	 *
+	 * @param ExecutionTraceContext $trace  The assembled context to persist.
+	 * @param string                $status success|failed|short_circuited; running is written at once.
+	 * @param array|null            $error  Terminal error {message, ruleType, ruleName}, when applicable.
+	 *
+	 * @return boolean True when the save was queued, false when it was written in the request.
+	 *
+	 * @spec openspec/changes/gateway-trace-save-after-response/specs/execution-trace/spec.md#requirement-trace-persistence-as-one-execution_trace-object-per-execution-req-004
+	 */
+	public function persistLater(ExecutionTraceContext $trace, string $status, ?array $error = null): bool {
+		$payload = $this->payloadOf(trace: $trace, status: $status, error: $error);
+		if ($this->jobList === null || $status === 'running' || ExecutionTracePersistJob::fits(payload: $payload) === false) {
+			$this->persist(trace: $trace, status: $status, error: $error);
+			return false;
+		}
+
+		$this->jobList->add(ExecutionTracePersistJob::class, ['payload' => $payload]);
+		return true;
+
+	}//end persistLater()
+
+	/**
+	 * Write a trace payload that {@see persistLater()} queued, then queue its
+	 * OpenTelemetry export: the export job reads the stored trace, so it is
+	 * queued only once the trace exists.
+	 *
+	 * @param array<string, mixed> $payload The payload persistLater() built.
+	 *
+	 * @return ObjectEntity The persisted execution_trace object.
+	 *
+	 * @spec openspec/changes/gateway-trace-save-after-response/specs/execution-trace/spec.md#requirement-trace-persistence-as-one-execution_trace-object-per-execution-req-004
+	 */
+	public function persistQueued(array $payload): ObjectEntity {
+		$saved = $this->save(payload: $payload);
+
+		$trace = new ExecutionTraceContext(
+			entryPoint: (string)($payload['entryPoint'] ?? ''),
+			entryPointId: $payload['entryPointId'] ?? null,
+			traceId: (string)$payload['traceId'],
+			replayOf: $payload['replayOf'] ?? null,
+			isReplay: ($payload['isReplay'] ?? false) === true,
+			dryRun: ($payload['dryRun'] ?? false) === true,
+			triggeredBy: $payload['triggeredBy'] ?? null
+		);
+		$this->exportQueue?->queue(trace: $trace, status: (string)($payload['status'] ?? ''));
+
+		return $saved;
+
+	}//end persistQueued()
+
+	/**
+	 * Build the stored form of a trace.
+	 *
+	 * @param ExecutionTraceContext $trace  The assembled context.
+	 * @param string                $status The trace status.
+	 * @param array|null            $error  Terminal error, when applicable.
+	 *
+	 * @return array<string, mixed> The execution_trace object payload.
+	 */
+	private function payloadOf(ExecutionTraceContext $trace, string $status, ?array $error): array {
 		$now = new DateTime();
 		$startedAtTs = strtotime($trace->getStartedAt());
 		if ($startedAtTs === false) {
@@ -150,25 +240,27 @@ class ExecutionTraceService implements ExecutionTraceServiceInterface {
 			$payload['otelTraceId'] = $trace->getInboundOtelTraceId();
 		}
 
-		if ($resume === true) {
-			$this->logger->debug(
-				'ExecutionTraceService: persisting approval-resume continuation.',
-				['traceId' => $trace->getTraceId()]
-			);
-		}
+		return $payload;
 
-		$saved = $this->orObjectService->saveObject(
+	}//end payloadOf()
+
+	/**
+	 * Save a trace payload as the execution_trace object whose uuid is its traceId.
+	 *
+	 * @param array<string, mixed> $payload The execution_trace object payload.
+	 *
+	 * @return ObjectEntity The persisted execution_trace object.
+	 */
+	private function save(array $payload): ObjectEntity {
+		return $this->orObjectService->saveObject(
 			object: $payload,
-			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA, uuid: $trace->getTraceId()),
+			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA, uuid: (string)$payload['traceId']),
 			_rbac: false,
 			_multitenancy: false
 		);
 
-		$this->exportQueue?->queue(trace: $trace, status: $status);
+	}//end save()
 
-		return $saved;
-
-	}//end persist()
 
 	/**
 	 * Read a persisted trace for the export job, as plain data.

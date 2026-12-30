@@ -1201,7 +1201,13 @@ class EndpointService implements EndpointServiceInterface {
 		$status   = $this->traceStatus(response: $response, error: $error);
 
 		try {
-			$this->executionTraceService->persist(trace: $trace, status: $status, error: $error, resume: $resume);
+			if ($resume === true) {
+				$this->executionTraceService->persist(trace: $trace, status: $status, error: $error, resume: true);
+			} else {
+				// The call does not wait for the OpenRegister create: a finished
+				// trace is written by a background job (integriq#5842).
+				$this->executionTraceService->persistLater(trace: $trace, status: $status, error: $error);
+			}
 		} catch (\Throwable $exception) {
 			$this->logger->warning(
 				'EndpointService: failed to persist execution_trace.',

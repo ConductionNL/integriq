@@ -221,21 +221,32 @@ class EndpointServiceHandleRequestGoldenTest extends TestCase {
 		$consumerScope = $this->createMock(ConsumerScopeService::class);
 		$consumerScope->method('isAllowed')->willReturn(true);
 
-		$traces = $this->createMock(ExecutionTraceService::class);
+		// A finished trace is queued (persistLater) and a resume is written
+		// (persist); the golden file records both the same way.
+		$record = function (ExecutionTraceContext $trace, string $status, ?array $error = null, bool $resume = false): void {
+			$this->trace[] = [
+				'persistTrace' => $status,
+				'error' => $error,
+				'resume' => $resume,
+				'entryPoint' => $trace->getEntryPoint(),
+				'entryPointId' => $trace->getEntryPointId(),
+				'triggeredBy' => $trace->getTriggeredBy(),
+				'inboundOtelTraceId' => $trace->getInboundOtelTraceId(),
+				'parentSpanId' => $trace->getParentSpanId(),
+				'steps' => array_map(static fn (array $step): array => array_intersect_key($step, array_flip(['type', 'name', 'status', 'timing'])), $trace->getSteps()),
+			];
+		};
+		$traces = $this->createStub(ExecutionTraceService::class);
 		$traces->method('persist')->willReturnCallback(
-			function (ExecutionTraceContext $trace, string $status, ?array $error = null, bool $resume = false): ObjectEntity {
-				$this->trace[] = [
-					'persistTrace' => $status,
-					'error' => $error,
-					'resume' => $resume,
-					'entryPoint' => $trace->getEntryPoint(),
-					'entryPointId' => $trace->getEntryPointId(),
-					'triggeredBy' => $trace->getTriggeredBy(),
-					'inboundOtelTraceId' => $trace->getInboundOtelTraceId(),
-					'parentSpanId' => $trace->getParentSpanId(),
-					'steps' => array_map(static fn (array $step): array => array_intersect_key($step, array_flip(['type', 'name', 'status', 'timing'])), $trace->getSteps()),
-				];
+			function (ExecutionTraceContext $trace, string $status, ?array $error = null, bool $resume = false) use ($record): ObjectEntity {
+				$record($trace, $status, $error, $resume);
 				return new ObjectEntity();
+			}
+		);
+		$traces->method('persistLater')->willReturnCallback(
+			function (ExecutionTraceContext $trace, string $status, ?array $error = null) use ($record): bool {
+				$record($trace, $status, $error);
+				return true;
 			}
 		);
 

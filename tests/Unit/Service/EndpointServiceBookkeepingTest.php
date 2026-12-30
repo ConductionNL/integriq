@@ -160,10 +160,11 @@ class EndpointServiceBookkeepingTest extends TestCase {
 	public function testTheTraceStatusFollowsTheAnswer(): void {
 		$statuses = [];
 		$traces = $this->createMock(ExecutionTraceService::class);
-		$traces->expects($this->exactly(3))->method('persist')->willReturnCallback(
-			function (ExecutionTraceContext $trace, string $status) use (&$statuses): ObjectEntity {
+		$traces->expects($this->never())->method('persist');
+		$traces->expects($this->exactly(3))->method('persistLater')->willReturnCallback(
+			function (ExecutionTraceContext $trace, string $status) use (&$statuses): bool {
 				$statuses[] = $status;
-				return new ObjectEntity();
+				return true;
 			}
 		);
 		$service = $this->service(['executionTraceService' => $traces]);
@@ -177,8 +178,8 @@ class EndpointServiceBookkeepingTest extends TestCase {
 	}//end testTheTraceStatusFollowsTheAnswer()
 
 	/**
-	 * A request answered 200 persists its trace once, as success, carrying
-	 * every step the request recorded.
+	 * A request answered 200 queues its trace once, as success, carrying
+	 * every step the request recorded, and does not write it in the request.
 	 *
 	 * @return void
 	 *
@@ -191,7 +192,8 @@ class EndpointServiceBookkeepingTest extends TestCase {
 		$trace->addStep(type: 'call', name: 'POST /zaken', status: 'success', detail: ['timing' => null]);
 
 		$traces = $this->createMock(ExecutionTraceService::class);
-		$traces->expects($this->once())->method('persist')
+		$traces->expects($this->never())->method('persist');
+		$traces->expects($this->once())->method('persistLater')
 			->with(
 				$this->callback(
 					static fn (ExecutionTraceContext $persisted): bool => $persisted === $trace
@@ -199,7 +201,7 @@ class EndpointServiceBookkeepingTest extends TestCase {
 				),
 				'success'
 			)
-			->willReturn(new ObjectEntity());
+			->willReturn(true);
 
 		$this->call($this->service(['executionTraceService' => $traces]), 'finalizeTrace', [$trace, new Response(200)]);
 	}//end testASuccessfulAnswerPersistsOneSuccessTraceWithItsSteps()
@@ -216,10 +218,10 @@ class EndpointServiceBookkeepingTest extends TestCase {
 	public function testAThrowingRuleLeavesAFailedTraceWithItsError(): void {
 		$persisted = [];
 		$traces = $this->createMock(ExecutionTraceService::class);
-		$traces->method('persist')->willReturnCallback(
-			function (ExecutionTraceContext $trace, string $status, ?array $error = null) use (&$persisted): ObjectEntity {
+		$traces->method('persistLater')->willReturnCallback(
+			function (ExecutionTraceContext $trace, string $status, ?array $error = null) use (&$persisted): bool {
 				$persisted[] = [$status, $error];
-				return new ObjectEntity();
+				return true;
 			}
 		);
 		$service = $this->service(['executionTraceService' => $traces]);
@@ -261,7 +263,7 @@ class EndpointServiceBookkeepingTest extends TestCase {
 	public function testATraceThatCannotBeWrittenIsLogged(): void {
 		$trace = new ExecutionTraceContext(entryPoint: 'endpoint', entryPointId: 'ep-1', triggeredBy: 'http');
 		$traces = $this->createMock(ExecutionTraceService::class);
-		$traces->method('persist')->willThrowException(new RuntimeException('disk full'));
+		$traces->method('persistLater')->willThrowException(new RuntimeException('disk full'));
 		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->once())->method('warning')->with(
 			'EndpointService: failed to persist execution_trace.',
