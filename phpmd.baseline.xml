@@ -328,7 +328,6 @@
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/VerzuimloketService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/ZgwVersionTranslationService.php"/>
   <violation rule="PHPMD\Rule\UnusedFormalParameter" file="lib/BackgroundJob/RegisterBootstrapJob.php"/>
-  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="lib/BackgroundJob/RegistrySubscriptionPollJob.php"/>
   <violation rule="PHPMD\Rule\UnusedFormalParameter" file="lib/Expression/Source/EnvironmentValueSource.php"/>
   <violation rule="PHPMD\Rule\UnusedFormalParameter" file="lib/Service/Adapter/EndpointWorkspace/AzureVirtualDesktopAdapter.php"/>
 </phpmd-baseline>
