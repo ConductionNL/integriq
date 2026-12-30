@@ -145,7 +145,6 @@
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/ApprovalService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/Service/ApprovalService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/Service/ApprovalServiceInterface.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\ElseExpression" file="lib/Service/AuthenticationService.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveParameterList" file="lib/Service/CallService.php" method="call"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveParameterList" file="lib/Service/CallService.php" method="callAsync"/>
   <violation rule="PHPMD\Rule\CleanCode\ErrorControlOperator" file="lib/Service/CallService.php" method="removeFile"/>
