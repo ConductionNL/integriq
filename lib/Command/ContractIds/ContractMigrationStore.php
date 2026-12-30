@@ -78,6 +78,8 @@ class ContractMigrationStore {
 	 * @spec openspec/changes/adopt-external-references/specs/jira-tempo-sync/spec.md#requirement-existing-core-objects-hand-their-external-references-to-their-contracts
 	 */
 	public function each(ObjectFindTarget $target): iterable {
+		// Offset paging over created ASC stays stable: a save only removes fields, so no
+		// object leaves or joins the listing, and a new object sorts after those read.
 		$offset = 0;
 		do {
 			$page = $this->page(target: $target, offset: $offset);
