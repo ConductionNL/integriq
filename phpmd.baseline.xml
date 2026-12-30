@@ -28,8 +28,6 @@
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Connectors/PdokConnector.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Controller/BerichtenboxSettingsController.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Controller/BerichtenboxSettingsController.php"/>
-  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Controller/BodyCaptureController.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Controller/BodyCaptureController.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Controller/CatalogController.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Controller/CloudEventReceiverController.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Controller/DocumentGenerationController.php"/>
