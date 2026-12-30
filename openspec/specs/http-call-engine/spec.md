@@ -280,7 +280,7 @@ an integer in `(0,3)` is returned as-is; any other integer throws
   JSON-encoded body
 
 #### Scenario: setupEngine without a WSDL throws
-@e2e exclude a PHP service rule (setupEngine throws "No wsdl provided") with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Service/SOAPServiceTest.php::testASourceWithoutAWsdlIsRefused` (phpunit); setupEngine refuses a source without a wsdl with "No wsdl provided"; a PHP service rule with no screen of its own
 
 - **GIVEN** a Source whose configuration lacks a `wsdl` field
 - **WHEN** `setupEngine(...)` runs
@@ -288,7 +288,7 @@ an integer in `(0,3)` is returned as-is; any other integer throws
   thrown with `message = "No wsdl provided"`
 
 #### Scenario: getSoapVersion accepts string and integer variants
-@e2e exclude a pure mapping rule (getSoapVersion string/integer variants) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Service/SoapVersionGoldenTest.php` (phpunit), the `versions` data set for 'soap_1_1' and the other names and `::testUnsupportedIntegerIsRefused` for an integer outside 1 and 2 (BadRequestHttpException); a pure mapping rule with no screen of its own
 
 - **GIVEN** the input `'soap_1_1'`
 - **WHEN** `getSoapVersion(...)` runs
@@ -321,7 +321,7 @@ payload with the `diffgr` namespace registered. The method MUST navigate to
 and otherwise return the `QueryExecResult` child of the `DocumentElement`.
 
 #### Scenario: a diffgram payload with QueryExecResult returns the parsed child
-@e2e exclude a pure parsing rule (parseDynamicXsd returns the QueryExecResult child) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Service/SOAPServiceTest.php::testTheDynamicDatasetIsReadDownToItsQueryExecResult` (phpunit); NewDataSet is read as DocumentElement and the QueryExecResult child comes back; a pure parsing rule with no screen of its own
 
 - **GIVEN** an `$xmlString` containing a `<NewDataSet>` envelope and a
   `<QueryExecResult>` child
@@ -330,7 +330,7 @@ and otherwise return the `QueryExecResult` child of the `DocumentElement`.
 - **AND** the method SHALL return the `QueryExecResult` `SimpleXMLElement`
 
 #### Scenario: a payload without a DocumentElement returns null
-@e2e exclude a pure parsing rule (parseDynamicXsd returns null without a DocumentElement) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Service/SOAPServiceTest.php::testADatasetWithoutADocumentElementOrUnparsableXmlIsNull` (phpunit); a payload without a DocumentElement, and unparsable XML, read as null; a pure parsing rule with no screen of its own
 
 - **GIVEN** an `$xmlString` that does not contain a `DocumentElement` XPath match
 - **WHEN** `parseDynamicXsd($xmlString)` runs
