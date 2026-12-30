@@ -230,44 +230,39 @@ class SyncItemDeadLetterService implements SyncItemDeadLetterServiceInterface {
 		string $error,
 		?string $originId = null,
 	): ObjectEntity {
-		$nowIso = (new DateTime())->format('c');
-		$synchronizationId = (string)($synchronization['uuid'] ?? $synchronization['id'] ?? '');
+		$failure = [
+			'synchronization' => (string)($synchronization['uuid'] ?? $synchronization['id'] ?? ''),
+			'originId' => $originId,
+			'payload' => $payload,
+			'error' => $error,
+		];
 
-		$open = $this->findOpenEntry(synchronizationId: $synchronizationId, originId: $originId);
+		$open = $this->findOpenEntry(synchronizationId: $failure['synchronization'], originId: $originId);
 		if ($open !== null) {
-			return $this->saveEntry(
-				entry: $this->repeatedFailure(entry: $open->getObject(), payload: $payload, error: $error, nowIso: $nowIso),
-				uuid: $open->getUuid()
-			);
+			return $this->saveEntry(entry: $this->repeatedFailure(entry: $open->getObject(), failure: $failure), uuid: $open->getUuid());
 		}
 
-		return $this->saveEntry(
-			entry: $this->firstFailure(synchronizationId: $synchronizationId, originId: $originId, payload: $payload, error: $error),
-			uuid: null
-		);
+		return $this->saveEntry(entry: $this->firstFailure(failure: $failure), uuid: null);
 
 	}//end recordFailure()
 
 	/**
 	 * The data of a dead letter for an item that has no open one.
 	 *
-	 * @param string      $synchronizationId The synchronization uuid.
-	 * @param string|null $originId          The item's origin id, when known.
-	 * @param array       $payload           The raw source object at the moment of failure.
-	 * @param string      $error             The error message.
+	 * @param array $failure The failure: synchronization, originId, payload and error.
 	 *
 	 * @return array The entry data.
 	 */
-	private function firstFailure(string $synchronizationId, ?string $originId, array $payload, string $error): array {
+	private function firstFailure(array $failure): array {
 		return [
-			'synchronization' => $synchronizationId,
-			'originId' => $originId,
+			'synchronization' => $failure['synchronization'],
+			'originId' => $failure['originId'],
 			'phase' => self::PHASE_ITEM_PROCESSING,
-			'payload' => $payload,
-			'error' => $error,
+			'payload' => $failure['payload'],
+			'error' => $failure['error'],
 			'status' => 'failed',
 			'retryCount' => 0,
-			'attempts' => $this->appendAttempt(attempts: [], at: (new DateTime())->format('c'), error: $error),
+			'attempts' => $this->appendAttempt(attempts: [], at: (new DateTime())->format('c'), error: $failure['error']),
 		];
 
 	}//end firstFailure()
@@ -275,19 +270,17 @@ class SyncItemDeadLetterService implements SyncItemDeadLetterServiceInterface {
 	/**
 	 * An open entry's data after the same item failed again.
 	 *
-	 * @param array  $entry   The open entry's data.
-	 * @param array  $payload The raw source object at the moment of failure.
-	 * @param string $error   The new error message.
-	 * @param string $nowIso  The failure time, ISO 8601.
+	 * @param array $entry   The open entry's data.
+	 * @param array $failure The failure: synchronization, originId, payload and error.
 	 *
 	 * @return array The updated data.
 	 */
-	private function repeatedFailure(array $entry, array $payload, string $error, string $nowIso): array {
-		$entry['payload'] = $payload;
-		$entry['error'] = $error;
+	private function repeatedFailure(array $entry, array $failure): array {
+		$entry['payload'] = $failure['payload'];
+		$entry['error'] = $failure['error'];
 		$entry['retryCount'] = ((int)($entry['retryCount'] ?? 0) + 1);
 		$entry['attempts'] = $this->boundAttempts(
-			attempts: $this->appendAttempt(attempts: (array)($entry['attempts'] ?? []), at: $nowIso, error: $error)
+			attempts: $this->appendAttempt(attempts: (array)($entry['attempts'] ?? []), at: (new DateTime())->format('c'), error: $failure['error'])
 		);
 
 		return $entry;
