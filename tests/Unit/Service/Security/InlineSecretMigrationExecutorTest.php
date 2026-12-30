@@ -485,6 +485,10 @@ class InlineSecretMigrationExecutorTest extends TestCase {
 	 * field — proven by a raw `_render: false` re-read after the save.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/source-credential-custody/spec.md#scenario-verified-round-trip-writes-the-ref-and-nulls-the-inline-value
+	 *
+	 * @spec openspec/specs/source-credential-custody/spec.md#scenario-an-inline-api-key-moves-to-the-broker
 	 */
 	public function testHappyPathWritesNestedRefAndNullsInlineField(): void {
 		$this->objectService->seed('src-1', ['name' => 'API source', 'apikey' => self::SECRET], self::OWNER, self::ORG);
@@ -532,6 +536,8 @@ class InlineSecretMigrationExecutorTest extends TestCase {
 	 * organisation scope, with the org, and allowedApps pinned to integriq.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/source-credential-custody/spec.md#scenario-verified-round-trip-writes-the-ref-and-nulls-the-inline-value
 	 */
 	public function testVerifyAssertsSourceOrganisationAndMintIsOrganisationScoped(): void {
 		$this->objectService->seed('src-1', ['name' => 'API source', 'apikey' => self::SECRET], self::OWNER, self::ORG);
@@ -565,6 +571,10 @@ class InlineSecretMigrationExecutorTest extends TestCase {
 	 * null" (null before/without verify) and this test fails.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/source-credential-custody/spec.md#scenario-a-failed-verify-never-nulls-the-inline-secret
+	 *
+	 * @spec openspec/specs/source-credential-custody/spec.md#scenario-a-key-that-does-not-round-trip-stays-put
 	 */
 	public function testFailedVerifyDoesNotNullAndLeavesSourceCallable(): void {
 		$this->objectService->seed('src-1', ['name' => 'API source', 'apikey' => self::SECRET], self::OWNER, self::ORG);
@@ -640,6 +650,8 @@ class InlineSecretMigrationExecutorTest extends TestCase {
 	 * EMPTY ORGANISATION → blocked, and NEVER minted (not even at personal scope).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/source-credential-custody/spec.md#scenario-a-source-with-no-organisation-is-blocked-never-minted-at-personal-scope
 	 */
 	public function testEmptyOrganisationIsBlockedNeverMintedAtPersonalScope(): void {
 		$this->objectService->seed('src-1', ['name' => 'S', 'apikey' => self::SECRET], self::OWNER, null);
@@ -660,6 +672,8 @@ class InlineSecretMigrationExecutorTest extends TestCase {
 	 * authenticationConfig is BLOCKED (needs-manual-review) and never minted.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/source-credential-custody/spec.md#scenario-authenticationconfig-is-flagged-not-guessed
 	 */
 	public function testAuthenticationConfigIsBlockedNotMinted(): void {
 		$this->objectService->seed(
@@ -804,6 +818,8 @@ class InlineSecretMigrationExecutorTest extends TestCase {
 	 * FAIL CLOSED on an OpenRegister too old to MINT: nothing is rewritten.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/source-credential-custody/spec.md#scenario-the-run-fails-closed-on-an-old-broker
 	 */
 	public function testFailsClosedWhenBrokerCannotMint(): void {
 		$this->objectService->seed('src-1', ['name' => 'S', 'apikey' => self::SECRET], self::OWNER, self::ORG);

@@ -135,7 +135,7 @@ class EndpointServiceRuleProcessorsGoldenTest extends TestCase {
 		}
 
 		if (is_object($value) === true) {
-			return ['object' => ($value instanceof \PHPUnit\Framework\MockObject\MockObject ? get_parent_class($value) : get_class($value))];
+			return ['object' => ($value instanceof \PHPUnit\Framework\MockObject\MockObject ? \OCA\Integriq\Tests\Helpers\MockableWith::original(get_parent_class($value)) : get_class($value))];
 		}
 
 		if (is_string($value) === true && preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[0-9a-f]{4}-[0-9a-f]{12}$/', $value) === 1) {
@@ -165,14 +165,10 @@ class EndpointServiceRuleProcessorsGoldenTest extends TestCase {
 		}
 
 		if ($mock === null) {
-			$existing = array_values(array_filter(array_keys($answers), fn ($name) => method_exists($class, $name)));
-			$missing = array_values(array_diff(array_keys($answers), $existing));
-			$builder = $this->getMockBuilder($class)->disableOriginalConstructor()->onlyMethods($existing);
-			if ($missing !== []) {
-				$builder->addMethods($missing);
-			}
-
-			$mock = $builder->getMock();
+			$mock = $this->getMockBuilder(\OCA\Integriq\Tests\Helpers\MockableWith::type($class, array_keys($answers)))
+				->disableOriginalConstructor()
+				->onlyMethods(array_keys($answers))
+				->getMock();
 		}
 
 		foreach ($answers as $name => $answer) {
@@ -422,7 +418,7 @@ class EndpointServiceRuleProcessorsGoldenTest extends TestCase {
 			$avgBsn,
 			$approval,
 			$this->createMock(IRequestId::class),
-			$this->createMock(originalClassName: EngineFlowRunnerInterface::class),
+			$this->createMock(EngineFlowRunnerInterface::class),
 			$this->createMock(ConsumerScopeService::class),
 			$schemaMapper,
 			$fileService,
@@ -557,6 +553,11 @@ class EndpointServiceRuleProcessorsGoldenTest extends TestCase {
 	 * Every case behaves as the golden file records.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/webhook-signing/spec.md#scenario-a-correctly-signed-inbound-webhook-passes-the-gate
+	 * @spec openspec/specs/webhook-signing/spec.md#scenario-the-secret-is-used-base64-decoded
+	 * @spec openspec/specs/webhook-signing/spec.md#scenario-a-replayed-request-outside-the-tolerance-window-is-rejected
+	 * @spec openspec/specs/webhook-signing/spec.md#scenario-a-tampered-body-is-rejected-before-side-effects
 	 */
 	public function testEveryCaseMatchesTheGoldenFile(): void {
 		$actual = [];

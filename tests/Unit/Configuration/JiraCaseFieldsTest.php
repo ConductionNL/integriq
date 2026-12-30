@@ -245,7 +245,7 @@ final class JiraCaseFieldsTest extends TestCase {
 	 */
 	public function testSingleModeWritesThePropertyDefinitions(): void {
 		$settings                        = $this->settings();
-		$settings['propertyDefinitions'] = ['type' => '160367e8-8a4d-5c19-ae08-9053aba079d3', 'issueUrl' => 'aaaaaaaa-8a4d-5c19-ae08-9053aba079d3'];
+		$settings['propertyDefinitions'] = ['type' => '160367e8-8a4d-5c19-ae08-9053aba079d3', 'issueUrl' => 'aaaaaaaa-8a4d-5c19-ae08-9053aba079d3', 'trackerStatus' => 'bbbbbbbb-8a4d-5c19-ae08-9053aba079d3'];
 		$settings['site']                = 'https://example.atlassian.net';
 
 		$props = self::properties(case: $this->map(issue: self::issue(), settings: $settings)['case']);
@@ -254,8 +254,9 @@ final class JiraCaseFieldsTest extends TestCase {
 			expected: ['propertyDefinition' => '160367e8-8a4d-5c19-ae08-9053aba079d3', 'name' => 'type', 'value' => 'taak'],
 			actual: $props['type']
 		);
-		$this->assertSame(expected: 'aaaaaaaa-8a4d-5c19-ae08-9053aba079d3', actual: $props['issueUrl']['propertyDefinition']);
-		$this->assertSame(expected: ['name' => 'externeSleutel', 'value' => 'GO-42'], actual: $props['externeSleutel']);
+		$this->assertSame(expected: 'bbbbbbbb-8a4d-5c19-ae08-9053aba079d3', actual: $props['trackerStatus']['propertyDefinition']);
+		$this->assertArrayNotHasKey(key: 'issueUrl', array: $props, message: 'the browse address lives on the contract');
+		$this->assertArrayNotHasKey(key: 'externeSleutel', array: $props, message: 'the issue key lives on the contract');
 	}//end testSingleModeWritesThePropertyDefinitions()
 
 	/**
@@ -278,6 +279,73 @@ final class JiraCaseFieldsTest extends TestCase {
 		$this->assertSame(expected: self::CASE_TYPE, actual: $task['caseType']);
 		$this->assertSame(expected: 'taak', actual: self::properties(case: $task)['type']['value']);
 	}//end testTheIssueTypeSelectsTheCaseType()
+
+	/**
+	 * With definitions per case type, each property carries the definition of the case type its issue routes to.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/jira-property-definitions-per-case-type/specs/jira-tempo-sync/spec.md
+	 */
+	public function testDefinitionsPerCaseTypeFollowTheRoutedCaseType(): void {
+		$settings                        = $this->settings();
+		$settings['site']                = 'https://example.atlassian.net';
+		$settings['typeCaseTypes']       = ['bug' => self::BUG_TYPE];
+		$settings['propertyDefinitions'] = [
+			self::BUG_TYPE  => ['trackerStatus' => 'bbbbbbbb-0000-5000-8000-000000000001', 'component' => 'bbbbbbbb-0000-5000-8000-000000000002'],
+			self::CASE_TYPE => ['trackerStatus' => 'cccccccc-0000-5000-8000-000000000001', 'type' => 'cccccccc-0000-5000-8000-000000000003'],
+		];
+		$fields = ['components' => [['name' => 'API']]];
+
+		$bug = self::properties(case: $this->map(issue: self::issue(fields: $fields + ['issuetype' => ['name' => 'Bug']]), settings: $settings)['case']);
+		$this->assertSame(expected: 'bbbbbbbb-0000-5000-8000-000000000001', actual: $bug['trackerStatus']['propertyDefinition']);
+		$this->assertSame(expected: 'bbbbbbbb-0000-5000-8000-000000000002', actual: $bug['component']['propertyDefinition']);
+
+		$task = self::properties(case: $this->map(issue: self::issue(fields: $fields), settings: $settings)['case']);
+		$this->assertSame(expected: 'cccccccc-0000-5000-8000-000000000001', actual: $task['trackerStatus']['propertyDefinition'], message: 'the default case type has its own definitions');
+		$this->assertSame(expected: 'cccccccc-0000-5000-8000-000000000003', actual: $task['type']['propertyDefinition']);
+		$this->assertSame(expected: ['name' => 'component', 'value' => 'API'], actual: $task['component'], message: 'a name the type does not define stays name-only');
+	}//end testDefinitionsPerCaseTypeFollowTheRoutedCaseType()
+
+	/**
+	 * A flat name => uuid map still types the properties of every case type.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/jira-property-definitions-per-case-type/specs/jira-tempo-sync/spec.md
+	 */
+	public function testAFlatDefinitionMapStillWorksForARoutedType(): void {
+		$settings                        = $this->settings();
+		$settings['typeCaseTypes']       = ['bug' => self::BUG_TYPE];
+		$settings['propertyDefinitions'] = ['trackerStatus' => 'dddddddd-0000-5000-8000-000000000001'];
+
+		$bug = self::properties(case: $this->map(issue: self::issue(fields: ['issuetype' => ['name' => 'Bug']]), settings: $settings)['case']);
+		$this->assertSame(expected: 'dddddddd-0000-5000-8000-000000000001', actual: $bug['trackerStatus']['propertyDefinition']);
+	}//end testAFlatDefinitionMapStillWorksForARoutedType()
+
+	/**
+	 * Jira component names map onto the component choice list; an unknown name is `components.unknown`, an empty map passes the name.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/jira-property-definitions-per-case-type/specs/jira-tempo-sync/spec.md
+	 */
+	public function testTheComponentMapsOntoTheChoiceList(): void {
+		$settings               = $this->settings();
+		$settings['components'] = ['values' => ['backend' => 'openregister', 'portaal' => 'portaliq'], 'unknown' => 'overig'];
+
+		$mapped = self::properties(case: $this->map(issue: self::issue(fields: ['components' => [['name' => 'Backend']]]), settings: $settings)['case']);
+		$this->assertSame(expected: 'openregister', actual: $mapped['component']['value'], message: 'the name matches in lower case');
+
+		$unknown = self::properties(case: $this->map(issue: self::issue(fields: ['components' => [['name' => 'Facturatie']]]), settings: $settings)['case']);
+		$this->assertSame(expected: 'overig', actual: $unknown['component']['value']);
+
+		$none = self::properties(case: $this->map(issue: self::issue(), settings: $settings)['case']);
+		$this->assertArrayNotHasKey(key: 'component', array: $none, message: 'an issue without a component writes none');
+
+		$plain = self::properties(case: $this->map(issue: self::issue(fields: ['components' => [['name' => 'Facturatie']]]))['case']);
+		$this->assertSame(expected: 'Facturatie', actual: $plain['component']['value'], message: 'without a map the Jira name passes through');
+	}//end testTheComponentMapsOntoTheChoiceList()
 
 	/**
 	 * A restricted issue's case is confidential; an issue not known to be unrestricted is too.

@@ -248,8 +248,45 @@ final class CrmIssueCompleteTest extends TestCase {
 		self::assertSame(expected: 'ruth@example.org', actual: $lead['submitterEmail']);
 		self::assertSame(expected: '2026-01-05T09:30:00.000+01:00', actual: $lead['submittedAt']);
 		self::assertNull(actual: $lead['notes']);
-		self::assertSame(expected: 'AQ-7', actual: $lead['externalKey'], message: 'the external key stays until the contracts hold it');
+		self::assertArrayNotHasKey(key: 'externalKey', array: $lead);
+		self::assertArrayNotHasKey(key: 'externalSystem', array: $lead);
 	}//end testTheReporterIsTheSubmitter()
+
+	/**
+	 * The facts carry the browse address, and the upsert keeps key and address on the issue's contract.
+	 *
+	 * @return void
+	 */
+	public function testTheContractKeepsTheKeyAndTheBrowseAddress(): void {
+		$settings         = $this->settings();
+		$settings['site'] = 'https://example.atlassian.net/';
+		$facts            = $this->mapped(
+			slug: 'crm-issue-facts',
+			input: ['issue' => self::issue(key: 'AQ-7', type: 'Lead', status: 'Leads'), 'settings' => $settings, 'crmContext' => self::context()]
+		);
+		self::assertSame(expected: 'AQ-7', actual: $facts['key']);
+		self::assertSame(expected: 'https://example.atlassian.net/browse/AQ-7', actual: $facts['url']);
+
+		$noSite = $this->mapped(
+			slug: 'crm-issue-facts',
+			input: ['issue' => self::issue(key: 'AQ-7', type: 'Lead', status: 'Leads'), 'settings' => $this->settings(), 'crmContext' => self::context()]
+		);
+		self::assertSame(expected: '', actual: $noSite['url'], message: 'no site, no address');
+
+		$contract = self::node(flow: 'crm-issue-upsert', id: 'contract')['config'];
+		$commit   = self::node(flow: 'crm-issue-upsert', id: 'commit')['config'];
+		self::assertSame(expected: 'crm-issues', actual: $contract['synchronization']);
+		self::assertSame(expected: 'issue.id', actual: $contract['idPosition']);
+		self::assertSame(expected: 'crm-issues', actual: $commit['synchronization']);
+		self::assertSame(expected: 'crmFacts.key', actual: $commit['originKeyPosition']);
+		self::assertSame(expected: 'crmFacts.url', actual: $commit['originUrlPosition']);
+		self::assertSame(expected: 'written.uuid', actual: $commit['targetIdPosition']);
+
+		$ticket = $this->sync(issue: self::issue(key: 'BKISS-3', type: 'Bug', status: 'Actief'))['out'];
+		self::assertArrayNotHasKey(key: 'externalKey', array: $ticket);
+		self::assertArrayNotHasKey(key: 'externalSystem', array: $ticket);
+		self::assertStringNotContainsString(needle: 'BKISS-3', haystack: json_encode($ticket['channelMetadata']));
+	}//end testTheContractKeepsTheKeyAndTheBrowseAddress()
 
 	/**
 	 * A second end date is the only thing a lead's notes hold.
@@ -311,7 +348,7 @@ final class CrmIssueCompleteTest extends TestCase {
 		$body     = str_repeat('woord ', 400);
 		$note     = $this->mapped(slug: 'crm-comment-to-note', input: ['comment' => ['id' => '9', 'body' => $body, 'author' => 'ruth'], 'settings' => $settings]);
 
-		self::assertGreaterThan(expected: 1, actual: count($note['parts']));
+		self::assertGreaterThan(minimum: 1, actual: count($note['parts']));
 		self::assertSame(expected: '9#1', actual: $note['parts'][0]['externalId']);
 		self::assertStringStartsWith(prefix: '(1/' . count($note['parts']) . ') ', string: $note['parts'][0]['message']);
 		$text = implode('', array_map(static fn (array $part): string => (string)preg_replace('/^\(\d+\/\d+\) /', '', $part['message']), $note['parts']));

@@ -94,6 +94,8 @@ class HoldQueueReviewTest extends TestCase {
 	 * A refused message is held for review with the check, the reason and when, and a held step.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-sender-identity/spec.md#scenario-a-message-with-a-failing-check-waits-for-a-person
 	 */
 	public function testARefusedMessageIsHeldWithTheCheckAndReason(): void {
 		$this->recorder->method('read')->with('msg-1')->willReturn(['status' => MessageRecorder::STATUS_FAILED, 'steps' => [], 'recipients' => []]);

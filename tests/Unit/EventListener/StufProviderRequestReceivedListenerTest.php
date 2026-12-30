@@ -35,6 +35,8 @@ class StufProviderRequestReceivedListenerTest extends TestCase {
 	 * The forwarded request reaches the receiver unchanged, with its source and service, and its answer lands on the event.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/stuf-provider-receiver/spec.md#scenario-dossiq-forwards-its-old-cases-url
 	 */
 	public function testTheReceiversAnswerLandsOnTheEvent(): void {
 		$receiver = $this->createMock(StufProviderReceiver::class);

@@ -185,10 +185,9 @@ class JobsController extends Controller {
 			}
 
 			// Determine if forceRun is set.
+			$forceRun = false;
 			if (isset($parameters['forceRun']) === true) {
 				$forceRun = filter_var($parameters['forceRun'], FILTER_VALIDATE_BOOLEAN);
-			} else {
-				$forceRun = false;
 			}
 
 			// Execute the job.

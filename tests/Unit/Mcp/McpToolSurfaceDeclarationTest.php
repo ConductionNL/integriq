@@ -93,6 +93,7 @@ class McpToolSurfaceDeclarationTest extends TestCase {
 	 * all read; lib/Mcp holds no tool provider and no 3-segment curated id.
 	 *
 	 * @spec openspec/specs/openconnector-mcp-tool-surface/spec.md#scenario-the-read-surface-is-still-schema-declared-not-coded
+	 * @spec openspec/specs/openconnector-mcp-tool-surface/spec.md#scenario-the-curated-surface-is-exactly-six-tools-with-the-declared-metadata
 	 * @spec openspec/specs/openconnector-mcp-tool-surface/spec.md#scenario-the-derived-surface-is-16-read-tools-and-nothing-else
 	 *
 	 * @return void

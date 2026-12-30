@@ -160,14 +160,14 @@ class ContactMomentForCallTest extends TestCase {
 	 * @return CtiEventIntake
 	 */
 	private function intake(ORObjectService $objectService, array $events): CtiEventIntake {
-		$provider = $this->createMock(originalClassName: CtiProviderInterface::class);
+		$provider = $this->createMock(CtiProviderInterface::class);
 		$provider->method('normalize')->willReturn($events);
 
-		$resolver = $this->createMock(originalClassName: CtiSourceResolver::class);
+		$resolver = $this->createMock(CtiSourceResolver::class);
 		$resolver->method('provider')->willReturn($provider);
 
 		$seen  = [];
-		$cache = $this->createMock(originalClassName: ICache::class);
+		$cache = $this->createMock(ICache::class);
 		$cache->method('hasKey')->willReturnCallback(
 			static function (string $key) use (&$seen): bool {
 				return array_key_exists($key, $seen);
@@ -179,11 +179,11 @@ class ContactMomentForCallTest extends TestCase {
 				return true;
 			}
 		);
-		$factory = $this->createMock(originalClassName: ICacheFactory::class);
+		$factory = $this->createMock(ICacheFactory::class);
 		$factory->method('isAvailable')->willReturn(true);
 		$factory->method('createDistributed')->willReturn($cache);
 
-		$dispatcher = $this->createMock(originalClassName: IEventDispatcher::class);
+		$dispatcher = $this->createMock(IEventDispatcher::class);
 		$dispatcher->method('dispatchTyped')->willReturnCallback(
 			function (Event $event): void {
 				$this->dispatched[] = $event;
@@ -351,6 +351,8 @@ class ContactMomentForCallTest extends TestCase {
 	 * the duration, linked to the case.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/kiss-kcc-bridge/spec.md#scenario-the-agent-records-the-call
 	 */
 	public function testTheAgentRecordsTheCall(): void {
 		$openRegister = $this->openRegister();

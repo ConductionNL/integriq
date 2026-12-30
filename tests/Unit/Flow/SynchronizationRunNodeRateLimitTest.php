@@ -72,6 +72,9 @@ class SynchronizationRunNodeRateLimitTest extends TestCase {
 	/**
 	 * The source's own reset is honoured: waking earlier would only be refused
 	 * again, and a fixed backoff would usually wake far too late.
+	 *
+	 * @spec openspec/specs/flow-nodes/spec.md#scenario-the-sources-own-reset-time-is-honoured
+	 * @spec openspec/specs/github-publiccode-source/spec.md#scenario-github-code-search-runs-out-of-quota-on-page-3
 	 */
 	public function testItWaitsUntilTheSourceSaysTheLimitLifts(): void {
 		$reset = (time() + 300);
@@ -85,6 +88,9 @@ class SynchronizationRunNodeRateLimitTest extends TestCase {
 	/**
 	 * A reset in the PAST would make the run due immediately and spin against a
 	 * source that is still refusing it — a hot loop dressed as a retry.
+	 *
+	 * @spec openspec/specs/flow-nodes/spec.md#scenario-a-reset-in-the-past-is-floored-rather-than-spun-on
+	 * @spec openspec/specs/github-publiccode-source/spec.md#scenario-github-code-search-runs-out-of-quota-on-page-3
 	 */
 	public function testAResetInThePastIsFlooredRatherThanSpinning(): void {
 		$resumeAt = $this->suspensionFor(time() - 5000)->getResumeAt();
@@ -99,6 +105,8 @@ class SynchronizationRunNodeRateLimitTest extends TestCase {
 	 *
 	 * This is the assertion that keeps this node out of the class of bug the
 	 * signal reaper exists to clean up.
+	 *
+	 * @spec openspec/specs/flow-nodes/spec.md#scenario-a-source-with-no-reset-still-gets-a-wake-up-time
 	 */
 	public function testASourceWithNoResetStillGetsAWakeUpTime(): void {
 		$resumeAt = $this->suspensionFor(null)->getResumeAt();
@@ -110,6 +118,9 @@ class SynchronizationRunNodeRateLimitTest extends TestCase {
 	/**
 	 * An epoch/milliseconds mix-up reads as a reset tens of thousands of years
 	 * out. Parking a run on it looks exactly like the run having quietly died.
+	 *
+	 * @spec openspec/specs/flow-nodes/spec.md#scenario-an-absurd-reset-is-capped
+	 * @spec openspec/specs/github-publiccode-source/spec.md#scenario-github-code-search-runs-out-of-quota-on-page-3
 	 */
 	public function testAnAbsurdResetIsCapped(): void {
 		$resumeAt = $this->suspensionFor(time() * 1000)->getResumeAt();
@@ -121,6 +132,8 @@ class SynchronizationRunNodeRateLimitTest extends TestCase {
 	 * The run log has to say WHY it is waiting. "Suspended" with no cause is
 	 * the thing an operator cannot act on — and a crawl that is rate limited
 	 * looks identical to one that is merely slow.
+	 *
+	 * @spec openspec/specs/flow-nodes/spec.md#scenario-the-suspension-says-why-it-is-waiting
 	 */
 	public function testTheReasonNamesTheRateLimitAndTheSynchronization(): void {
 		$message = $this->suspensionFor(time() + 60)->getMessage();

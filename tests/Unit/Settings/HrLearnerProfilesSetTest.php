@@ -133,11 +133,11 @@ final class HrLearnerProfilesSetTest extends TestCase {
 			$entries = ['learniq/learner-profile' => ['addedBy' => 'admin', 'addedAt' => '2026-11-29T00:00:00+00:00']];
 		}
 
-		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$appConfig = $this->createMock(IAppConfig::class);
 		$appConfig->method('getValueString')->willReturn((string)json_encode($entries));
-		$allowlist = new LookupAllowlist(appConfig: $appConfig, logger: $this->createMock(originalClassName: LoggerInterface::class));
+		$allowlist = new LookupAllowlist(appConfig: $appConfig, logger: $this->createMock(LoggerInterface::class));
 
-		$or = $this->createMock(originalClassName: ORObjectService::class);
+		$or = $this->createMock(ORObjectService::class);
 		$or->method('findAll')->willReturnCallback(
 			static function (array $config = []): array {
 				$filters = $config['filters'];
@@ -160,10 +160,10 @@ final class HrLearnerProfilesSetTest extends TestCase {
 				return ['results' => array_slice($results, 0, $config['limit'])];
 			}
 		);
-		$objects = $this->createMock(originalClassName: SourceMappingServiceInterface::class);
+		$objects = $this->createMock(SourceMappingServiceInterface::class);
 		$objects->method('getOpenRegisters')->willReturn($or);
 
-		return new MappingLookup(allowlist: $allowlist, objectService: $objects, logger: $this->createMock(originalClassName: LoggerInterface::class));
+		return new MappingLookup(allowlist: $allowlist, objectService: $objects, logger: $this->createMock(LoggerInterface::class));
 	}//end lookup()
 
 	/**
@@ -178,11 +178,11 @@ final class HrLearnerProfilesSetTest extends TestCase {
 	private function map(string $slug, array $input, bool $allowed = true): array {
 		$service = OpenRegisterMappingEngine::mappingService(
 			test: $this,
-			callService: $this->createMock(originalClassName: CallService::class),
-			fileService: $this->createMock(originalClassName: FileService::class),
-			objectService: $this->createMock(originalClassName: ObjectService::class),
-			orObjectService: $this->createMock(originalClassName: ORObjectService::class),
-			synchronizationContractService: $this->createMock(originalClassName: SynchronizationContractService::class),
+			callService: $this->createMock(CallService::class),
+			fileService: $this->createMock(FileService::class),
+			objectService: $this->createMock(ObjectService::class),
+			orObjectService: $this->createMock(ORObjectService::class),
+			synchronizationContractService: $this->createMock(SynchronizationContractService::class),
 			lookup: $this->lookup(allowed: $allowed),
 		);
 
@@ -241,6 +241,8 @@ final class HrLearnerProfilesSetTest extends TestCase {
 	 * A new hire from AFAS becomes a learner profile with the AFAS department, job title and manager.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/hr-learner-profile-feed/spec.md#scenario-a-new-hire-from-afas-gets-a-profile
 	 */
 	public function testANewHireFromAfasGetsAProfile(): void {
 		$row = $this->records(sync: 'hr-afas-to-learniq-profiles', file: 'afas-medewerkers.json')[0];

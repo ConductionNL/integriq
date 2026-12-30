@@ -87,6 +87,8 @@ class DecisionTranslatorTest extends TestCase {
 
 	/**
 	 * @return void
+	 *
+	 * @spec openspec/specs/zgw-version-translation/spec.md#scenario-a-payload-missing-a-required-field-is-rejected-never-forwarded
 	 */
 	public function testMissingRequiredFieldThrowsLiteralLeak(): void {
 		$payload = $this->conformantPayload();

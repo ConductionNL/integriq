@@ -4,6 +4,7 @@
         "caseType": "jsonToArray",
         "caseTypes": "jsonToArray",
         "comments": "jsonToArray",
+        "components": "jsonToArray",
         "confidentiality": "jsonToArray",
         "crm": "jsonToArray",
         "defaultPriority": "jsonToArray",
@@ -13,6 +14,7 @@
         "fields": "jsonToArray",
         "initiatorRoleTypes": "jsonToArray",
         "linkRelations": "jsonToArray",
+        "planning": "jsonToArray",
         "pollPagesPerSlice": "jsonToArray",
         "priorities": "jsonToArray",
         "priorityLevels": "jsonToArray",
@@ -35,16 +37,18 @@
         "tshirtSizes": "jsonToArray",
         "typeCaseTypes": "jsonToArray",
         "types": "jsonToArray",
+        "unassignedOwner": "jsonToArray",
         "userMap": "jsonToArray",
         "watchers": "jsonToArray",
         "webhooksActive": "jsonToArray"
     },
-    "description": "The values of one organisation's Jira and Tempo: site, projects, time zone, user map, case types and statuses, custom field ids and Tempo accounts. Applied at the start of every flow under `settings`. The package ships it with generic defaults only; an organisation overlay replaces this mapping as a whole (same slug). `transitions` maps a case status to the id of the Jira transition that reaches it, per project key, with `*` for every project: `{\"*\": {\"<status>\": \"<transition id>\"}, \"CON\": {...}}`; `jira-case-transition` reads it. `tempo.wbsoAttribute` is the key of the Tempo work attribute that marks a WBSO hour, and `tempo.wbsoValues` the lower-case values that count as yes; `tempo.wbsoWrite` (`{\"yes\": \"true\", \"no\": \"false\"}`) holds the values the write-back sends when cloud changes an entry's WBSO; `tempo.wbsoCaseTags` (empty: off) lets a worklog without that attribute take WBSO from a tag on its case. `tempo.projectMap` maps a Jira project key to the uuid of the project its hours book to. `typeCaseTypes` routes a case, in `caseTypes: single`, to the case type of its type (`taak`, `bug`, `wens`, `vraag`, or `epic` for an issue type at the epic level), the default `caseType` when a type has none. `propertyDefinitions` (property name => propertyDefinition uuid) types the properties a single-mode case writes. `priorityLevels` turns the `priorities` value into dossiq's priority, and `priorityPairs` into the impact and urgency dossiq derives that priority from. `confidentiality` is the level of a restricted issue's case and of any other (`open`, empty keeps the case's own). `linkRelations` maps a Jira link type (lower case) to the `aardRelatie` of a related case. `initiatorRoleTypes` (case type uuid => roleType uuid) names the reporter role a case type uses; without one no reporter role is written. `caseOwner` is the account that owns a case nobody is assigned to, normally the account the sync runs as; empty leaves the stored owner.",
+    "description": "The values of one organisation's Jira and Tempo: site, projects, time zone, user map, case types and statuses, custom field ids and Tempo accounts. Applied at the start of every flow under `settings`. The package ships it with generic defaults only; an organisation overlay replaces this mapping as a whole (same slug). `transitions` maps a case status to the id of the Jira transition that reaches it, per project key, with `*` for every project: `{\"*\": {\"<status>\": \"<transition id>\"}, \"CON\": {...}}`; `jira-case-transition` reads it. `tempo.wbsoAttribute` is the key of the Tempo work attribute that marks a WBSO hour, and `tempo.wbsoValues` the lower-case values that count as yes; `tempo.wbsoWrite` (`{\"yes\": \"true\", \"no\": \"false\"}`) holds the values the write-back sends when cloud changes an entry's WBSO; `tempo.wbsoCaseTags` (empty: off) lets a worklog without that attribute take WBSO from a tag on its case. `tempo.projectMap` maps a Jira project key to the uuid of the project its hours book to; without an entry the hours book to the planninq project with that key, else to the uuid `jira-issue-planning` creates that project with. `planning.enabled` writes every issue's planning to planninq (`jira-issue-planning`): a project per Jira project key (a new one gets `planning.projectStatus`), an iteration per sprint (`planning.sprintStatus` maps the Jira sprint state), a release per fixVersion, and a task per issue (`planning.taskStatus`: `byName` on the lower-case Jira status name, else `byCategory`); a case then no longer gets the `sprint`, `schatting` and `tshirt` properties. `typeCaseTypes` routes a case, in `caseTypes: single`, to the case type of its type (`taak`, `bug`, `wens`, `vraag`, or `epic` for an issue type at the epic level), the default `caseType` when a type has none. `propertyDefinitions` types the properties a single-mode case writes: per case type uuid, property name => propertyDefinition uuid (`{\"<caseType>\": {\"<name>\": \"<uuid>\"}}`), because each dossiq case type has its own definitions; a flat name => uuid map still works for every type. `components.values` maps a Jira component name (lower case) to the value the case's `component` property takes, such as an app id of dossiq's component choice list; a name it does not list becomes `components.unknown`, and with that empty the Jira name itself. `priorityLevels` turns the `priorities` value into dossiq's priority, and `priorityPairs` into the impact and urgency dossiq derives that priority from. `confidentiality` is the level of a restricted issue's case and of any other (`open`, empty keeps the case's own). `linkRelations` maps a Jira link type (lower case) to the `aardRelatie` of a related case. `initiatorRoleTypes` (case type uuid => roleType uuid) names the reporter role a case type uses; without one no reporter role is written. `unassignedOwner` is the account that owns a case nobody is assigned to, normally the account the sync runs as: the package ships `integriq-sync`, the service account integriq creates on install; empty leaves the stored owner. It has the same name in `github-issues-settings`; `caseOwner` is its former name and still works when `unassignedOwner` is empty.",
     "mapping": {
         "caseOwner": "\"\"",
         "caseType": "\"\"",
         "caseTypes": "\"single\"",
         "comments": "{\"chunk\": 990, \"marker\": \" [...]\", \"maxChars\": 1000, \"enabled\": true}",
+        "components": "{\"unknown\": \"\", \"values\": {}}",
         "confidentiality": "{\"open\": \"intern\", \"restricted\": \"vertrouwelijk\"}",
         "crm": "{\"channelType\": \"\", \"currency\": \"EUR\", \"defaultPriority\": \"normal\", \"enabled\": false, \"epicType\": \"Epic\", \"fields\": {\"account\": \"\", \"chance\": \"\", \"deadline\": \"\", \"firstResponse\": \"\", \"meetingSource\": \"\", \"product\": \"\", \"salesChannel\": \"\", \"targetEnd\": \"\", \"value\": \"\", \"wbso\": \"\", \"wontFix\": \"\"}, \"leadIssueType\": \"\", \"leadProject\": \"\", \"leadStages\": {}, \"notAnObject\": [], \"pipelines\": {\"sales\": {\"title\": \"\"}, \"service\": {\"title\": \"\"}}, \"priorities\": {\"High\": \"high\", \"Highest\": \"urgent\", \"Low\": \"low\", \"Lowest\": \"low\", \"Medium\": \"normal\"}, \"productCategories\": {}, \"sla\": {\"calendar\": \"business-hours\", \"name\": \"\", \"project\": \"\", \"resolutionDuration\": \"P5D\"}, \"ticketCategories\": {}, \"ticketProjects\": [], \"ticketStages\": {}, \"verifyAssignees\": false}",
         "defaultPriority": "\"normaal\"",
@@ -54,6 +58,7 @@
         "fields": "{\"acceptance\": [], \"boardMeeting\": \"\", \"estimate\": [], \"firstResponse\": \"\", \"sprint\": \"\", \"tshirt\": \"\", \"wontFix\": \"\"}",
         "initiatorRoleTypes": "{}",
         "linkRelations": "{\"cloners\": \"vervolg\", \"duplicate\": \"onderwerp\"}",
+        "planning": "{\"enabled\": false, \"projectStatus\": \"active\", \"sprintStatus\": {\"active\": \"active\", \"closed\": \"closed\", \"future\": \"planned\"}, \"taskStatus\": {\"byCategory\": {\"done\": \"done\", \"indeterminate\": \"in_progress\", \"new\": \"open\"}, \"byName\": {}}}",
         "pollPagesPerSlice": "2",
         "priorities": "{\"High\": \"hoog\", \"Highest\": \"kritiek\", \"Low\": \"laag\", \"Lowest\": \"laag\", \"Medium\": \"normaal\"}",
         "priorityLevels": "{\"hoog\": \"high\", \"kritiek\": \"urgent\", \"laag\": \"low\", \"normaal\": \"normal\"}",
@@ -76,6 +81,7 @@
         "tshirtSizes": "[\"XS\", \"S\", \"M\", \"L\", \"XL\"]",
         "typeCaseTypes": "{}",
         "types": "{\"Bug\": \"bug\", \"Epic\": \"wens\", \"Story\": \"wens\"}",
+        "unassignedOwner": "\"integriq-sync\"",
         "userMap": "{}",
         "watchers": "true",
         "webhooksActive": "false"
@@ -85,5 +91,5 @@
     "reference": "https://integriq.app/configurations/atlassian-jira-tempo/mappings/jira-tempo-settings",
     "slug": "jira-tempo-settings",
     "unset": [],
-    "version": "1.2.0"
+    "version": "1.5.0"
 }

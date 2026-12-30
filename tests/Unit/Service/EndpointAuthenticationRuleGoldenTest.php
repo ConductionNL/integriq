@@ -173,7 +173,7 @@ final class EndpointAuthenticationRuleGoldenTest extends TestCase {
 	 * @spec openspec/specs/rule-pipeline/spec.md
 	 */
 	public function testAKeyInACustomDashedHeaderIsFound(): void {
-		$bridge = $this->createMock(originalClassName: OpenRegisterCredentialBridge::class);
+		$bridge = $this->createMock(OpenRegisterCredentialBridge::class);
 		$bridge->expects($this->once())->method('authorizeApiKey')->with('secret-key', ['secret-key']);
 
 		$result = $this->runRule(

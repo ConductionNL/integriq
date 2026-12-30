@@ -169,7 +169,9 @@ final class GitHubIssuesPackageParityTest extends TestCase {
 	 *
 	 * The package writes the labels as tags and the first mapped assignee as `assignee`, so the
 	 * `labels` and `toegewezen` properties of the hand-written class are no longer written, and it
-	 * adds the dates and the result of the issue.
+	 * adds the dates and the result of the issue. The package writes no `externalReference`: it
+	 * finds the case through the issue's contract, while the hand-written class still finds its
+	 * cases by that field.
 	 *
 	 * @param string                    $name   The delivery fixture.
 	 * @param array<string, mixed>|null $stored The stored case, or null.
@@ -189,6 +191,7 @@ final class GitHubIssuesPackageParityTest extends TestCase {
 		$new           = $this->engine->executeMapping(self::mapping('github-issue-to-case'), $item);
 
 		$expected               = $old['fields'];
+		unset($expected['externalReference']);
 		$expected['properties'] = array_values(array_filter($expected['properties'], static fn (array $e): bool => in_array($e['name'], ['labels', 'toegewezen'], true) === false));
 		$added                  = ['assignee', 'tags', 'startDate', 'endDate', 'plannedEndDate', 'result'];
 		$this->assertEquals($expected, array_diff_key($new, array_flip($added)));
@@ -281,7 +284,7 @@ final class GitHubIssuesPackageParityTest extends TestCase {
 		);
 
 		$this->assertSame($old, $new['patch']);
-		$this->assertSame(['repository' => 'example-org/example-repo', 'number' => 42], $new['target']);
+		$this->assertSame(['repository' => 'example-org/example-repo', 'number' => 42, 'reference' => 'github:example-org/example-repo#42'], $new['target']);
 	}//end testIssuePatch()
 
 	/**
@@ -361,7 +364,7 @@ final class GitHubIssuesPackageParityTest extends TestCase {
 	}//end testPublishCandidate()
 
 	/**
-	 * The case fields a publish outcome writes equal PublishCaseMapper's.
+	 * The case fields a publish outcome writes equal PublishCaseMapper's, but for the `externalReference` the package leaves to the contract.
 	 *
 	 * @return void
 	 */
@@ -380,6 +383,7 @@ final class GitHubIssuesPackageParityTest extends TestCase {
 
 		foreach (['published' => $created, 'needs review' => $review] as $label => $outcome) {
 			$old = $mapper->fieldsFor(case: $case, outcome: $outcome);
+			unset($old['externalReference']);
 			$new = $this->engine->executeMapping(self::mapping('github-publish-outcome'), ['case' => $case, 'outcome' => $outcome, 'settings' => $settings]);
 			$this->assertEquals($old, $new, $label);
 		}

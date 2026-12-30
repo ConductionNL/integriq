@@ -97,6 +97,39 @@ class ExchangeRecurrenceTest extends TestCase {
 	}//end testARecurringJobRunsAgainAfterItsLastRunEnded()
 
 	/**
+	 * A recurring run that has been running for more than a day died; a fresh run, a single-run job and a job that is not running did not.
+	 *
+	 * @return void
+	 */
+	public function testOnlyARecurringRunOlderThanADayIsAbandoned(): void {
+		$rules = new ExchangeRunRules();
+		$now   = new \DateTimeImmutable('2026-12-28T12:00:00+00:00');
+		$daily = ['exchangeScope' => ['recurrence' => 'daily'], 'singleRun' => false, 'exchangeStatus' => 'running'];
+
+		$this->assertTrue($rules->abandoned(data: array_merge($daily, ['startedAt' => '2026-12-26T12:00:00+00:00']), now: $now));
+		$this->assertFalse($rules->abandoned(data: array_merge($daily, ['startedAt' => '2026-12-28T11:00:00+00:00']), now: $now));
+		$this->assertFalse($rules->abandoned(data: array_merge($daily, ['startedAt' => 'not a date']), now: $now));
+		$this->assertFalse($rules->abandoned(data: array_merge($daily, ['singleRun' => true, 'startedAt' => '2026-12-26T12:00:00+00:00']), now: $now));
+		$this->assertFalse($rules->abandoned(data: array_merge($daily, ['exchangeStatus' => 'failed', 'startedAt' => '2026-12-26T12:00:00+00:00']), now: $now));
+		$this->assertNull($rules->notQueued(data: array_merge($daily, ['startedAt' => '2026-12-26T12:00:00+00:00']), now: $now));
+		$this->assertNotNull($rules->notQueued(data: array_merge($daily, ['startedAt' => '2026-12-28T11:00:00+00:00']), now: $now));
+
+	}//end testOnlyARecurringRunOlderThanADayIsAbandoned()
+
+	/**
+	 * The dead run is recorded as failed with a reason that names its start.
+	 *
+	 * @return void
+	 */
+	public function testTheDeadRunIsRecordedAsFailed(): void {
+		$data = (new ExchangeRunRules())->recordedAsFailed(data: ['exchangeStatus' => 'running', 'startedAt' => '2026-12-26T12:00:00+00:00']);
+
+		$this->assertSame('failed', $data['exchangeStatus']);
+		$this->assertSame('The run that started at 2026-12-26T12:00:00+00:00 did not finish.', $data['exchangeError']);
+
+	}//end testTheDeadRunIsRecordedAsFailed()
+
+	/**
 	 * A request for a target and direction with a scope.
 	 *
 	 * @param string              $target    The exchange target.

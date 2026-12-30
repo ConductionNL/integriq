@@ -94,6 +94,8 @@ class SloCurriculumSourceAdapterTest extends TestCase {
 	 * @spec openspec/specs/slo-curriculum-import/spec.md#requirement-roots-are-discovered-through-slos-collection-routes-req-008
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/slo-curriculum-import/spec.md#scenario-discovery-lists-the-recorded-examenprogramma
 	 */
 	public function testDiscoveryListsTheRecordedRoots(): void {
 		$adapter = $this->adapter();
@@ -201,6 +203,8 @@ class SloCurriculumSourceAdapterTest extends TestCase {
 
 	/**
 	 * @return void
+	 *
+	 * @spec openspec/specs/slo-curriculum-import/spec.md#scenario-a-re-import-yields-the-same-ids
 	 */
 	public function testAReImportYieldsTheSameIds(): void {
 		$first = $this->adapter()->importFramework('fo-kerndoelen', self::TENANT, self::BURGERSCHAP);
@@ -213,6 +217,8 @@ class SloCurriculumSourceAdapterTest extends TestCase {
 
 	/**
 	 * @return void
+	 *
+	 * @spec openspec/specs/slo-curriculum-import/spec.md#scenario-a-subject-map-fills-only-the-top-level
 	 */
 	public function testASubjectMapFillsOnlyTheTopLevel(): void {
 		$course = '00000000-0000-4000-8000-0000000000c1';
@@ -288,6 +294,8 @@ class SloCurriculumSourceAdapterTest extends TestCase {
 
 	/**
 	 * @return void
+	 *
+	 * @spec openspec/specs/slo-curriculum-import/spec.md#scenario-a-tenant-id-that-is-not-a-uuid-is-refused
 	 */
 	public function testATenantIdThatIsNotAUuidIsRefusedBeforeAnyFetch(): void {
 		$client = $this->createMock(SloCurriculumClient::class);

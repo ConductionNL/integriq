@@ -176,6 +176,19 @@ class ObjectService {
 	}
 
 	/**
+	 * Search objects of a register and schema named by slug, as stored rows.
+	 *
+	 * @param \OCA\OpenRegister\Contract\RegisterSchemaSlugs $target The register and schema slugs.
+	 * @param array $filters Filters on the object data.
+	 * @param bool $_rbac Apply RBAC filters when true.
+	 * @param bool $_multitenancy Apply multitenancy filters when true.
+	 * @return ObjectEntity[]|int
+	 */
+	public function searchObjectsBySlug($target, array $filters = [], bool $_rbac = true, bool $_multitenancy = true): array|int {
+		return [];
+	}
+
+	/**
 	 * Get a mapper for the given register/schema (ADR-008 register/schema
 	 * targetType dispatch, e.g. NRPS roster reads).
 	 *

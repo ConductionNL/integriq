@@ -192,7 +192,7 @@ class EventServiceActionDispatchGoldenTest extends TestCase {
 			}
 		);
 
-		$flows = $this->createMock(originalClassName: EngineFlowRunnerInterface::class);
+		$flows = $this->createMock(EngineFlowRunnerInterface::class);
 		$flows->method('runAsUser')->willReturnCallback(
 			function ($flowId, $triggerSource, $runAs, $subject = []) {
 				$this->log[] = ['flows.runAsUser', $flowId, $triggerSource, $runAs, $this->mask(value: $subject)];
@@ -393,6 +393,8 @@ class EventServiceActionDispatchGoldenTest extends TestCase {
 	 * Every case behaves as the golden file records.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/nextcloud-event-triggers/spec.md#scenario-a-failed-start-dead-letters-like-any-delivery
 	 */
 	public function testEveryCaseMatchesTheGoldenFile(): void {
 		$actual = [];

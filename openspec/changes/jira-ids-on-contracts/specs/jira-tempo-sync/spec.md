@@ -1,0 +1,77 @@
+# jira-tempo-sync: delta for jira-ids-on-contracts
+
+## ADDED Requirements
+
+### Requirement: A synced Jira issue's ids live on its contract, not on its case
+
+The Jira package MUST NOT write a Jira key, browse address or origin marker onto a dossiq case.
+The issue's `jira-issues` contract MUST keep the issue id as `originId`, the issue key as
+`originKey` and its browse address as `originUrl`. Every step that needs the Jira key of a
+case MUST read it from the contracts whose target the case is (the mapping function
+`contractLinks`), and MAY fall back to `originSystem`/`originIdentifier` or the `externeSleutel`
+property only for a case written before this change that has not been migrated yet. The case's
+`identifier` stays the issue key on create: it is the value people search a case by, and it is
+kept until the case page shows the contract's key (integriq#5301).
+
+#### Scenario: A synced Jira case holds no Jira id
+
+- GIVEN a Jira issue synced through `jira-issue-upsert` on a site
+- WHEN its case is written
+- THEN the case has no `externeSleutel`, `issueUrl`, `originSystem` or `originIdentifier`
+- AND the issue's contract has `originKey` (for example `GO-42`) and `originUrl` (`<site>/browse/GO-42`)
+
+#### Scenario: Write-back finds the issue through the contract
+
+- GIVEN a case without Jira fields that is the target of a `jira-issues` contract with `originKey` `CON-42`
+- WHEN its title, assignee, status or a public note changes, or a time entry on it is written to Tempo
+- THEN `case-to-jira-issue-fields`, `case-to-jira-assignee`, `case-to-jira-transition`, `note-to-jira-comment`, `jira-note-pending` and `time-entry-to-tempo-worklog` target `CON-42`
+
+#### Scenario: The contract wins over an old field
+
+- GIVEN a case that still carries `originIdentifier` `CON-1` and whose contract has `originKey` `CON-2`
+- THEN the write-back targets `CON-2`; without the contract key it targets `CON-1`
+
+#### Scenario: The reconcile reads the key from the contract
+
+- GIVEN a stored case of a configured project without the `externeSleutel` property
+- WHEN the reconcile reads a page of cases
+- THEN `jira-case-stored` and `jira-reconcile-page-ask` take its key from its contract
+
+### Requirement: The GitHub publish guard reads the contract
+
+`case-to-github-issue` MUST give the skip reason `synced from another tracker` for a case that
+is the target of a contract of a synchronization other than `github-issues`, whether or not the
+case carries `originSystem`. A case whose only contract is its own `github-issues` contract is not
+blocked by this rule.
+
+#### Scenario: A Jira case is never published to GitHub
+
+- GIVEN a ready-to-publish case without `originSystem` that is the target of a `jira-issues` contract
+- WHEN `case-to-github-issue` maps it
+- THEN `skipReason` is `synced from another tracker`
+
+### Requirement: Existing cases hand their Jira ids to their contracts
+
+`occ integriq:contracts:adopt-case-jira-ids` MUST page through every dossiq case and, for a Jira
+case (`originSystem` `jira-cloud`, or a Jira key in `externeSleutel`) that is the target of a
+`jira-issues` contract (by slug or by the synchronization's uuid): set the contract's `originKey`
+and `originUrl` where it holds none, then save the case silently without `originSystem`,
+`originIdentifier`, `externeSleutel` and `issueUrl`, changing nothing else. A Jira case without
+such a contract MUST be left as it is and counted. Without `--apply` it MUST only count.
+
+#### Scenario: A dry run changes nothing
+
+- GIVEN two Jira cases, one with a `jira-issues` contract, and one case of dossiq's own
+- WHEN the command runs without `--apply`
+- THEN nothing is saved and it reports 3 scanned, 2 Jira cases, 1 without a contract, 1 contract to update and 1 case to clear
+
+#### Scenario: An apply moves the ids
+
+- GIVEN a Jira case with a `jira-issues` contract that has no `originKey`
+- WHEN the command runs with `--apply`
+- THEN the contract gets the key and address, and the case is saved silently without its four Jira values
+
+#### Scenario: A GitHub case is left alone
+
+- GIVEN a GitHub case whose `externeSleutel` is `owner/repo#n`
+- THEN the command does not count or change it

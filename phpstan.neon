@@ -19,6 +19,8 @@ parameters:
         # gate 23 (consumer-auth-on-openregister): OpenRegister's credential
         # checks, the real files copied from openregister development 75088d6237.
         - tests/stubs/OCA/OpenRegister/Exception/AuthenticationException.php
+        # Named in @throws tags, so phpstan must know it is a Throwable.
+        - tests/stubs/OCA/OpenRegister/Exception/ValidationException.php
         - tests/stubs/OCA/OpenRegister/Service/AuthorizationService.php
         - tests/stubs/OCA/OpenRegister/Service/Consumer/ConsumerSource.php
         - tests/stubs/OCA/OpenRegister/Service/Consumer/ResolvedConsumer.php
@@ -29,6 +31,9 @@ parameters:
         # source-entity-reader: OpenRegister's entity-read contract (openregister#16592).
         - tests/stubs/OCA/OpenRegister/Service/Flow/FlowEntityReadRequest.php
         - tests/stubs/OCA/OpenRegister/Service/Flow/RegisterFlowEntityReadersEvent.php
+        # integriq-flow-nodes: the palette event FlowNodeListener answers, so the
+        # listener's IEventListener<RegisterFlowNodesEvent> generic resolves.
+        - tests/stubs/OCA/OpenRegister/Service/Flow/RegisterFlowNodesEvent.php
     # App-specific only. The base already sets level, paths, bootstrapFiles,
     # excludePaths, scanDirectories and every fleet-wide ignore.
     excludePaths:

@@ -69,7 +69,7 @@ class CallServiceResidencyTest extends TestCase {
 	 * @return CallService
 	 */
 	private function service(?bool $euOnly): CallService {
-		$objectService = $this->createMock(originalClassName: ObjectService::class);
+		$objectService = $this->createMock(ObjectService::class);
 		$objectService->method('saveObject')->willReturnCallback(
 			function ($object = [], ObjectSaveOptions $options = new ObjectSaveOptions()) {
 				$register = $options->target->register;
@@ -82,7 +82,7 @@ class CallServiceResidencyTest extends TestCase {
 			}
 		);
 
-		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$appConfig = $this->createMock(IAppConfig::class);
 		$appConfig->method('hasKey')->willReturn(false);
 		$appConfig->method('getValueInt')->willReturnArgument(2);
 		$appConfig->method('getValueBool')->willReturnCallback(
@@ -99,28 +99,28 @@ class CallServiceResidencyTest extends TestCase {
 			}
 		);
 
-		$clock = $this->createMock(originalClassName: ClockInterface::class);
+		$clock = $this->createMock(ClockInterface::class);
 		$clock->method('now')->willReturn(new DateTimeImmutable('2026-11-13T12:00:00+00:00'));
 
-		$brokered = $this->createMock(originalClassName: BrokeredCallService::class);
+		$brokered = $this->createMock(BrokeredCallService::class);
 		$brokered->method('hasCredentialRef')->willReturn(false);
 
 		$service = new CallService(
 			objectService: $objectService,
 			loader: new ArrayLoader([]),
-			authenticationService: $this->createMock(originalClassName: AuthenticationService::class),
+			authenticationService: $this->createMock(AuthenticationService::class),
 			appConfig: $appConfig,
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			logger: $this->createMock(LoggerInterface::class),
 			brokeredCallService: $brokered,
 			sensitiveFieldRegistry: new SensitiveFieldRegistry(),
 			bodyCapturePolicy: new BodyCapturePolicy(
 				appConfig: $appConfig,
 				clock: $clock,
-				userSession: $this->createMock(originalClassName: IUserSession::class)
+				userSession: $this->createMock(IUserSession::class)
 			),
 		);
 
-		$this->client = $this->createMock(originalClassName: Client::class);
+		$this->client = $this->createMock(Client::class);
 		$property = new ReflectionProperty(CallService::class, 'client');
 		$property->setValue($service, $this->client);
 
@@ -165,6 +165,8 @@ class CallServiceResidencyTest extends TestCase {
 	 * With the mode on, a source without residency is refused and no request leaves.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/data-residency/spec.md#scenario-a-call-to-an-unknown-destination-is-refused
 	 */
 	public function testAnUnknownDestinationIsRefusedBeforeSending(): void {
 		$service = $this->service(euOnly: true);
@@ -194,6 +196,8 @@ class CallServiceResidencyTest extends TestCase {
 	 * With the mode on, a source in the EU is called.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/data-residency/spec.md#scenario-a-call-to-an-eu-destination-goes-out
 	 */
 	public function testAnEuDestinationIsCalled(): void {
 		$service = $this->service(euOnly: true);
@@ -208,6 +212,8 @@ class CallServiceResidencyTest extends TestCase {
 	 * A settings read that fails refuses a source without residency.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/data-residency/spec.md#scenario-a-failed-settings-read-refuses-rather-than-sends
 	 */
 	public function testABrokenSettingsReadRefuses(): void {
 		$service = $this->service(euOnly: null);

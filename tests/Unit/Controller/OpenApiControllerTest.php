@@ -39,12 +39,12 @@ class OpenApiControllerTest extends TestCase {
 	 * @return OpenApiController The controller.
 	 */
 	private function controller(string $appPath): OpenApiController {
-		$appManager = $this->createMock(originalClassName: IAppManager::class);
+		$appManager = $this->createMock(IAppManager::class);
 		$appManager->method('getAppPath')->willReturn($appPath);
 		$appManager->method('getAppVersion')->willReturn('9.8.7');
 
 		return new OpenApiController(
-			request: $this->createMock(originalClassName: IRequest::class),
+			request: $this->createMock(IRequest::class),
 			appManager: $appManager
 		);
 	}//end controller()
@@ -53,6 +53,8 @@ class OpenApiControllerTest extends TestCase {
 	 * The shipped document is served with the installed version, readable from any origin.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/api-contract/spec.md#scenario-anyone-can-read-the-api-description
 	 */
 	public function testServesTheShippedDocument(): void {
 		$response = $this->controller(appPath: dirname(__DIR__, 3))->show();

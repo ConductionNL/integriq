@@ -409,6 +409,8 @@ class CardfeedSyncServiceTest extends TestCase {
 	 * A replayed sync — the provider returning the same transactions — persists no
 	 * new batch and emits no synced event on the second sweep. REQ-004.
 	 *
+	 * @spec openspec/specs/corporate-card-feed/spec.md#scenario-a-replayed-sync-does-not-re-emit-already-seen-transactions
+	 *
 	 * @return void
 	 */
 	public function testSyncAllIsIdempotentOnReplay(): void {
@@ -440,13 +442,18 @@ class CardfeedSyncServiceTest extends TestCase {
 	/**
 	 * A disabled account is skipped — no provider call, no synced event (REQ-003).
 	 *
+	 * @spec openspec/specs/corporate-card-feed/spec.md#scenario-a-disabled-account-is-skipped-not-called
+	 *
 	 * @return void
 	 */
 	public function testSyncAllSkipsDisabledAccount(): void {
 		$account = $this->activeAccount(['lifecycleState' => 'disabled']);
 		$this->objectService->method('findAll')->willReturn(['results' => [$account], 'total' => 1]);
+		$this->objectService->method('find')->willReturn($this->sourceEntity());
 		$this->captureSaves();
 
+		// The source resolves and the provider would answer, so only the lifecycle guard keeps the call away.
+		$this->logProvider->method('listTransactions')->willReturn([['transactionId' => 'CTX-1']]);
 		$this->logProvider->expects($this->never())->method('listTransactions');
 
 		$batches = $this->service->syncAll();

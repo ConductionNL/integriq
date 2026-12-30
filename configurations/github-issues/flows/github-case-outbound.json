@@ -78,7 +78,8 @@
                 "event": "object.updated",
                 "ignoreWritesFrom": [
                     "github-issue-inbound",
-                    "github-case-outbound"
+                    "github-case-outbound",
+                    "github-case-publish"
                 ],
                 "register": "dossiq",
                 "schema": "case"
@@ -174,7 +175,7 @@
         },
         {
             "config": {
-                "idPosition": "case.externalReference",
+                "idPosition": "out.target.reference",
                 "matchByOriginIdOnly": true,
                 "output": "contract",
                 "synchronization": "github-issues"
@@ -241,11 +242,11 @@
                 "compare": "semantic",
                 "match": [
                     {
-                        "property": "externalReference",
-                        "value": "{{case.externalReference}}"
+                        "property": "@self.uuid",
+                        "value": "{{case.uuid}}"
                     }
                 ],
-                "operation": "upsert",
+                "operation": "update",
                 "output": "labelsWritten",
                 "payloadFrom": "changes.labelWrite",
                 "register": "dossiq",

@@ -137,6 +137,13 @@ class IdpRegistrationTesterTest extends TestCase {
 		$this->assertStringNotContainsString('top-secret-value', json_encode($checks));
 	}
 
+	/**
+	 * A credential that cannot be read is reported by its role while the metadata check still passes.
+	 *
+	 * @spec openspec/specs/idp-broker-configuration/spec.md#scenario-test-reports-a-missing-credential-by-role
+	 *
+	 * @return void
+	 */
 	public function testAMissingCredentialIsReportedByItsRole(): void {
 		$this->bodies['https://idp.example/metadata'] = self::METADATA;
 		$this->refusedRoles = ['salt'];

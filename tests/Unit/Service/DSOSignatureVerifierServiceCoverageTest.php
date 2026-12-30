@@ -129,7 +129,7 @@ class DSOSignatureVerifierServiceCoverageTest extends TestCase {
 
 		$this->logger = $this->createMock(LoggerInterface::class);
 		$this->service = new DSOSignatureVerifierService(
-			webhookSignatureService: new WebhookSignatureService($this->createMock(LoggerInterface::class)),
+			webhookSigner: new WebhookSignatureService($this->createMock(LoggerInterface::class)),
 			logger: $this->logger,
 		);
 

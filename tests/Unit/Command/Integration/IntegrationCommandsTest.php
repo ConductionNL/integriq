@@ -265,7 +265,7 @@ class IntegrationCommandsTest extends TestCase {
 		$synchronization = self::entity(uuid: 'y-1');
 		$this->resolves(schema: 'synchronization', reference: 'y-1', object: $synchronization);
 		$ranAsSystem = null;
-		$sync        = $this->createMock(originalClassName: SynchronizationServiceInterface::class);
+		$sync        = $this->createMock(SynchronizationServiceInterface::class);
 		$sync->expects($this->once())->method(constraint: 'synchronize')->willReturnCallback(
 			static function () use (&$ranAsSystem): array {
 				$ranAsSystem = (new SystemOperationContext())->isActive();

@@ -98,11 +98,11 @@ class OcdsBulkConnectorFragmentTest extends TestCase {
 	private function mappingService(): MappingService {
 		return OpenRegisterMappingEngine::mappingService(
 			test: $this,
-			callService: $this->createMock(originalClassName: CallService::class),
-			fileService: $this->createMock(originalClassName: FileService::class),
-			objectService: $this->createMock(originalClassName: ObjectService::class),
-			orObjectService: $this->createMock(originalClassName: OrObjectService::class),
-			synchronizationContractService: $this->createMock(originalClassName: SynchronizationContractService::class),
+			callService: $this->createMock(CallService::class),
+			fileService: $this->createMock(FileService::class),
+			objectService: $this->createMock(ObjectService::class),
+			orObjectService: $this->createMock(OrObjectService::class),
+			synchronizationContractService: $this->createMock(SynchronizationContractService::class),
 		);
 	}//end mappingService()
 
@@ -116,7 +116,7 @@ class OcdsBulkConnectorFragmentTest extends TestCase {
 	 * @return void
 	 */
 	#[DataProvider('fragmentProvider')]
-	public function testTheExportIsReadAsJsonlAndTheJobShipsDisabled(string $filename): void {
+	public function testTheExportIsReadAsJsonlAndTheJobShipsDisabled(string $filename, mixed ...$providerRest): void {
 		$objects      = $this->objects(filename: $filename);
 		$sourceConfig = $objects['synchronization']['sourceConfig'];
 
@@ -183,7 +183,7 @@ class OcdsBulkConnectorFragmentTest extends TestCase {
 	 * @return void
 	 */
 	#[DataProvider('fragmentProvider')]
-	public function testASparseReleaseLeavesAbsentFieldsOut(string $filename): void {
+	public function testASparseReleaseLeavesAbsentFieldsOut(string $filename, mixed ...$providerRest): void {
 		$release = [
 			'ocid'   => 'ocds-70d2nz-000ee428',
 			'date'   => '2006-01-01T00:00:00.000Z',

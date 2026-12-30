@@ -69,8 +69,8 @@ class ConnectionCallDeclarationTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		parent::setUp();
-		$this->store       = $this->createMock(originalClassName: ConnectionStoreInterface::class);
-		$this->callService = $this->createMock(originalClassName: CallServiceInterface::class);
+		$this->store       = $this->createMock(ConnectionStoreInterface::class);
+		$this->callService = $this->createMock(CallServiceInterface::class);
 
 		$source = new ObjectEntity();
 		$source->setUuid('src-passwork');
