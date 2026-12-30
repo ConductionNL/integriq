@@ -109,8 +109,8 @@ class ApprovalService implements ApprovalServiceInterface {
 	 * @param IURLGenerator $urlGenerator Builds the Pending Approvals deep link.
 	 * @param LoggerInterface $logger Logger for non-fatal diagnostics.
 	 * @param ExecutionTraceService|null $traceService Persists the traced run's execution_trace at
-	 *                                                          suspension/resume (execution-trace REQ-004). Nullable + defaulted so
-	 *                                                          pre-existing positional test instantiations keep working unmodified.
+	 *                                                 suspension/resume (execution-trace REQ-004). Nullable + defaulted so
+	 *                                                 pre-existing positional test instantiations keep working unmodified.
 	 * @param ORTaskService|null $taskService OpenRegister's shared task service: every suspension mirrors ONE
 	 *                                        shared task through it and every decision closes that mirror
 	 *                                        (hitl-on-shared-tasks D-1). Nullable + defaulted for the same

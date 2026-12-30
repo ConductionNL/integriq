@@ -336,7 +336,11 @@ class EmlParser {
 			return $decoded;
 		}
 
-		return (is_string($converted) === true) ? $converted : $decoded;
+		if (is_string($converted) === true) {
+			return $converted;
+		}
+
+		return $decoded;
 
 	}//end decodeWord()
 

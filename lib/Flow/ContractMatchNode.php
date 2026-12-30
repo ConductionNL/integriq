@@ -474,8 +474,8 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 	 * @param array<int, string> $originIds The page's origin ids, deduplicated.
 	 * @param string $stepId The step id, for the failure message.
 	 * @param bool $acrossSyncs Match on origin id alone, across every
-	 *                                     synchronization (`matchByOriginIdOnly`,
-	 *                                     the legacy `findContractByOriginIdOnly`).
+	 *                          synchronization (`matchByOriginIdOnly`,
+	 *                          the legacy `findContractByOriginIdOnly`).
 	 *
 	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag) Mirrors the legacy indexer's own flag.
 	 *
