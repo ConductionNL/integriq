@@ -29,6 +29,7 @@ A humaniq `PayrollHandoff` that reaches `klaargezet` MUST be delivered once to t
 - GIVEN a fresh install
 - WHEN the seed configuration is imported
 - THEN templates for the Loket.nl API, the Nmbrs API and an SFTP file drop exist, disabled, each naming its credential by broker reference and holding no secret value
+- @e2e exclude covered by `tests/Unit/Settings/PayrollBureauSetsTest.php::testTheSourceIsDormantAndHoldsNoSecret` (phpunit); the three bureau sources are seeded disabled, and where a client secret is present it is a broker reference by credential name, never a value (the SFTP drop carries no credential; the administrator brokers one when setting it up)
 
 ### Requirement: A learning platform learns who works where, and finished trainings come back (REQ-HRX-002)
 
