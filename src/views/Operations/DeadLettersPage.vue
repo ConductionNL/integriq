@@ -159,17 +159,28 @@ export default {
 		async openQueueThatHoldsEntries() {
 			try {
 				const [events, sync] = await Promise.all([
-					axios.get(generateUrl('/apps/integriq/api/events/dead-letter'), { params: { limit: 1 } }),
-					axios.get(generateUrl('/apps/integriq/api/sync-dead-letter'), { params: { limit: 1 } }),
+					this.queueCount('/apps/integriq/api/events/dead-letter'),
+					this.queueCount('/apps/integriq/api/sync-dead-letter'),
 				])
-				const eventCount = events.data?.results?.length || 0
-				const syncCount = sync.data?.results?.length || 0
-				if (eventCount === 0 && syncCount > 0) {
+				if (events === 0 && sync > 0) {
 					this.activeQueue = 'sync'
 				}
 			} catch {
 				// Keep the default queue when either count cannot be read.
 			}
+		},
+
+		/**
+		 * How many entries the first page of a queue holds (at most one is asked for).
+		 *
+		 * @param {string} path The queue's list endpoint.
+		 * @return {Promise<number>} The number of entries returned.
+		 *
+		 * @spec openspec/specs/dead-letter-replay/spec.md
+		 */
+		async queueCount(path) {
+			const res = await axios.get(generateUrl(path), { params: { limit: 1 } })
+			return res.data?.results?.length || 0
 		},
 
 		/**

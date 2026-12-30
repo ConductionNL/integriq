@@ -87,6 +87,18 @@ export default {
 		},
 
 		/**
+		 * Take the rows and the total from a list answer.
+		 *
+		 * @param {object|null} data The answer, or null for an empty list.
+		 * @return {void}
+		 * @spec openspec/specs/dead-letter-replay/spec.md#requirement-sync-item-dead-letter-listing-with-filters-and-pagination-req-dlr-007
+		 */
+		applyList(data) {
+			this.rows = data?.results || []
+			this.total = data?.total || this.rows.length
+		},
+
+		/**
 		 * Fetch the rows of the current page.
 		 *
 		 * @return {Promise<void>}
@@ -99,12 +111,10 @@ export default {
 				const res = await axios.get(generateUrl(this.listPath()), {
 					params: { ...this.listParams(), limit: this.pageSize, offset: this.offset },
 				})
-				this.rows = res.data?.results || []
-				this.total = res.data?.total || this.rows.length
+				this.applyList(res.data)
 			} catch {
 				showError(this.listFailedText())
-				this.rows = []
-				this.total = 0
+				this.applyList(null)
 			} finally {
 				this.loading = false
 			}
