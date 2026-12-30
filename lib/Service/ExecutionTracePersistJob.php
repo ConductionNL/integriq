@@ -7,8 +7,8 @@
  * ExecutionTraceService::persistLater() queued, so the call answered without
  * waiting for the OpenRegister create (integriq#5842).
  *
- * @category BackgroundJob
- * @package  OCA\Integriq\BackgroundJob
+ * @category Service
+ * @package  OCA\Integriq\Service
  *
  * @author    Conduction Development Team <info@conduction.nl>
  * @copyright 2026 Conduction B.V.
@@ -24,9 +24,8 @@
 
 declare(strict_types=1);
 
-namespace OCA\Integriq\BackgroundJob;
+namespace OCA\Integriq\Service;
 
-use OCA\Integriq\Service\ExecutionTraceService;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\QueuedJob;
 use Psr\Log\LoggerInterface;

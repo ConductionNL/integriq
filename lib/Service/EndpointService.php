@@ -1203,12 +1203,11 @@ class EndpointService implements EndpointServiceInterface {
 
 		try {
 			// A finished trace is written by a background job (integriq#5842).
-			$this->executionTraceService->persistLater(trace: $trace, ending: new TraceEnding(status: $status, error: $error, resume: $resume));
+			$ending = new TraceEnding(status: $status, error: $error, kind: TraceEnding::kindOf(resume: $resume));
+			$this->executionTraceService->persistLater(trace: $trace, ending: $ending);
 		} catch (\Throwable $exception) {
-			$this->logger->warning(
-				'EndpointService: failed to persist execution_trace.',
-				['traceId' => $trace->getTraceId(), 'exception' => $exception->getMessage()]
-			);
+			$context = ['traceId' => $trace->getTraceId(), 'exception' => $exception->getMessage()];
+			$this->logger->warning('EndpointService: failed to persist execution_trace.', $context);
 		}
 
 	}//end finalizeTrace()

@@ -16,8 +16,8 @@ Nextcloud does not end the response before shutdown functions run, so the only w
 
 ## Impact
 
-- `ExecutionTraceService` gains `persistLater()` and `persistQueued()`; `persist()` is unchanged.
-- New `ExecutionTracePersistJob` (a queued job).
+- `ExecutionTraceService` gains `persistLater()` (taking a `TraceEnding`: status, error, resume) and `persistQueued()`; `persist()` is unchanged.
+- New `ExecutionTracePersistJob` (a queued job), kept in `lib/Service` next to the service that queues it.
 - `EndpointService::finalizeTrace()` queues a finished trace instead of writing it.
 - Story: ConductionNL/integriq#5842.
 

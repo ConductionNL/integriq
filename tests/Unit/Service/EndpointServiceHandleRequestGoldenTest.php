@@ -246,7 +246,7 @@ class EndpointServiceHandleRequestGoldenTest extends TestCase {
 		);
 		$traces->method('persistLater')->willReturnCallback(
 			function (ExecutionTraceContext $trace, TraceEnding $ending) use ($record): bool {
-				$record($trace, $ending->status, $ending->error, $ending->resume);
+				$record($trace, $ending->status, $ending->error, $ending->isResume());
 				return true;
 			}
 		);

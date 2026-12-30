@@ -200,7 +200,7 @@ class EndpointServiceBookkeepingTest extends TestCase {
 					static fn (ExecutionTraceContext $persisted): bool => $persisted === $trace
 						&& array_column($persisted->getSteps(), 'type') === ['rule', 'mapping', 'call']
 				),
-				$this->callback(static fn (TraceEnding $ending): bool => $ending->status === 'success' && $ending->resume === false)
+				$this->callback(static fn (TraceEnding $ending): bool => $ending->status === 'success' && $ending->isResume() === false)
 			)
 			->willReturn(true);
 
@@ -307,7 +307,7 @@ class EndpointServiceBookkeepingTest extends TestCase {
 		$traces = $this->createMock(ExecutionTraceService::class);
 		$traces->expects($this->once())->method('persistLater')->willReturnCallback(
 			function (ExecutionTraceContext $trace, TraceEnding $ending) use (&$persisted): bool {
-				$persisted = ['trace' => $trace, 'status' => $ending->status, 'resume' => $ending->resume, 'error' => $ending->error];
+				$persisted = ['trace' => $trace, 'status' => $ending->status, 'resume' => $ending->isResume(), 'error' => $ending->error];
 				return new ObjectEntity();
 			}
 		);

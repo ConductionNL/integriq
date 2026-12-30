@@ -9,7 +9,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Tests\Unit\Service;
 
-use OCA\Integriq\BackgroundJob\ExecutionTracePersistJob;
+use OCA\Integriq\Service\ExecutionTracePersistJob;
 use OCA\Integriq\Service\ExecutionTraceService;
 use OCA\Integriq\Service\Helper\ExecutionTraceContext;
 use OCA\Integriq\Service\Helper\ExecutionTraceContextInterface;
@@ -101,7 +101,7 @@ final class ExecutionTraceServicePersistLaterTest extends TestCase {
 		$service = $this->service($this->savingObjectService(status: $status), $jobList);
 		$trace = new ExecutionTraceContext(entryPoint: 'endpoint', traceId: 'trace-resumed');
 
-		$this->assertFalse($service->persistLater(trace: $trace, ending: new TraceEnding(status: 'success', resume: true)));
+		$this->assertFalse($service->persistLater(trace: $trace, ending: new TraceEnding(status: 'success', kind: TraceEnding::RESUME)));
 		$this->assertSame('success', $status);
 	}//end testAResumeIsWrittenInTheRequest()
 

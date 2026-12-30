@@ -7,9 +7,9 @@ declare(strict_types=1);
  * SPDX-License-Identifier: EUPL-1.2
  */
 
-namespace OCA\Integriq\Tests\Unit\BackgroundJob;
+namespace OCA\Integriq\Tests\Unit\Service;
 
-use OCA\Integriq\BackgroundJob\ExecutionTracePersistJob;
+use OCA\Integriq\Service\ExecutionTracePersistJob;
 use OCA\Integriq\Service\ExecutionTraceService;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\AppFramework\Utility\ITimeFactory;
