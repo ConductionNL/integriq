@@ -110,8 +110,13 @@ class SyncDeadLetterController extends Controller {
 		$from = $this->request->getParam('from');
 		$to = $this->request->getParam('to');
 		$rows = [];
+		$names = [];
 		foreach ($entries as $entry) {
 			$data = $entry->getObject();
+			if (($data['created'] ?? null) === null) {
+				$data['created'] = $entry->getCreated()?->format('c');
+			}
+
 			if (in_array(($data['status'] ?? ''), $statuses, true) === false) {
 				continue;
 			}
@@ -121,11 +126,48 @@ class SyncDeadLetterController extends Controller {
 			}
 
 			$data['errorPreview'] = $this->truncate(value: (string)($data['error'] ?? ''), length: 200);
+			$data['synchronizationName'] = $this->synchronizationName(id: (string)($data['synchronization'] ?? ''), names: $names);
 			$rows[] = $data;
 		}
 
-		return new JSONResponse(['results' => $rows, 'total' => count($rows)]);
+		$total = count($rows);
+		if (isset($matches['total']) === true) {
+			$total = (int)$matches['total'];
+		}
+
+		return new JSONResponse(['results' => $rows, 'total' => max($total, count($rows))]);
 	}//end index()
+
+	/**
+	 * The display name of a synchronization, looked up once per listing.
+	 *
+	 * @param string              $id    The synchronization uuid.
+	 * @param array<string,string> $names The names resolved so far in this listing.
+	 *
+	 * @return string The name, or an empty string when it cannot be read.
+	 */
+	private function synchronizationName(string $id, array &$names): string {
+		if ($id === '') {
+			return '';
+		}
+
+		if (isset($names[$id]) === false) {
+			$names[$id] = '';
+			try {
+				$found = $this->orObjectService->find(
+					id: $id,
+					options: new ObjectFindOptions(register: 'integriq', schema: 'synchronization'),
+					_rbac: false
+				);
+				$names[$id] = (string)(($found?->getObject() ?? [])['name'] ?? '');
+			} catch (\Throwable $exception) {
+				$names[$id] = '';
+			}
+		}
+
+		return $names[$id];
+
+	}//end synchronizationName()
 
 	/**
 	 * Whether a `created` timestamp falls within an optional [from, to] window.

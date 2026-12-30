@@ -61,7 +61,9 @@
 </template>
 
 <script>
+import axios from '@nextcloud/axios'
 import { translate as t } from '@nextcloud/l10n'
+import { generateUrl } from '@nextcloud/router'
 import { NcAppContent, NcButton } from '@nextcloud/vue'
 import EventDeliveriesPage from '../EventDelivery/EventDeliveriesPage.vue'
 import SyncDeadLetterPage from '../Synchronization/SyncDeadLetterPage.vue'
@@ -137,8 +139,38 @@ export default {
 		},
 	},
 
+	mounted() {
+		if (this.$route?.query?.[QUEUE_PARAM] === undefined) {
+			this.openQueueThatHoldsEntries()
+		}
+	},
+
 	methods: {
 		t,
+
+		/**
+		 * Open the sync queue when it holds entries and the event queue is
+		 * empty, so the page does not open on an empty list.
+		 *
+		 * @return {Promise<void>}
+		 *
+		 * @spec openspec/specs/dead-letter-replay/spec.md
+		 */
+		async openQueueThatHoldsEntries() {
+			try {
+				const [events, sync] = await Promise.all([
+					axios.get(generateUrl('/apps/integriq/api/events/dead-letter'), { params: { limit: 1 } }),
+					axios.get(generateUrl('/apps/integriq/api/sync-dead-letter'), { params: { limit: 1 } }),
+				])
+				const eventCount = events.data?.results?.length || 0
+				const syncCount = sync.data?.results?.length || 0
+				if (eventCount === 0 && syncCount > 0) {
+					this.activeQueue = 'sync'
+				}
+			} catch {
+				// Keep the default queue when either count cannot be read.
+			}
+		},
 
 		/**
 		 * Switch queue and reflect it in the URL, without stacking a history

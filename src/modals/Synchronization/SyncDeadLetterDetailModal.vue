@@ -60,8 +60,17 @@
 					</p>
 				</div>
 
+				<p class="deadLetterDetail__origin" data-testid="dead-letter-synchronization">
+					{{ t('integriq', 'Synchronization') }}:
+					<a :href="synchronizationUrl">{{ entry.synchronizationName || entry.synchronization }}</a>
+				</p>
+
 				<h3>{{ t('integriq', 'Error') }}</h3>
-				<p class="deadLetterDetail__error">{{ entry.error }}</p>
+				<p class="deadLetterDetail__error">{{ errorMessage }}</p>
+				<details v-if="errorMessage !== entry.error">
+					<summary>{{ t('integriq', 'Details') }}</summary>
+					<p class="deadLetterDetail__error">{{ entry.error }}</p>
+				</details>
 
 				<h3>{{ t('integriq', 'Attempt timeline') }}</h3>
 				<ol
@@ -69,7 +78,7 @@
 					class="deadLetterDetail__timeline"
 					data-testid="attempt-timeline">
 					<li v-for="(attempt, idx) in attempts" :key="idx">
-						<span class="deadLetterDetail__time">{{ attempt.at }}</span>
+						<span class="deadLetterDetail__time">{{ formatTime(attempt.at) }}</span>
 						<span
 							v-if="attempt.error"
 							class="deadLetterDetail__attemptError"
@@ -130,6 +139,7 @@
 <script>
 import { CnDialog } from '@conduction/nextcloud-vue'
 import { translate as t } from '@nextcloud/l10n'
+import { generateUrl } from '@nextcloud/router'
 import { NcButton } from '@nextcloud/vue'
 import deadLetterDetail from '../../mixins/deadLetterDetail.js'
 
@@ -184,10 +194,41 @@ export default {
 		badgeClass() {
 			return `deadLetterDetail__badge--${this.entry?.status || 'unknown'}`
 		},
+
+		/**
+		 * The error without the PHP exception class and file prefix.
+		 *
+		 * @return {string}
+		 * @spec openspec/specs/dead-letter-replay/spec.md#requirement-sync-item-dead-letter-inspection-req-dlr-008
+		 */
+		errorMessage() {
+			return String(this.entry?.error || '').replace(/^(?:[\\\w]+\\)+\w+:\s*/, '').replace(/\s+in\s+\S+\.php:\d+.*$/s, '')
+		},
+
+		/**
+		 * Link to the synchronization the entry came from.
+		 *
+		 * @return {string}
+		 * @spec openspec/specs/dead-letter-replay/spec.md#requirement-sync-item-dead-letter-inspection-req-dlr-008
+		 */
+		synchronizationUrl() {
+			return generateUrl(`/apps/integriq/synchronizations/${this.entry?.synchronization}`)
+		},
 	},
 
 	methods: {
 		t,
+		/**
+		 * A timestamp in the reader's locale.
+		 *
+		 * @param {string|null} value An ISO 8601 timestamp.
+		 * @return {string}
+		 * @spec openspec/specs/dead-letter-replay/spec.md#requirement-sync-item-dead-letter-inspection-req-dlr-008
+		 */
+		formatTime(value) {
+			return value ? new Date(value).toLocaleString() : '—'
+		},
+
 		/**
 		 * The app-relative URL of a verb on one sync dead letter.
 		 *
