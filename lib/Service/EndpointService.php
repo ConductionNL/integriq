@@ -471,6 +471,17 @@ class EndpointService implements EndpointServiceInterface {
 	private array $deprecationHeaders = [];
 
 	/**
+	 * The api_product each endpoint (by uuid) resolved to in the current
+	 * request, null for none. An authenticated gateway call asks for it twice
+	 * (deprecation headers and the tier rate limit); each lookup loads up to
+	 * 500 products, so the second answer comes from here. Cleared at the
+	 * start of every handleRequest().
+	 *
+	 * @var array<string, ObjectEntity|null>
+	 */
+	private array $productByEndpoint = [];
+
+	/**
 	 * The GET endpoint per "<register>/<schema>" target, looked up once per service instance.
 	 *
 	 * @var array<string, ObjectEntity|null>
@@ -725,11 +736,7 @@ class EndpointService implements EndpointServiceInterface {
 	 * @spec openspec/specs/endpoint-runtime/spec.md#requirement-inbound-observability-logging-for-api-product-scoped-endpoints-req-ep-009
 	 */
 	public function handleRequest(ObjectEntity $endpoint, IRequest $request, string $path): Response {
-		$this->rateLimitHeaders = [];
-		$this->deprecationHeaders = [];
-		$this->proxiedAnswer = false;
-		$this->callerAuthenticated = false;
-		$this->flowRuleRan = false;
+		$this->resetCallState();
 		$startTime = microtime(true);
 
 		// Resolve the endpoint's api_product (if any) once, up front, so both
@@ -2181,6 +2188,10 @@ class EndpointService implements EndpointServiceInterface {
 			return null;
 		}
 
+		if (array_key_exists($endpointUuid, $this->productByEndpoint) === true) {
+			return $this->productByEndpoint[$endpointUuid];
+		}
+
 		try {
 			$matches = $this->orObjectService->findAll(
 				config: [
@@ -2198,25 +2209,67 @@ class EndpointService implements EndpointServiceInterface {
 			return null;
 		}
 
+		$this->productByEndpoint[$endpointUuid] = $this->productListing(matches: $matches, endpointUuid: $endpointUuid);
+
+		return $this->productByEndpoint[$endpointUuid];
+	}//end resolveProductForEndpoint()
+
+	/**
+	 * The first api_product in a findAll() answer whose `endpoints` lists the uuid.
+	 *
+	 * @param mixed  $matches      The findAll() answer.
+	 * @param string $endpointUuid The endpoint's uuid.
+	 *
+	 * @return ObjectEntity|null The product, or null when none lists it.
+	 */
+	private function productListing(mixed $matches, string $endpointUuid): ?ObjectEntity {
 		$results = ($matches['results'] ?? $matches);
 		if (is_array($results) === false) {
 			return null;
 		}
 
 		foreach ($results as $product) {
-			if (($product instanceof ObjectEntity) === false) {
-				continue;
-			}
-
-			$data = $product->getObject();
-			$endpoints = ($data['endpoints'] ?? []);
-			if (is_array($endpoints) === true && in_array($endpointUuid, $endpoints, true) === true) {
+			if ($this->productLists(product: $product, endpointUuid: $endpointUuid) === true) {
 				return $product;
 			}
 		}
 
 		return null;
-	}//end resolveProductForEndpoint()
+	}//end productListing()
+
+	/**
+	 * Whether an entry of a findAll() answer is a product whose `endpoints` lists the uuid.
+	 *
+	 * @param mixed  $product      The entry.
+	 * @param string $endpointUuid The endpoint's uuid.
+	 *
+	 * @return bool True when it is such a product.
+	 *
+	 * @psalm-assert-if-true ObjectEntity $product
+	 */
+	private function productLists(mixed $product, string $endpointUuid): bool {
+		if (($product instanceof ObjectEntity) === false) {
+			return false;
+		}
+
+		$endpoints = ($product->getObject()['endpoints'] ?? []);
+
+		return is_array($endpoints) === true && in_array($endpointUuid, $endpoints, true) === true;
+	}//end productLists()
+
+	/**
+	 * Clears the state one handleRequest() call keeps for its own response.
+	 *
+	 * @return void
+	 */
+	private function resetCallState(): void {
+		$this->rateLimitHeaders = [];
+		$this->deprecationHeaders = [];
+		$this->productByEndpoint = [];
+		$this->proxiedAnswer = false;
+		$this->callerAuthenticated = false;
+		$this->flowRuleRan = false;
+	}//end resetCallState()
 
 	/**
 	 * Build the RFC 8594 `Deprecation`/`Sunset` header pair for a product's
