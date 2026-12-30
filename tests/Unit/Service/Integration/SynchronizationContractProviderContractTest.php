@@ -135,6 +135,8 @@ class SynchronizationContractProviderContractTest extends TestCase {
 	 * REQ-OCIP-001 and 002: the declared metadata and the inherited read-only posture.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/or-integration-provider/spec.md#scenario-visibility-follows-the-object
 	 */
 	public function testTheLeafDeclaresItsMetadataAndAddsNoPermissionOfItsOwn(): void {
 		$provider = $this->provider('true');
@@ -172,6 +174,8 @@ class SynchronizationContractProviderContractTest extends TestCase {
 	 * @param callable $verb The verb to call.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/or-integration-provider/spec.md#scenario-mutation-verbs-are-rejected
 	 */
 	#[DataProvider('mutationVerbs')]
 	public function testEveryMutationVerbIsRefused(callable $verb): void {
@@ -190,6 +194,8 @@ class SynchronizationContractProviderContractTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-adr-019-provider-lists-contracts-with-metadata
+	 * @spec openspec/specs/or-integration-provider/spec.md#scenario-synced-object-shows-its-origin
+	 * @spec openspec/specs/or-integration-provider/spec.md#scenario-visibility-follows-the-object
 	 */
 	public function testTheQueryFiltersOnTheTargetIdOnly(): void {
 		$seen = [];
@@ -336,6 +342,8 @@ class SynchronizationContractProviderContractTest extends TestCase {
 	 * previous page of that size, not after 50 rows per earlier page.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/or-integration-provider/spec.md#scenario-a-page-of-its-own-size
 	 */
 	public function testAPageOfItsOwnSizeStartsAfterThePreviousPage(): void {
 		$seen = [];
@@ -365,6 +373,8 @@ class SynchronizationContractProviderContractTest extends TestCase {
 	 * REQ-OCIP-004: before the storage migration the leaf is empty and health says unavailable.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/or-integration-provider/spec.md#scenario-hidden-before-cutover
 	 */
 	public function testBeforeTheStorageMigrationTheLeafStaysEmpty(): void {
 		$objectService = ObjectServiceMockBuilder::make($this);
@@ -407,6 +417,8 @@ class SynchronizationContractProviderContractTest extends TestCase {
 	 * ContainerInterface that IServerContainer extends, so this mock fits all.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/or-integration-provider/spec.md#scenario-boot-on-an-incompatible-openregister
 	 */
 	public function testBootCarriesOnWhenTheRegistryCannotBeResolved(): void {
 		$logger = $this->createMock(LoggerInterface::class);
@@ -429,12 +441,55 @@ class SynchronizationContractProviderContractTest extends TestCase {
 
 
 	/**
+	 * REQ-OCIP-001: at boot integriq hands the provider to OpenRegister's
+	 * registry, which returns it by its id with its declared metadata.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/or-integration-provider/spec.md#scenario-provider-is-discoverable-in-the-registry
+	 */
+	public function testBootMakesTheProviderDiscoverableInTheRegistry(): void {
+		$registry  = new IntegrationRegistry();
+		$provider  = $this->provider('true');
+		$others    = 0;
+		$container = $this->createMock(IServerContainer::class);
+		$container->method('get')->willReturnCallback(
+			function (string $id) use ($registry, $provider, &$others): object {
+				if ($id === IntegrationRegistry::class) {
+					return $registry;
+				}
+
+				if ($id === SynchronizationContractProvider::class) {
+					return $provider;
+				}
+
+				$other = $this->createMock(IntegrationProvider::class);
+				$other->method('getId')->willReturn('other-'.(++$others));
+				$other->method('getStorageStrategy')->willReturn('query-time');
+				return $other;
+			}
+		);
+		$context = $this->createMock(IBootContext::class);
+		$context->method('getServerContainer')->willReturn($container);
+
+		(new ServiceRegistrar())->boot(context: $context);
+
+		$this->assertSame($provider, $registry->get('sync-contract'));
+		$this->assertSame($provider, $registry->list()[0]);
+		$this->assertSame('Synced from', $registry->get('sync-contract')?->getLabel());
+		$this->assertSame('query-time', $registry->get('sync-contract')?->getStorageStrategy());
+
+	}//end testBootMakesTheProviderDiscoverableInTheRegistry()
+
+	/**
 	 * GOLDEN: the rows of a list over object and array contracts, a repeated
 	 * synchronization (its name is looked up once), unnamed and missing
 	 * synchronizations and every paging filter, with every query made.
 	 * Pinned before list() and row() were split.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/or-integration-provider/spec.md#scenario-synced-object-shows-its-origin
 	 */
 	public function testGoldenRowsAndQueries(): void {
 		$contracts = [

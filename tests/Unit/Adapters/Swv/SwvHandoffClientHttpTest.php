@@ -55,6 +55,8 @@ class SwvHandoffClientHttpTest extends TestCase {
 	 * An unreachable receiver throws, so the caller keeps the dossier queued.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/swv-handoff/spec.md#scenario-a-failed-hand-off-is-kept
 	 */
 	public function testAnUnreachableReceiverThrows(): void {
 		$client = new SwvHandoffClientHttp(calls: $this->supplierCall(slugs: ['swv-ldos'], status: 503, body: ''));

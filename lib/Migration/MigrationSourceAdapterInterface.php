@@ -32,7 +32,7 @@ interface MigrationSourceAdapterInterface {
 	 *
 	 * @return string Source id.
 	 */
-	public function id(): string;
+	public function sourceId(): string;
 
 	/**
 	 * What this adapter can yield, before any read is attempted.

@@ -145,6 +145,7 @@ class EventServiceTest extends TestCase {
 	 * 30 Nov 2026, option (b)).
 	 *
 	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#3-retire-the-runner
+	 * @spec openspec/specs/nextcloud-event-triggers/spec.md#scenario-a-file-event-starts-a-flow
 	 *
 	 * @return void
 	 */
@@ -228,6 +229,8 @@ class EventServiceTest extends TestCase {
 	 * Test that processEvent returns an empty array when there are no matching subscriptions.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/events-cloudevents/spec.md#scenario-an-event-with-no-matching-subscriptions-produces-zero-messages
 	 */
 	public function testProcessEventReturnsEmptyArrayWhenNoSubscriptions(): void {
 		// Arrange — no active subscriptions
@@ -315,6 +318,8 @@ class EventServiceTest extends TestCase {
 	 * X-OpenConnector-Signature over the exact body bytes.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/webhook-signing/spec.md#scenario-a-configured-subscription-receives-a-verifiable-signature
 	 */
 	public function testDeliverMessageSignsWhenSecretConfigured(): void {
 		$secret = 'whsec_testsecret';
@@ -491,6 +496,8 @@ class EventServiceTest extends TestCase {
 	 * REQ-WHS-001: a subscription without a signingSecret delivers unsigned.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/webhook-signing/spec.md#scenario-an-unconfigured-subscription-is-delivered-unsigned
 	 */
 	public function testDeliverMessageUnsignedWhenNoSecret(): void {
 		$message = ObjectServiceMockBuilder::objectEntity(
@@ -602,6 +609,7 @@ class EventServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/webhook-signing/spec.md#requirement-an-unsigned-subscription-and-an-unsigned-attempt-are-marked-req-sow-003
+	 * @spec openspec/specs/webhook-signing/spec.md#scenario-the-delivery-log-answers-the-receivers-question
 	 */
 	public function testAnUnsignedSubscriptionSendsNoSignatureAndTheAttemptSaysSo(): void {
 		$result = $this->deliverCapturing(
@@ -696,6 +704,8 @@ class EventServiceTest extends TestCase {
 	 * nextAttempt=null, and appends a success attempt entry.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/events-cloudevents/spec.md#scenario-2xx-delivery-marks-the-message-delivered
 	 */
 	public function testDeliverMessageSuccessMarksDelivered(): void {
 		$this->stubHttpResponse(200, 'pong');
@@ -721,6 +731,8 @@ class EventServiceTest extends TestCase {
 	 * status=failed, schedules a ~60s backoff, and appends an attempt entry.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/events-cloudevents/spec.md#scenario-a-failed-delivery-increments-retrycount-and-schedules-a-backoff-retry
 	 */
 	public function testDeliverMessageFailureSchedulesBackoff(): void {
 		$this->stubHttpResponse(500, 'boom');
@@ -747,6 +759,8 @@ class EventServiceTest extends TestCase {
 	 * REQ-002: Retry-After delays the next attempt beyond the backoff step.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/events-cloudevents/spec.md#scenario-retry-after-delays-the-next-attempt-beyond-the-backoff
 	 */
 	public function testDeliverMessageRetryAfterWins(): void {
 		$this->stubHttpResponse(429, 'slow down', '600');
@@ -766,6 +780,8 @@ class EventServiceTest extends TestCase {
 	 * message with nextAttempt=null.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/events-cloudevents/spec.md#scenario-the-final-failed-attempt-transitions-the-message-to-terminal-abandoned
 	 */
 	public function testDeliverMessageFinalAttemptAbandons(): void {
 		$this->stubHttpResponse(503, 'down');
@@ -809,6 +825,10 @@ class EventServiceTest extends TestCase {
 	 * not-yet-due ones, terminal ones, and over-cap ones.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/events-cloudevents/spec.md#scenario-the-sweep-retries-failed-messages-whose-nextattempt-has-passed
+	 * @spec openspec/specs/events-cloudevents/spec.md#scenario-processretries-respects-the-maxretries-cap
+	 * @spec openspec/specs/events-cloudevents/spec.md#scenario-delivered-and-abandoned-messages-are-never-swept
 	 */
 	public function testProcessRetriesSelectionMatrix(): void {
 		$past = (new \DateTime('-1 hour'))->format('c');
@@ -1339,6 +1359,10 @@ class EventServiceTest extends TestCase {
 	 * empty page answers a null cursor.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/events-cloudevents/spec.md#scenario-an-empty-result-returns-a-null-cursor
+	 *
+	 * @spec openspec/specs/events-cloudevents/spec.md#scenario-a-pull-call-without-a-cursor-returns-the-first-page
 	 */
 	public function testPullEventsReadsOldestFirstAndAnEmptyPageHasNoCursor(): void {
 		$this->objectService->expects($this->once())->method('findAll')
@@ -1369,6 +1393,8 @@ class EventServiceTest extends TestCase {
 	 * next page reads from that second on and repeats nothing.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/events-cloudevents/spec.md#scenario-a-pull-call-without-a-cursor-returns-the-first-page
 	 */
 	public function testPullEventsPagesOnCreatedWithoutRepeatsOrSkips(): void {
 		$a = $this->pendingMessage('a', '2026-12-08T10:00:00+00:00');

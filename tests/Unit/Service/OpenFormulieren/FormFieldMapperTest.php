@@ -41,6 +41,8 @@ class FormFieldMapperTest extends TestCase {
 
 	/**
 	 * @spec openspec/changes/archive/2026-07-14-open-formulieren-intake/specs/open-formulieren-intake/spec.md#scenario-full-mapping-resolves-every-declared-field
+	 *
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#scenario-full-mapping-resolves-every-declared-field
 	 */
 	public function testFullMappingResolvesEveryDeclaredField(): void {
 		$fieldMapping = [
@@ -63,6 +65,8 @@ class FormFieldMapperTest extends TestCase {
 
 	/**
 	 * @spec openspec/changes/archive/2026-07-14-open-formulieren-intake/specs/open-formulieren-intake/spec.md#scenario-partial-mapping-omits-an-undeclared-optional-field
+	 *
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#scenario-partial-mapping-omits-an-undeclared-optional-field
 	 */
 	public function testPartialMappingOmitsUndeclaredOptionalField(): void {
 		$fieldMapping = [
@@ -81,6 +85,8 @@ class FormFieldMapperTest extends TestCase {
 
 	/**
 	 * @spec openspec/changes/archive/2026-07-14-open-formulieren-intake/specs/open-formulieren-intake/spec.md#scenario-mapping-config-missing-a-mandatory-field-is-rejected
+	 *
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#scenario-mapping-config-missing-a-mandatory-field-is-rejected
 	 */
 	public function testConfigMissingMandatoryFieldIsRejected(): void {
 		$fieldMapping = [
@@ -119,6 +125,8 @@ class FormFieldMapperTest extends TestCase {
 	 * MUST NOT return the referenced key name as the value.
 	 *
 	 * @spec openspec/changes/archive/2026-07-14-open-formulieren-intake/specs/open-formulieren-intake/spec.md#scenario-unresolvable-declared-field-errors-never-leaks-the-literal
+	 *
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#scenario-unresolvable-declared-field-errors-never-leaks-the-literal
 	 */
 	public function testUnresolvableFromEntryThrowsRatherThanLeakingTheLiteral(): void {
 		$fieldMapping = [
@@ -141,6 +149,8 @@ class FormFieldMapperTest extends TestCase {
 	 * throw and MUST NOT return the unexpanded template string.
 	 *
 	 * @spec openspec/changes/archive/2026-07-14-open-formulieren-intake/specs/open-formulieren-intake/spec.md#scenario-unresolvable-template-placeholder-errors-never-leaks-the-template
+	 *
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#scenario-unresolvable-template-placeholder-errors-never-leaks-the-template
 	 */
 	public function testUnresolvableTemplatePlaceholderThrowsRatherThanLeakingTheTemplate(): void {
 		$fieldMapping = [

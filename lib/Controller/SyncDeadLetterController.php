@@ -30,10 +30,8 @@ namespace OCA\Integriq\Controller;
 
 use OCA\Integriq\Service\SyncItemDeadLetterServiceInterface;
 use OCA\Integriq\Settings\IntegriqAdmin;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
 use OCP\AppFramework\Controller;
-use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Http\Attribute\AuthorizedAdminSetting;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IL10N;
@@ -81,80 +79,8 @@ class SyncDeadLetterController extends Controller {
 	 */
 	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
 	public function index(): JSONResponse {
-		$statusParam = (string)$this->request->getParam('status', '');
-		$statuses = ['failed'];
-		if ($statusParam !== '') {
-			$statuses = array_values(array_filter(array_map('trim', explode(',', $statusParam))));
-		}
-
-		$filters = [
-			'register' => 'integriq',
-			'schema' => 'sync_item_dead_letter',
-			'status' => $statuses,
-		];
-
-		$synchronizationId = $this->request->getParam('synchronizationId');
-		if ($synchronizationId !== null && $synchronizationId !== '') {
-			$filters['synchronization'] = (string)$synchronizationId;
-		}
-
-		$matches = $this->orObjectService->findAll(
-			config: [
-				'filters' => $filters,
-				'limit' => (int)$this->request->getParam('limit', 50),
-				'offset' => (int)$this->request->getParam('offset', 0),
-			]
-		);
-		$entries = ($matches['results'] ?? $matches);
-
-		$from = $this->request->getParam('from');
-		$to = $this->request->getParam('to');
-		$rows = [];
-		foreach ($entries as $entry) {
-			$data = $entry->getObject();
-			if (in_array(($data['status'] ?? ''), $statuses, true) === false) {
-				continue;
-			}
-
-			if ($this->withinWindow(created: ($data['created'] ?? null), from: $from, to: $to) === false) {
-				continue;
-			}
-
-			$data['errorPreview'] = $this->truncate(value: (string)($data['error'] ?? ''), length: 200);
-			$rows[] = $data;
-		}
-
-		return new JSONResponse(['results' => $rows, 'total' => count($rows)]);
+		return $this->reads()->list();
 	}//end index()
-
-	/**
-	 * Whether a `created` timestamp falls within an optional [from, to] window.
-	 *
-	 * @param string|null $created The entry's created timestamp.
-	 * @param string|null $from Lower bound (ISO 8601), or null.
-	 * @param string|null $to Upper bound (ISO 8601), or null.
-	 *
-	 * @return boolean
-	 */
-	private function withinWindow(?string $created, ?string $from, ?string $to): bool {
-		return (new TimeWindow(from: $from, to: $to))->contains(timestamp: $created);
-	}//end withinWindow()
-
-	/**
-	 * Truncate a string to a preview length.
-	 *
-	 * @param string $value The value to truncate.
-	 * @param integer $length Maximum length.
-	 *
-	 * @return string The truncated value.
-	 */
-	private function truncate(string $value, int $length): string {
-		if (strlen($value) <= $length) {
-			return $value;
-		}
-
-		return (substr($value, 0, $length) . '…');
-	}//end truncate()
 
 	/**
 	 * Show full detail for one dead-lettered sync item, including the
@@ -168,44 +94,7 @@ class SyncDeadLetterController extends Controller {
 	 */
 	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
 	public function show(string $id): JSONResponse {
-		try {
-			$entry = $this->orObjectService->find(
-				id: $id,
-				options: new ObjectFindOptions(register: 'integriq', schema: 'sync_item_dead_letter'),
-				_rbac: false
-			);
-		} catch (DoesNotExistException $e) {
-			return new JSONResponse(['error' => $this->l->t('Entry not found')], 404);
-		}
-
-		$data = $entry->getObject();
-		$synchronizationCtx = null;
-		$synchronizationId = ($data['synchronization'] ?? null);
-		if ($synchronizationId !== null && $synchronizationId !== '') {
-			try {
-				$synchronization = $this->orObjectService->find(
-					id: (string)$synchronizationId,
-					options: new ObjectFindOptions(register: 'integriq', schema: 'synchronization'),
-					_rbac: false
-				);
-				$syncData = $synchronization->getObject();
-				$synchronizationCtx = [
-					'name' => ($syncData['name'] ?? null),
-					'sourceId' => ($syncData['sourceId'] ?? null),
-					'targetId' => ($syncData['targetId'] ?? null),
-				];
-			} catch (DoesNotExistException $e) {
-				$synchronizationCtx = null;
-			}
-		}
-
-		return new JSONResponse(
-			[
-				'entry' => $data,
-				'synchronization' => $synchronizationCtx,
-			]
-		);
-
+		return $this->reads()->detail(id: $id);
 	}//end show()
 
 	/**
@@ -261,6 +150,15 @@ class SyncDeadLetterController extends Controller {
 	public function bulkDiscard(): JSONResponse {
 		return $this->deadLetters()->bulk(verb: 'discard', ids: $this->request->getParam('ids'));
 	}//end bulkDiscard()
+
+	/**
+	 * The read side over this request.
+	 *
+	 * @return DeadLetterReads
+	 */
+	private function reads(): DeadLetterReads {
+		return new DeadLetterReads(orObjectService: $this->orObjectService, request: $this->request, l: $this->l);
+	}//end reads()
 
 	/**
 	 * The dead-letter actions of this controller.

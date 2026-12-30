@@ -116,6 +116,8 @@ class MessageSchemaDocumentListenerTest extends TestCase {
 	 * An XSD that is not well-formed XML is refused with the parser's message.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/message-schema-validation/spec.md#scenario-a-broken-document-is-refused
 	 */
 	public function testABrokenXsdIsRefusedWithTheParserMessage(): void {
 		$event = new ObjectCreatingEvent($this->entity(['name' => 'Partner', 'kind' => 'xsd', 'version' => '1', 'document' => '<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"><xs:element name="a">']));

@@ -69,7 +69,7 @@
         "slug": "eol_cycle",
         "title": "EOL Cycle",
         "icon": "CalendarClock",
-        "version": "1.0.0",
+        "version": "1.1.0",
         "summary": "One release-cycle's lifecycle data (release date, EOL, support window) for a tracked eol_product",
         "description": "Populated live by each curated product's dedicated, daily-scheduled Synchronization against https://endoflife.date/api/{slug}.json: never hand-seeded (a static seed here would be immediately stale; see design.md Seed Data). `product` is set as a plain literal string by that product's Mapping (design.md Decision 4), not an OpenRegister relation `$ref`, so each product's Synchronization stays a simple, independent, collision-proof triple (design.md Decision 2 / discovery.md Finding 4).",
         "required": ["product", "cycle"],
@@ -118,7 +118,8 @@
             "title": "Latest Release Date"
           },
           "lts": {
-            "description": "Whether this cycle is Long Term Support. Left uncast (boolean per most products, but occasionally an ISO date upstream: endoflife.date's own mixed shape; design.md Decision 6).",
+            "type": "string",
+            "description": "Whether this cycle is Long Term Support: \"true\", the ISO date it became (or becomes) LTS, or an empty string when it is not. Upstream sends a boolean or a date; the seeded Mapping turns both into this one string shape (design.md Decision 6).",
             "title": "LTS"
           },
           "discontinued": {

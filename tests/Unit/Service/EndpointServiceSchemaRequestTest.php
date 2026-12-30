@@ -377,6 +377,8 @@ class EndpointServiceSchemaRequestTest extends TestCase {
 	 * A single-object GET with expand expands the object; a 404 answer is not expanded.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-get-for-missing-object-id-returns-404
 	 */
 	public function testExpandOnASingleObjectAndNotOnAnError(): void {
 		$this->vngQuery->method('translateVngFilterOperators')->willReturnArgument(0);

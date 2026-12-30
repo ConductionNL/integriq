@@ -198,12 +198,15 @@ final class OpenRegisterCredentialBridgeHmacSecretTest extends TestCase {
 
 
 	/**
-	 * An unknown issuer is left to OpenRegister, which refuses it as not found.
+	 * An unknown issuer is left to OpenRegister, which refuses it as not found, and the user session is not touched.
+	 *
+	 * @spec openspec/specs/authorization-jwt/spec.md#scenario-a-jwt-signed-by-an-unregistered-issuer-is-rejected
 	 *
 	 * @return void
 	 */
 	public function testAnUnknownIssuerIsStillRefusedByOpenRegister(): void {
 		$this->orObjectService->method('findAll')->willReturn(['results' => []]);
+		$this->userSession->expects($this->never())->method('setVolatileActiveUser');
 
 		$this->expectException(AuthenticationException::class);
 		$this->expectExceptionMessage('issuer was not found');

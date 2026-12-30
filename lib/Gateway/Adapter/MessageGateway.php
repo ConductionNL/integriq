@@ -44,7 +44,7 @@ abstract class MessageGateway {
 	 *
 	 * @return string Gateway id.
 	 */
-	abstract public function id(): string;
+	abstract public function gatewayId(): string;
 
 	/**
 	 * Which elements each message type requires.
@@ -68,7 +68,7 @@ abstract class MessageGateway {
 				sprintf(
 					'"%s" is not a message type the %s gateway carries. It carries: %s.',
 					$messageType,
-					$this->id(),
+					$this->gatewayId(),
 					implode(', ', array_keys($schemas))
 				),
 			];
@@ -96,11 +96,11 @@ abstract class MessageGateway {
 	public function send(string $messageType, array $message, array $config = []): GatewayDelivery {
 		$refusals = $this->validate(messageType: $messageType, message: $message);
 		if ($refusals !== []) {
-			return GatewayDelivery::notSent($this->id(), implode(' ', $refusals));
+			return GatewayDelivery::notSent($this->gatewayId(), implode(' ', $refusals));
 		}
 
 		return $this->transport->send(
-			$this->id(),
+			$this->gatewayId(),
 			['messageType' => $messageType, 'message' => $message],
 			$config
 		);

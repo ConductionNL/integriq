@@ -86,6 +86,7 @@ class ResolvedSecretWithheldFromTraceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/expression-value-sources/spec.md#scenario-redaction-happens-before-the-write-not-on-read
+	 * @spec openspec/specs/expression-value-sources/spec.md#scenario-an-allowlisted-secret-never-reaches-a-trace
 	 */
 	public function testAnAllowlistedSecretNeverReachesATrace(): void {
 		$registry = $this->registry(environment: ['SMTP_PASSWORD' => 'hunter2-s3cret']);

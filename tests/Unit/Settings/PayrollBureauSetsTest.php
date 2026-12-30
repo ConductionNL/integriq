@@ -240,6 +240,8 @@ final class PayrollBureauSetsTest extends TestCase {
 	 *
 	 * @param string $bureau The bureau key.
 	 *
+	 * @spec openspec/specs/hr-data-exchange/spec.md#scenario-the-bureau-templates-ship-dormant
+	 *
 	 * @return void
 	 */
 	#[DataProvider('bureaus')]

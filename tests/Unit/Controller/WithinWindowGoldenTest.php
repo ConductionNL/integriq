@@ -21,7 +21,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Controller;
 
 use OCA\Integriq\Controller\EventsController;
-use OCA\Integriq\Controller\SyncDeadLetterController;
+use OCA\Integriq\Controller\DeadLetterReads;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
@@ -29,13 +29,13 @@ use ReflectionClass;
 
 /**
  * Every timestamp and window combination of EventsController::withinWindow()
- * and SyncDeadLetterController::withinWindow(), recorded against a golden file.
+ * and DeadLetterReads::withinWindow() (the listing the dead-letter controller serves), recorded against a golden file.
  *
  * Regenerate the golden file on the code it must describe with
  * WITHIN_WINDOW_GOLDEN=1.
  */
 #[CoversClass(\OCA\Integriq\Controller\EventsController::class)]
-#[CoversClass(\OCA\Integriq\Controller\SyncDeadLetterController::class)]
+#[CoversClass(\OCA\Integriq\Controller\DeadLetterReads::class)]
 #[UsesClass(\OCA\Integriq\Controller\TimeWindow::class)]
 class WithinWindowGoldenTest extends TestCase {
 
@@ -65,11 +65,10 @@ class WithinWindowGoldenTest extends TestCase {
 	 */
 	private function record(): array {
 		$out = [];
-		foreach ([EventsController::class, SyncDeadLetterController::class] as $class) {
+		foreach ([EventsController::class => 'EventsController', DeadLetterReads::class => 'SyncDeadLetterController'] as $class => $short) {
 			$reflection = new ReflectionClass($class);
 			$controller = $reflection->newInstanceWithoutConstructor();
 			$method = $reflection->getMethod('withinWindow');
-			$short = $reflection->getShortName();
 			foreach ($this->values() as $tsName => $ts) {
 				foreach ($this->values() as $fromName => $from) {
 					foreach ($this->values() as $toName => $to) {

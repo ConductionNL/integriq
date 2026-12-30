@@ -116,6 +116,8 @@ class DsoOutboundPostGoldenTest extends TestCase {
 	 * A first-try 2xx push logs once and answers true, without a certificate option.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-in-behandeling-status-pushed
 	 */
 	public function testStatusPushedOnFirstAttempt(): void {
 		$service = new DSOStatusService(logger: $this->logger(), clientService: $this->clientService([204]));

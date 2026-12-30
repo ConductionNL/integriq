@@ -60,6 +60,8 @@ class IntakeReplyOptOutTest extends TestCase {
 	 * An opted-out sender still gets the answer to their own question.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-opt-out-authority/spec.md#scenario-an-opted-out-citizen-gets-the-answer-to-their-own-question
 	 */
 	public function testAnOptedOutCitizenGetsTheAnswerToTheirOwnQuestion(): void {
 		$fx = new OptOutFixture($this, $this->createMock(IDBConnection::class));

@@ -26,6 +26,7 @@ use OCA\Integriq\Controller\BodyCaptureController;
 use OCA\Integriq\Controller\EventsController;
 use OCA\Integriq\Controller\ProductSubscriptionsController;
 use OCA\Integriq\Outbound\Call\BodyCapturePolicy;
+use OCA\Integriq\Outbound\Call\BodyCaptureSourceStore;
 use OCA\Integriq\Service\ActionAuthService;
 use OCA\Integriq\Service\ApprovalService;
 use OCA\Integriq\Service\EventService;
@@ -150,7 +151,7 @@ class EventsAndLogsTenantScopingTest extends TestCase {
 			request: $request,
 			userSession: $this->session,
 			groupManager: $groups,
-			objectService: $this->objects,
+			sources: new BodyCaptureSourceStore(objectService: $this->objects),
 			policy: new BodyCapturePolicy(appConfig: $appConfig, clock: $clock),
 			l: $this->l
 		);

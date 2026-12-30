@@ -147,6 +147,8 @@ final class PublishCaseMapperTest extends TestCase {
 	 * The publication tag mirrors the status: an earlier one is replaced, other tags stay.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/issue-tracker-sync/spec.md#scenario-the-publication-status-is-a-filterable-tag
 	 */
 	public function testThePublicationTagMirrorsTheStatus(): void {
 		$tags    = ['spoed', 'publicatie:klaar', 'wijk-noord'];
