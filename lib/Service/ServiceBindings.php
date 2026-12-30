@@ -62,6 +62,8 @@ use OCA\Integriq\Service\AgentTools\DeadLetterProjection;
 use OCA\Integriq\Service\AgentTools\DeadLetterProjectionInterface;
 use OCA\Integriq\Service\AgentTools\HermiqVerdictClient;
 use OCA\Integriq\Service\AgentTools\HttpHermiqVerdictClient;
+use OCA\Integriq\Service\ApiDesign\ApiDesignFindingStore;
+use OCA\Integriq\Service\ApiDesign\ApiDesignFindingWaiverInterface;
 use OCA\Integriq\Service\ApiDesign\ApiDesignRuleService;
 use OCA\Integriq\Service\ApiDesign\ApiDesignRuleServiceInterface;
 use OCA\Integriq\Service\Catalogi\CatalogiWiring;
@@ -532,6 +534,7 @@ final class ServiceBindings {
 		CloudEventEmitterInterface::class => EventService::class,
 		LookupAllowlistInterface::class => LookupAllowlist::class,
 		XmlEncoderInterface::class => ArrayToXml::class,
+		ApiDesignFindingWaiverInterface::class => ApiDesignFindingStore::class,
 		DatabaseSourceInterface::class => DatabaseAdapter::class,
 		MappingLookupInterface::class => MappingLookup::class,
 	];
