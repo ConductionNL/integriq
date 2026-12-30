@@ -26,6 +26,7 @@ use OCA\Integriq\Repair\InitializeRegister;
 use OCA\Integriq\Service\CatalogRegistryService;
 use Opis\JsonSchema\Errors\ErrorFormatter;
 use Opis\JsonSchema\Validator;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionClassConstant;
 use ReflectionMethod;
@@ -104,9 +105,8 @@ class SourceTemplateSetsTest extends TestCase {
 	 * @param string $category The Store category.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider templates
 	 */
+	#[DataProvider('templates')]
 	public function testTemplateCarriesItsSlugAndCategory(string $slug, string $set, string $category): void {
 		$meta = self::template(slug: $slug, set: $set)['x-template'];
 
@@ -124,9 +124,8 @@ class SourceTemplateSetsTest extends TestCase {
 	 * @param string $category The Store category.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider templates
 	 */
+	#[DataProvider('templates')]
 	public function testTemplateValidatesAgainstTheSourceSchema(string $slug, string $set, string $category): void {
 		$source = self::template(slug: $slug, set: $set)['source'];
 		$schema = self::mergedRegister()['components']['schemas']['source'];
@@ -151,9 +150,8 @@ class SourceTemplateSetsTest extends TestCase {
 	 * @param string $category The Store category.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider templates
 	 */
+	#[DataProvider('templates')]
 	public function testTemplateIsDormant(string $slug, string $set, string $category): void {
 		$source = self::template(slug: $slug, set: $set)['source'];
 
@@ -222,9 +220,8 @@ class SourceTemplateSetsTest extends TestCase {
 	 * @param string $category The Store category.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider templates
 	 */
+	#[DataProvider('templates')]
 	public function testTheRegisterDoesNotSeedIt(string $slug, string $set, string $category): void {
 		foreach ((self::mergedRegister()['components']['objects'] ?? []) as $object) {
 			$this->assertNotSame(expected: $slug, actual: ($object['@self']['slug'] ?? null), message: $slug . ' is still seeded by the register');
@@ -239,9 +236,8 @@ class SourceTemplateSetsTest extends TestCase {
 	 * @param string $category The Store category.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider templates
 	 */
+	#[DataProvider('templates')]
 	public function testTemplateIsListedInItsCategory(string $slug, string $set, string $category): void {
 		$overrides = (new ReflectionClassConstant(class: CatalogRegistryService::class, constant: 'SLUG_CATEGORY_OVERRIDES'))->getValue();
 

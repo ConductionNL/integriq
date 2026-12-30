@@ -143,9 +143,8 @@ class TranslationSourceTemplatesTest extends TestCase {
 	 * @param string $provider The provider shape.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider templates
 	 */
+	#[DataProvider('templates')]
 	public function testTheRegisterDoesNotSeedIt(string $slug, string $file, string $provider): void {
 		foreach (self::mergedRegister()['components']['objects'] ?? [] as $object) {
 			$this->assertNotSame(expected: $slug, actual: ($object['@self']['slug'] ?? null), message: $slug.' is still seeded by the register');

@@ -26,6 +26,7 @@ use OCA\Integriq\Repair\InitializeRegister;
 use OCA\Integriq\Service\CatalogRegistryService;
 use Opis\JsonSchema\Errors\ErrorFormatter;
 use Opis\JsonSchema\Validator;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionClassConstant;
 use ReflectionMethod;
@@ -99,9 +100,8 @@ class MessagingSourceTemplatesTest extends TestCase {
 	 * @param string $slug The template slug.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider templates
 	 */
+	#[DataProvider('templates')]
 	public function testTemplateCarriesTheSlugTheDispatchReaches(string $slug): void {
 		$meta = self::template(slug: $slug)['x-template'];
 
@@ -117,9 +117,8 @@ class MessagingSourceTemplatesTest extends TestCase {
 	 * @param string $slug The template slug.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider templates
 	 */
+	#[DataProvider('templates')]
 	public function testTemplateValidatesAgainstTheSourceSchema(string $slug): void {
 		$source = self::template(slug: $slug)['source'];
 		$schema = self::mergedRegister()['components']['schemas']['source'];
@@ -145,8 +144,10 @@ class MessagingSourceTemplatesTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @dataProvider templates
+	 * @spec openspec/specs/source-management/spec.md#scenario-smswhatsapp-sources-return-a-canned-send-success-in-mock-mode
+	 * @spec openspec/specs/source-management/spec.md#scenario-sms-whatsapp-sources-return-a-canned-send-success-in-mock-mode
 	 */
+	#[DataProvider('templates')]
 	public function testTemplateIsDormantAndAnswersFromItsMockFixture(string $slug): void {
 		$source = self::template(slug: $slug)['source'];
 
@@ -179,8 +180,10 @@ class MessagingSourceTemplatesTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @dataProvider templates
+	 * @spec openspec/specs/source-management/spec.md#scenario-messaging-sources-materialise-on-install
+	 * @spec openspec/specs/source-management/spec.md#scenario-messaging-seed-re-import-is-idempotent
 	 */
+	#[DataProvider('templates')]
 	public function testTheRegisterDoesNotSeedIt(string $slug): void {
 		foreach ((self::mergedRegister()['components']['objects'] ?? []) as $object) {
 			$this->assertNotSame(expected: $slug, actual: ($object['@self']['slug'] ?? null), message: $slug . ' is still seeded by the register');
@@ -193,9 +196,8 @@ class MessagingSourceTemplatesTest extends TestCase {
 	 * @param string $slug The template slug.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider templates
 	 */
+	#[DataProvider('templates')]
 	public function testTemplateIsListedUnderMessaging(string $slug): void {
 		$overrides = (new ReflectionClassConstant(class: CatalogRegistryService::class, constant: 'SLUG_CATEGORY_OVERRIDES'))->getValue();
 
