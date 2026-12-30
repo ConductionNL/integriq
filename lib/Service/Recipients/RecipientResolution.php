@@ -58,8 +58,8 @@ final class RecipientResolution {
 	 *
 	 * @spec openspec/specs/message-recipient-selection/spec.md
 	 */
-	public function at(): string {
+	public function timestamp(): string {
 		return $this->moment->format(DATE_ATOM);
 
-	}//end at()
+	}//end timestamp()
 }//end class
