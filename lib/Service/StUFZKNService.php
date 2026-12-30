@@ -324,13 +324,7 @@ class StUFZKNService {
 
 			$results = $existing['results'] ?? [];
 			if (empty($results) === false) {
-				if (is_array($results[0]) === true) {
-					$existingData = $results[0];
-				} else {
-					$existingData = $results[0]->getObject();
-				}
-
-				$merged = array_merge($existingData, $caseData);
+				$merged = array_merge($this->objectData(stored: $results[0]), $caseData);
 				$this->orObjectService->saveObject(
 					object: $merged,
 					options: RegisterSave::options(register: self::REGISTER_ZKN, schema: self::SCHEMA_ZAAK)
@@ -343,14 +337,27 @@ class StUFZKNService {
 			object: $caseData,
 			options: RegisterSave::options(register: self::REGISTER_ZKN, schema: self::SCHEMA_ZAAK)
 		);
-		if (is_array($saved) === true) {
-			$savedData = $saved;
-		} else {
-			$savedData = $saved->getObject();
-		}
+		$savedData = $this->objectData(stored: $saved);
 
 		return (string)($savedData['zaakidentificatie'] ?? $identification);
 	}//end persistZaak()
+
+	/**
+	 * The data of an object the register returned, whether it came back as an array or as an entity.
+	 *
+	 * @param array|object $stored The stored object.
+	 *
+	 * @return array The object's data.
+	 *
+	 * @spec openspec/specs/stuf-adapter/spec.md
+	 */
+	private function objectData(array|object $stored): array {
+		if (is_array($stored) === true) {
+			return $stored;
+		}
+
+		return $stored->getObject();
+	}//end objectData()
 
 	/**
 	 * Search OpenRegister ZKN for zaken matching the given criteria.
