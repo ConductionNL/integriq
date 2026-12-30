@@ -273,12 +273,52 @@
 								"exec": [
 									"pm.test('flows listed', () => pm.expect(pm.response.code).to.equal(200));",
 									"const body = pm.response.json(); const flows = body.results || body;",
-									"const wanted = [\"github-issues-poll\", \"github-issue-inbound\", \"github-case-outbound\", \"github-note-outbound\", \"github-case-publish\", \"github-webhook\"];",
+									"const wanted = [\"github-issues-poll\", \"github-issue-inbound\", \"github-case-outbound\", \"github-note-outbound\", \"github-case-publish\", \"github-webhook\", \"github-issue-planning\"];",
 									"wanted.forEach((name) => {",
 									"  const flow = flows.find((f) => f.name === name && (f.app || '') === 'integriq');",
 									"  pm.test(name + ' was imported', () => pm.expect(flow, name).to.be.an('object'));",
 									"  if (flow) { pm.collectionVariables.set('flow_' + name, flow.uuid || flow.id); }",
 									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "G.4a0 publish github-issue-planning (github-issue-inbound calls it)",
+					"request": {
+						"method": "POST",
+						"url": "{{orBase}}/flows/{{flow_github-issue-planning}}/publish",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// github-issue-inbound hands every issue to github-issue-planning; without a published version the sub-flow refuses and the poll fails.",
+									"// A package import lands its flows as drafts; a run only calls a published flow.",
+									"// A second run of the collection finds it published already (409, reason not-a-draft).",
+									"const body = pm.response.json();",
+									"pm.test('github-issue-planning is published', () => pm.expect(pm.response.code === 200 || (pm.response.code === 409 && body.reason === 'not-a-draft'), JSON.stringify(body).slice(0, 300)).to.equal(true));"
 								]
 							}
 						}
@@ -631,6 +671,44 @@
 							}
 						],
 						"url": "{{orBase}}/flows/{{flow_github-note-outbound}}",
+						"body": {
+							"mode": "raw",
+							"raw": "{\"enabled\": true}"
+						}
+					}
+				},
+				{
+					"name": "G.4g switch github-webhook on",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// The package lands its webhook flow switched off, and the hook address answers 404 for a disabled flow.",
+									"// N.76-N.81 need the deliveries to start a run.",
+									"pm.test('github-webhook is enabled', () => pm.expect(pm.response.code === 200 && pm.response.json().enabled === true, pm.response.text().slice(0, 300)).to.equal(true));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							}
+						],
+						"url": "{{orBase}}/flows/{{flow_github-webhook}}",
 						"body": {
 							"mode": "raw",
 							"raw": "{\"enabled\": true}"
@@ -2030,19 +2108,20 @@
 							{
 								"key": "Content-Type",
 								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
 							}
 						],
-						"url": {
-							"raw": "{{orBase}}/credentials"
-						},
+						"url": "{{orBase}}/credentials",
 						"body": {
 							"mode": "raw",
-							"raw": "{\"name\": \"github-issues-webhook-secret\", \"provider\": \"generic-bearer\", \"secret\": \"{{webhookSecret}}\", \"allowedApps\": [\"integriq\"]}",
-							"options": {
-								"raw": {
-									"language": "json"
-								}
-							}
+							"raw": "{\"name\": \"github-issues-webhook-secret\", \"provider\": \"generic-bearer\", \"secret\": \"{{webhookSecret}}\", \"allowedApps\": [\"integriq\"]}"
 						}
 					}
 				},
@@ -2066,10 +2145,21 @@
 					],
 					"request": {
 						"method": "GET",
-						"header": [],
-						"url": {
-							"raw": "{{orBase}}/flows/{{flow_github-webhook}}"
-						}
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							}
+						],
+						"url": "{{orBase}}/flows/{{flow_github-webhook}}"
 					}
 				},
 				{
@@ -2114,25 +2204,22 @@
 						"method": "POST",
 						"header": [
 							{
-								"key": "X-GitHub-Event",
-								"value": "issue_comment"
-							},
-							{
 								"key": "Content-Type",
 								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "X-GitHub-Event",
+								"value": "issue_comment"
 							}
 						],
-						"url": {
-							"raw": "{{orBase}}/flows/hooks/{{webhookToken}}"
-						},
+						"url": "{{orBase}}/flows/hooks/{{webhookToken}}",
 						"body": {
 							"mode": "raw",
-							"raw": "{}",
-							"options": {
-								"raw": {
-									"language": "json"
-								}
-							}
+							"raw": "{}"
 						},
 						"auth": {
 							"type": "noauth"
@@ -2162,10 +2249,21 @@
 					],
 					"request": {
 						"method": "GET",
-						"header": [],
-						"url": {
-							"raw": "{{orBase}}/objects/dossiq/case/{{storyCaseId}}/notes?_limit=200"
-						}
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							}
+						],
+						"url": "{{orBase}}/objects/dossiq/case/{{storyCaseId}}/notes?_limit=200"
 					}
 				},
 				{
@@ -2195,10 +2293,21 @@
 					],
 					"request": {
 						"method": "GET",
-						"header": [],
-						"url": {
-							"raw": "{{mock}}/__requests"
-						}
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							}
+						],
+						"url": "{{mock}}/__requests"
 					}
 				},
 				{
@@ -2243,25 +2352,22 @@
 						"method": "POST",
 						"header": [
 							{
-								"key": "X-GitHub-Event",
-								"value": "issue_comment"
-							},
-							{
 								"key": "Content-Type",
 								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "X-GitHub-Event",
+								"value": "issue_comment"
 							}
 						],
-						"url": {
-							"raw": "{{orBase}}/flows/hooks/{{webhookToken}}"
-						},
+						"url": "{{orBase}}/flows/hooks/{{webhookToken}}",
 						"body": {
 							"mode": "raw",
-							"raw": "{}",
-							"options": {
-								"raw": {
-									"language": "json"
-								}
-							}
+							"raw": "{}"
 						},
 						"auth": {
 							"type": "noauth"
@@ -2286,6 +2392,7 @@
 							"script": {
 								"type": "text/javascript",
 								"exec": [
+									"pm.test('the case\\'s notes are read', () => pm.expect(pm.response.code, pm.response.text().slice(0, 300)).to.equal(200));",
 									"const text = pm.collectionVariables.get('botCommentText');",
 									"const body = pm.response.json(); const notes = body.results || body || [];",
 									"const hits = (Array.isArray(notes) ? notes : []).filter((n) => n.message === text);",
@@ -2296,10 +2403,21 @@
 					],
 					"request": {
 						"method": "GET",
-						"header": [],
-						"url": {
-							"raw": "{{orBase}}/objects/dossiq/case/{{storyCaseId}}/notes?_limit=200"
-						}
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							}
+						],
+						"url": "{{orBase}}/objects/dossiq/case/{{storyCaseId}}/notes?_limit=200"
 					}
 				},
 				{
@@ -2329,10 +2447,21 @@
 					],
 					"request": {
 						"method": "GET",
-						"header": [],
-						"url": {
-							"raw": "{{mock}}/__requests"
-						}
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							}
+						],
+						"url": "{{mock}}/__requests"
 					}
 				}
 			]
@@ -2421,10 +2550,21 @@
 					],
 					"request": {
 						"method": "DELETE",
-						"header": [],
-						"url": {
-							"raw": "{{orBase}}/credentials/{{credWebhook}}"
-						}
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							}
+						],
+						"url": "{{orBase}}/credentials/{{credWebhook}}"
 					}
 				}
 			]
