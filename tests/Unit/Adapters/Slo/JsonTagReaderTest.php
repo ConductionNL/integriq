@@ -32,6 +32,8 @@ use PHPUnit\Framework\TestCase;
 class JsonTagReaderTest extends TestCase {
 	/**
 	 * @return void
+	 *
+	 * @spec openspec/specs/slo-curriculum-import/spec.md#scenario-an-annotated-object-keeps-its-type-and-id
 	 */
 	public function testAnnotatedObjectKeepsTypeAndId(): void {
 		$decoded = (new JsonTagReader())->decode('<object class="Niveau" id="/uuid/abc">{"title":"po"}');
@@ -41,6 +43,8 @@ class JsonTagReaderTest extends TestCase {
 
 	/**
 	 * @return void
+	 *
+	 * @spec openspec/specs/slo-curriculum-import/spec.md#scenario-a-link-is-a-reference-not-a-string
 	 */
 	public function testLinkBecomesAReferenceThatResolves(): void {
 		$reader = new JsonTagReader();

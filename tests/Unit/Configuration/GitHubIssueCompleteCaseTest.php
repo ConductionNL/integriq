@@ -95,7 +95,7 @@ final class GitHubIssueCompleteCaseTest extends TestCase {
 		$this->assertSame([], $settings['resultTypes'], 'the package ships no result types');
 		$this->assertSame([], $settings['propertyDefinitions'], 'the package ships no property definitions');
 		$this->assertTrue($settings['pollComments']);
-		$this->assertSame('', $settings['unassignedOwner']);
+		$this->assertSame('integriq-sync', $settings['unassignedOwner'], 'the service account integriq provides');
 
 		return array_replace(
 			$settings,

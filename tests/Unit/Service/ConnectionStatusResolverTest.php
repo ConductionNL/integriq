@@ -52,7 +52,7 @@ class ConnectionStatusResolverTest extends TestCase {
 	 * @return ConnectionStatusResolver
 	 */
 	private function makeResolver(array $config = []): ConnectionStatusResolver {
-		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$appConfig = $this->createMock(IAppConfig::class);
 		$appConfig->method('getValueString')->willReturnCallback(
 			static function (string $app, string $key, string $default = '', bool $lazy = false) use ($config): string {
 				$value = $config[$app . '.' . $key] ?? $default;
@@ -78,7 +78,7 @@ class ConnectionStatusResolverTest extends TestCase {
 		$appConfig->method('getValueFloat')->willReturnCallback($typed);
 		$appConfig->method('getValueArray')->willReturnCallback($typed);
 
-		$time = $this->createMock(originalClassName: ITimeFactory::class);
+		$time = $this->createMock(ITimeFactory::class);
 		$time->method('now')->willReturn(new DateTimeImmutable(self::NOW));
 
 		return new ConnectionStatusResolver(appConfig: $appConfig, timeFactory: $time);
@@ -88,6 +88,8 @@ class ConnectionStatusResolverTest extends TestCase {
 	 * Rule 1: a disabled app shows unavailable, stamped now, above every other rule.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/connection-registry/spec.md#scenario-a-disabled-app-shows-unavailable
 	 */
 	public function testRuleOneDisabledAppIsUnavailable(): void {
 		$row = [
@@ -148,6 +150,8 @@ class ConnectionStatusResolverTest extends TestCase {
 	 * Rule 3: an empty adapter key shows simulated with the declared message.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/connection-registry/spec.md#scenario-an-empty-adapter-key-shows-simulated
 	 */
 	public function testRuleThreeEmptyAdapterKeyIsSimulated(): void {
 		$row = [
@@ -181,6 +185,8 @@ class ConnectionStatusResolverTest extends TestCase {
 	 * Why simulated beats a passing probe: rule 3 sits above rule 4.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/connection-registry/spec.md#scenario-simulated-outranks-a-passing-probe
 	 */
 	public function testSimulatedOutranksAPassingProbe(): void {
 		$row = [
@@ -232,6 +238,8 @@ class ConnectionStatusResolverTest extends TestCase {
 	 * Why a report and a probe compare by time: the newer observation wins.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/connection-registry/spec.md#scenario-the-newer-observation-wins
 	 */
 	public function testNewerObservationWins(): void {
 		$resolver = $this->makeResolver();
@@ -269,6 +277,8 @@ class ConnectionStatusResolverTest extends TestCase {
 	 * Rule 5: every required key filled shows configured.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/connection-registry/spec.md#scenario-saved-settings-show-configured
 	 */
 	public function testRuleFiveSavedSettingsShowConfigured(): void {
 		$row = ['app' => 'dossiq', 'declaration' => ['requiredConfig' => ['register', 'case_schema']]];
@@ -312,6 +322,8 @@ class ConnectionStatusResolverTest extends TestCase {
 	 * Rule 6 uses the declared unconfiguredMessage when there is one.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/connection-registry/spec.md#scenario-a-declared-unconfigured-message-replaces-the-default
 	 */
 	public function testRuleSixUsesDeclaredUnconfiguredMessage(): void {
 		$row = [
@@ -332,11 +344,11 @@ class ConnectionStatusResolverTest extends TestCase {
 	 * @return void
 	 */
 	public function testTypedConfigValueCountsAsFilled(): void {
-		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$appConfig = $this->createMock(IAppConfig::class);
 		$appConfig->method('getValueString')->willThrowException(
 			new \OCP\Exceptions\AppConfigTypeConflictException('conflict with value type from database')
 		);
-		$time = $this->createMock(originalClassName: ITimeFactory::class);
+		$time = $this->createMock(ITimeFactory::class);
 		$time->method('now')->willReturn(new DateTimeImmutable(self::NOW));
 
 		$resolver = new ConnectionStatusResolver(appConfig: $appConfig, timeFactory: $time);
@@ -454,12 +466,12 @@ class ConnectionStatusResolverTest extends TestCase {
 	 * @return void
 	 */
 	public function testJsonPathReadsAnArrayTypedValue(): void {
-		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$appConfig = $this->createMock(IAppConfig::class);
 		$appConfig->method('getValueString')->willThrowException(
 			new \OCP\Exceptions\AppConfigTypeConflictException('conflict with value type from database')
 		);
 		$appConfig->method('getValueArray')->willReturn(['provider' => 'none']);
-		$time = $this->createMock(originalClassName: ITimeFactory::class);
+		$time = $this->createMock(ITimeFactory::class);
 		$time->method('now')->willReturn(new DateTimeImmutable(self::NOW));
 
 		$resolver = new ConnectionStatusResolver(appConfig: $appConfig, timeFactory: $time);
@@ -993,10 +1005,10 @@ class ConnectionStatusResolverTest extends TestCase {
 	 * @return void
 	 */
 	public function testUnknownTypedKeyCountsAsFilled(): void {
-		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$appConfig = $this->createMock(IAppConfig::class);
 		$appConfig->method('getValueString')->willThrowException(new AppConfigTypeConflictException('conflict with value type from database'));
 		$appConfig->method('getValueType')->willThrowException(new AppConfigUnknownKeyException('unknown config key'));
-		$time = $this->createMock(originalClassName: ITimeFactory::class);
+		$time = $this->createMock(ITimeFactory::class);
 		$time->method('now')->willReturn(new DateTimeImmutable(self::NOW));
 
 		$resolver = new ConnectionStatusResolver(appConfig: $appConfig, timeFactory: $time);

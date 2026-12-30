@@ -202,6 +202,8 @@ class SynchronizationServiceIncrementalDeletionGuardTest extends TestCase {
 	 * `deletionGuard` records `reason: incremental_mode`.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-incremental-mode-blocks-deletion-even-on-a-complete-fetch
 	 */
 	public function testIncrementalModeBlocksDeletionEvenOnCompleteFetch(): void {
 		$service = $this->makeService(['deleteInvalidObjects', 'updateTarget']);
@@ -224,6 +226,8 @@ class SynchronizationServiceIncrementalDeletionGuardTest extends TestCase {
 	 * block — `deleteInvalidObjects()` is still never invoked.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-forcedeletion-cannot-override-the-incremental-mode-block
 	 */
 	public function testForceDeletionCannotOverrideIncrementalModeBlock(): void {
 		$service = $this->makeService(['deleteInvalidObjects', 'updateTarget']);

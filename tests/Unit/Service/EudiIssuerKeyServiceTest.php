@@ -244,6 +244,8 @@ class EudiIssuerKeyServiceTest extends TestCase {
 	 * or a hard failure.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/eudi-wallet-credential-issuance/spec.md#scenario-no-organisation-context-falls-back-to-a-single-default-key-not-a-silent-skip
 	 */
 	public function testNullOrganisationFallsBackToDefaultScope(): void {
 		$service = $this->makeService();

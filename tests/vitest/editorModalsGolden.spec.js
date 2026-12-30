@@ -469,6 +469,44 @@ describe('ConsumerEditorModal credential', () => {
 		expect(wrapper.vm.authConfigCleared).toBe(false)
 	})
 
+	// consumer-management REQ-CON-UI-002 'invalid credential JSON blocks the save'
+	it('refuses to save a credential that is not a JSON object, with an inline error', async () => {
+		const confirm = vi.fn()
+		const wrapper = mountModal(consumer, { item: consumer.item, confirm })
+		await flushPromises()
+
+		wrapper.vm.onAuthConfigInput('{bad')
+		expect(wrapper.vm.authConfigError).not.toBe('')
+		expect(wrapper.vm.canSave).toBe(false)
+		await wrapper.vm.onSave()
+		expect(confirm).not.toHaveBeenCalled()
+
+		wrapper.vm.onAuthConfigInput('[1]')
+		expect(wrapper.vm.authConfigError).not.toBe('')
+		expect(wrapper.vm.canSave).toBe(false)
+
+		wrapper.vm.onAuthConfigInput('{"key":"k"}')
+		expect(wrapper.vm.authConfigError).toBe('')
+		expect(wrapper.vm.canSave).toBe(true)
+	})
+
+	// consumer-management REQ-CON-UI-002 'the credential field opens empty on edit' and
+	// 'switching to a credential-less type retires the credential'
+	it('opens the credential empty on edit and hides it for a type without one', async () => {
+		const wrapper = mountModal(consumer, {
+			item: { ...consumer.item, authorizationType: 'apiKey' },
+		})
+		await flushPromises()
+
+		expect(wrapper.vm.authConfigText).toBe('')
+		expect(wrapper.vm.carriesCredential).toBe(true)
+		expect(wrapper.vm.authConfigHelper).toContain('always opens empty')
+
+		wrapper.vm.draft.authorizationType = 'none'
+		await flushPromises()
+		expect(wrapper.vm.carriesCredential).toBe(false)
+	})
+
 	it('checks the credential config as recorded', async () => {
 		const wrapper = mountModal(consumer, { item: consumer.item })
 		await flushPromises()

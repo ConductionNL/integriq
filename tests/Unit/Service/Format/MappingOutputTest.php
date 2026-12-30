@@ -86,6 +86,8 @@ class MappingOutputTest extends TestCase {
 	 * CSV for two rows with `;` and a header is three lines; a nested value is its JSON text.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/mapping-and-search/spec.md#scenario-csv-output-with-a-header-row
 	 */
 	public function testCsvWritesAHeaderAndOneLinePerRow(): void {
 		$rendered = (new MappingOutput())->render(

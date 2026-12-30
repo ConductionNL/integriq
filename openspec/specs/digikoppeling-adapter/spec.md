@@ -23,6 +23,7 @@ credential, and the reliable-messaging parameters for ebMS2.
 - **WHEN** the *Adapters* catalogue is inspected
 - **THEN** it SHALL show a Digikoppeling catalogue entry with a configuration schema
 - **AND** no top-level menu item or `/beheer` route SHALL be added for it
+- @e2e exclude covered by DigikoppelingAdapterTest::testIsCatalogueEntryNotMenu (phpunit)
 
 ### Requirement: WUS synchronous profile with WS-Security signing (REQ-DK-002)
 
@@ -43,6 +44,7 @@ produced by the existing content services without modifying that body.
 - **THEN** the outgoing SOAP envelope SHALL carry a valid WS-Security X.509
   signature over the body
 - **AND** a correctly signed response SHALL be accepted as a completed call
+- @e2e exclude covered by WusProfileServiceTest::testBuildSignedRequestAndVerifyResponse (phpunit)
 
 #### Scenario: a tampered or unsigned response is rejected
 
@@ -50,6 +52,7 @@ produced by the existing content services without modifying that body.
 - **WHEN** the adapter processes the reply
 - **THEN** the call SHALL be recorded as a transport error
 - **AND** the response body SHALL NOT be treated as a successful answer
+- @e2e exclude covered by WusProfileServiceTest::testUnsignedResponseRejected (phpunit)
 
 ### Requirement: ebMS2 reliable asynchronous messaging (REQ-DK-003)
 
@@ -94,6 +97,7 @@ error. This mechanism MUST be usable by both the WUS and ebMS2 profiles.
 - **THEN** the message SHALL carry a payload reference (URL + checksum), not the
   inline payload
 - **AND** on retrieval a checksum mismatch SHALL be rejected as a transport error
+- @e2e exclude covered by GroteBerichtenReferenceTest::testReferenceRoundTrip and GroteBerichtenReferenceTest::testChecksumMismatchRejected (phpunit)
 
 ### Requirement: PKIoverheid keys resolved via the broker, never plaintext (REQ-DK-005)
 

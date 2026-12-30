@@ -295,6 +295,8 @@ class LtiKeyServiceTest extends TestCase {
 	 * A retired key (grace window elapsed) is dropped from the published JWKS.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/lti-platform/spec.md#scenario-a-retired-key-is-removed-from-the-published-set
 	 */
 	public function testRetiredKeyIsRemovedFromPublishedSet(): void {
 		$service = $this->makeService();

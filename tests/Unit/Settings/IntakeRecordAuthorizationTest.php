@@ -106,6 +106,10 @@ class IntakeRecordAuthorizationTest extends TestCase {
 	 *
 	 *
 	 * @spec openspec/changes/archive/2026-10-07-bsn-intake-records-access-rules/specs/open-formulieren-intake/spec.md#scenario-an-ordinary-account-gets-nothing
+	 * @spec openspec/specs/intake-access/spec.md#scenario-a-handler-reads-and-updates
+	 * @spec openspec/specs/intake-access/spec.md#scenario-an-ordinary-account-gets-nothing
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-a-dso-handler-reads-and-updates
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-an-ordinary-account-gets-no-verzoeken
 	 */
 	#[DataProvider('blocks')]
 	public function testTheRegisterCarriesTheBlock(string $slug, array $block): void {

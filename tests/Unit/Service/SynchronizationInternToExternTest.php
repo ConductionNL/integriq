@@ -291,6 +291,8 @@ class SynchronizationInternToExternTest extends TestCase {
 	 * Every case behaves as the golden file records.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-false-does-not-fetch
 	 */
 	public function testEveryCaseMatchesTheGoldenFile(): void {
 		$actual = [];

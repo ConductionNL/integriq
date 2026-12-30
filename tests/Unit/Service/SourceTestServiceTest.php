@@ -74,7 +74,7 @@ class SourceTestServiceTest extends TestCase {
 			->with($this->anything(), '', 'GET', [], false, true, false, false, false, null, null, false)
 			->willReturn($this->callLog(data: ['response' => ['statusCode' => 503, 'statusMessage' => 'Service Unavailable']]));
 
-		$service = new SourceTestService(callService: $callService, logger: $this->createMock(originalClassName: LoggerInterface::class));
+		$service = new SourceTestService(callService: $callService, logger: $this->createMock(LoggerInterface::class));
 		$outcome = $service->run($this->source());
 
 		$this->assertSame(expected: SourceTestService::OUTCOME_RESPONSE, actual: $outcome['outcome']);
@@ -91,7 +91,7 @@ class SourceTestServiceTest extends TestCase {
 		$callService = $this->getMockBuilder(className: CallService::class)->disableOriginalConstructor()->onlyMethods(['call'])->getMock();
 		$callService->method('call')->willReturn($this->callLog(data: ['statusCode' => 409, 'statusMessage' => 'Source is disabled']));
 
-		$service = new SourceTestService(callService: $callService, logger: $this->createMock(originalClassName: LoggerInterface::class));
+		$service = new SourceTestService(callService: $callService, logger: $this->createMock(LoggerInterface::class));
 		$outcome = $service->run($this->source());
 
 		$this->assertSame(expected: SourceTestService::OUTCOME_NO_RESPONSE, actual: $outcome['outcome']);
@@ -106,7 +106,7 @@ class SourceTestServiceTest extends TestCase {
 	public function testFailedOutcome(): void {
 		$callService = $this->getMockBuilder(className: CallService::class)->disableOriginalConstructor()->onlyMethods(['call'])->getMock();
 		$callService->method('call')->willThrowException(new \RuntimeException('connection refused'));
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->once())->method('error');
 
 		$outcome = (new SourceTestService(callService: $callService, logger: $logger))->run($this->source());
@@ -134,7 +134,7 @@ class SourceTestServiceTest extends TestCase {
 		$source = new ObjectEntity();
 		$source->setUuid('s-2');
 		$source->setObject(['type' => 'nextcloud-folder', 'configuration' => ['ownerUid' => 'woo-intake', 'rootPath' => 'Woo/inkomend']]);
-		$logger  = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger  = $this->createMock(LoggerInterface::class);
 		$service = new SourceTestService(callService: $callService, logger: $logger, folderFiles: $folder);
 
 		$failed = $service->run(source: $source);
@@ -166,7 +166,7 @@ class SourceTestServiceTest extends TestCase {
 				return $this->callLog(data: ['response' => ['statusCode' => 200, 'statusMessage' => 'OK']]);
 			}
 		);
-		$service = new SourceTestService(callService: $callService, logger: $this->createMock(originalClassName: LoggerInterface::class));
+		$service = new SourceTestService(callService: $callService, logger: $this->createMock(LoggerInterface::class));
 
 		foreach (['/work-attributes', null, 'https://elsewhere.example/api', '//elsewhere.example/api', ['/api']] as $probeEndpoint) {
 			$service->run(source: $this->probedSource(configuration: ['probeEndpoint' => $probeEndpoint]));
@@ -197,7 +197,7 @@ class SourceTestServiceTest extends TestCase {
 				return $this->callLog(data: ['response' => ['statusCode' => $code, 'statusMessage' => '', 'body' => $body]]);
 			}
 		);
-		$service = new SourceTestService(callService: $callService, logger: $this->createMock(originalClassName: LoggerInterface::class));
+		$service = new SourceTestService(callService: $callService, logger: $this->createMock(LoggerInterface::class));
 		$jira = $this->probedSource(configuration: ['probeEndpoint' => '/rest/api/3/myself', 'probeExpect' => ['bodyHas' => 'accountId']]);
 
 		$answers = [[200, '{"accountId":"a-1"}'], [200, '{}'], [404, ''], [200, '{}']];
@@ -233,7 +233,7 @@ class SourceTestServiceTest extends TestCase {
 				return $this->callLog(data: ['response' => ['statusCode' => $code, 'statusMessage' => '', 'body' => $body]]);
 			}
 		);
-		$service = new SourceTestService(callService: $callService, logger: $this->createMock(originalClassName: LoggerInterface::class));
+		$service = new SourceTestService(callService: $callService, logger: $this->createMock(LoggerInterface::class));
 		$source = $this->probedSource(
 			configuration: [
 				'probeEndpoint' => '/ignored',
@@ -283,7 +283,7 @@ class SourceTestServiceTest extends TestCase {
 				return $this->callLog(data: ['response' => ['statusCode' => 200, 'statusMessage' => '', 'body' => '{"login":"x"}']]);
 			}
 		);
-		$service = new SourceTestService(callService: $callService, logger: $this->createMock(originalClassName: LoggerInterface::class));
+		$service = new SourceTestService(callService: $callService, logger: $this->createMock(LoggerInterface::class));
 		$steps = [
 			['endpoint' => '/user', 'bodyHas' => 'login'],
 			['endpoint' => '/orgs/{{ source.configuration.webhook.variables.organisation }}', 'bodyHas' => 'login'],

@@ -137,6 +137,7 @@ class EndpointsControllerHandlePathTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-ambiguous-match-returns-409
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-no-matching-endpoint-returns-404
 	 */
 	public function testNoMatchAndAnAmbiguousMatchAreRefused(): void {
 		$missing = $this->controller(null, '', new JSONResponse())->handlePath('a/b');
@@ -179,6 +180,9 @@ class EndpointsControllerHandlePathTest extends TestCase {
 	 * converted to XML when XML is accepted; CORS then the endpoint's policy.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-single-matching-endpoint-is-routed-with-cors
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-xml-accept-header-converts-the-response
 	 */
 	public function testTheServedAnswerIsConvertedAndGetsItsHeaders(): void {
 		$served = new class(['a' => 1], 201) extends JSONResponse {
@@ -228,6 +232,8 @@ class EndpointsControllerHandlePathTest extends TestCase {
 	 * never reaches EndpointService; without a targetId it answers 500.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-simple-endpoint-bypasses-the-full-pipeline
 	 */
 	public function testASimpleEndpointTakesTheFastPath(): void {
 		$endpoint = $this->endpoint(['isPublic' => true, 'targetType' => 'register/schema']);

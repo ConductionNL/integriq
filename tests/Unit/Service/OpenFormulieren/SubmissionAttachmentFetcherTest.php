@@ -91,7 +91,7 @@ class SubmissionAttachmentFetcherTest extends TestCase {
 		$objects->expects($this->never())->method('saveObject');
 		$objects->expects($this->never())->method('deleteObject');
 
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(ContainerInterface::class);
 		if ($withService === true) {
 			$container->method('get')->willReturnMap(
 				[
@@ -119,7 +119,7 @@ class SubmissionAttachmentFetcherTest extends TestCase {
 	 * @return IClientService
 	 */
 	private function clients(array $answers): IClientService {
-		$client = $this->createMock(originalClassName: IClient::class);
+		$client = $this->createMock(IClient::class);
 		$client->method('get')->willReturnCallback(
 			function (string $url, array $options) use ($answers): IResponse {
 				$this->downloaded[] = $url;
@@ -128,7 +128,7 @@ class SubmissionAttachmentFetcherTest extends TestCase {
 					throw new RuntimeException(message: 'Connection refused');
 				}
 
-				$response = $this->createMock(originalClassName: IResponse::class);
+				$response = $this->createMock(IResponse::class);
 				$response->method('getStatusCode')->willReturn($answers[$url][0]);
 				$response->method('getHeader')->willReturn((string)($answers[$url][2] ?? ''));
 				$response->method('getBody')->willReturn($answers[$url][1]);
@@ -136,7 +136,7 @@ class SubmissionAttachmentFetcherTest extends TestCase {
 				return $response;
 			}
 		);
-		$clients = $this->createMock(originalClassName: IClientService::class);
+		$clients = $this->createMock(IClientService::class);
 		$clients->method('newClient')->willReturn($client);
 
 		return $clients;
@@ -154,7 +154,7 @@ class SubmissionAttachmentFetcherTest extends TestCase {
 			return new \stdClass();
 		}
 
-		$scanner = $this->createMock(originalClassName: UploadMalwareCheckInterface::class);
+		$scanner = $this->createMock(UploadMalwareCheckInterface::class);
 		$scanner->method('scanBytes')->willReturnCallback(
 			function (string $fileName, string $bytes) use ($scan): array {
 				$this->scanned[] = $fileName;
@@ -186,7 +186,7 @@ class SubmissionAttachmentFetcherTest extends TestCase {
 		$fileService = $this->getMockBuilder(className: FileService::class)->disableOriginalConstructor()->getMock();
 		$nodes = [];
 		foreach ($present as $name) {
-			$node = $this->createMock(originalClassName: File::class);
+			$node = $this->createMock(File::class);
 			$node->method('getName')->willReturn($name);
 			$nodes[] = $node;
 		}
@@ -195,7 +195,7 @@ class SubmissionAttachmentFetcherTest extends TestCase {
 		$fileService->method('addFile')->willReturnCallback(
 			function (FileTarget $target, FileUpload $upload): File {
 				$this->added[] = ['name' => $upload->fileName, 'content' => $upload->content, 'tags' => $upload->tags, 'object' => $target->object];
-				$file = $this->createMock(originalClassName: File::class);
+				$file = $this->createMock(File::class);
 				$file->method('getId')->willReturn(100 + count($this->added));
 				return $file;
 			}
@@ -209,6 +209,7 @@ class SubmissionAttachmentFetcherTest extends TestCase {
 	 * unreachable one is recorded failed and the next is still stored.
 	 *
 	 * @spec openspec/specs/open-formulieren-intake/spec.md#scenario-an-attachment-that-cannot-be-fetched-does-not-stop-the-others
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#scenario-the-attachments-are-stored-on-the-created-case-after-the-answer
 	 *
 	 * @return void
 	 */
@@ -251,7 +252,7 @@ class SubmissionAttachmentFetcherTest extends TestCase {
 	 */
 	public function testAnUnreachableOnlyAttachmentIsLoggedFailedAndLeavesTheCase(): void {
 		$logged = [];
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(LoggerInterface::class);
 		$capture = static function (string $message, array $context = []) use (&$logged): void {
 			$logged[] = $message . ' ' . json_encode($context);
 		};
@@ -374,7 +375,7 @@ class SubmissionAttachmentFetcherTest extends TestCase {
 
 		$objects = $this->getMockBuilder(className: ObjectService::class)->disableOriginalConstructor()->getMock();
 		$objects->method('find')->willReturn(null);
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturn($this->fileService(present: []));
 		$withoutObject = new SubmissionAttachmentFetcher(
 			objectService: $objects,
@@ -526,7 +527,7 @@ class SubmissionAttachmentFetcherTest extends TestCase {
 		$objects = $this->getMockBuilder(className: ObjectService::class)->disableOriginalConstructor()->getMock();
 		$objects->method('find')->willReturn($case);
 
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			function (string $id) use ($fileService, $scanError): mixed {
 				if ($id === UploadMalwareCheckInterface::class) {
@@ -599,7 +600,7 @@ class SubmissionAttachmentFetcherTest extends TestCase {
 		$fileService->expects($this->once())->method('addFile')->willReturnCallback(
 			function (FileTarget $target, FileUpload $upload): File {
 				$this->added[] = ['name' => $upload->fileName, 'content' => $upload->content, 'tags' => $upload->tags, 'object' => $target->object];
-				$file = $this->createMock(originalClassName: File::class);
+				$file = $this->createMock(File::class);
 				$file->method('getId')->willReturn(7);
 				return $file;
 			}

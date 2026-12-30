@@ -118,4 +118,36 @@ final class ContractLinksTest extends TestCase {
 
 		$this->assertSame([], (new ContractLinks(objectService: $objects))->forTarget(targetId: ' '));
 	}//end testABlankUuidReadsNothing()
+
+	/**
+	 * Scenario: a core object is found by the outside key its contract holds; both ends are
+	 * offered when they read as a uuid, each once.
+	 *
+	 * @return void
+	 */
+	public function testAnOutsideKeyFindsTheObjectsItsContractsLink(): void {
+		$case = '5f0c2a8e-1b2c-4d3e-8f90-a1b2c3d4e5f6';
+		$objects = $this->createMock(OrObjectService::class);
+		$objects->expects($this->once())->method('findAll')->willReturnCallback(function (...$args) use ($case): array {
+			$this->assertSame(['register' => 'integriq', 'schema' => 'synchronization_contract', 'originKey' => 'CON-1845'], $args[0]['filters']);
+			return ['results' => [
+				$this->entity('contract-1', ['originId' => '10042', 'targetId' => $case, 'originKey' => 'CON-1845']),
+				$this->entity('contract-2', ['originId' => $case, 'targetId' => '412', 'originKey' => 'CON-1845']),
+			]];
+		});
+
+		$this->assertSame([$case], (new ContractLinks(objectService: $objects))->objectsForKey(key: ' CON-1845 '));
+	}//end testAnOutsideKeyFindsTheObjectsItsContractsLink()
+
+	/**
+	 * A blank key reads nothing.
+	 *
+	 * @return void
+	 */
+	public function testABlankKeyReadsNothing(): void {
+		$objects = $this->createMock(OrObjectService::class);
+		$objects->expects($this->never())->method('findAll');
+
+		$this->assertSame([], (new ContractLinks(objectService: $objects))->objectsForKey(key: ''));
+	}//end testABlankKeyReadsNothing()
 }//end class

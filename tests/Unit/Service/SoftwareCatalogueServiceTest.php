@@ -272,6 +272,8 @@ class SoftwareCatalogueServiceTest extends TestCase {
 	 * Without OpenRegister extendModel rejects and touches nothing.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/software-catalogus-events/spec.md#scenario-or-unavailable-rejects-the-promise
 	 */
 	public function testExtendModelRejectsWithoutOpenRegister(): void {
 		$this->schemaMapper->expects($this->never())->method('find');
@@ -286,6 +288,8 @@ class SoftwareCatalogueServiceTest extends TestCase {
 	 * extendView suffixes and enriches nodes (nested too) and connections, then saves.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/software-catalogus-events/spec.md#scenario-extendnode-attaches-a-matching-element
 	 */
 	public function testExtendViewSavesTheExtendedView(): void {
 		$this->logger->expects($this->exactly(2))
@@ -339,6 +343,8 @@ class SoftwareCatalogueServiceTest extends TestCase {
 	 * The configured suffix is used, and the model id falls back to `@self.id`.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/software-catalogus-events/spec.md#scenario-extendconnection-appends-suffix-to-sourcetarget
 	 */
 	public function testExtendViewUsesConfiguredSuffixAndSelfModelId(): void {
 		$model = $this->model();
@@ -362,6 +368,8 @@ class SoftwareCatalogueServiceTest extends TestCase {
 	 * A reference to an unknown element or relationship is suffixed and warned about, not enriched.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/software-catalogus-events/spec.md#scenario-findelementfornode-misses-cleanly
 	 */
 	public function testUnknownReferencesAreLeftUnextended(): void {
 		$warned = [];
@@ -488,6 +496,8 @@ class SoftwareCatalogueServiceTest extends TestCase {
 	 * and saves every view, over the earlier extension when one exists.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/software-catalogus-events/spec.md#scenario-extendmodel-walks-all-views
 	 */
 	public function testExtendModelExtendsEveryViewOverTheEarlierOne(): void {
 		$model = $this->model();

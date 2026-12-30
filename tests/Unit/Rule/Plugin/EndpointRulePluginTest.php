@@ -35,7 +35,6 @@ use OCA\Integriq\Service\ObjectService;
 use OCA\Integriq\Service\RuleService;
 use OCA\Integriq\Service\SoftwareCatalogueService;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
-use OCA\OpenRegister\Db\RegisterMapper;
 use OCA\OpenRegister\Db\SchemaMapper;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\EventDispatcher\IEventDispatcher;
@@ -127,12 +126,10 @@ class EndpointRulePluginTest extends TestCase {
 	private function ruleService(?EndpointRulePluginRegistry $registry): RuleService {
 		return new RuleService(
 			$this->createMock(ObjectService::class),
-			$this->createMock(RegisterMapper::class),
 			$this->createMock(SchemaMapper::class),
 			$this->createMock(CallService::class),
 			ObjectServiceMockBuilder::make($this),
 			($registry ?? new EndpointRulePluginRegistry(plugins: [new ConnectRelationsPlugin(catalogueService: $this->catalogueService)])),
-			null,
 		);
 	}//end ruleService()
 

@@ -29,7 +29,7 @@ namespace OCA\Integriq\Command\ContractIds;
  *
  * @spec openspec/changes/github-ids-on-contracts/specs/issue-tracker-sync/spec.md#requirement-existing-github-cases-hand-their-ids-to-their-contracts
  */
-final class CaseGitHubIds {
+final class CaseGitHubIds extends CaseIdFields {
 
 	/**
 	 * The case field that held the reference.
@@ -58,12 +58,7 @@ final class CaseGitHubIds {
 	 */
 	public function idsOf(array $case): ?array {
 		$properties = $this->properties(case: $case);
-		$reference = strtolower($this->text(value: ($case[self::FIELD] ?? null)));
-		if ($reference === '') {
-			$reference = strtolower($this->text(value: ($properties['externeSleutel'] ?? null)));
-		}
-
-		if (preg_match(self::REFERENCE_PATTERN, $reference, $match) !== 1) {
+		if (preg_match(self::REFERENCE_PATTERN, $this->reference(case: $case, properties: $properties), $match) !== 1) {
 			return null;
 		}
 
@@ -77,7 +72,7 @@ final class CaseGitHubIds {
 			$url = 'https://github.com/' . $repository . '/issues/' . $match[2];
 		}
 
-		return ['reference' => $reference, 'key' => $repository . '#' . $match[2], 'url' => $url];
+		return ['reference' => $match[0], 'key' => $repository . '#' . $match[2], 'url' => $url];
 	}//end idsOf()
 
 	/**
@@ -91,16 +86,8 @@ final class CaseGitHubIds {
 	 */
 	public function cleared(array $case): array {
 		unset($case[self::FIELD]);
-		if (is_array($case['properties'] ?? null) === true) {
-			$case['properties'] = array_values(
-				array_filter(
-					$case['properties'],
-					static fn ($entry): bool => (is_array($entry) === false || in_array(($entry['name'] ?? null), self::PROPERTIES, true) === false)
-				)
-			);
-		}
 
-		return $case;
+		return $this->withoutProperties(case: $case, names: self::PROPERTIES);
 	}//end cleared()
 
 	/**
@@ -114,53 +101,23 @@ final class CaseGitHubIds {
 	 * @spec openspec/changes/github-ids-on-contracts/specs/issue-tracker-sync/spec.md#requirement-existing-github-cases-hand-their-ids-to-their-contracts
 	 */
 	public function contractUpdate(array $contract, array $ids): array {
-		$update = [];
-		if ($this->text(value: ($contract['originKey'] ?? null)) === '') {
-			$update['originKey'] = $ids['key'];
-		}
-
-		if ($this->text(value: ($contract['originUrl'] ?? null)) === '') {
-			$update['originUrl'] = $ids['url'];
-		}
-
-		return $update;
+		return $this->lacking(contract: $contract, fields: ['originKey' => $ids['key'], 'originUrl' => $ids['url']]);
 	}//end contractUpdate()
 
 	/**
-	 * The case's properties by name.
+	 * The case's reference in lower case: `externalReference`, else the `externeSleutel` property.
 	 *
-	 * @param array<string, mixed> $case The case data.
+	 * @param array<string, mixed> $case       The case data.
+	 * @param array<string, mixed> $properties The case's properties by name.
 	 *
-	 * @return array<string, mixed> The values.
+	 * @return string The reference, '' when the case holds none.
 	 */
-	private function properties(array $case): array {
-		$values = [];
-		$entries = ($case['properties'] ?? []);
-		if (is_array($entries) === false) {
-			return $values;
+	private function reference(array $case, array $properties): string {
+		$reference = strtolower($this->text(value: ($case[self::FIELD] ?? null)));
+		if ($reference === '') {
+			$reference = strtolower($this->text(value: ($properties['externeSleutel'] ?? null)));
 		}
 
-		foreach ($entries as $entry) {
-			if (is_array($entry) === true && is_string($entry['name'] ?? null) === true) {
-				$values[$entry['name']] = ($entry['value'] ?? null);
-			}
-		}
-
-		return $values;
-	}//end properties()
-
-	/**
-	 * A scalar as trimmed text, '' otherwise.
-	 *
-	 * @param mixed $value The value.
-	 *
-	 * @return string The text.
-	 */
-	private function text(mixed $value): string {
-		if (is_scalar($value) === false) {
-			return '';
-		}
-
-		return trim((string)$value);
-	}//end text()
+		return $reference;
+	}//end reference()
 }//end class

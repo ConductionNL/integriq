@@ -120,4 +120,31 @@ final class RecordProvenanceLinksTest extends TestCase {
 
 		$this->assertSame(Http::STATUS_NOT_FOUND, $response->getStatus());
 	}//end testAnUnreadableObjectIsNotFound()
+
+	/**
+	 * Scenario: a key lookup answers only the objects the caller may read.
+	 *
+	 * @return void
+	 */
+	public function testAKeyLookupKeepsTheObjectsTheCallerMayRead(): void {
+		$record = $this->createMock(ObjectEntity::class);
+		$record->method('getUuid')->willReturn('case-82');
+		$objects = $this->createMock(OrObjectService::class);
+		$objects->expects($this->exactly(2))->method('find')->willReturnCallback(function (...$args) use ($record): ObjectEntity {
+			$this->assertTrue($args[2]);
+			$this->assertTrue($args[3]);
+			if ($args[0] === 'case-secret') {
+				throw new DoesNotExistException('not found');
+			}
+
+			return $record;
+		});
+		$links = $this->createMock(ContractLinks::class);
+		$links->expects($this->once())->method('objectsForKey')->with('CON-1845')->willReturn(['case-82', 'case-secret']);
+
+		$response = $this->controller(objects: $objects, links: $links)->byKey(key: 'CON-1845');
+
+		$this->assertSame(Http::STATUS_OK, $response->getStatus());
+		$this->assertSame(['results' => ['case-82']], $response->getData());
+	}//end testAKeyLookupKeepsTheObjectsTheCallerMayRead()
 }//end class

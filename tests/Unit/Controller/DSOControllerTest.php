@@ -214,6 +214,8 @@ class DSOControllerTest extends TestCase {
 	 * Test that a request whose signature fails verification returns 401.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-invalid-webhook-signature-rejected
 	 */
 	public function testInvalidSignatureReturns401(): void {
 
@@ -260,6 +262,8 @@ class DSOControllerTest extends TestCase {
 	 * Test that a valid verzoek with a verified signature returns 202.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-valid-vergunningaanvraag-accepted-and-enqueued
 	 */
 	public function testValidVerzoekWithSignatureReturns202(): void {
 		$body = [
@@ -303,6 +307,8 @@ class DSOControllerTest extends TestCase {
 	 * Test that a payload validation failure returns 400.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-malformed-payload-rejected
 	 */
 	public function testValidationFailureReturns400(): void {
 		$this->request->method('getParams')->willReturn([]);
@@ -374,6 +380,7 @@ class DSOControllerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/dso-omgevingsloket/spec.md#requirement-stam-koppelvlak-endpoint-registration-req-dso-001
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-pre-production-request-tagged
 	 */
 	public function testEnvironmentHeaderTaggedOnVerzoek(): void {
 		$body = ['verzoekId' => 'dso-env-test'];
@@ -493,6 +500,7 @@ class DSOControllerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/dso-omgevingsloket/spec.md#requirement-stam-koppelvlak-endpoint-registration-req-dso-001
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-a-verzoek-that-was-not-stored-is-answered-with-503
 	 */
 	public function testRefusedCreateAnswers503AndQueuesNothing(): void {
 		$this->acceptSignedPayload(
@@ -715,6 +723,7 @@ class DSOControllerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/specs/dso-omgevingsloket/spec.md#scenario-the-verzoek-is-stored-as-the-configured-account
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-valid-vergunningaanvraag-accepted-and-enqueued
 	 */
 	public function testAnAnonymousSignedPushIsStoredAsTheConnectionAccount(): void {
 		$this->acceptSignedPayload(
@@ -845,6 +854,7 @@ class DSOControllerTest extends TestCase {
 	 *
 	 *
 	 * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/specs/dso-omgevingsloket/spec.md#scenario-a-missing-account-fails-loud
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-no-dso-connection-configured
 	 * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/specs/dso-omgevingsloket/spec.md#scenario-an-account-without-rights-writes-nothing-half
 	 */
 	#[\PHPUnit\Framework\Attributes\DataProvider('unavailableConnections')]
@@ -898,6 +908,7 @@ class DSOControllerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/specs/dso-omgevingsloket/spec.md#scenario-a-repeated-delivery-creates-no-second-record
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-a-repeated-delivery-creates-no-second-record
 	 */
 	public function testARepeatedDeliveryAnswers202AndCreatesNothing(): void {
 		$this->acceptSignedPayload(['verzoekId' => 'dso-123', 'type' => 'aanvraag']);

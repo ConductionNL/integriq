@@ -277,6 +277,10 @@ class ZgwSetPullFixtureTest extends TestCase {
 	 * @param string $path The list endpoint its pull reads.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/zgw-consumer-connectors/spec.md#scenario-the-zaken-set-pulls-a-1-6-store
+	 * @spec openspec/specs/zgw-consumer-connectors/spec.md#scenario-a-remote-status-change-arrives
+	 * @spec openspec/specs/zgw-consumer-connectors/spec.md#scenario-a-bound-schema-holds-the-stores-own-shape
 	 */
 	#[DataProvider('dataSets')]
 	public function testEachDataSetPullsThreeFixtureResourcesIntoTheBoundSchema(string $set, string $path): void {
@@ -314,6 +318,7 @@ class ZgwSetPullFixtureTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/zgw-consumer-connectors/spec.md#scenario-a-bound-schema-holds-the-store-s-own-shape
+	 * @spec openspec/specs/zgw-consumer-connectors/spec.md#scenario-a-bound-schema-holds-the-stores-own-shape
 	 */
 	public function testNoSetFileNamesATranslator(): void {
 		$root = dirname(__DIR__, 4) . '/lib/Settings/';

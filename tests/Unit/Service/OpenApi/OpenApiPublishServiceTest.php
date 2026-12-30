@@ -248,6 +248,7 @@ class OpenApiPublishServiceTest extends TestCase {
 		};
 		$schemas = $this->createMock(SchemaMapper::class);
 		$schemas->method('find')->willReturn($schema);
+		$schemas->method('findBySlugInIds')->willReturn($schema);
 
 		$logger = $this->createMock(LoggerInterface::class);
 		foreach (['info', 'warning'] as $level) {

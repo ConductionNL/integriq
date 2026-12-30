@@ -57,6 +57,7 @@ class SourceHandlerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/configuration-export-import/spec.md#requirement-req-005--redact-source-credentials-from-exported-configurations
+	 * @spec openspec/specs/configuration-export-import/spec.md#scenario-credential-fields-are-stripped-on-source-export
 	 */
 	public function testExportUnsetsTopLevelSecretsAndMasksNestedConfiguration(): void {
 		$source = ObjectServiceMockBuilder::objectEntity(
@@ -96,6 +97,7 @@ class SourceHandlerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/configuration-export-import/spec.md#requirement-req-005--redact-source-credentials-from-exported-configurations
+	 * @spec openspec/specs/configuration-export-import/spec.md#scenario-non-sensitive-headers-are-retained
 	 */
 	public function testExportRetainsNonSensitiveHeaders(): void {
 		$source = ObjectServiceMockBuilder::objectEntity(
@@ -124,6 +126,7 @@ class SourceHandlerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/configuration-export-import/spec.md#requirement-credentialref-authentication-placeholders-pass-through-export-and-import-unresolved-and-untranslated-req-010
+	 * @spec openspec/specs/configuration-export-import/spec.md#scenario-a-sources-credentialref-is-not-redacted-on-export
 	 */
 	public function testExportLeavesCredentialRefPlaceholderUnredacted(): void {
 		$source = ObjectServiceMockBuilder::objectEntity(

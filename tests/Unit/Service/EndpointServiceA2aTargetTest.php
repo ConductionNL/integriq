@@ -117,6 +117,8 @@ class EndpointServiceA2aTargetTest extends TestCase {
 	 * gateway's address, not the agent's own.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-another-agent-reads-the-card-and-stays-behind-the-gateway
 	 */
 	public function testTheCardFetchedThroughTheEndpointNamesTheGateway(): void {
 		$response = $this->dispatch(targetType: 'a2a', path: 'agents/weer/.well-known/agent-card.json', ruleResult: []);
@@ -159,6 +161,8 @@ class EndpointServiceA2aTargetTest extends TestCase {
 	 * reaches the agent.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-a-call-without-a-key-is-refused
 	 */
 	public function testACallWithoutAKeyIsRefusedAndNeverReachesTheAgent(): void {
 		$response = $this->dispatch(
@@ -240,7 +244,7 @@ class EndpointServiceA2aTargetTest extends TestCase {
 			new AvgBsnPolicyRule(),
 			$this->createMock(ApprovalService::class),
 			$this->createMock(IRequestId::class),
-			$this->createMock(originalClassName: EngineFlowRunnerInterface::class),
+			$this->createMock(EngineFlowRunnerInterface::class),
 			$this->createMock(ConsumerScopeService::class),
 			$this->createMock(SchemaMapper::class),
 			$this->createMock(FileService::class),

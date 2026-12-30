@@ -261,6 +261,8 @@ class LtiLaunchServiceTest extends TestCase {
 	 * A valid login-initiation request redirects with state + nonce.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/lti-platform/spec.md#scenario-a-valid-login-initiation-request-redirects-with-state-and-nonce
 	 */
 	public function testValidLoginInitiationRedirectsWithStateAndNonce(): void {
 		$service = $this->makeService($this->makeResolver(), $this->makeJwksResolver());
@@ -282,6 +284,8 @@ class LtiLaunchServiceTest extends TestCase {
 	 * An unregistered issuer is rejected with HTTP 400, no redirect built.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/lti-platform/spec.md#scenario-an-unregistered-issuer-is-rejected-before-any-redirect
 	 */
 	public function testUnregisteredIssuerRejectedBeforeRedirect(): void {
 		$service = $this->makeService($this->makeResolver(), $this->makeJwksResolver());
@@ -310,6 +314,8 @@ class LtiLaunchServiceTest extends TestCase {
 	 * consumes the nonce (a replay of the SAME token is then rejected).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/lti-platform/spec.md#scenario-a-valid-freshly-issued-launch-redirects-into-the-consuming-app
 	 */
 	public function testValidLaunchRedirectsAndConsumesNonce(): void {
 		$service = $this->makeService($this->makeResolver(), $this->makeJwksResolver());
@@ -331,9 +337,31 @@ class LtiLaunchServiceTest extends TestCase {
 	}//end testValidLaunchRedirectsAndConsumesNonce()
 
 	/**
+	 * The launch reference is added with `?` to a target without a query, and with `&` to one that has a query.
+	 *
+	 * @return void
+	 */
+	public function testLaunchRedirectUrlPicksTheQuerySeparator(): void {
+		$service  = $this->makeService(resolver: $this->makeResolver(), jwksResolver: $this->makeJwksResolver());
+		$redirect = new \ReflectionMethod(objectOrMethod: $service, method: 'launchRedirectUrl');
+
+		$this->assertSame(
+			expected: 'https://tool.example/app?lti_launch=ref-1',
+			actual: $redirect->invokeArgs(object: $service, args: ['https://tool.example/app', 'ref-1'])
+		);
+		$this->assertSame(
+			expected: 'https://tool.example/app?view=course&lti_launch=ref-1',
+			actual: $redirect->invokeArgs(object: $service, args: ['https://tool.example/app?view=course', 'ref-1'])
+		);
+
+	}//end testLaunchRedirectUrlPicksTheQuerySeparator()
+
+	/**
 	 * A replayed nonce (second launch with the same nonce) is rejected 401.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/lti-platform/spec.md#scenario-a-replayed-nonce-is-rejected
 	 */
 	public function testReplayedNonceRejected(): void {
 		$service = $this->makeService($this->makeResolver(), $this->makeJwksResolver());
@@ -592,6 +620,8 @@ class LtiLaunchServiceTest extends TestCase {
 	 * A deployment_id claim not registered under the resolved platform is rejected 400.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/lti-platform/spec.md#scenario-a-deployment_id-not-registered-under-the-resolved-platform-is-rejected
 	 */
 	public function testUnregisteredDeploymentIdRejected(): void {
 		$service = $this->makeService($this->makeResolver(), $this->makeJwksResolver());
@@ -749,6 +779,8 @@ class LtiLaunchServiceTest extends TestCase {
 	 * A Platform-role launch is signed with the tool registration's active key.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/lti-platform/spec.md#scenario-a-platform-role-launch-is-signed-with-the-tool-registrations-active-key
 	 */
 	public function testPlatformRoleLaunchSignedWithToolActiveKey(): void {
 		$toolUuid = 'tool-uuid-1';
@@ -973,6 +1005,8 @@ class LtiLaunchServiceTest extends TestCase {
 	 * verifyDeepLinkingResponse() returns content items only after successful verification.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/lti-platform/spec.md#scenario-a-deep-linking-response-is-verified-before-content-items-are-handed-to-the-consuming-app
 	 */
 	public function testVerifyDeepLinkingResponseReturnsContentItemsOnSuccess(): void {
 		$toolUuid = 'tool-dl-1';
@@ -1095,6 +1129,8 @@ class LtiLaunchServiceTest extends TestCase {
 	 * no nonce persisted.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/lti-platform/spec.md#scenario-a-pending-platforms-login-initiation-request-is-rejected-exactly-like-an-unregistered-one
 	 */
 	public function testPendingPlatformLoginInitiationRejectedLikeUnregistered(): void {
 		// A resolver that (like the real gated resolver would for a pending
@@ -1161,6 +1197,8 @@ class LtiLaunchServiceTest extends TestCase {
 	 * presence.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/lti-platform/spec.md#scenario-identity-link-policy-never-relaxes-launch-validation
 	 */
 	public function testForgedSignatureRejectedRegardlessOfIdentityPolicy(): void {
 		$wrongKey = (new JWKFactory())->rsa(2048, ['kid' => 'platform-kid-1', 'alg' => 'RS256', 'use' => 'sig']);
@@ -1232,6 +1270,8 @@ class LtiLaunchServiceTest extends TestCase {
 	 * An exact `resourceLinkId` match resolves to its configured target.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/lti-platform/spec.md#scenario-a-resource_link-with-a-configured-mapping-resolves-to-its-target
 	 */
 	public function testResolveResourceMappingExactMatch(): void {
 		$deployment = new ObjectEntity();
@@ -1261,6 +1301,8 @@ class LtiLaunchServiceTest extends TestCase {
 	 * (empty-`resourceLinkId`) entry when one is configured.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/lti-platform/spec.md#scenario-an-unmapped-resource_link-falls-back-to-the-deployment-default-then-to-null
 	 */
 	public function testResolveResourceMappingFallsBackToDeploymentDefault(): void {
 		$deployment = new ObjectEntity();
@@ -1290,6 +1332,8 @@ class LtiLaunchServiceTest extends TestCase {
 	 * resolves to `null` for any `resourceLinkId`.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/lti-platform/spec.md#scenario-an-unmapped-resource_link-falls-back-to-the-deployment-default-then-to-null
 	 */
 	public function testResolveResourceMappingReturnsNullWhenUnconfigured(): void {
 		$deployment = new ObjectEntity();

@@ -30,6 +30,8 @@ use PHPUnit\Framework\TestCase;
 class SloYearAllocatorTest extends TestCase {
 	/**
 	 * @return void
+	 *
+	 * @spec openspec/specs/slo-curriculum-import/spec.md#scenario-a-groep-band-becomes-two-years
 	 */
 	public function testGroepBandBecomesTwoYears(): void {
 		$years = (new SloYearAllocator())->allocate([['uuid' => 'x', 'title' => 'po'], ['title' => 'groep 3-4']], []);

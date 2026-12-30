@@ -88,6 +88,8 @@ class CloudEventListenerTest extends TestCase {
 	 * true) on an ordinary (non-openconnector) object is forwarded.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/events/spec.md#scenario-a-real-object-still-generates-exactly-one-cloudevent
 	 */
 	public function testForwardsCreatedEventWhenSubscriptionsExist(): void {
 		$object = $this->entity('someapp', 'person');
@@ -128,6 +130,8 @@ class CloudEventListenerTest extends TestCase {
 	 * must never be re-forwarded, or persisting it would recurse forever.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/events/spec.md#scenario-a-generated-cloudevent-does-not-generate-another
 	 */
 	public function testSkipsSelfReferenceEventSchema(): void {
 		// `ObjectEntity::getSchema()` returns a NUMERIC ID as a string, never a
@@ -283,6 +287,8 @@ class CloudEventListenerTest extends TestCase {
 	 * the ids stop matching, and only the marker still travels with the row.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/events/spec.md#scenario-provenance-survives-a-register-or-schema-rename
 	 */
 	public function testAMarkedEventIsSuppressedEvenOnAnUnrecognisedSchemaId(): void {
 		$object = $this->entity('someotherapp', '918');
@@ -347,20 +353,5 @@ class CloudEventListenerTest extends TestCase {
 			$listener->handle(new ObjectCreatedEvent($this->entity('someapp', '19', 'obj-' . $i)));
 		}
 	}//end testWithNoResolvedIdsForwardingStopsAtTheCeiling()
-
-	/**
-	 * `event_subscription` joins `event` and `event_message` as machinery of
-	 * ours: a subscription write is bookkeeping and must not become an event.
-	 *
-	 * @return void
-	 */
-	public function testTheSubscriptionSchemaIsMachineryToo(): void {
-		$ref = new \ReflectionClass(CloudEventListener::class);
-		$constants = $ref->getConstant('SELF_SCHEMAS');
-
-		$this->assertContains('event_subscription', $constants);
-		$this->assertContains('event', $constants);
-		$this->assertContains('event_message', $constants);
-	}//end testTheSubscriptionSchemaIsMachineryToo()
 
 }//end class

@@ -108,6 +108,8 @@ class EdurepSourceHttpTest extends TestCase {
 
 	/**
 	 * @return void
+	 *
+	 * @spec openspec/specs/edurep-source/spec.md#scenario-edurep-does-not-answer
 	 */
 	public function testATimeoutThrowsTheTypedExceptionWithTheLastSuccess(): void {
 		$this->cache->set('lastSuccess', '2026-11-05T10:00:00+00:00');

@@ -193,7 +193,7 @@ class YiviEnvelopeTest extends TestCase {
 	 * @return ICacheFactory The factory.
 	 */
 	private function cacheFactory(): ICacheFactory {
-		$factory = $this->createMock(originalClassName: ICacheFactory::class);
+		$factory = $this->createMock(ICacheFactory::class);
 		$factory->method('isAvailable')->willReturn(true);
 		$factory->method('createDistributed')->willReturn($this->cache);
 		return $factory;
@@ -205,7 +205,7 @@ class YiviEnvelopeTest extends TestCase {
 	 * @return IdpSecretSeam The seam.
 	 */
 	private function secrets(): IdpSecretSeam {
-		$secrets = $this->createMock(originalClassName: IdpSecretSeam::class);
+		$secrets = $this->createMock(IdpSecretSeam::class);
 		$secrets->method('read')->willReturnCallback(
 			static fn (string $registration, string $organisation, string $role, string $reference): string => match ($role) {
 				'salt' => self::SALT,
@@ -228,7 +228,7 @@ class YiviEnvelopeTest extends TestCase {
 				['portaliq' => ['enabled' => true, 'returnUrls' => [self::RETURN_URL], 'secretRef' => 'cred-1', 'secretOrganisation' => '']]
 			),
 		];
-		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$appConfig = $this->createMock(IAppConfig::class);
 		$appConfig->method('getValueString')->willReturnCallback(
 			static fn (string $app, string $key, string $default = '') => ($settings[$key] ?? $default)
 		);
@@ -254,17 +254,17 @@ class YiviEnvelopeTest extends TestCase {
 	 * @return IdpLoginService The service.
 	 */
 	private function service(IdpRegistration $registration, TrustLevelMapper $trust): IdpLoginService {
-		$client = $this->createMock(originalClassName: IClient::class);
+		$client = $this->createMock(IClient::class);
 		$answer = function (string $method): callable {
 			return function (string $uri, array $options = []) use ($method): IResponse {
-				$response = $this->createMock(originalClassName: IResponse::class);
+				$response = $this->createMock(IResponse::class);
 				$response->method('getBody')->willReturn($this->issuer->answer(method: $method, url: $uri, options: $options));
 				return $response;
 			};
 		};
 		$client->method('get')->willReturnCallback($answer('GET'));
 		$client->method('post')->willReturnCallback($answer('POST'));
-		$http = $this->createMock(originalClassName: IClientService::class);
+		$http = $this->createMock(IClientService::class);
 		$http->method('newClient')->willReturn($client);
 
 		$factory = $this->cacheFactory();
@@ -277,10 +277,10 @@ class YiviEnvelopeTest extends TestCase {
 			redirectUri: 'https://nc.example/apps/integriq/api/idp/yivi/callback'
 		);
 
-		$registrations = $this->createMock(originalClassName: IdpRegistrationService::class);
+		$registrations = $this->createMock(IdpRegistrationService::class);
 		$registrations->method('find')->willReturn($registration);
 
-		$exchange = $this->createMock(originalClassName: EnvelopeExchangeService::class);
+		$exchange = $this->createMock(EnvelopeExchangeService::class);
 		$exchange->method('issueCode')->willReturnCallback(
 			function (SubjectEnvelope $envelope): string {
 				$this->issued[] = $envelope;
@@ -290,13 +290,13 @@ class YiviEnvelopeTest extends TestCase {
 
 		return new IdpLoginService(
 			config: $this->config(),
-			adapters: new IdpAdapterRegistry(boundAdapter: $adapter, logger: $this->createMock(originalClassName: LoggerInterface::class)),
+			adapters: new IdpAdapterRegistry(boundAdapter: $adapter, logger: $this->createMock(LoggerInterface::class)),
 			states: new IdpLoginStateStore(cacheFactory: $factory),
 			assertionGuard: new AssertionGuard(replayGuard: new EnvelopeReplayGuard(cacheFactory: $factory)),
 			trustMapper: $trust,
 			pseudonyms: new SubjectPseudonymService(),
 			exchange: $exchange,
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			logger: $this->createMock(LoggerInterface::class),
 			registrations: $registrations,
 			secrets: $this->secrets()
 		);
@@ -377,6 +377,7 @@ class YiviEnvelopeTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-a-yivi-envelope-carries-only-the-disclosed-attributes-req-yivi-003
+	 * @spec openspec/specs/idp-broker-yivi/spec.md#scenario-the-resident-shares-less-than-asked
 	 */
 	public function testTheResidentSharesLessThanAsked(): void {
 		foreach ([['fullname' => 'Sanne de Vries'], ['fullname' => 'Sanne de Vries', 'email' => '  '], ['fullname' => 'S', 'email' => ['x']]] as $claims) {

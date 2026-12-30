@@ -55,7 +55,7 @@ class FlowTokenRequestBodyTest extends TestCase {
 	 * @return IRequest
 	 */
 	private function request(string $contentType, array $params, string $method = 'POST'): IRequest {
-		$request = $this->createMock(originalClassName: IRequest::class);
+		$request = $this->createMock(IRequest::class);
 		$request->method('getMethod')->willReturn($method);
 		$request->method('getParams')->willReturn($params);
 		$request->method('getHeader')->willReturnMap([['Content-Type', $contentType]]);
@@ -66,6 +66,8 @@ class FlowTokenRequestBodyTest extends TestCase {
 	 * A multipart body merges its fields and each uploaded file's content into the parameters.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-token-helper/spec.md#scenario-a-multipart-post-reads-the-fields-and-files-php-already-parsed
 	 */
 	public function testMultipartBodyMergesFieldsAndFileContents(): void {
 		$upload = tempnam(sys_get_temp_dir(), 'ft');
@@ -102,6 +104,8 @@ class FlowTokenRequestBodyTest extends TestCase {
 	 * stand, instead of a fatal call to an undefined function.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-token-helper/spec.md#scenario-a-multipart-put-on-php-83-does-not-fatal
 	 */
 	public function testMultipartPutBodyNeedsRequestParseBody(): void {
 		$GLOBALS['flowTokenBodyShadow'] = [
@@ -161,4 +165,25 @@ class FlowTokenRequestBodyTest extends TestCase {
 
 		$this->assertSame(expected: ['q' => 'x', 'title' => 'Report'], actual: $token->getRequestOriginal()['parameters']);
 	}//end testJsonObjectBodyIsMergedIntoTheParameters()
+
+	/**
+	 * A JSON or XML body is decoded to a structured array by its content type; a body that does not decode leaves the request's own parameters.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-request-body-is-decoded-by-content-type
+	 */
+	public function testABodyIsDecodedByItsContentTypeOrFallsBackToTheParameters(): void {
+		$GLOBALS['flowTokenBodyShadow'] = ['input' => '{"title":"Report","tags":["a","b"]}'];
+		$json = new FlowToken(requestOriginal: $this->request(contentType: 'application/json', params: []));
+		$this->assertSame(expected: ['title' => 'Report', 'tags' => ['a', 'b']], actual: $json->getRequestOriginal()['parameters']);
+
+		$GLOBALS['flowTokenBodyShadow'] = ['input' => '<order><id>7</id><name>Soup</name></order>'];
+		$xml = new FlowToken(requestOriginal: $this->request(contentType: 'application/xml', params: []));
+		$this->assertSame(expected: ['id' => '7', 'name' => 'Soup'], actual: $xml->getRequestOriginal()['parameters']);
+
+		$GLOBALS['flowTokenBodyShadow'] = ['input' => '<order><id>7</order>'];
+		$broken = new FlowToken(requestOriginal: $this->request(contentType: 'application/xml', params: ['q' => 'x']));
+		$this->assertSame(expected: ['q' => 'x'], actual: $broken->getRequestOriginal()['parameters']);
+	}//end testABodyIsDecodedByItsContentTypeOrFallsBackToTheParameters()
 }//end class

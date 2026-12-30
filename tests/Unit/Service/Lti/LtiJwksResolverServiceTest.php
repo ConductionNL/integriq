@@ -124,6 +124,8 @@ class LtiJwksResolverServiceTest extends TestCase {
 	 * trigger exactly one outbound refetch, and all three resolve to null.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/lti-platform/spec.md#scenario-an-unknown-kid-triggers-exactly-one-refetch-within-the-guard-window
 	 */
 	public function testUnknownKidTriggersExactlyOneRefetchWithinGuardWindow(): void {
 		$callCount = [0];
@@ -145,6 +147,8 @@ class LtiJwksResolverServiceTest extends TestCase {
 	 * Two registrations sharing the same jwks_uri do not share a cache entry.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/lti-platform/spec.md#scenario-two-registrations-sharing-a-jwks-uri-do-not-share-a-cache-entry
 	 */
 	public function testTwoRegistrationsSharingJwksUriDoNotSharesCacheEntry(): void {
 		$callCount = [0];
