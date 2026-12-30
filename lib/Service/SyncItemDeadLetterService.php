@@ -124,8 +124,21 @@ class SyncItemDeadLetterService implements SyncItemDeadLetterServiceInterface {
 			return null;
 		}
 
+		return $this->firstEntity(matches: $this->queryOpenEntries(synchronizationId: $synchronizationId, originId: $originId));
+
+	}//end findOpenEntry()
+
+	/**
+	 * Ask the register for the open entry of one item; a failed lookup answers nothing.
+	 *
+	 * @param string $synchronizationId The synchronization uuid.
+	 * @param string $originId          The item's origin id.
+	 *
+	 * @return mixed What findAll returned, or null when the lookup failed.
+	 */
+	private function queryOpenEntries(string $synchronizationId, string $originId): mixed {
 		try {
-			$matches = $this->objectService->findAll(
+			return $this->objectService->findAll(
 				config: $this->openEntryQuery(synchronizationId: $synchronizationId, originId: $originId),
 				_rbac: false,
 				_multitenancy: false
@@ -136,9 +149,7 @@ class SyncItemDeadLetterService implements SyncItemDeadLetterServiceInterface {
 			return null;
 		}
 
-		return $this->firstEntity(matches: $matches);
-
-	}//end findOpenEntry()
+	}//end queryOpenEntries()
 
 	/**
 	 * The query for the open dead letter of one item.
@@ -224,32 +235,64 @@ class SyncItemDeadLetterService implements SyncItemDeadLetterServiceInterface {
 
 		$open = $this->findOpenEntry(synchronizationId: $synchronizationId, originId: $originId);
 		if ($open !== null) {
-			$entry = $open->getObject();
-			$entry['payload'] = $payload;
-			$entry['error'] = $error;
-			$entry['retryCount'] = ((int)($entry['retryCount'] ?? 0) + 1);
-			$entry['attempts'] = $this->boundAttempts(
-				attempts: $this->appendAttempt(attempts: (array)($entry['attempts'] ?? []), at: $nowIso, error: $error)
+			return $this->saveEntry(
+				entry: $this->repeatedFailure(entry: $open->getObject(), payload: $payload, error: $error, nowIso: $nowIso),
+				uuid: $open->getUuid()
 			);
-
-			return $this->saveEntry(entry: $entry, uuid: $open->getUuid());
 		}
 
 		return $this->saveEntry(
-			entry: [
-				'synchronization' => $synchronizationId,
-				'originId' => $originId,
-				'phase' => self::PHASE_ITEM_PROCESSING,
-				'payload' => $payload,
-				'error' => $error,
-				'status' => 'failed',
-				'retryCount' => 0,
-				'attempts' => $this->appendAttempt(attempts: [], at: $nowIso, error: $error),
-			],
+			entry: $this->firstFailure(synchronizationId: $synchronizationId, originId: $originId, payload: $payload, error: $error),
 			uuid: null
 		);
 
 	}//end recordFailure()
+
+	/**
+	 * The data of a dead letter for an item that has no open one.
+	 *
+	 * @param string      $synchronizationId The synchronization uuid.
+	 * @param string|null $originId          The item's origin id, when known.
+	 * @param array       $payload           The raw source object at the moment of failure.
+	 * @param string      $error             The error message.
+	 *
+	 * @return array The entry data.
+	 */
+	private function firstFailure(string $synchronizationId, ?string $originId, array $payload, string $error): array {
+		return [
+			'synchronization' => $synchronizationId,
+			'originId' => $originId,
+			'phase' => self::PHASE_ITEM_PROCESSING,
+			'payload' => $payload,
+			'error' => $error,
+			'status' => 'failed',
+			'retryCount' => 0,
+			'attempts' => $this->appendAttempt(attempts: [], at: (new DateTime())->format('c'), error: $error),
+		];
+
+	}//end firstFailure()
+
+	/**
+	 * An open entry's data after the same item failed again.
+	 *
+	 * @param array  $entry   The open entry's data.
+	 * @param array  $payload The raw source object at the moment of failure.
+	 * @param string $error   The new error message.
+	 * @param string $nowIso  The failure time, ISO 8601.
+	 *
+	 * @return array The updated data.
+	 */
+	private function repeatedFailure(array $entry, array $payload, string $error, string $nowIso): array {
+		$entry['payload'] = $payload;
+		$entry['error'] = $error;
+		$entry['retryCount'] = ((int)($entry['retryCount'] ?? 0) + 1);
+		$entry['attempts'] = $this->boundAttempts(
+			attempts: $this->appendAttempt(attempts: (array)($entry['attempts'] ?? []), at: $nowIso, error: $error)
+		);
+
+		return $entry;
+
+	}//end repeatedFailure()
 
 	/**
 	 * Persist a dead-letter entry, as a new one or over an existing uuid.
