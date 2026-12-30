@@ -239,7 +239,6 @@
   <violation rule="PHPMD\Rule\Design\ExcessiveClassLength" file="lib/Service/JobService.php"/>
   <violation rule="PHPMD\Rule\Design\TooManyMethods" file="lib/Service/JobService.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Service/JobService.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\ElseExpression" file="lib/Service/JobService.php"/>
   <violation rule="PHPMD\Rule\Design\TooManyMethods" file="lib/Service/JobToFlowGenerator.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Service/JobToFlowGenerator.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/JobToFlowGenerator.php"/>
