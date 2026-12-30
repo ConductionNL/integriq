@@ -108,7 +108,7 @@ class McpProxyHandlerTest extends TestCase {
 			}
 		);
 
-		return new McpProxyHandler(calls: $calls, limits: $limits, logger: $this->createMock(originalClassName: LoggerInterface::class));
+		return new McpProxyHandler(calls: $calls, limits: $limits, logger: $this->createMock(LoggerInterface::class));
 	}//end handler()
 
 	/**
@@ -413,7 +413,7 @@ class McpProxyHandlerTest extends TestCase {
 		$calls->expects($this->once())->method('relay')->willThrowException(new \RuntimeException('upstream reset'));
 		$limits = $this->createMock(InboundRateLimitService::class);
 		$limits->method('enforce')->willReturn(new RateLimitDecision(allowed: true, hasRateLimit: false, limit: 0, remaining: 0, retryAfter: 0));
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->once())->method('warning')->with('integriq: the MCP relay failed: upstream reset');
 
 		$log = [];

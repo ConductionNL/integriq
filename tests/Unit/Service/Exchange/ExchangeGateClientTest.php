@@ -71,8 +71,8 @@ class ExchangeGateClientTest extends TestCase {
 		return new ExchangeGateClient(
 			dispatcher: $dispatcher,
 			appManager: $apps,
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
-			rosterRead: $this->createMock(originalClassName: OneRosterClassRosterRead::class)
+			logger: $this->createMock(LoggerInterface::class),
+			rosterRead: $this->createMock(OneRosterClassRosterRead::class)
 		);
 
 	}//end client()

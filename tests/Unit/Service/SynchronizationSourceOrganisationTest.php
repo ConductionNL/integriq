@@ -87,19 +87,19 @@ class SynchronizationSourceOrganisationTest extends TestCase {
 		$orObjectService = ObjectServiceMockBuilder::make($this);
 		$orObjectService->method('find')->willReturn($source);
 
-		$this->callService = $this->createMock(originalClassName: CallService::class);
+		$this->callService = $this->createMock(CallService::class);
 		$this->callService->method('applyConfigDot')->willReturnArgument(0);
 
 		$this->service = new SynchronizationService(
 			callService: $this->callService,
-			mappingService: $this->createMock(originalClassName: MappingService::class),
-			containerInterface: $this->createMock(originalClassName: ContainerInterface::class),
+			mappingService: $this->createMock(MappingService::class),
+			containerInterface: $this->createMock(ContainerInterface::class),
 			orObjectService: $orObjectService,
-			objectService: $this->createMock(originalClassName: ObjectService::class),
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
-			synchronizationLogService: $this->createMock(originalClassName: SynchronizationLogService::class),
-			appConfig: $this->createMock(originalClassName: IAppConfig::class),
-			approvalGate: $this->createMock(originalClassName: SynchronizationApprovalGate::class)
+			objectService: $this->createMock(ObjectService::class),
+			logger: $this->createMock(LoggerInterface::class),
+			synchronizationLogService: $this->createMock(SynchronizationLogService::class),
+			appConfig: $this->createMock(IAppConfig::class),
+			approvalGate: $this->createMock(SynchronizationApprovalGate::class)
 		);
 	}//end build()
 

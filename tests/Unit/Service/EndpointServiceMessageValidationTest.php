@@ -146,7 +146,7 @@ class EndpointServiceMessageValidationTest extends TestCase {
 					new AvgBsnPolicyRule(),
 					$this->createMock(ApprovalService::class),
 					$this->createMock(IRequestId::class),
-					$this->createMock(originalClassName: EngineFlowRunnerInterface::class),
+					$this->createMock(EngineFlowRunnerInterface::class),
 					$consumerScope,
 					$this->createMock(SchemaMapper::class),
 					$this->createMock(ORFileService::class),

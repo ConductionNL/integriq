@@ -60,7 +60,7 @@ final class BrokerWebhookSecretsTest extends TestCase {
 	 * @return BrokerWebhookSecrets
 	 */
 	private function secrets(callable $resolve): BrokerWebhookSecrets {
-		$calls = $this->createMock(originalClassName: BrokeredCallServiceInterface::class);
+		$calls = $this->createMock(BrokeredCallServiceInterface::class);
 		$calls->method('credentialIdOf')->willReturnCallback(callback: $resolve);
 
 		$broker    = new class ($this->rewritten) {
@@ -80,7 +80,7 @@ final class BrokerWebhookSecretsTest extends TestCase {
 				$this->seen[] = $request->credentialId;
 			}
 		};
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturn(value: $broker);
 
 		return new BrokerWebhookSecrets(brokeredCalls: $calls, container: $container);

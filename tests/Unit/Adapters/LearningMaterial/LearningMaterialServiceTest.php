@@ -61,14 +61,14 @@ class LearningMaterialServiceTest extends TestCase {
 	 * @return EdurepConnection
 	 */
 	private function connection(): EdurepConnection {
-		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$appConfig = $this->createMock(IAppConfig::class);
 		$appConfig->method('getValueString')->willReturnCallback(
 			callback: fn (string $app, string $key, string $default = ''): string => ($this->config[$key] ?? $default)
 		);
-		$cacheFactory = $this->createMock(originalClassName: ICacheFactory::class);
+		$cacheFactory = $this->createMock(ICacheFactory::class);
 		$cacheFactory->method('createDistributed')->willReturn(value: new ArrayCache());
 		$health = new EdurepHealthCheck(
-			transport: $this->createMock(originalClassName: SruTransport::class),
+			transport: $this->createMock(SruTransport::class),
 			status: new EdurepStatusStore(cacheFactory: $cacheFactory)
 		);
 
@@ -81,10 +81,10 @@ class LearningMaterialServiceTest extends TestCase {
 	 * @return LearningMaterialRequestedEvent The handled event.
 	 */
 	private function ask(array $request, ?LearningMaterialSource $source = null): LearningMaterialRequestedEvent {
-		$source = ($source ?? new EdurepSourceMock(logger: $this->createMock(originalClassName: LoggerInterface::class)));
+		$source = ($source ?? new EdurepSourceMock(logger: $this->createMock(LoggerInterface::class)));
 		$listener = new LearningMaterialRequestedListener(
 			service: new LearningMaterialService(edurep: $source, connection: $this->connection(), files: new MaterialFileFetcherMock()),
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			logger: $this->createMock(LoggerInterface::class)
 		);
 		$event = new LearningMaterialRequestedEvent(sourceApp: 'learniq', request: $request);
 		$listener->handle(event: $event);
@@ -111,7 +111,7 @@ class LearningMaterialServiceTest extends TestCase {
 	 */
 	public function testSwitchedOffCollectionsAreLeftOutUnlessTheRequestNamesCollections(): void {
 		$service = new LearningMaterialService(
-			edurep: $this->createMock(originalClassName: LearningMaterialSource::class),
+			edurep: $this->createMock(LearningMaterialSource::class),
 			connection: $this->connection(),
 			files: new MaterialFileFetcherMock()
 		);
@@ -140,7 +140,7 @@ class LearningMaterialServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnUnansweredSourceIsRefusedAsSourceUnavailable(): void {
-		$source = $this->createMock(originalClassName: LearningMaterialSource::class);
+		$source = $this->createMock(LearningMaterialSource::class);
 		$source->method('search')->willThrowException(
 			exception: new SourceUnavailableException(source: 'edurep', lastSuccess: '2026-11-05T10:00:00+00:00')
 		);
@@ -205,7 +205,7 @@ class LearningMaterialServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnUnexpectedFailureIsRefusedNotThrown(): void {
-		$source = $this->createMock(originalClassName: LearningMaterialSource::class);
+		$source = $this->createMock(LearningMaterialSource::class);
 		$source->method('find')->willThrowException(exception: new RuntimeException('boom'));
 
 		$this->assertSame(
@@ -220,11 +220,11 @@ class LearningMaterialServiceTest extends TestCase {
 	public function testTheListenerIgnoresOtherEvents(): void {
 		$listener = new LearningMaterialRequestedListener(
 			service: new LearningMaterialService(
-				edurep: $this->createMock(originalClassName: LearningMaterialSource::class),
+				edurep: $this->createMock(LearningMaterialSource::class),
 				connection: $this->connection(),
 				files: new MaterialFileFetcherMock()
 			),
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			logger: $this->createMock(LoggerInterface::class)
 		);
 		$listener->handle(event: new Event());
 
@@ -249,7 +249,7 @@ class LearningMaterialServiceTest extends TestCase {
 				],
 			]
 		);
-		$source = $this->createMock(originalClassName: LearningMaterialSource::class);
+		$source = $this->createMock(LearningMaterialSource::class);
 		$source->method('find')->willReturnMap(valueMap: [['urn:wikiwijsmaken:1', $record], ['urn:none:0', null]]);
 
 		return $source;
@@ -297,11 +297,11 @@ class LearningMaterialServiceTest extends TestCase {
 	 * @spec openspec/specs/edurep-source/spec.md#requirement-an-open-file-of-a-record-is-fetched-for-a-copy
 	 */
 	public function testDownloadPassesOnATooLargeFileAndIsRefusedWhileSwitchedOff(): void {
-		$fetcher = $this->createMock(originalClassName: MaterialFileFetcher::class);
+		$fetcher = $this->createMock(MaterialFileFetcher::class);
 		$fetcher->method('fetch')->willThrowException(exception: MaterialFileFetcherHttp::tooLarge());
 		$listener = new LearningMaterialRequestedListener(
 			service: new LearningMaterialService(edurep: $this->sourceWithFiles(), connection: $this->connection(), files: $fetcher),
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			logger: $this->createMock(LoggerInterface::class)
 		);
 		$request = ['operation' => 'download', 'id' => 'urn:wikiwijsmaken:1', 'url' => self::OPEN_FILE];
 		$event   = new LearningMaterialRequestedEvent(sourceApp: 'learniq', request: $request);

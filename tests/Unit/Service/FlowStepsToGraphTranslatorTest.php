@@ -49,7 +49,7 @@ class FlowStepsToGraphTranslatorTest extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 
-		$l10n = $this->createMock(originalClassName: IL10N::class);
+		$l10n = $this->createMock(IL10N::class);
 		$l10n->method('t')->willReturnCallback(
 			static function (string $text, $parameters = []): string {
 				if (is_array($parameters) === false || $parameters === []) {

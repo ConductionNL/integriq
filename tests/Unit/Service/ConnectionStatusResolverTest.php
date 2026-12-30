@@ -52,7 +52,7 @@ class ConnectionStatusResolverTest extends TestCase {
 	 * @return ConnectionStatusResolver
 	 */
 	private function makeResolver(array $config = []): ConnectionStatusResolver {
-		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$appConfig = $this->createMock(IAppConfig::class);
 		$appConfig->method('getValueString')->willReturnCallback(
 			static function (string $app, string $key, string $default = '', bool $lazy = false) use ($config): string {
 				$value = $config[$app . '.' . $key] ?? $default;
@@ -78,7 +78,7 @@ class ConnectionStatusResolverTest extends TestCase {
 		$appConfig->method('getValueFloat')->willReturnCallback($typed);
 		$appConfig->method('getValueArray')->willReturnCallback($typed);
 
-		$time = $this->createMock(originalClassName: ITimeFactory::class);
+		$time = $this->createMock(ITimeFactory::class);
 		$time->method('now')->willReturn(new DateTimeImmutable(self::NOW));
 
 		return new ConnectionStatusResolver(appConfig: $appConfig, timeFactory: $time);
@@ -344,11 +344,11 @@ class ConnectionStatusResolverTest extends TestCase {
 	 * @return void
 	 */
 	public function testTypedConfigValueCountsAsFilled(): void {
-		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$appConfig = $this->createMock(IAppConfig::class);
 		$appConfig->method('getValueString')->willThrowException(
 			new \OCP\Exceptions\AppConfigTypeConflictException('conflict with value type from database')
 		);
-		$time = $this->createMock(originalClassName: ITimeFactory::class);
+		$time = $this->createMock(ITimeFactory::class);
 		$time->method('now')->willReturn(new DateTimeImmutable(self::NOW));
 
 		$resolver = new ConnectionStatusResolver(appConfig: $appConfig, timeFactory: $time);
@@ -466,12 +466,12 @@ class ConnectionStatusResolverTest extends TestCase {
 	 * @return void
 	 */
 	public function testJsonPathReadsAnArrayTypedValue(): void {
-		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$appConfig = $this->createMock(IAppConfig::class);
 		$appConfig->method('getValueString')->willThrowException(
 			new \OCP\Exceptions\AppConfigTypeConflictException('conflict with value type from database')
 		);
 		$appConfig->method('getValueArray')->willReturn(['provider' => 'none']);
-		$time = $this->createMock(originalClassName: ITimeFactory::class);
+		$time = $this->createMock(ITimeFactory::class);
 		$time->method('now')->willReturn(new DateTimeImmutable(self::NOW));
 
 		$resolver = new ConnectionStatusResolver(appConfig: $appConfig, timeFactory: $time);
@@ -1005,10 +1005,10 @@ class ConnectionStatusResolverTest extends TestCase {
 	 * @return void
 	 */
 	public function testUnknownTypedKeyCountsAsFilled(): void {
-		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$appConfig = $this->createMock(IAppConfig::class);
 		$appConfig->method('getValueString')->willThrowException(new AppConfigTypeConflictException('conflict with value type from database'));
 		$appConfig->method('getValueType')->willThrowException(new AppConfigUnknownKeyException('unknown config key'));
-		$time = $this->createMock(originalClassName: ITimeFactory::class);
+		$time = $this->createMock(ITimeFactory::class);
 		$time->method('now')->willReturn(new DateTimeImmutable(self::NOW));
 
 		$resolver = new ConnectionStatusResolver(appConfig: $appConfig, timeFactory: $time);

@@ -150,7 +150,7 @@ class EndpointServiceTest extends TestCase {
 		$avgBsnPolicyRule = new AvgBsnPolicyRule();
 		$this->approvalService = $this->createMock(\OCA\Integriq\Service\ApprovalService::class);
 		$approvalService = $this->approvalService;
-		$this->engineFlowRunner = $this->createMock(originalClassName: EngineFlowRunnerInterface::class);
+		$this->engineFlowRunner = $this->createMock(EngineFlowRunnerInterface::class);
 		$engineFlowRunner = $this->engineFlowRunner;
 
 		// Source-scope enforcement (REQ-CON-SCOPE-001) is exercised by
@@ -648,8 +648,8 @@ class EndpointServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testProcessFlowRuleRunsForASessionUser(): void {
-		$user = $this->createMock(originalClassName: \OCP\IUser::class);
-		$session = $this->createMock(originalClassName: \OCP\IUserSession::class);
+		$user = $this->createMock(\OCP\IUser::class);
+		$session = $this->createMock(\OCP\IUserSession::class);
 		$session->method('getUser')->willReturn($user);
 		// The only container lookup on this path is the user session.
 		$this->container->method('get')->willReturn($session);
@@ -673,7 +673,7 @@ class EndpointServiceTest extends TestCase {
 	 */
 	public function testAnEndpointThatOnlyStartsAFlowAnswersTheRun(): void {
 		$endpoint = ObjectServiceMockBuilder::objectEntity($this, ['name' => 'Webhook', 'rules' => ['rule-1']], 'endpoint-1');
-		$request = $this->createMock(originalClassName: \OCP\IRequest::class);
+		$request = $this->createMock(\OCP\IRequest::class);
 		$method = new \ReflectionMethod(EndpointService::class, 'dispatchAfterBeforeRules');
 		$ran = new \ReflectionProperty(EndpointService::class, 'flowRuleRan');
 		$ruleResult = ['body' => ['_parameters' => [], '_method' => 'POST', '_headers' => []]];
@@ -840,7 +840,7 @@ class EndpointServiceTest extends TestCase {
 			new AvgBsnPolicyRule(),
 			$this->createMock(\OCA\Integriq\Service\ApprovalService::class),
 			$this->createMock(IRequestId::class),
-			$this->createMock(originalClassName: EngineFlowRunnerInterface::class),
+			$this->createMock(EngineFlowRunnerInterface::class),
 			$this->createMock(\OCA\Integriq\Service\ConsumerScopeService::class),
 			$this->createMock(\OCA\OpenRegister\Db\SchemaMapper::class),
 			$this->createMock(\OCA\OpenRegister\Service\FileService::class),
@@ -864,14 +864,10 @@ class EndpointServiceTest extends TestCase {
 	 * @return ORObjectService
 	 */
 	private function objectServiceWithSchema(int $schemaId): ORObjectService {
-		$builder = $this->getMockBuilder(ORObjectService::class)->disableOriginalConstructor();
-		if (method_exists(ORObjectService::class, 'getSchema') === true) {
-			$builder->onlyMethods(['getSchema']);
-		} else {
-			$builder->addMethods(['getSchema']);
-		}
-
-		$mapper = $builder->getMock();
+		$mapper = $this->getMockBuilder(\OCA\Integriq\Tests\Helpers\MockableWith::type(ORObjectService::class, ['getSchema']))
+			->disableOriginalConstructor()
+			->onlyMethods(['getSchema'])
+			->getMock();
 		$mapper->method('getSchema')->willReturn($schemaId);
 		return $mapper;
 	}//end objectServiceWithSchema()
@@ -990,7 +986,7 @@ class EndpointServiceTest extends TestCase {
 					new AvgBsnPolicyRule(),
 					$this->createMock(\OCA\Integriq\Service\ApprovalService::class),
 					$requestId,
-					$this->createMock(originalClassName: EngineFlowRunnerInterface::class),
+					$this->createMock(EngineFlowRunnerInterface::class),
 					$this->consumerScopeService,
 					// ADR-083 rule 1 additions. This is a setConstructorArgs()
 					// ARRAY, not a `new EndpointService(` call, so a sweep for the
@@ -1060,7 +1056,7 @@ class EndpointServiceTest extends TestCase {
 					new AvgBsnPolicyRule(),
 					$this->createMock(\OCA\Integriq\Service\ApprovalService::class),
 					$this->createMock(IRequestId::class),
-					$this->createMock(originalClassName: EngineFlowRunnerInterface::class),
+					$this->createMock(EngineFlowRunnerInterface::class),
 					$this->consumerScopeService,
 					$this->createMock(\OCA\OpenRegister\Db\SchemaMapper::class),
 					$this->createMock(\OCA\OpenRegister\Service\FileService::class),
@@ -1130,7 +1126,7 @@ class EndpointServiceTest extends TestCase {
 			new AvgBsnPolicyRule(),
 			$this->approvalService,
 			$this->createMock(IRequestId::class),
-			$this->createMock(originalClassName: EngineFlowRunnerInterface::class),
+			$this->createMock(EngineFlowRunnerInterface::class),
 			$this->consumerScopeService,
 			$this->createMock(\OCA\OpenRegister\Db\SchemaMapper::class),
 			$this->createMock(\OCA\OpenRegister\Service\FileService::class),

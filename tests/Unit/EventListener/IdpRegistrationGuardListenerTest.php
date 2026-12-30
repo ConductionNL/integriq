@@ -51,8 +51,8 @@ class IdpRegistrationGuardListenerTest extends TestCase {
 	 * @return IdpRegistrationGuardListener
 	 */
 	private function listener(?string $schemaSlug = 'idpRegistration'): IdpRegistrationGuardListener {
-		$registerMapper = $this->createMock(originalClassName: RegisterMapper::class);
-		$schemaMapper = $this->createMock(originalClassName: SchemaMapper::class);
+		$registerMapper = $this->createMock(RegisterMapper::class);
+		$schemaMapper = $this->createMock(SchemaMapper::class);
 		$registerMapper->method('find')->willReturn($this->slugObject(slug: 'integriq'));
 		if ($schemaSlug === null) {
 			$schemaMapper->method('find')->willThrowException(new RuntimeException('gone'));
@@ -60,7 +60,7 @@ class IdpRegistrationGuardListenerTest extends TestCase {
 			$schemaMapper->method('find')->willReturn($this->slugObject(slug: $schemaSlug));
 		}
 
-		$l10n = $this->createMock(originalClassName: IL10N::class);
+		$l10n = $this->createMock(IL10N::class);
 		$l10n->method('t')->willReturnCallback(
 			static fn (string $text, array $parameters = []): string => vsprintf($text, $parameters)
 		);

@@ -80,7 +80,7 @@ final class InboundIssueSyncTest extends TestCase {
 	 * @return TrackerEvent
 	 */
 	private function event(string $event, string $fixture, string $delivery=''): TrackerEvent {
-		$adapter = new GitHubIssueAdapter(client: $this->createMock(originalClassName: ClientInterface::class), tokenProvider: static fn (): string => 't');
+		$adapter = new GitHubIssueAdapter(client: $this->createMock(ClientInterface::class), tokenProvider: static fn (): string => 't');
 		$parsed  = $adapter->parseEvent(
 			headers: ['X-GitHub-Event' => $event, 'X-GitHub-Delivery' => $delivery],
 			body: (string) file_get_contents(filename: __DIR__.'/../../../fixtures/github-issues/'.$fixture)
@@ -116,7 +116,7 @@ final class InboundIssueSyncTest extends TestCase {
 	 * @return InboundIssueSync
 	 */
 	private function sync(): InboundIssueSync {
-		$store = $this->createMock(originalClassName: IssueCaseStore::class);
+		$store = $this->createMock(IssueCaseStore::class);
 		$store->method('findByReference')->willReturnCallback(
 			function (IssueSyncConfig $config, string $reference): ?array {
 				foreach ($this->cases as $id => $case) {
@@ -144,7 +144,7 @@ final class InboundIssueSyncTest extends TestCase {
 			}
 		);
 
-		$cache = $this->createMock(originalClassName: ICache::class);
+		$cache = $this->createMock(ICache::class);
 		$cache->method('get')->willReturnCallback(fn (string $key): mixed => ($this->cache[$key] ?? null));
 		$cache->method('set')->willReturnCallback(
 			function (string $key, mixed $value): bool {
@@ -152,7 +152,7 @@ final class InboundIssueSyncTest extends TestCase {
 				return true;
 			}
 		);
-		$factory = $this->createMock(originalClassName: ICacheFactory::class);
+		$factory = $this->createMock(ICacheFactory::class);
 		$factory->method('createDistributed')->willReturn($cache);
 
 		return new InboundIssueSync(store: $store, mapper: new IssueCaseMapper(), deliveries: new ProcessedDeliveries(cacheFactory: $factory), state: $this->syncState(values: $this->stateValues));

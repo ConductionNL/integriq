@@ -71,7 +71,7 @@ class SourcesControllerTest extends TestCase {
 		$l->method('t')->willReturnArgument(0);
 
 		$userSession = $this->createMock(IUserSession::class);
-		$userSession->method('getUser')->willReturn($this->createMock(originalClassName: IUser::class));
+		$userSession->method('getUser')->willReturn($this->createMock(IUser::class));
 		$actionAuth = $this->createMock(ActionAuthService::class);
 
 		$this->controller = new SourcesController(
@@ -186,7 +186,7 @@ class SourcesControllerTest extends TestCase {
 		$foreign = ObjectServiceMockBuilder::objectEntity($this, ['name' => 'other-org-source'], 'source-b');
 		$this->orObjectService->method('find')->willReturnCallback(ForeignOrganisation::find($foreign));
 
-		$sourceTestService = $this->createMock(originalClassName: SourceTestServiceInterface::class);
+		$sourceTestService = $this->createMock(SourceTestServiceInterface::class);
 		$sourceTestService->expects($this->never())->method('run');
 
 		$response = $this->controller->test($sourceTestService, 'source-b');

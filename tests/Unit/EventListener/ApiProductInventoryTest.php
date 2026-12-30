@@ -83,7 +83,7 @@ class ApiProductInventoryTest extends TestCase {
 	 * @return ApiProductInventory
 	 */
 	private function inventory(): ApiProductInventory {
-		$objects = $this->createMock(originalClassName: ObjectService::class);
+		$objects = $this->createMock(ObjectService::class);
 		$objects->method('findAll')->willReturnCallback(
 			function (array $config): array {
 				$filters = $config['filters'];
@@ -109,7 +109,7 @@ class ApiProductInventoryTest extends TestCase {
 				return new ObjectEntity();
 			}
 		);
-		$urls = $this->createMock(originalClassName: IURLGenerator::class);
+		$urls = $this->createMock(IURLGenerator::class);
 		$urls->method('getAbsoluteURL')->willReturnCallback(fn (string $path): string => 'https://nc.example'.$path);
 
 		return new ApiProductInventory(objectService: $objects, urlGenerator: $urls);
@@ -224,9 +224,9 @@ class ApiProductInventoryTest extends TestCase {
 	 * @return ApiProductInventoryListener
 	 */
 	private function listener(string $schemaSlug, LoggerInterface $logger, ?ApiProductInventory $inventory = null): ApiProductInventoryListener {
-		$registers = $this->createMock(originalClassName: RegisterMapper::class);
+		$registers = $this->createMock(RegisterMapper::class);
 		$registers->method('find')->willReturn(self::slugged(slug: 'integriq'));
-		$schemas = $this->createMock(originalClassName: SchemaMapper::class);
+		$schemas = $this->createMock(SchemaMapper::class);
 		$schemas->method('find')->willReturn(self::slugged(slug: $schemaSlug));
 
 		return new ApiProductInventoryListener(
@@ -243,7 +243,7 @@ class ApiProductInventoryTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheListenerMirrorsProductEventsOnly(): void {
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(LoggerInterface::class);
 		$listener = $this->listener(schemaSlug: 'api_product', logger: $logger);
 
 		$listener->handle(event: new ObjectCreatedEvent(self::product(uuid: 'p-1', data: [])));
@@ -268,20 +268,20 @@ class ApiProductInventoryTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheListenerNeverBlocksTheProductSave(): void {
-		$registers = $this->createMock(originalClassName: RegisterMapper::class);
+		$registers = $this->createMock(RegisterMapper::class);
 		$registers->method('find')->willThrowException(new RuntimeException('gone'));
 		$quiet = new ApiProductInventoryListener(
 			inventory: $this->inventory(),
 			registerMapper: $registers,
-			schemaMapper: $this->createMock(originalClassName: SchemaMapper::class),
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			schemaMapper: $this->createMock(SchemaMapper::class),
+			logger: $this->createMock(LoggerInterface::class)
 		);
 		$quiet->handle(event: new ObjectCreatedEvent(self::product(uuid: 'p-1', data: [])));
 		$this->assertSame(expected: [], actual: $this->saves);
 
-		$failing = $this->createMock(originalClassName: ApiProductInventory::class);
+		$failing = $this->createMock(ApiProductInventory::class);
 		$failing->method('mirror')->willThrowException(new RuntimeException('write refused'));
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->once())->method('warning');
 		$listener = $this->listener(schemaSlug: 'api_product', logger: $logger, inventory: $failing);
 

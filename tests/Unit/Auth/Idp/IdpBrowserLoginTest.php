@@ -1007,7 +1007,7 @@ class IdpBrowserLoginTest extends TestCase {
 	 * @return IdpLoginService The service.
 	 */
 	private function serviceThroughRegistration(GovernmentIdpAdapterInterface $adapter): IdpLoginService {
-		$registrations = $this->createMock(originalClassName: IdpRegistrationService::class);
+		$registrations = $this->createMock(IdpRegistrationService::class);
 		$registrations->method('find')->willReturnCallback(
 			static function (string $organisation, string $provider): ?IdpRegistration {
 				if ($organisation !== 'gemeente-x' || $provider !== 'digid') {
@@ -1031,7 +1031,7 @@ class IdpBrowserLoginTest extends TestCase {
 		$registrations->method('readiness')->willReturn(new IdpReadiness(status: IdpReadiness::READY));
 
 		$factory = $this->cacheFactory();
-		$logger  = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger  = $this->createMock(LoggerInterface::class);
 		return new IdpLoginService(
 			config: $this->config(),
 			adapters: new IdpAdapterRegistry(
@@ -1141,7 +1141,7 @@ class IdpBrowserLoginTest extends TestCase {
 	 */
 	public function testASamlRegistrationWithoutAnEntityIdAcceptsItsMetadataAddress(): void {
 		$metadataUrl = 'https://integriq.example.nl/apps/integriq/api/idp/metadata/gemeente-x/digid';
-		$registrations = $this->createMock(originalClassName: IdpRegistrationService::class);
+		$registrations = $this->createMock(IdpRegistrationService::class);
 		$registrations->method('find')->willReturn(
 			new IdpRegistration(
 				id: 'reg-digid',
@@ -1155,15 +1155,15 @@ class IdpBrowserLoginTest extends TestCase {
 				]
 			)
 		);
-		$metadata = $this->createMock(originalClassName: IdpMetadataService::class);
+		$metadata = $this->createMock(IdpMetadataService::class);
 		$metadata->method('entityId')->willReturn($metadataUrl);
 		$samlFactory = new SamlServiceProviderAdapterFactory(
 			services: new IdpAdapterServices(
 				secrets: $this->secrets(),
-				http: $this->createMock(originalClassName: IClientService::class),
+				http: $this->createMock(IClientService::class),
 				trust: new TrustLevelMapper()
 			),
-			urlGenerator: $this->createMock(originalClassName: IURLGenerator::class),
+			urlGenerator: $this->createMock(IURLGenerator::class),
 			metadata: $metadata
 		);
 
@@ -1171,7 +1171,7 @@ class IdpBrowserLoginTest extends TestCase {
 			$this->setUp();
 			$adapter = $this->digid(overrides: ['audience' => $metadataUrl]);
 			$factory = $this->cacheFactory();
-			$logger  = $this->createMock(originalClassName: LoggerInterface::class);
+			$logger  = $this->createMock(LoggerInterface::class);
 			$service = new IdpLoginService(
 				config: $this->config(),
 				adapters: new IdpAdapterRegistry(boundAdapter: $adapter, logger: $logger, builtInAdapters: $builtIn),

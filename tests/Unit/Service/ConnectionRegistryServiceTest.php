@@ -157,7 +157,7 @@ class ConnectionRegistryServiceTest extends TestCase {
 		array $config = [],
 		string $now = '2026-09-14T12:00:00+00:00'
 	): ConnectionRegistryService {
-		$appManager = $this->createMock(originalClassName: IAppManager::class);
+		$appManager = $this->createMock(IAppManager::class);
 		$appManager->method('getEnabledApps')->willReturn(array_keys($appPaths));
 		$appManager->method('getAppPath')->willReturnCallback(
 			static function (string $app) use ($appPaths): string {
@@ -174,11 +174,11 @@ class ConnectionRegistryServiceTest extends TestCase {
 			static fn (string $app): bool => in_array($app, $disabled, true) === false
 		);
 
-		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$appConfig = $this->createMock(IAppConfig::class);
 		$appConfig->method('getValueString')->willReturnCallback(
 			static fn (string $app, string $key): string => $config[$app . '.' . $key] ?? ''
 		);
-		$time = $this->createMock(originalClassName: ITimeFactory::class);
+		$time = $this->createMock(ITimeFactory::class);
 		$time->method('now')->willReturn(new DateTimeImmutable($now));
 
 		return new ConnectionRegistryService(
@@ -186,7 +186,7 @@ class ConnectionRegistryServiceTest extends TestCase {
 			validator: new ConnectionDeclarationValidator(),
 			resolver: new ConnectionStatusResolver(appConfig: $appConfig, timeFactory: $time),
 			store: $this->makeStore(),
-			logger: $logger ?? $this->createMock(originalClassName: LoggerInterface::class)
+			logger: $logger ?? $this->createMock(LoggerInterface::class)
 		);
 	}//end makeService()
 
@@ -308,7 +308,7 @@ class ConnectionRegistryServiceTest extends TestCase {
 		$declaration = $this->dossiqDeclaration();
 		unset($declaration['connections'][1]['title']);
 
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->once())->method('error')->with(
 			$this->stringContains(string: 'skipped the connections.json'),
 			$this->callback(
@@ -329,7 +329,7 @@ class ConnectionRegistryServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testBrokenJsonIsSkipped(): void {
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->once())->method('error');
 
 		$this->makeService(appPaths: ['dossiq' => $this->appDir(declaration: '{"app": "dossiq",')], logger: $logger)->sync();
@@ -347,7 +347,7 @@ class ConnectionRegistryServiceTest extends TestCase {
 	public function testFileClaimingAnotherAppIsRefused(): void {
 		$this->rows['existing'] = ['app' => 'dossiq', 'key' => 'zgw', 'title' => 'ZGW APIs', 'declaration' => []];
 
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->once())->method('error')->with(
 			$this->stringContains(string: 'claims the app id'),
 			$this->callback(callback: static fn (array $context): bool => $context['declaringApp'] === 'pipelinq' && $context['claimedApp'] === 'dossiq')
@@ -445,7 +445,7 @@ class ConnectionRegistryServiceTest extends TestCase {
 	 * @spec openspec/specs/connection-registry/spec.md#scenario-an-unknown-key-is-refused-without-an-exception
 	 */
 	public function testReportForUnknownKeyIsRefused(): void {
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->once())->method('warning')->with(
 			$this->stringContains(string: 'no such connection is declared'),
 			$this->callback(callback: static fn (array $context): bool => $context['reportingApp'] === 'dossiq' && $context['key'] === 'mailbox')
@@ -465,7 +465,7 @@ class ConnectionRegistryServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testReportWithUnknownStatusIsRefused(): void {
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->once())->method('warning');
 
 		$service = $this->makeService(appPaths: ['dossiq' => $this->appDir(declaration: $this->dossiqDeclaration())], logger: $logger);
@@ -871,7 +871,7 @@ class ConnectionRegistryServiceTest extends TestCase {
 	public function testAMissingLinkedSourceIsSkipped(): void {
 		$declaration = $this->linkBrpSource(sourceData: ['name' => 'BRP']);
 		unset($this->sources['src-brp']);
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->never())->method('warning');
 
 		$summary = $this->makeService(appPaths: ['dossiq' => $this->appDir(declaration: $declaration)], logger: $logger)->sync();
@@ -902,7 +902,7 @@ class ConnectionRegistryServiceTest extends TestCase {
 	public function testAFailingResidencyWriteIsLoggedAndTheSyncGoesOn(): void {
 		$declaration = $this->linkBrpSource(sourceData: ['name' => 'BRP']);
 		$this->failResidencyWrite = true;
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->once())->method('warning')->with(
 			$this->stringContains('could not copy the declared residency'),
 			$this->callback(static fn (array $context): bool => $context['key'] === 'brp' && $context['reason'] === 'register refused the write')

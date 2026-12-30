@@ -80,7 +80,7 @@ class TrainingCompanyLookupRequestedListenerTest extends TestCase {
 	 * @return TrainingCompanyLookupRequestedListener
 	 */
 	private function listener(?array $source, ?ObjectEntity $log = null): TrainingCompanyLookupRequestedListener {
-		$store = $this->createMock(originalClassName: ConnectionStore::class);
+		$store = $this->createMock(ConnectionStore::class);
 		$store->method('findSourceBySlug')->willReturnCallback(
 			static function (string $slug) use ($source): ?ObjectEntity {
 				if ($source === null || $slug !== 'sbb') {
@@ -93,7 +93,7 @@ class TrainingCompanyLookupRequestedListenerTest extends TestCase {
 			}
 		);
 
-		$engine = $this->createMock(originalClassName: CallService::class);
+		$engine = $this->createMock(CallService::class);
 		$engine->method('call')->willReturnCallback(
 			function (ObjectEntity $called, string $endpoint, string $method, array $config) use ($log): ObjectEntity {
 				$this->calls[] = ['endpoint' => $endpoint, 'method' => $method, 'config' => $config];
@@ -105,7 +105,7 @@ class TrainingCompanyLookupRequestedListenerTest extends TestCase {
 			}
 		);
 
-		$logger  = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger  = $this->createMock(LoggerInterface::class);
 		$gateway = new RegistrySourceGateway(connectionStore: $store, callService: $engine, logger: $logger);
 
 		return new TrainingCompanyLookupRequestedListener(
@@ -254,9 +254,9 @@ class TrainingCompanyLookupRequestedListenerTest extends TestCase {
 	public function testASourceTheGatewayCannotFindIsNotAvailable(): void {
 		$entity = new ObjectEntity();
 		$entity->setObject(['slug' => 'sbb', 'isEnabled' => true]);
-		$store = $this->createMock(originalClassName: ConnectionStore::class);
+		$store = $this->createMock(ConnectionStore::class);
 		$store->method('findSourceBySlug')->willReturn($entity);
-		$gateway = $this->createMock(originalClassName: \OCA\Integriq\PropertySource\RegistrySourceGateway::class);
+		$gateway = $this->createMock(\OCA\Integriq\PropertySource\RegistrySourceGateway::class);
 		$gateway->expects($this->once())->method('read')->willThrowException(
 			new \OCA\Integriq\PropertySource\Exception\MissingSourceConfigurationException(providerId: 'sbb', sourceSlug: 'sbb')
 		);
@@ -283,9 +283,9 @@ class TrainingCompanyLookupRequestedListenerTest extends TestCase {
 	 * @return void
 	 */
 	public function testALookupThatThrowsIsAnUnavailableRefusal(): void {
-		$lookup = $this->createMock(originalClassName: TrainingCompanyLookupService::class);
+		$lookup = $this->createMock(TrainingCompanyLookupService::class);
 		$lookup->method('lookup')->willThrowException(new RuntimeException('database gone'));
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects(self::once())->method('warning')->with(
 			'Integriq: a training company lookup failed',
 			['sourceApp' => 'learniq', 'source' => 'sbb', 'error' => 'database gone']

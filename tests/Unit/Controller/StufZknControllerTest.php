@@ -330,7 +330,7 @@ class StufZknControllerTest extends TestCase {
 		$this->gate->method('identify')->willReturnOnConsecutiveCalls($refusal, $identity, $identity);
 		$this->syncService->method('receiveInbound')->with('')->willReturn('<Bv03/>');
 		$this->gate->expects($this->exactly(2))->method('deliver')->willReturnOnConsecutiveCalls(
-			$this->returnCallback(fn ($who, callable $operation) => $operation()),
+			new \PHPUnit\Framework\MockObject\Stub\ReturnCallback(fn ($who, callable $operation) => $operation()),
 			$this->throwException(new \RuntimeException('write refused'))
 		);
 		$notStored = new \OCP\AppFramework\Http\JSONResponse(['error' => 'not stored'], Http::STATUS_SERVICE_UNAVAILABLE);

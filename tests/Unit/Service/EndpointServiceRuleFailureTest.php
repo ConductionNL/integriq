@@ -38,7 +38,7 @@ class EndpointServiceRuleFailureTest extends TestCase {
 	 * @return ObjectEntity
 	 */
 	private function rule(string $name, string $type, int $order): ObjectEntity {
-		$entity = $this->createMock(originalClassName: ObjectEntity::class);
+		$entity = $this->createMock(ObjectEntity::class);
 		$entity->method('getObject')->willReturn(['name' => $name, 'type' => $type, 'order' => $order, 'configuration' => []]);
 		return $entity;
 	}
@@ -52,10 +52,10 @@ class EndpointServiceRuleFailureTest extends TestCase {
 	 */
 	public function testAThrowingRuleAnswers500AndStopsThePipeline(): void {
 		$rules = ['r1' => $this->rule(name: 'broken', type: 'bogus-type', order: 1), 'r2' => $this->rule(name: 'later', type: 'error', order: 2)];
-		$objects = $this->createMock(originalClassName: ORObjectService::class);
+		$objects = $this->createMock(ORObjectService::class);
 		$objects->method('find')->willReturnCallback(fn (...$args) => $rules[$args['id'] ?? $args[0]]);
 		$messages = [];
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(LoggerInterface::class);
 		$logger->method('error')->willReturnCallback(function (string $message) use (&$messages): void {
 			$messages[] = $message;
 		});
@@ -65,10 +65,10 @@ class EndpointServiceRuleFailureTest extends TestCase {
 		$reflection->getProperty('orObjectService')->setValue($service, $objects);
 		$reflection->getProperty('logger')->setValue($service, $logger);
 
-		$endpoint = $this->createMock(originalClassName: ObjectEntity::class);
+		$endpoint = $this->createMock(ObjectEntity::class);
 		$endpoint->method('getObject')->willReturn(['name' => 'zaken-intake', 'rules' => ['r1', 'r2']]);
 
-		$request = $this->createMock(originalClassName: IRequest::class);
+		$request = $this->createMock(IRequest::class);
 		$method = $reflection->getMethod('processRules');
 		$rulesRun = EndpointRuleDispatch::forRun(endpoint: $endpoint, request: $request, timing: 'before');
 		$rulesRun->flowToken = new FlowToken();

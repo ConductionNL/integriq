@@ -320,7 +320,7 @@ class DsoPkiSettingsControllerTest extends TestCase {
 
 		$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
 		$this->assertNotEmpty($response->getData()['errors']);
-		$this->assertContainsOnly('string', $response->getData()['errors']);
+		$this->assertContainsOnlyString($response->getData()['errors']);
 		$this->assertSame([[], []], [$this->worldConsumers, $this->worldWrites]);
 
 	}//end testAnUnusablePkiChainIsRefused()

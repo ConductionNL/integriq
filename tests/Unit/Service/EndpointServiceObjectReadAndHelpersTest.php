@@ -206,10 +206,9 @@ class EndpointServiceObjectReadAndHelpersTest extends TestCase {
 	 * @return ORObjectService&MockObject
 	 */
 	private function openRegisters(): ORObjectService {
-		return $this->getMockBuilder(ORObjectService::class)
+		return $this->getMockBuilder(\OCA\Integriq\Tests\Helpers\MockableWith::type(ORObjectService::class, ['clearCurrents']))
 			->disableOriginalConstructor()
-			->onlyMethods(['find'])
-			->addMethods(['clearCurrents'])
+			->onlyMethods(['find', 'clearCurrents'])
 			->getMock();
 	}//end openRegisters()
 

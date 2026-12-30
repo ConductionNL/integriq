@@ -59,23 +59,23 @@ class FlowsControllerTest extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 
-		$this->engineFlowRunner = $this->createMock(originalClassName: EngineFlowRunnerInterface::class);
-		$this->actionAuth = $this->createMock(originalClassName: ActionAuthService::class);
-		$userSession = $this->createMock(originalClassName: IUserSession::class);
-		$l10n = $this->createMock(originalClassName: IL10N::class);
+		$this->engineFlowRunner = $this->createMock(EngineFlowRunnerInterface::class);
+		$this->actionAuth = $this->createMock(ActionAuthService::class);
+		$userSession = $this->createMock(IUserSession::class);
+		$l10n = $this->createMock(IL10N::class);
 		$l10n->method('t')->willReturnCallback(
 			static function (string $text, array $params = []) {
 				return vsprintf(format: $text, values: $params);
 			}
 		);
 
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(IUser::class);
 		$user->method('getUID')->willReturn('alice');
 		$userSession->method('getUser')->willReturn($user);
 
 		$this->controller = new FlowsController(
 			appName: 'integriq',
-			request: $this->createMock(originalClassName: IRequest::class),
+			request: $this->createMock(IRequest::class),
 			engineFlowRunner: $this->engineFlowRunner,
 			actionAuth: $this->actionAuth,
 			userSession: $userSession,
@@ -90,16 +90,16 @@ class FlowsControllerTest extends TestCase {
 	 * @return void
 	 */
 	public function testRunWithoutAUserIsUnauthorized(): void {
-		$userSession = $this->createMock(originalClassName: IUserSession::class);
+		$userSession = $this->createMock(IUserSession::class);
 		$userSession->method('getUser')->willReturn(null);
-		$l10n = $this->createMock(originalClassName: IL10N::class);
+		$l10n = $this->createMock(IL10N::class);
 		$l10n->method('t')->willReturnArgument(0);
 		$this->engineFlowRunner->expects($this->never())->method('runManually');
 		$this->actionAuth->expects($this->never())->method('requireAction');
 
 		$controller = new FlowsController(
 			appName: 'integriq',
-			request: $this->createMock(originalClassName: IRequest::class),
+			request: $this->createMock(IRequest::class),
 			engineFlowRunner: $this->engineFlowRunner,
 			actionAuth: $this->actionAuth,
 			userSession: $userSession,

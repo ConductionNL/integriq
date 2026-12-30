@@ -179,8 +179,8 @@ class TempoAndGitHubPollSlicesTest extends TestCase {
 			actual: $step['config']['passesPerRun'],
 			message: 'the slice size comes from the settings, not the flow'
 		);
-		self::assertLessThanOrEqual(expected: 900, actual: $step['config']['maxSecondsPerRun']);
-		self::assertGreaterThanOrEqual(expected: 10000, actual: $step['config']['maxIterations']);
+		self::assertLessThanOrEqual(maximum: 900, actual: $step['config']['maxSecondsPerRun']);
+		self::assertGreaterThanOrEqual(minimum: 10000, actual: $step['config']['maxIterations']);
 	}//end assertSlicedPaging()
 
 	/**

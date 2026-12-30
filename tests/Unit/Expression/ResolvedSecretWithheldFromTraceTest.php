@@ -53,7 +53,7 @@ class ResolvedSecretWithheldFromTraceTest extends TestCase {
 	 * @return ExpressionValueSourceRegistry The registry.
 	 */
 	private function registry(array $environment): ExpressionValueSourceRegistry {
-		$config = $this->createMock(originalClassName: IAppConfig::class);
+		$config = $this->createMock(IAppConfig::class);
 		$config->method('getValueString')->willReturnCallback(
 			fn (string $app, string $key, string $default = ''): string => ($this->config[$key] ?? $default)
 		);
@@ -64,11 +64,11 @@ class ResolvedSecretWithheldFromTraceTest extends TestCase {
 			}
 		);
 
-		$allowlist = new EnvironmentAllowlist(appConfig: $config, logger: $this->createMock(originalClassName: LoggerInterface::class));
+		$allowlist = new EnvironmentAllowlist(appConfig: $config, logger: $this->createMock(LoggerInterface::class));
 		$allowlist->add(key: 'SMTP_HOST', principal: 'beheerder');
 		$allowlist->add(key: 'SMTP_PASSWORD', principal: 'beheerder');
 
-		$registry = new ExpressionValueSourceRegistry(logger: $this->createMock(originalClassName: LoggerInterface::class));
+		$registry = new ExpressionValueSourceRegistry(logger: $this->createMock(LoggerInterface::class));
 		$registry->register(
 			source: new EnvironmentValueSource(
 				allowlist: $allowlist,
@@ -186,7 +186,7 @@ class ResolvedSecretWithheldFromTraceTest extends TestCase {
 				return false;
 			}
 		};
-		$registry = new ExpressionValueSourceRegistry(logger: $this->createMock(originalClassName: LoggerInterface::class));
+		$registry = new ExpressionValueSourceRegistry(logger: $this->createMock(LoggerInterface::class));
 		$registry->register(source: $public);
 		$trace = new ExecutionTraceContext(entryPoint: 'event');
 

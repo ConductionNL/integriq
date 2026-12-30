@@ -52,7 +52,7 @@ class FlowActionTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		parent::setUp();
-		$this->runner = $this->createMock(originalClassName: EngineFlowRunnerInterface::class);
+		$this->runner = $this->createMock(EngineFlowRunnerInterface::class);
 		$this->action = new FlowAction(engineFlowRunner: $this->runner);
 
 	}//end setUp()

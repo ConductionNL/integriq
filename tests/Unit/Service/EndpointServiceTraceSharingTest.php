@@ -42,7 +42,7 @@ class EndpointServiceTraceSharingTest extends TestCase {
 	 * @return ObjectEntity
 	 */
 	private function rule(string $name, string $type, int $order, array $configuration): ObjectEntity {
-		$entity = $this->createMock(originalClassName: ObjectEntity::class);
+		$entity = $this->createMock(ObjectEntity::class);
 		$entity->method('getObject')->willReturn(
 			['name' => $name, 'type' => $type, 'order' => $order, 'timing' => 'before', 'configuration' => $configuration]
 		);
@@ -64,20 +64,20 @@ class EndpointServiceTraceSharingTest extends TestCase {
 			'r1' => $this->rule(name: 'map-in', type: 'mapping', order: 1, configuration: ['mapping' => 'zaak-in']),
 			'r2' => $this->rule(name: 'push-out', type: 'synchronization', order: 2, configuration: ['synchronization' => 'zaak-sync']),
 		];
-		$objects = $this->createMock(originalClassName: ORObjectService::class);
+		$objects = $this->createMock(ORObjectService::class);
 		$objects->method('find')->willReturnCallback(fn (...$args) => $rules[$args['id'] ?? $args[0]]);
 
-		$mappings = $this->createMock(originalClassName: MappingService::class);
-		$mappings->method('getRuleMapping')->willReturn($this->createMock(originalClassName: Mapping::class));
+		$mappings = $this->createMock(MappingService::class);
+		$mappings->method('getRuleMapping')->willReturn($this->createMock(Mapping::class));
 		$mappings->expects($this->once())->method('executeMapping')->willReturnCallback(static fn ($mapping, array $body): array => $body + ['mapped' => true]);
 
 		$trace = new ExecutionTraceContext(entryPoint: 'endpoint', entryPointId: 'ep-1', triggeredBy: 'http');
 		$traceId = $trace->getTraceId();
 
-		$synchronization = $this->createMock(originalClassName: ObjectEntity::class);
+		$synchronization = $this->createMock(ObjectEntity::class);
 		$synchronization->method('getUuid')->willReturn('zaak-sync');
 		$synchronization->method('getObject')->willReturn([]);
-		$synchronizations = $this->createMock(originalClassName: SynchronizationService::class);
+		$synchronizations = $this->createMock(SynchronizationService::class);
 		$synchronizations->method('getSynchronization')->willReturn($synchronization);
 		$received = [];
 		$synchronizations->expects($this->once())->method('synchronize')->willReturnCallback(
@@ -94,16 +94,16 @@ class EndpointServiceTraceSharingTest extends TestCase {
 		$reflection = new ReflectionClass(EndpointService::class);
 		$service = $reflection->newInstanceWithoutConstructor();
 		$reflection->getProperty('orObjectService')->setValue($service, $objects);
-		$reflection->getProperty('logger')->setValue($service, $this->createMock(originalClassName: LoggerInterface::class));
+		$reflection->getProperty('logger')->setValue($service, $this->createMock(LoggerInterface::class));
 		$reflection->getProperty('mappingService')->setValue($service, $mappings);
 		$reflection->getProperty('synchronizationService')->setValue($service, $synchronizations);
 
-		$endpoint = $this->createMock(originalClassName: ObjectEntity::class);
+		$endpoint = $this->createMock(ObjectEntity::class);
 		$endpoint->method('getObject')->willReturn(['name' => 'zaken-intake', 'rules' => ['r1', 'r2']]);
 
 		$rulesRun = EndpointRuleDispatch::forRun(
 			endpoint: $endpoint,
-			request: $this->createMock(originalClassName: IRequest::class),
+			request: $this->createMock(IRequest::class),
 			timing: 'before'
 		);
 		$rulesRun->flowToken = new FlowToken();

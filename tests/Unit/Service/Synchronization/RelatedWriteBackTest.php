@@ -97,7 +97,7 @@ final class RelatedWriteBackTest extends TestCase {
 	 * @return RelatedWriteBack
 	 */
 	private function writeBack(?LoggerInterface $logger = null): RelatedWriteBack {
-		$objects = $this->createMock(originalClassName: OrObjectService::class);
+		$objects = $this->createMock(OrObjectService::class);
 		$objects->method('find')->willReturnCallback(
 			function ($id, ?ObjectFindOptions $options = null): ?ObjectEntity {
 				if ($id === 'unreadable') {
@@ -132,7 +132,7 @@ final class RelatedWriteBackTest extends TestCase {
 			}
 		);
 
-		return new RelatedWriteBack(objectService: $objects, logger: ($logger ?? $this->createMock(originalClassName: LoggerInterface::class)));
+		return new RelatedWriteBack(objectService: $objects, logger: ($logger ?? $this->createMock(LoggerInterface::class)));
 	}//end writeBack()
 
 	/**
@@ -189,7 +189,7 @@ final class RelatedWriteBackTest extends TestCase {
 	 */
 	public function testAFailedSaveIsLoggedNotThrown(): void {
 		$this->saveFails = true;
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->once())->method('warning')->with($this->stringContains(string: 'database gone'));
 
 		$this->assertSame(expected: 0, actual: $this->writeBack(logger: $logger)->apply(synchronization: $this->pull(), targetIds: ['slip-1']));
@@ -201,7 +201,7 @@ final class RelatedWriteBackTest extends TestCase {
 	 * @return void
 	 */
 	public function testAMalformedDeclarationIsIgnored(): void {
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->exactly(count: 2))->method('warning')->with($this->stringContains(string: 'relatedWriteBack needs'));
 		$writeBack = $this->writeBack(logger: $logger);
 
@@ -239,7 +239,7 @@ final class RelatedWriteBackTest extends TestCase {
 	 */
 	public function testAnUnreadableRelatedObjectIsLoggedAndSkipped(): void {
 		$this->store['humaniq/Payslip/slip-1']['payrollHandoffId'] = 'unreadable';
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->once())->method('warning')->with($this->stringContains(string: 'Could not read object unreadable'));
 
 		$this->assertSame(expected: 0, actual: $this->writeBack(logger: $logger)->apply(synchronization: $this->pull(), targetIds: ['slip-1']));
