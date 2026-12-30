@@ -34,7 +34,7 @@ final class SubscriptionRegistryTest extends TestCase {
 	// phpcs:disable PEAR.Commenting.FunctionComment.Missing -- arrange/act/assert PHPUnit conventions.
 
 	private function provider(string $registryId): SubscriptionProviderInterface {
-		$provider = $this->createStub(originalClassName: SubscriptionProviderInterface::class);
+		$provider = $this->createStub(type: SubscriptionProviderInterface::class);
 		$provider->method('registryId')->willReturn($registryId);
 
 		return $provider;
