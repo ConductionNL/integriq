@@ -134,7 +134,7 @@ class JwksResolverTest extends TestCase {
 	 * @return string The document.
 	 */
 	private static function jwks(string $kid): string {
-		$jwk = JWKFactory::createRSAKey(2048, ['kid' => $kid, 'alg' => 'RS256', 'use' => 'sig']);
+		$jwk = (new JWKFactory())->rsa(2048, ['kid' => $kid, 'alg' => 'RS256', 'use' => 'sig']);
 
 		return (string)json_encode(['keys' => [$jwk->toPublic()->jsonSerialize()]]);
 	}//end jwks()

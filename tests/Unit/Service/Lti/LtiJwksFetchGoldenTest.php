@@ -115,7 +115,7 @@ class LtiJwksFetchGoldenTest extends TestCase {
 	 * @return string The JSON body.
 	 */
 	private function jwksBody(): string {
-		$jwk = JWKFactory::createRSAKey(2048, ['kid' => 'kid-1', 'alg' => 'RS256', 'use' => 'sig']);
+		$jwk = (new JWKFactory())->rsa(2048, ['kid' => 'kid-1', 'alg' => 'RS256', 'use' => 'sig']);
 
 		return (string)json_encode(['keys' => [$jwk->toPublic()->jsonSerialize()]]);
 

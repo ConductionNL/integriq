@@ -43,7 +43,7 @@ class LtiJwksResolverServiceTest extends TestCase {
 	 * @return array
 	 */
 	private function buildJwksDocument(string $kid): array {
-		$jwk = JWKFactory::createRSAKey(2048, ['kid' => $kid, 'alg' => 'RS256', 'use' => 'sig']);
+		$jwk = (new JWKFactory())->rsa(2048, ['kid' => $kid, 'alg' => 'RS256', 'use' => 'sig']);
 		return ['keys' => [$jwk->toPublic()->jsonSerialize()]];
 	}//end buildJwksDocument()
 
