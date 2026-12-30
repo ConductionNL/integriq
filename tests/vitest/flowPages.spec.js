@@ -39,7 +39,16 @@ describe('flow pages', () => {
 		const { type, config } = byId.get('Flows')
 		expect(type).toBe('index')
 		expect(config.entitySource).toBe('flows')
-		expect(config.app).toBe('openconnector')
+		expect(config.app).toBe('integriq')
+	})
+
+	it('scopes every flow page to the app id the stored flows carry', () => {
+		const appId = fs.readFileSync(path.resolve(__dirname, '../../appinfo/info.xml'), 'utf8').match(/<id>([^<]+)<\/id>/)[1]
+		const scoped = pages.filter((page) => ['flows', 'flowRuns'].includes(page.config?.entitySource) || page.type === 'flow')
+		expect(scoped.map((page) => page.id).sort()).toEqual(['FlowDetail', 'FlowRuns', 'Flows'])
+		for (const page of scoped) {
+			expect(page.config.app, page.id).toBe(appId)
+		}
 	})
 
 	it('Flows opens its rows on a flow page', () => {

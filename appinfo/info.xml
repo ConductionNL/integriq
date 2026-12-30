@@ -245,6 +245,10 @@
 			     <install>, where an escaping exception aborts the install and
 			     the app never enables. -->
 			<step>OCA\Integriq\Repair\MigrateSchemaApplicationId</step>
+			<!-- Flows stored under `openconnector` -> `integriq`, the app id the
+			     Flows and Flow runs pages filter on. Refuses a slug that already
+			     exists under `integriq` in the same organisation; never throws. -->
+			<step>OCA\Integriq\Repair\MigrateFlowApplicationId</step>
 			<!-- `eolProduct`/`eolCycle` -> `eol_product`/`eol_cycle`. The only
 			     two camelCase slugs among the 55 this app declares. It MUST run
 			     before InitializeRegister: ImportHandler matches an incoming
@@ -545,6 +549,10 @@
 			     <install>, where an escaping exception aborts the install and
 			     the app never enables. -->
 			<step>OCA\Integriq\Repair\MigrateSchemaApplicationId</step>
+			<!-- Flows stored under `openconnector` -> `integriq`, the app id the
+			     Flows and Flow runs pages filter on. Refuses a slug that already
+			     exists under `integriq` in the same organisation; never throws. -->
+			<step>OCA\Integriq\Repair\MigrateFlowApplicationId</step>
 			<!-- `eolProduct`/`eolCycle` -> `eol_product`/`eol_cycle`. The only
 			     two camelCase slugs among the 55 this app declares. It MUST run
 			     before InitializeRegister: ImportHandler matches an incoming
