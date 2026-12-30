@@ -23,7 +23,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Controller;
 
 use InvalidArgumentException;
-use OCA\Integriq\Service\ApiDesign\ApiDesignFindingStore;
+use OCA\Integriq\Service\ApiDesign\ApiDesignFindingWaiverInterface;
 use OCA\Integriq\Service\ApiDesign\ApiProductDesignCheck;
 use OCA\Integriq\Settings\IntegriqAdmin;
 use OCP\AppFramework\Controller;
@@ -47,20 +47,20 @@ class ApiDesignCheckController extends Controller {
 	/**
 	 * Constructor.
 	 *
-	 * @param string                $appName     The app id.
-	 * @param IRequest              $request     The request.
-	 * @param ApiProductDesignCheck $check       Runs the check.
-	 * @param ApiDesignFindingStore $store       Waives a finding.
-	 * @param IUserSession          $userSession Who waives.
-	 * @param ITimeFactory          $time        When.
-	 * @param IL10N                 $l10n        Messages.
-	 * @param LoggerInterface       $logger      Logs a check that could not run.
+	 * @param string                          $appName     The app id.
+	 * @param IRequest                        $request     The request.
+	 * @param ApiProductDesignCheck           $check       Runs the check.
+	 * @param ApiDesignFindingWaiverInterface $store       Waives a finding.
+	 * @param IUserSession                    $userSession Who waives.
+	 * @param ITimeFactory                    $time        When.
+	 * @param IL10N                           $l10n        Messages.
+	 * @param LoggerInterface                 $logger      Logs a check that could not run.
 	 */
 	public function __construct(
 		string $appName,
 		IRequest $request,
 		private readonly ApiProductDesignCheck $check,
-		private readonly ApiDesignFindingStore $store,
+		private readonly ApiDesignFindingWaiverInterface $store,
 		private readonly IUserSession $userSession,
 		private readonly ITimeFactory $time,
 		private readonly IL10N $l10n,

@@ -33,6 +33,7 @@ use OCA\Integriq\Observability\Errors\ErrorSinkSettings;
 use OCA\Integriq\Service\Adapter\DataInfra\Database\DatabaseConnectionFactoryInterface;
 use OCA\Integriq\Service\Adapter\DataInfra\Database\DbalDatabaseConnectionFactory;
 use OCA\Integriq\Service\Adapter\DataInfra\DatabaseAdapter;
+use OCA\Integriq\Service\Adapter\DataInfra\DatabaseSourceInterface;
 use OCA\Integriq\Service\Adapter\DataInfra\S3Adapter;
 use OCA\Integriq\Service\Adapter\DataInfra\NextcloudFolderAdapter;
 use OCA\Integriq\Service\Adapter\DataInfra\SftpAdapter;
@@ -61,6 +62,8 @@ use OCA\Integriq\Service\AgentTools\DeadLetterProjection;
 use OCA\Integriq\Service\AgentTools\DeadLetterProjectionInterface;
 use OCA\Integriq\Service\AgentTools\HermiqVerdictClient;
 use OCA\Integriq\Service\AgentTools\HttpHermiqVerdictClient;
+use OCA\Integriq\Service\ApiDesign\ApiDesignFindingStore;
+use OCA\Integriq\Service\ApiDesign\ApiDesignFindingWaiverInterface;
 use OCA\Integriq\Service\ApiDesign\ApiDesignRuleService;
 use OCA\Integriq\Service\ApiDesign\ApiDesignRuleServiceInterface;
 use OCA\Integriq\Service\Catalogi\CatalogiWiring;
@@ -531,6 +534,9 @@ final class ServiceBindings {
 		CloudEventEmitterInterface::class => EventService::class,
 		LookupAllowlistInterface::class => LookupAllowlist::class,
 		XmlEncoderInterface::class => ArrayToXml::class,
+		ApiDesignFindingWaiverInterface::class => ApiDesignFindingStore::class,
+		DatabaseSourceInterface::class => DatabaseAdapter::class,
+		MappingLookupInterface::class => MappingLookup::class,
 	];
 	/**
 	 * Register the contract aliases on the app's registration context.

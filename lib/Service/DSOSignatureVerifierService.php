@@ -67,11 +67,11 @@ class DSOSignatureVerifierService implements SignedPayloadVerifierInterface {
 	/**
 	 * Constructor.
 	 *
-	 * @param WebhookSignatureService $webhookSignatureService Shared HMAC verifier (pre-production mode).
+	 * @param WebhookSignatureService $webhookSigner Shared HMAC verifier (pre-production mode).
 	 * @param LoggerInterface $logger Logger for fail-closed diagnostics.
 	 */
 	public function __construct(
-		private readonly WebhookSignatureService $webhookSignatureService,
+		private readonly WebhookSignatureService $webhookSigner,
 		private readonly LoggerInterface $logger,
 	) {
 
@@ -147,7 +147,7 @@ class DSOSignatureVerifierService implements SignedPayloadVerifierInterface {
 			return false;
 		}
 
-		return $this->webhookSignatureService->verify(
+		return $this->webhookSigner->verify(
 			rawBody: $rawBody,
 			headerValue: $signatureHeader,
 			config: ['scheme' => 'github', 'secret' => $secret]

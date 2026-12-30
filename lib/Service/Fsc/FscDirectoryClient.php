@@ -297,11 +297,15 @@ class FscDirectoryClient implements FscConnectivityProviderInterface {
 	 *
 	 * @return string The endpoint.
 	 *
-	 * @throws FscConnectivityException When the entry carries none.
+	 * @throws FscConnectivityException When the entry carries none, or one that is not an https URL without credentials.
+	 *
+	 * @psalm-taint-escape ssrf
+	 *
+	 * @spec openspec/changes/fsc-endpoint-https/specs/fsc-connectivity/spec.md#requirement-an-fsc-endpoint-is-called-only-when-it-is-an-https-url-without-credentials
 	 */
 	private function entryEndpoint(array $entry, FscServiceRef $target): string {
 		$endpoint = (string)($entry['endpoint'] ?? '');
-		if ($endpoint === '') {
+		if (self::isHttpsEndpoint(endpoint: $endpoint) === false) {
 			throw new FscConnectivityException(
 				message: 'The FSC directory response for ' . $target->described() . ' carried no usable endpoint.'
 			);
@@ -366,7 +370,11 @@ class FscDirectoryClient implements FscConnectivityProviderInterface {
 	 *
 	 * @return string The endpoint.
 	 *
-	 * @throws FscConnectivityException When the resolution carries none.
+	 * @throws FscConnectivityException When the resolution carries none, or one that is not an https URL without credentials.
+	 *
+	 * @psalm-taint-escape ssrf
+	 *
+	 * @spec openspec/changes/fsc-endpoint-https/specs/fsc-connectivity/spec.md#requirement-an-fsc-endpoint-is-called-only-when-it-is-an-https-url-without-credentials
 	 */
 	private function requireEndpoint(array $resolution): string {
 		$endpoint = (string)($resolution['endpoint'] ?? '');
@@ -376,9 +384,41 @@ class FscDirectoryClient implements FscConnectivityProviderInterface {
 			);
 		}
 
+		if (self::isHttpsEndpoint(endpoint: $endpoint) === false) {
+			throw new FscConnectivityException(
+				message: 'The FSC call endpoint must be an https URL with a host and no credentials.'
+			);
+		}
+
 		return $endpoint;
 
 	}//end requireEndpoint()
+
+	/**
+	 * Whether an endpoint is an https URL with a host and no user or password in it.
+	 *
+	 * FSC traffic runs over TLS, so an endpoint the directory or a stored resolution names
+	 * is only called when it is https: a tampered answer cannot point the call, and the
+	 * token it carries, at a plain-http or file URL.
+	 *
+	 * @param string $endpoint The endpoint.
+	 *
+	 * @return bool True when the endpoint may be called.
+	 *
+	 * @spec openspec/changes/fsc-endpoint-https/specs/fsc-connectivity/spec.md#requirement-an-fsc-endpoint-is-called-only-when-it-is-an-https-url-without-credentials
+	 */
+	private static function isHttpsEndpoint(string $endpoint): bool {
+		$parts = parse_url($endpoint);
+		if ($parts === false) {
+			return false;
+		}
+
+		return strtolower((string)($parts['scheme'] ?? '')) === 'https'
+			&& ($parts['host'] ?? '') !== ''
+			&& isset($parts['user']) === false
+			&& isset($parts['pass']) === false;
+
+	}//end isHttpsEndpoint()
 
 	/**
 	 * The JSON headers, with the token Authorization header unless mTLS is configured.

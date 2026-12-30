@@ -138,7 +138,7 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 	/**
 	 * Constructor.
 	 *
-	 * @param SynchronizationContractServiceInterface $synchronizationContractService The contract store.
+	 * @param SynchronizationContractServiceInterface $contractStore The contract store.
 	 * @param FlowOwner $flowOwner Fail-closed run-owner resolution.
 	 * @param IL10N $l10n Translations.
 	 * @param IURLGenerator $urlGenerator For the palette icon.
@@ -147,7 +147,7 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 	 * @param ContractCursorHold|null $cursorHold Holds the run's cursor when an item is left out.
 	 */
 	public function __construct(
-		private readonly SynchronizationContractServiceInterface $synchronizationContractService,
+		private readonly SynchronizationContractServiceInterface $contractStore,
 		private readonly FlowOwner $flowOwner,
 		private readonly IL10N $l10n,
 		private readonly IURLGenerator $urlGenerator,
@@ -156,7 +156,7 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 		private readonly ?ContractCursorHold $cursorHold=null,
 	) {
 		$this->mappings = new ContractMappings(mappingService: $mappingService, l10n: $l10n, logger: $logger);
-		$this->targets = new ContractTargetSecurer(contracts: $synchronizationContractService, l10n: $l10n, logger: $logger);
+		$this->targets = new ContractTargetSecurer(contracts: $contractStore, l10n: $l10n, logger: $logger);
 		$this->form = new ContractMatchForm(l10n: $l10n);
 	}//end __construct()
 
@@ -293,7 +293,7 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 			reference: $settings['reference'],
 			originIds: array_values(array_unique(array_filter($originIds))),
 			stepId: $stepId,
-			acrossSynchronizations: (($config['matchByOriginIdOnly'] ?? false) === true)
+			acrossSyncs: (($config['matchByOriginIdOnly'] ?? false) === true)
 		);
 
 		$this->targets->followRun(context: $context);
@@ -473,9 +473,9 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 	 * @param string $reference The authored synchronization reference.
 	 * @param array<int, string> $originIds The page's origin ids, deduplicated.
 	 * @param string $stepId The step id, for the failure message.
-	 * @param bool $acrossSynchronizations Match on origin id alone, across every
-	 *                                     synchronization (`matchByOriginIdOnly`,
-	 *                                     the legacy `findContractByOriginIdOnly`).
+	 * @param bool $acrossSyncs Match on origin id alone, across every
+	 *                          synchronization (`matchByOriginIdOnly`,
+	 *                          the legacy `findContractByOriginIdOnly`).
 	 *
 	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag) Mirrors the legacy indexer's own flag.
 	 *
@@ -487,13 +487,13 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 	 *
 	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
-	private function lookupContracts(string $reference, array $originIds, string $stepId, bool $acrossSynchronizations=false): array {
+	private function lookupContracts(string $reference, array $originIds, string $stepId, bool $acrossSyncs=false): array {
 		if ($originIds === []) {
 			return [];
 		}
 
 		$filters = ['synchronizationId' => $reference, 'originId' => $originIds];
-		if ($acrossSynchronizations === true) {
+		if ($acrossSyncs === true) {
 			unset($filters['synchronizationId']);
 		}
 
@@ -525,7 +525,7 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 	 */
 	private function findContracts(array $filters, array $step): array {
 		try {
-			return $this->synchronizationContractService->findAllObjects($filters);
+			return $this->contractStore->findAllObjects($filters);
 		} catch (Throwable $exception) {
 			throw $this->lookupFailure(exception: $exception, step: $step);
 		}

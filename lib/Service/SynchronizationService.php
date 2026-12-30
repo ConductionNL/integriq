@@ -1373,10 +1373,9 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		?bool $justByOriginId = false,
 		?array &$allMatches = null,
 	): ?array {
+		$filters = ['synchronizationId' => $synchronizationId, 'originId' => $originId];
 		if ($justByOriginId === true) {
 			$filters = ['originId' => $originId];
-		} else {
-			$filters = ['synchronizationId' => $synchronizationId, 'originId' => $originId];
 		}
 
 		$matches = $this->findAllContractObjects(filters: $filters);
@@ -2403,7 +2402,9 @@ class SynchronizationService implements SynchronizationServiceInterface {
 						object: $eventObject,
 						mutationType: 'delete'
 					);
-				} else {
+				}
+
+				if ($eventMutationType !== 'delete') {
 					$this->pushOnObjectEvent(synchronization: $synchronization, object: $object, objectArray: $objectArray);
 				}
 
@@ -7077,13 +7078,19 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 */
 	private function runAfterRules(ContractRun $run, array $contract): ?JSONResponse {
 		$synchronization = $run->synchronization;
+		$registerSchema = null;
+		$objectId = null;
 		if (($synchronization['targetType'] ?? null) === 'register/schema') {
 			$registerSchema = ($synchronization['targetId'] ?? '');
 			$objectId = ($contract['targetId'] ?? null);
-		} elseif (($synchronization['targetType'] ?? null) === 'api' && ($synchronization['sourceType'] ?? null) === 'register/schema') {
+		}
+
+		if (($synchronization['targetType'] ?? null) === 'api' && ($synchronization['sourceType'] ?? null) === 'register/schema') {
 			$registerSchema = ($synchronization['sourceId'] ?? '');
 			$objectId = ($contract['sourceId'] ?? null);
-		} else {
+		}
+
+		if ($registerSchema === null) {
 			return null;
 		}
 
@@ -7971,11 +7978,16 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			)
 		);
 
+		// Without events the batch runs as a system write; either way it runs once.
+		$write = $writeBatch;
 		if ($group['events'] === false) {
-			$bulkResult = (new SystemWrite(container: $this->containerInterface))->run(what: 'a batch of synchronised target objects', operation: $writeBatch);
-		} else {
-			$bulkResult = $writeBatch();
+			$write = fn () => (new SystemWrite(container: $this->containerInterface))->run(
+				what: 'a batch of synchronised target objects',
+				operation: $writeBatch
+			);
 		}
+
+		$bulkResult = $write();
 
 		// A bulk save reports per-row rejections in its result instead of
 		// throwing, so a batch can come back "successful" having written
@@ -8316,8 +8328,9 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$idLevel3 = ($subObjectData['id']['id']['id'] ?? $idLevel2);
 		$id = ($subObjectData['id']['id']['id']['id'] ?? $idLevel3);
 		$subContract = $this->findContractByOriginId(originId: $subObjectData['originId']);
+		$isNew       = (empty($subContract) === true);
 
-		if (empty($subContract) === true) {
+		if ($isNew === true) {
 			$subContract = [
 				'synchronizationId' => $synchronizationId,
 				'originId' => $subObjectData['originId'],
@@ -8330,7 +8343,9 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			];
 
 			$subContract = $this->persistContract(contract: $subContract, ensureUuid: true);
-		} else {
+		}
+
+		if ($isNew === false) {
 			$subContract = $this->updateContractFromArray(
 				id: (string)($subContract['id'] ?? ''),
 				object: [
@@ -10486,19 +10501,19 @@ class SynchronizationService implements SynchronizationServiceInterface {
 				'page' => $currentPage + 1,
 				'usesNextEndpoint' => true,
 			];
-		} else {
-			// Use page number pagination.
-			$nextPage = $currentPage + 1;
-			$nextConfig = $this->getNextPage(config: $config, sourceConfig: ($synchronization['sourceConfig'] ?? []), currentPage: $nextPage);
-
-			// Base endpoint stays the same.
-			return [
-				'endpoint' => $currentEndpoint,
-				'config' => $nextConfig,
-				'page' => $nextPage,
-				'usesNextEndpoint' => false,
-			];
 		}//end if
+
+		// Use page number pagination.
+		$nextPage = $currentPage + 1;
+		$nextConfig = $this->getNextPage(config: $config, sourceConfig: ($synchronization['sourceConfig'] ?? []), currentPage: $nextPage);
+
+		// Base endpoint stays the same.
+		return [
+			'endpoint' => $currentEndpoint,
+			'config' => $nextConfig,
+			'page' => $nextPage,
+			'usesNextEndpoint' => false,
+		];
 	}//end nextPlainPage()
 
 	/**
@@ -12841,12 +12856,10 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			if ($dot->has($position) === true) {
 				// Return the objects at the specified position.
 				return $dot->get($position);
-			} else {
-				// Throw an exception if the specified position doesn't exist.
-				return [];
-				// @todo log error
-				// throw new Exception("Cannot find the specified position of objects in the return body.").
 			}
+
+			// The specified position does not exist in the body.
+			return [];
 		}
 
 		// Define common keys to check for objects.
@@ -14765,11 +14778,13 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$file->body = $file->response['body'];
 
 		$decodedJson = json_decode(json: $file->body, associative: true);
-		if ($decodedJson !== null
-			&& $this->getHeaderValue(headers: ($file->response['headers'] ?? []), name: 'Content-Disposition') === null
-		) {
+		$isJson      = ($decodedJson !== null
+			&& $this->getHeaderValue(headers: ($file->response['headers'] ?? []), name: 'Content-Disposition') === null);
+		if ($isJson === true) {
 			$file->body = $decodedJson;
-		} else {
+		}
+
+		if ($isJson === false) {
 			$decodedBase64 = base64_decode(string: $file->body, strict: true);
 			if ($decodedBase64 !== false) {
 				$file->body = $decodedBase64;
@@ -15124,9 +15139,8 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		// Optionally include the object's own fields as individual parts before the file(s).
 		if (empty($fileUploadConfig['includeObject']) === false && (bool)$fileUploadConfig['includeObject'] === true) {
 			foreach ($json as $key => $value) {
-				if (is_array($value) === true) {
-					$contents = json_encode($value);
-				} else {
+				$contents = json_encode($value);
+				if (is_array($value) === false) {
 					$contents = (string)$value;
 				}
 
@@ -15659,9 +15673,13 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @return array{0: mixed, 1: mixed} The endpoint (null when there is none) and the object id.
 	 */
 	private function fetchFileTargets(Dot $dataDot, array &$config, ?string $objectId): array {
-		if (isset($config['filePath']) === true && $config['filePath'] !== '') {
+		$fromFilePath = (isset($config['filePath']) === true && $config['filePath'] !== '');
+		$endpoint     = null;
+		if ($fromFilePath === true) {
 			$endpoint = $dataDot->get($config['filePath']);
-		} else {
+		}
+
+		if ($fromFilePath === false) {
 			$endpoint = $config['endpoint'];
 		}
 
@@ -16166,20 +16184,21 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			}//end foreach
 
 			$dataDot[$config['filePath']] = $result;
-		} else {
-			// Single file case.
-			$content = $files;
-			$fileName = $dataDot[$config['fileNamePath']] ?? 'default_file';
-
-			// Get configured tags.
-			$tags = ($config['tags'] ?? []);
-
-			// Determine if we should share the file - only if there are user-defined tags.
-			$shouldShare = (empty($tags) === false);
-
-			$upload = new FileUpload(fileName: $fileName, content: $content, share: $shouldShare, tags: $tags);
-			$dataDot[$config['filePath']] = $this->saveRuleFile(fileService: $fileService, objectEntity: $objectEntity, upload: $upload, failed: $failed);
+			return;
 		}//end if
+
+		// Single file case.
+		$content = $files;
+		$fileName = $dataDot[$config['fileNamePath']] ?? 'default_file';
+
+		// Get configured tags.
+		$tags = ($config['tags'] ?? []);
+
+		// Determine if we should share the file - only if there are user-defined tags.
+		$shouldShare = (empty($tags) === false);
+
+		$upload = new FileUpload(fileName: $fileName, content: $content, share: $shouldShare, tags: $tags);
+		$dataDot[$config['filePath']] = $this->saveRuleFile(fileService: $fileService, objectEntity: $objectEntity, upload: $upload, failed: $failed);
 	}//end storeRuleFiles()
 
 	/**
@@ -17001,10 +17020,13 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	private function findItemContract(ItemRun $item, mixed $originId): mixed {
 		$synchronizationId = (string)($item->synchronization['id'] ?? '');
 		$contractMatches = null;
+		$contract        = null;
 		if ($item->contractIndex !== null) {
 			$contractMatches = ($item->contractIndex[$originId] ?? []);
 			$contract = ($contractMatches[0] ?? null);
-		} else {
+		}
+
+		if ($item->contractIndex === null) {
 			$contract = $this->findContractBySyncAndOrigin(
 				synchronizationId: $synchronizationId,
 				originId: $originId,
