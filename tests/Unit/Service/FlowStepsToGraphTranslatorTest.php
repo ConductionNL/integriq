@@ -82,6 +82,38 @@ class FlowStepsToGraphTranslatorTest extends TestCase {
 	}//end nodesById()
 
 	/**
+	 * A step authored with `onError: dead_letter` reaches the engine node under that
+	 * policy, distinct from `stop`, so the engine can mark the run dead_letter.
+	 *
+	 * @spec openspec/specs/flow-orchestration/spec.md#scenario-onerror-dead_letter-marks-the-run-distinctly-from-stop
+	 *
+	 * @return void
+	 */
+	public function testADeadLetterPolicyReachesTheEngineNodeDistinctFromStop(): void {
+		$graph = $this->translator->translate(
+			flow: [
+				'name' => 'dead-letter',
+				'steps' => [
+					['order' => 10, 'type' => 'mapping', 'configRef' => 'map-1', 'onError' => 'stop'],
+					['order' => 20, 'type' => 'mapping', 'configRef' => 'map-2', 'onError' => 'dead_letter'],
+					['order' => 30, 'type' => 'mapping', 'configRef' => 'map-3', 'onError' => 'stop'],
+				],
+			]
+		);
+
+		$byId = $this->nodesById(graph: $graph);
+		$this->assertSame(expected: 'stop', actual: $byId['step-10']['onError']);
+		$this->assertSame(expected: 'dead_letter', actual: $byId['step-20']['onError']);
+		$this->assertSame(expected: 'stop', actual: $byId['step-30']['onError']);
+
+		$pairs = array_map(static fn (array $edge): string => $edge['from'] . '>' . $edge['to'], $graph['edges']);
+		$this->assertSame(
+			expected: ['trigger>step-10', 'step-10>step-20', 'step-20>step-30', 'step-30>end'],
+			actual: $pairs
+		);
+	}//end testADeadLetterPolicyReachesTheEngineNodeDistinctFromStop()
+
+	/**
 	 * A linear flow chains trigger, one node per step in order, and end.
 	 *
 	 * @return void
