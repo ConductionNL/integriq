@@ -73,7 +73,7 @@ class OutboundRequestObjectsTest extends TestCase {
 
 	public function testARecipientResolutionFormatsItsMomentAsAtom(): void {
 		$resolution = new RecipientResolution(user: 'alice', moment: new DateTimeImmutable('2026-12-19T13:45:00+01:00'), suppressions: ['email']);
-		$this->assertSame('2026-12-19T13:45:00+01:00', $resolution->at());
+		$this->assertSame('2026-12-19T13:45:00+01:00', $resolution->timestamp());
 		$this->assertSame(['email'], $resolution->suppressions);
 		$this->assertSame('alice', $resolution->user);
 
