@@ -15,6 +15,8 @@ use OCA\Integriq\Service\BrokeredCallService;
 use OCA\Integriq\Service\Helper\BrokeredCall;
 use OCA\Integriq\Service\Helper\BrokeredCallRefusals;
 use OCA\Integriq\Service\Helper\BrokeredJsonDispatch;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use GuzzleHttp\Psr7\Response;
@@ -26,10 +28,9 @@ use Throwable;
  * body, when there is one) reaches the broker, a source without a credential
  * reference is refused before anything is prepared, and the broker's
  * failures come back as the caller's own refusals.
- *
- * @covers \OCA\Integriq\Service\Helper\BrokeredJsonDispatch
- * @uses   \OCA\Integriq\Service\Helper\BrokeredCall
  */
+#[CoversClass(\OCA\Integriq\Service\Helper\BrokeredJsonDispatch::class)]
+#[UsesClass(\OCA\Integriq\Service\Helper\BrokeredCall::class)]
 final class BrokeredJsonDispatchTest extends TestCase {
 
 	private BrokeredCallService&MockObject $broker;

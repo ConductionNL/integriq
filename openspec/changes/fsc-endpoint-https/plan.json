@@ -1,0 +1,15 @@
+{
+  "change": "fsc-endpoint-https",
+  "project": "integriq",
+  "repo": "ConductionNL/integriq",
+  "base_branch": "feature/refactoring",
+  "tracking_issue": 5609,
+  "feature_branch": "feature/5609/fsc-endpoint-https",
+  "created": "2026-12-29",
+  "tasks": [
+    { "id": 1, "title": "isHttpsEndpoint check", "status": "done" },
+    { "id": 2, "title": "Refuse other endpoints in entryEndpoint and requireEndpoint, taint escape", "status": "done" },
+    { "id": 3, "title": "Unit tests for resolveService and call", "status": "done" },
+    { "id": 4, "title": "Baseline entries removed, psalm clean", "status": "done" }
+  ]
+}

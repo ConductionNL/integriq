@@ -29,6 +29,7 @@ use OCA\Integriq\Service\ServiceBindings;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -37,11 +38,10 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
 /**
  * Dry run, apply, failed save and the command's default.
- *
- * @covers \OCA\Integriq\Service\Security\PlaceholderSecretRepair
- * @covers \OCA\Integriq\Command\BlankPlaceholderSecrets
- * @covers \OCA\Integriq\Service\ServiceBindings
  */
+#[CoversClass(\OCA\Integriq\Service\Security\PlaceholderSecretRepair::class)]
+#[CoversClass(\OCA\Integriq\Command\BlankPlaceholderSecrets::class)]
+#[CoversClass(\OCA\Integriq\Service\ServiceBindings::class)]
 class PlaceholderSecretRepairTest extends TestCase {
 
 	private const P = SensitiveFieldRegistry::PLACEHOLDER;

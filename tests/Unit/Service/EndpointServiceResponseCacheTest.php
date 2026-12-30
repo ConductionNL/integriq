@@ -56,6 +56,8 @@ use OCP\IConfig;
 use OCP\IRequest;
 use OCP\IRequestId;
 use OCP\IURLGenerator;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -64,10 +66,9 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
 /**
  * The response cache on the source request path of EndpointService.
- *
- * @covers \OCA\Integriq\Service\EndpointService
- * @uses \OCA\Integriq\Service\Endpoint\EndpointResponseCache
  */
+#[CoversClass(\OCA\Integriq\Service\EndpointService::class)]
+#[UsesClass(\OCA\Integriq\Service\Endpoint\EndpointResponseCache::class)]
 class EndpointServiceResponseCacheTest extends TestCase {
 
 	/**

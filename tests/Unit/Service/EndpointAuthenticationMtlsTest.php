@@ -31,14 +31,14 @@ use OCA\Integriq\Service\Consumer\OpenRegisterCredentialBridge;
 use OCA\Integriq\Service\EndpointService;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\AppFramework\Http\JSONResponse;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 
-/**
- * @covers \OCA\Integriq\Service\EndpointService
- * @uses   \OCA\Integriq\Service\Auth\ClientCertificate
- * @uses   \OCA\Integriq\Exception\AuthenticationException
- */
+#[CoversClass(\OCA\Integriq\Service\EndpointService::class)]
+#[UsesClass(\OCA\Integriq\Service\Auth\ClientCertificate::class)]
+#[UsesClass(\OCA\Integriq\Exception\AuthenticationException::class)]
 final class EndpointAuthenticationMtlsTest extends TestCase {
 
 	/**

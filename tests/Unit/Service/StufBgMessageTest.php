@@ -19,12 +19,11 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service;
 
 use OCA\Integriq\Service\StufBgMessage;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use SimpleXMLElement;
 
-/**
- * @covers \OCA\Integriq\Service\StufBgMessage
- */
+#[CoversClass(\OCA\Integriq\Service\StufBgMessage::class)]
 final class StufBgMessageTest extends TestCase {
 
 	/**

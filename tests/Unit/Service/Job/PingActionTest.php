@@ -16,13 +16,12 @@ use OCA\Integriq\Service\CallServiceInterface;
 use OCA\Integriq\Service\Job\PingAction;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use OCA\Integriq\Tests\Support\LegacyObjectArgs;
 
-/**
- * @covers \OCA\Integriq\Service\Job\PingAction
- */
+#[CoversClass(\OCA\Integriq\Service\Job\PingAction::class)]
 class PingActionTest extends TestCase {
 
 	/**

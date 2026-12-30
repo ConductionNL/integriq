@@ -43,6 +43,8 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\IAppConfig;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
@@ -53,17 +55,16 @@ use Twig\Loader\ArrayLoader;
 
 /**
  * Small CallService branches, each pinned to the behaviour it guards.
- *
- * @covers \OCA\Integriq\Service\CallService
- * @uses \OCA\Integriq\Service\Call\CallRequest
- * @uses \OCA\Integriq\Service\Call\CallPreparation
- * @uses \OCA\Integriq\Service\Call\FinishedCall
- * @uses \OCA\Integriq\Outbound\Call\BodyCapturePolicy
- * @uses \OCA\Integriq\Service\Security\SensitiveFieldRegistry
- * @uses \OCA\Integriq\Service\Helper\ExecutionTraceContext
- * @uses \OCA\Integriq\Service\RetentionSettings
- * @uses \OCA\Integriq\Observability\Otel\TraceParent
  */
+#[CoversClass(\OCA\Integriq\Service\CallService::class)]
+#[UsesClass(\OCA\Integriq\Service\Call\CallRequest::class)]
+#[UsesClass(\OCA\Integriq\Service\Call\CallPreparation::class)]
+#[UsesClass(\OCA\Integriq\Service\Call\FinishedCall::class)]
+#[UsesClass(\OCA\Integriq\Outbound\Call\BodyCapturePolicy::class)]
+#[UsesClass(\OCA\Integriq\Service\Security\SensitiveFieldRegistry::class)]
+#[UsesClass(\OCA\Integriq\Service\Helper\ExecutionTraceContext::class)]
+#[UsesClass(\OCA\Integriq\Service\RetentionSettings::class)]
+#[UsesClass(\OCA\Integriq\Observability\Otel\TraceParent::class)]
 class CallServiceTailBranchesTest extends TestCase {
 
 	/**

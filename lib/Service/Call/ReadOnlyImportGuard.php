@@ -42,7 +42,7 @@ final class ReadOnlyImportGuard {
 	 *
 	 * @spec openspec/changes/source-read-only-guard/specs/http-call-engine/spec.md#requirement-the-guard-survives-a-source-schema-that-lags-req-rog-002
 	 */
-	public static function refusals(array $document, ?array $missing): array {
+	public function refusals(array $document, ?array $missing): array {
 		if ($missing === []) {
 			return [];
 		}

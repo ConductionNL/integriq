@@ -58,18 +58,18 @@ class BridgeTransport implements GatewayTransport {
 	public function send(string $gatewayId, array $payload, array $config = []): GatewayDelivery {
 		$bridgeId = (string)($config['bridge'] ?? '');
 		if ($bridgeId === '') {
-			return GatewayDelivery::notSent(
-				$gatewayId,
-				'This gateway selects the bridge transport but names no bridge. Nothing was sent.'
+			return $this->refused(
+				gatewayId: $gatewayId,
+				reason: 'This gateway selects the bridge transport but names no bridge. Nothing was sent.'
 			);
 		}
 
 		if ($this->bridges->isActive($bridgeId) === false) {
 			$this->logger->warning('bridge.call.refused', ['gateway' => $gatewayId, 'bridge' => $bridgeId]);
 
-			return GatewayDelivery::notSent(
-				$gatewayId,
-				sprintf('The bridge "%s" is revoked or unknown. Nothing was sent.', $bridgeId)
+			return $this->refused(
+				gatewayId: $gatewayId,
+				reason: sprintf('The bridge "%s" is revoked or unknown. Nothing was sent.', $bridgeId)
 			);
 		}
 
@@ -88,6 +88,25 @@ class BridgeTransport implements GatewayTransport {
 			transport: $this->transportName(bridgeId: $bridgeId)
 		);
 	}//end send()
+
+	/**
+	 * A delivery that never left this instance.
+	 *
+	 * @param string $gatewayId The gateway.
+	 * @param string $reason Why nothing was sent.
+	 *
+	 * @return GatewayDelivery A failed delivery that went nowhere.
+	 */
+	private function refused(string $gatewayId, string $reason): GatewayDelivery {
+		return new GatewayDelivery(
+			gatewayId: $gatewayId,
+			delivered: false,
+			identifier: null,
+			reason: $reason,
+			transmitted: false,
+			replayable: false
+		);
+	}//end refused()
 
 	/**
 	 * How this transport names itself in the call log.
