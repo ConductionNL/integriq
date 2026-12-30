@@ -30,7 +30,6 @@
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Controller/BerichtenboxSettingsController.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Controller/BodyCaptureController.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Controller/BodyCaptureController.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Controller/CatalogController.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Controller/CloudEventReceiverController.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Controller/DocumentGenerationController.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Controller/DocumentGenerationController.php"/>
@@ -62,7 +61,6 @@
   <violation rule="PHPMD\Rule\Naming\LongVariable" file="lib/Controller/SyncDeadLetterController.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Controller/SynchronizationContractsController.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Controller/TablesBridgeController.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/Directory/DirectoryEntry.php"/>
   <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/Directory/DirectorySnapshot.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Directory/DirectorySource.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Directory/DirectorySyncService.php"/>
@@ -223,7 +221,6 @@
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/FlowGraphMigrationService.php"/>
   <violation rule="PHPMD\Rule\Design\TooManyMethods" file="lib/Service/FlowStepsToGraphTranslator.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/Format/MappingOutput.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/Forms/FormsOcsClient.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/Fsc/FscDirectoryClient.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/FscCallService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/Service/Helper/ExecutionTraceContext.php"/>
