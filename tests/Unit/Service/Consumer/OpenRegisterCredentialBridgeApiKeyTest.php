@@ -113,6 +113,7 @@ class OpenRegisterCredentialBridgeApiKeyTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/consumer-management/spec.md#scenario-a-valid-consumer-apikey-authenticates-and-resolves-the-consumer
+	 * @spec openspec/specs/authorization-jwt/spec.md#scenario-a-consumer-api-key-resolves-its-consumer
 	 */
 	public function testValidConsumerApiKeyAuthenticatesAndResolvesConsumer(): void {
 		$consumer = $this->consumer(
@@ -175,6 +176,7 @@ class OpenRegisterCredentialBridgeApiKeyTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/consumer-management/spec.md#scenario-a-wrong-api-key-is-rejected
+	 * @spec openspec/specs/authorization-jwt/spec.md#scenario-a-consumer-api-key-resolves-its-consumer
 	 */
 	public function testWrongApiKeyIsRejected(): void {
 		$consumer = $this->consumer(

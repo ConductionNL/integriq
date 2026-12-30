@@ -37,7 +37,7 @@ to the consumer's configured `userId`.
   `IUserSession` current user
 
 #### Scenario: a JWT signed by an unregistered issuer is rejected
-@e2e exclude a PHP service call (authorizeJwt throws AuthenticationException 'The issuer was not found' for an unknown iss) with no screen of its own; asserted by PHPUnit
+@e2e exclude a PHP service call (authorizeJwt throws AuthenticationException 'The issuer was not found' for an unknown iss) with no screen of its own; covered by `tests/Unit/Service/Consumer/OpenRegisterCredentialBridgeHmacSecretTest.php::testAnUnknownIssuerIsStillRefusedByOpenRegister` (phpunit)
 
 - **GIVEN** the JWT's `iss` claim does not match any registered consumer
 - **WHEN** `authorizeJwt(...)` runs
@@ -266,7 +266,7 @@ Integriq MUST verify inbound JWT, Basic, OAuth, API-key and Nextcloud-session cr
 - THEN the endpoint answers 401 with "The token has already been used (jti replay)" or "The token has an invalid issue time"
 
 #### Scenario: a consumer API key resolves its consumer
-@e2e exclude an HTTP contract (an apikey rule resolves the consumer by its key, 401 'Invalid API key' otherwise) with no screen of its own; asserted by Newman
+@e2e exclude an HTTP contract (an apikey rule resolves the consumer by its key, 401 'Invalid API key' otherwise) with no screen of its own; covered by `tests/Unit/Service/Consumer/OpenRegisterCredentialBridgeApiKeyTest.php::testValidConsumerApiKeyAuthenticatesAndResolvesConsumer` and `::testWrongApiKeyIsRejected` (phpunit)
 - GIVEN consumer `key-consumer` of authorizationType `apiKey`
 - WHEN a caller presents its key on an `apikey` rule with no rule-inline keys
 - THEN the call passes as that consumer, and a wrong key is refused with "Invalid API key"
@@ -276,7 +276,7 @@ Integriq MUST verify inbound JWT, Basic, OAuth, API-key and Nextcloud-session cr
 Integriq MUST refuse a token whose `exp` lies more than 3600 seconds after its `iat`, on the endpoint runtime and on the LTI timing check, after OpenRegister accepted the token. A refusal MUST leave neither the consumer's user acting nor a resolved consumer. A lifetime of exactly 3600 seconds MUST pass.
 
 #### Scenario: a two-hour token is refused
-@e2e exclude an HTTP contract (401 when exp exceeds iat by more than 3600 seconds on a jwt rule) with no screen of its own; asserted by PHPUnit
+@e2e exclude an HTTP contract (401 when exp exceeds iat by more than 3600 seconds on a jwt rule) with no screen of its own; covered by `tests/Unit/Service/Consumer/OpenRegisterCredentialBridgeDelegationTest.php::testALongLivedJwtDropsTheActingUser` and `::testAPayloadValidForMoreThanAnHourIsRefused` (phpunit)
 - GIVEN a token signed correctly for `hs-consumer`, `rs-consumer` or `ps-consumer` with `exp = iat + 7200`
 - WHEN it is presented on a `jwt` rule
 - THEN the endpoint answers 401 with "The token lifetime exceeds the maximum allowed duration", nobody acts for the request and no consumer is resolved
