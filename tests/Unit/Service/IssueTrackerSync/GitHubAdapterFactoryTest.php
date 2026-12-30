@@ -21,7 +21,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service\IssueTrackerSync;
 
 use OCA\Integriq\Service\IssueTrackerSync\GitHubAdapterFactory;
-use OCA\Integriq\Service\GitHubApp\GitHubAppCredentialReader;
+use OCA\Integriq\Service\AppRegistration\AppRegistrationReader;
 use OCP\IConfig;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -45,14 +45,14 @@ final class GitHubAdapterFactoryTest extends TestCase {
 	private function factory(?string $override, LoggerInterface $logger): GitHubAdapterFactory {
 		$config = null;
 		if ($override !== null) {
-			$config = $this->createMock(originalClassName: IConfig::class);
+			$config = $this->createMock(IConfig::class);
 			$config->method('getSystemValueString')
 				->with(GitHubAdapterFactory::API_BASE_OVERRIDE_KEY, '')
 				->willReturn($override);
 		}
 
 		return new GitHubAdapterFactory(
-			credentials: new GitHubAppCredentialReader(container: $this->createMock(originalClassName: ContainerInterface::class)),
+			credentials: new AppRegistrationReader(container: $this->createMock(ContainerInterface::class)),
 			logger: $logger,
 			config: $config
 		);
@@ -64,7 +64,7 @@ final class GitHubAdapterFactoryTest extends TestCase {
 	 * @return void
 	 */
 	public function testWithoutAnOverrideTheRealApiIsUsed(): void {
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->never())->method('warning');
 
 		$this->assertSame(expected: 'https://api.github.com', actual: $this->factory(override: null, logger: $logger)->apiBase());
@@ -77,7 +77,7 @@ final class GitHubAdapterFactoryTest extends TestCase {
 	 * @return void
 	 */
 	public function testALoopbackMockIsUsed(): void {
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->never())->method('warning');
 
 		$cases = [
@@ -99,7 +99,7 @@ final class GitHubAdapterFactoryTest extends TestCase {
 	public function testAnythingElseIsIgnoredWithAWarning(): void {
 		$overrides = ['https://mock.example.org', 'ftp://127.0.0.1', 'http://user:pass@localhost:8089', 'http://localhost.example.org', 'not a url'];
 		foreach ($overrides as $override) {
-			$logger = $this->createMock(originalClassName: LoggerInterface::class);
+			$logger = $this->createMock(LoggerInterface::class);
 			$logger->expects($this->once())
 				->method('warning')
 				->with($this->logicalNot(constraint: $this->stringContains(string: $override)));

@@ -138,7 +138,7 @@ class JobServiceExecuteJobTest extends TestCase {
 		$appConfig = $this->createMock(IAppConfig::class);
 		$appConfig->method('hasKey')->willReturn(false);
 
-		$this->userManager = $this->createMock(originalClassName: IUserManager::class);
+		$this->userManager = $this->createMock(IUserManager::class);
 
 		$this->service = new JobService(
 			$this->createMock(IJobList::class),
@@ -630,7 +630,7 @@ class JobServiceExecuteJobTest extends TestCase {
 	 * @return IUser
 	 */
 	private function enabledUser(): IUser {
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(IUser::class);
 		$user->method('isEnabled')->willReturn(true);
 
 		return $user;

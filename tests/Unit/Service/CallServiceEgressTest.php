@@ -71,7 +71,7 @@ class CallServiceEgressTest extends TestCase {
 	 * @return CallService
 	 */
 	private function service(bool $guarded = true): CallService {
-		$objectService = $this->createMock(originalClassName: ObjectService::class);
+		$objectService = $this->createMock(ObjectService::class);
 		$objectService->method('saveObject')->willReturnCallback(
 			function ($object = [], ObjectSaveOptions $options = new ObjectSaveOptions()) {
 				$this->saved[] = ['object' => $object, 'schema' => $options->target->schema];
@@ -82,16 +82,16 @@ class CallServiceEgressTest extends TestCase {
 			}
 		);
 
-		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$appConfig = $this->createMock(IAppConfig::class);
 		$appConfig->method('hasKey')->willReturn(false);
 		$appConfig->method('getValueInt')->willReturnArgument(2);
 		$appConfig->method('getValueBool')->willReturnArgument(2);
 		$appConfig->method('getValueString')->willReturnArgument(2);
 
-		$clock = $this->createMock(originalClassName: ClockInterface::class);
+		$clock = $this->createMock(ClockInterface::class);
 		$clock->method('now')->willReturn(new DateTimeImmutable('2026-12-08T12:00:00+00:00'));
 
-		$brokered = $this->createMock(originalClassName: BrokeredCallService::class);
+		$brokered = $this->createMock(BrokeredCallService::class);
 		$brokered->method('hasCredentialRef')->willReturn(false);
 
 		$guard = null;
@@ -117,19 +117,19 @@ class CallServiceEgressTest extends TestCase {
 		$service = new CallService(
 			objectService: $objectService,
 			loader: new ArrayLoader([]),
-			authenticationService: $this->createMock(originalClassName: AuthenticationService::class),
+			authenticationService: $this->createMock(AuthenticationService::class),
 			appConfig: $appConfig,
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			logger: $this->createMock(LoggerInterface::class),
 			brokeredCallService: $brokered,
 			sensitiveFieldRegistry: new SensitiveFieldRegistry(),
 			bodyCapturePolicy: new BodyCapturePolicy(
 				appConfig: $appConfig,
 				clock: $clock,
-				userSession: $this->createMock(originalClassName: IUserSession::class)
+				userSession: $this->createMock(IUserSession::class)
 			),
 		);
 
-		$this->client = $this->createMock(originalClassName: Client::class);
+		$this->client = $this->createMock(Client::class);
 		$property = new ReflectionProperty(CallService::class, 'client');
 		$property->setValue($service, $this->client);
 		(new ReflectionProperty(CallService::class, 'egressGuard'))->setValue($service, $guard);

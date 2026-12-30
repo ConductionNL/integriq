@@ -55,6 +55,7 @@ use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use ReflectionException;
 use ReflectionMethod;
+use RuntimeException;
 use Throwable;
 
 /**
@@ -143,6 +144,13 @@ class BrokeredCallService implements BrokeredCallServiceInterface {
 	public const BROKER_CLASS = 'OCA\OpenRegister\Service\Credential\CredentialBrokerService';
 
 	/**
+	 * OpenRegister's contract that resolves an inject-only secret inside its system operation.
+	 *
+	 * @var string
+	 */
+	public const INJECTION_CONTRACT = 'OCA\OpenRegister\Kernel\Contracts\Integrations\CredentialBrokerInjectionInterface';
+
+	/**
 	 * OR register slug holding `brokeredcredential` metadata objects.
 	 *
 	 * @var string
@@ -191,7 +199,7 @@ class BrokeredCallService implements BrokeredCallServiceInterface {
 	 * @param IUserManager $userManager User manager used to assert the pinned owner still exists and is enabled.
 	 * @param LoggerInterface $logger Logger for secret-free refusal diagnostics.
 	 * @param ContainerInterface $container App container the OpenRegister credential broker is resolved from.
-	 * @param SessionlessCredentials|null $sessionless Resolves an inject-only secret inside OpenRegister's system operation for a background call.
+	 * @param CredentialOwner|null $credentialOwner The pinned owner a background call resolves its secret as; read from the container when absent.
 	 */
 	public function __construct(
 		private readonly ORObjectService $objectService,
@@ -200,7 +208,7 @@ class BrokeredCallService implements BrokeredCallServiceInterface {
 		private readonly IUserManager $userManager,
 		private readonly LoggerInterface $logger,
 		private readonly ContainerInterface $container,
-		private readonly ?SessionlessCredentials $sessionless = null,
+		private readonly ?CredentialOwner $credentialOwner = null,
 	) {
 
 	}//end __construct()
@@ -829,12 +837,12 @@ class BrokeredCallService implements BrokeredCallServiceInterface {
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-credentials-are-used-without-a-session-only-inside-openregisters-system-operation-req-jts-020
 	 */
 	private function systemOperationSecret(string $credentialId, bool $sessionless): string|null {
-		if ($sessionless === false || $this->sessionless === null || $this->sessionless->available() === false) {
+		if ($sessionless === false || interface_exists(self::INJECTION_CONTRACT) === false) {
 			return null;
 		}
 
 		try {
-			return $this->sessionless->resolve(credentialId: $credentialId, purpose: 'source-call');
+			return $this->resolveAsOwner(credentialId: $credentialId);
 		} catch (Throwable $exception) {
 			$this->logger->warning(
 				'[BrokeredCallService] system-operation resolve refused, using the owner-pinned resolve',
@@ -844,6 +852,31 @@ class BrokeredCallService implements BrokeredCallServiceInterface {
 
 		return null;
 	}//end systemOperationSecret()
+
+	/**
+	 * The secret OpenRegister's injection contract resolves for a credential, as its owner.
+	 *
+	 * @param string $credentialId The credential UUID.
+	 *
+	 * @return string|null The secret, or null when the credential has no owner to act as.
+	 *
+	 * @throws RuntimeException When OpenRegister answers with something other than a secret.
+	 */
+	private function resolveAsOwner(string $credentialId): string|null {
+		$owner      = ($this->credentialOwner ?? new CredentialOwner(container: $this->container));
+		$actingUser = $owner->ownerOf(credentialId: $credentialId);
+		if ($actingUser === null) {
+			$this->logger->warning('[BrokeredCallService] background resolve not served, no credential owner', ['credentialId' => $credentialId]);
+			return null;
+		}
+
+		$secret = $this->container->get(self::INJECTION_CONTRACT)->resolveInjectable($credentialId, self::APP_ID, $actingUser);
+		if ($secret !== null && is_string($secret) === false) {
+			throw new RuntimeException('OpenRegister answered the resolve with something other than a secret.');
+		}
+
+		return $secret;
+	}//end resolveAsOwner()
 
 	/**
 	 * Validates an inner credential reference (`{credentialId|credentialName}`) shape.

@@ -62,11 +62,11 @@ final class OutboundContentGuardTest extends TestCase {
 	 * @return OutboundContentGuard
 	 */
 	private function guard(array $denylist=[], string $secret='test-secret'): OutboundContentGuard {
-		$source = $this->createMock(originalClassName: DenylistSource::class);
+		$source = $this->createMock(DenylistSource::class);
 		$source->method('entries')->willReturn($denylist);
-		$config = $this->createMock(originalClassName: IConfig::class);
+		$config = $this->createMock(IConfig::class);
 		$config->method('getSystemValueString')->willReturn($secret);
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(LoggerInterface::class);
 		$logger->method('warning')->willReturnCallback(function (string $message, array $context): void {
 			$this->logged[] = [$message, $context];
 		});
@@ -172,8 +172,8 @@ final class OutboundContentGuardTest extends TestCase {
 	 * @return void
 	 */
 	public function testEntropy(): void {
-		$this->assertLessThan(expected: 1, actual: SecretDetector::entropy(value: 'aaaaaaaa'));
-		$this->assertGreaterThan(expected: 4.5, actual: SecretDetector::entropy(value: self::token(length: 64)));
+		$this->assertLessThan(maximum: 1, actual: SecretDetector::entropy(value: 'aaaaaaaa'));
+		$this->assertGreaterThan(minimum: 4.5, actual: SecretDetector::entropy(value: self::token(length: 64)));
 		$this->assertSame(expected: 0.0, actual: SecretDetector::entropy(value: ''));
 	}//end testEntropy()
 

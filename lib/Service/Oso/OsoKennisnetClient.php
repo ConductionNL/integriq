@@ -94,7 +94,7 @@ class OsoKennisnetClient implements OsoProviderInterface, SignedEnvelopeRefusals
 	public function getConfigSchema(): array {
 		return SignedEnvelopeDelivery::configSchema(
 			endpointDescription: 'Kennisnet OSO export endpoint URL.',
-			certificateDescription: 'Broker credentialRef for the PKIoverheid certificate. Never stored here '
+			certificateNote: 'Broker credentialRef for the PKIoverheid certificate. Never stored here '
 				. '(ADR-007). Required when provider=kennisnet.'
 		);
 

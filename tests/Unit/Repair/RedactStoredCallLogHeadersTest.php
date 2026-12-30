@@ -15,6 +15,7 @@ namespace OCA\Integriq\Tests\Unit\Repair;
 
 use OCA\Integriq\Repair\RedactStoredCallLogHeaders;
 use OCA\Integriq\Service\Security\SensitiveFieldRegistry;
+use OCA\Integriq\Service\Security\StoredResponseMasker;
 use OCP\DB\IResult;
 use OCP\IAppConfig;
 use OCP\IDBConnection;
@@ -216,6 +217,6 @@ final class RedactStoredCallLogHeadersTest extends TestCase {
 			}
 		);
 
-		return new RedactStoredCallLogHeaders(db: $db, appConfig: $appConfig, registry: new SensitiveFieldRegistry());
+		return new RedactStoredCallLogHeaders(db: $db, appConfig: $appConfig, masker: new StoredResponseMasker(registry: new SensitiveFieldRegistry()));
 	}
 }

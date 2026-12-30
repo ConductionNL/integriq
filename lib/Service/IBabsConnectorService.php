@@ -595,14 +595,14 @@ class IBabsConnectorService implements IBabsConnectorServiceInterface {
 			$userFolder->newFolder(path: $folder);
 		}
 
-		$existingNode = $userFolder->nodeExists(path: $filePath);
-		if ($existingNode === true) {
-			$node = $userFolder->get(path: $filePath);
-			if ($node instanceof \OCP\Files\File) {
-				$node->putContent($content);
-			}
-		} else {
+		if ($userFolder->nodeExists(path: $filePath) === false) {
 			$userFolder->newFile(path: $filePath, content: $content);
+			return $filePath;
+		}
+
+		$node = $userFolder->get(path: $filePath);
+		if ($node instanceof \OCP\Files\File) {
+			$node->putContent($content);
 		}
 
 		return $filePath;

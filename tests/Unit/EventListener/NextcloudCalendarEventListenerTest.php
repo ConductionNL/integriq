@@ -85,7 +85,7 @@ class NextcloudCalendarEventListenerTest extends TestCase {
 				'END:VCALENDAR',
 			]
 		);
-		$eventService = $this->createMock(originalClassName: EventService::class);
+		$eventService = $this->createMock(EventService::class);
 		$eventService->method('hasActiveSubscriptions')->willReturn(true);
 		$eventService->expects($this->once())
 			->method('handleNextcloudEvent')
@@ -99,7 +99,7 @@ class NextcloudCalendarEventListenerTest extends TestCase {
 				})
 			);
 
-		$listener = new NextcloudCalendarEventListener(eventService: $eventService, logger: $this->createMock(originalClassName: LoggerInterface::class));
+		$listener = new NextcloudCalendarEventListener(eventService: $eventService, logger: $this->createMock(LoggerInterface::class));
 		$listener->handle(new CalendarObjectCreatedEvent(5, [], [], ['uri' => 'event-1.ics', 'etag' => '"abc"', 'calendardata' => $ics]));
 	}//end testCalendarDataAddsSummaryStartAndEnd()
 

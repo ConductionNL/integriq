@@ -40,7 +40,7 @@ class ContractRecordFieldsTest extends TestCase {
 	 * @return ContractRecordFields
 	 */
 	private function fields(): ContractRecordFields {
-		$l10n = $this->createMock(originalClassName: IL10N::class);
+		$l10n = $this->createMock(IL10N::class);
 		$l10n->method('t')->willReturnCallback(
 			static fn (string $text, array $parameters=[]): string => vsprintf(str_replace('%1$s', '%s', $text), $parameters)
 		);

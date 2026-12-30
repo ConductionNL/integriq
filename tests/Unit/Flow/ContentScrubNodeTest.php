@@ -45,15 +45,15 @@ final class ContentScrubNodeTest extends TestCase {
 	 * @return ContentScrubNode
 	 */
 	public static function node(TestCase $test, array $denylist=[]): ContentScrubNode {
-		$source = $test->getMockBuilder(DenylistSource::class)->getMock();
+		$source = (fn () => $this->getMockBuilder(DenylistSource::class))->call($test)->getMock();
 		$source->method('entries')->willReturn($denylist);
-		$config = $test->getMockBuilder(IConfig::class)->getMock();
+		$config = (fn () => $this->getMockBuilder(IConfig::class))->call($test)->getMock();
 		$config->method('getSystemValueString')->willReturn('test-secret');
-		$l10n = $test->getMockBuilder(IL10N::class)->getMock();
+		$l10n = (fn () => $this->getMockBuilder(IL10N::class))->call($test)->getMock();
 		$l10n->method('t')->willReturnCallback(static fn (string $text, array $parameters=[]): string => vsprintf($text, $parameters));
 
 		return new ContentScrubNode(
-			guard: new OutboundContentGuard(denylist: $source, config: $config, logger: $test->getMockBuilder(LoggerInterface::class)->getMock()),
+			guard: new OutboundContentGuard(denylist: $source, config: $config, logger: (fn () => $this->getMockBuilder(LoggerInterface::class))->call($test)->getMock()),
 			l10n: $l10n
 		);
 	}//end node()

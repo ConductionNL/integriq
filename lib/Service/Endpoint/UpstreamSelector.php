@@ -289,6 +289,9 @@ class UpstreamSelector {
 	 * @param array<string, mixed> $request The request data.
 	 *
 	 * @return bool
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) JsonLogic::apply() and ::truthy() are the stateless evaluator of
+	 *     jwadhams/json-logic-php, which has no instance API; the sync conditions call it the same way.
 	 */
 	private function matches(mixed $rule, array $request): bool {
 		try {

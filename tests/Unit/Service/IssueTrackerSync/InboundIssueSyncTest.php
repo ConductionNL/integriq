@@ -80,7 +80,7 @@ final class InboundIssueSyncTest extends TestCase {
 	 * @return TrackerEvent
 	 */
 	private function event(string $event, string $fixture, string $delivery=''): TrackerEvent {
-		$adapter = new GitHubIssueAdapter(client: $this->createMock(originalClassName: ClientInterface::class), tokenProvider: static fn (): string => 't');
+		$adapter = new GitHubIssueAdapter(client: $this->createMock(ClientInterface::class), tokenProvider: static fn (): string => 't');
 		$parsed  = $adapter->parseEvent(
 			headers: ['X-GitHub-Event' => $event, 'X-GitHub-Delivery' => $delivery],
 			body: (string) file_get_contents(filename: __DIR__.'/../../../fixtures/github-issues/'.$fixture)
@@ -116,7 +116,7 @@ final class InboundIssueSyncTest extends TestCase {
 	 * @return InboundIssueSync
 	 */
 	private function sync(): InboundIssueSync {
-		$store = $this->createMock(originalClassName: IssueCaseStore::class);
+		$store = $this->createMock(IssueCaseStore::class);
 		$store->method('findByReference')->willReturnCallback(
 			function (IssueSyncConfig $config, string $reference): ?array {
 				foreach ($this->cases as $id => $case) {
@@ -144,7 +144,7 @@ final class InboundIssueSyncTest extends TestCase {
 			}
 		);
 
-		$cache = $this->createMock(originalClassName: ICache::class);
+		$cache = $this->createMock(ICache::class);
 		$cache->method('get')->willReturnCallback(fn (string $key): mixed => ($this->cache[$key] ?? null));
 		$cache->method('set')->willReturnCallback(
 			function (string $key, mixed $value): bool {
@@ -152,7 +152,7 @@ final class InboundIssueSyncTest extends TestCase {
 				return true;
 			}
 		);
-		$factory = $this->createMock(originalClassName: ICacheFactory::class);
+		$factory = $this->createMock(ICacheFactory::class);
 		$factory->method('createDistributed')->willReturn($cache);
 
 		return new InboundIssueSync(store: $store, mapper: new IssueCaseMapper(), deliveries: new ProcessedDeliveries(cacheFactory: $factory), state: $this->syncState(values: $this->stateValues));
@@ -188,7 +188,9 @@ final class InboundIssueSyncTest extends TestCase {
 		$case = $this->cases[$outcome->caseId];
 		$this->assertSame(expected: 'conduction-issue', actual: $case['caseType']);
 		$this->assertSame(expected: 'github:example-org/example-repo#42', actual: $case['externalReference']);
-		$this->assertSame(expected: '42', actual: $this->property(case: $case, name: 'issueNummer'));
+		foreach (['externeSleutel', 'repository', 'issueNummer', 'issueUrl'] as $moved) {
+			$this->assertNull(actual: $this->property(case: $case, name: $moved), message: $moved . ' lives on the contract');
+		}
 		$this->assertSame(expected: '["admin"]', actual: $this->property(case: $case, name: 'toegewezen'));
 		$this->assertSame(expected: 'open', actual: $this->property(case: $case, name: 'trackerStatus'));
 		$this->assertSame(expected: [], actual: $outcome->unmapped);
@@ -213,7 +215,7 @@ final class InboundIssueSyncTest extends TestCase {
 		$this->assertSame(expected: 'kept-type', actual: $this->cases[$first->caseId]['caseType']);
 		$kept = $this->property(case: $this->cases[$first->caseId], name: 'prioriteit');
 		$this->assertSame(expected: 'hoog', actual: $kept, message: 'the case keeps its own properties');
-		$this->assertCount(expectedCount: 9, haystack: $this->cases[$first->caseId]['properties']);
+		$this->assertCount(expectedCount: 5, haystack: $this->cases[$first->caseId]['properties']);
 		$this->assertSame(expected: 'gesloten', actual: $this->property(case: $this->cases[$first->caseId], name: 'trackerStatus'));
 	}//end testALaterEventUpdatesTheSameCase()
 
@@ -409,13 +411,13 @@ final class InboundIssueSyncTest extends TestCase {
 	public function testAKnownPropertyDefinitionIsWritten(): void {
 		$outcome = $this->sync()->apply(
 			event: $this->event(event: 'issues', fixture: 'issues.opened.json'),
-			config: $this->config(overrides: ['propertyDefinitions' => ['issueNummer' => 'def-1']])
+			config: $this->config(overrides: ['propertyDefinitions' => ['trackerStatus' => 'def-1']])
 		);
 
 		$entries = array_values(
-			array_filter($this->cases[$outcome->caseId]['properties'], static fn (array $entry): bool => $entry['name'] === 'issueNummer')
+			array_filter($this->cases[$outcome->caseId]['properties'], static fn (array $entry): bool => $entry['name'] === 'trackerStatus')
 		);
-		$this->assertSame(expected: [['propertyDefinition' => 'def-1', 'name' => 'issueNummer', 'value' => '42']], actual: $entries);
+		$this->assertSame(expected: [['propertyDefinition' => 'def-1', 'name' => 'trackerStatus', 'value' => 'open']], actual: $entries);
 	}//end testAKnownPropertyDefinitionIsWritten()
 
 	/**
@@ -451,7 +453,7 @@ final class InboundIssueSyncTest extends TestCase {
 
 		$first = $sync->apply(event: $this->event(event: 'issues', fixture: 'issues.opened.json', delivery: 'd-1'), config: $config);
 		$this->assertSame('Nieuw', $this->cases[$first->caseId]['status']);
-		$this->assertNotNull($this->property(case: $this->cases[$first->caseId], name: 'externeSleutel'));
+		$this->assertNotNull($this->property(case: $this->cases[$first->caseId], name: 'trackerStatus'));
 
 		$again = $sync->apply(event: $this->event(event: 'issues', fixture: 'issues.opened.json', delivery: 'd-2'), config: $config);
 		$this->assertSame($first->caseId, $again->caseId);

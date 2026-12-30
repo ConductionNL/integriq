@@ -188,16 +188,8 @@ class SyncItemDeadLetterService implements SyncItemDeadLetterServiceInterface {
 		$nowIso = (new DateTime())->format('c');
 		$replayErrorMessage = $this->attemptReplay(data: $data, id: $id);
 
-		if ($replayErrorMessage === null) {
-			$data['status'] = 'replayed';
-			$data['replayedBy'] = $actorUid;
-			$data['replayedAt'] = $nowIso;
-			// The attempts[] history is deliberately preserved on a successful replay.
-		} else {
-			$data['retryCount'] = ((int)($data['retryCount'] ?? 0) + 1);
-			$data['attempts'] = $this->appendAttempt(attempts: (array)($data['attempts'] ?? []), at: $nowIso, error: $replayErrorMessage);
-			// Status remains 'failed'.
-		}
+		// On failure the status remains 'failed' and the attempt is recorded.
+		$data = $this->withReplayOutcome(data: $data, actorUid: $actorUid, nowIso: $nowIso, errorMessage: $replayErrorMessage);
 
 		return $this->objectService->saveObject(
 			object: $data,
@@ -208,6 +200,31 @@ class SyncItemDeadLetterService implements SyncItemDeadLetterServiceInterface {
 		);
 
 	}//end replayMessage()
+
+	/**
+	 * Apply the outcome of a replay attempt to an entry's data.
+	 *
+	 * @param array       $data         The entry's object data.
+	 * @param string      $actorUid     The user who triggered the replay.
+	 * @param string      $nowIso       The attempt time, ISO 8601.
+	 * @param string|null $errorMessage The replay error, or null when it succeeded.
+	 *
+	 * @return array The entry's data after the attempt.
+	 */
+	private function withReplayOutcome(array $data, string $actorUid, string $nowIso, ?string $errorMessage): array {
+		if ($errorMessage === null) {
+			$data['status'] = 'replayed';
+			$data['replayedBy'] = $actorUid;
+			$data['replayedAt'] = $nowIso;
+			// The attempts[] history is deliberately preserved on a successful replay.
+			return $data;
+		}
+
+		$data['retryCount'] = ((int)($data['retryCount'] ?? 0) + 1);
+		$data['attempts'] = $this->appendAttempt(attempts: (array)($data['attempts'] ?? []), at: $nowIso, error: $errorMessage);
+
+		return $data;
+	}//end withReplayOutcome()
 
 	/**
 	 * Refuse to replay a dead-letter entry that is not in the `failed` state.

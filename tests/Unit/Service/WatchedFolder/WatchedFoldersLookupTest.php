@@ -51,7 +51,7 @@ final class WatchedFoldersLookupTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		parent::setUp();
-		$this->objects = $this->createMock(originalClassName: ObjectService::class);
+		$this->objects = $this->createMock(ObjectService::class);
 	}//end setUp()
 
 	/**
@@ -162,9 +162,9 @@ final class WatchedFoldersLookupTest extends TestCase {
 	private function folders(): WatchedFolders {
 		return new WatchedFolders(
 			objects: $this->objects,
-			files: $this->createMock(originalClassName: NextcloudFolderFiles::class),
-			jobs: $this->createMock(originalClassName: IJobList::class),
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			files: $this->createMock(NextcloudFolderFiles::class),
+			jobs: $this->createMock(IJobList::class),
+			logger: $this->createMock(LoggerInterface::class)
 		);
 	}//end folders()
 }//end class

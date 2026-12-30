@@ -305,7 +305,7 @@ class IdpBrokerControllerTest extends TestCase {
 			'relayState' => 'r1',
 			'attributes' => 'pbdf.gemeente.personalData.fullname,pbdf.sidn-pbdf.email.email',
 		];
-		$service = $this->createMock(originalClassName: IdpLoginService::class);
+		$service = $this->createMock(IdpLoginService::class);
 		$service->expects($this->once())->method('start')->with('yivi', $params)->willReturn('https://bridge.example.nl/authorize');
 
 		$response = $this->loginController(loginService: $service, params: $params)->start('yivi');
