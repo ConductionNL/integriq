@@ -718,12 +718,14 @@ A small table of reference data (code lists, lookup values, per-partner settings
 - **GIVEN** a register schema `codes` with an object `{code: "A1", label: "Aanvraag"}`
 - **WHEN** a flow runs an object read node on that schema filtered on `code = A1`
 - **THEN** the next node receives the object with `label = "Aanvraag"`
+- @e2e exclude the object read node is OpenRegister's `openregister.object-read`, which runs in OpenRegister's flow engine and is tested there; Integriq registers no node for it and keeps no reference table of its own (REQ-018), so there is no Integriq code for a test to break
 
 #### Scenario: A flow updates a reference table
 
 - **GIVEN** the same schema
 - **WHEN** a flow runs an object write node in upsert mode with `{code: "A1", label: "Aanvraag omgevingsvergunning"}`
 - **THEN** the existing object is updated in place and no second object with code `A1` is created
+- @e2e exclude the upsert is OpenRegister's `openregister.object-write` node, which runs in OpenRegister's flow engine and is tested there; Integriq registers no node for it and keeps no reference table of its own (REQ-018), so there is no Integriq code for a test to break
 
 ### Requirement: Integriq MUST NOT declare its own flow schema
 
