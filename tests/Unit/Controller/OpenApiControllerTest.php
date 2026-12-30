@@ -39,12 +39,12 @@ class OpenApiControllerTest extends TestCase {
 	 * @return OpenApiController The controller.
 	 */
 	private function controller(string $appPath): OpenApiController {
-		$appManager = $this->createMock(originalClassName: IAppManager::class);
+		$appManager = $this->createMock(IAppManager::class);
 		$appManager->method('getAppPath')->willReturn($appPath);
 		$appManager->method('getAppVersion')->willReturn('9.8.7');
 
 		return new OpenApiController(
-			request: $this->createMock(originalClassName: IRequest::class),
+			request: $this->createMock(IRequest::class),
 			appManager: $appManager
 		);
 	}//end controller()

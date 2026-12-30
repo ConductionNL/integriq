@@ -101,7 +101,7 @@ class OutboundSecurityServiceTest extends TestCase {
 		if ($caBundle !== null) {
 			$file = (string)tempnam(sys_get_temp_dir(), 'ca');
 			file_put_contents($file, $caBundle);
-			$certificates = $this->createMock(originalClassName: ICertificateManager::class);
+			$certificates = $this->createMock(ICertificateManager::class);
 			$certificates->method('getAbsoluteBundlePath')->willReturn($file);
 		}
 
@@ -382,11 +382,11 @@ class OutboundSecurityServiceTest extends TestCase {
 		$identities = $this->createMock(SenderIdentityService::class);
 		$expected = ['verified' => false, 'detail' => 'No CA bundle is available, so no signature can be verified.'];
 
-		$throwing = $this->createMock(originalClassName: ICertificateManager::class);
+		$throwing = $this->createMock(ICertificateManager::class);
 		$throwing->method('getAbsoluteBundlePath')->willThrowException(new \RuntimeException('no bundle'));
-		$empty = $this->createMock(originalClassName: ICertificateManager::class);
+		$empty = $this->createMock(ICertificateManager::class);
 		$empty->method('getAbsoluteBundlePath')->willReturn('');
-		$missing = $this->createMock(originalClassName: ICertificateManager::class);
+		$missing = $this->createMock(ICertificateManager::class);
 		$missing->method('getAbsoluteBundlePath')->willReturn(sys_get_temp_dir() . '/no-such-bundle-' . uniqid() . '.crt');
 
 		foreach ([$throwing, $empty, $missing] as $manager) {

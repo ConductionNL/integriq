@@ -93,7 +93,7 @@ class EventServiceDeliverySeamTest extends TestCase {
 			$this->createMock(SynchronizationService::class),
 			$this->createMock(JobService::class),
 			$this->createMock(CallService::class),
-			$this->createMock(originalClassName: EngineFlowRunnerInterface::class),
+			$this->createMock(EngineFlowRunnerInterface::class),
 			null,
 			null,
 			null,

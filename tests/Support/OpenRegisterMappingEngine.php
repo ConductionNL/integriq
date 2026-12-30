@@ -82,6 +82,7 @@ final class OpenRegisterMappingEngine {
 	 */
 	public const ENGINE_INTERFACES = [
 		'Db\\MappingMapperInterface',
+		'Kernel\\Contracts\\Integrations\\MappingImportStoreInterface',
 		'Kernel\\Contracts\\Core\\TwigFunctionsInstallerInterface',
 		'Kernel\\Contracts\\Integrations\\MappingRunnerInterface',
 	];
@@ -121,11 +122,11 @@ final class OpenRegisterMappingEngine {
 	): MappingService {
 		self::requireEngine();
 
-		$callService                    ??= $test->getMockBuilder(CallService::class)->disableOriginalConstructor()->getMock();
-		$fileService                    ??= $test->getMockBuilder(FileService::class)->disableOriginalConstructor()->getMock();
-		$objectService                  ??= $test->getMockBuilder(ObjectService::class)->disableOriginalConstructor()->getMock();
-		$orObjectService                ??= $test->getMockBuilder(OrObjectService::class)->disableOriginalConstructor()->getMock();
-		$synchronizationContractService ??= $test->getMockBuilder(SynchronizationContractService::class)->disableOriginalConstructor()->getMock();
+		$callService                    ??= (fn () => $this->getMockBuilder(CallService::class))->call($test)->disableOriginalConstructor()->getMock();
+		$fileService                    ??= (fn () => $this->getMockBuilder(FileService::class))->call($test)->disableOriginalConstructor()->getMock();
+		$objectService                  ??= (fn () => $this->getMockBuilder(ObjectService::class))->call($test)->disableOriginalConstructor()->getMock();
+		$orObjectService                ??= (fn () => $this->getMockBuilder(OrObjectService::class))->call($test)->disableOriginalConstructor()->getMock();
+		$synchronizationContractService ??= (fn () => $this->getMockBuilder(SynchronizationContractService::class))->call($test)->disableOriginalConstructor()->getMock();
 
 		$service    = null;
 		$dispatcher = self::dispatcher(
@@ -159,7 +160,7 @@ final class OpenRegisterMappingEngine {
 		);
 
 		$engine = new OrMappingService(
-			mappingMapper: $test->getMockBuilder(MappingMapperInterface::class)->getMock(),
+			mappingMapper: (fn () => $this->getMockBuilder(MappingMapperInterface::class))->call($test)->getMock(),
 			cacheFactory: self::noCache($test),
 			logger: new NullLogger(),
 			events: $dispatcher,
@@ -331,8 +332,8 @@ final class OpenRegisterMappingEngine {
 	 * @return ICacheFactory The factory.
 	 */
 	private static function noCache(TestCase $test): ICacheFactory {
-		$cache   = $test->getMockBuilder(ICache::class)->getMock();
-		$factory = $test->getMockBuilder(ICacheFactory::class)->getMock();
+		$cache   = (fn () => $this->getMockBuilder(ICache::class))->call($test)->getMock();
+		$factory = (fn () => $this->getMockBuilder(ICacheFactory::class))->call($test)->getMock();
 		$factory->method('createDistributed')->willReturn($cache);
 		$factory->method('createLocal')->willReturn($cache);
 

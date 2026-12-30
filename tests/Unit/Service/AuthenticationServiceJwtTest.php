@@ -135,8 +135,8 @@ class AuthenticationServiceJwtTest extends TestCase {
 
 		$payload = self::parts(token: $token)['payload'];
 		$this->assertSame(expected: 'zgw-client', actual: $payload['client_id']);
-		$this->assertGreaterThanOrEqual(expected: $before, actual: $payload['iat']);
-		$this->assertLessThanOrEqual(expected: (time() + 1), actual: $payload['iat']);
+		$this->assertGreaterThanOrEqual(minimum: $before, actual: $payload['iat']);
+		$this->assertLessThanOrEqual(maximum: (time() + 1), actual: $payload['iat']);
 	}//end testTheZgwSetPayloadStampsIatWithTheDateFilter()
 
 	/**

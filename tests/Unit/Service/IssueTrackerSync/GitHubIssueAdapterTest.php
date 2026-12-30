@@ -49,7 +49,7 @@ final class GitHubIssueAdapterTest extends TestCase {
 	 * @return void
 	 */
 	public function testParsesAnOpenedIssue(): void {
-		$adapter = new GitHubIssueAdapter(client: $this->createMock(originalClassName: ClientInterface::class), tokenProvider: static fn (): string => 't');
+		$adapter = new GitHubIssueAdapter(client: $this->createMock(ClientInterface::class), tokenProvider: static fn (): string => 't');
 		$event   = $adapter->parseEvent(
 			headers: ['X-GitHub-Event' => 'issues', 'X-GitHub-Delivery' => 'd-1'],
 			body: $this->fixture(name: 'issues.opened.json')
@@ -74,7 +74,7 @@ final class GitHubIssueAdapterTest extends TestCase {
 	 * @return void
 	 */
 	public function testParsesAClosedIssueWithItsReason(): void {
-		$adapter = new GitHubIssueAdapter(client: $this->createMock(originalClassName: ClientInterface::class), tokenProvider: static fn (): string => 't');
+		$adapter = new GitHubIssueAdapter(client: $this->createMock(ClientInterface::class), tokenProvider: static fn (): string => 't');
 		$event   = $adapter->parseEvent(headers: ['x-github-event' => 'issues'], body: $this->fixture(name: 'issues.closed.json'));
 
 		$this->assertSame(expected: 'closed', actual: $event?->issue?->state);
@@ -87,7 +87,7 @@ final class GitHubIssueAdapterTest extends TestCase {
 	 * @return void
 	 */
 	public function testParsesACommentEvent(): void {
-		$adapter = new GitHubIssueAdapter(client: $this->createMock(originalClassName: ClientInterface::class), tokenProvider: static fn (): string => 't');
+		$adapter = new GitHubIssueAdapter(client: $this->createMock(ClientInterface::class), tokenProvider: static fn (): string => 't');
 		$event   = $adapter->parseEvent(headers: ['X-GitHub-Event' => 'issue_comment'], body: $this->fixture(name: 'issue_comment.created.json'));
 
 		$this->assertSame(expected: 'comment', actual: $event?->kind);
@@ -101,7 +101,7 @@ final class GitHubIssueAdapterTest extends TestCase {
 	 * @return void
 	 */
 	public function testLabelEventsAndUnhandledEvents(): void {
-		$adapter = new GitHubIssueAdapter(client: $this->createMock(originalClassName: ClientInterface::class), tokenProvider: static fn (): string => 't');
+		$adapter = new GitHubIssueAdapter(client: $this->createMock(ClientInterface::class), tokenProvider: static fn (): string => 't');
 		$label   = $adapter->parseEvent(headers: ['X-GitHub-Event' => 'label'], body: $this->fixture(name: 'label.created.json'));
 
 		$this->assertSame(expected: 'label', actual: $label?->kind);
@@ -115,7 +115,7 @@ final class GitHubIssueAdapterTest extends TestCase {
 	 * @return void
 	 */
 	public function testRefusesABodyThatIsNotJson(): void {
-		$adapter = new GitHubIssueAdapter(client: $this->createMock(originalClassName: ClientInterface::class), tokenProvider: static fn (): string => 't');
+		$adapter = new GitHubIssueAdapter(client: $this->createMock(ClientInterface::class), tokenProvider: static fn (): string => 't');
 
 		$this->expectException(exception: InvalidArgumentException::class);
 		$adapter->parseEvent(headers: ['X-GitHub-Event' => 'issues'], body: 'not json');
@@ -127,7 +127,7 @@ final class GitHubIssueAdapterTest extends TestCase {
 	 * @return void
 	 */
 	public function testListsChangedIssuesAcrossPages(): void {
-		$client = $this->createMock(originalClassName: ClientInterface::class);
+		$client = $this->createMock(ClientInterface::class);
 		$urls   = [];
 		$client->method('request')->willReturnCallback(
 			function (string $method, string $url, array $options) use (&$urls): Response {
@@ -161,7 +161,7 @@ final class GitHubIssueAdapterTest extends TestCase {
 	 * @return void
 	 */
 	public function testDoesNotFollowANextLinkOffTheApiOrigin(): void {
-		$client = $this->createMock(originalClassName: ClientInterface::class);
+		$client = $this->createMock(ClientInterface::class);
 		$client->expects($this->once())->method(constraint: 'request')->willReturn(
 			new Response(
 				status: 200,
@@ -180,7 +180,7 @@ final class GitHubIssueAdapterTest extends TestCase {
 	 * @return void
 	 */
 	public function testBackfillReadsOpenIssuesAndRefusesABadName(): void {
-		$client = $this->createMock(originalClassName: ClientInterface::class);
+		$client = $this->createMock(ClientInterface::class);
 		$client->expects($this->once())->method(constraint: 'request')
 			->with('GET', $this->stringContains(string: 'state=open'))
 			->willReturn(new Response(status: 200, body: '[]'));

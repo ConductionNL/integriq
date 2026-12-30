@@ -2906,11 +2906,11 @@ class CallServiceTest extends TestCase {
 	#[\PHPUnit\Framework\Attributes\DataProvider('networkFailureProvider')]
 	public function testANetworkFailureThatIsNotARefusedConnectionIsLoggedAs503(\Throwable $failure): void {
 		foreach (['sync', 'async'] as $mode) {
-			$brokered = $this->createMock(originalClassName: BrokeredCallService::class);
+			$brokered = $this->createMock(BrokeredCallService::class);
 			$brokered->method('hasCredentialRef')->willReturn(false);
 			$service = $this->buildBrokeredCallService(brokered: $brokered);
 
-			$mockClient = $this->createMock(originalClassName: \GuzzleHttp\Client::class);
+			$mockClient = $this->createMock(\GuzzleHttp\Client::class);
 			$mockClient->method('request')->willThrowException($failure);
 			$mockClient->method('requestAsync')->willReturn(\GuzzleHttp\Promise\Create::rejectionFor($failure));
 			$clientProperty = new \ReflectionProperty(CallService::class, 'client');
@@ -2986,11 +2986,11 @@ class CallServiceTest extends TestCase {
 		};
 
 		foreach (['sync', 'async'] as $mode) {
-			$brokered = $this->createMock(originalClassName: BrokeredCallService::class);
+			$brokered = $this->createMock(BrokeredCallService::class);
 			$brokered->method('hasCredentialRef')->willReturn(false);
 			$service = $this->buildBrokeredCallService(brokered: $brokered);
 
-			$mockClient = $this->createMock(originalClassName: \GuzzleHttp\Client::class);
+			$mockClient = $this->createMock(\GuzzleHttp\Client::class);
 			$mockClient->method('request')->willThrowException($failure);
 			$mockClient->method('requestAsync')->willReturn(\GuzzleHttp\Promise\Create::rejectionFor($failure));
 			$clientProperty = new \ReflectionProperty(CallService::class, 'client');
@@ -3064,12 +3064,12 @@ class CallServiceTest extends TestCase {
 	 */
 	#[\PHPUnit\Framework\Attributes\DataProvider('transferOutcomeProvider')]
 	public function testASyncCallRemovesTheCertificateFilesItWroteWhateverTheOutcome(?\Throwable $failure, int $status): void {
-		$brokered = $this->createMock(originalClassName: BrokeredCallService::class);
+		$brokered = $this->createMock(BrokeredCallService::class);
 		$brokered->method('hasCredentialRef')->willReturn(false);
 		$service = $this->buildBrokeredCallService(brokered: $brokered);
 
 		$written = [];
-		$mockClient = $this->createMock(originalClassName: \GuzzleHttp\Client::class);
+		$mockClient = $this->createMock(\GuzzleHttp\Client::class);
 		$mockClient->method('request')->willReturnCallback(
 			function (string $method, string $url, array $options) use (&$written, $failure) {
 				$written = [$options['cert'], $options['ssl_key']];
@@ -3425,13 +3425,13 @@ class CallServiceTest extends TestCase {
 	 * @spec openspec/specs/synchronization-files/spec.md#scenario-concurrent-fetch-reuses-callservice-behaviour
 	 */
 	public function testAnAsynchronousFetchKeepsAuthCertificateCleanupAndCallLogging(): void {
-		$brokered = $this->createMock(originalClassName: BrokeredCallService::class);
+		$brokered = $this->createMock(BrokeredCallService::class);
 		$brokered->method('hasCredentialRef')->willReturn(false);
 		$service = $this->buildBrokeredCallService(brokered: $brokered);
 
 		$options = null;
 		$certFiles = [];
-		$mockClient = $this->createMock(originalClassName: \GuzzleHttp\Client::class);
+		$mockClient = $this->createMock(\GuzzleHttp\Client::class);
 		$mockClient->expects($this->never())->method('request');
 		$mockClient->expects($this->once())->method('requestAsync')->willReturnCallback(
 			function (string $method, string $url, array $requestOptions) use (&$options, &$certFiles) {
@@ -3487,11 +3487,11 @@ class CallServiceTest extends TestCase {
 	 * @spec openspec/specs/synchronization-files/spec.md#scenario-concurrent-fetch-reuses-callservice-behaviour
 	 */
 	public function testAnAsynchronousFetchFromARateLimitedSourceIsRefusedWithoutDispatch(): void {
-		$brokered = $this->createMock(originalClassName: BrokeredCallService::class);
+		$brokered = $this->createMock(BrokeredCallService::class);
 		$brokered->method('hasCredentialRef')->willReturn(false);
 		$service = $this->buildBrokeredCallService(brokered: $brokered);
 
-		$mockClient = $this->createMock(originalClassName: \GuzzleHttp\Client::class);
+		$mockClient = $this->createMock(\GuzzleHttp\Client::class);
 		$mockClient->expects($this->never())->method('request');
 		$mockClient->expects($this->never())->method('requestAsync');
 		$clientProperty = new \ReflectionProperty(CallService::class, 'client');

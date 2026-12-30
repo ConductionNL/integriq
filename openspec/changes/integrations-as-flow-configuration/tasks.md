@@ -172,7 +172,7 @@
   - `JiraTempoSyncJob`, `JiraReconcileJob`, `IssueTrackerPollJob`, `IssueWriteBackJob`
   - `Service/JiraTempoSync/**`, `Service/IssueTrackerSync/**`, `Service/GitHubApp/**`
   - the Jira, Tempo and IssueTracker controllers and routes
-  - `SessionlessCredentials` and its tests
+  - [x] `SessionlessCredentials` and its tests (integriq#5634): `WebhookConnection` asks OpenRegister's `CredentialBrokerHmacInterface` itself, and `BrokeredCallService` and `GitHubAppCredentialReader` resolve through `CredentialBrokerInjectionInterface` as the credential's owner. Verify: PHPUnit `GitHubAppSessionlessTest`, `BrokeredCallServiceTest`.
   - the `ServiceBindings` entries
 
   The PR lists, per deleted class, its replacement (design D2). Then check that `grep -rliE 'jira|tempo|github' lib/` finds only generic code and examples.

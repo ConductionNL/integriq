@@ -60,7 +60,7 @@ class RetourAcknowledgementGoldenTest extends TestCase {
 	 * @return void
 	 */
 	#[DataProvider('translatorProvider')]
-	public function testAcceptedRetour(string $translatorClass): void {
+	public function testAcceptedRetour(string $translatorClass, mixed ...$providerRest): void {
 		$xml = '<retour><stuurgegevens><kenmerk> k-1 </kenmerk><signaalcode> 0 </signaalcode></stuurgegevens>'
 			. '<body><omschrijving> Verwerkt </omschrijving></body></retour>';
 
@@ -79,7 +79,7 @@ class RetourAcknowledgementGoldenTest extends TestCase {
 	 * @return void
 	 */
 	#[DataProvider('translatorProvider')]
-	public function testRejectedRetourWithoutBody(string $translatorClass): void {
+	public function testRejectedRetourWithoutBody(string $translatorClass, mixed ...$providerRest): void {
 		$xml = '<retour><stuurgegevens><kenmerk>k-2</kenmerk><signaalcode>7</signaalcode></stuurgegevens></retour>';
 
 		$this->assertSame(
@@ -97,7 +97,7 @@ class RetourAcknowledgementGoldenTest extends TestCase {
 	 * @return void
 	 */
 	#[DataProvider('translatorProvider')]
-	public function testBlankOmschrijvingAndMissingSignaalcode(string $translatorClass): void {
+	public function testBlankOmschrijvingAndMissingSignaalcode(string $translatorClass, mixed ...$providerRest): void {
 		$xml = '<retour><stuurgegevens><kenmerk>k-3</kenmerk></stuurgegevens><body><omschrijving>  </omschrijving></body></retour>';
 
 		$this->assertSame(

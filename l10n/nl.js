@@ -9822,7 +9822,8 @@ OC.L10N.register(
         "Looking for the GitHub App source…": "De GitHub App-bron wordt gezocht…",
         "The GitHub App is installed and connected.": "De GitHub App is geïnstalleerd en gekoppeld.",
         "Import the github-app configuration package first: the GitHub App is registered from its source.": "Importeer eerst het configuratiepakket github-app: de GitHub App wordt vanuit die bron geregistreerd.",
-        "GitHub App": "GitHub App"
+        "GitHub App": "GitHub App",
+        "Only administrators can see the opt-outs.": "Alleen beheerders kunnen de opt-outs zien."
     },
     "nplurals=2; plural=(n != 1);"
 )

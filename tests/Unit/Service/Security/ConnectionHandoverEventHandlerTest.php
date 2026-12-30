@@ -77,9 +77,9 @@ class ConnectionHandoverEventHandlerTest extends TestCase {
 	 * @return void
 	 */
 	protected function setUp(): void {
-		$this->service = $this->createMock(originalClassName: ConnectionHandoverService::class);
-		$this->logger = $this->createMock(originalClassName: LoggerInterface::class);
-		$this->container = $this->createMock(originalClassName: ContainerInterface::class);
+		$this->service = $this->createMock(ConnectionHandoverService::class);
+		$this->logger = $this->createMock(LoggerInterface::class);
+		$this->container = $this->createMock(ContainerInterface::class);
 		$this->handler = new ConnectionHandoverEventHandler(container: $this->container, logger: $this->logger);
 
 	}//end setUp()

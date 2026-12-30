@@ -97,7 +97,7 @@ class EventServiceTest extends TestCase {
 		$this->synchronizationService = $this->createMock(SynchronizationService::class);
 		$this->jobService = $this->createMock(JobService::class);
 		$this->callService = $this->createMock(CallService::class);
-		$this->engineFlowRunner = $this->createMock(originalClassName: EngineFlowRunnerInterface::class);
+		$this->engineFlowRunner = $this->createMock(EngineFlowRunnerInterface::class);
 
 		$this->service = new EventService(
 			$this->objectService,

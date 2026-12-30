@@ -240,10 +240,6 @@ const DeadLettersPage = lazyComponent(
 	() => import('./views/Operations/DeadLettersPage.vue'),
 	'DeadLettersPage',
 )
-const RecipientOptOutsPage = lazyComponent(
-	() => import('./views/RecipientOptOuts/RecipientOptOutsPage.vue'),
-	'RecipientOptOutsPage',
-)
 const RuleDetailPage = lazyComponent(
 	() => import('./views/Rule/RuleDetailPage.vue'),
 	'RuleDetailPage',
@@ -576,7 +572,6 @@ export default {
 	// not the generic OR object CRUD a CnIndexPage drives. See
 	// notificaties-api-subscriber REQ-008.
 	NotificatiesAbonnementenPage,
-	RecipientOptOutsPage,
 
 	// Execution trace detail (custom page): step-timeline + dry-run/forced
 	// Replay over one execution_trace, backed by the
@@ -614,7 +609,6 @@ export const registry = {
 		kind: 'page',
 		component: NotificatiesAbonnementenPage,
 	},
-	RecipientOptOutsPage: { kind: 'page', component: RecipientOptOutsPage },
 	MappingDetailPage: { kind: 'page', component: MappingDetailPage },
 	RuleDetailPage: { kind: 'page', component: RuleDetailPage },
 	SynchronizationDetailPage: {
