@@ -168,7 +168,7 @@ a missing key or a uid that does not resolve to an `IUser`, the method MUST thro
 `AuthenticationException` with `message = "Invalid API key"`.
 
 #### Scenario: a configured API key sets the session user
-@e2e exclude a PHP service call (authorizeApiKey maps a configured key to its uid and sets the session user) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Service/Consumer/OpenRegisterCredentialBridgeApiKeyTest.php::testRuleInlineKeyStillMatches` (phpunit); a rule key resolves to its uid, the user is made the active user (`setVolatileActiveUser`) and no consumer is resolved; a PHP service call with no screen of its own
 
 - **GIVEN** `$keys = ['key-abc' => 'alice']` and the header is `key-abc`
 - **WHEN** `authorizeApiKey('key-abc', $keys)` runs
@@ -176,7 +176,7 @@ a missing key or a uid that does not resolve to an `IUser`, the method MUST thro
 - **AND** no exception SHALL be thrown
 
 #### Scenario: an unknown key is rejected
-@e2e exclude a PHP service call (authorizeApiKey throws 'Invalid API key' on an unknown key) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Service/Consumer/OpenRegisterCredentialBridgeApiKeyTest.php::testWrongApiKeyIsRejected` and `::testMissingApiKeyIsRejected` (phpunit); 'Invalid API key', no session user and no resolved consumer; a PHP service call with no screen of its own
 
 - **GIVEN** the header is not present as a key in `$keys`
 - **WHEN** `authorizeApiKey(...)` runs
@@ -184,7 +184,7 @@ a missing key or a uid that does not resolve to an `IUser`, the method MUST thro
   `message = "Invalid API key"`
 
 #### Scenario: a known key mapped to a deleted user is rejected
-@e2e exclude a PHP service call (authorizeApiKey throws 'Invalid API key' when the mapped uid no longer exists) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Service/Consumer/OpenRegisterCredentialBridgeApiKeyTest.php::testKnownKeyMappedToDeletedUserIsRejected` (phpunit); 'Invalid API key' and no session user when the mapped uid no longer exists; a PHP service call with no screen of its own
 
 - **GIVEN** `$keys = ['key-zoe' => 'zoe-deleted']` and Nextcloud no longer has user
   `zoe-deleted`
