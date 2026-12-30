@@ -160,6 +160,7 @@ class SynchronizationItemIsolationTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-per-item-isolation-and-dead-letter-capture-during-extern-to-intern-sync-req-008
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-one-bad-item-does-not-abort-the-sync-pass
 	 */
 	public function testOneBadItemDoesNotAbortTheSyncPass(): void {
 		$objectList = [

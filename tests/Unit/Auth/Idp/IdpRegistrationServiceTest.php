@@ -337,6 +337,8 @@ class IdpRegistrationServiceTest extends TestCase {
 	 * A second registration for the same organisation and provider is refused, naming the first.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/idp-broker-configuration/spec.md#scenario-a-duplicate-registration-is-refused
 	 */
 	public function testADuplicateRegistrationIsRefused(): void {
 		$this->stored = [$this->object('reg-1', self::oidc())];

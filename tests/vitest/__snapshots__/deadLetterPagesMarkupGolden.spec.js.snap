@@ -185,7 +185,7 @@ exports[`SyncDeadLetterPage bulk bar > steps through the bulk flow as recorded 2
         <td>—</td>
         <td><span class="syncDeadLetters__badge syncDeadLetters__badge--failed">failed</span></td>
         <td>0</td>
-        <td></td>
+        <td>—</td>
         <td class="syncDeadLetters__errorCell"></td>
         <td><button class="NcButton">Inspect</button></td>
       </tr>
@@ -197,12 +197,13 @@ exports[`SyncDeadLetterPage bulk bar > steps through the bulk flow as recorded 2
         <td>—</td>
         <td><span class="syncDeadLetters__badge syncDeadLetters__badge--abandoned">abandoned</span></td>
         <td>0</td>
-        <td></td>
+        <td>—</td>
         <td class="syncDeadLetters__errorCell"></td>
         <td><button class="NcButton">Inspect</button></td>
       </tr>
     </tbody>
   </table>
+  <div class="syncDeadLetters__paging" data-testid="dead-letters-paging"><span>1 to 2 of 2</span><button class="NcButton" disabled="">Previous</button><button class="NcButton" disabled="">Next</button></div>
   <!---->
 </div>"
 `;

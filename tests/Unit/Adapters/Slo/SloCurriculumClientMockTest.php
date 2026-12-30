@@ -31,6 +31,8 @@ use PHPUnit\Framework\TestCase;
 class SloCurriculumClientMockTest extends TestCase {
 	/**
 	 * @return void
+	 *
+	 * @spec openspec/specs/slo-curriculum-import/spec.md#scenario-the-mock-serves-a-recorded-tree-offline
 	 */
 	public function testServesARecordedTreeOffline(): void {
 		$mock = new SloCurriculumClientMock();

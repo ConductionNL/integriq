@@ -264,6 +264,8 @@ class CallReplayServiceTest extends TestCase {
 	 * A credential never reaches the record.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-call-log/spec.md#scenario-a-credential-never-reaches-the-record
 	 */
 	public function testACredentialIsRedactedBeforeTheWrite(): void {
 		$entity = $this->recorder->record(

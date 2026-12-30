@@ -272,6 +272,8 @@ class SynchronizationServicePurgeTest extends TestCase {
 	 * An incomplete fetch purges nothing and says why.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-an-incomplete-run-purges-nothing
 	 */
 	public function testAnIncompleteFetchPurgesNothing(): void {
 		$result = $this->cleanUp($this->service(['pub-a', 'pub-b']), ['pub-a'], complete: false);

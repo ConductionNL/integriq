@@ -262,9 +262,8 @@ class AzureVirtualDesktopAdapter extends AbstractCategoryAdapterProvider {
 		$displayName = null;
 		if (is_string($upn) === true) {
 			$localPart = strstr($upn, '@', true);
-			if ($localPart === false) {
-				$displayName = $upn;
-			} else {
+			$displayName = $upn;
+			if ($localPart !== false) {
 				$displayName = $localPart;
 			}
 		}

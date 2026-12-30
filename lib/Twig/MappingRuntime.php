@@ -75,7 +75,7 @@ class MappingRuntime implements RuntimeExtensionInterface {
 	 * @param CallServiceInterface $callService Service that performs outbound calls.
 	 * @param FileService $fileService Service that resolves file metadata.
 	 * @param SourceMappingServiceInterface $objectService Service that resolves OR objects.
-	 * @param SynchronizationContractServiceInterface $synchronizationContractService Service for contract lookups.
+	 * @param SynchronizationContractServiceInterface $contractService Service for contract lookups.
 	 * @param MappingLookupInterface|null $lookup The allowlisted register lookup; null refuses every lookup.
 	 */
 	public function __construct(
@@ -83,7 +83,7 @@ class MappingRuntime implements RuntimeExtensionInterface {
 		private readonly CallServiceInterface $callService,
 		private readonly FileService $fileService,
 		private readonly SourceMappingServiceInterface $objectService,
-		private readonly SynchronizationContractServiceInterface $synchronizationContractService,
+		private readonly SynchronizationContractServiceInterface $contractService,
 		private readonly ?MappingLookupInterface $lookup = null,
 	) {
 
@@ -441,7 +441,7 @@ class MappingRuntime implements RuntimeExtensionInterface {
 	 */
 	public function getTargetIdByOriginId(string $originId, ?string $synchronizationId = null): ?string {
 		if ($synchronizationId !== null) {
-			$contract = $this->synchronizationContractService->findBySyncAndOrigin(
+			$contract = $this->contractService->findBySyncAndOrigin(
 				synchronizationId: $synchronizationId,
 				originId: $originId
 			);
@@ -452,7 +452,7 @@ class MappingRuntime implements RuntimeExtensionInterface {
 			return null;
 		}
 
-		return $this->synchronizationContractService->findTargetIdByOriginId($originId);
+		return $this->contractService->findTargetIdByOriginId($originId);
 	}//end getTargetIdByOriginId()
 
 	/**
@@ -478,7 +478,7 @@ class MappingRuntime implements RuntimeExtensionInterface {
 			$filters['synchronizationId'] = $synchronizationId;
 		}
 
-		$contracts = $this->synchronizationContractService->findAllObjects(filters: $filters);
+		$contracts = $this->contractService->findAllObjects(filters: $filters);
 		if (empty($contracts) === true) {
 			return null;
 		}

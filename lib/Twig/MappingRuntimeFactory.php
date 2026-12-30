@@ -74,7 +74,7 @@ class MappingRuntimeFactory {
 			callService: $this->container->get(CallServiceInterface::class),
 			fileService: $this->container->get(FileService::class),
 			objectService: $this->container->get(ObjectService::class),
-			synchronizationContractService: $this->container->get(SynchronizationContractServiceInterface::class),
+			contractService: $this->container->get(SynchronizationContractServiceInterface::class),
 			lookup: $lookup,
 		);
 

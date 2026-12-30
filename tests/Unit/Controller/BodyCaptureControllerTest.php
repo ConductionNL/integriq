@@ -200,6 +200,8 @@ class BodyCaptureControllerTest extends TestCase {
 	 * More hours than the maximum is refused with the maximum in the message, not shortened.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-call-log/spec.md#scenario-a-window-longer-than-the-maximum-is-refused
 	 */
 	public function testMoreHoursThanTheMaximumIsRefused(): void {
 		$response = $this->controller(['hours' => 200, 'reason' => 'onderzoek'])->open(self::SOURCE);
@@ -253,6 +255,8 @@ class BodyCaptureControllerTest extends TestCase {
 	 * A principal who is not an administrator cannot open or close a window.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-call-log/spec.md#scenario-a-reader-cannot-open-a-window
 	 */
 	public function testAReaderCannotOpenAWindow(): void {
 		$controller = $this->controller(['hours' => 24, 'reason' => 'onderzoek'], false);

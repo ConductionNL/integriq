@@ -122,6 +122,8 @@ class EventServiceProductHoldTest extends TestCase {
 	 * A revoked product subscription abandons the delivery and calls nothing.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/api-product-gateway/spec.md#scenario-a-revoked-consumer-stops-receiving
 	 */
 	public function testARevokedConsumerStopsReceiving(): void {
 		$posted = [];

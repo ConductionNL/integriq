@@ -53,6 +53,8 @@ class OpenApiControllerTest extends TestCase {
 	 * The shipped document is served with the installed version, readable from any origin.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/api-contract/spec.md#scenario-anyone-can-read-the-api-description
 	 */
 	public function testServesTheShippedDocument(): void {
 		$response = $this->controller(appPath: dirname(__DIR__, 3))->show();

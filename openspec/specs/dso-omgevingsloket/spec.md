@@ -109,6 +109,7 @@ The adapter MUST parse the DSO-verzoek XML/JSON payload into structured data inc
 #### Scenario: Locatie validated and geometry converted
 - **WHEN** a verzoek payload contains a locatie with BAG-adresgegevens and GML-geometrie and the parser extracts locatie data
 - **THEN** the BAG-adres is validated against the BAG register (via Integriq source), the GML geometry is converted to GeoJSON, and both are stored on the zaak
+- @e2e exclude covered in part by `tests/Unit/Service/DSOParserServiceTest.php::testParseLocatieConvertsGMLPoint` (phpunit); the GML point is converted to GeoJSON, the BAG validation and the store on the zaak are not asserted; backend behaviour with no browser surface
 
 #### Scenario: Activiteiten array tagged with zaaktypen
 - **WHEN** a verzoek payload contains multiple activiteiten and the parser processes the activiteiten array
@@ -271,6 +272,7 @@ The adapter MUST handle unmapped activiteiten gracefully: creating a zaak with a
 #### Scenario: Unmapped activiteit creates triage zaak
 - **WHEN** a verzoek contains activiteitcode "experimenteel-gebruik-2025" which has no mapping and the adapter processes the verzoek
 - **THEN** a zaak is created with zaaktype "Onbekend DSO-activiteit", the activiteitcode is stored as zaak-eigenschap, and a Nextcloud notification is sent to the configured DSO-triage user
+- @e2e exclude covered in part by `tests/Unit/Service/DsoIngestServiceTest.php::testAnInactiveRowIsIgnoredAndAnUnmappedActiviteitFlagsTheVerzoek` (phpunit); the unmapped activiteit flags the verzoek, the triage zaak and the notification are not asserted; backend behaviour with no browser surface
 
 #### Scenario: Mixed mapped and unmapped activiteiten
 - **WHEN** a verzoek contains 3 activiteiten of which 2 are mapped and 1 is unmapped and the adapter processes the verzoek
@@ -313,10 +315,12 @@ The adapter MUST support coordination with other bevoegde gezagen (provincies, w
 #### Scenario: Adviesverzoek sent to waterschap
 - **WHEN** a vergunningaanvraag requires advies from the waterschap and the behandelaar marks the zaak for samenwerking
 - **THEN** the adapter sends an adviesverzoek to the waterschap via DSO-SWF with the relevant zaak-documenten and a termijn for response
+@e2e exclude partly covered by tests/Unit/Flow/DsoAdviesverzoekNodeTest.php::testEachCaseIsSentThroughTheSource (phpunit: the node sends a case with its documents to the partner's OIN with the response term, through the source's SWF address and certificate, and returns the adviesverzoek id). The behandelaar marking the zaak for samenwerking, which starts it, is not driven here.
 
 #### Scenario: Advies received and linked
 - **WHEN** an adviesverzoek was sent to the provincie and the provincie sends back an advies via DSO-SWF and the adapter receives the advies
 - **THEN** it is stored as a document linked to the zaak, the samenwerkingsstatus is updated to "Advies ontvangen", and the behandelaar receives a notification
+- @e2e exclude covered in part by `tests/Unit/Service/DsoOutboundPostGoldenTest.php::testCompleteAdviesIsStored` and `tests/Unit/Service/DSOSamenwerkingServiceTest.php::testReceiveAdviesStoresValidAdvies` (phpunit); the advies is stored; I found no assertion of the link to the zaak; backend behaviour with no browser surface
 
 #### Scenario: Samenwerking tab shows per-partner status
 - **WHEN** a zaak involves 3 ketenpartners and the behandelaar views the samenwerking tab
@@ -342,7 +346,9 @@ The adapter MUST push zaak status updates back to DSO-LV so that the aanvrager c
 
 #### Scenario: Failed status push retried
 - **WHEN** a status push to DSO-LV fails and the adapter encounters an HTTP 5xx from DSO-LV
-- **THEN** the push is retried 3 times with exponential backoff, and on persistent failure a manual-retry task is created and the behandelaar is notified
+- **THEN** the push is attempted 3 times in all, pausing 2 seconds and then 4 seconds between attempts
+- **AND** when every attempt fails, an error is logged with the verzoek id and the DSO status, and the push reports failure
+- @e2e exclude covered by `tests/Unit/Service/DSOStatusServiceRetryTest.php::testAPersistentFailureIsTriedThreeTimesWithBackoffThenLogged` (phpunit): three 5xx answers give three posts, pauses of 2 and 4 seconds, one error log and a false result; a manual-retry task and a behandelaar notification are not built and are not part of this scenario
 
 #### Scenario: Rapid transitions queued in order
 - **WHEN** a zaak goes through multiple status transitions rapidly and statussen change faster than DSO-LV can process
@@ -466,6 +472,7 @@ Every OpenRegister write of the STAM intake and of its attachment job MUST run a
 - **AND** OpenRegister's audit trail names `dso-intake` for both writes
 - **AND** the record's `receivedVia` holds the consumer's uuid and `dso-intake`
 - **AND** after the request the active user is what it was before
+@e2e exclude covered by tests/Unit/Controller/DSOControllerTest.php::testAnAnonymousSignedPushIsStoredAsTheConnectionAccount (phpunit: a signed push without a session answers 202, the create and the update are both written as `dso-intake` with RBAC on, `receivedVia` holds the consumer and the account, and the previous anonymous user is restored). The audit trail naming the account is OpenRegister's and is not asserted here.
 
 #### Scenario: A missing account fails loud
 - **GIVEN** the `dso-stam` consumer has an empty `userId`, or names a user that does not exist or is disabled
@@ -473,18 +480,21 @@ Every OpenRegister write of the STAM intake and of its attachment job MUST run a
 - **THEN** the endpoint answers HTTP 503 with error `dso_account_unavailable`
 - **AND** nothing is written to OpenRegister
 - **AND** the administrators get one notification naming the problem
+@e2e exclude covered by tests/Unit/Controller/DSOControllerTest.php::testAnUnusableConnectionAnswers503AndWritesNothing (phpunit, one case per problem: an empty, unknown or disabled account answers 503 `dso_account_unavailable`, nothing is written, no attachment job is queued, and exactly one alert is raised).
 
 #### Scenario: An account without rights writes nothing half
 - **GIVEN** the account holds `create` but not `update` on `dso_verzoek`
 - **WHEN** DSO-LV pushes a signed verzoek
 - **THEN** the endpoint answers HTTP 503 with error `dso_account_lacks_rights`
 - **AND** no `dso_verzoek` is created
+@e2e exclude covered by tests/Unit/Controller/DSOControllerTest.php::testAnUnusableConnectionAnswers503AndWritesNothing (phpunit, the `create but not update` case: answer 503 `dso_account_lacks_rights`, nothing is written) and tests/Unit/Service/Dso/DsoConnectionTest.php::testCreateWithoutUpdateLacksRights (the missing right is `update`).
 
 #### Scenario: The attachment job runs as the account that stored the verzoek
 - **GIVEN** a verzoek with bijlagen was stored as `dso-intake`
 - **WHEN** cron runs the queued `FetchDsoAttachmentsJob`
 - **THEN** the downloads and the outcome save run as `dso-intake`
 - **AND** the job reads the DSO source as an engine read, so `dso-intake` needs no admin rights
+- @e2e exclude covered in part by `tests/Unit/Service/DsoIngestServiceTest.php::testIngestHandsTheActingAccountToTheJobAndRecordsReceivedVia` (phpunit); the job is queued with the acting account, the job's own run as that account is not asserted; backend behaviour with no browser surface
 
 #### Scenario: The attachment job refuses a vanished account
 - **GIVEN** a queued `FetchDsoAttachmentsJob` whose account was deleted

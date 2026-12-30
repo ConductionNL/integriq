@@ -37,3 +37,4 @@ integriq MUST seed a `passwork` source template with a credential placeholder fo
 - **GIVEN** Keepiq declares `passwork` and no source is linked
 - **WHEN** an administrator chooses Add integration, picks the Passwork template and enters the base URL and the token pair
 - **THEN** the source is linked, the probe calls `GET /api/v1/vaults` without keeping a body, and the row reads configured
+- @e2e tests/e2e/passwork-source.spec.ts

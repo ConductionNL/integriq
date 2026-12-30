@@ -93,6 +93,8 @@ class OrganisationBridgeServiceDelegationTest extends TestCase {
 	 * Stats are passed through and marked available.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/organisation-bridge/spec.md#scenario-happy-path-forwards-or-stats-with-available-flag
 	 */
 	public function testStatsArePassedThroughAndMarkedAvailable(): void {
 		$organisations = $this->createMock(OrganisationService::class);
@@ -108,6 +110,8 @@ class OrganisationBridgeServiceDelegationTest extends TestCase {
 	 * A failing stats read is logged and answered with empty stats and an error.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/organisation-bridge/spec.md#scenario-or-side-exception-returns-empty-shape-with-error-key
 	 */
 	public function testAFailingStatsReadAnswersEmptyStats(): void {
 		$organisations = $this->createMock(OrganisationService::class);
@@ -126,6 +130,10 @@ class OrganisationBridgeServiceDelegationTest extends TestCase {
 	 * Setting the active organisation reports success or refusal from OpenRegister.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/organisation-bridge/spec.md#scenario-success-forwards-true-result
+	 *
+	 * @spec openspec/specs/organisation-bridge/spec.md#scenario-or-rejects-with-false
 	 */
 	public function testSetActiveOrganisationReportsTheOutcome(): void {
 		$organisations = $this->createMock(OrganisationService::class);
@@ -146,6 +154,8 @@ class OrganisationBridgeServiceDelegationTest extends TestCase {
 	 * A failing switch is logged and its message returned.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/organisation-bridge/spec.md#scenario-or-throws--exception-message-echoed-back
 	 */
 	public function testAFailingSwitchReturnsItsMessage(): void {
 		$organisations = $this->createMock(OrganisationService::class);
@@ -164,6 +174,10 @@ class OrganisationBridgeServiceDelegationTest extends TestCase {
 	 * The active organisation is serialised; none answers null.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/organisation-bridge/spec.md#scenario-getactiveorganisation-forwards-entity-as-json
+	 *
+	 * @spec openspec/specs/organisation-bridge/spec.md#scenario-getactiveorganisation-returns-null-for-or-no-active
 	 */
 	public function testTheActiveOrganisationIsSerialised(): void {
 		$organisations = $this->createMock(OrganisationService::class);
@@ -178,6 +192,8 @@ class OrganisationBridgeServiceDelegationTest extends TestCase {
 	 * A failing active-organisation read is logged and answers null.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/organisation-bridge/spec.md#scenario-or-side-exception-returns-nullempty-without-distinguishing
 	 */
 	public function testAFailingActiveReadAnswersNull(): void {
 		$organisations = $this->createMock(OrganisationService::class);
@@ -192,6 +208,8 @@ class OrganisationBridgeServiceDelegationTest extends TestCase {
 	 * The user's organisations are each serialised, in order.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/organisation-bridge/spec.md#scenario-getuserorganisations-maps-entities-through-jsonserialize
 	 */
 	public function testTheUsersOrganisationsAreSerialised(): void {
 		$organisations = $this->createMock(OrganisationService::class);
@@ -204,6 +222,8 @@ class OrganisationBridgeServiceDelegationTest extends TestCase {
 	 * A failing organisations read is logged and answers an empty list.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/organisation-bridge/spec.md#scenario-or-side-exception-returns-nullempty-without-distinguishing
 	 */
 	public function testAFailingOrganisationsReadAnswersEmpty(): void {
 		$organisations = $this->createMock(OrganisationService::class);

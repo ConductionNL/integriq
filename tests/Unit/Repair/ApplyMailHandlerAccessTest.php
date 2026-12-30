@@ -48,6 +48,8 @@ class ApplyMailHandlerAccessTest extends TestCase {
 	 * Applied groups are reported as info.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/mail-intake/spec.md#scenario-an-import-does-not-take-the-access-away
 	 */
 	public function testAppliedGroupsAreReported(): void {
 		$access = $this->createMock(MailHandlerAccess::class);

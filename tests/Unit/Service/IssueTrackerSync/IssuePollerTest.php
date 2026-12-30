@@ -229,6 +229,8 @@ final class IssuePollerTest extends TestCase {
 	 * the cursor moves to the newest updated_at seen.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/issue-tracker-sync/spec.md#scenario-a-missed-webhook-is-caught-by-polling
 	 */
 	public function testAMissedEditIsCaughtAndTheCursorMoves(): void {
 		$this->appConfig[PollCursors::APP_CONFIG_KEY] = json_encode(['example-org/example-repo' => '2026-12-19T00:00:00Z']);
@@ -272,6 +274,7 @@ final class IssuePollerTest extends TestCase {
 	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-a-dry-run-writes-nothing-req-its-008
 	 *
 	 * @return void
+	 * @spec openspec/specs/issue-tracker-sync/spec.md#scenario-a-dry-run-backfill-only-logs
 	 */
 	public function testADryRunBackfillOnlyLogs(): void {
 		$report = $this->poller()->pollAll(adapter: $this->adapter(responses: $this->pages()), config: $this->config(overrides: ['dryRun' => true]));
@@ -290,6 +293,8 @@ final class IssuePollerTest extends TestCase {
 	 * logs why, the cursor stays and the next repository waits for the reset.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/issue-tracker-sync/spec.md#scenario-the-budget-floor-pauses-a-backfill
 	 */
 	public function testTheBudgetFloorPausesABackfill(): void {
 		$responses = $this->pages(firstHeaders: ['X-RateLimit-Remaining' => '499', 'X-RateLimit-Reset' => (string) (time() + 3600)]);
