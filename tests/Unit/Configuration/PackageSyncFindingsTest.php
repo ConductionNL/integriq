@@ -261,7 +261,7 @@ final class PackageSyncFindingsTest extends TestCase {
 
 		return [
 			'time entry' => [$jira.'tempo-worklog-upsert.json', 'entry-write', 'tempo-worklog-to-time-entry', ['sourceStatus', 'approvalState', 'timesheetId', 'breakMinutes', 'overtime', 'userId'], ['sourceStatus', 'userId']],
-			'case'       => [$jira.'jira-issue-upsert.json', 'case-write', 'jira-issue-to-case', ['parentCase', 'assignee', 'handler'], ['identifier', 'parentCase', 'blockingCases', 'associatedCases']],
+			'case'       => [$jira.'jira-issue-upsert.json', 'case-write', 'jira-issue-to-case', ['parentCase', 'handler'], ['identifier', 'parentCase', 'blockingCases', 'associatedCases', 'relatedCases']],
 			'lead'       => [$jira.'crm-issue-upsert.json', 'lead-write', null, [], []],
 			'ticket'     => [$jira.'crm-issue-upsert.json', 'ticket-write', null, [], ['agreement']],
 		];

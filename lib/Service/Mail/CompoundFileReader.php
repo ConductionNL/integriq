@@ -266,12 +266,7 @@ final class CompoundFileReader {
 		$sector = $start;
 		$guard = (count($table) + 2);
 		while ($sector !== self::END_OF_CHAIN && $sector >= 0 && $guard > 0) {
-			if ($container === null) {
-				$offset = (($sector + 1) * $this->sectorSize);
-				$bytes .= substr($this->raw, $offset, $sectorSize);
-			} else {
-				$bytes .= substr($container, ($sector * $sectorSize), $sectorSize);
-			}
+			$bytes .= $this->sectorBytes(sector: $sector, sectorSize: $sectorSize, container: $container);
 
 			if (strlen($bytes) >= $size) {
 				break;
@@ -284,6 +279,23 @@ final class CompoundFileReader {
 		return substr($bytes, 0, $size);
 
 	}//end readChain()
+
+	/**
+	 * The bytes of one sector, from the file itself or from a mini-stream container.
+	 *
+	 * @param int         $sector     The sector index.
+	 * @param int         $sectorSize The size of a sector in bytes.
+	 * @param string|null $container  The mini-stream container, or null to read the file.
+	 *
+	 * @return string The sector bytes.
+	 */
+	private function sectorBytes(int $sector, int $sectorSize, ?string $container): string {
+		if ($container === null) {
+			return substr($this->raw, (($sector + 1) * $this->sectorSize), $sectorSize);
+		}
+
+		return substr($container, ($sector * $sectorSize), $sectorSize);
+	}//end sectorBytes()
 
 	/**
 	 * Build the file allocation table from the DIFAT.

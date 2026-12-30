@@ -5,8 +5,9 @@
  * Flow detail page: undoing an unsaved edit returns the flow to what was loaded
  * (openspec/specs/flow-orchestration/spec.md, "Undo restores the loaded flow").
  *
- * The page is the shared flow editor (CnFlowDetail over OpenRegister's native flow
- * store, app=openconnector). Each test seeds its own flows through the flow API and
+ * The page is the shared flow page in the board look on the full canvas (board
+ * Integriq/IqFlow, over OpenRegister's native flow store, app=openconnector): a
+ * step is added with the "+" on a line and Save sits in the page header. Each test seeds its own flows through the flow API and
  * removes them afterwards; nothing depends on demo data.
  */
 
@@ -15,6 +16,7 @@ import type { ApiClient } from './workflows/_fixture.ts'
 
 import { expect, test } from '@playwright/test'
 import { resolveAppRoot } from './support/appRoot.ts'
+import { addStepOnFirstLine } from './support/flowBoard.ts'
 import { makeApiClient } from './workflows/_fixture.ts'
 
 const FLOWS_API = '/index.php/apps/openregister/api/flows'
@@ -55,14 +57,7 @@ test.describe('Flow detail: undo restores the loaded flow', () => {
 	const flowName = `${runId} flow`
 
 	async function addStep(page: Page, label: string): Promise<void> {
-		await page.getByTestId('flow-add-step').click()
-		const picker = page.getByRole('dialog', { name: 'Add a step' })
-		await expect(picker).toBeVisible({ timeout: 15_000 })
-		await picker
-			.getByTestId('flow-step-picker-item')
-			.filter({ hasText: label })
-			.first()
-			.click()
+		await addStepOnFirstLine(page, label)
 	}
 
 	async function storedNodeCount(): Promise<number> {

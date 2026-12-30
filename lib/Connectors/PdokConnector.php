@@ -871,11 +871,14 @@ class PdokConnector implements PdokConnectorInterface {
 		$httpStatus = $context['http_status'];
 		if ($context['circuit_state'] === 'open' || ($httpStatus !== null && $httpStatus >= 500)) {
 			$this->logger->error('PdokConnector upstream call', $context);
-		} elseif ($httpStatus === 429) {
-			$this->logger->warning('PdokConnector upstream call', $context);
-		} else {
-			$this->logger->debug('PdokConnector upstream call', $context);
+			return;
 		}
 
+		if ($httpStatus === 429) {
+			$this->logger->warning('PdokConnector upstream call', $context);
+			return;
+		}
+
+		$this->logger->debug('PdokConnector upstream call', $context);
 	}//end logCall()
 }//end class

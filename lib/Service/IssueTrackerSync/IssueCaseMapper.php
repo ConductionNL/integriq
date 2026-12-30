@@ -68,7 +68,7 @@ final class IssueCaseMapper {
 	public function caseFor(TrackerIssue $issue, CaseContext $context): array {
 		[$assignees, $unmapped] = self::assigneesOf(issue: $issue, config: $context->config);
 		$reference = $this->referenceFor(adapter: $context->config->adapter, issue: $issue);
-		$values    = $this->trackerValues(issue: $issue, keyed: ['externeSleutel' => $reference, 'toegewezen' => (string) json_encode($assignees)]);
+		$values    = $this->trackerValues(issue: $issue, assignees: (string) json_encode($assignees));
 
 		return [
 			'fields' => [
@@ -174,20 +174,20 @@ final class IssueCaseMapper {
 	/**
 	 * The tracker values by property name, in the package's order.
 	 *
-	 * @param TrackerIssue          $issue The issue.
-	 * @param array<string, string> $keyed The external key (`externeSleutel`) and assignees (`toegewezen`).
+	 * The issue's key, repository, number and address are not among them: the issue's
+	 * `github-issues` contract keeps those. They stay in TRACKER_PROPERTIES, so a case
+	 * that still holds them loses them on its next write.
+	 *
+	 * @param TrackerIssue $issue     The issue.
+	 * @param string       $assignees The assignees as JSON (`toegewezen`).
 	 *
 	 * @return array<string, string>
 	 */
-	private function trackerValues(TrackerIssue $issue, array $keyed): array {
+	private function trackerValues(TrackerIssue $issue, string $assignees): array {
 		return [
-			'externeSleutel' => $keyed['externeSleutel'],
-			'repository' => $issue->repository,
-			'issueNummer' => (string) $issue->number,
-			'issueUrl' => $issue->url,
 			'trackerStatus' => $this->trackerStatus(issue: $issue),
 			'labels' => (string) json_encode(array_values($issue->labels)),
-			'toegewezen' => $keyed['toegewezen'],
+			'toegewezen' => $assignees,
 			'mijlpaal' => (string) $issue->milestone,
 		];
 	}//end trackerValues()

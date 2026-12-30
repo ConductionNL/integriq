@@ -179,25 +179,7 @@ class RuleService implements ExternalUrlExtenderInterface {
 		);
 		$sources = $matches['results'] ?? $matches;
 
-		if (count($sources) > 0) {
-			$source = $sources[0];
-		} else {
-			// Unscoped: a rule run records the external source it fetches from, during a run that may have no user.
-			$source = $this->orObjectService->saveObject(
-				object: [
-					'location' => $url,
-					'name' => basename($url),
-					'type' => 'api',
-					// A read never opens a new outbound integration on its own
-					// (integriq#970). The source is recorded disabled; an administrator
-					// enables it once, and the rule fetches from then on.
-					'isEnabled' => false,
-				],
-				options: RegisterSave::options(register: 'integriq', schema: 'source'),
-				_rbac: false,
-				_multitenancy: false
-			);
-		}
+		$source = $this->sourceFor(url: $url, sources: $sources);
 
 		if ($this->sourceIsEnabled(source: $source) === false) {
 			throw new Exception(
@@ -228,6 +210,38 @@ class RuleService implements ExternalUrlExtenderInterface {
 
 		throw new ValidationException(message: 'Fetched object cannot be validated', code: 400, errors: $validatedResult->error());
 	}//end getExternalObject()
+
+	/**
+	 * The source an external object is fetched from: the one already stored for the URL, or a new one recorded disabled.
+	 *
+	 * @param string            $url     The location of the external object.
+	 * @param array<int, mixed> $sources The sources already stored for that location.
+	 *
+	 * @return mixed The source.
+	 *
+	 * @spec openspec/specs/rule-pipeline/spec.md
+	 */
+	private function sourceFor(string $url, array $sources): mixed {
+		if (count($sources) > 0) {
+			return $sources[0];
+		}
+
+		// Unscoped: a rule run records the external source it fetches from, during a run that may have no user.
+		return $this->orObjectService->saveObject(
+			object: [
+				'location' => $url,
+				'name' => basename($url),
+				'type' => 'api',
+				// A read never opens a new outbound integration on its own
+				// (integriq#970). The source is recorded disabled; an administrator
+				// enables it once, and the rule fetches from then on.
+				'isEnabled' => false,
+			],
+			options: RegisterSave::options(register: 'integriq', schema: 'source'),
+			_rbac: false,
+			_multitenancy: false
+		);
+	}//end sourceFor()
 
 	/**
 	 * Whether a found or created source may be called.

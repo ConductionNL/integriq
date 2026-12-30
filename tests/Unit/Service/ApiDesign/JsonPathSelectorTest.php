@@ -22,11 +22,10 @@ namespace OCA\Integriq\Tests\Unit\Service\ApiDesign;
 
 use InvalidArgumentException;
 use OCA\Integriq\Service\ApiDesign\JsonPathSelector;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Integriq\Service\ApiDesign\JsonPathSelector
- */
+#[CoversClass(\OCA\Integriq\Service\ApiDesign\JsonPathSelector::class)]
 class JsonPathSelectorTest extends TestCase {
 
 	private const DOCUMENT = [

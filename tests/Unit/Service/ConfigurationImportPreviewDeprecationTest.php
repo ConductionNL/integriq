@@ -22,14 +22,15 @@ namespace OCA\Integriq\Tests\Unit\Service;
 
 use OCA\Integriq\Service\ConfigurationImportPreviewService;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The legacy SharePoint Woo template, as shipped, through the preview.
- *
- * @covers \OCA\Integriq\Service\ConfigurationImportPreviewService
- * @uses   \OCA\Integriq\Service\ConfigurationImportPreviewRun
  */
+#[CoversClass(\OCA\Integriq\Service\ConfigurationImportPreviewService::class)]
+#[UsesClass(\OCA\Integriq\Service\ConfigurationImportPreviewRun::class)]
 class ConfigurationImportPreviewDeprecationTest extends TestCase {
 
 	/**

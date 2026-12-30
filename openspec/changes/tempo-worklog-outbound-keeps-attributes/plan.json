@@ -1,0 +1,16 @@
+{
+  "change": "tempo-worklog-outbound-keeps-attributes",
+  "project": "integriq",
+  "repo": "ConductionNL/integriq",
+  "base_branch": "main",
+  "tracking_issue": 5697,
+  "feature_branch": "feature/5697/tempo-outbound-keeps-attributes",
+  "created": "2026-12-28",
+  "tasks": [
+    {"id": 1, "title": "Read the worklog before the PUT", "status": "done"},
+    {"id": 2, "title": "Merge the attributes", "status": "done"},
+    {"id": 3, "title": "A WBSO change on cloud is written", "status": "done"},
+    {"id": 4, "title": "A create sends the entry's attributes", "status": "done"},
+    {"id": 5, "title": "README and Newman collection", "status": "done"}
+  ]
+}

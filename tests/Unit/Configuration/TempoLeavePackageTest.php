@@ -256,10 +256,13 @@ final class TempoLeavePackageTest extends TestCase {
 	#[DataProvider('authors')]
 	public function testALeaveRequestResolvesItsUser(string $accountId, array $author, ?string $expected): void {
 		$range   = ['start' => '2026-07-01', 'end' => '2026-07-03', 'count' => 3, 'sum' => 24];
+		$person  = $this->map('tempo-leave-person', ['accountId' => $accountId, 'author' => $author, 'settings' => $this->settings([])]);
 		$request = $this->map(
 			'tempo-leave-to-leave-request',
-			['accountId' => $accountId, 'leaveType' => 'sick', 'accountKeys' => ['ILLNESS'], 'range' => $range, 'author' => $author, 'settings' => $this->settings([])]
+			['accountId' => $accountId, 'leaveType' => 'sick', 'accountKeys' => ['ILLNESS'], 'range' => $range, 'person' => $person, 'employeeFound' => [], 'settings' => $this->settings([])]
 		);
+
+		$this->assertSame($expected ?? '', (string)($person['uid'] ?? ''));
 
 		$this->assertSame($expected, $request['userId'] ?? null);
 		$this->assertSame('approved', $request['status']);
@@ -289,7 +292,7 @@ final class TempoLeavePackageTest extends TestCase {
 		$flow  = self::file('flows/tempo-leave.json');
 		$edges = array_map(static fn (array $edge): string => $edge['from'] . '>' . $edge['to'], $flow['edges']);
 
-		foreach (['year-read>year-settings', 'year-settings>year-each', 'year-each>tidy', 'tidy>year-row', 'flatten>author-read', 'author-read>request-settings', 'request-settings>period-each', 'period-each>period-window', 'period-window>period-in-year', 'period-in-year>request-map'] as $edge) {
+		foreach (['year-read>year-settings', 'year-settings>year-each', 'year-each>tidy', 'tidy>year-row', 'flatten>author-read', 'author-read>request-settings', 'request-settings>person', 'person>person-known', 'person-known>employee-read', 'employee-read>employee-known', 'employee-known>period-each', 'period-each>period-window', 'period-window>period-in-year', 'period-in-year>request-map'] as $edge) {
 			$this->assertContains($edge, $edges);
 		}
 

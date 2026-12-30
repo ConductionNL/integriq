@@ -35,6 +35,7 @@ use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCP\Http\Client\IClientService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -42,11 +43,11 @@ use Psr\Log\LoggerInterface;
 /**
  * Tests the requested-source dispatch.
  *
- * @covers \OCA\Integriq\Service\Event\RequestedSourceRoute
- * @covers \OCA\Integriq\Service\EventService
  *
  * @spec openspec/specs/source-requested-event/spec.md
  */
+#[CoversClass(\OCA\Integriq\Service\Event\RequestedSourceRoute::class)]
+#[CoversClass(\OCA\Integriq\Service\EventService::class)]
 class EventServiceRequestedSourceActionTest extends TestCase {
 
 	/**

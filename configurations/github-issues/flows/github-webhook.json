@@ -269,9 +269,16 @@
         {
             "config": {
                 "author": "{{note.author}}",
+                "createdAt": "{{note.createdAt}}",
                 "dedupe": "externalId",
                 "externalId": "{{note.externalId}}",
                 "message": "{{note.message}}",
+                "metadata": {
+                    "githubLogin": "{{note.login}}"
+                },
+                "sourceSystem": "github",
+                "sourceUrl": "{{note.url}}",
+                "sourceVersion": "{{note.sourceVersion}}",
                 "uuid": "{{caseUuid}}",
                 "visibility": "internal"
             },

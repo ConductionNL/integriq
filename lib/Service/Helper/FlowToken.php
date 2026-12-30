@@ -427,10 +427,9 @@ class FlowToken {
 	 */
 	public function setResponseOriginal(array|Response $responseOriginal): array {
 		if ($responseOriginal instanceof Response) {
+			$data = [];
 			if (method_exists($responseOriginal, 'getData') === true) {
 				$data = $responseOriginal->getData();
-			} else {
-				$data = [];
 			}
 
 			$responseOriginal = [

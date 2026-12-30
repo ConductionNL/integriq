@@ -27,20 +27,21 @@ use OCA\Integriq\Service\Registry\KvkMutatieProvider;
 use OCA\Integriq\Service\Registry\SubscriptionChange;
 use OCA\Integriq\Service\Registry\SubscriptionResult;
 use OCA\OpenRegister\Db\ObjectEntity;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * What the KvK binding asks its source for, and what it makes of the answer; and the BRP stop call.
- *
- * @covers \OCA\Integriq\Service\Registry\KvkMutatieProvider
- * @covers \OCA\Integriq\Service\Registry\BrpVolgindicatieProvider
- * @uses   \OCA\Integriq\Service\Registry\AbstractSourceSubscriptionProvider
- * @uses   \OCA\Integriq\Service\Registry\SubscriptionResult
- * @uses   \OCA\Integriq\Service\Registry\ChangeRowShape
- * @uses   \OCA\Integriq\Service\Registry\SubscriptionChange
  */
+#[CoversClass(\OCA\Integriq\Service\Registry\KvkMutatieProvider::class)]
+#[CoversClass(\OCA\Integriq\Service\Registry\BrpVolgindicatieProvider::class)]
+#[UsesClass(\OCA\Integriq\Service\Registry\AbstractSourceSubscriptionProvider::class)]
+#[UsesClass(\OCA\Integriq\Service\Registry\SubscriptionResult::class)]
+#[UsesClass(\OCA\Integriq\Service\Registry\ChangeRowShape::class)]
+#[UsesClass(\OCA\Integriq\Service\Registry\SubscriptionChange::class)]
 final class KvkMutatieProviderTest extends TestCase {
 
 	/** @var ObjectEntity&MockObject */

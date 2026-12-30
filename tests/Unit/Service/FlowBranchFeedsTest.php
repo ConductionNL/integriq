@@ -26,11 +26,10 @@ namespace OCA\Integriq\Tests\Unit\Service;
 
 use OCA\Integriq\Service\FlowBranchFeeds;
 use OCA\Integriq\Service\FlowTokenConditionTranslator;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Integriq\Service\FlowBranchFeeds
- */
+#[CoversClass(\OCA\Integriq\Service\FlowBranchFeeds::class)]
 class FlowBranchFeedsTest extends TestCase {
 
 	/**

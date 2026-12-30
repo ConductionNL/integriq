@@ -136,14 +136,14 @@ class SynchronizationRunNode implements
 	/**
 	 * Constructor.
 	 *
-	 * @param SynchronizationServiceInterface $synchronizationService The existing synchronisation engine.
+	 * @param SynchronizationServiceInterface $syncService The existing synchronisation engine.
 	 * @param FlowOwner $flowOwner Fail-closed run-owner resolution.
 	 * @param IL10N $l10n Translations.
 	 * @param IURLGenerator $urlGenerator For the palette icon.
 	 * @param LoggerInterface $logger Run diagnostics.
 	 */
 	public function __construct(
-		private readonly SynchronizationServiceInterface $synchronizationService,
+		private readonly SynchronizationServiceInterface $syncService,
 		private readonly FlowOwner $flowOwner,
 		private readonly IL10N $l10n,
 		private readonly IURLGenerator $urlGenerator,
@@ -441,7 +441,7 @@ class SynchronizationRunNode implements
 	 */
 	private function resolveSynchronization(string $reference): ObjectEntity {
 		try {
-			return $this->synchronizationService->getSynchronization(id: $reference);
+			return $this->syncService->getSynchronization(id: $reference);
 		} catch (Throwable $exception) {
 			throw new FlowNodeException(
 				message: $this->l10n->t(
@@ -548,7 +548,7 @@ class SynchronizationRunNode implements
 	 */
 	private function runSynchronization(SynchronizationStepRun $run): array {
 		try {
-			$log = $this->synchronizationService->synchronize(
+			$log = $this->syncService->synchronize(
 				synchronization: $run->synchronization,
 				isTest: false,
 				force: $run->force

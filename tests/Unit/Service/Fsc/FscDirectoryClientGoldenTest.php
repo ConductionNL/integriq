@@ -160,8 +160,8 @@ class FscDirectoryClientGoldenTest extends TestCase {
 		$this->assertSame(['GET', 'https://dir.example.nl/organisations/org%201/services/svc%2Fa', 'application/json'], [$request->getMethod(), (string)$request->getUri(), $request->getHeaderLine('Accept')]);
 
 		$this->assertSame(
-			['organisation' => 'o', 'service' => 's', 'endpoint' => 'e', 'grantRequired' => false, 'authContext' => ['publicKeyFingerprint' => null]],
-			$this->client([new Response(204, [], '{"endpoint":"e"}')])->resolveService($config, 'o', 's')
+			['organisation' => 'o', 'service' => 's', 'endpoint' => 'https://e.example.nl', 'grantRequired' => false, 'authContext' => ['publicKeyFingerprint' => null]],
+			$this->client([new Response(204, [], '{"endpoint":"https://e.example.nl"}')])->resolveService($config, 'o', 's')
 		);
 
 	}//end testResolveServiceOutcomes()
