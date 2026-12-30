@@ -1,7 +1,8 @@
 <?php
 
 /**
- * Unit tests for CaseIdFields: reading a case's properties and clearing the ones that held outside ids.
+ * Unit tests for CaseIdFields, the helpers the id-adoption commands share to
+ * read and strip the id properties of a case.
  *
  * @category Test
  * @package  OCA\Integriq\Tests\Unit\Command\ContractIds
@@ -12,6 +13,8 @@
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
+ *
+ * @spec openspec/specs/digital-post-adapter/spec.md
  */
 
 declare(strict_types=1);
@@ -22,174 +25,128 @@ use OCA\Integriq\Command\ContractIds\CaseIdFields;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Properties are read by name, dropped by name, and a contract field counts as empty when it holds no text.
- *
- * @spec openspec/changes/jira-ids-on-contracts/specs/jira-tempo-sync/spec.md#requirement-existing-cases-hand-their-jira-ids-to-their-contracts
+ * Tests the protected helpers of CaseIdFields through a subclass that exposes them.
  */
-final class CaseIdFieldsTest extends TestCase {
-
+class CaseIdFieldsTest extends TestCase
+{
 	/**
-	 * A concrete subclass that makes the protected helpers callable.
+	 * A subclass that makes the protected helpers callable.
 	 *
-	 * @return object
+	 * @return CaseIdFields The exposing subclass.
 	 */
-	private function fields(): object {
+	private function fields(): CaseIdFields
+	{
 		return new class extends CaseIdFields {
-			/**
-			 * @param array<string, mixed> $case  The case.
-			 * @param list<string>         $names The names.
-			 *
-			 * @return array<string, mixed>
-			 */
-			public function callWithout(array $case, array $names): array {
+			public function strip(array $case, array $names): array
+			{
 				return $this->withoutProperties(case: $case, names: $names);
 			}
 
-			/**
-			 * @param array<string, mixed>  $contract The contract.
-			 * @param array<string, string> $fields   The fields.
-			 *
-			 * @return array<string, string>
-			 */
-			public function callLacking(array $contract, array $fields): array {
+			public function missing(array $contract, array $fields): array
+			{
 				return $this->lacking(contract: $contract, fields: $fields);
 			}
 
-			/**
-			 * @param array<string, mixed> $case The case.
-			 *
-			 * @return array<string, mixed>
-			 */
-			public function callProperties(array $case): array {
+			public function values(array $case): array
+			{
 				return $this->properties(case: $case);
 			}
 
-			/**
-			 * @param mixed $value The value.
-			 *
-			 * @return string
-			 */
-			public function callText(mixed $value): string {
+			public function asText(mixed $value): string
+			{
 				return $this->text(value: $value);
 			}
 		};
 	}//end fields()
 
 	/**
-	 * Only the named properties leave the case; the rest keep their order and the other keys stay.
+	 * Named properties are dropped, the rest keep their order, and the list is re-indexed.
 	 *
 	 * @return void
 	 */
-	public function testWithoutPropertiesDropsOnlyTheNamedOnes(): void {
-		$case = [
-			'title'      => 'Case',
-			'properties' => [
-				['name' => 'jiraKey', 'value' => 'ABC-1'],
-				['name' => 'keep', 'value' => 'yes'],
-				['name' => 'jiraId', 'value' => '10001'],
-				'not an entry',
-				['value' => 'nameless'],
-			],
-		];
+	public function testWithoutPropertiesDropsNamedEntriesAndReindexes(): void
+	{
+		$case = ['id' => 'c1', 'properties' => [['name' => 'a', 'value' => 1], ['name' => 'b', 'value' => 2], 'loose', ['name' => 'c', 'value' => 3]]];
 
-		$result = $this->fields()->callWithout(case: $case, names: ['jiraKey', 'jiraId']);
+		$result = $this->fields()->strip($case, ['a', 'c']);
 
-		$this->assertSame(expected: 'Case', actual: $result['title']);
-		$this->assertSame(
-			expected: [
-				['name' => 'keep', 'value' => 'yes'],
-				'not an entry',
-				['value' => 'nameless'],
-			],
-			actual: $result['properties']
-		);
-	}//end testWithoutPropertiesDropsOnlyTheNamedOnes()
+		self::assertSame([['name' => 'b', 'value' => 2], 'loose'], $result['properties']);
+		self::assertSame('c1', $result['id']);
+	}//end testWithoutPropertiesDropsNamedEntriesAndReindexes()
 
 	/**
-	 * A case without a properties list comes back unchanged.
+	 * A case without a property list is returned as it was.
 	 *
 	 * @return void
 	 */
-	public function testWithoutPropertiesLeavesACaseWithoutAListAlone(): void {
-		$fields = $this->fields();
-
-		$this->assertSame(expected: ['title' => 'Case'], actual: $fields->callWithout(case: ['title' => 'Case'], names: ['jiraKey']));
-		$this->assertSame(expected: ['properties' => 'text'], actual: $fields->callWithout(case: ['properties' => 'text'], names: ['jiraKey']));
-	}//end testWithoutPropertiesLeavesACaseWithoutAListAlone()
+	public function testWithoutPropertiesLeavesACaseWithoutPropertiesAlone(): void
+	{
+		self::assertSame(['id' => 'c1'], $this->fields()->strip(['id' => 'c1'], ['a']));
+		self::assertSame(['properties' => 'x'], $this->fields()->strip(['properties' => 'x'], ['a']));
+	}//end testWithoutPropertiesLeavesACaseWithoutPropertiesAlone()
 
 	/**
-	 * A field counts as lacking when it is absent, empty, whitespace or not a scalar; text keeps it out.
+	 * Only the fields whose contract value is blank are reported as lacking, keyed as given.
 	 *
 	 * @return void
 	 */
-	public function testLackingKeepsOnlyFieldsWithoutText(): void {
-		$contract = [
-			'blank'  => '   ',
-			'filled' => 'ABC-1',
-			'list'   => ['ABC-2'],
-			'number' => 0,
-		];
-		$fields   = [
-			'absent' => 'a',
-			'blank'  => 'b',
-			'filled' => 'c',
-			'list'   => 'd',
-			'number' => 'e',
-		];
+	public function testLackingReturnsTheFieldsWithoutAValue(): void
+	{
+		$contract = ['a' => 'x', 'b' => '  ', 'c' => null, 'd' => ['nested'], 'e' => 5];
+		$fields   = ['a' => 'A', 'b' => 'B', 'c' => 'C', 'd' => 'D', 'e' => 'E', 'f' => 'F'];
 
-		$this->assertSame(
-			expected: ['absent' => 'a', 'blank' => 'b', 'list' => 'd'],
-			actual: $this->fields()->callLacking(contract: $contract, fields: $fields)
-		);
-	}//end testLackingKeepsOnlyFieldsWithoutText()
+		self::assertSame(['b' => 'B', 'c' => 'C', 'd' => 'D', 'f' => 'F'], $this->fields()->missing($contract, $fields));
+	}//end testLackingReturnsTheFieldsWithoutAValue()
 
 	/**
-	 * Properties are read into a name-to-value map; malformed entries are skipped, a missing value is null.
+	 * Properties are read as a name to value map, skipping entries without a string name.
 	 *
 	 * @return void
 	 */
-	public function testPropertiesMapsNamesToValues(): void {
-		$case = [
-			'properties' => [
-				['name' => 'jiraKey', 'value' => 'ABC-1'],
-				['name' => 'empty'],
-				['name' => 7, 'value' => 'numeric name'],
-				'not an entry',
-				['name' => 'jiraKey', 'value' => 'ABC-2'],
-			],
-		];
+	public function testPropertiesMapsNamesToValues(): void
+	{
+		$case = ['properties' => [['name' => 'a', 'value' => 1], ['name' => 'b'], ['value' => 9], ['name' => 7, 'value' => 8], 'x']];
 
-		$this->assertSame(
-			expected: ['jiraKey' => 'ABC-2', 'empty' => null],
-			actual: $this->fields()->callProperties(case: $case)
-		);
+		self::assertSame(['a' => 1, 'b' => null], $this->fields()->values($case));
 	}//end testPropertiesMapsNamesToValues()
 
 	/**
-	 * A case without a properties list has no properties.
+	 * A name that occurs twice keeps the value of its last entry.
 	 *
 	 * @return void
 	 */
-	public function testPropertiesIsEmptyWithoutAList(): void {
-		$fields = $this->fields();
+	public function testPropertiesKeepsTheLastValueOfARepeatedName(): void
+	{
+		$case = ['properties' => [['name' => 'a', 'value' => 1], ['name' => 'a', 'value' => 2]]];
 
-		$this->assertSame(expected: [], actual: $fields->callProperties(case: []));
-		$this->assertSame(expected: [], actual: $fields->callProperties(case: ['properties' => 'text']));
+		self::assertSame(['a' => 2], $this->fields()->values($case));
+	}//end testPropertiesKeepsTheLastValueOfARepeatedName()
+
+	/**
+	 * No properties, or properties that are not a list, give an empty map.
+	 *
+	 * @return void
+	 */
+	public function testPropertiesIsEmptyWithoutAList(): void
+	{
+		self::assertSame([], $this->fields()->values([]));
+		self::assertSame([], $this->fields()->values(['properties' => 'x']));
 	}//end testPropertiesIsEmptyWithoutAList()
 
 	/**
-	 * Scalars are trimmed to text; arrays, objects and null become an empty string.
+	 * Scalars become trimmed text; anything else becomes the empty string.
 	 *
 	 * @return void
 	 */
-	public function testTextTrimsScalarsAndBlanksTheRest(): void {
+	public function testTextTrimsScalarsAndBlanksTheRest(): void
+	{
 		$fields = $this->fields();
 
-		$this->assertSame(expected: 'ABC-1', actual: $fields->callText(value: '  ABC-1 '));
-		$this->assertSame(expected: '42', actual: $fields->callText(value: 42));
-		$this->assertSame(expected: '1', actual: $fields->callText(value: true));
-		$this->assertSame(expected: '', actual: $fields->callText(value: null));
-		$this->assertSame(expected: '', actual: $fields->callText(value: ['ABC-1']));
-		$this->assertSame(expected: '', actual: $fields->callText(value: new \stdClass()));
+		self::assertSame('abc', $fields->asText('  abc '));
+		self::assertSame('12', $fields->asText(12));
+		self::assertSame('1', $fields->asText(true));
+		self::assertSame('', $fields->asText(null));
+		self::assertSame('', $fields->asText(['x']));
+		self::assertSame('', $fields->asText(new \stdClass()));
 	}//end testTextTrimsScalarsAndBlanksTheRest()
 }//end class

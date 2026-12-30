@@ -289,13 +289,15 @@ test.describe('Flows — the shared canvas, scoped to app=openconnector', () => 
 		// deliberate contract, and 2.15.0's Vue Flow rewrite ended it. The old
 		// comment here also argued the ids could not collide with the Steps
 		// palette; that reasoning is void now, so these names are chosen to be
-		// distinct from any palette entry instead.
+		// distinct from any palette entry instead. The names are anchored at
+		// the start because each edge's "Add a step between A and B" button
+		// names both of its nodes too.
 		await expect(
-			page.getByRole('button', { name: 'Seeded manual trigger' }),
+			page.getByRole('button', { name: /^Seeded manual trigger\b/ }),
 			'the seeded trigger node must render on the canvas',
 		).toBeVisible()
 		await expect(
-			page.getByRole('button', { name: 'Seeded synchronization run' }),
+			page.getByRole('button', { name: /^Seeded synchronization run\b/ }),
 			'the seeded synchronization-run node must render on the canvas',
 		).toBeVisible()
 
