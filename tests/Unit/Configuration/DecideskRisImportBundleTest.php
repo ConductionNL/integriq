@@ -115,14 +115,16 @@ class DecideskRisImportBundleTest extends TestCase {
 
 	/**
 	 * Eleven mappings: iBabs and Notubiz for each of the four object types, and
-	 * OpenBesluitvorming for all but Vote, in the key shape of the other bundles' mappings.
+	 * OpenBesluitvorming for all but Vote (its votes come through a flow), in the key shape
+	 * of the other bundles' mappings.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/specs/decidesk-ris-import/spec.md#scenario-each-ris-object-type-has-both-an-ibabs-and-a-notubiz-mapping
 	 */
 	public function testEachObjectTypeHasAnIbabsAndANotubizMapping(): void {
-		$files = glob(self::BUNDLE . '/mappings/*.json');
+		// The synchronization mappings; the vote flow's mappings are named by their slug.
+		$files = glob(self::BUNDLE . '/mappings/Mapping-*.json');
 		$this->assertCount(11, $files);
 
 		$pairs = [];
@@ -164,7 +166,7 @@ class DecideskRisImportBundleTest extends TestCase {
 	 */
 	public function testEverySynchronizationTargetsTheMatchingDecideskSchema(): void {
 		$mappings = [];
-		foreach (glob(self::BUNDLE . '/mappings/*.json') as $file) {
+		foreach (glob(self::BUNDLE . '/mappings/Mapping-*.json') as $file) {
 			$this->assertSame(1, preg_match('/ to (\w+)-v/', basename($file), $m));
 			$mappings[json_decode((string)file_get_contents($file), true)['name']] = strtolower($m[1]);
 		}
@@ -318,7 +320,7 @@ class DecideskRisImportBundleTest extends TestCase {
 
 	/**
 	 * No vote is imported from OpenBesluitvorming: its vote rows have no date and
-	 * no motion, which decidesk's Vote requires, so that import is a flow (integriq#5582).
+	 * no motion, which decidesk's Vote requires, so they are imported by a flow, not a synchronization.
 	 *
 	 * @return void
 	 *
@@ -351,4 +353,215 @@ class DecideskRisImportBundleTest extends TestCase {
 		}
 
 	}//end testTheDirectGoSourceStaysAPlaceholder()
+
+	/**
+	 * Render one whole-output flow mapping of the bundle against a flow item.
+	 *
+	 * @param string $slug The mapping's slug, its file name.
+	 * @param array  $json The flow item's json.
+	 *
+	 * @return array The rendered output.
+	 */
+	private function renderFlowMapping(string $slug, array $json): array {
+		$template = $this->json(relative: 'mappings/' . $slug . '.json')['mapping']['#'];
+		$twig     = new Environment(new ArrayLoader(), ['autoescape' => false]);
+		$output   = json_decode($twig->createTemplate($template)->render($json), true);
+		$this->assertIsArray(actual: $output, message: $slug . ' does not render JSON');
+		return $output;
+
+	}//end renderFlowMapping()
+
+	/**
+	 * A recorded OpenBesluitvorming motion with two votes, as GET /api/entities/{id} returns it,
+	 * and the decidesk Decision it was imported as.
+	 *
+	 * @param string $motionId The motion's entity id.
+	 * @param string $date     The motion's date.
+	 *
+	 * @return array The flow item's json.
+	 */
+	private function recordedMotion(string $motionId, string $date): array {
+		return [
+			'decision' => [
+				'uuid'              => 'decision-' . $motionId,
+				'externalReference' => $motionId,
+				'subjectRegister'   => 'openbesluitvorming',
+				'outcome'           => 'adopted',
+				'decisionDate'      => '2025-01-01',
+			],
+			'motion'   => [
+				'motion' => [
+					'name'  => 'Motie fietspaden',
+					'date'  => $date,
+					'votes' => [
+						['option' => 'voor', 'voter' => 'person:42', 'voter_name' => 'J. de Vries', 'group' => 'party:1', 'group_name' => 'GroenLinks'],
+						['option' => 'tegen', 'voter' => 'person:43', 'voter_name' => 'A. Bakker', 'group' => 'party:2', 'group_name' => 'VVD'],
+						['option' => 'afwezig', 'voter' => 'person:44', 'voter_name' => 'K. Smit', 'group_name' => 'CDA'],
+					],
+				],
+			],
+		];
+
+	}//end recordedMotion()
+
+	/**
+	 * A published vote becomes a Vote with every property decidesk's Vote schema requires,
+	 * its member and party, and a round that links the Decision.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/decidesk-ris-import-obv-votes/specs/decidesk-ris-import-obv-votes/spec.md#scenario-a-published-vote-becomes-a-complete-vote
+	 */
+	public function testAPublishedVoteBecomesACompleteVote(): void {
+		$item   = $this->recordedMotion(motionId: 'motion:ibabs:houten:7', date: '2025-04-08T19:30:00+02:00');
+		$ballot = $this->renderFlowMapping(slug: 'openbesluitvorming-motion-votes', json: $item);
+
+		$this->assertSame(expected: 2, actual: $ballot['count'], message: 'Only voor and tegen are votes; afwezig is left out.');
+		$this->assertSame(
+			expected: [
+				'voter'       => 'person:42',
+				'displayName' => 'J. de Vries',
+				'party'       => 'GroenLinks',
+				'value'       => 'for',
+				'castAt'      => '2025-04-08T17:30:00+00:00',
+			],
+			actual: $ballot['votes'][0]
+		);
+		$this->assertSame(expected: 'against', actual: $ballot['votes'][1]['value']);
+		$this->assertSame(expected: 'VVD', actual: $ballot['votes'][1]['party']);
+
+		$round = $this->renderFlowMapping(slug: 'openbesluitvorming-motion-voting-round', json: $item);
+		$this->assertSame(expected: 'decision-motion:ibabs:houten:7', actual: $round['subjectDecision']);
+		$this->assertSame(expected: 'openbesluitvorming:motion:ibabs:houten:7', actual: $round['externalReference']);
+		$this->assertSame(
+			expected: ['roll-call', false, 1, 1, 'adopted'],
+			actual: [$round['votingMethod'], $round['isSecret'], $round['votesFor'], $round['votesAgainst'], $round['result']]
+		);
+
+		// The Vote the flow writes: decidesk requires value and castAt; the rest links round and member.
+		$schema = json_decode((string)file_get_contents(__DIR__ . '/fixtures/decidesk-vote-schema.json'), true);
+		$write  = $this->flowStep(flow: 'openbesluitvorming-motion-votes', id: 'vote-write')['config'];
+		foreach ($schema['required'] as $required) {
+			$this->assertArrayHasKey(key: $required, array: $write['fields'], message: 'The Vote write sets ' . $required);
+		}
+
+		$this->assertSame(expected: '{{vote.value}}', actual: $write['fields']['value']);
+		$this->assertSame(expected: '{{vote.castAt}}', actual: $write['fields']['castAt']);
+		$this->assertContains(needle: $ballot['votes'][0]['value'], haystack: $schema['properties']['value']['enum']);
+		$this->assertNotFalse(condition: \DateTimeImmutable::createFromFormat(\DATE_ATOM, $ballot['votes'][0]['castAt']));
+		$this->assertSame(expected: '{{roundWritten.uuid}}', actual: $write['fields']['votingRound']);
+		$this->assertSame(expected: '{{member.uuid}}', actual: $write['fields']['participant']);
+
+		$member = $this->flowStep(flow: 'openbesluitvorming-motion-votes', id: 'member-write')['config'];
+		$this->assertSame(expected: ['displayName' => '{{vote.displayName}}', 'party' => '{{vote.party}}', 'role' => 'member'], actual: $member['fields']);
+
+	}//end testAPublishedVoteBecomesACompleteVote()
+
+	/**
+	 * One member's votes on two motions stay two Votes: each is keyed on its motion's round and the member.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/decidesk-ris-import-obv-votes/specs/decidesk-ris-import-obv-votes/spec.md#scenario-the-same-members-votes-on-two-motions-stay-two-votes
+	 */
+	public function testTheSameMembersVotesOnTwoMotionsStayTwoVotes(): void {
+		$slug   = 'openbesluitvorming-motion-voting-round';
+		$first  = $this->renderFlowMapping(slug: $slug, json: $this->recordedMotion(motionId: 'motion:ibabs:houten:7', date: '2025-04-08'));
+		$second = $this->renderFlowMapping(slug: $slug, json: $this->recordedMotion(motionId: 'motion:ibabs:houten:8', date: '2025-05-13'));
+		$this->assertNotSame(expected: $first['externalReference'], actual: $second['externalReference']);
+		$this->assertSame(expected: '2025-05-13T00:00:00+00:00', actual: $second['closedAt']);
+
+		$round = $this->flowStep(flow: 'openbesluitvorming-motion-votes', id: 'round-write')['config'];
+		$this->assertSame(expected: [['property' => 'externalReference', 'value' => '{{round.externalReference}}']], actual: $round['match']);
+		$this->assertSame(expected: 'upsert', actual: $round['operation']);
+
+		$vote = $this->flowStep(flow: 'openbesluitvorming-motion-votes', id: 'vote-write')['config'];
+		$this->assertSame(expected: 'upsert', actual: $vote['operation']);
+		$this->assertSame(
+			expected: [['property' => 'votingRound', 'value' => '{{roundWritten.uuid}}'], ['property' => 'participant', 'value' => '{{member.uuid}}']],
+			actual: $vote['match']
+		);
+
+		// A member listed twice on one motion counts once.
+		$item = $this->recordedMotion(motionId: 'motion:ibabs:houten:9', date: '2025-05-13');
+		$item['motion']['motion']['votes'][] = $item['motion']['motion']['votes'][0];
+		$this->assertSame(expected: 2, actual: $this->renderFlowMapping(slug: 'openbesluitvorming-motion-votes', json: $item)['count']);
+
+	}//end testTheSameMembersVotesOnTwoMotionsStayTwoVotes()
+
+	/**
+	 * The vote flows are complete graphs of known steps whose mappings and sub-flows ship in the bundle,
+	 * and a Decision from elsewhere or a motion without votes writes nothing.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/decidesk-ris-import-obv-votes/specs/decidesk-ris-import-obv-votes/spec.md#scenario-a-published-vote-becomes-a-complete-vote
+	 */
+	public function testTheVoteFlowsAreCompleteGraphs(): void {
+		$flows = [];
+		foreach (glob(self::BUNDLE . '/flows/*.json') as $file) {
+			$flow = $this->json(relative: 'flows/' . basename($file));
+			$this->assertSame(expected: basename($file, '.json'), actual: $flow['name']);
+			$this->assertFalse(condition: $flow['enabled'], message: 'A shipped flow is off until the instance is wired.');
+			$flows[$flow['name']] = $flow;
+		}
+
+		$names = array_keys($flows);
+		sort($names);
+		$this->assertSame(
+			expected: ['openbesluitvorming-motion-votes', 'openbesluitvorming-motion-votes-on-create', 'openbesluitvorming-motion-votes-on-outcome'],
+			actual: $names
+		);
+		foreach ($flows as $name => $flow) {
+			$ids = array_column($flow['nodes'], 'id');
+			foreach ($flow['edges'] as $edge) {
+				$this->assertContains(needle: $edge['from'], haystack: $ids, message: $name);
+				$this->assertContains(needle: $edge['to'], haystack: $ids, message: $name);
+			}
+
+			$this->assertCount(expectedCount: count($ids) - 1, haystack: $flow['edges'], message: $name . ' is one chain');
+			foreach ($flow['nodes'] as $node) {
+				$this->assertArrayNotHasKey(key: 'onError', array: $node['config'], message: $name);
+				if (isset($node['config']['mapping']) === true) {
+					$this->assertFileExists(filename: self::BUNDLE . '/mappings/' . $node['config']['mapping'] . '.json');
+				}
+
+				if ($node['type'] === 'openregister.sub-flow') {
+					$this->assertArrayHasKey(key: $node['config']['flow'], array: $flows);
+				}
+			}
+		}
+
+		$filter = $this->flowStep(flow: 'openbesluitvorming-motion-votes', id: 'imported-motion')['config']['condition'];
+		$this->assertSame(
+			expected: [['==' => [['var' => 'json.decision.subjectRegister'], 'openbesluitvorming']], ['!!' => [['var' => 'json.decision.externalReference']]]],
+			actual: $filter['and']
+		);
+
+		$item = $this->recordedMotion(motionId: 'motion:ibabs:houten:10', date: '2025-05-13');
+		$item['motion']['motion']['votes'] = [];
+		$this->assertSame(expected: 0, actual: $this->renderFlowMapping(slug: 'openbesluitvorming-motion-votes', json: $item)['count']);
+		$hasVotes = $this->flowStep(flow: 'openbesluitvorming-motion-votes', id: 'has-votes');
+		$this->assertSame(expected: ['>' => [['var' => 'json.ballot.count'], 0]], actual: $hasVotes['config']['condition']);
+
+	}//end testTheVoteFlowsAreCompleteGraphs()
+
+	/**
+	 * One step of a flow of the bundle.
+	 *
+	 * @param string $flow The flow's name.
+	 * @param string $id   The step's id.
+	 *
+	 * @return array The step.
+	 */
+	private function flowStep(string $flow, string $id): array {
+		foreach ($this->json(relative: 'flows/' . $flow . '.json')['nodes'] as $node) {
+			if ($node['id'] === $id) {
+				return $node;
+			}
+		}
+
+		$this->fail(message: $flow . ' has no step ' . $id);
+
+	}//end flowStep()
 }//end class
