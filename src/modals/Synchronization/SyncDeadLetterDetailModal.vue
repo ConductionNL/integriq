@@ -60,14 +60,14 @@
 					</p>
 				</div>
 
-				<p class="deadLetterDetail__origin" data-testid="dead-letter-synchronization">
+				<p v-if="entry.synchronization" class="deadLetterDetail__origin" data-testid="dead-letter-synchronization">
 					{{ t('integriq', 'Synchronization') }}:
 					<a :href="synchronizationUrl">{{ entry.synchronizationName || entry.synchronization }}</a>
 				</p>
 
 				<h3>{{ t('integriq', 'Error') }}</h3>
 				<p class="deadLetterDetail__error">{{ errorMessage }}</p>
-				<details v-if="errorMessage !== entry.error">
+				<details v-if="entry.error && errorMessage !== entry.error">
 					<summary>{{ t('integriq', 'Details') }}</summary>
 					<p class="deadLetterDetail__error">{{ entry.error }}</p>
 				</details>
@@ -226,7 +226,11 @@ export default {
 		 * @spec openspec/specs/dead-letter-replay/spec.md#requirement-sync-item-dead-letter-inspection-req-dlr-008
 		 */
 		formatTime(value) {
-			return value ? new Date(value).toLocaleString() : '—'
+			const date = new Date(value)
+			if (!value) {
+				return '—'
+			}
+			return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString()
 		},
 
 		/**

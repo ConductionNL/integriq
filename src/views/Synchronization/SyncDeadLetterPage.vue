@@ -198,7 +198,11 @@ export default {
 		 * @spec openspec/specs/dead-letter-replay/spec.md#requirement-sync-item-dead-letter-ui-in-the-synchronizations-section-req-dlr-012
 		 */
 		formatTime(value) {
-			return value ? new Date(value).toLocaleString() : '—'
+			const date = new Date(value)
+			if (!value) {
+				return '—'
+			}
+			return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString()
 		},
 
 		/**
