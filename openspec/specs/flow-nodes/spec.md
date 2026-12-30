@@ -396,7 +396,7 @@ Its output shape is normative and is stated as its own requirement below: one
 item per synchronised object, never a summary collapse.
 
 #### Scenario: The node runs a configured synchronization
-@e2e exclude a server-side rule (the synchronization-run node runs the named Synchronization through the synchronization service) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Flow/SynchronizationRunNodeTest.php::testThreeObjectsProduceThreeItems` (phpunit); the synchronization-run node runs the named Synchronization through the synchronization service; a server-side rule with no screen of its own
 
 - GIVEN a configured Synchronization and a step naming it
 - AND a run whose owner resolves
@@ -405,7 +405,7 @@ item per synchronised object, never a summary collapse.
 - AND the objects it processed are emitted as flow items per the fan-out requirement below
 
 #### Scenario: A failed synchronization honours onError
-@e2e exclude a server-side rule (a failing synchronization under onError dead_letter raises and dead-letters the run) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered in part by `tests/Unit/Flow/SynchronizationRunNodeTest.php::testFailedSynchronizationRaises` (phpunit); a failing synchronization under onError dead_letter raises and dead-letters the run; the node raising is what this test drives, the dead-lettering of the run belongs to the flow engine; a server-side rule with no screen of its own
 
 - GIVEN a step with `onError: "dead_letter"` naming a synchronization that fails
 - WHEN the node executes
@@ -413,7 +413,7 @@ item per synchronised object, never a summary collapse.
 - AND the run is dead-lettered rather than reported successful
 
 #### Scenario: An unattributed run refuses to synchronize
-@e2e exclude a security property (a run with no resolvable triggeredBy refuses to start a synchronization) not observable in a page; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Flow/SynchronizationRunNodeTest.php::testUnattributedRunStartsNoSynchronization` (phpunit); a run with no resolvable triggeredBy refuses to start a synchronization; a security property with no screen of its own
 
 - GIVEN a flow run with no resolvable `triggeredBy` owner
 - WHEN the node executes
@@ -460,7 +460,7 @@ step id and the synchronization, so a run growing toward the ceiling is visible
 before it begins failing.
 
 #### Scenario: A synchronisation of three objects produces three items
-@e2e exclude a server-side rule (a synchronization of three objects fans out to three items carrying payload, outcome and summary) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Flow/SynchronizationRunNodeTest.php::testThreeObjectsProduceThreeItems` (phpunit); a synchronization of three objects fans out to three items carrying payload, outcome and summary; a server-side rule with no screen of its own
 
 - GIVEN a Synchronization that processes three objects
 - AND a step naming it with `output: "syncResult"` and one input item
@@ -471,7 +471,7 @@ before it begins failing.
 - AND each output item's `pairedItem` refers to the single input item
 
 #### Scenario: A synchronisation of zero objects still emits a visible result
-@e2e exclude a server-side rule (a synchronization of zero objects emits exactly one summaryOnly item) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Flow/SynchronizationRunNodeTest.php::testZeroObjectsEmitsOneSummaryOnlyItem` (phpunit); a synchronization of zero objects emits exactly one summaryOnly item; a server-side rule with no screen of its own
 
 - GIVEN a Synchronization that processes zero objects
 - WHEN the node executes
@@ -480,7 +480,7 @@ before it begins failing.
 - AND it is not shaped like a synchronised object
 
 #### Scenario: Exceeding the fan-out ceiling fails loudly and never truncates
-@e2e exclude a server-side rule (10000 objects against maxItems 1000 raises and never truncates) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Flow/SynchronizationRunNodeTest.php::testCeilingBreachRaisesAndNeverTruncates` (phpunit); 10000 objects against maxItems 1000 raises and never truncates; a server-side rule with no screen of its own
 
 - GIVEN a step with the default `maxItems` of 1000
 - AND a Synchronization that processes 10000 objects
@@ -490,7 +490,7 @@ before it begins failing.
 - AND the error states that the objects were synchronised and only their emission was refused
 
 #### Scenario: A raised ceiling is explicit in the flow document
-@e2e exclude a server-side rule (maxItems 20000 emits all 10000 items and logs the warning threshold) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Flow/SynchronizationRunNodeTest.php::testRaisedCeilingEmitsEverythingAndWarns` (phpunit); maxItems 20000 emits all 10000 items and logs the warning threshold; a server-side rule with no screen of its own
 
 - GIVEN a step with `maxItems: 20000`
 - AND a Synchronization that processes 10000 objects
@@ -534,7 +534,7 @@ no cause is the thing an operator cannot act on, and a crawl that is rate limite
 identical to one that is merely slow.
 
 #### Scenario: The source's own reset time is honoured
-@e2e exclude a timing property (resumeAt of the FlowSuspension equals X-RateLimit-Reset) not observable in a page; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Flow/SynchronizationRunNodeRateLimitTest.php::testItWaitsUntilTheSourceSaysTheLimitLifts` (phpunit); resumeAt of the FlowSuspension equals X-RateLimit-Reset; a timing property with no screen of its own
 
 - GIVEN a refusal carrying `X-RateLimit-Reset` some minutes out
 - WHEN the node turns it into a suspension
@@ -542,28 +542,28 @@ identical to one that is merely slow.
 - AND the run is not ended
 
 #### Scenario: A reset in the past is floored rather than spun on
-@e2e exclude a timing property (a past X-RateLimit-Reset is floored to the minimum wait) not observable in a page; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Flow/SynchronizationRunNodeRateLimitTest.php::testAResetInThePastIsFlooredRatherThanSpinning` (phpunit); a past X-RateLimit-Reset is floored to the minimum wait; a timing property with no screen of its own
 
 - GIVEN a refusal whose `X-RateLimit-Reset` is already in the past
 - WHEN the node turns it into a suspension
 - THEN `resumeAt` is at least the minimum wait, not "now"
 
 #### Scenario: A source with no reset still gets a wake-up time
-@e2e exclude a timing property (a missing X-RateLimit-Reset yields the minimum wait as resumeAt) not observable in a page; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Flow/SynchronizationRunNodeRateLimitTest.php::testASourceWithNoResetStillGetsAWakeUpTime` (phpunit); a missing X-RateLimit-Reset yields the minimum wait as resumeAt; a timing property with no screen of its own
 
 - GIVEN a refusal carrying no usable `X-RateLimit-Reset`
 - WHEN the node turns it into a suspension
 - THEN `resumeAt` is the minimum wait rather than absent
 
 #### Scenario: An absurd reset is capped
-@e2e exclude a timing property (an absurd X-RateLimit-Reset is capped at the maximum wait) not observable in a page; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Flow/SynchronizationRunNodeRateLimitTest.php::testAnAbsurdResetIsCapped` (phpunit); an absurd X-RateLimit-Reset is capped at the maximum wait; a timing property with no screen of its own
 
 - GIVEN a refusal whose reset reads tens of thousands of years out
 - WHEN the node turns it into a suspension
 - THEN `resumeAt` is no further out than the maximum wait
 
 #### Scenario: The suspension says why it is waiting
-@e2e exclude a server-side rule (the FlowSuspension reason names the rate limit and the synchronization reference) with no screen of its own; asserted by PHPUnit
+@e2e exclude covered by `tests/Unit/Flow/SynchronizationRunNodeRateLimitTest.php::testTheReasonNamesTheRateLimitAndTheSynchronization` (phpunit); the FlowSuspension reason names the rate limit and the synchronization reference; a server-side rule with no screen of its own
 
 - GIVEN any rate-limit refusal
 - WHEN the node turns it into a suspension
