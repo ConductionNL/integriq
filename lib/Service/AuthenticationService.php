@@ -276,7 +276,9 @@ class AuthenticationService implements AuthenticationServiceInterface {
 		if ($configuration['authentication'] === 'body') {
 			$callConfig['form_params']['client_id'] = $configuration['client_id'];
 			$callConfig['form_params']['client_secret'] = $configuration['client_secret'];
-		} elseif ($configuration['authentication'] === 'basic_auth') {
+		}
+
+		if ($configuration['authentication'] === 'basic_auth') {
 			// Guzzle reads the auth option positionally: [username, password].
 			$callConfig['auth'] = [
 				(string)$configuration['client_id'],
@@ -344,7 +346,9 @@ class AuthenticationService implements AuthenticationServiceInterface {
 		if ($configuration['authentication'] === 'body') {
 			$callConfig['form_params']['username'] = $configuration['username'];
 			$callConfig['form_params']['password'] = $configuration['password'];
-		} elseif ($configuration['authentication'] === 'basic_auth') {
+		}
+
+		if ($configuration['authentication'] === 'basic_auth') {
 			// Guzzle reads the auth option positionally: [username, password].
 			$callConfig['auth'] = [(string)$configuration['username'], (string)$configuration['password']];
 		}
@@ -645,16 +649,13 @@ class AuthenticationService implements AuthenticationServiceInterface {
 		$wsuNs = 'http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-utility-1.0.xsd';
 		$pwNs = 'http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-username-token-profile-1.0';
 
+		$nonce = base64_encode(random_bytes(length: 16));
+		$passwordValue = $password;
+		$pwTypeUri = $pwNs . '#PasswordText';
 		if ($passwordType === 'PasswordDigest') {
-			$nonce = base64_encode(random_bytes(length: 16));
-			$rawNonce = base64_decode($nonce);
-			$digestInput = $rawNonce . $created . $password;
+			$digestInput = base64_decode($nonce) . $created . $password;
 			$passwordValue = base64_encode(sha1(string: $digestInput, binary: true));
 			$pwTypeUri = $pwNs . '#PasswordDigest';
-		} else {
-			$nonce = base64_encode(random_bytes(length: 16));
-			$passwordValue = $password;
-			$pwTypeUri = $pwNs . '#PasswordText';
 		}
 
 		return '<wsse:Security xmlns:wsse="' . $wsseNs . '" xmlns:wsu="' . $wsuNs . '">'
