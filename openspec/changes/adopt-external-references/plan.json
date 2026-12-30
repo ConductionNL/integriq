@@ -1,0 +1,16 @@
+{
+  "change": "adopt-external-references",
+  "project": "integriq",
+  "repo": "ConductionNL/integriq",
+  "base_branch": "main",
+  "tracking_issue": 5302,
+  "feature_branch": "feature/5302/adopt-external-references",
+  "created": "2026-12-29",
+  "tasks": [
+    {"id": 1, "title": "Write the OpenSpec change", "status": "done"},
+    {"id": 2, "title": "occ integriq:contracts:adopt-external-refs", "status": "done"},
+    {"id": 3, "title": "Schema PRs in dossiq and humaniq that mark the properties deprecated", "status": "todo"},
+    {"id": 4, "title": "Run on cloud (Ruben or coordinator)", "status": "todo"},
+    {"id": 5, "title": "Add the note migration of integriq#5744", "status": "todo"}
+  ]
+}
