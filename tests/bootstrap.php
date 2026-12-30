@@ -502,6 +502,10 @@ if ($autoloader instanceof \Composer\Autoload\ClassLoader) {
 			require_once $stubsDir . '/OCA/OpenRegister/Service/Deferral/DeferredListenerContext.php';
 		}
 
+		if (class_exists('OCA\\OpenRegister\\BackgroundJob\\Support\\ActorForwardingServices') === false) {
+			require_once $stubsDir . '/OCA/OpenRegister/BackgroundJob/Support/ActorForwardingServices.php';
+		}
+
 		if (class_exists('OCA\\OpenRegister\\BackgroundJob\\ActorForwardedJob') === false) {
 			require_once $stubsDir . '/OCA/OpenRegister/BackgroundJob/ActorForwardedJob.php';
 		}

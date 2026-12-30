@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Tests\Unit\BackgroundJob;
 
+use OCA\Integriq\BackgroundJob\ActorForwardedJobServices;
 use OCA\Integriq\BackgroundJob\DeferredViewCascadeJob;
 use OCA\Integriq\Service\SourceMappingService;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -120,10 +121,7 @@ class DeferredViewCascadeJobTest extends TestCase {
 
 		return new DeferredViewCascadeJob(
 			$this->createMock(ITimeFactory::class),
-			$userSession,
-			$userManager,
-			$this->createMock(OrganisationService::class),
-			$logger,
+			new ActorForwardedJobServices(userSession: $userSession, userManager: $userManager, organisation: $this->createMock(OrganisationService::class), logger: $logger),
 			$sourceMapping
 		);
 	}//end job()
@@ -420,10 +418,7 @@ class DeferredViewCascadeJobTest extends TestCase {
 
 		$job = new DeferredViewCascadeJob(
 			$this->createMock(ITimeFactory::class),
-			$this->tracingSession(),
-			$userManager,
-			$this->createMock(OrganisationService::class),
-			$logger,
+			new ActorForwardedJobServices(userSession: $this->tracingSession(), userManager: $userManager, organisation: $this->createMock(OrganisationService::class), logger: $logger),
 			$sourceMapping
 		);
 
@@ -478,10 +473,7 @@ class DeferredViewCascadeJobTest extends TestCase {
 
 		$job = new DeferredViewCascadeJob(
 			$this->createMock(ITimeFactory::class),
-			$this->tracingSession(),
-			$userManager,
-			$this->createMock(OrganisationService::class),
-			$logger,
+			new ActorForwardedJobServices(userSession: $this->tracingSession(), userManager: $userManager, organisation: $this->createMock(OrganisationService::class), logger: $logger),
 			$sourceMapping
 		);
 
@@ -613,10 +605,7 @@ class DeferredViewCascadeJobTest extends TestCase {
 
 		$job = new DeferredViewCascadeJob(
 			$this->createMock(ITimeFactory::class),
-			$this->tracingSession(),
-			$userManager,
-			$this->createMock(OrganisationService::class),
-			$logger,
+			new ActorForwardedJobServices(userSession: $this->tracingSession(), userManager: $userManager, organisation: $this->createMock(OrganisationService::class), logger: $logger),
 			$sourceMapping
 		);
 
