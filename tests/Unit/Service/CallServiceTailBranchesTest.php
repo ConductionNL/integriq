@@ -286,6 +286,27 @@ class CallServiceTailBranchesTest extends TestCase {
 	}//end testASourceWithoutIsEnabledIsRefused()
 
 	/**
+	 * A source switched off is refused with a 409 call log naming it, and nothing is sent.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#scenario-a-disabled-source-short-circuits-with-a-synthetic-409-calllog
+	 */
+	public function testADisabledSourceIsRefusedWithoutDispatchAndLoggedAgainstIt(): void {
+		$client = $this->createMock(Client::class);
+		$client->expects($this->never())->method('request');
+
+		$result = $this->service(client: $client)->call(
+			source: $this->source(data: ['isEnabled' => false, 'location' => 'https://api.example.invalid'])
+		);
+
+		$this->assertSame(expected: 409, actual: $result->getObject()['statusCode']);
+		$this->assertSame(expected: 'This source is not enabled', actual: $result->getObject()['statusMessage']);
+		$this->assertSame(expected: '5b1c2b3a-4e5f-4a6b-8c7d-9e0f1a2b3c4d', actual: $result->getObject()['source']);
+		$this->assertCount(expectedCount: 1, haystack: $this->callLogs());
+	}//end testADisabledSourceIsRefusedWithoutDispatchAndLoggedAgainstIt()
+
+	/**
 	 * A successful call's log carries the expiry of the source's log retention.
 	 *
 	 * @return void
@@ -510,6 +531,7 @@ class CallServiceTailBranchesTest extends TestCase {
 
 		$this->assertSame(expected: 429, actual: $result->getObject()['statusCode']);
 		$this->assertStringContainsString(needle: 'rate limit', haystack: $result->getObject()['statusMessage']);
+		$this->assertSame(expected: '5b1c2b3a-4e5f-4a6b-8c7d-9e0f1a2b3c4d', actual: $result->getObject()['source']);
 	}//end testExhaustedRateLimitIsRefused()
 
 	/**
