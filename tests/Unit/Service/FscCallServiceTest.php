@@ -23,6 +23,7 @@ namespace OCA\Integriq\Tests\Unit\Service;
 use OCA\Integriq\Exception\FscConnectivityException;
 use OCA\Integriq\Exception\FscDirectoryException;
 use OCA\Integriq\Service\Fsc\FscDirectoryClient;
+use OCA\Integriq\Service\Fsc\FscProviderRegistry;
 use OCA\Integriq\Service\Fsc\LogFscConnectivityProvider;
 use OCA\Integriq\Service\FscCallService;
 use OCA\Integriq\Service\Security\RawSourceResolver;
@@ -148,8 +149,7 @@ class FscCallServiceTest extends TestCase {
 
 		$this->service = new FscCallService(
 			$this->objectService,
-			$this->logProvider,
-			$this->restProvider,
+			new FscProviderRegistry($this->logProvider, $this->restProvider),
 			new RawSourceResolver($this->objectService, $this->createMock(LoggerInterface::class))
 		);
 

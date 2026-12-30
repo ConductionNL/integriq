@@ -35,8 +35,7 @@ use DateTime;
 use OCA\Integriq\Exception\FscConnectivityException;
 use OCA\Integriq\Exception\FscDirectoryException;
 use OCA\Integriq\Service\Fsc\FscConnectivityProviderInterface;
-use OCA\Integriq\Service\Fsc\FscDirectoryClient;
-use OCA\Integriq\Service\Fsc\LogFscConnectivityProvider;
+use OCA\Integriq\Service\Fsc\FscProviderRegistry;
 use OCA\Integriq\Service\Helper\RegisterSave;
 use OCA\Integriq\Service\Security\ActiveSourceLookup;
 use OCA\Integriq\Service\Security\RawSourceResolver;
@@ -93,14 +92,12 @@ class FscCallService implements FscCallServiceInterface {
 	 * Constructor.
 	 *
 	 * @param ORObjectService $objectService OR object service for source/cache/log persistence.
-	 * @param LogFscConnectivityProvider $logProvider The sandbox provider binding.
-	 * @param FscDirectoryClient $restProvider The generic REST provider binding.
+	 * @param FscProviderRegistry $providers The connectivity bindings, keyed by provider id.
 	 * @param RawSourceResolver $rawSourceResolver Re-resolves the located source raw (ocon#242).
 	 */
 	public function __construct(
 		private readonly ORObjectService $objectService,
-		private readonly LogFscConnectivityProvider $logProvider,
-		private readonly FscDirectoryClient $restProvider,
+		private readonly FscProviderRegistry $providers,
 		private readonly RawSourceResolver $rawSourceResolver,
 	) {
 
@@ -278,12 +275,7 @@ class FscCallService implements FscCallServiceInterface {
 	 * @spec openspec/specs/fsc-connectivity/spec.md#requirement-fsc-provider-abstraction-with-log-and-rest-bindings-req-001
 	 */
 	public function resolveProvider(array $configuration): FscConnectivityProviderInterface {
-		$provider = ($configuration['provider'] ?? 'log');
-		if ($provider === 'rest') {
-			return $this->restProvider;
-		}
-
-		return $this->logProvider;
+		return $this->providers->resolve(configuration: $configuration);
 	}//end resolveProvider()
 
 	/**

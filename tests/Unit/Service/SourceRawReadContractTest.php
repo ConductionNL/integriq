@@ -217,8 +217,10 @@ class SourceRawReadContractTest extends TestCase {
 			),
 			'Fsc' => new FscCallService(
 				$fake,
-				$this->createMock(LogFscConnectivityProvider::class),
-				$this->getMockBuilder(FscDirectoryClient::class)->disableOriginalConstructor()->getMock(),
+				new \OCA\Integriq\Service\Fsc\FscProviderRegistry(
+					$this->createMock(LogFscConnectivityProvider::class),
+					$this->getMockBuilder(FscDirectoryClient::class)->disableOriginalConstructor()->getMock()
+				),
 				$resolver
 			),
 		};
