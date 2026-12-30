@@ -26,8 +26,10 @@ use OCA\Integriq\Exception\IntakeRoutingException;
 use OCA\Integriq\Intake\Adapter\FormSubmissionAdapter;
 use OCA\Integriq\Intake\Adapter\MessagingChannelAdapter;
 use OCA\Integriq\Intake\Adapter\PublicSpaceReportAdapter;
+use OCA\Integriq\Intake\ChannelCapabilities;
 use OCA\Integriq\Intake\HeldMessageFiles;
 use OCA\Integriq\Intake\InboundMessage;
+use OCA\Integriq\Intake\IntakeChannelAdapterInterface;
 use OCA\Integriq\Intake\IntakeChannelRegistry;
 use OCA\Integriq\Intake\IntakeChannelSourceResolver;
 use OCA\Integriq\Intake\IntakeReplyService;
@@ -209,6 +211,60 @@ class IntakeRoutingServiceTest extends TestCase {
 		$this->assertSame('zaak/2', $final['targetRef']);
 
 	}//end testTwoChannelsLandOnTwoDifferentCaseTypes()
+
+	/**
+	 * A channel the app has never seen arrives as an adapter: it is registered, its payload is normalised, and a rule routes it, with no change anywhere else.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/intake-channels/spec.md#scenario-a-new-channel-arrives-as-an-adapter-not-a-release-of-the-consumer
+	 */
+	public function testANewChannelArrivesAsAnAdapter(): void {
+		$adapter = new class implements IntakeChannelAdapterInterface {
+			public function getChannelId(): string {
+				return 'smoke-signal';
+			}
+
+			public function describe(): ChannelCapabilities {
+				return new ChannelCapabilities(channelId: 'smoke-signal', label: 'Smoke signal', canReply: false, supportsLocation: false, supportsMedia: false, fields: []);
+			}
+
+			public function receive(array $payload): InboundMessage {
+				return new InboundMessage('smoke-signal', (string)$payload['n'], [], (string)$payload['puff'], [], null, [], [], '2026-09-15T12:00:00+02:00', $payload);
+			}
+
+			public function reply(InboundMessage $message, string $text): ReplyResult {
+				return ReplyResult::unsupported(channelId: 'smoke-signal');
+			}
+		};
+		$registry = new IntakeChannelRegistry($this->createMock(LoggerInterface::class), [$adapter]);
+		$this->assertSame($adapter, $registry->get('smoke-signal'));
+
+		$this->rules = [
+			[
+				'name' => 'Rooksignalen',
+				'channelId' => 'smoke-signal',
+				'targetSchema' => 'algemene_vraag',
+				'fieldMapping' => ['vraag' => 'text'],
+				'isEnabled' => true,
+				'order' => 10,
+			],
+		];
+		$seen = [];
+		$this->listenWith(
+			static function (IntakeMessageRoutedEvent $event) use (&$seen): void {
+				$seen[] = ['target' => $event->getTargetSchema(), 'payload' => $event->getTargetPayload()];
+				$event->setCreatedRef('zaak/1');
+			}
+		);
+
+		$message = $registry->get('smoke-signal')->receive(['n' => 'S-1', 'puff' => 'Twee lange, een korte.']);
+		$this->service->route($message);
+
+		$this->assertSame('smoke-signal', $message->getChannelId());
+		$this->assertSame('algemene_vraag', $seen[0]['target']);
+		$this->assertSame('Twee lange, een korte.', $seen[0]['payload']['vraag']);
+	}//end testANewChannelArrivesAsAnAdapter()
 
 	/**
 	 * A message matching no rule is held with its reason, and no case opens.
