@@ -80,7 +80,7 @@ class IdpLoginStateStore {
 	 * @param ICacheFactory $cacheFactory The Nextcloud cache factory.
 	 */
 	public function __construct(ICacheFactory $cacheFactory) {
-		$this->cache = AtomicCache::distributed(cacheFactory: $cacheFactory, prefix: self::CACHE_PREFIX);
+		$this->cache = (new AtomicCache())->distributed(cacheFactory: $cacheFactory, prefix: self::CACHE_PREFIX);
 
 	}//end __construct()
 
