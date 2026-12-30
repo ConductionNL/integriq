@@ -37,9 +37,9 @@ final class MessageGatewayTest extends TestCase {
 			 *
 			 * @return string
 			 */
-			public function id(): string {
+			public function gatewayId(): string {
 				return 'testgw';
-			}//end id()
+			}//end gatewayId()
 
 			/**
 			 * The carried message types and their required elements.
