@@ -124,23 +124,33 @@ class SyncItemDeadLetterService implements SyncItemDeadLetterServiceInterface {
 			return null;
 		}
 
-		$matches = $this->objectService->findAll(
-			config: [
-				'filters' => [
-					'register' => 'integriq',
-					'schema' => 'sync_item_dead_letter',
-					'synchronization' => $synchronizationId,
-					'originId' => $originId,
-					'phase' => self::PHASE_ITEM_PROCESSING,
-					'status' => 'failed',
+		try {
+			$matches = $this->objectService->findAll(
+				config: [
+					'filters' => [
+						'register' => 'integriq',
+						'schema' => 'sync_item_dead_letter',
+						'synchronization' => $synchronizationId,
+						'originId' => $originId,
+						'phase' => self::PHASE_ITEM_PROCESSING,
+						'status' => 'failed',
+					],
+					'limit' => 1,
 				],
-				'limit' => 1,
-			],
-			_rbac: false,
-			_multitenancy: false
-		);
+				_rbac: false,
+				_multitenancy: false
+			);
+		} catch (\Throwable $exception) {
+			// A failed lookup must not lose the failure: fall back to a new entry.
+			$this->logger->warning('SyncItemDeadLetterService: open entry lookup failed.', ['exception' => $exception->getMessage()]);
+			return null;
+		}
 
-		$rows = (is_array($matches) === true ? ($matches['results'] ?? $matches) : []);
+		$rows = [];
+		if (is_array($matches) === true) {
+			$rows = ($matches['results'] ?? $matches);
+		}
+
 		foreach ($rows as $row) {
 			if ($row instanceof ObjectEntity) {
 				return $row;

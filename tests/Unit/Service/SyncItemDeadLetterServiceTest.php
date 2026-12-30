@@ -178,6 +178,20 @@ class SyncItemDeadLetterServiceTest extends TestCase {
 	}//end testFailureWithoutOpenEntryCreatesANewOne()
 
 	/**
+	 * REQ-008 - a failing lookup still dead-letters the failure as a new entry.
+	 *
+	 * @return void
+	 */
+	public function testFailedLookupFallsBackToANewEntry(): void {
+		$this->objectService->method('findAll')->willThrowException(new \RuntimeException('db down'));
+
+		$this->service->recordFailure(synchronization: ['uuid' => 'sync-1'], payload: [], error: 'boom', originId: 'o-1');
+
+		$this->assertCount(1, $this->saved);
+		$this->assertNull($this->saved[0]['uuid']);
+	}//end testFailedLookupFallsBackToANewEntry()
+
+	/**
 	 * REQ-008 - a failure without an origin id is never merged.
 	 *
 	 * @return void
