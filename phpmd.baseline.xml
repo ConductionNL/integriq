@@ -132,7 +132,6 @@
   <violation rule="PHPMD\Rule\Naming\ShortVariable" file="lib/PropertySource/PropertySourceRegistry.php"/>
   <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/PropertySource/PropertySourceResolver.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/PropertySource/PropertySourceResolver.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/PropertySource/ResolvedValue.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Repair/MaterializeCatalogItems.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Repair/MigrateDsoStamConnection.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Repair/RenameDutchColumns.php"/>
