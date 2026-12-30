@@ -13,7 +13,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/specs/peppol-transmission/spec.md
+ * @spec openspec/specs/peppol-access-point-connector/spec.md
  */
 
 declare(strict_types=1);
@@ -33,7 +33,7 @@ use Psr\Log\LoggerInterface;
  *
  * @covers \OCA\Integriq\Service\PeppolInboundStore
  *
- * @spec openspec/specs/peppol-transmission/spec.md
+ * @spec openspec/specs/peppol-access-point-connector/spec.md
  */
 class PeppolInboundStoreTest extends TestCase {
 
