@@ -203,6 +203,8 @@ class EventServiceNextcloudEventTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-07-15-nextcloud-event-hub/specs/events-cloudevents/spec.md#requirement-a-subscriptions-action-dispatch-must-support-webhook-synchronization-or-job-kinds-req-008
+	 *
+	 * @spec openspec/specs/events-cloudevents/spec.md#scenario-a-matching-push-subscription-with-no-configured-action-triggers-immediate-webhook-delivery
 	 */
 	public function testDefaultActionDispatchesWebhook(): void {
 		$subscription = ObjectServiceMockBuilder::objectEntity(
@@ -237,6 +239,8 @@ class EventServiceNextcloudEventTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-07-15-nextcloud-event-hub/specs/events-cloudevents/spec.md#requirement-a-subscriptions-action-dispatch-must-support-webhook-synchronization-or-job-kinds-req-008
+	 *
+	 * @spec openspec/specs/events-cloudevents/spec.md#scenario-actionkindsynchronization-runs-the-synchronization-instead-of-an-http-call
 	 */
 	public function testActionKindSynchronizationRunsSynchronization(): void {
 		$synchronization = ObjectServiceMockBuilder::objectEntity($this, ['name' => 'sync-1'], 'sync-uuid');
@@ -392,6 +396,8 @@ class EventServiceNextcloudEventTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-07-15-nextcloud-event-hub/specs/events-cloudevents/spec.md#requirement-a-subscriptions-action-dispatch-must-support-webhook-synchronization-or-job-kinds-req-008
+	 *
+	 * @spec openspec/specs/events-cloudevents/spec.md#scenario-actionkindsynchronization-failure-follows-the-standard-retrybackoffabandon-machine
 	 */
 	public function testActionKindSynchronizationFailureEntersRetryMachine(): void {
 		$synchronization = ObjectServiceMockBuilder::objectEntity($this, ['name' => 'sync-1'], 'sync-uuid');
@@ -443,6 +449,8 @@ class EventServiceNextcloudEventTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-07-15-nextcloud-event-hub/specs/events-cloudevents/spec.md#requirement-a-subscriptions-action-dispatch-must-support-webhook-synchronization-or-job-kinds-req-008
+	 *
+	 * @spec openspec/specs/events-cloudevents/spec.md#scenario-actionkindjob-runs-the-job-instead-of-an-http-call
 	 */
 	public function testActionKindJobRunsJob(): void {
 		$job = ObjectServiceMockBuilder::objectEntity($this, ['name' => 'job-1'], 'job-uuid');
@@ -498,6 +506,8 @@ class EventServiceNextcloudEventTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-07-15-nextcloud-event-hub/specs/events-cloudevents/spec.md#requirement-a-subscriptions-action-dispatch-must-support-webhook-synchronization-or-job-kinds-req-008
+	 *
+	 * @spec openspec/specs/events-cloudevents/spec.md#scenario-an-unrecognised-actionkind-fails-once-without-entering-the-retry-loop
 	 */
 	public function testUnrecognisedActionKindFailsOnceWithoutRetryIncrement(): void {
 		$subscription = ObjectServiceMockBuilder::objectEntity(
@@ -537,6 +547,8 @@ class EventServiceNextcloudEventTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-07-15-nextcloud-event-hub/specs/events-cloudevents/spec.md#requirement-push-delivery-with-status-tracking-and-retry-sweep-req-002
+	 *
+	 * @spec openspec/specs/events-cloudevents/spec.md#scenario-a-subscription-declared-retrypolicy-overrides-the-default-backoff-schedule
 	 */
 	public function testCustomRetryPolicyOverridesBackoffAndAbandonThreshold(): void {
 		$subscription = ObjectServiceMockBuilder::objectEntity(
@@ -591,6 +603,8 @@ class EventServiceNextcloudEventTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-07-15-nextcloud-event-hub/specs/events-cloudevents/spec.md#requirement-a-subscriptions-retrybackoff-policy-must-be-independently-configurable-req-009
+	 *
+	 * @spec openspec/specs/events-cloudevents/spec.md#scenario-a-partial-retrypolicy-only-overrides-the-keys-it-sets
 	 */
 	public function testPartialRetryPolicyOnlyOverridesSetKeys(): void {
 		$subscription = ObjectServiceMockBuilder::objectEntity(
@@ -644,6 +658,8 @@ class EventServiceNextcloudEventTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-07-15-nextcloud-event-hub/specs/events-cloudevents/spec.md#requirement-a-subscriptions-retrybackoff-policy-must-be-independently-configurable-req-009
+	 *
+	 * @spec openspec/specs/events-cloudevents/spec.md#scenario-a-subscription-without-retrypolicy-uses-the-unchanged-global-defaults
 	 */
 	public function testNoRetryPolicyIsByteForByteUnchanged(): void {
 		$subscription = ObjectServiceMockBuilder::objectEntity(

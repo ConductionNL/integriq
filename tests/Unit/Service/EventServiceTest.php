@@ -1361,6 +1361,8 @@ class EventServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/events-cloudevents/spec.md#scenario-an-empty-result-returns-a-null-cursor
+	 *
+	 * @spec openspec/specs/events-cloudevents/spec.md#scenario-a-pull-call-without-a-cursor-returns-the-first-page
 	 */
 	public function testPullEventsReadsOldestFirstAndAnEmptyPageHasNoCursor(): void {
 		$this->objectService->expects($this->once())->method('findAll')
@@ -1391,6 +1393,8 @@ class EventServiceTest extends TestCase {
 	 * next page reads from that second on and repeats nothing.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/events-cloudevents/spec.md#scenario-a-pull-call-without-a-cursor-returns-the-first-page
 	 */
 	public function testPullEventsPagesOnCreatedWithoutRepeatsOrSkips(): void {
 		$a = $this->pendingMessage('a', '2026-12-08T10:00:00+00:00');
