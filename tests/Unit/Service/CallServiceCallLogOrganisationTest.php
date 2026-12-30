@@ -32,6 +32,8 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\IAppConfig;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
@@ -43,11 +45,10 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  * The logs pages read call logs with OpenRegister's organisation filter on, so
  * a log filed under another organisation than its source's is not listed for
  * the source's organisation.
- *
- * @covers \OCA\Integriq\Service\CallService
- * @uses \OCA\Integriq\Outbound\Call\BodyCapturePolicy
- * @uses \OCA\Integriq\Service\Security\SensitiveFieldRegistry
  */
+#[CoversClass(\OCA\Integriq\Service\CallService::class)]
+#[UsesClass(\OCA\Integriq\Outbound\Call\BodyCapturePolicy::class)]
+#[UsesClass(\OCA\Integriq\Service\Security\SensitiveFieldRegistry::class)]
 class CallServiceCallLogOrganisationTest extends TestCase {
 
 	/**

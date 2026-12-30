@@ -22,15 +22,16 @@ namespace OCA\Integriq\Tests\Unit\Service\Mail;
 
 use OCA\Integriq\Service\Mail\CaseReferenceDetector;
 use OCA\Integriq\Service\Mail\ParsedMessage;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The detector as every channel reads it: plain text, empty haystacks, and
  * the pattern rules.
- *
- * @covers \OCA\Integriq\Service\Mail\CaseReferenceDetector
- * @uses   \OCA\Integriq\Service\Mail\ParsedMessage
  */
+#[CoversClass(\OCA\Integriq\Service\Mail\CaseReferenceDetector::class)]
+#[UsesClass(\OCA\Integriq\Service\Mail\ParsedMessage::class)]
 class CaseReferenceDetectorTest extends TestCase {
 
 	/**
@@ -158,4 +159,30 @@ class CaseReferenceDetectorTest extends TestCase {
 		$this->assertFalse($this->detector->isUsable('not-a-regex'));
 
 	}//end testIsUsableMirrorsCompilation()
+
+	/**
+	 * A pattern that does not compile is refused without a PHP warning reaching the caller's handler.
+	 *
+	 * @return void
+	 */
+	public function testABrokenPatternRaisesNoWarning(): void {
+		$warnings = [];
+		set_error_handler(
+			static function (int $severity, string $message) use (&$warnings): bool {
+				$warnings[] = $message;
+				return true;
+			}
+		);
+		try {
+			$usable = $this->detector->isUsable('/(unclosed');
+			$found = $this->detector->detectInText('INT-2026-0001', '/(unclosed');
+		} finally {
+			restore_error_handler();
+		}
+
+		$this->assertFalse($usable);
+		$this->assertNull($found);
+		$this->assertSame([], $warnings);
+
+	}//end testABrokenPatternRaisesNoWarning()
 }//end class

@@ -124,11 +124,8 @@ class JsonPathLiteEvaluator {
 
 		$tokens = [];
 		foreach ($matches[0] as $rawToken) {
-			if (str_starts_with($rawToken, '[') === true) {
-				$tokens[] = (int)trim($rawToken, '[]');
-			} else {
-				$tokens[] = $rawToken;
-			}
+			$isIndex = str_starts_with($rawToken, '[') === true;
+			$tokens[] = $isIndex === true ? (int)trim($rawToken, '[]') : $rawToken;
 		}
 
 		return $tokens;

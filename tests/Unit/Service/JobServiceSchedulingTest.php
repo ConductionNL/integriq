@@ -41,6 +41,7 @@ use OCP\IAppConfig;
 use OCP\IDBConnection;
 use OCP\IUserManager;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -48,9 +49,8 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
 /**
  * Unit tests for scheduling jobs and finding their job-list id.
- *
- * @covers \OCA\Integriq\Service\JobService
  */
+#[CoversClass(\OCA\Integriq\Service\JobService::class)]
 class JobServiceSchedulingTest extends TestCase {
 
 	/** @var IJobList&MockObject */

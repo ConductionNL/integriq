@@ -220,6 +220,8 @@ use OCA\Integriq\Service\Mail\MailboxSourceHandler;
 use OCA\Integriq\Service\Mail\MailboxSourceHandlerInterface;
 use OCA\Integriq\Service\Mail\MessageParser;
 use OCA\Integriq\Service\Mail\MessageParserInterface;
+use OCA\Integriq\Service\MappingLookup;
+use OCA\Integriq\Service\MappingLookupInterface;
 use OCA\Integriq\Service\MappingService;
 use OCA\Integriq\Service\MappingServiceInterface;
 use OCA\Integriq\Service\MessageValidationService;
@@ -384,6 +386,8 @@ use OCA\Integriq\Service\Tables\TablesSyncAdapter;
 use OCA\Integriq\Service\Tables\TablesSyncAdapterInterface;
 use OCA\Integriq\Service\Adapter\DataInfra\Database\DatabaseConnectionFactoryInterface;
 use OCA\Integriq\Service\Adapter\DataInfra\Database\DbalDatabaseConnectionFactory;
+use OCA\Integriq\Service\Adapter\DataInfra\DatabaseAdapter;
+use OCA\Integriq\Service\Adapter\DataInfra\DatabaseSourceInterface;
 use OCA\Integriq\Service\UwlrEduVService;
 use OCA\Integriq\Service\UwlrEduVServiceInterface;
 use OCA\Integriq\Service\VerzuimloketService;
@@ -586,6 +590,8 @@ class ServiceRegistrarTest extends TestCase {
 		CloudEventEmitterInterface::class => EventService::class,
 		LookupAllowlistInterface::class => LookupAllowlist::class,
 		XmlEncoderInterface::class => ArrayToXml::class,
+		DatabaseSourceInterface::class => DatabaseAdapter::class,
+		MappingLookupInterface::class => MappingLookup::class,
 		HermiqVerdictClient::class => HttpHermiqVerdictClient::class,
 		PassworkCredentialStore::class => BrokerPassworkCredentialStore::class,
 	];

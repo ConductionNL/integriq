@@ -48,7 +48,7 @@ use OCP\EventDispatcher\IEventListener;
 /**
  * Registers Integriq's flow nodes when OpenRegister builds its palette.
  *
- * @template-implements IEventListener<RegisterFlowNodesEvent>
+ * @template-implements IEventListener<Event>
  *
  * @SuppressWarnings(PHPMD.ExcessiveParameterList) One constructor parameter
  * per contributed node is the whole job of this class: it is the single

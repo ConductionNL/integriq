@@ -87,8 +87,8 @@ class PersonalDataSetGuardTest extends TestCase {
 			.'Name every field the target needs and set passThrough to false.',
 		];
 
-		$this->assertSame($expected, PersonalDataSetGuard::refusals(document: self::set(mark: ['personalData' => true])));
-		$this->assertSame($expected, PersonalDataSetGuard::refusals(document: self::set(mark: ['info' => ['x-personalData' => true]])));
+		$this->assertSame($expected, (new PersonalDataSetGuard())->refusals(document: self::set(mark: ['personalData' => true])));
+		$this->assertSame($expected, (new PersonalDataSetGuard())->refusals(document: self::set(mark: ['info' => ['x-personalData' => true]])));
 	}//end testAMarkedSetNamesEveryPassThroughMapping()
 
 	/**
@@ -97,10 +97,10 @@ class PersonalDataSetGuardTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnUnmarkedSetIsNotChecked(): void {
-		$this->assertSame([], PersonalDataSetGuard::refusals(document: self::set(mark: [])));
-		$this->assertSame([], PersonalDataSetGuard::refusals(document: self::set(mark: ['personalData' => 'yes'])));
+		$this->assertSame([], (new PersonalDataSetGuard())->refusals(document: self::set(mark: [])));
+		$this->assertSame([], (new PersonalDataSetGuard())->refusals(document: self::set(mark: ['personalData' => 'yes'])));
 		$this->assertFalse(PersonalDataSetGuard::carriesPersonalData(document: ['personalData' => 1]));
-		$this->assertSame([], PersonalDataSetGuard::refusals(document: ['personalData' => true, 'components' => ['mappings' => 'none']]));
+		$this->assertSame([], (new PersonalDataSetGuard())->refusals(document: ['personalData' => true, 'components' => ['mappings' => 'none']]));
 	}//end testAnUnmarkedSetIsNotChecked()
 
 	/**

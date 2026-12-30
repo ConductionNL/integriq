@@ -28,12 +28,11 @@ namespace OCA\Integriq\Tests\Unit\Service\StufZkn;
 use OCA\Integriq\Exception\StufZknProviderException;
 use OCA\Integriq\Service\StufZkn\StufZdsCredentialResolver;
 use OCP\Security\ICrypto;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
-/**
- * @covers \OCA\Integriq\Service\StufZkn\StufZdsCredentialResolver
- */
+#[CoversClass(\OCA\Integriq\Service\StufZkn\StufZdsCredentialResolver::class)]
 class StufZdsCredentialResolverTest extends TestCase {
 
 	/**

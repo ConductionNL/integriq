@@ -29,17 +29,18 @@ use OCA\Integriq\Service\RetentionDefaults;
 use OCA\Integriq\Service\SettingsService;
 use OCP\BackgroundJob\IJobList;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
 /**
  * Read, change and rebase the retention over an in-memory app config.
- *
- * @covers \OCA\Integriq\Service\SettingsService
- * @uses   \OCA\Integriq\Service\RetentionSettings
- * @uses   \OCA\Integriq\BackgroundJob\RetentionRebaseJobScheduler
  */
+#[CoversClass(\OCA\Integriq\Service\SettingsService::class)]
+#[UsesClass(\OCA\Integriq\Service\RetentionSettings::class)]
+#[UsesClass(\OCA\Integriq\BackgroundJob\RetentionRebaseJobScheduler::class)]
 class SettingsServiceTest extends TestCase {
 
 	/**

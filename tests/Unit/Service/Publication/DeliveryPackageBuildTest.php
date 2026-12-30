@@ -12,16 +12,16 @@ namespace OCA\Integriq\Tests\Unit\Service\Publication;
 use OCA\Integriq\Service\Publication\EngineObjectReader;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 require_once __DIR__ . '/DeliveryPackageWorld.php';
 
 /**
  * A delivery package builds only from sealed versions (REQ-WOOM-006).
- *
- * @covers \OCA\Integriq\Service\Publication\DeliveryPackageBuild
- * @covers \OCA\Integriq\Service\Publication\EngineObjectReader
  */
+#[CoversClass(\OCA\Integriq\Service\Publication\DeliveryPackageBuild::class)]
+#[CoversClass(\OCA\Integriq\Service\Publication\EngineObjectReader::class)]
 class DeliveryPackageBuildTest extends TestCase {
 	use DeliveryPackageWorld;
 

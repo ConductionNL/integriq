@@ -28,6 +28,8 @@ use OCA\Integriq\Service\Extension\ExtensionInventory;
 use OCA\Integriq\Service\Payment\PaymentProviderInterface;
 use OCA\Integriq\Service\Payment\PaymentProviderRegistry;
 use OCP\EventDispatcher\IEventDispatcher;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
@@ -35,15 +37,14 @@ use Psr\Log\LoggerInterface;
  * GIVEN extension apps that contribute a digital post and a payment provider
  * WHEN the inventory is read THEN both registries have asked for them and the
  * record lists each, a refused one included.
- *
- * @covers \OCA\Integriq\Service\Extension\ExtensionInventory
- * @uses   \OCA\Integriq\Service\Extension\ConnectorExtensionCollector
- * @uses   \OCA\Integriq\Event\RegisterConnectorExtensionsEvent
- * @uses   \OCA\Integriq\Service\Extension\ConnectorExtensionsCollectEvent
- * @uses   \OCA\Integriq\Service\DigitalPost\DigitalPostProviderRegistry
- * @uses   \OCA\Integriq\Service\Payment\PaymentProviderRegistry
- * @uses   \OCA\Integriq\Service\Helper\ProviderIndex
  */
+#[CoversClass(\OCA\Integriq\Service\Extension\ExtensionInventory::class)]
+#[UsesClass(\OCA\Integriq\Service\Extension\ConnectorExtensionCollector::class)]
+#[UsesClass(\OCA\Integriq\Event\RegisterConnectorExtensionsEvent::class)]
+#[UsesClass(\OCA\Integriq\Service\Extension\ConnectorExtensionsCollectEvent::class)]
+#[UsesClass(\OCA\Integriq\Service\DigitalPost\DigitalPostProviderRegistry::class)]
+#[UsesClass(\OCA\Integriq\Service\Payment\PaymentProviderRegistry::class)]
+#[UsesClass(\OCA\Integriq\Service\Helper\ProviderIndex::class)]
 class ExtensionInventoryTest extends TestCase {
 
 	/**

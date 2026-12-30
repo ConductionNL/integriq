@@ -1,0 +1,274 @@
+{
+    "app": "integriq",
+    "description": "The planning of one Jira issue in planninq, when `settings.planning.enabled`. Called by `jira-issue-upsert` after the case is written, with its item. The issue's Jira project is a planninq project with the same key: a project with that key is reused as it is, else one is created. Its sprint becomes an iteration of that project and its fixVersion a release, both updated from Jira on every sync (an iteration's snapshots and programme and a release's `releasedAt` stay planninq's own). The issue itself becomes a planninq task linked to its case (`zaakUuid`), in that iteration and release, under its epic's task when that exists. A restricted issue is not planned, because a task is read by every member of its project while the case is `vertrouwelijk`. A project key planninq does not accept (a capital letter and one to nine capitals or digits) is not planned. The Jira issue id and key live on the `jira-planning-tasks` contract of the task, not on the task.",
+    "edges": [
+        {
+            "from": "trigger",
+            "id": "trigger-enabled",
+            "to": "enabled"
+        },
+        {
+            "from": "enabled",
+            "id": "enabled-plan",
+            "to": "plan"
+        },
+        {
+            "from": "plan",
+            "id": "plan-plannable",
+            "to": "plannable"
+        },
+        {
+            "from": "plannable",
+            "id": "plannable-project-read",
+            "to": "project-read"
+        },
+        {
+            "from": "project-read",
+            "id": "project-read-objects",
+            "to": "objects"
+        },
+        {
+            "from": "objects",
+            "id": "objects-project-write",
+            "to": "project-write"
+        },
+        {
+            "from": "project-write",
+            "id": "project-write-iteration-write",
+            "to": "iteration-write"
+        },
+        {
+            "from": "iteration-write",
+            "id": "iteration-write-release-write",
+            "to": "release-write"
+        },
+        {
+            "from": "release-write",
+            "id": "release-write-epic-read",
+            "to": "epic-read"
+        },
+        {
+            "from": "epic-read",
+            "id": "epic-read-task-map",
+            "to": "task-map"
+        },
+        {
+            "from": "task-map",
+            "id": "task-map-task-contract",
+            "to": "task-contract"
+        },
+        {
+            "from": "task-contract",
+            "id": "task-contract-task-write",
+            "to": "task-write"
+        },
+        {
+            "from": "task-write",
+            "id": "task-write-task-commit",
+            "to": "task-commit"
+        }
+    ],
+    "enabled": false,
+    "name": "jira-issue-planning",
+    "nodes": [
+        {
+            "config": {},
+            "id": "trigger",
+            "type": "openregister.trigger-manual"
+        },
+        {
+            "config": {
+                "condition": {
+                    "and": [
+                        {
+                            "==": [
+                                {
+                                    "var": "json.settings.planning.enabled"
+                                },
+                                true
+                            ]
+                        },
+                        {
+                            "==": [
+                                {
+                                    "var": "json.facts.restricted"
+                                },
+                                false
+                            ]
+                        }
+                    ]
+                }
+            },
+            "id": "enabled",
+            "type": "openregister.filter"
+        },
+        {
+            "config": {
+                "mapping": "jira-issue-plan-facts",
+                "output": "plan"
+            },
+            "id": "plan",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "condition": {
+                    "==": [
+                        {
+                            "var": "json.plan.plannable"
+                        },
+                        true
+                    ]
+                }
+            },
+            "id": "plannable",
+            "type": "openregister.filter"
+        },
+        {
+            "config": {
+                "filters": {
+                    "key": "{{plan.projectKey}}"
+                },
+                "limit": 1,
+                "output": "projectFound",
+                "register": "planninq",
+                "schema": "project"
+            },
+            "id": "project-read",
+            "type": "openregister.object-read"
+        },
+        {
+            "config": {
+                "mapping": "jira-issue-plan-objects",
+                "output": "planned"
+            },
+            "id": "objects",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "match": [
+                    {
+                        "property": "@self.uuid",
+                        "value": "{{planned.projectUuid}}"
+                    }
+                ],
+                "operation": "upsert",
+                "output": "projectWritten",
+                "payloadFrom": "planned.project",
+                "register": "planninq",
+                "replace": false,
+                "schema": "project",
+                "skipWhen": "planned.projectExists"
+            },
+            "id": "project-write",
+            "type": "openregister.object-write"
+        },
+        {
+            "config": {
+                "compare": "semantic",
+                "lifecycle": "import",
+                "match": [
+                    {
+                        "property": "@self.uuid",
+                        "value": "{{plan.sprintUuid}}"
+                    }
+                ],
+                "operation": "upsert",
+                "output": "iterationWritten",
+                "payloadFrom": "planned.iteration",
+                "register": "planninq",
+                "replace": false,
+                "schema": "iteration",
+                "skipWhen": "plan.noSprint"
+            },
+            "id": "iteration-write",
+            "type": "openregister.object-write"
+        },
+        {
+            "config": {
+                "compare": "semantic",
+                "lifecycle": "import",
+                "match": [
+                    {
+                        "property": "@self.uuid",
+                        "value": "{{plan.releaseUuid}}"
+                    }
+                ],
+                "operation": "upsert",
+                "output": "releaseWritten",
+                "payloadFrom": "planned.release",
+                "register": "planninq",
+                "replace": false,
+                "schema": "projectRelease",
+                "skipWhen": "plan.noRelease"
+            },
+            "id": "release-write",
+            "type": "openregister.object-write"
+        },
+        {
+            "config": {
+                "filters": {
+                    "id": "{{plan.epicLookup}}"
+                },
+                "limit": 1,
+                "output": "epicFound",
+                "register": "planninq",
+                "schema": "task"
+            },
+            "id": "epic-read",
+            "type": "openregister.object-read"
+        },
+        {
+            "config": {
+                "mapping": "jira-issue-to-planninq-task",
+                "output": "task"
+            },
+            "id": "task-map",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "idPosition": "plan.issueId",
+                "matchByOriginIdOnly": true,
+                "output": "taskContract",
+                "synchronization": "jira-planning-tasks"
+            },
+            "id": "task-contract",
+            "type": "openconnector.contract"
+        },
+        {
+            "config": {
+                "compare": "semantic",
+                "lifecycle": "import",
+                "match": [
+                    {
+                        "property": "@self.uuid",
+                        "value": "{{plan.taskUuid}}"
+                    }
+                ],
+                "operation": "upsert",
+                "output": "taskWritten",
+                "payloadFrom": "task",
+                "register": "planninq",
+                "replace": false,
+                "schema": "task"
+            },
+            "id": "task-write",
+            "type": "openregister.object-write"
+        },
+        {
+            "config": {
+                "contractPosition": "taskContract",
+                "originKeyPosition": "plan.key",
+                "synchronization": "jira-planning-tasks",
+                "targetIdPosition": "taskWritten.uuid"
+            },
+            "id": "task-commit",
+            "type": "openconnector.contract-commit",
+            "exit": true
+        }
+    ],
+    "slug": "jira-issue-planning",
+    "trigger": "manual"
+}
