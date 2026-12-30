@@ -554,6 +554,7 @@ rule types already establish.
 - **THEN** `FlowRunnerService::run()` is called for the referenced flow
 - **AND** the order-10 and order-30 rules still run in their existing
   order, unaffected by the flow rule's dispatch
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTest.php::testProcessFlowRuleRunsAndReturnsDataUnmodified` and `::testAFlowRulesConditionsGateWhetherTheFlowRuns` (phpunit; the engine runs the referenced flow, the data comes back unchanged and the next rule still runs)
 
 #### Scenario: a flow rule's conditions gate whether the flow runs
 
