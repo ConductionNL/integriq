@@ -193,9 +193,6 @@
   <violation rule="PHPMD\Rule\Naming\LongVariable" file="lib/Service/Datasource/DashboardDatasourceService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/DigitalPost/BerichtenboxProvider.php"/>
   <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/Service/DigitalPost/DigitalPostResult.php"/>
-  <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Service/DigitalPost/DigitalPostService.php"/>
-  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/DigitalPost/DigitalPostService.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/DigitalPost/DigitalPostService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/DigitalPost/LogDigitalPostProvider.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/DigitalPost/PostexProvider.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/Dso/DsoAttachmentFetcher.php"/>
