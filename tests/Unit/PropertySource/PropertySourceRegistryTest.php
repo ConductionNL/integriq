@@ -41,7 +41,7 @@ class PropertySourceRegistryTest extends TestCase {
 	 */
 	private function provider(string $id, string $label = 'x'): PropertySourceProviderInterface {
 		$provider = $this->createMock(PropertySourceProviderInterface::class);
-		$provider->method('id')->willReturn($id);
+		$provider->method('sourceId')->willReturn($id);
 		$provider->method('describe')->willReturn(
 			[
 				'id' => $id,
