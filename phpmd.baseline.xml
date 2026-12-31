@@ -96,7 +96,6 @@
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Intake/IntakeReplyService.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Intake/IntakeRoutingService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Intake/IntakeRoutingService.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Migration/MigrationMappingPresetRegistry.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Migration/Source/FileMigrationSource.php"/>
   <violation rule="PHPMD\Rule\Design\TooManyPublicMethods" file="lib/Observability/Errors/ErrorSinkSettings.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Observability/ObservabilityBindings.php"/>
@@ -229,7 +228,6 @@
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/OsoService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/Service/Ownership/OwnershipState.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/Ownership/RecordOwnershipService.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/PemKeyFile.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/PeppolTransmissionService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/Service/PromotionService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/PromotionService.php"/>
