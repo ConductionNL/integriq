@@ -97,3 +97,4 @@ and exporting again from that instance MUST produce identical files.
 - GIVEN a configuration with two sources, three mappings and one synchronization, all with slugs
 - WHEN it is exported, imported into a clean instance and exported there
 - THEN the two directories are identical
+- @e2e exclude a command-line round trip between two instances, no screen; covered by `tests/Integration/ConfigurationRoundTripTest.php::testAConfirmedImportRoundTripsWithoutDrift` (phpunit against two live instances: export, preview, confirmed import, export again, directories compared file by file) and `tests/Unit/Command/Integration/ConfigurationDirectoryCodecTest.php::testJoinGivesTheImportDocument` (phpunit: splitting the joined document gives the same files)

@@ -294,6 +294,8 @@ class ConfigurationDirectoryCodecTest extends TestCase {
 	 * Join gives the slug-keyed document the import and its preview take.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/integrations-as-code/spec.md#scenario-a-round-trip-is-byte-for-byte
 	 */
 	public function testJoinGivesTheImportDocument(): void {
 		$split    = $this->codec->split(document: self::document(), configuration: 'woo');
