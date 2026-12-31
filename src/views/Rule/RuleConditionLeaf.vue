@@ -652,24 +652,18 @@ export default {
 		 * @spec openspec/specs/rule-editor-ui/spec.md
 		 */
 		argsForKind(schema, { carryVar = '', carryValue = '' } = {}) {
-			switch (schema.kind) {
-				case 'unary':
-					return [{ var: carryVar }]
-				case 'binary':
-					return [{ var: carryVar }, carryValue ?? '']
-				case 'ternary':
-					return [{ var: carryVar }, carryValue ?? '', '']
-				case 'if':
-					return [{ var: carryVar }, '', '']
-				case 'array-op':
-					return [{ var: carryVar }, { '==': [{ var: '' }, true] }]
-				case 'merge':
-					return [{ var: carryVar }]
-				case 'var-only':
-					return [carryVar]
-				default:
-					return [{ var: carryVar }, carryValue ?? '']
+			const subject = { var: carryVar }
+			const value = carryValue ?? ''
+			const shapes = {
+				unary: [subject],
+				binary: [subject, value],
+				ternary: [subject, value, ''],
+				if: [subject, '', ''],
+				'array-op': [subject, { '==': [{ var: '' }, true] }],
+				merge: [subject],
+				'var-only': [carryVar],
 			}
+			return shapes[schema.kind] ?? [subject, value]
 		},
 	},
 }

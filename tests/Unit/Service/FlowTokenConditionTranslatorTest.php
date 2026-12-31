@@ -28,11 +28,10 @@ namespace OCA\Integriq\Tests\Unit\Service;
 
 use JWadhams\JsonLogic;
 use OCA\Integriq\Service\FlowTokenConditionTranslator;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Integriq\Service\FlowTokenConditionTranslator
- */
+#[CoversClass(\OCA\Integriq\Service\FlowTokenConditionTranslator::class)]
 class FlowTokenConditionTranslatorTest extends TestCase {
 
 	/**
@@ -102,6 +101,8 @@ class FlowTokenConditionTranslatorTest extends TestCase {
 	 * legacy one held on the runner's token, for the same result.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-orchestration/spec.md#scenario-a-condition-after-a-call-reads-the-nodes-response
 	 */
 	public function testTheTranslatedConditionAgreesWithTheRunner(): void {
 		$condition = ['==' => [['var' => 'syncOutputAmended.statusCode'], 404]];

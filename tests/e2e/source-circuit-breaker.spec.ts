@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -17,9 +17,9 @@ const OBJECTS = '/index.php/apps/openregister/api/objects/integriq'
 const SOURCES_API = '/index.php/apps/integriq/api/sources'
 
 // A dispatched call to the closed port fails in cURL; a short-circuited one
-// never reaches cURL and the test call reports no response data.
+// never reaches cURL, and the test call answers the reason its CallLog records.
 const DISPATCHED = 'Failed to connect'
-const SHORT_CIRCUITED = 'returned no response data'
+const SHORT_CIRCUITED = 'stopped before the call (503): Circuit breaker is open for this source'
 
 // A cookie-session API call without this header fails Nextcloud's CSRF check (412).
 test.use({ extraHTTPHeaders: { 'OCS-APIRequest': 'true' } })

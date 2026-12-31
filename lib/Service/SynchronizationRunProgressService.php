@@ -253,16 +253,26 @@ class SynchronizationRunProgressService implements SynchronizationRunProgressSer
 		}
 
 		$this->counters = array_merge($this->counters, $counters);
+		$this->writeWhenDue(runUuid: $this->runUuid);
+	}//end tick()
 
+	/**
+	 * Write the counters, stamped, unless the last write is more recent than the throttle.
+	 *
+	 * @param string $runUuid The run's progress object.
+	 *
+	 * @return void
+	 */
+	private function writeWhenDue(string $runUuid): void {
 		$elapsed = (microtime(true) - $this->lastWrite);
 		if ($elapsed < self::THROTTLE_SECONDS) {
 			return;
 		}
 
 		$this->counters['updatedAt'] = (new DateTime())->format('c');
-		$this->write(object: $this->counters, uuid: $this->runUuid);
+		$this->write(object: $this->counters, uuid: $runUuid);
 		$this->lastWrite = microtime(true);
-	}//end tick()
+	}//end writeWhenDue()
 
 	/**
 	 * Close the run with a terminal status. NOT throttled — the final state must

@@ -90,7 +90,7 @@ class EventServiceNextcloudEventTest extends TestCase {
 			$this->synchronizationService,
 			$this->jobService,
 			$this->createMock(CallService::class),
-			$this->createMock(originalClassName: EngineFlowRunnerInterface::class),
+			$this->createMock(EngineFlowRunnerInterface::class),
 		);
 	}//end setUp()
 
@@ -101,6 +101,8 @@ class EventServiceNextcloudEventTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-07-15-nextcloud-event-hub/specs/nextcloud-event-triggers/spec.md#requirement-file-events-must-be-normalized-to-cloudevents-req-001
+	 * @spec openspec/specs/nextcloud-event-triggers/spec.md#scenario-a-calendar-event-creation-is-captured
+	 * @spec openspec/specs/nextcloud-event-triggers/spec.md#scenario-a-file-tag-change-produces-a-distinctly-typed-event
 	 */
 	public function testHandleNextcloudEventPersistsAndProcesses(): void {
 		$captured = null;
@@ -201,6 +203,8 @@ class EventServiceNextcloudEventTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-07-15-nextcloud-event-hub/specs/events-cloudevents/spec.md#requirement-a-subscriptions-action-dispatch-must-support-webhook-synchronization-or-job-kinds-req-008
+	 *
+	 * @spec openspec/specs/events-cloudevents/spec.md#scenario-a-matching-push-subscription-with-no-configured-action-triggers-immediate-webhook-delivery
 	 */
 	public function testDefaultActionDispatchesWebhook(): void {
 		$subscription = ObjectServiceMockBuilder::objectEntity(
@@ -235,6 +239,8 @@ class EventServiceNextcloudEventTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-07-15-nextcloud-event-hub/specs/events-cloudevents/spec.md#requirement-a-subscriptions-action-dispatch-must-support-webhook-synchronization-or-job-kinds-req-008
+	 *
+	 * @spec openspec/specs/events-cloudevents/spec.md#scenario-actionkindsynchronization-runs-the-synchronization-instead-of-an-http-call
 	 */
 	public function testActionKindSynchronizationRunsSynchronization(): void {
 		$synchronization = ObjectServiceMockBuilder::objectEntity($this, ['name' => 'sync-1'], 'sync-uuid');
@@ -280,6 +286,62 @@ class EventServiceNextcloudEventTest extends TestCase {
 
 		$this->assertSame('delivered', $captured['status']);
 	}//end testActionKindSynchronizationRunsSynchronization()
+
+	/**
+	 * cloud-event-management REQ-CE-001: only an event whose `type` is one of
+	 * the subscription's `types` runs the subscribed synchronization; an event
+	 * of another type runs nothing and writes no message.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/cloud-event-management/spec.md#scenario-matching-type-invokes-the-synchronization
+	 */
+	public function testOnlyAMatchingEventTypeRunsTheSubscribedSynchronization(): void {
+		$synchronization = ObjectServiceMockBuilder::objectEntity($this, ['name' => 'orders'], 'sync-uuid');
+		$subscription = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			[
+				'status' => 'active',
+				'style' => 'push',
+				'types' => ['nl.example.order.created'],
+				'action' => ['kind' => 'synchronization', 'synchronizationId' => 'sync-uuid'],
+			],
+			'sub-uuid'
+		);
+
+		$this->objectService->method('findAll')->willReturn(['results' => [$subscription], 'total' => 1]);
+		$this->objectService->method('find')->willReturnCallback(
+			function (string $id, ?ObjectFindOptions $options = null) use ($synchronization) {
+				if ($options?->schema === 'synchronization' && $id === 'sync-uuid') {
+					return $synchronization;
+				}
+
+				return null;
+			}
+		);
+
+		$saved = [];
+		$this->objectService->method('saveObject')->willReturnCallback(
+			function (array $object, ...$rest) use (&$saved) {
+				$saved[] = $object;
+				return ObjectServiceMockBuilder::objectEntity($this, $object, 'msg-uuid');
+			}
+		);
+
+		$this->synchronizationService->expects($this->once())
+			->method('synchronize')
+			->with($this->identicalTo($synchronization));
+		$this->clientService->expects($this->never())->method('newClient');
+
+		$other = ObjectServiceMockBuilder::objectEntity($this, ['type' => 'nl.example.order.cancelled'], 'event-other');
+		$this->assertSame([], $this->service->processEvent($other));
+		$this->assertSame([], $saved, 'a non-matching event writes no message');
+
+		$matching = ObjectServiceMockBuilder::objectEntity($this, ['type' => 'nl.example.order.created'], 'event-match');
+		$this->assertCount(1, $this->service->processEvent($matching));
+		$this->assertSame('event-match', $saved[0]['event']);
+		$this->assertSame('delivered', $saved[array_key_last($saved)]['status']);
+	}//end testOnlyAMatchingEventTypeRunsTheSubscribedSynchronization()
 
 	/**
 	 * Regression: createEventMessage() must write the event/subscription
@@ -334,6 +396,8 @@ class EventServiceNextcloudEventTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-07-15-nextcloud-event-hub/specs/events-cloudevents/spec.md#requirement-a-subscriptions-action-dispatch-must-support-webhook-synchronization-or-job-kinds-req-008
+	 *
+	 * @spec openspec/specs/events-cloudevents/spec.md#scenario-actionkindsynchronization-failure-follows-the-standard-retrybackoffabandon-machine
 	 */
 	public function testActionKindSynchronizationFailureEntersRetryMachine(): void {
 		$synchronization = ObjectServiceMockBuilder::objectEntity($this, ['name' => 'sync-1'], 'sync-uuid');
@@ -385,6 +449,8 @@ class EventServiceNextcloudEventTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-07-15-nextcloud-event-hub/specs/events-cloudevents/spec.md#requirement-a-subscriptions-action-dispatch-must-support-webhook-synchronization-or-job-kinds-req-008
+	 *
+	 * @spec openspec/specs/events-cloudevents/spec.md#scenario-actionkindjob-runs-the-job-instead-of-an-http-call
 	 */
 	public function testActionKindJobRunsJob(): void {
 		$job = ObjectServiceMockBuilder::objectEntity($this, ['name' => 'job-1'], 'job-uuid');
@@ -440,6 +506,8 @@ class EventServiceNextcloudEventTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-07-15-nextcloud-event-hub/specs/events-cloudevents/spec.md#requirement-a-subscriptions-action-dispatch-must-support-webhook-synchronization-or-job-kinds-req-008
+	 *
+	 * @spec openspec/specs/events-cloudevents/spec.md#scenario-an-unrecognised-actionkind-fails-once-without-entering-the-retry-loop
 	 */
 	public function testUnrecognisedActionKindFailsOnceWithoutRetryIncrement(): void {
 		$subscription = ObjectServiceMockBuilder::objectEntity(
@@ -479,6 +547,8 @@ class EventServiceNextcloudEventTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-07-15-nextcloud-event-hub/specs/events-cloudevents/spec.md#requirement-push-delivery-with-status-tracking-and-retry-sweep-req-002
+	 *
+	 * @spec openspec/specs/events-cloudevents/spec.md#scenario-a-subscription-declared-retrypolicy-overrides-the-default-backoff-schedule
 	 */
 	public function testCustomRetryPolicyOverridesBackoffAndAbandonThreshold(): void {
 		$subscription = ObjectServiceMockBuilder::objectEntity(
@@ -533,6 +603,8 @@ class EventServiceNextcloudEventTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-07-15-nextcloud-event-hub/specs/events-cloudevents/spec.md#requirement-a-subscriptions-retrybackoff-policy-must-be-independently-configurable-req-009
+	 *
+	 * @spec openspec/specs/events-cloudevents/spec.md#scenario-a-partial-retrypolicy-only-overrides-the-keys-it-sets
 	 */
 	public function testPartialRetryPolicyOnlyOverridesSetKeys(): void {
 		$subscription = ObjectServiceMockBuilder::objectEntity(
@@ -586,6 +658,8 @@ class EventServiceNextcloudEventTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-07-15-nextcloud-event-hub/specs/events-cloudevents/spec.md#requirement-a-subscriptions-retrybackoff-policy-must-be-independently-configurable-req-009
+	 *
+	 * @spec openspec/specs/events-cloudevents/spec.md#scenario-a-subscription-without-retrypolicy-uses-the-unchanged-global-defaults
 	 */
 	public function testNoRetryPolicyIsByteForByteUnchanged(): void {
 		$subscription = ObjectServiceMockBuilder::objectEntity(

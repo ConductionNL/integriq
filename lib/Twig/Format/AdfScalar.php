@@ -25,7 +25,7 @@ namespace OCA\Integriq\Twig\Format;
 /**
  * What AdfToText and AdfToMarkdown both draw for a node that is no element.
  *
- * @spec openspec/changes/flow-mapping-functions-and-sync-nodes/specs/flow-sync-steps/spec.md#requirement-mappings-convert-between-document-formats-req-fss-002
+ * @spec openspec/specs/flow-sync-steps/spec.md#requirement-mappings-convert-between-document-formats-req-fss-002
  */
 final class AdfScalar {
 
@@ -36,7 +36,7 @@ final class AdfScalar {
 	 *
 	 * @return string The text.
 	 *
-	 * @spec openspec/changes/flow-mapping-functions-and-sync-nodes/specs/flow-sync-steps/spec.md#requirement-mappings-convert-between-document-formats-req-fss-002
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-mappings-convert-between-document-formats-req-fss-002
 	 */
 	public function text(mixed $node): string {
 		if (is_scalar($node) === true) {

@@ -88,6 +88,9 @@ class IpMatcher {
 	/**
 	 * Match a single allowlist entry (exact address or CIDR) against the client IP.
 	 *
+	 * Exact match — compare packed form so equivalent textual spellings of the same address
+	 * agree.
+	 *
 	 * @param string $clientIp The derived client IP.
 	 * @param string $entry An exact IP or a CIDR range.
 	 *
@@ -100,8 +103,6 @@ class IpMatcher {
 		}
 
 		if (str_contains($entry, '/') === false) {
-			// Exact match — compare packed form so equivalent textual spellings
-			// of the same address agree.
 			$packedEntry = $this->pack(value: $entry);
 
 			return ($packedEntry !== null && $packedEntry === $packedClient);

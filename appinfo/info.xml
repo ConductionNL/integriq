@@ -23,7 +23,7 @@
 - 📋 Pas bedrijfsregels toe op endpoint-verkeer en houd een audit trail per object bij
 
     ]]></description>
-	<version>0.5.0-beta.5</version>
+	<version>0.5.0-beta.19</version>
 	<licence>EUPL-1.2</licence>
 	<author mail="info@conduction.nl" homepage="https://www.conduction.nl/">Conduction</author>
 	<namespace>Integriq</namespace>
@@ -124,10 +124,6 @@
 		<job>OCA\Integriq\BackgroundJob\CardfeedSyncJob</job>
 		<job>OCA\Integriq\BackgroundJob\EudiStatusListRefreshJob</job>
 		<job>OCA\Integriq\BackgroundJob\KissPullJob</job>
-		<job>OCA\Integriq\BackgroundJob\IssueTrackerPollJob</job>
-		<!-- jira-tempo-sync: every 15 minutes, once enabled; dry run until switched. -->
-		<job>OCA\Integriq\BackgroundJob\JiraTempoSyncJob</job>
-		<job>OCA\Integriq\BackgroundJob\JiraReconcileJob</job>
 		<job>OCA\Integriq\BackgroundJob\ApprovalTimeoutSweepJob</job>
 		<!-- access-developer-portal-and-subscriptions D6: daily, mark ended
 		     product subscriptions expired and remind owners fourteen days ahead. -->
@@ -357,6 +353,12 @@
 			     InitializeRegister, so the app_connection schema exists. Idempotent
 			     and never throws. -->
 			<step>OCA\Integriq\Repair\SyncConnectionDeclarations</step>
+			<!-- gateway-declared-data-feeds: every enabled app's
+			     lib/Settings/feeds.json becomes feed endpoints. After
+			     InitializeRegister, so the endpoint schema exists. Idempotent and
+			     never throws. Written earlier but never registered, so it never
+			     ran; gate-98 (repair-step-registration) found it (integriq#5352). -->
+			<step>OCA\Integriq\Repair\SyncFeedDeclarations</step>
 			<!-- WRITTEN BUT NEVER REGISTERED until now, which meant it never
 			     ran anywhere. gate-98 (repair-step-registration) found it.
 
@@ -410,6 +412,10 @@
 			     same migration on demand. -->
 			<step>OCA\Integriq\Repair\MigrateFlowStepsToGraph</step>
 			<step>OCA\Integriq\Repair\RemoveRetiredCronJobs</step>
+			<!-- GitHub issues sync through the github-issues configuration package's flows
+			     (integrations-as-flow-configuration REQ-ITS-021): the old poll and write-back
+			     jobs no longer run, so their scheduled rows go. -->
+			<step>OCA\Integriq\Repair\RemoveSupersededSyncJobs</step>
 			<step>OCA\Integriq\Repair\RemoveRetiredActions</step>
 			<!-- RenameDutchColumns is NOT repeated here. It was registered twice
 			     — once above, after InitializeRegister and MagicMapper where its
@@ -465,6 +471,14 @@
 			     once the package is imported; the old keys go after the
 			     package's flow has run successfully. Idempotent, never throws. -->
 			<step>OCA\Integriq\Repair\MigrateSyncSettingsToConfiguration</step>
+			<!-- sync-service-account: the service account the sync flows write
+			     as, and its group. Leaves an existing account as it is apart from
+			     a missing membership. Idempotent, never throws. -->
+			<step>OCA\Integriq\Repair\EnsureSyncServiceAccount</step>
+			<!-- One GitHub App flow (integriq#5809): the retired GitHub App screen's
+			     `github_app_connection` key and the personal credential it named go.
+			     Post-migration only: a first install has neither. Never throws. -->
+			<step>OCA\Integriq\Repair\RemoveGitHubAppConnectionKey</step>
 		</post-migration>
 		<!-- ocon#1180. A FIRST install runs neither `postSchemaChange` nor the
 		     `post-migration` steps above: `Installer::installAppLastSteps()` passes
@@ -592,6 +606,12 @@
 			     InitializeRegister, so the app_connection schema exists. Idempotent
 			     and never throws. -->
 			<step>OCA\Integriq\Repair\SyncConnectionDeclarations</step>
+			<!-- gateway-declared-data-feeds: every enabled app's
+			     lib/Settings/feeds.json becomes feed endpoints. After
+			     InitializeRegister, so the endpoint schema exists. Idempotent and
+			     never throws. Written earlier but never registered, so it never
+			     ran; gate-98 (repair-step-registration) found it (integriq#5352). -->
+			<step>OCA\Integriq\Repair\SyncFeedDeclarations</step>
 			<!-- The three inline-secret steps are deliberately NOT here. A first
 			     install has no sources, so they would have nothing to migrate,
 			     and RemoveMigratedSourceSecretFields is IRREVERSIBLE: it would
@@ -611,6 +631,10 @@
 			     allowedApps of every credential that allows the old id, so none
 			     of them refuses its brokered calls. Idempotent, never throws. -->
 			<step>OCA\Integriq\Repair\AllowIntegriqOnBrokeredCredentials</step>
+			<!-- sync-service-account: the service account the sync flows write
+			     as, and its group. Leaves an existing account as it is apart from
+			     a missing membership. Idempotent, never throws. -->
+			<step>OCA\Integriq\Repair\EnsureSyncServiceAccount</step>
 		</install>
 	</repair-steps>
 
@@ -654,6 +678,9 @@
 		     surfaced, never silently removed, so this is human-invoked and dry-run by
 		     default. -->
 		<command>OCA\Integriq\Command\DedupeContracts</command>
+		<command>OCA\Integriq\Command\AdoptCaseJiraIds</command>
+		<command>OCA\Integriq\Command\AdoptCaseGitHubIds</command>
+		<command>OCA\Integriq\Command\AdoptExternalRefs</command>
 		<!-- stop-cloudevent-recursion section 5: deletes the CloudEvents generated from
 		     other CloudEvents (source /objects/com.nextcloud.openregister.object.*) and the
 		     event messages whose event is gone. Dry run unless the apply option is given. -->
@@ -685,6 +712,7 @@
 		<command>OCA\Integriq\Command\Integration\SynchronizationRun</command>
 		<command>OCA\Integriq\Command\Integration\JobList</command>
 		<command>OCA\Integriq\Command\Integration\JobRun</command>
+		<command>OCA\Integriq\Command\AdoptCrmJiraIds</command>
 		<!-- platform-integrations-as-code: a configuration as a directory of files
 		     for git; import previews and writes only when confirmed. -->
 		<command>OCA\Integriq\Command\Integration\ConfigExport</command>

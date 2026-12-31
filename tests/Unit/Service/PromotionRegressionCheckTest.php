@@ -21,17 +21,18 @@ use OCA\Integriq\Service\PromotionRegressionCheck;
 use OCA\Integriq\Service\PromotionService;
 use OCA\Integriq\Service\RegressionSuiteService;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\CoversMethod;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The preview lists failing cases; a confirmed promotion with failures needs
  * the override, is refused before anything is sent without it, and the audit
  * records the count and the override.
- *
- * @covers \OCA\Integriq\Service\PromotionRegressionCheck
- * @covers \OCA\Integriq\Service\PromotionService
- * @covers \OCA\Integriq\Service\RegressionSuiteService::failures
  */
+#[CoversClass(\OCA\Integriq\Service\PromotionRegressionCheck::class)]
+#[CoversClass(\OCA\Integriq\Service\PromotionService::class)]
+#[CoversMethod(\OCA\Integriq\Service\RegressionSuiteService::class, 'failures')]
 final class PromotionRegressionCheckTest extends TestCase {
 
 	private const DOCUMENT = [
@@ -99,6 +100,13 @@ final class PromotionRegressionCheckTest extends TestCase {
 		);
 	}
 
+	/**
+	 * The preview lists the failing cases next to the create counts.
+	 *
+	 * @spec openspec/specs/integration-regression-tests/spec.md#scenario-a-failing-case-is-visible-on-the-preview
+	 *
+	 * @return void
+	 */
 	public function testThePreviewListsTheFailingCases(): void {
 		$preview = $this->service()->preview('cfg-1', 'acceptance');
 
@@ -106,6 +114,13 @@ final class PromotionRegressionCheckTest extends TestCase {
 		self::assertSame([['type' => 'mapping', 'slug' => 'zaak-naar-jobboard']], $preview['creates']);
 	}
 
+	/**
+	 * Confirming a promotion while cases fail is refused, names the failing count and sends nothing.
+	 *
+	 * @spec openspec/specs/integration-regression-tests/spec.md#scenario-a-promotion-with-failures-needs-an-override
+	 *
+	 * @return void
+	 */
 	public function testAPromotionWithFailuresIsRefusedWithoutTheOverrideAndNothingIsSent(): void {
 		try {
 			$this->service()->promote('cfg-1', 'acceptance', [], 'operator-uid');

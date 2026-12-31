@@ -108,9 +108,9 @@ class ApprovalService implements ApprovalServiceInterface {
 	 * @param INotificationManager $notificationManager Dispatches the imperative actionable notification.
 	 * @param IURLGenerator $urlGenerator Builds the Pending Approvals deep link.
 	 * @param LoggerInterface $logger Logger for non-fatal diagnostics.
-	 * @param ExecutionTraceService|null $executionTraceService Persists the traced run's execution_trace at
-	 *                                                          suspension/resume (execution-trace REQ-004). Nullable + defaulted so
-	 *                                                          pre-existing positional test instantiations keep working unmodified.
+	 * @param ExecutionTraceService|null $traceService Persists the traced run's execution_trace at
+	 *                                                 suspension/resume (execution-trace REQ-004). Nullable + defaulted so
+	 *                                                 pre-existing positional test instantiations keep working unmodified.
 	 * @param ORTaskService|null $taskService OpenRegister's shared task service: every suspension mirrors ONE
 	 *                                        shared task through it and every decision closes that mirror
 	 *                                        (hitl-on-shared-tasks D-1). Nullable + defaulted for the same
@@ -126,7 +126,7 @@ class ApprovalService implements ApprovalServiceInterface {
 		private readonly INotificationManager $notificationManager,
 		private readonly IURLGenerator $urlGenerator,
 		private readonly LoggerInterface $logger,
-		private readonly ?ExecutionTraceService $executionTraceService = null,
+		private readonly ?ExecutionTraceService $traceService = null,
 		?ORTaskService $taskService = null,
 		?IL10N $l10n = null,
 	) {
@@ -163,6 +163,31 @@ class ApprovalService implements ApprovalServiceInterface {
 		?ExecutionTraceContext $trace = null,
 		array $extraHeaders = [],
 	): ObjectEntity {
+		$snapshot = $this->snapshotOf(flowToken: $flowToken, trace: $trace, extraHeaders: $extraHeaders);
+
+		$record = $this->objectService->saveObject(
+			object: $this->pendingRequest(endpoint: $endpoint, rule: $rule, snapshot: $snapshot),
+			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA),
+			_rbac: false
+		);
+
+		$this->persistRunningTrace(trace: $trace);
+
+		$record = $this->announce(approvalRequest: $record);
+
+		return $record;
+	}//end suspend()
+
+	/**
+	 * The pending approval_request object for a suspended rule, with its approver group, timeouts and expiry.
+	 *
+	 * @param ObjectEntity         $endpoint The endpoint whose pipeline suspended.
+	 * @param ObjectEntity         $rule     The `approval` rule that suspended it.
+	 * @param array<string, mixed> $snapshot The redacted FlowToken snapshot.
+	 *
+	 * @return array<string, mixed> The object to store.
+	 */
+	private function pendingRequest(ObjectEntity $endpoint, ObjectEntity $rule, array $snapshot): array {
 		$ruleData = $rule->getObject();
 		$config = ($ruleData['configuration']['approval'] ?? []);
 
@@ -176,6 +201,32 @@ class ApprovalService implements ApprovalServiceInterface {
 
 		$requesterUserId = $this->userSession->getUser()?->getUID();
 
+		return [
+			'status' => 'pending',
+			'endpointId' => $endpoint->getUuid(),
+			'ruleId' => $rule->getUuid(),
+			'timing' => 'before',
+			'resumeOrder' => (int)($ruleData['order'] ?? 0),
+			'snapshot' => $snapshot,
+			'requesterUserId' => $requesterUserId,
+			'approverGroup' => $approverGroup,
+			'onReject' => $onReject,
+			'onTimeout' => $onTimeout,
+			'createdAt' => $now->format('c'),
+			'expiresAt' => $expiresAt->format('c'),
+		];
+	}//end pendingRequest()
+
+	/**
+	 * The redacted FlowToken snapshot, with the trace and the caller's W3C trace carried along when the run is traced.
+	 *
+	 * @param FlowToken                  $flowToken    The in-flight FlowToken.
+	 * @param ExecutionTraceContext|null $trace        The active trace, when the run is traced.
+	 * @param array<int, string>         $extraHeaders The credential header names to redact as well.
+	 *
+	 * @return array<string, mixed> The snapshot.
+	 */
+	private function snapshotOf(FlowToken $flowToken, ?ExecutionTraceContext $trace, array $extraHeaders): array {
 		$snapshot = $this->stripSensitiveHeaders(snapshot: $flowToken->__serialize(), extraHeaders: $extraHeaders);
 		if ($trace !== null) {
 			// Execution-trace REQ-004: carry the traceId + before-phase steps
@@ -190,31 +241,23 @@ class ApprovalService implements ApprovalServiceInterface {
 			}
 		}
 
-		$record = $this->objectService->saveObject(
-			object: [
-				'status' => 'pending',
-				'endpointId' => $endpoint->getUuid(),
-				'ruleId' => $rule->getUuid(),
-				'timing' => 'before',
-				'resumeOrder' => (int)($ruleData['order'] ?? 0),
-				'snapshot' => $snapshot,
-				'requesterUserId' => $requesterUserId,
-				'approverGroup' => $approverGroup,
-				'onReject' => $onReject,
-				'onTimeout' => $onTimeout,
-				'createdAt' => $now->format('c'),
-				'expiresAt' => $expiresAt->format('c'),
-			],
-			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA),
-			_rbac: false
-		);
+		return $snapshot;
+	}//end snapshotOf()
 
+	/**
+	 * Persist the suspended run's execution_trace as `running`, so it is visible while pending (execution-trace REQ-004).
+	 *
+	 * @param ExecutionTraceContext|null $trace The active trace, when the run is traced.
+	 *
+	 * @return void
+	 */
+	private function persistRunningTrace(?ExecutionTraceContext $trace): void {
 		if ($trace !== null) {
 			// Execution-trace REQ-004: the suspended run's execution_trace is
 			// persisted here (status: 'running') so it is visible while
 			// pending, not only after resume.
 			try {
-				$this->executionTraceService?->persist(trace: $trace, status: 'running');
+				$this->traceService?->persist(trace: $trace, status: 'running');
 			} catch (Throwable $exception) {
 				$this->logger->warning(
 					'ApprovalService: failed to persist the running execution_trace at suspension time.',
@@ -222,11 +265,7 @@ class ApprovalService implements ApprovalServiceInterface {
 				);
 			}
 		}
-
-		$record = $this->announce(approvalRequest: $record);
-
-		return $record;
-	}//end suspend()
+	}//end persistRunningTrace()
 
 	/**
 	 * Hand a just-created, pending approval_request to its approvers: mirror
@@ -248,11 +287,9 @@ class ApprovalService implements ApprovalServiceInterface {
 		// OpenRegister's own pool notification; the imperative dispatch
 		// only runs when that did not happen, so approvers are never left
 		// unnotified (hitl-on-shared-tasks 2.3).
-		if ($this->taskMirror->offer(data: $record->getObject()) === true) {
-			return $record;
+		if ($this->taskMirror->offer(data: $record->getObject()) === false) {
+			$this->notifyApprovers(approvalRequest: $record);
 		}
-
-		$this->notifyApprovers(approvalRequest: $record);
 
 		return $record;
 
@@ -392,7 +429,7 @@ class ApprovalService implements ApprovalServiceInterface {
 	 *
 	 * @return ObjectEntity The stored request.
 	 *
-	 * @spec openspec/changes/connectors-inavigator-case-types/specs/synchronization-engine/spec.md#requirement-accepting-writes-the-previewed-change-set-or-asks-again-req-inav-004
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-accepting-writes-the-previewed-change-set-or-asks-again-req-inav-004
 	 */
 	public function recordResumeResult(ObjectEntity $approvalRequest, string $resumeResult): ObjectEntity {
 		$data = $approvalRequest->getObject();
@@ -489,14 +526,7 @@ class ApprovalService implements ApprovalServiceInterface {
 	 */
 	public function find(string $id, bool $asSystem = false): ObjectEntity {
 		try {
-			// RBAC stays off: the caller's integriq action check is the gate for
-			// these objects. The organisation filter is off only for a system read.
-			return $this->objectService->find(
-				id: $id,
-				options: new ObjectFindOptions(register: self::REGISTER, schema: self::SCHEMA),
-				_rbac: false,
-				_multitenancy: $asSystem === false
-			);
+			return $this->findRow(id: $id, asSystem: $asSystem);
 			// Throwable alone: DoesNotExistException is a Throwable, so naming it
 			// separately caught nothing extra.
 		} catch (Throwable $e) {
@@ -504,6 +534,27 @@ class ApprovalService implements ApprovalServiceInterface {
 		}
 
 	}//end find()
+
+	/**
+	 * Read the approval request row.
+	 *
+	 * RBAC stays off: the caller's integriq action check is the gate for these
+	 * objects. The organisation filter is off only for a system read.
+	 *
+	 * @param string  $id       The approval request id.
+	 * @param boolean $asSystem Read across organisations (system context).
+	 *
+	 * @return ObjectEntity The row.
+	 */
+	private function findRow(string $id, bool $asSystem): ObjectEntity {
+		return $this->objectService->find(
+			id: $id,
+			options: new ObjectFindOptions(register: self::REGISTER, schema: self::SCHEMA),
+			_rbac: false,
+			_multitenancy: $asSystem === false
+		);
+
+	}//end findRow()
 
 	/**
 	 * Whether the given user may act on this specific approval_request:

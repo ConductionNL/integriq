@@ -38,11 +38,10 @@ use OCA\Integriq\Tests\Helpers\RecordingLogger;
 use OCA\OpenRegister\Contract\ObjectFindOptions as PublishedObjectFindOptions;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Integriq\Service\Security\AuthenticationConfigRemover
- */
+#[CoversClass(\OCA\Integriq\Service\Security\AuthenticationConfigRemover::class)]
 class AuthenticationConfigRemoverTest extends TestCase {
 
 	/**

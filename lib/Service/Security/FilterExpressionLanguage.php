@@ -45,7 +45,7 @@ class FilterExpressionLanguage extends ExpressionLanguage {
 	 *
 	 * @spec openspec/specs/events-cloudevents/spec.md
 	 */
-	protected function registerFunctions() {
+	protected function registerFunctions(): void {
 	}//end registerFunctions()
 
 	/**

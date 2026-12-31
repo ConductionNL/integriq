@@ -86,6 +86,8 @@ class TraceContextPropagationTest extends TestCase {
 	 * an id of Integriq's own.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/execution-trace/spec.md#scenario-a-callers-trace-continues-into-integriq
 	 */
 	public function testACallersTraceContinuesIntoIntegriq(): void {
 		$trace = $this->endpointTrace('00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01');
@@ -122,6 +124,8 @@ class TraceContextPropagationTest extends TestCase {
 	 * caller set itself, nothing changes.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/execution-trace/spec.md#scenario-a-partner-sees-integriqs-trace
 	 */
 	public function testAPartnerSeesIntegriqsTrace(): void {
 		$trace = new ExecutionTraceContext(entryPoint: 'endpoint', traceId: '4bf92f35-77b3-4da6-a3ce-929d0e0e4736');
@@ -134,7 +138,7 @@ class TraceContextPropagationTest extends TestCase {
 		$this->assertSame('00-4bf92f3577b34da6a3ce929d0e0e4736-' . $withHeader['spanId'] . '-01', $header);
 		$this->assertSame('application/json', $withHeader['config']['headers']['Accept']);
 
-		$trace->addStep(type: 'call', name: 'BRP', timing: null, status: 'success', spanId: $withHeader['spanId']);
+		$trace->addStep(type: 'call', name: 'BRP', status: 'success', detail: ['timing' => null, 'spanId' => $withHeader['spanId']]);
 		$step = $trace->getSteps()[0];
 		$this->assertSame($withHeader['spanId'], (new SpanMapper(new TraceParent()))->stepSpanId(step: $step, traceId: $trace->getTraceId()));
 
@@ -151,6 +155,8 @@ class TraceContextPropagationTest extends TestCase {
 	 * can therefore not overwrite that execution's record.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/execution-trace/spec.md#scenario-a-known-trace-id-cannot-overwrite-a-record
 	 */
 	public function testTheSameTraceparentTwiceWritesTwoRecords(): void {
 		$header = '00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01';

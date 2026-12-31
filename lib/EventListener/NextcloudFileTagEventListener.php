@@ -155,12 +155,7 @@ class NextcloudFileTagEventListener implements IEventListener {
 		return [
 			'source' => self::SOURCE,
 			'subject' => $event->getObjectId(),
-			'data' => [
-				'fileid' => $event->getObjectId(),
-				'action' => $action,
-				'tagIds' => $tagIds,
-				'tagNames' => $tagNames,
-			],
+			'data' => ['fileid' => $event->getObjectId(), 'action' => $action, 'tagIds' => $tagIds, 'tagNames' => $tagNames],
 		];
 
 	}//end payload()

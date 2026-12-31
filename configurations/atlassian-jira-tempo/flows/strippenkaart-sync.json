@@ -96,7 +96,10 @@
                 "output": "settings"
             },
             "id": "settings",
-            "type": "openconnector.apply-mapping"
+            "type": "openconnector.apply-mapping",
+            "runConstants": [
+                "settings"
+            ]
         },
         {
             "config": {
@@ -131,12 +134,12 @@
         },
         {
             "config": {
-                "onError": "stop",
                 "output": "page",
                 "synchronization": "strippenkaart-budget-issues"
             },
             "id": "budget-read",
-            "type": "openconnector.source-paginate"
+            "type": "openconnector.source-paginate",
+            "onError": "stop"
         },
         {
             "config": {
@@ -156,12 +159,12 @@
         },
         {
             "config": {
-                "onError": "stop",
                 "output": "page",
                 "synchronization": "strippenkaart-card-issues"
             },
             "id": "cards-read",
-            "type": "openconnector.source-paginate"
+            "type": "openconnector.source-paginate",
+            "onError": "stop"
         },
         {
             "config": {
@@ -182,12 +185,12 @@
         },
         {
             "config": {
-                "onError": "stop",
                 "output": "page",
                 "synchronization": "tempo-worklogs-all"
             },
             "id": "worklogs-read",
-            "type": "openconnector.source-paginate"
+            "type": "openconnector.source-paginate",
+            "onError": "stop"
         },
         {
             "config": {

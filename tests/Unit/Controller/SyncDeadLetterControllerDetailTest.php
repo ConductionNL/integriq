@@ -27,18 +27,20 @@ use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use OCA\Integriq\Tests\Support\LegacyObjectArgs;
 
 /**
  * The dead-letter list's status, synchronization and time filters, the detail with its synchronization, and discarding.
- *
- * @covers \OCA\Integriq\Controller\SyncDeadLetterController
- * @uses   \OCA\Integriq\Controller\TimeWindow
- * @uses   \OCA\Integriq\Controller\DeadLetterActions
- * @uses   \OCA\Integriq\Controller\DeadLetterWording
  */
+#[CoversClass(\OCA\Integriq\Controller\SyncDeadLetterController::class)]
+#[UsesClass(\OCA\Integriq\Controller\TimeWindow::class)]
+#[UsesClass(\OCA\Integriq\Controller\DeadLetterReads::class)]
+#[UsesClass(\OCA\Integriq\Controller\DeadLetterActions::class)]
+#[UsesClass(\OCA\Integriq\Controller\DeadLetterWording::class)]
 final class SyncDeadLetterControllerDetailTest extends TestCase {
 
 	/** @var OrObjectService&MockObject */

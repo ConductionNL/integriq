@@ -25,14 +25,14 @@ use OCA\Integriq\Controller\OtelSettingsController;
 use OCA\Integriq\Observability\Otel\OtelSettingsInterface;
 use OCP\AppFramework\Http;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The OpenTelemetry settings read and write, with their defaults and refusal.
- *
- * @covers \OCA\Integriq\Controller\OtelSettingsController
  */
+#[CoversClass(\OCA\Integriq\Controller\OtelSettingsController::class)]
 class OtelSettingsControllerTest extends TestCase {
 
 	/**

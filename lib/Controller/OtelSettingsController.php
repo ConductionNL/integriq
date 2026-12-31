@@ -41,6 +41,21 @@ use OCP\IRequest;
 class OtelSettingsController extends Controller {
 
 	/**
+	 * The OpenTelemetry export form fields and the value each takes when the request leaves it out.
+	 *
+	 * @var array<string, mixed>
+	 */
+	private const FORM_DEFAULTS = [
+		'enabled' => false,
+		'endpoint' => '',
+		'allowLocal' => false,
+		'samplingRatio' => OtelSettingsInterface::DEFAULT_SAMPLING_RATIO,
+		'serviceName' => '',
+		'headerName' => '',
+		'credentialName' => '',
+	];
+
+	/**
 	 * Constructor.
 	 *
 	 * @param IRequest $request The request.
@@ -75,21 +90,25 @@ class OtelSettingsController extends Controller {
 	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
 	public function setConfig(): JSONResponse {
 		try {
-			$stored = $this->settings->save(
-				values: [
-					'enabled' => $this->request->getParam('enabled', false),
-					'endpoint' => $this->request->getParam('endpoint', ''),
-					'allowLocal' => $this->request->getParam('allowLocal', false),
-					'samplingRatio' => $this->request->getParam('samplingRatio', OtelSettingsInterface::DEFAULT_SAMPLING_RATIO),
-					'serviceName' => $this->request->getParam('serviceName', ''),
-					'headerName' => $this->request->getParam('headerName', ''),
-					'credentialName' => $this->request->getParam('credentialName', ''),
-				]
-			);
+			$stored = $this->settings->save(values: $this->submitted());
 		} catch (InvalidArgumentException $e) {
 			return new JSONResponse(['error' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
 		}
 
 		return new JSONResponse($stored);
 	}//end setConfig()
+
+	/**
+	 * The submitted form values, each defaulted when the request leaves it out.
+	 *
+	 * @return array<string, mixed> The values by field name.
+	 */
+	private function submitted(): array {
+		$values = [];
+		foreach (self::FORM_DEFAULTS as $field => $default) {
+			$values[$field] = $this->request->getParam($field, $default);
+		}
+
+		return $values;
+	}//end submitted()
 }//end class

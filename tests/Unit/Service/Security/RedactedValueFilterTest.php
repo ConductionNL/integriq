@@ -22,15 +22,15 @@ namespace OCA\Integriq\Tests\Unit\Service\Security;
 
 use OCA\Integriq\Service\Security\RedactedValueFilter;
 use OCA\Integriq\Service\Security\SensitiveFieldRegistry;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The placeholder is never imported as a value.
- *
- * @covers \OCA\Integriq\Service\Security\SensitiveFieldRegistry
- * @covers \OCA\Integriq\Service\Security\RedactedValueFilter
- * @covers \OCA\Integriq\Service\Security\SensitiveValueMasker
  */
+#[CoversClass(\OCA\Integriq\Service\Security\SensitiveFieldRegistry::class)]
+#[CoversClass(\OCA\Integriq\Service\Security\RedactedValueFilter::class)]
+#[CoversClass(\OCA\Integriq\Service\Security\SensitiveValueMasker::class)]
 class RedactedValueFilterTest extends TestCase {
 
 	private const MASK = SensitiveFieldRegistry::PLACEHOLDER;

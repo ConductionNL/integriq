@@ -151,10 +151,7 @@ class KissController extends Controller {
 			return new JSONResponse($this->syncService->pushCustomerContact(input: $input));
 		} catch (CallEventNotFoundException $exception) {
 			return new JSONResponse(
-				[
-					'error' => 'unknown_call',
-					'message' => $this->l->t('No ended call with this call id'),
-				],
+				['error' => 'unknown_call', 'message' => $this->l->t('No ended call with this call id')],
 				Http::STATUS_NOT_FOUND
 			);
 		} catch (KissProviderException $exception) {

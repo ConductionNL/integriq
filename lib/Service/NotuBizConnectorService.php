@@ -57,14 +57,14 @@ class NotuBizConnectorService {
 	 * NotuBizConnectorService constructor.
 	 *
 	 * @param CallServiceInterface $callService The call service for API requests.
-	 * @param AuthenticationService $authenticationService Service for OAuth2 token management.
+	 * @param AuthenticationService $authService Service for OAuth2 token management.
 	 * @param LoggerInterface $logger Logger for error handling.
 	 *
 	 * @spec openspec/changes/archive/2026-06-14-ibabs-notubiz-connector/tasks.md#task-6
 	 */
 	public function __construct(
 		private readonly CallServiceInterface $callService,
-		private readonly AuthenticationService $authenticationService,
+		private readonly AuthenticationService $authService,
 		private readonly LoggerInterface $logger,
 	) {
 
@@ -168,7 +168,7 @@ class NotuBizConnectorService {
 				'tokenUrl' => $config['tokenEndpoint'],
 			];
 
-			$token = $this->authenticationService->fetchOAuthTokens(configuration: $tokenConfig);
+			$token = $this->authService->fetchOAuthTokens(configuration: $tokenConfig);
 			return empty($token) === false;
 		} catch (\Exception $e) {
 			$this->logger->error('NotuBiz: token refresh failed', ['exception' => $e->getMessage()]);

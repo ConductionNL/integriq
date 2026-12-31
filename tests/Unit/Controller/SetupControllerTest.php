@@ -408,6 +408,47 @@ class SetupControllerTest extends TestCase {
 		$this->assertTrue($this->controller->runAction('skip-example-set')->getData()['success']);
 	}
 
+	/**
+	 * @spec openspec/changes/setup-example-set-contract/specs/first-time-setup/spec.md#scenario-skip-by-the-shared-id
+	 */
+	public function testSkipByTheSharedIdImportsNothingAndAnswersBothSteps(): void {
+		$this->demoData->expects($this->never())->method('install');
+		$written = [];
+		$this->appConfig->method('setValueString')
+			->willReturnCallback(static function (string $app, string $key, string $value) use (&$written): bool {
+				$written[$key] = $value;
+
+				return true;
+			});
+
+		$response = $this->controller->runAction('skip-example-set');
+
+		$this->assertTrue($response->getData()['success']);
+		$this->assertSame(['demo_dataset' => 'none', 'demo_data_decided' => 'skipped'], $written);
+	}
+
+	/**
+	 * @spec openspec/changes/setup-example-set-contract/specs/first-time-setup/spec.md#scenario-load-by-the-shared-id
+	 */
+	public function testLoadByTheSharedIdImportsTheChosenDatasetAndRecordsTheChoice(): void {
+		$this->appConfig->method('getValueString')->willReturn('demo');
+		$this->demoData->expects($this->once())->method('install')
+			->willReturn(['objects' => 12, 'registers' => 1, 'schemas' => 2]);
+		$written = [];
+		$this->appConfig->method('setValueString')
+			->willReturnCallback(static function (string $app, string $key, string $value) use (&$written): bool {
+				$written[$key] = $value;
+
+				return true;
+			});
+
+		$data = $this->controller->runAction('load-example-set')->getData();
+
+		$this->assertTrue($data['success']);
+		$this->assertStringContainsString('12', $data['message']);
+		$this->assertSame('installed', $written['demo_data_decided'] ?? null);
+	}
+
 	public function testALoadAlreadyRunningIsRefusedAndImportsNothing(): void {
 		$lock = $this->createMock(\OCP\Lock\ILockingProvider::class);
 		$lock->method('acquireLock')->willThrowException(new \OCP\Lock\LockedException('x'));

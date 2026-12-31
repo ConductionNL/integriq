@@ -24,6 +24,7 @@ namespace OCA\Integriq\Service\CaseSystem;
 
 use OCA\Integriq\Service\CallService;
 use OCA\Integriq\Service\ConnectionStore;
+use OCA\OpenRegister\Db\ObjectEntity;
 use Psr\Container\ContainerInterface;
 
 /**
@@ -76,17 +77,29 @@ class CallServiceCaseSystemTransport {
 			throw new CaseSystemRefusal(status: 409, message: 'The case system names source ' . $sourceId . ', which does not exist.');
 		}
 
+		return self::answerOf(log: $this->called(source: $source, method: $method, address: $address, options: $options));
+	}//end send()
+
+	/**
+	 * Call the case system and return the call log.
+	 *
+	 * @param ObjectEntity $source The case system source.
+	 * @param string $method The HTTP method.
+	 * @param string $address The case system address.
+	 * @param array $options The call options.
+	 *
+	 * @return array The call log object.
+	 */
+	private function called(ObjectEntity $source, string $method, string $address, array $options): array {
 		$location = (string)($source->getObject()['location'] ?? '');
-		$callService = $this->container->get(CallService::class);
-		$log = $callService->call(
+
+		return $this->container->get(CallService::class)->call(
 			source: $source,
 			endpoint: self::endpointOf(address: $address, location: $location),
 			method: $method,
 			config: $options
 		)->getObject();
-
-		return self::answerOf(log: $log);
-	}//end send()
+	}//end called()
 
 	/**
 	 * The endpoint on the source for an address.

@@ -58,6 +58,10 @@ class RISPollJob extends TimedJob {
 	/**
 	 * RISPollJob constructor.
 	 *
+	 * Not strictly time-sensitive; run when the system is available.
+	 *
+	 * Only one poll instance at a time to avoid duplicate updates.
+	 *
 	 * @param ITimeFactory $time Time factory for job scheduling.
 	 * @param IBabsConnectorServiceInterface $ibabsConnectorService iBabs connector service.
 	 * @param OrObjectService $orObjectService OR object service for sync records.
@@ -75,10 +79,8 @@ class RISPollJob extends TimedJob {
 
 		$this->setInterval(seconds: self::DEFAULT_INTERVAL);
 
-		// Not strictly time-sensitive; run when the system is available.
 		$this->setTimeSensitivity(sensitivity: IJob::TIME_INSENSITIVE);
 
-		// Only one poll instance at a time to avoid duplicate updates.
 		$this->setAllowParallelRuns(allow: false);
 
 	}//end __construct()

@@ -53,13 +53,7 @@ final class SamlCurrentAddress {
 	public function pin(string $address): callable {
 		$parts = parse_url($address);
 		$scheme = strtolower((string)($parts['scheme'] ?? 'https'));
-		$port = ($parts['port'] ?? null);
-		if ($port === null) {
-			$port = 443;
-			if ($scheme === 'http') {
-				$port = 80;
-			}
-		}
+		$port = ($parts['port'] ?? self::defaultPort(scheme: $scheme));
 
 		$server = [];
 		foreach (['REQUEST_URI', 'QUERY_STRING'] as $key) {
@@ -75,6 +69,19 @@ final class SamlCurrentAddress {
 		$_SERVER['REQUEST_URI'] = (string)($parts['path'] ?? '/');
 		unset($_SERVER['QUERY_STRING']);
 
+		return self::restorer(server: $server, basePath: $basePath);
+
+	}//end pin()
+
+	/**
+	 * The callable that puts the toolkit's address override and the request globals back.
+	 *
+	 * @param array<string,mixed> $server The request globals as they were.
+	 * @param mixed $basePath The toolkit's base path as it was.
+	 *
+	 * @return callable(): void Puts back what was there before.
+	 */
+	private static function restorer(array $server, mixed $basePath): callable {
 		return static function () use ($server, $basePath): void {
 			// The toolkit's defaults: no override, so it reads the request again.
 			Utils::setSelfProtocol(false);
@@ -91,6 +98,22 @@ final class SamlCurrentAddress {
 			}
 		};
 
-	}//end pin()
+	}//end restorer()
+
+	/**
+	 * The port a scheme uses when the address names none.
+	 *
+	 * @param string $scheme The lower-case scheme.
+	 *
+	 * @return integer 80 for http, 443 otherwise.
+	 */
+	private static function defaultPort(string $scheme): int {
+		if ($scheme === 'http') {
+			return 80;
+		}
+
+		return 443;
+
+	}//end defaultPort()
 
 }//end class

@@ -22,7 +22,7 @@
  *
  * @link https://www.integriq.nl
  *
- * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-opt-out-and-category-rules-run-first-and-do-not-change-req-dpa-014
+ * @spec openspec/specs/digital-post-adapter/spec.md#requirement-opt-out-and-category-rules-run-first-and-do-not-change-req-dpa-014
  */
 
 declare(strict_types=1);
@@ -44,7 +44,7 @@ use Throwable;
  *
  * Idempotent: a hashed address is never read again.
  *
- * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-opt-out-and-category-rules-run-first-and-do-not-change-req-dpa-014
+ * @spec openspec/specs/digital-post-adapter/spec.md#requirement-opt-out-and-category-rules-run-first-and-do-not-change-req-dpa-014
  */
 class Version2Date20261206120000 extends SimpleMigrationStep {
 
@@ -88,7 +88,7 @@ class Version2Date20261206120000 extends SimpleMigrationStep {
 	 *
 	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) -- the signature is SimpleMigrationStep's.
 	 *
-	 * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-opt-out-and-category-rules-run-first-and-do-not-change-req-dpa-014
+	 * @spec openspec/specs/digital-post-adapter/spec.md#requirement-opt-out-and-category-rules-run-first-and-do-not-change-req-dpa-014
 	 */
 	public function postSchemaChange(IOutput $output, Closure $schemaClosure, array $options): void {
 		$changed = 0;
@@ -153,14 +153,28 @@ class Version2Date20261206120000 extends SimpleMigrationStep {
 			return;
 		}
 
-		if ((int)$row->getUpdatedAt() > (int)$taken->getUpdatedAt()) {
-			$taken->setState((string)$row->getState());
-			$taken->setWithdrawnAt($row->getWithdrawnAt());
-			$taken->setUpdatedAt((int)$row->getUpdatedAt());
-			$this->mapper->update($taken);
-		}
-
+		$this->keepNewer(taken: $taken, row: $row);
 		$this->mapper->delete($row);
 
 	}//end rekey()
+
+	/**
+	 * Copy a row's state onto the row that already holds its key when the row is newer.
+	 *
+	 * @param OptOut $taken The row that holds the dedupe key.
+	 * @param OptOut $row   The row being rekeyed.
+	 *
+	 * @return void
+	 */
+	private function keepNewer(OptOut $taken, OptOut $row): void {
+		if ((int)$row->getUpdatedAt() <= (int)$taken->getUpdatedAt()) {
+			return;
+		}
+
+		$taken->setState((string)$row->getState());
+		$taken->setWithdrawnAt($row->getWithdrawnAt());
+		$taken->setUpdatedAt((int)$row->getUpdatedAt());
+		$this->mapper->update($taken);
+
+	}//end keepNewer()
 }//end class

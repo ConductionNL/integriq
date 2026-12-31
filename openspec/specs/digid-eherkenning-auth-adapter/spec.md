@@ -54,6 +54,7 @@ different organisations.
 - WHEN a DigiD assertion is processed
 - THEN the envelope `sub` is the per-service-provider pseudonym delivered by the polymorphie decryption
 - AND no BSN is ever present in integriq's memory beyond the broker library boundary
+- @e2e exclude covered by `tests/Unit/Auth/Idp/TrustAndPseudonymTest.php::testThePolymorphicPseudonymPassesThroughOrIsRefused` (phpunit); the service hands the per-service-provider pseudonym from the polymorphie decryption through unchanged (trimmed), an empty one is refused, and no BSN enters the call
 
 #### Scenario: Salted-HMAC fallback pseudonym when polymorphie is not contracted
 
@@ -82,12 +83,14 @@ side).
 - GIVEN a verified eHerkenning assertion at betrouwbaarheidsniveau EH3
 - WHEN the subject envelope is minted
 - THEN the envelope `trust` claim is `substantial`
+- @e2e exclude covered by `tests/Unit/Auth/Idp/TrustAndPseudonymTest.php::testTheTableMapsWhatTheSpecSaysItMaps` (phpunit); the mapper turns eherkenning `EH3` into `substantial`; backend behaviour with no browser surface
 
 #### Scenario: DigiD Hoog maps to high
 
 - GIVEN a verified DigiD assertion at niveau Hoog
 - WHEN the subject envelope is minted
 - THEN the envelope `trust` claim is `high`
+- @e2e exclude covered by `tests/Unit/Auth/Idp/TrustAndPseudonymTest.php::testTheTableMapsWhatTheSpecSaysItMaps` (phpunit); the mapper turns digid `Hoog` into `high`; backend behaviour with no browser surface
 
 #### Scenario: Unknown assurance level is rejected fail-closed
 
@@ -95,6 +98,7 @@ side).
 - WHEN integriq processes the callback
 - THEN no subject envelope is issued and the login fails with an auditable error
 - AND the failure reason does not leak assertion contents
+- @e2e exclude partly covered by `tests/Unit/Auth/Idp/TrustAndPseudonymTest.php::testAnUnknownLevelIsRefusedRatherThanLowered` and `testAnUnknownProviderIsRefused` (phpunit): an unmapped level ends in an `IdpAssertionException` and does not become `low`. That no envelope is issued and the failure is audited is not asserted at the callback yet; backend behaviour with no browser surface
 
 ### Requirement: One-time signed subject envelope handoff
 
@@ -154,12 +158,14 @@ redeemed in another tenant's context.
 - WHEN it is POSTed to the assertion consumer endpoint
 - THEN it is rejected because no outstanding request matches its `InResponseTo`
 - AND no envelope is issued
+- @e2e exclude covered by `tests/Unit/Auth/Idp/AssertionGuardTest.php::testAnUnsolicitedResponseIsRefused` (phpunit); a response with no `InResponseTo` is refused as answering no outstanding request; backend behaviour with no browser surface
 
 #### Scenario: Wrong-audience assertion is refused
 
 - GIVEN a valid assertion issued for a different Service Provider EntityID
 - WHEN integriq verifies it
 - THEN verification fails on the audience restriction and no envelope is issued
+- @e2e exclude covered by `tests/Unit/Auth/Idp/AssertionGuardTest.php::testAWrongAudienceIsRefused` (phpunit); an assertion for another Service Provider is refused as naming another audience; backend behaviour with no browser surface
 
 #### Scenario: Cross-tenant envelope redemption is refused
 

@@ -42,6 +42,22 @@ use OCP\IRequest;
 class ErrorSinkSettingsController extends Controller {
 
 	/**
+	 * The error sink form fields and the value each takes when the request leaves it out.
+	 *
+	 * @var array<string, mixed>
+	 */
+	private const FORM_DEFAULTS = [
+		'enabled' => false,
+		'kind' => ErrorSinkSettings::KIND_SENTRY,
+		'endpoint' => '',
+		'allowLocal' => false,
+		'minLevel' => ErrorSinkSettings::DEFAULT_MIN_LEVEL,
+		'apps' => ErrorSinkSettings::DEFAULT_APPS,
+		'headerName' => '',
+		'credentialName' => '',
+	];
+
+	/**
 	 * Constructor.
 	 *
 	 * @param IRequest $request The request.
@@ -76,22 +92,25 @@ class ErrorSinkSettingsController extends Controller {
 	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
 	public function setConfig(): JSONResponse {
 		try {
-			$stored = $this->settings->saveErrorSinkSettings(
-				values: [
-					'enabled' => $this->request->getParam('enabled', false),
-					'kind' => $this->request->getParam('kind', ErrorSinkSettings::KIND_SENTRY),
-					'endpoint' => $this->request->getParam('endpoint', ''),
-					'allowLocal' => $this->request->getParam('allowLocal', false),
-					'minLevel' => $this->request->getParam('minLevel', ErrorSinkSettings::DEFAULT_MIN_LEVEL),
-					'apps' => $this->request->getParam('apps', ErrorSinkSettings::DEFAULT_APPS),
-					'headerName' => $this->request->getParam('headerName', ''),
-					'credentialName' => $this->request->getParam('credentialName', ''),
-				]
-			);
+			$stored = $this->settings->saveErrorSinkSettings(values: $this->submitted());
 		} catch (InvalidArgumentException $e) {
 			return new JSONResponse(['error' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
 		}
 
 		return new JSONResponse($stored);
 	}//end setConfig()
+
+	/**
+	 * The submitted form values, each defaulted when the request leaves it out.
+	 *
+	 * @return array<string, mixed> The values by field name.
+	 */
+	private function submitted(): array {
+		$values = [];
+		foreach (self::FORM_DEFAULTS as $field => $default) {
+			$values[$field] = $this->request->getParam($field, $default);
+		}
+
+		return $values;
+	}//end submitted()
 }//end class

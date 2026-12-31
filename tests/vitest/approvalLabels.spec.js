@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -7,6 +7,7 @@
  *
  * @spec openspec/changes/archive/2026-11-29-approvals-verification-pack/tasks.md
  */
+
 import { describe, expect, it } from 'vitest'
 import {
 	APPROVAL_STATUSES,

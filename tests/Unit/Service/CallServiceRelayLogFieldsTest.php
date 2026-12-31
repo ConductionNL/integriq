@@ -27,6 +27,7 @@ use GuzzleHttp\Psr7\Response;
 use GuzzleHttp\Psr7\Utils;
 use OCA\Integriq\Outbound\Call\BodyCapturePolicy;
 use OCA\Integriq\Service\AuthenticationService;
+use OCA\Integriq\Service\Call\CallRequest;
 use OCA\Integriq\Service\BrokeredCallService;
 use OCA\Integriq\Service\CallService;
 use OCA\Integriq\Service\Security\SensitiveFieldRegistry;
@@ -35,6 +36,8 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\IAppConfig;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
@@ -46,13 +49,12 @@ use Twig\Loader\ArrayLoader;
  *
  * The call_log schema is append-only, so a field a caller wants on the record
  * has to be on it when it is first saved: these tests read the one save.
- *
- * @covers \OCA\Integriq\Service\CallService
- * @uses \OCA\Integriq\Service\Call\CallRequest
- * @uses \OCA\Integriq\Service\Call\FinishedCall
- * @uses \OCA\Integriq\Outbound\Call\BodyCapturePolicy
- * @uses \OCA\Integriq\Service\Security\SensitiveFieldRegistry
  */
+#[CoversClass(\OCA\Integriq\Service\CallService::class)]
+#[UsesClass(\OCA\Integriq\Service\Call\CallRequest::class)]
+#[UsesClass(\OCA\Integriq\Service\Call\FinishedCall::class)]
+#[UsesClass(\OCA\Integriq\Outbound\Call\BodyCapturePolicy::class)]
+#[UsesClass(\OCA\Integriq\Service\Security\SensitiveFieldRegistry::class)]
 class CallServiceRelayLogFieldsTest extends TestCase {
 
 	/**
@@ -68,7 +70,7 @@ class CallServiceRelayLogFieldsTest extends TestCase {
 	 * @return CallService
 	 */
 	private function service(): CallService {
-		$objectService = $this->createMock(originalClassName: ObjectService::class);
+		$objectService = $this->createMock(ObjectService::class);
 		$objectService->method('saveObject')->willReturnCallback(
 			function ($object = [], ObjectSaveOptions $options = new ObjectSaveOptions()) {
 				$this->saved[] = ['object' => $object, 'schema' => $options->target->schema];
@@ -79,31 +81,31 @@ class CallServiceRelayLogFieldsTest extends TestCase {
 			}
 		);
 
-		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$appConfig = $this->createMock(IAppConfig::class);
 		$appConfig->method('hasKey')->willReturn(false);
 		$appConfig->method('getValueInt')->willReturnArgument(2);
 
-		$clock = $this->createMock(originalClassName: ClockInterface::class);
+		$clock = $this->createMock(ClockInterface::class);
 		$clock->method('now')->willReturn(new DateTimeImmutable('2026-11-25T12:00:00+00:00'));
 
-		$brokered = $this->createMock(originalClassName: BrokeredCallService::class);
+		$brokered = $this->createMock(BrokeredCallService::class);
 		$brokered->method('hasCredentialRef')->willReturn(false);
 
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(IUserSession::class);
 		$session->method('getUser')->willReturn(null);
 
 		$service = new CallService(
 			objectService: $objectService,
 			loader: new ArrayLoader([]),
-			authenticationService: $this->createMock(originalClassName: AuthenticationService::class),
+			authenticationService: $this->createMock(AuthenticationService::class),
 			appConfig: $appConfig,
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			logger: $this->createMock(LoggerInterface::class),
 			brokeredCallService: $brokered,
 			sensitiveFieldRegistry: new SensitiveFieldRegistry(),
 			bodyCapturePolicy: new BodyCapturePolicy(appConfig: $appConfig, clock: $clock, userSession: $session),
 		);
 
-		$client = $this->createMock(originalClassName: Client::class);
+		$client = $this->createMock(Client::class);
 		$client->method('request')->willReturn(new Response(200, ['Content-Type' => 'application/json'], '{"jsonrpc":"2.0","id":1,"result":{}}'));
 		$property = new ReflectionProperty(CallService::class, 'client');
 		$property->setValue($service, $client);
@@ -150,15 +152,18 @@ class CallServiceRelayLogFieldsTest extends TestCase {
 	private function relay(array $logFields): void {
 		$this->service()->relay(
 			source: $this->source(),
-			endpoint: 'mcp',
-			method: 'POST',
-			config: [
+			request: new CallRequest(
+				endpoint: 'mcp',
+				method: 'POST',
+				config: [
 				'body' => '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"search","arguments":{"q":"secret"}}}',
 				'logFields' => $logFields,
 			],
-			sink: Utils::streamFor(''),
-			onHeaders: static function (): void {
-			}
+				sink: Utils::streamFor(''),
+				onHeaders: static function (): void {
+			},
+				withholdBodies: true
+			)
 		);
 	}//end relay()
 

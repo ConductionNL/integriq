@@ -87,7 +87,7 @@ class EventServiceProductHoldTest extends TestCase {
 			synchronizationService: $this->createMock(SynchronizationService::class),
 			jobService: $this->createMock(JobService::class),
 			callService: $this->createMock(CallService::class),
-			engineFlowRunner: $this->createMock(originalClassName: EngineFlowRunnerInterface::class),
+			engineFlowRunner: $this->createMock(EngineFlowRunnerInterface::class),
 			productGate: $gate,
 		);
 	}//end service()
@@ -122,6 +122,8 @@ class EventServiceProductHoldTest extends TestCase {
 	 * A revoked product subscription abandons the delivery and calls nothing.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/api-product-gateway/spec.md#scenario-a-revoked-consumer-stops-receiving
 	 */
 	public function testARevokedConsumerStopsReceiving(): void {
 		$posted = [];

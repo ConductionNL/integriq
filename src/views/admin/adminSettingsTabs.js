@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  */
@@ -81,21 +81,19 @@ function inboundConnectionSections() {
 }
 
 /**
- * The Connections tab's sections for apps and trackers outside: the Outlook add-in and the issue sync.
+ * The Connections tab's sections for apps and trackers outside: the Outlook add-in, the GitHub App
+ * (the registration of the `github-app` source) and the pointer to the issue sync's flows.
  *
- * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-has-an-admin-screen-drawn-first-req-its-009
+ * @spec openspec/changes/integrations-as-flow-configuration/specs/issue-tracker-sync/spec.md#requirement-the-old-github-issue-sync-runs-no-more-req-its-021
+ * @spec openspec/specs/github-app-connection/spec.md#requirement-the-github-app-is-connected-through-the-github-app-sources-registration-req-gha-011
  * @return {Array<{component: string, title: string}>} The sections.
  */
 function outboundConnectionSections() {
 	return [
 		section('OutlookAddinSettings', t('integriq', 'Outlook add-in')),
-		// The shared GitHub App connection every GitHub feature uses (board IqGitHubAppConnection).
-		section(
-			'GitHubAppConnectionSettings',
-			t('integriq', 'GitHub App connection'),
-		),
-		// Full width: three key-value maps and the run journal (board IqIssueTrackerSync).
-		section('IssueTrackerSyncSettings', t('integriq', 'Issue sync'), true),
+		section('GitHubAppSettings', t('integriq', 'GitHub App')),
+		// The old sync screen is retired: GitHub issues sync as flows (REQ-ITS-021).
+		section('IssueSyncPointer', t('integriq', 'Issue sync')),
 	]
 }
 

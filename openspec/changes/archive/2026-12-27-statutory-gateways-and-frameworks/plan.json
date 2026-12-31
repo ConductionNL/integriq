@@ -1,0 +1,151 @@
+{
+  "change": "statutory-gateways-and-frameworks",
+  "project": "integriq",
+  "repo": "ConductionNL/integriq",
+  "base_branch": "main",
+  "tracking_issue": 5192,
+  "feature_branch": "feature/5192/statutory-gateways-and-frameworks",
+  "created": "2026-12-24",
+  "tasks": [
+    {
+      "id": 1,
+      "title": "Implement (`standard`, `claimLevel`, `claimEvidence`, a standard facet, and the claim wording carried in the data so no screen has to remember it)",
+      "status": "done"
+    },
+    {
+      "id": 2,
+      "title": "Test (an entry with no standard, with no evidence, or with an unknown level fails registration naming itself)",
+      "status": "done"
+    },
+    {
+      "id": 3,
+      "title": "The catalogue's standard facet in the UI, which reads `GET /api/gateways?standard=` (29 Sep): there was no catalogue page, so it is `src/dialogs/GatewayCatalogueDialog.vue`, opened by Sources > **Statutory gateways**. Te",
+      "status": "done"
+    },
+    {
+      "id": 4,
+      "title": "Implement (any number of selectable brokers from configuration, the previous choice kept in an audit trail, and a failure before the call when the broker is missing or unconfigured)",
+      "status": "done"
+    },
+    {
+      "id": 5,
+      "title": "Test (two configured brokers, a move between them, an unconfigured one, and a selected broker nobody configured)",
+      "status": "done"
+    },
+    {
+      "id": 6,
+      "title": "Implement (message schemas, catalogue entries, delivery over the shared transport rather than a client per adapter)",
+      "status": "done"
+    },
+    {
+      "id": 7,
+      "title": "Test (a valid send, an invalid message refused before transmission, and a refusal from the other side recorded as a replayable failed delivery)",
+      "status": "done"
+    },
+    {
+      "id": 8,
+      "title": "Seeded mock-mode sources per `source-management`, once the statutory endpoints are known.",
+      "status": "pending"
+    },
+    {
+      "id": 9,
+      "title": "Implement (two lists per route, each handed obligation naming its consumer duty, and the route id with its met obligations recorded at the moment of receipt)",
+      "status": "done"
+    },
+    {
+      "id": 10,
+      "title": "Test",
+      "status": "done"
+    },
+    {
+      "id": 11,
+      "title": "Implement (reference plus instruction, an inline document refused, the returned identifier recorded, a refusal visible as a failed delivery)",
+      "status": "done"
+    },
+    {
+      "id": 12,
+      "title": "Test (a refused publication is replayable)",
+      "status": "done"
+    },
+    {
+      "id": 13,
+      "title": "Implement (a named binding resolving to OpenRegister or an external Zaken API, and a reachability test that marks the binding usable only when it answers)",
+      "status": "done"
+    },
+    {
+      "id": 14,
+      "title": "Test (a reachable external registry, one that asks for credentials, a wrong base URL, and an empty one)",
+      "status": "done"
+    },
+    {
+      "id": 15,
+      "title": "Routing the ZGW reads and writes through the binding. The binding and its test are here; the call sites move once the external adapter lands.",
+      "status": "pending"
+    },
+    {
+      "id": 16,
+      "title": "Implement (a bridge that authenticates with a token stored hashed, revocation from the administration surface, and the bridge named as the transport in the call log)",
+      "status": "done"
+    },
+    {
+      "id": 17,
+      "title": "Test (a loopback bridge, a revoked one, a gateway naming no bridge, and a token that no longer authenticates)",
+      "status": "done"
+    },
+    {
+      "id": 18,
+      "title": "Implement (declared jurisdiction, an overview with a comma-separated export, and `unknown` beside `jurisdictionDeclared: false` so an absent value can never read as a checked one)",
+      "status": "done"
+    },
+    {
+      "id": 19,
+      "title": "Test",
+      "status": "done"
+    },
+    {
+      "id": 20,
+      "title": "The overview screen itself, which reads `GET /api/gateways/overview` (29 Sep): the \"Where data goes\" section of the same dialog, an undeclared jurisdiction reading \"Not declared\", with **Download the overview** on `GET /",
+      "status": "done"
+    },
+    {
+      "id": 21,
+      "title": "Implement (registration, the returned identifier recorded, and an unresolvable property reference refused before sending, checked through the `bag` property source rather than a second lookup)",
+      "status": "done"
+    },
+    {
+      "id": 22,
+      "title": "Test",
+      "status": "done"
+    },
+    {
+      "id": 23,
+      "title": "Implement",
+      "status": "done"
+    },
+    {
+      "id": 24,
+      "title": "Test (`tests/Unit/EventListener/GatewayDeliveryRequestedListenerTest.php`, real adapters, only the transport and the BAG lookup doubled)",
+      "status": "done"
+    },
+    {
+      "id": 25,
+      "title": "Hand dossiq the case-type half: the WKPB flag and the registry binding declaration, and say that C-integrations-3 stays with dossiq's term model, cluster 18 (dossiq#3189)",
+      "status": "done"
+    },
+    {
+      "id": 26,
+      "title": "Tell the opencatalogi lane that the Wet elektronisch publiceren gateway sits under cluster 50, and agree the instruction shape (opencatalogi#1671 states the shape and asks for confirmation)",
+      "status": "done"
+    },
+    {
+      "id": 27,
+      "title": "Record C-integrations-23 as already answered, so it is not rediscovered (proposal \"What this change does not build\", and dossiq#3189)",
+      "status": "done"
+    },
+    {
+      "id": 28,
+      "title": "Test (`tests/e2e/statutory-gateways-catalogue.spec.ts`, `tests/e2e/statutory-gateways-registry-binding.spec.ts`, `tests/e2e/statutory-gateways-bridge.spec.ts`, `openspec validate statutory-gateways-and-frameworks --stric",
+      "status": "done"
+    }
+  ]
+}

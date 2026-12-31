@@ -305,7 +305,7 @@ class ZgwDocumentDeliveryTest extends TestCase {
 	 */
 	private function assertCleanupUnlocksThenDeletes(): void {
 		$count = count($this->sent);
-		$this->assertGreaterThanOrEqual(expected: 2, actual: $count);
+		$this->assertGreaterThanOrEqual(minimum: 2, actual: $count);
 		$unlock = $this->sent[($count - 2)];
 		$delete = $this->sent[($count - 1)];
 		$this->assertSame(expected: ['POST', self::DOCUMENT . '/unlock'], actual: [$unlock['method'], $unlock['address']]);

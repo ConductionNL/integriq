@@ -205,16 +205,6 @@ class SamlServiceProviderAdapter implements GovernmentIdpAdapterInterface {
 	 * @throws IdpAssertionException When the metadata cannot be used.
 	 */
 	private function settings(string $certificate, string $privateKey): array {
-		$requestedContext = $this->floorSpellings();
-		$comparison = 'exact';
-		if (count($requestedContext) === 1) {
-			$comparison = 'minimum';
-		}
-
-		if ($requestedContext === []) {
-			$requestedContext = false;
-		}
-
 		return [
 			'strict' => true,
 			'debug' => false,
@@ -226,25 +216,69 @@ class SamlServiceProviderAdapter implements GovernmentIdpAdapterInterface {
 				'privateKey' => $privateKey,
 			],
 			'idp' => $this->identityProvider(),
-			'security' => [
-				'authnRequestsSigned' => true,
-				'wantAssertionsSigned' => true,
-				'wantMessagesSigned' => false,
-				'wantAssertionsEncrypted' => $this->registration->credential(role: 'decryption') !== '',
-				'wantNameId' => false,
-				'wantXMLValidation' => true,
-				'requestedAuthnContext' => $requestedContext,
-				'requestedAuthnContextComparison' => $comparison,
-				'rejectUnsolicitedResponsesWithInResponseTo' => true,
-				'relaxDestinationValidation' => false,
-				'destinationStrictlyMatches' => true,
-				'rejectDeprecatedAlgorithm' => true,
-				'signatureAlgorithm' => 'http://www.w3.org/2001/04/xmldsig-more#rsa-sha256',
-				'digestAlgorithm' => 'http://www.w3.org/2001/04/xmlenc#sha256',
-			],
+			'security' => $this->securitySettings(),
 		];
 
 	}//end settings()
+
+	/**
+	 * The toolkit's security settings: signed requests and assertions, SHA-256, strict destinations.
+	 *
+	 * @return array<string, mixed> The `security` part of the toolkit's settings.
+	 */
+	private function securitySettings(): array {
+		$requestedContext = $this->floorSpellings();
+
+		return [
+			'authnRequestsSigned' => true,
+			'wantAssertionsSigned' => true,
+			'wantMessagesSigned' => false,
+			'wantAssertionsEncrypted' => $this->registration->credential(role: 'decryption') !== '',
+			'wantNameId' => false,
+			'wantXMLValidation' => true,
+			'requestedAuthnContext' => $this->contextRequest(spellings: $requestedContext),
+			'requestedAuthnContextComparison' => $this->contextComparison(spellings: $requestedContext),
+			'rejectUnsolicitedResponsesWithInResponseTo' => true,
+			'relaxDestinationValidation' => false,
+			'destinationStrictlyMatches' => true,
+			'rejectDeprecatedAlgorithm' => true,
+			'signatureAlgorithm' => 'http://www.w3.org/2001/04/xmldsig-more#rsa-sha256',
+			'digestAlgorithm' => 'http://www.w3.org/2001/04/xmlenc#sha256',
+		];
+
+	}//end securitySettings()
+
+	/**
+	 * The authentication contexts to ask for, or false to ask for none.
+	 *
+	 * @param array<int,string> $spellings The spellings at or above the floor.
+	 *
+	 * @return array<int,string>|false The spellings, or false when there are none.
+	 */
+	private function contextRequest(array $spellings): array|false {
+		if ($spellings === []) {
+			return false;
+		}
+
+		return $spellings;
+
+	}//end contextRequest()
+
+	/**
+	 * How the identity provider compares the contexts: a single spelling is a minimum, several are exact.
+	 *
+	 * @param array<int,string> $spellings The spellings at or above the floor.
+	 *
+	 * @return string The comparison.
+	 */
+	private function contextComparison(array $spellings): string {
+		if (count($spellings) === 1) {
+			return 'minimum';
+		}
+
+		return 'exact';
+
+	}//end contextComparison()
 
 
 	/**
@@ -270,6 +304,23 @@ class SamlServiceProviderAdapter implements GovernmentIdpAdapterInterface {
 			throw new IdpAssertionException(message: 'The identity provider metadata could not be read ('.$exception::class.').');
 		}
 
+		$idp = $this->assertUsableMetadata(parsed: $parsed);
+		$this->idp = $idp;
+
+		return $idp;
+
+	}//end identityProvider()
+
+	/**
+	 * The identity provider part of parsed metadata, once it offers https Redirect sign-on and a signing certificate.
+	 *
+	 * @param array<string, mixed> $parsed What the metadata parser answered.
+	 *
+	 * @return array<string, mixed> The `idp` part.
+	 *
+	 * @throws IdpAssertionException When the metadata offers no usable sign-on service or signing certificate.
+	 */
+	private function assertUsableMetadata(array $parsed): array {
 		$idp = ($parsed['idp'] ?? null);
 		if (is_array($idp) === false || (string)($idp['singleSignOnService']['url'] ?? '') === '') {
 			throw new IdpAssertionException(message: 'The identity provider metadata offers no HTTP Redirect sign-on service.');
@@ -283,11 +334,9 @@ class SamlServiceProviderAdapter implements GovernmentIdpAdapterInterface {
 			throw new IdpAssertionException(message: 'The identity provider metadata carries no signing certificate.');
 		}
 
-		$this->idp = $idp;
-
 		return $idp;
 
-	}//end identityProvider()
+	}//end assertUsableMetadata()
 
 	/**
 	 * The certificate and the private key one credential holds, both PEM.

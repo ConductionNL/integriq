@@ -15,7 +15,7 @@
  *
  * @link https://www.integriq.nl
  *
- * @spec openspec/changes/flow-node-gaps/specs/flow-sync-steps/spec.md#requirement-one-synchronization-reads-many-scopes-each-with-its-own-cursor-req-fng-002
+ * @spec openspec/specs/flow-sync-steps/spec.md#requirement-one-synchronization-reads-many-scopes-each-with-its-own-cursor-req-fng-002
  */
 
 declare(strict_types=1);
@@ -37,7 +37,7 @@ final class SourceReadScope {
 	 * @param array<string, mixed> $variables The template variables.
 	 * @param string               $cursorKey The cursor key, '' for the synchronization's own cursor.
 	 *
-	 * @spec openspec/changes/flow-node-gaps/specs/flow-sync-steps/spec.md#requirement-one-synchronization-reads-many-scopes-each-with-its-own-cursor-req-fng-002
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-one-synchronization-reads-many-scopes-each-with-its-own-cursor-req-fng-002
 	 */
 	public function __construct(
 		public readonly array $variables=[],

@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -11,6 +11,7 @@
  * The synchronization is seeded through the OpenRegister object API and
  * removed afterwards; nothing depends on demo data.
  */
+
 import type { ApiClient } from './workflows/_fixture.ts'
 
 import { expect, test } from '@playwright/test'

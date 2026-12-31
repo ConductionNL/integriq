@@ -1,0 +1,16 @@
+{
+  "change": "tempo-ids-on-contracts",
+  "project": "integriq",
+  "repo": "ConductionNL/integriq",
+  "base_branch": "main",
+  "tracking_issue": 5300,
+  "feature_branch": "feature/5300/tempo-ids-on-contracts",
+  "created": "2026-12-26",
+  "tasks": [
+    {"id": 1, "title": "Record the decision on derived uuids", "status": "done"},
+    {"id": 2, "title": "tempo-worklog-to-time-entry writes no sourceRef", "status": "done"},
+    {"id": 3, "title": "tempo-reconcile reads the contracts", "status": "done"},
+    {"id": 4, "title": "tempo-worklog-outbound uses the contract", "status": "done"},
+    {"id": 5, "title": "Prove on cloud", "status": "todo"}
+  ]
+}

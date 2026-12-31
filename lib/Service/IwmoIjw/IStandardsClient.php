@@ -207,11 +207,7 @@ class IStandardsClient implements IwmoIjwProviderInterface {
 		$request = new BerichtRequest(url: $this->baseUrl(sourceConfiguration: $sourceConfiguration) . self::DEFAULT_PATH);
 		$request->authConfig = (array)($sourceConfiguration['authentication'] ?? []);
 		$request->useMtls = $this->mtlsConfigResolver->isMtlsConfigured(authConfig: $request->authConfig);
-		$request->headers = [
-			'Content-Type' => 'application/xml',
-			'Accept' => 'application/xml, application/json',
-			'X-Berichttype' => $berichttype,
-		];
+		$request->headers = ['Content-Type' => 'application/xml', 'Accept' => 'application/xml, application/json', 'X-Berichttype' => $berichttype];
 		if ($request->useMtls === false) {
 			// Token mode (default) — unchanged from before this change.
 			$request->headers['Authorization'] = $this->buildAuthorizationHeader(sourceConfiguration: $sourceConfiguration);
@@ -365,6 +361,22 @@ class IStandardsClient implements IwmoIjwProviderInterface {
 	 * @throws IwmoIjwProviderException When the credential is missing or undecryptable.
 	 */
 	private function buildAuthorizationHeader(array $sourceConfiguration): string {
+		$token = $this->decryptedToken(sourceConfiguration: $sourceConfiguration);
+		$scheme = (string)($sourceConfiguration['authentication']['scheme'] ?? self::DEFAULT_AUTH_SCHEME);
+
+		return $scheme . ' ' . $token;
+	}//end buildAuthorizationHeader()
+
+	/**
+	 * The API token from the source configuration, decrypted.
+	 *
+	 * @param array<string,mixed> $sourceConfiguration The source configuration.
+	 *
+	 * @return string The plaintext token.
+	 *
+	 * @throws IwmoIjwProviderException When the token is missing or cannot be decrypted.
+	 */
+	private function decryptedToken(array $sourceConfiguration): string {
 		$encrypted = (string)($sourceConfiguration['authentication']['encryptedToken'] ?? '');
 		if ($encrypted === '') {
 			throw new IwmoIjwProviderException(
@@ -374,15 +386,12 @@ class IStandardsClient implements IwmoIjwProviderInterface {
 		}
 
 		try {
-			$token = $this->crypto->decrypt($encrypted);
+			return $this->crypto->decrypt($encrypted);
 		} catch (Throwable $exception) {
 			throw new IwmoIjwProviderException(
 				message: 'The stored iStandaarden API token could not be decrypted: ' . $exception->getMessage()
 			);
 		}
 
-		$scheme = (string)($sourceConfiguration['authentication']['scheme'] ?? self::DEFAULT_AUTH_SCHEME);
-
-		return $scheme . ' ' . $token;
-	}//end buildAuthorizationHeader()
+	}//end decryptedToken()
 }//end class

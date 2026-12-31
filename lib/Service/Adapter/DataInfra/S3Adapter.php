@@ -407,13 +407,7 @@ class S3Adapter extends AbstractCategoryAdapterProvider {
 	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) register/schema/objectId are mandated by
 	 *   IntegrationProvider but this adapter is instance-scoped, not object-scoped.
 	 */
-	public function update(
-		string $register,
-		string $schema,
-		string $objectId,
-		string $entityId,
-		array $payload,
-	): array {
+	public function update(string $register, string $schema, string $objectId, string $entityId, array $payload): array {
 		$parts = explode('/', $entityId, 2);
 		if (count($parts) !== 2 || $parts[0] === '' || $parts[1] === '') {
 			throw new DoesNotExistException('Expected entityId shape "bucket/key", got: ' . $entityId);

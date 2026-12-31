@@ -18,7 +18,7 @@
         "paginationMode": "bodyToken",
         "query": {
             "expand": "changelog",
-            "fields": "*all",
+            "fields": "{{ variables.fields|default('*all') }}",
             "jql": "{% if variables.projects|default([])|length > 0 %}project in (\"{{ variables.projects|join('\", \"') }}\") AND {% endif %}({% if cursorDate %}(updated >= \"{{ cursorDate|date('Y/m/d H:i', variables.timeZone|default('UTC')) }}\"){% else %}(created is not EMPTY){% endif %}{% if retryOriginIds|length > 0 %} OR id in ({{ retryOriginIds|join(', ') }}){% endif %}) ORDER BY updated ASC",
             "maxResults": 100
         },

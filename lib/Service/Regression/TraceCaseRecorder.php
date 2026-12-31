@@ -103,13 +103,22 @@ class TraceCaseRecorder implements TraceCaseRecorderInterface {
 			_multitenancy: false
 		);
 
-		$redacted = array_merge(
+		return array_merge($case, ['id' => (string)$saved->getUuid(), 'redactedPaths' => $this->redactedOf(case: $case)]);
+	}//end record()
+
+	/**
+	 * The paths of a case that still hold a redacted value.
+	 *
+	 * @param array<string,mixed> $case The case
+	 *
+	 * @return list<string> The paths, input first
+	 */
+	private function redactedOf(array $case): array {
+		return array_merge(
 			self::redactedPaths(data: $case['input'], prefix: 'input'),
 			self::redactedPaths(data: $case['expectedOutput'], prefix: 'expectedOutput')
 		);
-
-		return array_merge($case, ['id' => (string)$saved->getUuid(), 'redactedPaths' => $redacted]);
-	}//end record()
+	}//end redactedOf()
 
 	/**
 	 * The trace's step to record, with the `subjectId` of what ran in it.

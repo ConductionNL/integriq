@@ -108,10 +108,7 @@ class LogBrokerTransport implements BrokerTransportInterface {
 			]
 		);
 
-		return BrokerResult::unconfigured(
-			self::BROKER_ID,
-			'Broker not configured: this subscription points at the dormant transport.'
-		);
+		return BrokerResult::unconfigured(self::BROKER_ID, 'Broker not configured: this subscription points at the dormant transport.');
 
 	}//end publish()
 

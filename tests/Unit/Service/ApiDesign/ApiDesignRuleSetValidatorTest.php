@@ -24,6 +24,7 @@ use OCA\Integriq\Service\ApiDesign\ApiDesignRuleSetValidator;
 use OCA\Integriq\Service\ApiDesign\Check\RuleCheckInterface;
 use OCA\Integriq\Service\ApiDesign\JsonPathSelector;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -107,10 +108,10 @@ class ApiDesignRuleSetValidatorTest extends TestCase {
 	}//end noRules()
 
 	/**
-	 * @dataProvider noRules
 	 *
 	 * @param array<string, mixed> $ruleSet The rule set.
 	 */
+	#[DataProvider('noRules')]
 	public function testARuleSetWithoutAListOfRulesStopsThere(array $ruleSet): void {
 		$this->check->expects($this->never())->method('invalidOptions');
 

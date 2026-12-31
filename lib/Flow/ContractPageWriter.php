@@ -65,7 +65,7 @@ class ContractPageWriter {
 	 *
 	 * @return self The withholding copy.
 	 *
-	 * @spec openspec/changes/flow-node-gaps/specs/flow-sync-steps/spec.md#requirement-a-dry-run-performs-the-reading-steps-and-simulates-the-writing-steps-req-fng-003
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-a-dry-run-performs-the-reading-steps-and-simulates-the-writing-steps-req-fng-003
 	 */
 	public function withholding(): self {
 		$copy = clone $this;
@@ -78,7 +78,7 @@ class ContractPageWriter {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/flow-node-gaps/specs/flow-sync-steps/spec.md#requirement-a-dry-run-performs-the-reading-steps-and-simulates-the-writing-steps-req-fng-003
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-a-dry-run-performs-the-reading-steps-and-simulates-the-writing-steps-req-fng-003
 	 */
 	public function commits(): bool {
 		return $this->withholding === false;
@@ -89,7 +89,7 @@ class ContractPageWriter {
 	 *
 	 * @return array<string, bool>
 	 *
-	 * @spec openspec/changes/flow-node-gaps/specs/flow-sync-steps/spec.md#requirement-a-dry-run-performs-the-reading-steps-and-simulates-the-writing-steps-req-fng-003
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-a-dry-run-performs-the-reading-steps-and-simulates-the-writing-steps-req-fng-003
 	 */
 	public function reportExtras(): array {
 		return array_filter(['simulated' => $this->withholding]);

@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -7,6 +7,7 @@
  *
  * @spec exclude Structural invariant of the shipped manifest; no behavioural spec.
  */
+
 import * as fs from 'fs'
 import * as path from 'path'
 import { describe, expect, it } from 'vitest'

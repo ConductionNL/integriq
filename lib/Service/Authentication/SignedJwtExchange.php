@@ -50,7 +50,7 @@ use Symfony\Component\HttpFoundation\Exception\BadRequestException;
  * - `marginSeconds` (default 60), `defaultLifetimeSeconds` (default 3600)
  * - `rejectKeyPrefixes`: values the key must not start with (a personal token pasted as the key)
  *
- * @spec openspec/changes/signed-jwt-exchange-authentication/specs/source-authentication/spec.md#requirement-a-source-authenticates-by-a-signed-jwt-token-exchange-req-sja-001
+ * @spec openspec/specs/source-authentication/spec.md#requirement-a-source-authenticates-by-a-signed-jwt-token-exchange-req-sja-001
  */
 final class SignedJwtExchange {
 	/**
@@ -115,7 +115,7 @@ final class SignedJwtExchange {
 	 *
 	 * @throws BadRequestException When the configuration is unusable or the endpoint refuses.
 	 *
-	 * @spec openspec/changes/signed-jwt-exchange-authentication/specs/source-authentication/spec.md#requirement-a-source-authenticates-by-a-signed-jwt-token-exchange-req-sja-001
+	 * @spec openspec/specs/source-authentication/spec.md#requirement-a-source-authenticates-by-a-signed-jwt-token-exchange-req-sja-001
 	 */
 	public function token(#[SensitiveParameter] array $configuration, Closure $assertUrl, Closure $render): string {
 		$exchange = $this->exchange(configuration: $configuration, render: $render);
@@ -333,7 +333,7 @@ final class SignedJwtExchange {
 	 *
 	 * @throws BadRequestException When the key cannot sign.
 	 *
-	 * @spec openspec/changes/signed-jwt-exchange-authentication/specs/source-authentication/spec.md#requirement-a-source-authenticates-by-a-signed-jwt-token-exchange-req-sja-001
+	 * @spec openspec/specs/source-authentication/spec.md#requirement-a-source-authenticates-by-a-signed-jwt-token-exchange-req-sja-001
 	 */
 	public static function sign(array $claims, #[SensitiveParameter] string $key, string $algorithm): string {
 		$input     = self::base64Url(json: ['alg' => $algorithm, 'typ' => 'JWT']).'.'.self::base64Url(json: $claims);

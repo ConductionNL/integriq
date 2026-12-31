@@ -55,7 +55,7 @@ final class ExecutionTraceServiceTest extends TestCase {
 		$service = new ExecutionTraceService($orObjectService, $this->createMock(ContainerInterface::class), $this->createMock(LoggerInterface::class));
 
 		$trace = new ExecutionTraceContext(entryPoint: 'endpoint', entryPointId: 'ep-1', traceId: 'trace-abc');
-		$trace->addStep(type: 'rule', name: 'r1', timing: 'before', status: 'success');
+		$trace->addStep(type: 'rule', name: 'r1', status: 'success', detail: ['timing' => 'before']);
 
 		$result = $service->persist(trace: $trace, status: 'success');
 
@@ -112,6 +112,8 @@ final class ExecutionTraceServiceTest extends TestCase {
 	 * linked via replayOf, isReplay: true, dryRun: true.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/execution-trace/spec.md#scenario-a-dry-run-replay-of-a-failed-sync-entrypoint-trace-makes-no-writes
 	 */
 	public function testDryRunReplayOfSyncTraceForwardsIsTestTrue(): void {
 		$originalTrace = ObjectServiceMockBuilder::objectEntity(
@@ -184,6 +186,8 @@ final class ExecutionTraceServiceTest extends TestCase {
 	 * REQ-006).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/execution-trace/spec.md#scenario-a-forced-replay-of-a-failed-sync-entrypoint-trace-writes-for-real
 	 */
 	public function testForcedReplayOfSyncTraceForwardsIsTestFalse(): void {
 		$originalTrace = ObjectServiceMockBuilder::objectEntity(
@@ -220,6 +224,8 @@ final class ExecutionTraceServiceTest extends TestCase {
 	 * replayMessage() (which would dispatch for real) — REQ-005.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/execution-trace/spec.md#scenario-a-dry-run-replay-of-a-webhook-event-entrypoint-trace-never-dispatches
 	 */
 	public function testDryRunReplayOfEventTraceNeverDispatches(): void {
 		$originalTrace = ObjectServiceMockBuilder::objectEntity(

@@ -41,6 +41,7 @@ use OCA\Integriq\Tests\Helpers\MigrationSimulatingObjectService;
 use OCA\OpenRegister\Service\Credential\CredentialMint;
 use OCA\OpenRegister\Service\Credential\CredentialMintOptions;
 use OCA\OpenRegister\Db\ObjectEntity;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\AbstractLogger;
@@ -390,9 +391,7 @@ class ValueMintBroker {
 	}//end resolveInjectable()
 }//end class
 
-/**
- * @covers \OCA\Integriq\Service\Security\InlineSecretMigrationExecutor
- */
+#[CoversClass(\OCA\Integriq\Service\Security\InlineSecretMigrationExecutor::class)]
 class InlineSecretMigrationExecutorTest extends TestCase {
 
 	private const SECRET = 'super-secret-live-apikey-DO-NOT-LEAK';
@@ -486,6 +485,10 @@ class InlineSecretMigrationExecutorTest extends TestCase {
 	 * field — proven by a raw `_render: false` re-read after the save.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/source-credential-custody/spec.md#scenario-verified-round-trip-writes-the-ref-and-nulls-the-inline-value
+	 *
+	 * @spec openspec/specs/source-credential-custody/spec.md#scenario-an-inline-api-key-moves-to-the-broker
 	 */
 	public function testHappyPathWritesNestedRefAndNullsInlineField(): void {
 		$this->objectService->seed('src-1', ['name' => 'API source', 'apikey' => self::SECRET], self::OWNER, self::ORG);
@@ -509,11 +512,32 @@ class InlineSecretMigrationExecutorTest extends TestCase {
 	}//end testHappyPathWritesNestedRefAndNullsInlineField()
 
 	/**
+	 * A source with two inline secrets: the second field's save starts from the data
+	 * the first field's persisted save left, so both end up migrated.
+	 *
+	 * @return void
+	 */
+	public function testTwoSecretsOnOneSourceAreBothMigrated(): void {
+		$this->objectService->seed('src-1', ['name' => 'Two secrets', 'apikey' => self::SECRET, 'password' => self::SECRET], self::OWNER, self::ORG);
+
+		$result = $this->executor->migrateAll();
+
+		$this->assertSame(2, $result['migrated']);
+		$this->assertSame(0, $result['failed']);
+		$this->assertNull($this->rawField('src-1', 'apikey'), 'The first secret stays nulled after the second save.');
+		$this->assertNull($this->rawField('src-1', 'password'));
+		$this->assertIsArray($this->rawRef('src-1', 'apikey'), 'The first reference survives the second save.');
+		$this->assertIsArray($this->rawRef('src-1', 'password'));
+	}//end testTwoSecretsOnOneSourceAreBothMigrated()
+
+	/**
 	 * CONTRACT: resolveInjectable is called with actingOrganisationId = the
 	 * source's org — the entire point of or#450. And mint is called at
 	 * organisation scope, with the org, and allowedApps pinned to integriq.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/source-credential-custody/spec.md#scenario-verified-round-trip-writes-the-ref-and-nulls-the-inline-value
 	 */
 	public function testVerifyAssertsSourceOrganisationAndMintIsOrganisationScoped(): void {
 		$this->objectService->seed('src-1', ['name' => 'API source', 'apikey' => self::SECRET], self::OWNER, self::ORG);
@@ -547,6 +571,10 @@ class InlineSecretMigrationExecutorTest extends TestCase {
 	 * null" (null before/without verify) and this test fails.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/source-credential-custody/spec.md#scenario-a-failed-verify-never-nulls-the-inline-secret
+	 *
+	 * @spec openspec/specs/source-credential-custody/spec.md#scenario-a-key-that-does-not-round-trip-stays-put
 	 */
 	public function testFailedVerifyDoesNotNullAndLeavesSourceCallable(): void {
 		$this->objectService->seed('src-1', ['name' => 'API source', 'apikey' => self::SECRET], self::OWNER, self::ORG);
@@ -622,6 +650,8 @@ class InlineSecretMigrationExecutorTest extends TestCase {
 	 * EMPTY ORGANISATION → blocked, and NEVER minted (not even at personal scope).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/source-credential-custody/spec.md#scenario-a-source-with-no-organisation-is-blocked-never-minted-at-personal-scope
 	 */
 	public function testEmptyOrganisationIsBlockedNeverMintedAtPersonalScope(): void {
 		$this->objectService->seed('src-1', ['name' => 'S', 'apikey' => self::SECRET], self::OWNER, null);
@@ -642,6 +672,8 @@ class InlineSecretMigrationExecutorTest extends TestCase {
 	 * authenticationConfig is BLOCKED (needs-manual-review) and never minted.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/source-credential-custody/spec.md#scenario-authenticationconfig-is-flagged-not-guessed
 	 */
 	public function testAuthenticationConfigIsBlockedNotMinted(): void {
 		$this->objectService->seed(
@@ -786,6 +818,8 @@ class InlineSecretMigrationExecutorTest extends TestCase {
 	 * FAIL CLOSED on an OpenRegister too old to MINT: nothing is rewritten.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/source-credential-custody/spec.md#scenario-the-run-fails-closed-on-an-old-broker
 	 */
 	public function testFailsClosedWhenBrokerCannotMint(): void {
 		$this->objectService->seed('src-1', ['name' => 'S', 'apikey' => self::SECRET], self::OWNER, self::ORG);

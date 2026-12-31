@@ -61,7 +61,7 @@ final class PemKeyFile {
 		$quiet->run(static fn () => chmod($filename, 0600));
 
 		try {
-			return JWKFactory::createFromKeyFile($filename, null, self::parameters(request: $request));
+			return (new JWKFactory())->fromKeyFile($filename, null, self::parameters(request: $request));
 		} finally {
 			if (file_exists($filename) === true) {
 				$quiet->run(static fn () => unlink($filename));

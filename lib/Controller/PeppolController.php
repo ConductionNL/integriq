@@ -120,6 +120,10 @@ class PeppolController extends Controller {
 	/**
 	 * Look a valid participant up at the access point and answer the result.
 	 *
+	 * Not an error (REQ-001: exists=false is a valid 200 response) — the translated string is
+	 * used for operator-facing logging only, so the response shape stays exactly {exists,
+	 * supportedDocTypes}.
+	 *
 	 * @param string $peppolId The participant identifier (`scheme:identifier`).
 	 *
 	 * @return JSONResponse `{exists, supportedDocTypes}`, or the 502 error envelope.
@@ -128,9 +132,6 @@ class PeppolController extends Controller {
 		try {
 			$result = $this->transmissionService->lookupParticipant(peppolId: $peppolId);
 			if ($result['exists'] === false) {
-				// Not an error (REQ-001: exists=false is a valid 200 response) —
-				// the translated string is used for operator-facing logging only,
-				// so the response shape stays exactly {exists, supportedDocTypes}.
 				$this->logger->info($this->l->t('Peppol participant not found'), ['peppolId' => $peppolId]);
 			}
 
@@ -208,12 +209,7 @@ class PeppolController extends Controller {
 	 */
 	private function deliverCallback(DsoIdentity $identity, array $body): JSONResponse {
 		try {
-			$this->gate->deliver(
-				identity: $identity,
-				operation: function () use ($body): void {
-					$this->recordCallback(body: $body);
-				}
-			);
+			$this->gate->deliver(identity: $identity, operation: function () use ($body): void { $this->recordCallback(body: $body); });
 		} catch (Throwable $exception) {
 			// The account's write was refused: answer 503 so the access point delivers again.
 			return $this->gate->notStored(profile: WebhookProfilesInterface::PEPPOL, reason: $exception->getMessage());

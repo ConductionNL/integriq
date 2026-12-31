@@ -204,15 +204,11 @@ final class SourceCallConfigGuard {
 		}
 
 		if (is_string($config['bodyFrom']) === false || trim($config['bodyFrom']) === '') {
-			throw new UnexpectedValueException(
-				$l10n->t('The "bodyFrom" field must be a dot-path to an object on the item.')
-			);
+			throw new UnexpectedValueException($l10n->t('The "bodyFrom" field must be a dot-path to an object on the item.'));
 		}
 
 		if (array_key_exists('body', $config) === true) {
-			throw new UnexpectedValueException(
-				$l10n->t('Use "body" or "bodyFrom", not both.')
-			);
+			throw new UnexpectedValueException($l10n->t('Use "body" or "bodyFrom", not both.'));
 		}
 
 	}//end assertBodyFrom()
@@ -237,10 +233,7 @@ final class SourceCallConfigGuard {
 		$policy = strtolower(trim((string)$config['onError']));
 		if (in_array($policy, FlowNodeSupport::ON_ERROR_POLICIES, true) === false) {
 			throw new UnexpectedValueException(
-				$l10n->t(
-					'The "onError" field must be one of %1$s.',
-					[implode(', ', FlowNodeSupport::ON_ERROR_POLICIES)]
-				)
+				$l10n->t('The "onError" field must be one of %1$s.', [implode(', ', FlowNodeSupport::ON_ERROR_POLICIES)])
 			);
 		}
 
@@ -269,10 +262,7 @@ final class SourceCallConfigGuard {
 		$mode = strtolower(trim((string)$config['decode']));
 		if (in_array($mode, ResponseDecoderInterface::MODES, true) === false) {
 			throw new UnexpectedValueException(
-				$l10n->t(
-					'The "decode" field must be one of %1$s.',
-					[implode(', ', ResponseDecoderInterface::MODES)]
-				)
+				$l10n->t('The "decode" field must be one of %1$s.', [implode(', ', ResponseDecoderInterface::MODES)])
 			);
 		}
 

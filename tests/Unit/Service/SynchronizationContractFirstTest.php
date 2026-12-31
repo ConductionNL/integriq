@@ -101,6 +101,34 @@ class SynchronizationContractFirstTest extends TestCase {
 	private array $deletes = [];
 
 	/**
+	 * The source object the run reads.
+	 *
+	 * @var array<string, mixed>
+	 */
+	private array $sourceEntity = ['location' => 'https://example.test', 'enabled' => true];
+
+	/**
+	 * Stored mappings by id, each its definition and when it was last edited.
+	 *
+	 * @var array<string, array{definition: array, updated: \DateTime}>
+	 */
+	private array $mappings = [];
+
+	/**
+	 * The target objects handed to each write, in order.
+	 *
+	 * @var array<int, array>
+	 */
+	private array $writtenObjects = [];
+
+	/**
+	 * The mapping service double.
+	 *
+	 * @var MappingService&\PHPUnit\Framework\MockObject\MockObject
+	 */
+	private MappingService $mappingService;
+
+	/**
 	 * How many contract saves succeeded.
 	 *
 	 * @var integer
@@ -176,6 +204,18 @@ class SynchronizationContractFirstTest extends TestCase {
 		$this->orObjectService = ObjectServiceMockBuilder::make($this);
 		$this->callService = $this->createMock(CallService::class);
 		$this->callService->method('applyConfigDot')->willReturnArgument(0);
+		$this->mappingService = $this->createMock(MappingService::class);
+		// Like OpenRegister's engine for a plain rename: each output key reads its input key.
+		$this->mappingService->method('executeMapping')->willReturnCallback(
+			static function ($mapping, array $input): array {
+				$output = [];
+				foreach ((array)($mapping->getObject()['mapping'] ?? []) as $outputKey => $inputKey) {
+					$output[$outputKey] = ($input[$inputKey] ?? null);
+				}
+
+				return $output;
+			}
+		);
 
 		$this->orObjectService->method('saveObject')->willReturnCallback(
 			function ($object, ObjectSaveOptions $options = new ObjectSaveOptions(), ...$rest) {
@@ -216,23 +256,7 @@ class SynchronizationContractFirstTest extends TestCase {
 		);
 
 		$this->orObjectService->method('find')->willReturnCallback(
-			function ($id, ?ObjectFindOptions $options = null, ...$rest) {
-				if ($options?->schema === 'synchronization_contract') {
-					if (isset($this->contractStore[(string)$id]) === false
-						|| $this->hiddenByTenant($this->contractStore[(string)$id], ($rest['_multitenancy'] ?? ($rest[1] ?? true))) === true
-					) {
-						throw new DoesNotExistException('not found');
-					}
-
-					return ObjectServiceMockBuilder::objectEntity($this, $this->contractStore[(string)$id], (string)$id);
-				}
-
-				if ($options?->schema === 'rule' && isset($this->rules[(string)$id]) === true) {
-					return ObjectServiceMockBuilder::objectEntity($this, $this->rules[(string)$id], (string)$id);
-				}
-
-				return ObjectServiceMockBuilder::objectEntity($this, ['location' => 'https://example.test', 'enabled' => true], 'source-1');
-			}
+			fn ($id, ?ObjectFindOptions $options = null, ...$rest) => $this->findStored(id: $id, options: $options, rest: $rest)
 		);
 
 		$this->orObjectService->method('findAll')->willReturnCallback(
@@ -294,7 +318,7 @@ class SynchronizationContractFirstTest extends TestCase {
 			->setConstructorArgs(
 				[
 					$this->callService,
-					$this->createMock(MappingService::class),
+					$this->mappingService,
 					$container,
 					$this->orObjectService,
 					$this->createMock(ObjectService::class),
@@ -310,7 +334,8 @@ class SynchronizationContractFirstTest extends TestCase {
 		$this->service->method('updateTarget')->willReturnCallback(
 			function (array $synchronizationContract, ...$rest) {
 				$originId = (string)$synchronizationContract['originId'];
-				$action = ($rest['action'] ?? 'save');
+				// PHPUnit hands the arguments over positionally: action is the third.
+				$action = ($rest['action'] ?? ($rest[1] ?? 'save'));
 				if ($action !== 'save') {
 					$this->deletes[] = $originId;
 
@@ -325,6 +350,7 @@ class SynchronizationContractFirstTest extends TestCase {
 				}
 
 				$this->writes[] = $originId;
+				$this->writtenObjects[] = (array)($rest[0] ?? []);
 				$this->writtenTargetIds[] = (string)($synchronizationContract['targetId'] ?? '');
 
 				// Like the real write: the object is saved under the uuid the contract names.
@@ -376,7 +402,7 @@ class SynchronizationContractFirstTest extends TestCase {
 	/**
 	 * Whether OpenRegister's multitenancy filter hides a contract row from this read.
 	 *
-	 * @param array $payload      The contract row.
+	 * @param array $payload The contract row.
 	 * @param mixed $multitenancy The read's `_multitenancy` flag.
 	 *
 	 * @return bool
@@ -418,6 +444,40 @@ class SynchronizationContractFirstTest extends TestCase {
 
 		return (string)Uuid::v5(Uuid::fromString($namespace), 'contract|' . self::SYNC_ID . '|' . $originId);
 	}//end contractUuid()
+
+	/**
+	 * What the object service's find() answers: a stored contract, a rule, or the default source.
+	 *
+	 * @param mixed                  $id      The object id.
+	 * @param ObjectFindOptions|null $options The find options.
+	 * @param array                  $rest    The remaining arguments.
+	 *
+	 * @return mixed
+	 */
+	private function findStored($id, ?ObjectFindOptions $options, array $rest) {
+		if ($options?->schema === 'synchronization_contract') {
+			if (isset($this->contractStore[(string)$id]) === false
+				|| $this->hiddenByTenant($this->contractStore[(string)$id], ($rest['_multitenancy'] ?? ($rest[1] ?? true))) === true
+			) {
+				throw new DoesNotExistException('not found');
+			}
+
+			return ObjectServiceMockBuilder::objectEntity($this, $this->contractStore[(string)$id], (string)$id);
+		}
+
+		if ($options?->schema === 'mapping' && isset($this->mappings[(string)$id]) === true) {
+			$mapping = ObjectServiceMockBuilder::objectEntity($this, $this->mappings[(string)$id]['definition'], (string)$id);
+			$mapping->setUpdated($this->mappings[(string)$id]['updated']);
+
+			return $mapping;
+		}
+
+		if ($options?->schema === 'rule' && isset($this->rules[(string)$id]) === true) {
+			return ObjectServiceMockBuilder::objectEntity($this, $this->rules[(string)$id], (string)$id);
+		}
+
+		return ObjectServiceMockBuilder::objectEntity($this, $this->sourceEntity, 'source-1');
+	}//end findStored()
 
 	/**
 	 * Whether a captured warning or error contains a text.
@@ -511,6 +571,8 @@ class SynchronizationContractFirstTest extends TestCase {
 	 * matches that contract and no second object appears.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-a-failure-in-the-after-rules-does-not-lose-the-mapping
 	 */
 	public function testAFailingAfterRuleKeepsTheWrittenTargetAndItsContract(): void {
 		$this->rules['rule-after'] = ['name' => 'Fetch the file', 'type' => 'no-such-rule', 'timing' => 'after', 'order' => 1];
@@ -532,6 +594,92 @@ class SynchronizationContractFirstTest extends TestCase {
 		$this->assertSame(1, $first['result']['objects']['invalid'], 'The item is reported as invalid');
 		$this->assertSame(0, $first['result']['objects']['created']);
 	}//end testAFailingAfterRuleKeepsTheWrittenTargetAndItsContract()
+
+	/**
+	 * After a failing `after` rule, a changed source object on the next run
+	 * updates the target the kept contract names instead of creating another.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-a-failure-in-the-after-rules-does-not-lose-the-mapping
+	 */
+	public function testAfterAFailingAfterRuleTheNextRunUpdatesTheSameTarget(): void {
+		$this->rules['rule-after'] = ['name' => 'Fetch the file', 'type' => 'no-such-rule', 'timing' => 'after', 'order' => 1];
+		$objects = [['id' => 'o-1', 'v' => 1]];
+		$page = 0;
+		$this->callService->method('call')->willReturnCallback(
+			function (...$args) use (&$page, &$objects) {
+				$page++;
+				$items = (($page % 2) === 1) ? $objects : [];
+
+				return ObjectServiceMockBuilder::objectEntity(
+					$this,
+					['response' => ['statusCode' => 200, 'body' => json_encode(['items' => $items]), 'encoding' => 'UTF-8', 'headers' => []]],
+					'call-' . $page
+				);
+			}
+		);
+		$synchronization = $this->synchronization() + ['actions' => ['rule-after']];
+
+		$this->service->synchronize(synchronization: $synchronization);
+		$objects = [['id' => 'o-1', 'v' => 2]];
+		$this->service->synchronize(synchronization: $synchronization);
+
+		$this->assertSame(['o-1', 'o-1'], $this->writes, 'Run two writes the changed object again');
+		$this->assertCount(2, $this->writtenTargetIds);
+		$this->assertSame($this->writtenTargetIds[0], $this->writtenTargetIds[1], 'Run two updates the same target object');
+		$this->assertCount(1, $this->contractStore, 'No second contract, no second target object');
+	}//end testAfterAFailingAfterRuleTheNextRunUpdatesTheSameTarget()
+
+	/**
+	 * A mock source whose canned answer loses a record still ends in a complete
+	 * fetch, so the run's disappearance pass (here the default delete) removes it.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/source-management/spec.md#scenario-a-mock-source-that-stopped-carrying-a-record
+	 */
+	public function testAMockSourceThatStopsCarryingARecordAppliesTheDisappearancePolicy(): void {
+		$this->callService->expects($this->never())->method('call');
+		$records = [['id' => 'o-1'], ['id' => 'o-2'], ['id' => 'o-3'], ['id' => 'o-4'], ['id' => 'o-5']];
+		$this->sourceEntity['configuration'] = ['mock' => true, 'mockResponse' => ['items' => $records]];
+
+		$synchronization = $this->synchronization();
+		$synchronization['sourceConfig']['deletionRatioThreshold'] = 0.5;
+
+		$first = $this->service->synchronize(synchronization: $synchronization);
+		$this->sourceEntity['configuration']['mockResponse'] = ['items' => array_slice($records, 1)];
+		$second = $this->service->synchronize(synchronization: $synchronization);
+
+		$this->assertSame(['o-1', 'o-2', 'o-3', 'o-4', 'o-5'], $this->writes, 'The records are written from the canned answer');
+		$this->assertSame(5, $first['result']['objects']['created']);
+		$this->assertSame(['o-1'], $this->deletes, 'The record the source no longer carries is removed');
+		$this->assertSame(1, $second['result']['objects']['deleted']);
+		$this->assertSame(0, $second['result']['objects']['invalid'], 'The shorter fetch is complete, not failed');
+	}//end testAMockSourceThatStopsCarryingARecordAppliesTheDisappearancePolicy()
+
+	/**
+	 * A renamed output field in the synchronization's mapping is written by the
+	 * next run: the edit makes every contract stale, so no object is skipped.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/mapping-and-search/spec.md#scenario-a-synchronization-and-a-flow-share-a-mapping
+	 */
+	public function testARenamedMappingFieldIsWrittenByTheNextRun(): void {
+		$this->mappings['map-1'] = ['definition' => ['mapping' => ['name' => 'naam']], 'updated' => new \DateTime('-1 day')];
+		$this->source([['id' => 'o-1', 'naam' => 'De Vries']]);
+		$synchronization = $this->synchronization() + ['sourceTargetMapping' => 'map-1'];
+
+		$this->service->synchronize(synchronization: $synchronization);
+		$this->mappings['map-1'] = ['definition' => ['mapping' => ['fullName' => 'naam']], 'updated' => new \DateTime('+1 minute')];
+		$this->service->synchronize(synchronization: $synchronization);
+
+		$this->assertSame(['o-1', 'o-1'], $this->writes, 'The edited mapping makes run two write the object again');
+		$this->assertSame(['name' => 'De Vries'], $this->writtenObjects[0]);
+		$this->assertSame(['fullName' => 'De Vries'], $this->writtenObjects[1], 'Run two writes the new field name');
+		$this->assertSame($this->writtenTargetIds[0], $this->writtenTargetIds[1], 'To the same target');
+	}//end testARenamedMappingFieldIsWrittenByTheNextRun()
 
 	/**
 	 * A contract update lost after the write does not lead to a second object.
@@ -586,6 +734,8 @@ class SynchronizationContractFirstTest extends TestCase {
 	 * A contract that cannot be saved after the write fails that item, with the reason, and the run goes on.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-a-contract-that-cannot-be-saved-fails-the-item-not-the-run
 	 */
 	public function testAContractThatCannotBeSavedFailsTheItemWithItsReason(): void {
 		$this->source([['id' => 'o-1'], ['id' => 'o-2']]);
@@ -605,6 +755,8 @@ class SynchronizationContractFirstTest extends TestCase {
 	 * An object another run is writing right now is skipped, not written a second time.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-a-concurrently-claimed-object-is-skipped
 	 */
 	public function testAnObjectAnotherRunIsWritingIsSkipped(): void {
 		$this->source([['id' => 'o-1'], ['id' => 'o-2']]);
@@ -630,6 +782,8 @@ class SynchronizationContractFirstTest extends TestCase {
 	 * An unfinished claim left behind by a run that died is taken over.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-a-concurrently-claimed-object-is-skipped
 	 */
 	public function testAStaleUnfinishedClaimIsTakenOver(): void {
 		$this->source([['id' => 'o-1']]);

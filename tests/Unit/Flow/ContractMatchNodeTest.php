@@ -137,7 +137,7 @@ class ContractMatchNodeTest extends TestCase {
 		);
 
 		return new ContractMatchNode(
-			synchronizationContractService: $this->contractService,
+			contractStore: $this->contractService,
 			flowOwner: new FlowOwner(
 				userManager: $this->userManager,
 				userSession: $this->createMock(IUserSession::class),
@@ -326,6 +326,8 @@ class ContractMatchNodeTest extends TestCase {
 	 * ONE lookup for the page; create/update/skip/invalid decided per item.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-the-flow-steps-claim-the-contract-before-the-write
 	 */
 	public function testOneBulkLookupDecidesTheWholePage(): void {
 		$this->givenOwner();
@@ -596,6 +598,35 @@ class ContractMatchNodeTest extends TestCase {
 		$this->assertSame($hashes, $failed[0]['json']['contract']['fieldHashes']);
 		$this->assertSame('skip', $cleared[0]['json']['contract']['outcome']);
 	}//end testAContractWithALastErrorIsNeverSkipped()
+
+	/**
+	 * The decision hands on the origin key and URL the contract holds, so a later commit keeps them.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/contract-origin-key-url/specs/flow-sync-steps/spec.md#requirement-a-contract-keeps-the-origin-records-key-and-url-req-fss-008
+	 */
+	public function testTheDecisionCarriesTheStoredOriginKeyAndUrl(): void {
+		$this->givenOwner();
+
+		$json = ['id' => 'o-1', 'value' => 'changed'];
+		$payload = [
+			'uuid' => 'c-1',
+			'originId' => 'o-1',
+			'originHash' => 'an-older-hash',
+			'targetId' => 't-1',
+			'targetHash' => 'th-1',
+			'originKey' => 'CX-123',
+			'originUrl' => 'https://jira.example/browse/CX-123',
+		];
+		$this->contractService->method('findAllObjects')->willReturn([$this->contractObject(uuid: 'c-1', payload: $payload)]);
+
+		$out = $this->node->execute(new FlowNodeCall([['json' => $json]], ['synchronization' => 'demo-sync'], $this->context()));
+
+		$this->assertSame('update', $out[0]['json']['contract']['outcome']);
+		$this->assertSame('CX-123', $out[0]['json']['contract']['originKey']);
+		$this->assertSame('https://jira.example/browse/CX-123', $out[0]['json']['contract']['originUrl']);
+	}//end testTheDecisionCarriesTheStoredOriginKeyAndUrl()
 
 	/**
 	 * An EMPTY-string `targetHash` is as good as a missing one.
@@ -911,7 +942,7 @@ class ContractMatchNodeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/flow-node-gaps/specs/flow-sync-steps/spec.md#requirement-a-flow-advances-the-incremental-cursor-only-after-a-successful-run-req-fng-001
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-a-flow-advances-the-incremental-cursor-only-after-a-successful-run-req-fng-001
 	 */
 	public function testALeftOutItemHoldsTheRunsCursor(): void {
 		$this->givenOwner();
@@ -1010,6 +1041,8 @@ class ContractMatchNodeTest extends TestCase {
 
 	/**
 	 * A contract without a target uuid gets one saved into it before the write.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-the-flow-steps-claim-the-contract-before-the-write
 	 */
 	public function testAContractWithoutTargetGetsOneBeforeTheWrite(): void {
 		$this->givenOwner();

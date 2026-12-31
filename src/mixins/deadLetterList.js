@@ -18,6 +18,9 @@ export default {
 		return {
 			rows: [],
 			loading: false,
+			total: 0,
+			offset: 0,
+			pageSize: 50,
 		}
 	},
 
@@ -25,7 +28,37 @@ export default {
 		this.reload()
 	},
 
+	computed: {
+		/**
+		 * @return {boolean} Whether an earlier page exists.
+		 * @spec openspec/specs/dead-letter-replay/spec.md#requirement-sync-item-dead-letter-listing-with-filters-and-pagination-req-dlr-007
+		 */
+		hasPrevious() {
+			return this.offset > 0
+		},
+
+		/**
+		 * @return {boolean} Whether a later page exists.
+		 * @spec openspec/specs/dead-letter-replay/spec.md#requirement-sync-item-dead-letter-listing-with-filters-and-pagination-req-dlr-007
+		 */
+		hasNext() {
+			return this.offset + this.rows.length < this.total
+		},
+	},
+
 	methods: {
+		/**
+		 * Show another page of the listing.
+		 *
+		 * @param {number} step -1 for the previous page, 1 for the next.
+		 * @return {Promise<void>}
+		 * @spec openspec/specs/dead-letter-replay/spec.md#requirement-sync-item-dead-letter-listing-with-filters-and-pagination-req-dlr-007
+		 */
+		async goToPage(step) {
+			this.offset = Math.max(0, this.offset + (step * this.pageSize))
+			await this.loadRows()
+		},
+
 		/**
 		 * Open the detail modal on one row.
 		 *
@@ -55,16 +88,39 @@ export default {
 		 * @spec openspec/specs/dead-letter-replay/spec.md#requirement-sync-item-dead-letter-listing-with-filters-and-pagination-req-dlr-007
 		 */
 		async reload() {
+			this.offset = 0
+			await this.loadRows()
+		},
+
+		/**
+		 * Take the rows and the total from a list answer.
+		 *
+		 * @param {object|null} data The answer, or null for an empty list.
+		 * @return {void}
+		 * @spec openspec/specs/dead-letter-replay/spec.md#requirement-sync-item-dead-letter-listing-with-filters-and-pagination-req-dlr-007
+		 */
+		applyList(data) {
+			this.rows = data?.results || []
+			this.total = data?.total || this.rows.length
+		},
+
+		/**
+		 * Fetch the rows of the current page.
+		 *
+		 * @return {Promise<void>}
+		 * @spec openspec/specs/dead-letter-replay/spec.md#requirement-sync-item-dead-letter-listing-with-filters-and-pagination-req-dlr-007
+		 */
+		async loadRows() {
 			this.loading = true
 			this.selected = []
 			try {
 				const res = await axios.get(generateUrl(this.listPath()), {
-					params: this.listParams(),
+					params: { ...this.listParams(), limit: this.pageSize, offset: this.offset },
 				})
-				this.rows = res.data?.results || []
+				this.applyList(res.data)
 			} catch {
 				showError(this.listFailedText())
-				this.rows = []
+				this.applyList(null)
 			} finally {
 				this.loading = false
 			}

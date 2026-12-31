@@ -1,8 +1,8 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * Spec coverage: openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md
+ * Spec coverage: openspec/specs/digital-post-adapter/spec.md
  *
  * Three things a running instance has to get right, and they are all about
  * refusing rather than pretending: a Berichtenbox source with no certificate

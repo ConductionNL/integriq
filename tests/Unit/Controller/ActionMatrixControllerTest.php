@@ -27,15 +27,15 @@ use OCP\AppFramework\Http;
 use OCP\IGroup;
 use OCP\IGroupManager;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use OCA\Integriq\Tests\Support\FunctionShadow;
 
 /**
  * The matrix read merges the seeded action keys and lists the groups; the write stores what it is given.
- *
- * @covers \OCA\Integriq\Controller\ActionMatrixController
  */
+#[CoversClass(\OCA\Integriq\Controller\ActionMatrixController::class)]
 class ActionMatrixControllerTest extends TestCase {
 
 	/**

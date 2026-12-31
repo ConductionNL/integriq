@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -14,6 +14,7 @@
  * Every test seeds its own endpoint through the OpenRegister object API and
  * removes it, and every rule it creates, afterwards.
  */
+
 import type { Locator, Page } from '@playwright/test'
 import type { ApiClient } from './workflows/_fixture.ts'
 

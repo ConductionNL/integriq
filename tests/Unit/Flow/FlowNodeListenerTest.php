@@ -150,15 +150,15 @@ class FlowNodeListenerTest extends TestCase {
 
 		$this->listener = new FlowNodeListener(
 			sourceCallNode: $this->sourceCallNode,
-			synchronizationRunNode: new SynchronizationRunNode(
-				synchronizationService: $this->createMock(SynchronizationService::class),
+			syncRunNode: new SynchronizationRunNode(
+				syncService: $this->createMock(SynchronizationService::class),
 				flowOwner: $flowOwner,
 				l10n: $l10n,
 				urlGenerator: $urlGenerator,
 				logger: $this->createMock(LoggerInterface::class)
 			),
 			sourcePaginateNode: new SourcePaginateNode(
-				synchronizationService: $this->createMock(SynchronizationService::class),
+				syncService: $this->createMock(SynchronizationService::class),
 				flowOwner: $flowOwner,
 				l10n: $l10n,
 				urlGenerator: $urlGenerator,
@@ -173,21 +173,21 @@ class FlowNodeListenerTest extends TestCase {
 				logger: $this->createMock(LoggerInterface::class)
 			),
 			contractMatchNode: new ContractMatchNode(
-				synchronizationContractService: $this->createMock(SynchronizationContractService::class),
+				contractStore: $this->createMock(SynchronizationContractService::class),
 				flowOwner: $flowOwner,
 				l10n: $l10n,
 				urlGenerator: $urlGenerator,
 				logger: $this->createMock(LoggerInterface::class)
 			),
 			contractCommitNode: new ContractCommitNode(
-				synchronizationContractService: $this->createMock(SynchronizationContractService::class),
+				contractStore: $this->createMock(SynchronizationContractService::class),
 				flowOwner: $flowOwner,
 				l10n: $l10n,
 				urlGenerator: $urlGenerator,
 				logger: $this->createMock(LoggerInterface::class)
 			),
 			contractSweepNode: new ContractSweepNode(
-				synchronizationService: $this->createMock(SynchronizationService::class),
+				syncService: $this->createMock(SynchronizationService::class),
 				flowOwner: $flowOwner,
 				l10n: $l10n,
 				urlGenerator: $urlGenerator,
@@ -200,7 +200,7 @@ class FlowNodeListenerTest extends TestCase {
 				urlGenerator: $urlGenerator,
 				logger: $this->createMock(LoggerInterface::class)
 			),
-			extendExternalInputNode: new ExtendExternalInputNode(
+			extendInputNode: new ExtendExternalInputNode(
 				ruleService: $this->createMock(RuleService::class),
 				objects: $this->createMock(OpenRegisterObjectService::class),
 				l10n: $l10n,
@@ -281,7 +281,7 @@ class FlowNodeListenerTest extends TestCase {
 				urlGenerator: $urlGenerator,
 				logger: $this->createMock(LoggerInterface::class)
 			),
-			resolveReferencesNode: new ResolveReferencesNode(
+			resolveRefsNode: new ResolveReferencesNode(
 				syncService: $this->createMock(SynchronizationService::class),
 				flowOwner: $flowOwner,
 				l10n: $l10n,
@@ -306,7 +306,7 @@ class FlowNodeListenerTest extends TestCase {
 				l10n: $l10n,
 				logger: $this->createMock(LoggerInterface::class)
 			),
-			sourceWebhookEnsureNode: new SourceWebhookEnsureNode(
+			webhookEnsureNode: new SourceWebhookEnsureNode(
 				registration: new WebhookRegistration(
 					requests: $this->createMock(SourceRequests::class),
 					secrets: $this->createMock(WebhookSecrets::class),
@@ -327,6 +327,9 @@ class FlowNodeListenerTest extends TestCase {
 	 * Every node appears in the palette with non-empty metadata.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-nodes/spec.md#scenario-nodes-appear-in-the-flow-palette
+	 * @spec openspec/specs/flow-orchestration/spec.md#scenario-every-former-step-type-has-a-node
 	 */
 	public function testEveryNodeAppearsInThePalette(): void {
 		$registry = new FlowNodeRegistry($this->createMock(IEventDispatcher::class), new NullLogger());

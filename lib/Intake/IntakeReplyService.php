@@ -111,11 +111,8 @@ class IntakeReplyService implements IntakeReplyServiceInterface {
 		$logRow = $this->gate->open(
 			channel: $channel,
 			subjectRef: $messageUuid,
-			subject: '',
-			body: $composed['body'],
-			address: (string)$decision['address'],
-			options: $gateOptions,
-			decision: $decision
+			send: ['subject' => '', 'body' => $composed['body'], 'address' => (string)$decision['address'], 'decision' => $decision],
+			options: $gateOptions
 		);
 
 		$result = $adapter->reply($message, $composed['body']);
@@ -183,7 +180,7 @@ class IntakeReplyService implements IntakeReplyServiceInterface {
 				)
 			);
 		} catch (DoesNotExistException) {
-			throw new IntakeChannelException(message: 'No inbound message "' . $messageUuid . '".');
+			$stored = null;
 		}
 
 		if (($stored instanceof ObjectEntity) === false) {

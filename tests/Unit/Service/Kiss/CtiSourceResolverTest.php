@@ -26,6 +26,8 @@ use OCA\Integriq\Service\Kiss\WebhookCtiProvider;
 use OCA\Integriq\Service\WebhookSignatureService;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -34,11 +36,10 @@ use OCA\Integriq\Tests\Support\LegacyObjectArgs;
 
 /**
  * Tests for CtiSourceResolver.
- *
- * @covers \OCA\Integriq\Service\Kiss\CtiSourceResolver
- * @uses \OCA\Integriq\Service\Kiss\LogCtiProvider
- * @uses \OCA\Integriq\Service\Kiss\WebhookCtiProvider
  */
+#[CoversClass(\OCA\Integriq\Service\Kiss\CtiSourceResolver::class)]
+#[UsesClass(\OCA\Integriq\Service\Kiss\LogCtiProvider::class)]
+#[UsesClass(\OCA\Integriq\Service\Kiss\WebhookCtiProvider::class)]
 class CtiSourceResolverTest extends TestCase {
 
 	/**

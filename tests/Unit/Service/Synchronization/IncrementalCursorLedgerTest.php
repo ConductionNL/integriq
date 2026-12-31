@@ -13,7 +13,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/flow-node-gaps/specs/flow-sync-steps/spec.md#requirement-a-flow-advances-the-incremental-cursor-only-after-a-successful-run-req-fng-001
+ * @spec openspec/specs/flow-sync-steps/spec.md#requirement-a-flow-advances-the-incremental-cursor-only-after-a-successful-run-req-fng-001
  */
 
 declare(strict_types=1);
@@ -80,6 +80,8 @@ class IncrementalCursorLedgerTest extends TestCase {
 	 * A completed run moves the cursor to the highest watermark its reads proposed.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-sync-steps/spec.md#scenario-a-completed-run-advances-the-cursor
 	 */
 	public function testACompletedRunAdvancesTheCursor(): void {
 		$this->propose(run: 'run-1', read: new CursorRead(key: '', watermark: '2026-12-05T00:00:00Z', complete: false, failed: false));
@@ -97,9 +99,39 @@ class IncrementalCursorLedgerTest extends TestCase {
 	}//end testACompletedRunAdvancesTheCursor()
 
 	/**
+	 * A backfill that runs in slices proposes page by page over several processes; the cursor moves
+	 * only when the run completes, and a run cancelled between slices leaves it where it was.
+	 *
+	 * The pages pass reads `fields.updated`; the relations pass reads the same issues with only their
+	 * parent and links, so its pages carry no watermark and only move `complete` to its last page.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/integrations-as-flow-configuration/tasks.md
+	 */
+	public function testASlicedRunMovesTheCursorOnlyWhenItCompletes(): void {
+		$this->propose(run: 'backfill', read: new CursorRead(key: '', watermark: '2026-12-03T00:00:00Z', complete: false, failed: false));
+		$this->propose(run: 'backfill', read: new CursorRead(key: '', watermark: '2026-12-06T00:00:00Z', complete: true, failed: false));
+		$this->propose(run: 'backfill', read: new CursorRead(key: '', watermark: null, complete: false, failed: false));
+		$this->assertSame('2026-12-01T00:00:00Z', $this->stored['cursorWatermark'], 'paused between slices: nothing moved');
+		$this->propose(run: 'backfill', read: new CursorRead(key: '', watermark: null, complete: true, failed: false));
+
+		$this->ledger->settle(runUuid: 'backfill', completed: true);
+
+		$this->assertSame('2026-12-06T00:00:00Z', $this->stored['cursorWatermark']);
+
+		$this->propose(run: 'cancelled', read: new CursorRead(key: '', watermark: '2026-12-09T00:00:00Z', complete: false, failed: false));
+		$this->ledger->settle(runUuid: 'cancelled', completed: false);
+
+		$this->assertSame('2026-12-06T00:00:00Z', $this->stored['cursorWatermark'], 'a cancelled backfill moves nothing');
+	}//end testASlicedRunMovesTheCursorOnlyWhenItCompletes()
+
+	/**
 	 * A failed run leaves the cursor where it was and drops its proposal.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-sync-steps/spec.md#scenario-a-failed-run-leaves-the-cursor
 	 */
 	public function testAFailedRunLeavesTheCursor(): void {
 		$this->propose(run: 'run-1', read: new CursorRead(key: '', watermark: '2026-12-05T00:00:00Z', complete: true, failed: false));
@@ -132,6 +164,8 @@ class IncrementalCursorLedgerTest extends TestCase {
 	 * A run that left an item out keeps every cursor key where it was, also when it completes.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-sync-steps/spec.md#scenario-a-left-out-item-holds-the-cursor
 	 */
 	public function testAHeldRunNeverMovesAnyCursor(): void {
 		$this->propose(run: 'run-1', read: new CursorRead(key: '', watermark: '2026-12-05T00:00:00Z', complete: true, failed: false));

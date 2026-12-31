@@ -56,14 +56,7 @@ class EcbReferenceRateParser {
 	 * @spec openspec/changes/archive/2026-11-21-sources-ecb-exchange-rates/specs/exchange-rate-source/spec.md#requirement-the-ecb-reference-rates-are-stored-every-working-day-req-fx-001
 	 */
 	public function parse(string $xml): array {
-		$previous = libxml_use_internal_errors(true);
-		try {
-			$element = SafeXmlParser::parse(data: $xml);
-		} finally {
-			libxml_clear_errors();
-			libxml_use_internal_errors($previous);
-		}
-
+		$element = $this->element(xml: $xml);
 		if ($element === false) {
 			throw new InvalidArgumentException('The ECB reference rate file is not valid XML.');
 		}
@@ -71,6 +64,26 @@ class EcbReferenceRateParser {
 		return $this->fromElement(envelope: $element);
 
 	}//end parse()
+
+	/**
+	 * Parse the XML with libxml errors collected, restoring the previous mode.
+	 *
+	 * @param string $xml The raw file.
+	 *
+	 * @return \SimpleXMLElement|false The root element, or false when invalid.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) SafeXmlParser is the repo's stateless XXE-hardened parse helper.
+	 */
+	private function element(string $xml): \SimpleXMLElement|false {
+		$previous = libxml_use_internal_errors(true);
+		try {
+			return SafeXmlParser::parse(data: $xml);
+		} finally {
+			libxml_clear_errors();
+			libxml_use_internal_errors($previous);
+		}
+
+	}//end element()
 
 	/**
 	 * Read the rates from an already parsed ECB envelope.

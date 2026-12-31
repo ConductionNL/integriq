@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -16,6 +16,7 @@
  * an instance where integriq's SyncConnectionDeclarations step has run, and it
  * asserts on page structure, not on which apps happen to declare connections.
  */
+
 import { expect, test } from '@playwright/test'
 import { appDialog } from '../support/dialogs.ts'
 import { APP_BASE, assertNoAppErrors, navTo, trackErrors } from './_helpers.ts'

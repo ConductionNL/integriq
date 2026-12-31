@@ -52,7 +52,7 @@ class FlowActionTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		parent::setUp();
-		$this->runner = $this->createMock(originalClassName: EngineFlowRunnerInterface::class);
+		$this->runner = $this->createMock(EngineFlowRunnerInterface::class);
 		$this->action = new FlowAction(engineFlowRunner: $this->runner);
 
 	}//end setUp()
@@ -76,6 +76,8 @@ class FlowActionTest extends TestCase {
 	 * The flow runs as a `cron` run of the job's flowId.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/job-management/spec.md#scenario-a-job-configured-with-flowaction-runs-the-referenced-flow
 	 */
 	public function testTheFlowRunsAsACronRun(): void {
 		$this->runner->expects($this->once())

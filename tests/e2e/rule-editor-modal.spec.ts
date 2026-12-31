@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -17,6 +17,7 @@
  * the editor is a dialog over the Add rule dialog and the focus trap takes the
  * focus back. That is an app defect, queued for a fix; the tests follow it.
  */
+
 import type { Locator, Page } from '@playwright/test'
 import type { ApiClient } from './workflows/_fixture.ts'
 

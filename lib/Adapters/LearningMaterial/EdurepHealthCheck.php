@@ -42,6 +42,19 @@ class EdurepHealthCheck {
 	];
 
 	/**
+	 * The smallest search Edurep answers.
+	 *
+	 * @var array<string,string>
+	 */
+	private const PROBE_PARAMETERS = [
+		'operation' => 'searchRetrieve',
+		'version' => '1.2',
+		'recordSchema' => 'lom',
+		'query' => 'lom.general.language=nl',
+		'maximumRecords' => '1',
+	];
+
+	/**
 	 * Constructor.
 	 *
 	 * @param SruTransport $transport The live transport.
@@ -67,17 +80,27 @@ class EdurepHealthCheck {
 			return $health;
 		}
 
+		$health = $this->probed();
+		$this->status->rememberHealth(health: $health);
+
+		return $health;
+	}//end check()
+
+	/**
+	 * Probe now: the outcome, how long it took, when, and the last success and failure.
+	 *
+	 * @return array<string, mixed> The health.
+	 */
+	private function probed(): array {
 		$started = microtime(true);
-		$health = self::OUTCOMES[(int)$this->probe()] + [
+
+		return self::OUTCOMES[(int)$this->probe()] + [
 			'responseTimeMs' => (int)round((microtime(true) - $started) * 1000),
 			'checkedAt' => gmdate(DATE_ATOM),
 			'lastSuccess' => $this->status->lastSuccess(),
 			'lastFailure' => $this->status->lastFailure(),
 		];
-		$this->status->rememberHealth(health: $health);
-
-		return $health;
-	}//end check()
+	}//end probed()
 
 	/**
 	 * Send the smallest search Edurep answers.
@@ -85,15 +108,8 @@ class EdurepHealthCheck {
 	 * @return bool True when Edurep answered with an SRU response.
 	 */
 	private function probe(): bool {
-		$parameters = [
-			'operation' => 'searchRetrieve',
-			'version' => '1.2',
-			'recordSchema' => 'lom',
-			'query' => 'lom.general.language=nl',
-			'maximumRecords' => '1',
-		];
 		try {
-			$body = $this->transport->fetch(parameters: $parameters);
+			$body = $this->transport->fetch(parameters: self::PROBE_PARAMETERS);
 		} catch (SourceUnavailableException) {
 			return false;
 		}

@@ -33,11 +33,9 @@ use Exception;
 use OCA\Integriq\Rule\Plugin\EndpointRulePluginRegistryInterface;
 use OCA\Integriq\Service\Helper\RegisterSave;
 use OCA\OpenRegister\Db\ObjectEntity;
-use OCA\OpenRegister\Db\RegisterMapper;
 use OCA\OpenRegister\Db\SchemaMapper;
 use OCA\OpenRegister\Exception\ValidationException;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
-use OCA\OpenRegister\Service\RegisterResolverService;
 use OCP\AppFramework\Http\JSONResponse;
 use Psr\Log\LoggerInterface;
 
@@ -58,20 +56,15 @@ use Psr\Log\LoggerInterface;
  * @SuppressWarnings(PHPMD.UnusedFormalParameter)
  * @SuppressWarnings(PHPMD.UnusedLocalVariable)
  */
-class RuleService {
+class RuleService implements ExternalUrlExtenderInterface {
 	/**
 	 * Constructor for RuleService.
 	 *
 	 * @param ObjectService $objectService Integriq object-service facade.
-	 * @param RegisterMapper $registerMapper Mapper used to resolve register IDs.
 	 * @param SchemaMapper $schemaMapper Mapper used to resolve schema IDs.
 	 * @param CallService $callService Service used for outbound HTTP calls during rule evaluation.
 	 * @param ORObjectService $orObjectService OpenRegister object-service used by extend / save rules.
 	 * @param EndpointRulePluginRegistryInterface $pluginRegistry The rule plug-ins a `custom` rule names.
-	 * @param RegisterResolverService|null $registerResolver Resolves `<context>_property` config keys to property
-	 *                                                       identifiers; nullable so unit tests that don't
-	 *                                                       exercise the catalogue rule path can omit the
-	 *                                                       dependency.
 	 * @param LoggerInterface|null $logger Logs the internal reason a rule step failed, which the
 	 *                                     endpoint caller does not get to see.
 	 *
@@ -79,12 +72,10 @@ class RuleService {
 	 */
 	public function __construct(
 		private readonly ObjectService $objectService,
-		private readonly RegisterMapper $registerMapper,
 		private readonly SchemaMapper $schemaMapper,
 		private readonly CallService $callService,
 		private readonly ORObjectService $orObjectService,
 		private readonly EndpointRulePluginRegistryInterface $pluginRegistry,
-		private readonly ?RegisterResolverService $registerResolver = null,
 		private readonly ?LoggerInterface $logger = null,
 	) {
 	}//end __construct()
@@ -118,18 +109,30 @@ class RuleService {
 
 		$plugin = $this->pluginRegistry->pluginFor(pluginId: $pluginId);
 		if ($plugin === null) {
-			$installed = implode(', ', $this->pluginRegistry->ids());
-			if ($installed === '') {
-				$installed = 'none';
-			}
-
-			throw new Exception(
-				sprintf("No rule plug-in '%s' is installed. Installed plug-ins: %s.", $pluginId, $installed)
-			);
+			throw $this->missingPlugin(pluginId: $pluginId);
 		}
 
 		return $plugin->process(rule: $ruleData, data: $data);
 	}//end processCustomRule()
+
+	/**
+	 * The error for a rule whose plug-in is not installed.
+	 *
+	 * @param string $pluginId The plug-in the rule names.
+	 *
+	 * @return Exception The error naming the installed plug-ins.
+	 */
+	private function missingPlugin(string $pluginId): Exception {
+		$installed = implode(', ', $this->pluginRegistry->ids());
+		if ($installed === '') {
+			$installed = 'none';
+		}
+
+		return new Exception(
+			sprintf("No rule plug-in '%s' is installed. Installed plug-ins: %s.", $pluginId, $installed)
+		);
+
+	}//end missingPlugin()
 
 	/**
 	 * Fetches an external object and if requested, validate it.
@@ -176,25 +179,7 @@ class RuleService {
 		);
 		$sources = $matches['results'] ?? $matches;
 
-		if (count($sources) > 0) {
-			$source = $sources[0];
-		} else {
-			// Unscoped: a rule run records the external source it fetches from, during a run that may have no user.
-			$source = $this->orObjectService->saveObject(
-				object: [
-					'location' => $url,
-					'name' => basename($url),
-					'type' => 'api',
-					// A read never opens a new outbound integration on its own
-					// (integriq#970). The source is recorded disabled; an administrator
-					// enables it once, and the rule fetches from then on.
-					'isEnabled' => false,
-				],
-				options: RegisterSave::options(register: 'integriq', schema: 'source'),
-				_rbac: false,
-				_multitenancy: false
-			);
-		}
+		$source = $this->sourceFor(url: $url, sources: $sources);
 
 		if ($this->sourceIsEnabled(source: $source) === false) {
 			throw new Exception(
@@ -225,6 +210,38 @@ class RuleService {
 
 		throw new ValidationException(message: 'Fetched object cannot be validated', code: 400, errors: $validatedResult->error());
 	}//end getExternalObject()
+
+	/**
+	 * The source an external object is fetched from: the one already stored for the URL, or a new one recorded disabled.
+	 *
+	 * @param string            $url     The location of the external object.
+	 * @param array<int, mixed> $sources The sources already stored for that location.
+	 *
+	 * @return mixed The source.
+	 *
+	 * @spec openspec/specs/rule-pipeline/spec.md
+	 */
+	private function sourceFor(string $url, array $sources): mixed {
+		if (count($sources) > 0) {
+			return $sources[0];
+		}
+
+		// Unscoped: a rule run records the external source it fetches from, during a run that may have no user.
+		return $this->orObjectService->saveObject(
+			object: [
+				'location' => $url,
+				'name' => basename($url),
+				'type' => 'api',
+				// A read never opens a new outbound integration on its own
+				// (integriq#970). The source is recorded disabled; an administrator
+				// enables it once, and the rule fetches from then on.
+				'isEnabled' => false,
+			],
+			options: RegisterSave::options(register: 'integriq', schema: 'source'),
+			_rbac: false,
+			_multitenancy: false
+		);
+	}//end sourceFor()
 
 	/**
 	 * Whether a found or created source may be called.
@@ -330,15 +347,24 @@ class RuleService {
 			data: [
 				'message' => 'Invalid Input',
 				'error' => $error,
-				'errors' => [
-					[
-						'name' => $field,
-						'code' => 'invalid-resource',
-						'reason' => 'The resource is not valid',
-					],
-				],
+				'errors' => [$this->invalidResource(field: $field)],
 			],
 			statusCode: 400
 		);
 	}//end invalidInput()
+
+	/**
+	 * One invalid-resource entry of an invalid-input answer.
+	 *
+	 * @param string $field The refused field
+	 *
+	 * @return array<string,string> The entry
+	 */
+	private function invalidResource(string $field): array {
+		return [
+			'name' => $field,
+			'code' => 'invalid-resource',
+			'reason' => 'The resource is not valid',
+		];
+	}//end invalidResource()
 }//end class

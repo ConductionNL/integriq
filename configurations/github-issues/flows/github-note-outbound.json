@@ -45,7 +45,8 @@
             "config": {
                 "event": "object.noteAdded",
                 "ignoreWritesFrom": [
-                    "github-webhook"
+                    "github-webhook",
+                    "github-issue-inbound"
                 ],
                 "register": "dossiq",
                 "schema": "case",
@@ -62,7 +63,10 @@
                 "output": "settings"
             },
             "id": "settings",
-            "type": "openconnector.apply-mapping"
+            "type": "openconnector.apply-mapping",
+            "runConstants": [
+                "settings"
+            ]
         },
         {
             "config": {
@@ -110,7 +114,7 @@
         },
         {
             "config": {
-                "idPosition": "case.externalReference",
+                "idPosition": "comment.target.reference",
                 "matchByOriginIdOnly": true,
                 "output": "contract",
                 "synchronization": "github-issues"

@@ -1,10 +1,11 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
  * An instance holds one consumer per signed webhook
  * (openspec/specs/consumer-management/spec.md, REQ-CM-020).
  */
+
 import { expect, test } from '@playwright/test'
 
 const OR_BASE = '/index.php/apps/openregister/api/objects/integriq'

@@ -97,14 +97,29 @@ class AgentBatchGate implements AgentBatchGateInterface {
 			throw $e;
 		}
 
-		$proposal['outcome']    = 'executed';
-		$proposal['approval']   = $approvalId;
-		$proposal['approvedBy'] = $approvedBy;
-		$proposal['executedAt'] = (new DateTimeImmutable())->format(DATE_ATOM);
+		$proposal = $this->executed(proposal: $proposal, approvalId: $approvalId, approvedBy: $approvedBy);
 		$this->store->update(uuid: $proposalId, record: $proposal);
 
 		return ['proposal' => $proposal, 'approvedBy' => $approvedBy];
 	}//end admit()
+
+	/**
+	 * The proposal closed as executed under its approval, stamped now.
+	 *
+	 * @param array<string,mixed> $proposal   The staged proposal.
+	 * @param string              $approvalId The Hermiq approval.
+	 * @param string              $approvedBy Who approved it.
+	 *
+	 * @return array<string,mixed> The closed proposal.
+	 */
+	private function executed(array $proposal, string $approvalId, string $approvedBy): array {
+		$proposal['outcome']    = 'executed';
+		$proposal['approval']   = $approvalId;
+		$proposal['approvedBy'] = $approvedBy;
+		$proposal['executedAt'] = (new DateTimeImmutable())->format(DATE_ATOM);
+
+		return $proposal;
+	}//end executed()
 
 	/**
 	 * The staged proposal matching the asked batch, and who approved it.

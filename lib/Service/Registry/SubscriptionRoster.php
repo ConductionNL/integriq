@@ -140,15 +140,27 @@ class SubscriptionRoster implements SubscriptionRosterInterface {
 				$roster = $this->identities(registryId: $registryId);
 				unset($roster[$identity]);
 				$this->store(registryId: $registryId, roster: $roster);
-
-				foreach ([self::TARGETS_PREFIX, self::FOLLOWERS_PREFIX] as $prefix) {
-					$lists = $this->allLists(key: ($prefix . $registryId));
-					unset($lists[$identity]);
-					$this->storeJson(key: ($prefix . $registryId), value: $lists);
-				}
+				$this->forgetInLists(registryId: $registryId, identity: $identity);
 			}
 		);
 	}//end remove()
+
+	/**
+	 * Drop an identity's target and follower lists. Runs inside the roster lock.
+	 *
+	 * @param string $registryId The registry.
+	 * @param string $identity   The identity removed from the roster.
+	 *
+	 * @return void
+	 */
+	private function forgetInLists(string $registryId, string $identity): void {
+		foreach ([self::TARGETS_PREFIX, self::FOLLOWERS_PREFIX] as $prefix) {
+			$lists = $this->allLists(key: ($prefix . $registryId));
+			unset($lists[$identity]);
+			$this->storeJson(key: ($prefix . $registryId), value: $lists);
+		}
+
+	}//end forgetInLists()
 
 	/**
 	 * The target schema slugs that follow one identity.

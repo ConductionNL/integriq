@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction / Integriq Contributors
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -23,7 +23,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
 	coerceNumber,
 	currentJobClass,
@@ -192,6 +192,17 @@ describe('date round trip', () => {
 		const abs = Math.abs(offMin)
 		const expected = `${sign}${String(Math.floor(abs / 60)).padStart(2, '0')}:${String(abs % 60).padStart(2, '0')}`
 		expect(serialised.slice(-6)).toBe(expected)
+	})
+
+	it.each([
+		[-120, '+02:00'],
+		[0, '+00:00'],
+		[300, '-05:00'],
+		[-330, '+05:30'],
+	])('writes a timezone %i minutes behind UTC as %s', (behind, expected) => {
+		const date = new Date(2026, 9, 15, 14, 30, 45)
+		vi.spyOn(date, 'getTimezoneOffset').mockReturnValue(behind)
+		expect(formatDateValue('datetime', date).slice(-6)).toBe(expected)
 	})
 
 	it('round-trips to the same local minute', () => {

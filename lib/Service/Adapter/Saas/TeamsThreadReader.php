@@ -370,10 +370,7 @@ class TeamsThreadReader {
 	private function message(array $message, string $hitId): array {
 		$from = (array)($message['from'] ?? []);
 		$body = (array)($message['body'] ?? []);
-		$text = (string)($body['content'] ?? '');
-		if (strtolower((string)($body['contentType'] ?? 'text')) === 'html') {
-			$text = html_entity_decode(strip_tags($text), ENT_QUOTES | ENT_HTML5, 'UTF-8');
-		}
+		$text = $this->textOf(body: $body);
 
 
 		return [
@@ -384,6 +381,22 @@ class TeamsThreadReader {
 			'isHit' => (string)($message['id'] ?? '') === $hitId,
 		];
 	}//end message()
+
+	/**
+	 * The plain text of a message body.
+	 *
+	 * @param array<string,mixed> $body The message body
+	 *
+	 * @return string The text, markup removed for an html body
+	 */
+	private function textOf(array $body): string {
+		$text = (string)($body['content'] ?? '');
+		if (strtolower((string)($body['contentType'] ?? 'text')) === 'html') {
+			return html_entity_decode(strip_tags($text), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+		}
+
+		return $text;
+	}//end textOf()
 
 	/**
 	 * The participants from a Graph members answer.

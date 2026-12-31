@@ -32,8 +32,10 @@ existing behaviour for untraced call paths.
   `synchronization` rule
 - **WHEN** a request reaches `EndpointService::handleRequest()`
 - **THEN** a single `traceId` is minted before `processRules()` runs
-- **AND** the rule step, the mapping step, and the outbound-call step
-  recorded for this request all carry that same `traceId`
+- **AND** the rule steps (a mapping rule records as a `rule` step) and the
+  outbound-call step the synchronization records are all on that one trace,
+  so they carry that same `traceId`
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTraceSharingTest.php::testTheRulesAndTheSynchronizationShareTheRequestTrace` (phpunit; the call step on the handed-on trace by `tests/Unit/Service/CallServiceTest.php::testTheTracedCallStepMatchesTheRedactedCallLog`); a mapping rule and a synchronization rule add their rule steps to the request trace, its id unchanged, and the synchronization is handed that same trace
 
 #### Scenario: an ad-hoc source test call outside any entry point produces no trace
 
@@ -113,6 +115,7 @@ below is the cross-layer contract test
 - **THEN** the trace's `call` step `output` equals the `call_log.request`/
   `call_log.response` redacted shape exactly — no divergence, no duplicate
   redaction pass
+- @e2e exclude covered by `tests/Unit/Service/CallServiceTest.php::testTheTracedCallStepMatchesTheRedactedCallLog` (phpunit); a traced CallService call writes one call_log, and the trace's call step input and output JSON-encode identically to its redacted request and response, the source credential shown as `***REDACTED***` in both
 
 ### Requirement: Trace persistence as one execution_trace object per execution (REQ-004)
 
@@ -156,7 +159,8 @@ disconnected trace for the same logical execution.
 - **WHEN** the pipeline surfaces the HTTP 500 (`rule-pipeline` REQ-RULE-001)
 - **THEN** the `execution_trace` is persisted with `status: 'failed'` and an
   `error` object carrying the endpoint name, rule name, rule type, and error
-  message — the same fields the HTTP 500 body already carries
+  message, the same fields the failed rule's log line names
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceBookkeepingTest.php::testAThrowingRuleLeavesAFailedTraceWithItsError` (phpunit); the pipeline answers the 500 itself, so finalizeTrace() reads the error object from the failed rule's `error` step
 
 ### Requirement: Dry-run replay performs no writes (REQ-005)
 
@@ -165,9 +169,9 @@ disconnected trace for the same logical execution.
 or persisted side-effect for the replayed execution: for a `sync`-entryPoint
 trace it MUST invoke `SynchronizationService::replaySynchronizationItem()`
 with `isTest: true` (reusing `synchronization-engine` REQ-011's existing
-no-write guarantee); for a `job`-entryPoint trace it MUST invoke
-`JobService::executeJob()`'s existing test mode (`job-management`
-REQ-JOB-002); for an `event`-entryPoint trace of `action.kind: webhook` it
+no-write guarantee); a `job`-entryPoint trace has no side-effect-free mode,
+so a dry-run replay of it MUST be refused (HTTP 409) before any trace is
+opened and `JobService::executeJob()` MUST NOT be invoked; for an `event`-entryPoint trace of `action.kind: webhook` it
 MUST resolve and return the request that would be dispatched WITHOUT
 invoking the network call; for an `endpoint`-entryPoint trace it MUST run
 `processRules()` with `dryRun: true` (`rule-pipeline` REQ-RULE-011),
@@ -208,6 +212,15 @@ trace.
 - **AND** the `save_object` rule does NOT persist an object; its step is
   recorded with `status: 'skipped_dry_run'`
 - @e2e exclude covered by `tests/Unit/Service/EndpointServiceTest.php::testProcessRulesDryRunDoesNotSuppressMappingRule` and `tests/Unit/Service/EndpointServiceTest.php::testProcessRulesDryRunSuppressesSaveObjectWrite` (phpunit); under a dry-run endpoint pipeline the mapping rule runs for real with a real step, and the save_object rule never resolves OpenRegister's object service and records status skipped_dry_run
+
+#### Scenario: a dry-run replay of a job-entryPoint trace is refused
+
+- **GIVEN** an `execution_trace` with `entryPoint: 'job'`
+- **WHEN** an admin calls replay without `force`
+- **THEN** `JobService::executeJob()` is not invoked and no `job_log` or new `execution_trace` is written
+- **AND** the replay is refused with HTTP 409 saying a job trace can only be replayed with `force: true`
+- @e2e exclude covered by `tests/Unit/Service/ExecutionTraceServiceCoverageTest.php::testADryRunReplayOfAJobTraceIsRefusedWithoutRunningTheJob` and `tests/Unit/Controller/ExecutionTracesControllerGoldenTest.php::testReplayRefusedAnswersConflict` (phpunit)
+
 
 ### Requirement: Forced replay reuses the original entry point's real dispatch path (REQ-006)
 
@@ -250,6 +263,7 @@ the original trace's id.
 - **THEN** the replayed outbound call carries the Source's current live
   credential (resolved fresh by `CallService`), never the literal string
   `***REDACTED***`
+- @e2e exclude covered by `tests/Unit/Service/ExecutionTraceForcedReplayCredentialTest.php::testAForcedReplayNeverCarriesTheRedactedSnapshot` and `tests/Unit/Service/CallServiceTest.php::testGuzzlePathCallLogRedactsAuthorizationHeaderWithoutAffectingRealRequest` (phpunit); a forced replay re-enters the endpoint with only the rule request (no `***REDACTED***` from the call snapshot reaches it), and CallService builds the outbound request from the source with the live credential while only the log copy is redacted
 
 ### Requirement: Traces UI — typed list and detail timeline (REQ-007)
 

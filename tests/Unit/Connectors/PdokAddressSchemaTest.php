@@ -29,6 +29,7 @@ use OCA\OpenRegister\Service\ObjectService;
 use OCP\Http\Client\IClientService;
 use OCP\ICache;
 use OCP\ICacheFactory;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -108,7 +109,7 @@ class PdokAddressSchemaTest extends TestCase {
 		$saves = $register['saves']->getArrayCopy();
 		$this->assertCount(expectedCount: 1, haystack: $saves);
 		$this->assertFalse(condition: $saves[0]['rbac']);
-		$this->assertLessThanOrEqual(expected: time(), actual: strtotime(datetime: $saves[0]['object']['fetchedAt']));
+		$this->assertLessThanOrEqual(maximum: time(), actual: strtotime(datetime: $saves[0]['object']['fetchedAt']));
 	}//end testTheConnectorWriteIsAllowed()
 
 	/**
@@ -120,9 +121,8 @@ class PdokAddressSchemaTest extends TestCase {
 	 * @param bool   $served  Whether the stored row is served.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider fetchedAtOffsets
 	 */
+	#[DataProvider('fetchedAtOffsets')]
 	public function testAStoredAddressIsServedOnlyWhileFresh(string $offset, bool $served): void {
 		$row = ['pdokId' => 'adr-1', 'fetchedAt' => gmdate(format: 'Y-m-d\TH:i:s\Z', timestamp: strtotime(datetime: $offset))];
 		$mapper = new class ($row) {
@@ -145,7 +145,7 @@ class PdokAddressSchemaTest extends TestCase {
 				return [$this->row];
 			}
 		};
-		$objectService = $this->createMock(originalClassName: ObjectService::class);
+		$objectService = $this->createMock(ObjectService::class);
 		$objectService->method('getMapper')->willReturn(value: $mapper);
 
 		$lookup = new ReflectionMethod(objectOrMethod: PdokConnector::class, method: 'orLookup');
@@ -181,7 +181,7 @@ class PdokAddressSchemaTest extends TestCase {
 	private function guardedRegister(array $groups): array {
 		$rules         = $this->mergedDescriptor()['components']['schemas']['addresses']['authorization'];
 		$saves         = new \ArrayObject();
-		$objectService = $this->createMock(originalClassName: ObjectService::class);
+		$objectService = $this->createMock(ObjectService::class);
 		$objectService->method('findAll')->willReturn(value: []);
 		$objectService->method('saveObject')->willReturnCallback(
 			function ($object, ObjectSaveOptions $options = new ObjectSaveOptions(), bool $_rbac = true) use (
@@ -220,15 +220,15 @@ class PdokAddressSchemaTest extends TestCase {
 	 * @return PdokConnector
 	 */
 	private function connector(ObjectService $objectService): PdokConnector {
-		$cacheFactory = $this->createMock(originalClassName: ICacheFactory::class);
-		$cacheFactory->method('createDistributed')->willReturn(value: $this->createMock(originalClassName: ICache::class));
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$cacheFactory = $this->createMock(ICacheFactory::class);
+		$cacheFactory->method('createDistributed')->willReturn(value: $this->createMock(ICache::class));
+		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturn(value: $objectService);
 
 		return new PdokConnector(
-			clientService: $this->createMock(originalClassName: IClientService::class),
+			clientService: $this->createMock(IClientService::class),
 			cacheFactory: $cacheFactory,
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			logger: $this->createMock(LoggerInterface::class),
 			container: $container
 		);
 	}//end connector()
@@ -239,9 +239,8 @@ class PdokAddressSchemaTest extends TestCase {
 	 * @param string $fixture The PDOK response fixture.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider fixtures
 	 */
+	#[DataProvider('fixtures')]
 	public function testTheWriteMapsOntoTheSchema(string $fixture): void {
 		$schema = $this->mergedDescriptor()['components']['schemas']['addresses'];
 		$saved  = $this->savedObjects(fixture: $fixture);
@@ -296,7 +295,7 @@ class PdokAddressSchemaTest extends TestCase {
 	 */
 	private function savedObjects(string $fixture): array {
 		$saves = [];
-		$objectService = $this->createMock(originalClassName: ObjectService::class);
+		$objectService = $this->createMock(ObjectService::class);
 		$objectService->method('findAll')->willReturn(value: []);
 		$objectService->method('saveObject')->willReturnCallback(
 			function ($object, ObjectSaveOptions $options = new ObjectSaveOptions()) use (&$saves): ObjectEntity {
@@ -307,14 +306,14 @@ class PdokAddressSchemaTest extends TestCase {
 			}
 		);
 
-		$cacheFactory = $this->createMock(originalClassName: ICacheFactory::class);
-		$cacheFactory->method('createDistributed')->willReturn(value: $this->createMock(originalClassName: ICache::class));
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$cacheFactory = $this->createMock(ICacheFactory::class);
+		$cacheFactory->method('createDistributed')->willReturn(value: $this->createMock(ICache::class));
+		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturn(value: $objectService);
 		$connector = new PdokConnector(
-			clientService: $this->createMock(originalClassName: IClientService::class),
+			clientService: $this->createMock(IClientService::class),
 			cacheFactory: $cacheFactory,
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			logger: $this->createMock(LoggerInterface::class),
 			container: $container
 		);
 

@@ -23,13 +23,13 @@ namespace OCA\Integriq\Tests\Unit\Service;
 use OCA\Integriq\Service\ConnectionConfigReader;
 use OCP\Exceptions\AppConfigTypeConflictException;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Missing app ids, missing keys and type conflicts each read the way the callers expect.
- *
- * @covers \OCA\Integriq\Service\ConnectionConfigReader
  */
+#[CoversClass(\OCA\Integriq\Service\ConnectionConfigReader::class)]
 class ConnectionConfigReaderTest extends TestCase {
 
 	/**
@@ -38,7 +38,7 @@ class ConnectionConfigReaderTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnAdapterWithoutAConfigKeyIsNotSimulated(): void {
-		$config = $this->createMock(originalClassName: IAppConfig::class);
+		$config = $this->createMock(IAppConfig::class);
 		$config->expects($this->never())->method('getValueString');
 
 		$this->assertFalse(condition: (new ConnectionConfigReader(appConfig: $config))->isSimulated('myapp', ['configKey' => '']));
@@ -51,7 +51,7 @@ class ConnectionConfigReaderTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnEmptyAppIdReadsAsAnEmptyAdapterValue(): void {
-		$config = $this->createMock(originalClassName: IAppConfig::class);
+		$config = $this->createMock(IAppConfig::class);
 		$config->expects($this->never())->method('getValueString');
 
 		$this->assertTrue(condition: (new ConnectionConfigReader(appConfig: $config))->isSimulated('', ['configKey' => 'adapter']));
@@ -64,7 +64,7 @@ class ConnectionConfigReaderTest extends TestCase {
 	 * @return void
 	 */
 	public function testATypedAdapterValueIsNotEmpty(): void {
-		$config = $this->createMock(originalClassName: IAppConfig::class);
+		$config = $this->createMock(IAppConfig::class);
 		$config->method('getValueString')->with('myapp', 'adapter', '', true)
 			->willThrowException(new AppConfigTypeConflictException('typed'));
 
@@ -81,7 +81,7 @@ class ConnectionConfigReaderTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnEmptyAppIdFillsNoRequiredEntry(): void {
-		$config = $this->createMock(originalClassName: IAppConfig::class);
+		$config = $this->createMock(IAppConfig::class);
 		$config->expects($this->never())->method('getValueString');
 
 		$reader = new ConnectionConfigReader(appConfig: $config);
@@ -97,7 +97,7 @@ class ConnectionConfigReaderTest extends TestCase {
 	 * @return void
 	 */
 	public function testAJsonEntryStoredUnderAnotherTypeIsNotFilled(): void {
-		$config = $this->createMock(originalClassName: IAppConfig::class);
+		$config = $this->createMock(IAppConfig::class);
 		$config->expects($this->once())->method('getValueString')
 			->willThrowException(new AppConfigTypeConflictException('int'));
 		$config->expects($this->once())->method('getValueArray')->with('myapp', 'settings', [], true)

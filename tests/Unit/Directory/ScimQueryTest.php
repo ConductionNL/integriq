@@ -24,11 +24,10 @@ namespace OCA\Integriq\Tests\Unit\Directory;
 
 use OCA\Integriq\Directory\ScimQuery;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Integriq\Directory\ScimQuery
- */
+#[CoversClass(\OCA\Integriq\Directory\ScimQuery::class)]
 class ScimQueryTest extends TestCase {
 
 	/**

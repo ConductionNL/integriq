@@ -33,6 +33,8 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\EventDispatcher\IEventDispatcher;
 use OCP\IL10N;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -41,29 +43,29 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 /**
  * Tests for the transport, parse and retry failure paths of the OSO bridge.
  *
- * @covers \OCA\Integriq\Service\OsoService
- * @uses   \OCA\Integriq\Exception\OsoProviderException
- * @uses   \OCA\Integriq\Exception\OsoTranslationException
- * @uses   \OCA\Integriq\Service\Helper\ProviderIds
- * @uses   \OCA\Integriq\Service\Helper\ProviderIndex
- * @uses   \OCA\Integriq\Service\Oso\OsoAcknowledgementTranslator
- * @uses   \OCA\Integriq\Service\Oso\OsoExportEnvelopeTranslator
- * @uses   \OCA\Integriq\Service\Oso\OsoImportTranslator
- * @uses   \OCA\Integriq\Service\Oso\OsoProviderRegistry
- * @uses   \OCA\Integriq\Service\Security\ActiveSourceLookup
- * @uses   \OCA\Integriq\Service\Security\RawSourceResolver
- * @uses   \OCA\Integriq\Service\Stuf\EnvelopeElement
- * @uses   \OCA\Integriq\Service\Stuf\ExportEnvelope
- * @uses   \OCA\Integriq\Service\Stuf\RequiredPayloadFields
- * @uses   \OCA\Integriq\Service\Stuf\RetourAcknowledgementReader
- * @uses   \OCA\Integriq\Service\Stuf\StufLiteralLeakGuard
- * @uses   \OCA\Integriq\Service\Stuf\StufXmlParser
- * @uses   \OCA\Integriq\Util\SafeXmlParser
  *
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects)
  *
  * @spec openspec/specs/oso-adapter/spec.md
  */
+#[CoversClass(\OCA\Integriq\Service\OsoService::class)]
+#[UsesClass(\OCA\Integriq\Exception\OsoProviderException::class)]
+#[UsesClass(\OCA\Integriq\Exception\OsoTranslationException::class)]
+#[UsesClass(\OCA\Integriq\Service\Helper\ProviderIds::class)]
+#[UsesClass(\OCA\Integriq\Service\Helper\ProviderIndex::class)]
+#[UsesClass(\OCA\Integriq\Service\Oso\OsoAcknowledgementTranslator::class)]
+#[UsesClass(\OCA\Integriq\Service\Oso\OsoExportEnvelopeTranslator::class)]
+#[UsesClass(\OCA\Integriq\Service\Oso\OsoImportTranslator::class)]
+#[UsesClass(\OCA\Integriq\Service\Oso\OsoProviderRegistry::class)]
+#[UsesClass(\OCA\Integriq\Service\Security\ActiveSourceLookup::class)]
+#[UsesClass(\OCA\Integriq\Service\Security\RawSourceResolver::class)]
+#[UsesClass(\OCA\Integriq\Service\Stuf\EnvelopeElement::class)]
+#[UsesClass(\OCA\Integriq\Service\Stuf\ExportEnvelope::class)]
+#[UsesClass(\OCA\Integriq\Service\Stuf\RequiredPayloadFields::class)]
+#[UsesClass(\OCA\Integriq\Service\Stuf\RetourAcknowledgementReader::class)]
+#[UsesClass(\OCA\Integriq\Service\Stuf\StufLiteralLeakGuard::class)]
+#[UsesClass(\OCA\Integriq\Service\Stuf\StufXmlParser::class)]
+#[UsesClass(\OCA\Integriq\Util\SafeXmlParser::class)]
 class OsoServiceCoverageTest extends TestCase {
 
 	/**
@@ -204,6 +206,9 @@ class OsoServiceCoverageTest extends TestCase {
 	 * An unparseable inbound dossier is logged and dropped: nothing persisted, no event.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/oso-adapter/spec.md#scenario-a-malformed-inbound-dossier-is-logged-and-never-dispatched
+	 * @spec openspec/specs/oso-adapter/spec.md#scenario-a-verified-import-request-always-acknowledges-receipt
 	 */
 	public function testReceiveImportDropsUnparseableDossier(): void {
 		$this->logger->expects($this->once())

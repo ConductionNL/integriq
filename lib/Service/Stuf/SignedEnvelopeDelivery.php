@@ -75,7 +75,7 @@ final class SignedEnvelopeDelivery {
 	 * The configuration schema of a signed-envelope source: an endpoint URL and a certificate reference.
 	 *
 	 * @param string $endpointDescription    What the endpoint is.
-	 * @param string $certificateDescription What the certificate reference is.
+	 * @param string $certificateNote What the certificate reference is.
 	 *
 	 * @return array The JSON schema.
 	 *
@@ -84,19 +84,15 @@ final class SignedEnvelopeDelivery {
 	 * @spec openspec/specs/uwlr-eduv-adapter/spec.md#scenario-the-uwlr-eduv-provider-refuses-closed-without-a-certificate-reference
 	 * @spec openspec/specs/verzuimloket-adapter/spec.md#scenario-the-edukoppeling-provider-refuses-closed-without-a-certificate-reference
 	 */
-	public static function configSchema(string $endpointDescription, string $certificateDescription): array {
+	public static function configSchema(string $endpointDescription, string $certificateNote): array {
 		return [
 			'type' => 'object',
 			'required' => ['endpoint', 'certificateRef'],
 			'properties' => [
-				'endpoint' => [
-					'type' => 'string',
-					'format' => 'uri',
-					'description' => $endpointDescription,
-				],
+				'endpoint' => ['type' => 'string', 'format' => 'uri', 'description' => $endpointDescription],
 				'certificateRef' => [
 					'type' => 'string',
-					'description' => $certificateDescription,
+					'description' => $certificateNote,
 				],
 			],
 		];

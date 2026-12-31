@@ -91,6 +91,8 @@ class EndpointServiceRequiredScopesTest extends TestCase {
 	 * A read-only consumer posting where zaken:write is required gets 403 naming it; its GET passes.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/consumer-management/spec.md#scenario-a-read-only-consumer-cannot-write
 	 */
 	public function testAReadOnlyConsumerCannotWrite(): void {
 		$this->consumerHolds(scopes: ['zaken:read']);

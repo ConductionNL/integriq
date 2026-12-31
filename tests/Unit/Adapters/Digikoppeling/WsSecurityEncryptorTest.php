@@ -29,19 +29,21 @@ use OCA\Integriq\Adapters\Digikoppeling\WsSecurityEncryptor;
 use OCA\Integriq\Adapters\Digikoppeling\WsSecuritySigner;
 use OCA\Integriq\Adapters\Digikoppeling\WusProfileService;
 use OCA\Integriq\Exception\DigikoppelingException;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Encrypt after signing, decrypt before verifying; a wrong key fails with the reason (REQ-WSE-001).
  *
- * @covers \OCA\Integriq\Adapters\Digikoppeling\WsSecurityEncryptor
- * @covers \OCA\Integriq\Adapters\Digikoppeling\WusProfileService
- * @uses   \OCA\Integriq\Adapters\Digikoppeling\WsSecuritySigner
- * @uses   \OCA\Integriq\Adapters\Digikoppeling\XmlDsigLookup
- * @uses   \OCA\Integriq\Adapters\Digikoppeling\PkiOverheidCredentialResolver
  *
  * @spec openspec/changes/archive/2026-11-17-sources-ws-security-encryption/specs/digikoppeling-adapter/spec.md#requirement-a-soap-source-encrypts-its-body-and-decrypts-the-answer-req-wse-001
  */
+#[CoversClass(\OCA\Integriq\Adapters\Digikoppeling\WsSecurityEncryptor::class)]
+#[CoversClass(\OCA\Integriq\Adapters\Digikoppeling\WusProfileService::class)]
+#[UsesClass(\OCA\Integriq\Adapters\Digikoppeling\WsSecuritySigner::class)]
+#[UsesClass(\OCA\Integriq\Adapters\Digikoppeling\XmlDsigLookup::class)]
+#[UsesClass(\OCA\Integriq\Adapters\Digikoppeling\PkiOverheidCredentialResolver::class)]
 class WsSecurityEncryptorTest extends TestCase {
 
 	/**
@@ -118,6 +120,8 @@ class WsSecurityEncryptorTest extends TestCase {
 	 * On the wire the body is one EncryptedData, keyed for the partner ahead of the signature.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/digikoppeling-adapter/spec.md#scenario-a-partner-that-demands-encryption-receives-an-encrypted-body
 	 */
 	public function testTheBodyOnTheWireIsAnEncryptedData(): void {
 		[$partnerCertificate] = $this->pair(name: 'partner');
@@ -150,6 +154,8 @@ class WsSecurityEncryptorTest extends TestCase {
 	 * Decrypted with the partner's key, the body is back and the signature still verifies.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/digikoppeling-adapter/spec.md#scenario-a-partner-that-demands-encryption-receives-an-encrypted-body
 	 */
 	public function testTheSignatureVerifiesAfterDecryption(): void {
 		[$partnerCertificate, $partnerKey] = $this->pair(name: 'partner');
@@ -274,6 +280,8 @@ class WsSecurityEncryptorTest extends TestCase {
 	 * The WUS profile signs then encrypts, and decrypts with the brokered key before verifying.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/digikoppeling-adapter/spec.md#scenario-a-partner-that-demands-encryption-receives-an-encrypted-body
 	 */
 	public function testTheWusProfileSignsEncryptsAndOpensAnAnswer(): void {
 		[$partnerCertificate, $partnerKey] = $this->pair(name: 'partner');

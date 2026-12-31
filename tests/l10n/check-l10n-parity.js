@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/**
+/*!
  * l10n translation-PARITY gate.
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>

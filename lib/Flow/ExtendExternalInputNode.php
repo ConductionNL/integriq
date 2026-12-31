@@ -39,7 +39,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Flow;
 
 use OCA\Integriq\Kernel\FlowNodeIds;
-use OCA\Integriq\Service\RuleService;
+use OCA\Integriq\Service\ExternalUrlExtenderInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Service\Flow\FlowItems;
@@ -90,14 +90,14 @@ class ExtendExternalInputNode implements ICallFlowNode, IFlowNodeConfigKeys, IFl
 	/**
 	 * Constructor.
 	 *
-	 * @param RuleService $ruleService The rule engine that fetches and validates.
+	 * @param ExternalUrlExtenderInterface $ruleService The rule engine that fetches and validates.
 	 * @param ORObjectService $objects Loads the referenced rule.
 	 * @param IL10N $l10n Translations.
 	 * @param IURLGenerator $urlGenerator For the palette icon.
 	 * @param LoggerInterface $logger Diagnostics.
 	 */
 	public function __construct(
-		private readonly RuleService $ruleService,
+		private readonly ExternalUrlExtenderInterface $ruleService,
 		private readonly ORObjectService $objects,
 		private readonly IL10N $l10n,
 		private readonly IURLGenerator $urlGenerator,

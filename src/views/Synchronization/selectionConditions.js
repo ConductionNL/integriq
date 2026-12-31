@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -169,13 +169,7 @@ function entriesOf(raw) {
  * @return {string|null} The form text, null when it is not this field's.
  */
 function entryOf(field, entry) {
-	const tests =
-		entry
-		&& typeof entry === 'object'
-		&& Object.keys(entry).length === 1
-		&& Array.isArray(entry.or)
-			? entry.or
-			: [entry]
+	const tests = testsOf(entry)
 	const perValue = field.kind === 'text' ? pathsOf(field).length : 1
 	if (tests.length === 0 || tests.length % perValue !== 0) return null
 	const values = []
@@ -184,11 +178,26 @@ function entryOf(field, entry) {
 		if (value === null) return null
 		values.push(value)
 	}
-	const text = field.kind === 'text' ? values[0] : values.join(', ')
 	if (field.kind === 'text' && values.length !== 1) return null
+	const text = field.kind === 'text' ? values[0] : values.join(', ')
 	return same(compileSelection([field], { [field.kind]: text }), [entry])
 		? text
 		: null
+}
+
+/**
+ * The tests an entry holds: the branches of a lone `or`, else the entry itself.
+ *
+ * @param {unknown} entry One stored conditions entry.
+ * @return {Array} The tests.
+ */
+function testsOf(entry) {
+	const isLoneOr =
+		entry
+		&& typeof entry === 'object'
+		&& Object.keys(entry).length === 1
+		&& Array.isArray(entry.or)
+	return isLoneOr ? entry.or : [entry]
 }
 
 /**

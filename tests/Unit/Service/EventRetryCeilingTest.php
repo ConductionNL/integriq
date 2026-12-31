@@ -28,13 +28,12 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service;
 
 use OCA\Integriq\Service\EventService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use ReflectionMethod;
 
-/**
- * @covers \OCA\Integriq\Service\EventService
- */
+#[CoversClass(\OCA\Integriq\Service\EventService::class)]
 class EventRetryCeilingTest extends TestCase {
 	/**
 	 * The sweep and the abandon decision must share one source of truth.

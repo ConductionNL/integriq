@@ -215,13 +215,27 @@ final class PersonalDataMasker {
 			return $body;
 		}
 
-		$encoded = json_encode($masked, self::JSON_FLAGS);
+		return $this->encodeOr(data: $masked, fallback: $body);
+	}//end maskJson()
+
+	/**
+	 * Decoded JSON written back, or the fallback when it cannot be encoded.
+	 *
+	 * @param mixed  $data     The decoded, masked document.
+	 * @param string $fallback The original body.
+	 *
+	 * @return string The encoded document, or the fallback.
+	 *
+	 * @spec openspec/changes/archive/2026-11-20-call-log-personal-data-masking/specs/outbound-call-log/spec.md#requirement-personal-data-is-masked-before-a-body-is-logged-req-pdm-001
+	 */
+	private function encodeOr(mixed $data, string $fallback): string {
+		$encoded = json_encode($data, self::JSON_FLAGS);
 		if ($encoded === false) {
-			return $body;
+			return $fallback;
 		}
 
 		return $encoded;
-	}//end maskJson()
+	}//end encodeOr()
 
 	/**
 	 * An XML body with the text of every personal data element masked.
@@ -236,24 +250,30 @@ final class PersonalDataMasker {
 	 * @spec openspec/changes/archive/2026-11-20-call-log-personal-data-masking/specs/outbound-call-log/spec.md#requirement-personal-data-is-masked-before-a-body-is-logged-req-pdm-001
 	 */
 	public function maskXml(string $body): string {
-		$masked = preg_replace_callback(
-			self::XML_TEXT_ELEMENT,
-			function (array $match): string {
-				if ($this->isPersonalDataName(name: $match[2]) === false || trim($match[4]) === '') {
-					return $match[0];
-				}
-
-				return '<' . $match[1] . $match[3] . '>' . self::PLACEHOLDER . '</' . $match[1] . '>';
-			},
-			$body
-		);
-
+		$masked = preg_replace_callback(self::XML_TEXT_ELEMENT, $this->maskXmlElement(...), $body);
 		if ($masked === null) {
 			return $body;
 		}
 
 		return $masked;
 	}//end maskXml()
+
+	/**
+	 * One matched XML text element, its text masked when it is personal data.
+	 *
+	 * @param array<int, string> $match The element: full match, name, local name, attributes, text.
+	 *
+	 * @return string The element, masked or as it was.
+	 *
+	 * @spec openspec/changes/archive/2026-11-20-call-log-personal-data-masking/specs/outbound-call-log/spec.md#requirement-personal-data-is-masked-before-a-body-is-logged-req-pdm-001
+	 */
+	private function maskXmlElement(array $match): string {
+		if ($this->isPersonalDataName(name: $match[2]) === false || trim($match[4]) === '') {
+			return $match[0];
+		}
+
+		return '<' . $match[1] . $match[3] . '>' . self::PLACEHOLDER . '</' . $match[1] . '>';
+	}//end maskXmlElement()
 
 	/**
 	 * A URL with its personal data query parameters masked.

@@ -135,13 +135,7 @@ class LogDocumentGenerationProvider implements DocumentGenerationProviderInterfa
 	public function render(array $sourceConfiguration, string $templateId, array $data): RenderOutcome {
 		self::$counter++;
 		$jobId = 'MOCK-DOC-' . self::$counter;
-		$hash = hash('sha256', json_encode($data));
-
-		$this->documents[$jobId] = sprintf(
-			"%%PDF-1.4 placeholder\nTemplate: %s\nData hash: %s\nProduced by the integriq log binding, not by a vendor.\n",
-			$templateId,
-			$hash
-		);
+		$this->documents[$jobId] = self::placeholder(templateId: $templateId, data: $data);
 
 		return RenderOutcome::rendered(
 			providerJobId: $jobId,
@@ -150,6 +144,22 @@ class LogDocumentGenerationProvider implements DocumentGenerationProviderInterfa
 		);
 
 	}//end render()
+
+	/**
+	 * The placeholder document: the template and a hash of the data, never the data.
+	 *
+	 * @param string $templateId The template.
+	 * @param array  $data       The merge data.
+	 *
+	 * @return string The placeholder bytes.
+	 */
+	private static function placeholder(string $templateId, array $data): string {
+		return sprintf(
+			"%%PDF-1.4 placeholder\nTemplate: %s\nData hash: %s\nProduced by the integriq log binding, not by a vendor.\n",
+			$templateId,
+			hash('sha256', json_encode($data))
+		);
+	}//end placeholder()
 
 	/**
 	 * {@inheritDoc}
@@ -165,10 +175,7 @@ class LogDocumentGenerationProvider implements DocumentGenerationProviderInterfa
 		if (array_key_exists($providerJobId, $this->documents) === false) {
 			// Deliberately `failed`, not `unreachable`: this binding always
 			// answers, so "I have no such job" is an answer.
-			return RenderOutcome::failed(
-				detail: 'The log binding holds no render called ' . $providerJobId,
-				providerJobId: $providerJobId
-			);
+			return RenderOutcome::failed(detail: 'The log binding holds no render called ' . $providerJobId, providerJobId: $providerJobId);
 		}
 
 		return RenderOutcome::rendered(

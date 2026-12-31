@@ -179,6 +179,22 @@ class OtelExportJob extends QueuedJob {
 			return;
 		}
 
+		$this->export(payload: $payload, now: $now);
+		$this->breaker->recordSuccess();
+
+	}//end send()
+
+	/**
+	 * Export one payload, opening the breaker's failure count when it throws.
+	 *
+	 * @param array<string,mixed> $payload The OTLP payload.
+	 * @param int $now The current timestamp.
+	 *
+	 * @return void
+	 *
+	 * @throws RuntimeException When the exporter fails.
+	 */
+	private function export(array $payload, int $now): void {
 		try {
 			$this->exporter->export(payload: $payload);
 		} catch (Throwable $e) {
@@ -186,9 +202,7 @@ class OtelExportJob extends QueuedJob {
 			throw new RuntimeException($e->getMessage(), 0, $e);
 		}
 
-		$this->breaker->recordSuccess();
-
-	}//end send()
+	}//end export()
 
 	/**
 	 * The OTLP payload to send: the persisted trace mapped under integriq's
@@ -250,15 +264,26 @@ class OtelExportJob extends QueuedJob {
 			return;
 		}
 
-		$traceId = $argument['traceId'];
-		if ($traceId === '') {
-			$traceId = (string)($argument['span']['traceId'] ?? '');
-		}
-
 		$this->logger->warning(
 			'OtelExportJob: dropped a trace after ' . ($attempt + 1) . ' failed sends: ' . $reason,
-			['traceId' => $traceId]
+			['traceId' => $this->traceIdOf(argument: $argument)]
 		);
 
 	}//end retryOrDrop()
+
+	/**
+	 * The trace id of a job argument, falling back to its span's.
+	 *
+	 * @param array<string,mixed> $argument The job argument.
+	 *
+	 * @return string The trace id, or an empty string.
+	 */
+	private function traceIdOf(array $argument): string {
+		if ($argument['traceId'] !== '') {
+			return $argument['traceId'];
+		}
+
+		return (string)($argument['span']['traceId'] ?? '');
+
+	}//end traceIdOf()
 }//end class

@@ -126,7 +126,7 @@ class RecordingBerichtenboxClient extends BerichtenboxClient {
 /**
  * REQ-DPA-008 to REQ-DPA-012 and REQ-DPA-014, on the provider seam.
  *
- * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-the-subscription-is-checked-before-every-send-req-dpa-009
+ * @spec openspec/specs/digital-post-adapter/spec.md#requirement-the-subscription-is-checked-before-every-send-req-dpa-009
  */
 class BerichtenboxProviderTest extends TestCase {
 	private const BSN = '999993653';
@@ -197,9 +197,47 @@ class BerichtenboxProviderTest extends TestCase {
 	}//end testASubscribedLetterIsCheckedThenDelivered()
 
 	/**
+	 * The binding sends through the shipped BerichtenboxClient contract, and no second Berichtenbox client class exists.
+	 *
+	 * @spec openspec/specs/digital-post-adapter/spec.md#scenario-the-binding-uses-the-shipped-client
+	 *
+	 * @return void
+	 */
+	public function testTheBindingUsesTheShippedClient(): void {
+		$parameter = (new \ReflectionClass(BerichtenboxProvider::class))->getConstructor()->getParameters()[0];
+		$this->assertSame(BerichtenboxClient::class, $parameter->getType()->getName());
+
+		$client = new RecordingBerichtenboxClient();
+		$client->subscriptions = [self::BSN => true];
+		$this->provider($client)->send($this->letter(), $this->config());
+		$this->assertSame(['checkSubscriptions', 'deliver'], $client->callNames());
+
+		$declared = [];
+		$files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(dirname(__DIR__, 4) . '/lib', \FilesystemIterator::SKIP_DOTS));
+		foreach ($files as $file) {
+			if ($file->getExtension() !== 'php') {
+				continue;
+			}
+
+			$matched = preg_match_all('/^(?:abstract |final )?class\s+(\w*Berichtenbox\w*Client\w*)/m', (string)file_get_contents($file->getPathname()), $names);
+			if ($matched > 0) {
+				array_push($declared, ...$names[1]);
+			}
+		}
+
+		sort($declared);
+		$this->assertSame(
+			['BerichtenboxClient', 'BerichtenboxClientHttp', 'BerichtenboxClientMock', 'BerichtenboxValidatieClient'],
+			$declared
+		);
+		$this->assertTrue(is_subclass_of(BerichtenboxClientHttp::class, BerichtenboxClient::class));
+		$this->assertTrue(is_subclass_of(BerichtenboxClientMock::class, BerichtenboxClient::class));
+	}//end testTheBindingUsesTheShippedClient()
+
+	/**
 	 * A citizen who is not subscribed is refused before anything is delivered.
 	 *
-	 * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#scenario-a-citizen-who-is-not-subscribed-is-refused-before-sending
+	 * @spec openspec/specs/digital-post-adapter/spec.md#scenario-a-citizen-who-is-not-subscribed-is-refused-before-sending
 	 *
 	 * @return void
 	 */
@@ -217,7 +255,7 @@ class BerichtenboxProviderTest extends TestCase {
 	/**
 	 * A WUS fault is a refusal with the fault text, and nothing is delivered.
 	 *
-	 * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#scenario-a-wus-fault-is-a-refusal-not-a-send
+	 * @spec openspec/specs/digital-post-adapter/spec.md#scenario-a-wus-fault-is-a-refusal-not-a-send
 	 *
 	 * @return void
 	 */
@@ -251,7 +289,7 @@ class BerichtenboxProviderTest extends TestCase {
 	/**
 	 * A category with no BerichtType is refused, naming the category.
 	 *
-	 * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#scenario-a-category-with-no-berichttype-is-refused
+	 * @spec openspec/specs/digital-post-adapter/spec.md#scenario-a-category-with-no-berichttype-is-refused
 	 *
 	 * @return void
 	 */
@@ -268,7 +306,7 @@ class BerichtenboxProviderTest extends TestCase {
 	/**
 	 * A flagged instance with an incomplete source refuses, naming each missing value, and simulates nothing.
 	 *
-	 * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#scenario-a-flagged-source-without-an-adapter-refuses-and-says-why
+	 * @spec openspec/specs/digital-post-adapter/spec.md#scenario-a-flagged-source-without-an-adapter-refuses-and-says-why
 	 *
 	 * @return void
 	 */

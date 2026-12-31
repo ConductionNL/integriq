@@ -1,0 +1,38 @@
+{
+    "@context": {
+        "schema": "http://schema.org",
+        "register": "decidesk"
+    },
+    "@type": "mapping",
+    "@id": "https://openconnector.app/mappings/openbesluitvorming-motion-to-decidesk-decision",
+    "reference": "https://openconnector.app/mappings/openbesluitvorming-motion-to-decidesk-decision",
+    "name": "OpenBesluitvorming Motion to decidesk Decision",
+    "description": "Maps one record of the OpenBesluitvorming bulk export (entity_type Motion) onto decidesk's unified Decision schema with decisionType motion. `payload.result` is normalised by OpenBesluitvorming to aangenomen, verworpen, ingetrokken, aangehouden or overig: aangenomen becomes outcome adopted and verworpen rejected; ingetrokken leaves the outcome empty with lifecycle withdrawn, aangehouden with lifecycle deliberating, and overig with lifecycle decided. A motion type naming an amendement becomes motionType amendment. The motion's text is an attached document, so `text` falls back to its name.",
+    "version": "0.0.1",
+    "mapping": {
+        "decisionType": "motion",
+        "motionType": "{% if 'amendement' in (values.payload.motion_type ?? '')|lower %}amendment{% else %}motion{% endif %}",
+        "title": "{{ values.payload.name ?? '' }}",
+        "text": "{{ values.payload.description ?? values.payload.name ?? '' }}",
+        "decisionDate": "{{ values.payload.date ?? values.payload.last_discussed_at ?? '' }}",
+        "outcome": "{% set r = (values.payload.result ?? '')|lower %}{% if r == 'aangenomen' %}adopted{% elseif r == 'verworpen' %}rejected{% endif %}",
+        "lifecycle": "{% set r = (values.payload.result ?? '')|lower %}{% if r == 'ingetrokken' %}withdrawn{% elseif r == 'aangehouden' %}deliberating{% else %}decided{% endif %}",
+        "isPublished": "public",
+        "subjectRegister": "openbesluitvorming",
+        "subjectSchema": "motion",
+        "subjectId": "{{ values.entity_id ?? '' }}",
+        "subjectLabel": "{{ values.payload.name ?? '' }}",
+        "externalReference": "{{ values.entity_id ?? '' }}"
+    },
+    "unset": [
+        ""
+    ],
+    "cast": {
+        "title": "unsetIfValue==",
+        "text": "unsetIfValue==",
+        "decisionDate": "unsetIfValue==",
+        "outcome": "unsetIfValue==",
+        "subjectId": "unsetIfValue=="
+    },
+    "passThrough": false
+}

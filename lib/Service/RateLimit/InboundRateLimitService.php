@@ -177,6 +177,18 @@ class InboundRateLimitService implements InboundRateLimitServiceInterface {
 			return new RateLimitDecision(allowed: true, hasRateLimit: false);
 		}
 
+		return $this->withinWindow(check: $check);
+
+	}//end allowed()
+
+	/**
+	 * An allowed decision carrying the window's limit, what is left of it and when it resets.
+	 *
+	 * @param RateLimitCheck $check The check, which has a rate limit.
+	 *
+	 * @return RateLimitDecision The decision.
+	 */
+	private function withinWindow(RateLimitCheck $check): RateLimitDecision {
 		$window = $this->currentWindow(check: $check);
 		$current = (int)($this->cache->get($window['key']) ?? 0);
 
@@ -187,8 +199,7 @@ class InboundRateLimitService implements InboundRateLimitServiceInterface {
 			remaining: max(0, ($check->windowLimit() - $current)),
 			resetSeconds: $window['resetSeconds']
 		);
-
-	}//end allowed()
+	}//end withinWindow()
 
 	/**
 	 * The current burst window: its counter key and the seconds until it resets.

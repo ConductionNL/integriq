@@ -1,15 +1,18 @@
 {
     "cast": {
-        "candidates": "jsonToArray"
+        "candidates": "jsonToArray",
+        "lookup": "jsonToArray"
     },
-    "description": "The case uuids an issue's parent and links point at, for the object-read that finds which exist. Reads `issue`.",
+    "description": "The case uuids an issue's parent and links point at (`candidates`), the issue's own case uuid (`caseUuid`), which the relations are written to, and both together (`lookup`), for the object-read that finds which of them are stored. Reads `issue`.",
     "mapping": {
-        "candidates": "{% set _c = [] %}{% set _p = issue.fields.parent.id ?? null %}{% if _p is not null and _p != '' %}{% set _c = _c|merge([uuidFor('jira:case:' ~ _p, 'url')]) %}{% endif %}{% for _l in (issue.fields.issuelinks ?? []) %}{% if _l is iterable %}{% set _oid = (_l.outwardIssue ?? _l.inwardIssue ?? {}).id ?? null %}{% if _oid is not null and _oid != '' %}{% set _c = _c|merge([uuidFor('jira:case:' ~ _oid, 'url')]) %}{% endif %}{% endif %}{% endfor %}{{ _c|json_encode }}"
+        "candidates": "{% set _c = [] %}{% set _p = issue.fields.parent.id ?? null %}{% if _p is not null and _p != '' %}{% set _c = _c|merge([uuidFor('jira:case:' ~ _p, 'url')]) %}{% endif %}{% for _l in (issue.fields.issuelinks ?? []) %}{% if _l is iterable %}{% set _oid = (_l.outwardIssue ?? _l.inwardIssue ?? {}).id ?? null %}{% if _oid is not null and _oid != '' %}{% set _c = _c|merge([uuidFor('jira:case:' ~ _oid, 'url')]) %}{% endif %}{% endif %}{% endfor %}{{ _c|json_encode }}",
+        "caseUuid": "{{ uuidFor('jira:case:' ~ issue.id, 'url') }}",
+        "lookup": "{% set _c = [] %}{% set _p = issue.fields.parent.id ?? null %}{% if _p is not null and _p != '' %}{% set _c = _c|merge([uuidFor('jira:case:' ~ _p, 'url')]) %}{% endif %}{% for _l in (issue.fields.issuelinks ?? []) %}{% if _l is iterable %}{% set _oid = (_l.outwardIssue ?? _l.inwardIssue ?? {}).id ?? null %}{% if _oid is not null and _oid != '' %}{% set _c = _c|merge([uuidFor('jira:case:' ~ _oid, 'url')]) %}{% endif %}{% endif %}{% endfor %}{{ _c|merge([uuidFor('jira:case:' ~ issue.id, 'url')])|json_encode }}"
     },
     "name": "Jira links to candidate cases",
     "passThrough": false,
     "reference": "https://integriq.app/configurations/atlassian-jira-tempo/mappings/jira-case-relation-candidates",
     "slug": "jira-case-relation-candidates",
     "unset": [],
-    "version": "1.0.0"
+    "version": "1.1.0"
 }

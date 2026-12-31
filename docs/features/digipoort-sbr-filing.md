@@ -55,4 +55,4 @@ The catalogue lists Digipoort under Tax filing. The Reports page has a Digipoort
 
 ## Specification
 
-`openspec/changes/connectors-digipoort-sbr-filing`.
+`openspec/changes/archive/2026-12-26-connectors-digipoort-sbr-filing`.

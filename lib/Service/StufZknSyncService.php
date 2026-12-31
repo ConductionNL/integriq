@@ -239,13 +239,15 @@ class StufZknSyncService implements StufZknSyncServiceInterface {
 	 */
 	private function rejectUntranslatable(StufZknTranslationException $exception, string $zenderOrganisation): string {
 		$this->persistMessage(
-			direction: 'inbound',
-			berichttype: 'unknown',
-			referenceNumber: '',
-			processingKind: null,
-			entityType: null,
-			status: 'failed',
-			error: $exception->getMessage()
+			message: [
+				'direction'        => 'inbound',
+				'berichttype'      => 'unknown',
+				'referentienummer' => '',
+				'verwerkingssoort' => null,
+				'entiteittype'     => null,
+				'status'           => 'failed',
+				'error'            => $exception->getMessage(),
+			]
 		);
 		$this->logger->warning('[StufZknSyncService] inbound translation failed: ' . $exception->getMessage());
 
@@ -277,13 +279,15 @@ class StufZknSyncService implements StufZknSyncServiceInterface {
 		}
 
 		$this->persistMessage(
-			direction: 'inbound',
-			berichttype: $translated['berichttype'],
-			referenceNumber: $translated['referentienummer'],
-			processingKind: $translated['verwerkingssoort'],
-			entityType: $translated['entiteittype'],
-			status: $status,
-			error: $error,
+			message: [
+				'direction'        => 'inbound',
+				'berichttype'      => $translated['berichttype'],
+				'referentienummer' => $translated['referentienummer'],
+				'verwerkingssoort' => $translated['verwerkingssoort'],
+				'entiteittype'     => $translated['entiteittype'],
+				'status'           => $status,
+				'error'            => $error,
+			],
 			existing: $existing
 		);
 
@@ -337,13 +341,15 @@ class StufZknSyncService implements StufZknSyncServiceInterface {
 		}
 
 		$this->persistMessage(
-			direction: 'outbound',
-			berichttype: 'zakLk01',
-			referenceNumber: $translated['referentienummer'],
-			processingKind: $processingKind,
-			entityType: 'ZAK',
-			status: $status,
-			error: $error
+			message: [
+				'direction'        => 'outbound',
+				'berichttype'      => 'zakLk01',
+				'referentienummer' => $translated['referentienummer'],
+				'verwerkingssoort' => $processingKind,
+				'entiteittype'     => 'ZAK',
+				'status'           => $status,
+				'error'            => $error,
+			]
 		);
 
 		if ($status === 'failed') {
@@ -625,39 +631,19 @@ class StufZknSyncService implements StufZknSyncServiceInterface {
 	 * Persist (or, when `$existing` is given, update in place — never a duplicate row for the same
 	 * `referentienummer`) one `stuf_message` audit record.
 	 *
-	 * @param string $direction `inbound` or `outbound`.
-	 * @param string $berichttype `zakLk01`, `edcLk01`, or `unknown`.
-	 * @param string $referenceNumber The message's correlation reference (may be empty
-	 *                                when translation failed before it could be read).
-	 * @param string|null $processingKind `T`/`W`/`I`/`V`, or null when unknown.
-	 * @param string|null $entityType `ZAK`/`EDC`, or null when unknown.
-	 * @param string $status `processed`/`sent`/`failed`.
-	 * @param string|null $error The failure detail, or null on success.
+	 * @param array<string, string|null> $message The record fields, `syncedAt` excluded: `direction`
+	 *        (`inbound`/`outbound`), `berichttype` (`zakLk01`, `edcLk01` or `unknown`), `referentienummer`
+	 *        (the correlation reference, empty when translation failed before it could be read),
+	 *        `verwerkingssoort` (`T`/`W`/`I`/`V`, or null when unknown), `entiteittype` (`ZAK`/`EDC`, or
+	 *        null when unknown), `status` (`processed`/`sent`/`failed`) and `error` (the failure detail,
+	 *        or null on success).
 	 * @param ObjectEntity|null $existing An existing row to update in place (idempotent
 	 *                                    redelivery retry), or null to create a new row.
 	 *
 	 * @return void
 	 */
-	private function persistMessage(
-		string $direction,
-		string $berichttype,
-		string $referenceNumber,
-		?string $processingKind,
-		?string $entityType,
-		string $status,
-		?string $error,
-		?ObjectEntity $existing = null,
-	): void {
-		$record = [
-			'direction' => $direction,
-			'berichttype' => $berichttype,
-			'referentienummer' => $referenceNumber,
-			'verwerkingssoort' => $processingKind,
-			'entiteittype' => $entityType,
-			'status' => $status,
-			'error' => $error,
-			'syncedAt' => (new DateTime())->format('c'),
-		];
+	private function persistMessage(array $message, ?ObjectEntity $existing = null): void {
+		$record = ($message + ['syncedAt' => (new DateTime())->format('c')]);
 
 		$uuid = null;
 		if ($existing !== null) {
@@ -699,9 +685,7 @@ class StufZknSyncService implements StufZknSyncServiceInterface {
 
 		$provider->send(sourceConfiguration: $configuration, referenceNumber: $referenceNumber, envelopeXml: $envelopeXml);
 
-		$data['status'] = 'sent';
-		$data['error'] = null;
-		$data['syncedAt'] = (new DateTime())->format('c');
+		$data = $this->markedSent(data: $data);
 
 		$this->objectService->saveObject(
 			object: $data,
@@ -711,4 +695,20 @@ class StufZknSyncService implements StufZknSyncServiceInterface {
 		);
 
 	}//end retryOne()
+
+	/**
+	 * A message record marked as sent now, with its error cleared.
+	 *
+	 * @param array<string,mixed> $data The message record.
+	 *
+	 * @return array<string,mixed> The record as sent.
+	 */
+	private function markedSent(array $data): array {
+		$data['status'] = 'sent';
+		$data['error'] = null;
+		$data['syncedAt'] = (new DateTime())->format('c');
+
+		return $data;
+
+	}//end markedSent()
 }//end class

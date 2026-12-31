@@ -87,9 +87,7 @@ final class UwlrResultImportClientHttp extends UwlrResultImportClient {
 
 		$answered = (string)($batch['supplierId'] ?? $supplierId);
 		if ($answered !== $supplierId) {
-			throw new SupplierCallException(
-				message: sprintf('%s answered a batch for %s; nothing is imported.', $supplierId, $answered)
-			);
+			throw new SupplierCallException(message: sprintf('%s answered a batch for %s; nothing is imported.', $supplierId, $answered));
 		}
 
 		$results = ($batch['results'] ?? null);

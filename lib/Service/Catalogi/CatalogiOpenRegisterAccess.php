@@ -35,7 +35,8 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Service\Catalogi;
 
-use OCA\Integriq\Service\Helper\RegisterSave;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use Throwable;
@@ -156,7 +157,7 @@ class CatalogiOpenRegisterAccess {
 	public function createType(CatalogiBinding $binding, array $stored): void {
 		$this->service(name: self::OBJECT_SERVICE)->saveObject(
 			object: $stored,
-			options: RegisterSave::options(register: $binding->register, schema: $binding->schema)
+			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: $binding->register, schema: $binding->schema))
 		);
 	}//end createType()
 
@@ -188,8 +189,29 @@ class CatalogiOpenRegisterAccess {
 			return null;
 		}
 
+		$categories = self::categoriesOf(concepts: (array)$found);
+
+		// The concept register answers an unreadable scheme with no concepts:
+		// an empty list is never seeded from.
+		if ($categories === []) {
+			return null;
+		}
+
+		return $categories;
+	}//end wooCategories()
+
+	/**
+	 * The concepts that carry a label, as uri and label.
+	 *
+	 * @param array<string, mixed> $concepts The concepts of the scheme, keyed by uri.
+	 *
+	 * @return list<array{uri: string, label: string}>
+	 *
+	 * @spec openspec/specs/zgw-catalogi-facade/spec.md#requirement-a-woo-starter-set-gives-one-type-per-woo-information-category-req-zcs-003
+	 */
+	private static function categoriesOf(array $concepts): array {
 		$categories = [];
-		foreach ((array)$found as $uri => $concept) {
+		foreach ($concepts as $uri => $concept) {
 			if (is_array($concept) === false) {
 				continue;
 			}
@@ -200,14 +222,8 @@ class CatalogiOpenRegisterAccess {
 			}
 		}
 
-		// The concept register answers an unreadable scheme with no concepts:
-		// an empty list is never seeded from.
-		if ($categories === []) {
-			return null;
-		}
-
 		return $categories;
-	}//end wooCategories()
+	}//end categoriesOf()
 
 	/**
 	 * A concept's preferred label, Dutch first.

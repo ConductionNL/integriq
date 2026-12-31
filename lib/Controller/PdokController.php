@@ -204,10 +204,7 @@ class PdokController extends Controller {
 	 */
 	private function singleAnswer(array $payload): JSONResponse {
 		if ($payload['numFound'] === 0 && empty($payload['stale']) === false) {
-			return new JSONResponse(
-				['error' => 'pdok_unavailable', 'message_key' => 'pdok.unavailable'],
-				Http::STATUS_SERVICE_UNAVAILABLE
-			);
+			return new JSONResponse(['error' => 'pdok_unavailable', 'message_key' => 'pdok.unavailable'], Http::STATUS_SERVICE_UNAVAILABLE);
 		}
 
 		if ($payload['numFound'] === 0) {

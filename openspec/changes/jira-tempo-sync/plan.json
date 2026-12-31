@@ -1,0 +1,176 @@
+{
+  "change": "jira-tempo-sync",
+  "project": "integriq",
+  "repo": "ConductionNL/integriq",
+  "base_branch": "main",
+  "tracking_issue": 5179,
+  "feature_branch": "feature/5179/jira-tempo-sync",
+  "created": "2026-12-24",
+  "tasks": [
+    {
+      "id": 1,
+      "title": "1.1 Seed the `jira-cloud` and `tempo-cloud` source templates, disabled, credentials by `credentialRef` placeholder (REQ-JTS-001). Verify: `tests/Unit/Settings/JiraTempoSourceTemplatesFragmentTest.php`.",
+      "status": "done"
+    },
+    {
+      "id": 2,
+      "title": "1.2 Probe body check: `configuration.probeExpect.bodyHas` in `ConnectionProbeService`, set to `accountId` on `jira-cloud` (REQ-JTS-002). Verify: PHPUnit with a 404, a 200 without `accountId` and a 200 with one (`Connecti",
+      "status": "done"
+    },
+    {
+      "id": 3,
+      "title": "2.1 `JiraIds::uuid()`, the PHP port of `deterministic_uuid` (REQ-JTS-003). Verify: `tests/Unit/Service/JiraTempoSync/JiraIdsTest.php` against ids computed by the Python function.",
+      "status": "done"
+    },
+    {
+      "id": 4,
+      "title": "2.2 Mapping Jira issue and comments → dossiq Issue case (package `conduction-issues`, `externeSleutel` = Jira key), per `transform.py` and `pipelines/issues.py`, `pipelines/comments.py`. Verify: PHPUnit on a synthetic is",
+      "status": "done"
+    },
+    {
+      "id": 5,
+      "title": "2.3 Mapping Tempo worklog → humaniq TimeEntry, linked to the case by key, provenance (Tempo account, customer, WBSO attribute) as `worklog_provenance`, split over the cap as `humaniq_entry_ids` (REQ-JTS-005). Verify: PHP",
+      "status": "done"
+    },
+    {
+      "id": 6,
+      "title": "2.4 Mapping CRM, BEHEER and ISO projects → pipelinq, per `10b-crm-mapping.md` and `pipelines/crm.py`. Verify: PHPUnit.",
+      "status": "done"
+    },
+    {
+      "id": 7,
+      "title": "2.5 Mapping leave → humaniq, per `pipelines/leave.py` (REQ-JTS-006). Verify: PHPUnit.",
+      "status": "done"
+    },
+    {
+      "id": 8,
+      "title": "2.6 Strippenkaarten → shillinq (REQ-JTS-021, jira-migration `10c`, merged in jira-migration#6). Verify: PHPUnit.",
+      "status": "done"
+    },
+    {
+      "id": 9,
+      "title": "3.1 Synchronisations and 15-minute jobs, `dryRun` first, `search/jql` with `nextPageToken`, `updatedFrom` for Tempo, cursor overlap one minute (REQ-JTS-004). Verify: Newman dry run and real run against recorded fixtures;",
+      "status": "done"
+    },
+    {
+      "id": 10,
+      "title": "3.1b Leave in the sync: coalesce over the person's whole year (REQ-JTS-006), so for each person with a changed leave booking read `/worklogs/user/{accountId}` for that year and upsert `TempoLeaveMapper::requests()`. Veri",
+      "status": "done"
+    },
+    {
+      "id": 11,
+      "title": "3.2 Weekly reconcile: `removed-in-jira` status, never a hard delete. Verify: PHPUnit.",
+      "status": "done"
+    },
+    {
+      "id": 12,
+      "title": "3.4 Event-driven Jira sync (REQ-JTS-008; Ruben, 20 Dec 2026: webhooks, polling only as a safety net).",
+      "status": "pending"
+    },
+    {
+      "id": 13,
+      "title": "3.4a Delivery checks: `JiraWebhookSignature` (HMAC-SHA256 over the raw body, `X-Hub-Signature: sha256=<hex>`, empty secret refuses), `JiraWebhookDeliveries` (once per `X-Atlassian-Webhook-Identifier`, one day, distribute",
+      "status": "done"
+    },
+    {
+      "id": 14,
+      "title": "3.4b Receiving route (public, no CSRF, refuses before reading on a bad signature or repeat): re-read the issue through `JiraIssuePager` by `id = <issueId>` and run the same mapping and upsert as 3.1; `issue-deleted` sets",
+      "status": "done"
+    },
+    {
+      "id": 15,
+      "title": "3.4f Comment notes from a webhook: a `comment_*` delivery re-reads and upserts the case, but posts no note, because notes have no idempotency key and the polled pass would post the same comment again. Give a note a key (",
+      "status": "done"
+    },
+    {
+      "id": 16,
+      "title": "3.4c Registration: on enable, `POST /rest/webhooks/1.0/webhook` with the brokered admin token, the events of REQ-JTS-008, a JQL filter `project in (...)` and the broker-held secret; keep the webhook id; `DELETE` it on di",
+      "status": "done"
+    },
+    {
+      "id": 17,
+      "title": "3.4d Tempo: check Tempo v4's docs for webhook subscriptions; use them if they exist, else keep `TempoWorklogPager` every 15 minutes and document Tempo as the polled exception.",
+      "status": "pending"
+    },
+    {
+      "id": 18,
+      "title": "3.4d-1 `TempoWebhookSignature` (body + `Tempo-Timestamp`, empty secret refuses) and `TempoWebhookEvent` (worklog events only, numeric `tempoWorklogId`, event id required). Verify: PHPUnit `TempoWebhookTest`.",
+      "status": "done"
+    },
+    {
+      "id": 19,
+      "title": "3.4d-2 Receiving route `/api/jira-tempo-sync/tempo-webhook` (`TempoWebhookController`, `TempoWebhookReceiver`): GET answers the `randomString` challenge as text/plain while the sync is enabled (`[A-Za-z0-9_-]{1,256}`, el",
+      "status": "done"
+    },
+    {
+      "id": 20,
+      "title": "3.4d-3 Registration (`TempoWebhookRegistration`, run by `JiraTempoSyncJob` beside the Jira registration): enabled + not dryRun + `tempoWebhookSecret` set -> one subscription per worklog event at `integriq.tempoWebhook.re",
+      "status": "done"
+    },
+    {
+      "id": 21,
+      "title": "3.4d-4 With the subscriptions registered (`SyncSettings::tempoWebhookRegistered()`: url + one id per worklog event), `JiraTempoSyncRun::tempoPollDue()` reads Tempo once a day (`SAFETY_NET_SECONDS`, last complete read in ",
+      "status": "done"
+    },
+    {
+      "id": 22,
+      "title": "3.4d-5 Prove the Tempo webhook path on cloud (needs the public URL): challenge answered, subscriptions active, a booked worklog arrives within a minute.",
+      "status": "pending"
+    },
+    {
+      "id": 23,
+      "title": "3.4g Follow-up: the Tempo registration writes the subscriptions' shared secrets through `BrokerTempoSecretWriter` (`rewriteInjectable`) from the background job without a session; OpenRegister's sessionless API has no wri",
+      "status": "pending"
+    },
+    {
+      "id": 24,
+      "title": "3.4e Turn `JiraTempoSyncJob` for Jira into the safety net: the first backfill plus one reconcile pass nightly or on demand. Local stacks have no public URL: test with recorded deliveries and the reconcile pass; prove the",
+      "status": "done"
+    },
+    {
+      "id": 25,
+      "title": "3.3 Backfill from 24 Aug 2026 (the dump's end) on first enable. Verify: Newman with a cursor of 2026-08-24.",
+      "status": "done"
+    },
+    {
+      "id": 26,
+      "title": "4.1 Docs: `docs/` \"Keep Nextcloud in sync with Jira and Tempo\" (tokens, broker registration through the UI and `POST /apps/openregister/api/credentials` with `allowedApps` integriq, enabling, dry run, switching off). Ver",
+      "status": "done"
+    },
+    {
+      "id": 27,
+      "title": "4.2 A local run against fixtures converges with ids from the Python importer. Verify: compare ids with `python3 -m importer` output on the same fixtures.",
+      "status": "done"
+    },
+    {
+      "id": 28,
+      "title": "4.3 Archive. Verify: `openspec validate jira-tempo-sync --strict`.",
+      "status": "pending"
+    },
+    {
+      "id": 29,
+      "title": "2.7 Case-type routing (conduction-issues 1.2.0, dossiq#10108): route by Jira issue type to Issue / Epic / Beheermelding / Partnerbesluit / ISO-registratie, per-type statuses, result types and declared properties, as jira",
+      "status": "done"
+    },
+    {
+      "id": 30,
+      "title": "2.8 Jira watchers follow the case (REQ-JTS-015), port of jira-migration#10 `case_watchers`: `CaseWatchers` reads `/rest/api/3/issue/{id}/watchers` when `watches.watchCount` > 0, maps through `userMap`, and `OpenRegisterF",
+      "status": "done"
+    },
+    {
+      "id": 31,
+      "title": "2.9 Long comments as numbered parts, not truncated: port of the importer's `transform.split_comment_job` (the historical load splits comments over the 1,000-character cap on a dossiq case into `(1/3) ...` notes; the sync",
+      "status": "done"
+    },
+    {
+      "id": 32,
+      "title": "2.10 Restricted Jira issues held back (REQ-JTS-017; coordinator decision 20 Dec 2026 15:35Z, target (a) meanwhile (b)): `JiraRestriction` skips an issue with a non-empty `issuerestrictions` (never the field's presence; j",
+      "status": "done"
+    },
+    {
+      "id": 33,
+      "title": "2.11 Hours through humaniq's command (REQ-JTS-018; coordinator decision 20 Dec 2026 15:35Z (b), humaniq#1633): `HumaniqTimeEntryUpserter` (bound as `ObjectUpserter`) dispatches `TimeEntryRequestedEvent` for a full humani",
+      "status": "done"
+    }
+  ]
+}

@@ -42,18 +42,18 @@ use OCP\IURLGenerator;
 use OCP\IUser;
 use OCP\IUserManager;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
-/**
- * @covers \OCA\Integriq\Service\SynchronizationService
- * @covers \OCA\Integriq\Service\Synchronization\PageNavigation
- * @covers \OCA\Integriq\Service\Synchronization\SourcePageCursor
- * @covers \OCA\Integriq\Flow\SourcePaginateNode
- * @covers \OCA\Integriq\Flow\SourcePageTrace
- */
+#[CoversClass(\OCA\Integriq\Service\SynchronizationService::class)]
+#[CoversClass(\OCA\Integriq\Service\Synchronization\PageNavigation::class)]
+#[CoversClass(\OCA\Integriq\Service\Synchronization\SourcePageCursor::class)]
+#[CoversClass(\OCA\Integriq\Flow\SourcePaginateNode::class)]
+#[CoversClass(\OCA\Integriq\Flow\SourcePageTrace::class)]
 class SynchronizationFetchSourcePageTest extends TestCase {
 
 	private const LOCATION = 'https://api.example.org/4';
@@ -406,6 +406,61 @@ class SynchronizationFetchSourcePageTest extends TestCase {
 	}//end testAFailingMiddlePageIsFailedAndEndsTheRead()
 
 	/**
+	 * A token the source refuses with 400 restarts the read from the highest cursor value read.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/source-paginate-page-at-a-time/specs/flow-sync-steps/spec.md#requirement-a-synchronization-reads-one-page-from-a-cursor-req-spp-001
+	 */
+	public function testARefusedPageTokenRestartsTheReadFromTheLastUpdated(): void {
+		$this->pages = [
+			[
+				'body' => [
+					'items' => [['id' => 1, 'updated' => '2026-12-01T10:00:00Z'], ['id' => 2, 'updated' => '2026-12-02T10:00:00Z']],
+					'nextPageToken' => 't-2',
+				],
+			],
+			['status' => 400, 'body' => ['error' => 'token expired']],
+			['body' => ['items' => [['id' => 2, 'updated' => '2026-12-02T10:00:00Z'], ['id' => 3, 'updated' => '2026-12-03T10:00:00Z']]]],
+		];
+		$synchronization = $this->synchronization(
+			sourceConfig: ['paginationMode' => 'bodyToken', 'cursorField' => 'updated', 'cursorOverlap' => 'PT1M', 'query' => ['since' => '{{ cursor }}']],
+			extra: ['syncMode' => 'incremental', 'cursorWatermark' => '2026-11-01T00:00:00Z']
+		);
+
+		$answers = $this->walk(synchronization: $synchronization);
+
+		$this->assertCount(expectedCount: 3, haystack: $this->calls);
+		$this->assertCount(expectedCount: 2, haystack: $answers);
+		$this->assertFalse(condition: $answers[1]['failed']);
+		$this->assertSame(expected: [2, 3], actual: array_column($answers[1]['objects'], 'id'));
+		$this->assertNull(actual: $answers[1]['next']);
+		$this->assertArrayNotHasKey(key: 'nextPageToken', array: $this->calls[2]['config']['query']);
+		$this->assertSame(expected: '2026-12-02T09:59:00+00:00', actual: $this->calls[2]['config']['query']['since']);
+		$this->assertNotSame(expected: $this->calls[0]['config']['query']['since'], actual: $this->calls[2]['config']['query']['since']);
+	}//end testARefusedPageTokenRestartsTheReadFromTheLastUpdated()
+
+	/**
+	 * Another failure than a refused token still fails the page, and a refused first page has nothing to resume from.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/source-paginate-page-at-a-time/specs/flow-sync-steps/spec.md#requirement-a-synchronization-reads-one-page-from-a-cursor-req-spp-001
+	 */
+	public function testARefusedTokenWithoutAHighestValueStillFails(): void {
+		$this->pages = [
+			['body' => ['items' => [['id' => 1]], 'nextPageToken' => 't-2']],
+			['status' => 400, 'body' => ['error' => 'token expired']],
+		];
+
+		$answers = $this->walk(synchronization: $this->synchronization(sourceConfig: ['paginationMode' => 'bodyToken']));
+
+		$this->assertCount(expectedCount: 2, haystack: $this->calls);
+		$this->assertTrue(condition: $answers[1]['failed']);
+		$this->assertSame(expected: 400, actual: $answers[1]['status']);
+	}//end testARefusedTokenWithoutAHighestValueStillFails()
+
+	/**
 	 * A next link on another origin ends the read as incomplete.
 	 *
 	 * @return void
@@ -417,7 +472,7 @@ class SynchronizationFetchSourcePageTest extends TestCase {
 
 		$answers = $this->walk(synchronization: $this->synchronization(sourceConfig: ['paginationMode' => 'linkHeader']));
 
-		$this->assertCount(1, $answers);
+		$this->assertCount(expectedCount: 1, haystack: $answers);
 		$this->assertNull($answers[0]['next']);
 		$this->assertFalse($answers[0]['complete']);
 		$this->assertSame('next_link_off_origin', $answers[0]['failureReason']);
@@ -452,7 +507,7 @@ class SynchronizationFetchSourcePageTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/flow-node-gaps/specs/flow-sync-steps/spec.md#requirement-one-synchronization-reads-many-scopes-each-with-its-own-cursor-req-fng-002
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-one-synchronization-reads-many-scopes-each-with-its-own-cursor-req-fng-002
 	 */
 	public function testVariablesReachTheEndpointAndTheQuery(): void {
 		$this->pages = [['body' => ['items' => [['id' => 1]]]]];
@@ -475,7 +530,8 @@ class SynchronizationFetchSourcePageTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/flow-node-gaps/specs/flow-sync-steps/spec.md#requirement-one-synchronization-reads-many-scopes-each-with-its-own-cursor-req-fng-002
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-one-synchronization-reads-many-scopes-each-with-its-own-cursor-req-fng-002
+	 * @spec openspec/specs/flow-sync-steps/spec.md#scenario-a-key-reads-its-own-watermark
 	 */
 	public function testACursorKeyReadsItsOwnWatermark(): void {
 		$this->pages = [
@@ -536,7 +592,7 @@ class SynchronizationFetchSourcePageTest extends TestCase {
 		$users->method('get')->willReturn($owner);
 
 		return new SourcePaginateNode(
-			synchronizationService: $this->service,
+			syncService: $this->service,
 			flowOwner: new FlowOwner(userManager: $users, userSession: $this->createMock(IUserSession::class), l10n: $l10n),
 			l10n: $l10n,
 			urlGenerator: $this->createMock(IURLGenerator::class),
@@ -606,10 +662,10 @@ class SynchronizationFetchSourcePageTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @dataProvider pagingStyles
 	 *
 	 * @spec openspec/changes/source-paginate-page-at-a-time/specs/flow-sync-steps/spec.md#requirement-source-paginate-reads-one-page-at-a-time-req-spp-004
 	 */
+	#[DataProvider('pagingStyles')]
 	public function testTheStepReadsEveryPageOneAtATime(array $sourceConfig, array $pages, array $endpoints): void {
 		$this->pages = $pages;
 		$this->stored = $this->synchronization(sourceConfig: $sourceConfig);
@@ -635,10 +691,10 @@ class SynchronizationFetchSourcePageTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @dataProvider pagingStyles
 	 *
 	 * @spec openspec/changes/source-paginate-page-at-a-time/specs/flow-sync-steps/spec.md#requirement-source-paginate-reads-one-page-per-pass-of-a-cursor-loop-req-spp-002
 	 */
+	#[DataProvider('pagingStyles')]
 	public function testInACursorLoopTheStepReadsOnePagePerPass(array $sourceConfig, array $pages, array $endpoints): void {
 		$this->pages = $pages;
 		$this->stored = $this->synchronization(sourceConfig: $sourceConfig);

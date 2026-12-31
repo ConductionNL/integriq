@@ -26,20 +26,22 @@ use OCA\Integriq\Outbound\Identity\HoldQueue;
 use OCA\Integriq\Outbound\Identity\HoldQueueInterface;
 use OCA\Integriq\Outbound\OutboundRetryServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
 /**
  * Tests for releasing a held message.
- *
- * @covers \OCA\Integriq\Outbound\Identity\HeldMessageRelease
  */
+#[CoversClass(\OCA\Integriq\Outbound\Identity\HeldMessageRelease::class)]
 class HeldMessageReleaseTest extends TestCase {
 
 	/**
 	 * A release is written before the send, and the answer carries the send's outcome.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-sender-identity/spec.md#scenario-a-held-message-is-released
 	 */
 	public function testTheReleaseIsRecordedThenTheMessageIsSent(): void {
 		$calls = [];

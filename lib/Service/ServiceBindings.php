@@ -33,6 +33,7 @@ use OCA\Integriq\Observability\Errors\ErrorSinkSettings;
 use OCA\Integriq\Service\Adapter\DataInfra\Database\DatabaseConnectionFactoryInterface;
 use OCA\Integriq\Service\Adapter\DataInfra\Database\DbalDatabaseConnectionFactory;
 use OCA\Integriq\Service\Adapter\DataInfra\DatabaseAdapter;
+use OCA\Integriq\Service\Adapter\DataInfra\DatabaseSourceInterface;
 use OCA\Integriq\Service\Adapter\DataInfra\S3Adapter;
 use OCA\Integriq\Service\Adapter\DataInfra\NextcloudFolderAdapter;
 use OCA\Integriq\Service\Adapter\DataInfra\SftpAdapter;
@@ -61,6 +62,8 @@ use OCA\Integriq\Service\AgentTools\DeadLetterProjection;
 use OCA\Integriq\Service\AgentTools\DeadLetterProjectionInterface;
 use OCA\Integriq\Service\AgentTools\HermiqVerdictClient;
 use OCA\Integriq\Service\AgentTools\HttpHermiqVerdictClient;
+use OCA\Integriq\Service\ApiDesign\ApiDesignFindingStore;
+use OCA\Integriq\Service\ApiDesign\ApiDesignFindingWaiverInterface;
 use OCA\Integriq\Service\ApiDesign\ApiDesignRuleService;
 use OCA\Integriq\Service\ApiDesign\ApiDesignRuleServiceInterface;
 use OCA\Integriq\Service\Catalogi\CatalogiWiring;
@@ -125,29 +128,12 @@ use OCA\Integriq\Service\Intake\WebhookGate;
 use OCA\Integriq\Service\Intake\WebhookGateInterface;
 use OCA\Integriq\Service\IssueTrackerSync\IssueCaseStore;
 use OCA\Integriq\Service\IssueTrackerSync\OpenRegisterIssueCaseStore;
-use OCA\Integriq\Service\JiraTempoSync\CallServiceSourceReader;
 use OCA\Integriq\Service\SourceWebhook\BrokerWebhookSecrets;
 use OCA\Integriq\Service\SourceWebhook\CallServiceSourceRequests;
 use OCA\Integriq\Service\SourceWebhook\OpenRegisterWebhookFlows;
 use OCA\Integriq\Service\SourceWebhook\SourceRequests;
 use OCA\Integriq\Service\SourceWebhook\WebhookFlows;
 use OCA\Integriq\Service\SourceWebhook\WebhookSecrets;
-use OCA\Integriq\Service\JiraTempoSync\BrokerJiraWebhookSecret;
-use OCA\Integriq\Service\JiraTempoSync\CaseIndex;
-use OCA\Integriq\Service\JiraTempoSync\BrokerTempoSecretWriter;
-use OCA\Integriq\Service\JiraTempoSync\FollowSink;
-use OCA\Integriq\Service\JiraTempoSync\NoteSink;
-use OCA\Integriq\Service\JiraTempoSync\ObjectUpserter;
-use OCA\Integriq\Service\JiraTempoSync\OpenRegisterCaseIndex;
-use OCA\Integriq\Service\JiraTempoSync\OpenRegisterFollowSink;
-use OCA\Integriq\Service\JiraTempoSync\OpenRegisterNoteSink;
-use OCA\Integriq\Service\JiraTempoSync\HumaniqTimeEntryUpserter;
-use OCA\Integriq\Service\JiraTempoSync\PipelineIndex;
-use OCA\Integriq\Service\JiraTempoSync\TimeEntryIndex;
-use OCA\Integriq\Service\JiraTempoSync\JiraWebhookSecret;
-use OCA\Integriq\Service\JiraTempoSync\SourceReader;
-use OCA\Integriq\Service\JiraTempoSync\SourceWriter;
-use OCA\Integriq\Service\JiraTempoSync\TempoSecretWriter;
 use OCA\Integriq\Service\Intake\WebhookProfiles;
 use OCA\Integriq\Service\Intake\WebhookProfilesInterface;
 use OCA\Integriq\Service\Intake\WebhookTrustMigrator;
@@ -246,6 +232,10 @@ use OCA\Integriq\Service\Security\AuthenticationConfigAuditor;
 use OCA\Integriq\Service\Security\AuthenticationConfigAuditorInterface;
 use OCA\Integriq\Service\Security\AuthenticationConfigRemover;
 use OCA\Integriq\Service\Security\AuthenticationConfigRemoverInterface;
+use OCA\Integriq\Service\ConfigurationHandlers\AppConfigMigrationPlan;
+use OCA\Integriq\Service\ConfigurationHandlers\AppConfigMigrationPlannerInterface;
+use OCA\Integriq\Service\Call\SourceConfiguration;
+use OCA\Integriq\Service\Call\SourceConfigurationSeparatorInterface;
 use OCA\Integriq\Service\Security\EgressGuard;
 use OCA\Integriq\Service\Security\EgressGuardInterface;
 use OCA\Integriq\Service\Security\InlineSecretMigrationExecutor;
@@ -475,16 +465,6 @@ final class ServiceBindings {
 		ActivityOverviewInterface::class => ActivityOverview::class,
 		WebhookGateInterface::class => WebhookGate::class,
 		IssueCaseStore::class => OpenRegisterIssueCaseStore::class,
-		SourceReader::class => CallServiceSourceReader::class,
-		ObjectUpserter::class => HumaniqTimeEntryUpserter::class,
-		NoteSink::class => OpenRegisterNoteSink::class,
-		CaseIndex::class => OpenRegisterCaseIndex::class,
-		PipelineIndex::class => OpenRegisterCaseIndex::class,
-		TimeEntryIndex::class => OpenRegisterCaseIndex::class,
-		JiraWebhookSecret::class => BrokerJiraWebhookSecret::class,
-		SourceWriter::class => CallServiceSourceReader::class,
-		FollowSink::class => OpenRegisterFollowSink::class,
-		TempoSecretWriter::class => BrokerTempoSecretWriter::class,
 		SourceRequests::class => CallServiceSourceRequests::class,
 		WebhookSecrets::class => BrokerWebhookSecrets::class,
 		WebhookFlows::class => OpenRegisterWebhookFlows::class,
@@ -520,6 +500,9 @@ final class ServiceBindings {
 	 */
 	private const INJECTED_HELPERS = [
 		EgressGuardInterface::class => EgressGuard::class,
+		AppConfigMigrationPlannerInterface::class => AppConfigMigrationPlan::class,
+		ExternalUrlExtenderInterface::class => RuleService::class,
+		SourceConfigurationSeparatorInterface::class => SourceConfiguration::class,
 		SecretRedactorInterface::class => SensitiveFieldRegistry::class,
 		ResponseDecoderInterface::class => ResponseDecoder::class,
 		OpenRegisterCredentialBridgeInterface::class => OpenRegisterCredentialBridge::class,
@@ -551,6 +534,9 @@ final class ServiceBindings {
 		CloudEventEmitterInterface::class => EventService::class,
 		LookupAllowlistInterface::class => LookupAllowlist::class,
 		XmlEncoderInterface::class => ArrayToXml::class,
+		ApiDesignFindingWaiverInterface::class => ApiDesignFindingStore::class,
+		DatabaseSourceInterface::class => DatabaseAdapter::class,
+		MappingLookupInterface::class => MappingLookup::class,
 	];
 	/**
 	 * Register the contract aliases on the app's registration context.
@@ -684,7 +670,7 @@ final class ServiceBindings {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/connectors-graph-document-search/specs/document-cms-connectors/spec.md#requirement-a-microsoft-365-source-answers-a-document-search-across-files-mail-and-chat-req-dcc-008
+	 * @spec openspec/specs/document-cms-connectors/spec.md#requirement-a-microsoft-365-source-answers-a-document-search-across-files-mail-and-chat-req-dcc-008
 	 */
 	private function registerMicrosoft365Adapter(IRegistrationContext $context): void {
 		$context->registerService(
@@ -735,11 +721,7 @@ final class ServiceBindings {
 			SubscriptionRegistry::class,
 			static function ($c): SubscriptionRegistry {
 				return new SubscriptionRegistry(
-					providers: [
-						$c->get(BrpVolgindicatieProvider::class),
-						$c->get(KvkMutatieProvider::class),
-						$c->get(LogSubscriptionProvider::class),
-					]
+					providers: [$c->get(BrpVolgindicatieProvider::class), $c->get(KvkMutatieProvider::class), $c->get(LogSubscriptionProvider::class)]
 				);
 			}
 		);
@@ -852,12 +834,7 @@ final class ServiceBindings {
 		$context->registerService(
 			UwlrEduVProviderRegistry::class,
 			static function ($c): UwlrEduVProviderRegistry {
-				return new UwlrEduVProviderRegistry(
-					providers: [
-						$c->get(UwlrEduVKennisnetClient::class),
-						$c->get(LogUwlrEduVProvider::class),
-					]
-				);
+				return new UwlrEduVProviderRegistry(providers: [ $c->get(UwlrEduVKennisnetClient::class), $c->get(LogUwlrEduVProvider::class), ]);
 			}
 		);
 	}//end registerUwlrRegistry()

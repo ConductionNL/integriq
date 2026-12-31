@@ -334,17 +334,7 @@ class MigrateSourceLoginToConfiguration implements IRepairStep {
 				return false;
 			}
 
-			unset($migrated['id']);
-			$objectService->saveObject(
-				object: $migrated,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: self::REGISTER, schema: self::SCHEMA),
-					uuid: $uuid,
-					policy: new SavePolicy(silent: true)
-				),
-				_rbac: false,
-				_multitenancy: false
-			);
+			$this->saveSilently(objectService: $objectService, source: ['uuid' => $uuid, 'migrated' => $migrated]);
 
 			return true;
 		} catch (Throwable $exception) {
@@ -358,6 +348,29 @@ class MigrateSourceLoginToConfiguration implements IRepairStep {
 		}//end try
 
 	}//end migrateOne()
+
+	/**
+	 * Save a migrated source silently so the write raises no lifecycle events.
+	 *
+	 * @param OrObjectService     $objectService OpenRegister's object service.
+	 * @param array<string,mixed> $source        The source `uuid` and the `migrated` source.
+	 *
+	 * @return void
+	 */
+	private function saveSilently(OrObjectService $objectService, array $source): void {
+		['uuid' => $uuid, 'migrated' => $migrated] = $source;
+		unset($migrated['id']);
+		$objectService->saveObject(
+			object: $migrated,
+			options: new ObjectSaveOptions(
+				target: new ObjectFindTarget(register: self::REGISTER, schema: self::SCHEMA),
+				uuid: $uuid,
+				policy: new SavePolicy(silent: true)
+			),
+			_rbac: false,
+			_multitenancy: false
+		);
+	}//end saveSilently()
 
 	/**
 	 * The uuid of every source.
@@ -385,29 +398,6 @@ class MigrateSourceLoginToConfiguration implements IRepairStep {
 			return [];
 		}
 
-		// OpenRegister answers `{results, total}`; a bare list is accepted too.
-		if (is_array($sources['results'] ?? null) === true) {
-			$sources = $sources['results'];
-		}
-
-		$uuids = [];
-		foreach ($sources as $source) {
-			// An entity is not array-accessible: only read keys from an array.
-			$uuid = null;
-			if (is_array($source) === true) {
-				$uuid = ($source['id'] ?? ($source['uuid'] ?? null));
-			}
-
-			if ($source instanceof ObjectEntity) {
-				$uuid = $source->getUuid();
-			}
-
-			if (is_string($uuid) === true && $uuid !== '') {
-				$uuids[] = $uuid;
-			}
-		}
-
-		return $uuids;
-
+		return (new FoundObjectUuids())->uuids(found: $sources);
 	}//end sourceUuids()
 }//end class

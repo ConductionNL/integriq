@@ -30,7 +30,7 @@ namespace OCA\Integriq\Twig\Format;
  * mention is `@name`; media become `[attachment: <name>]`, because the file
  * travels separately. Plain text without markup is AdfToText.
  *
- * @spec openspec/changes/flow-mapping-functions-and-sync-nodes/specs/flow-sync-steps/spec.md#requirement-mappings-convert-between-document-formats-req-fss-002
+ * @spec openspec/specs/flow-sync-steps/spec.md#requirement-mappings-convert-between-document-formats-req-fss-002
  */
 final class AdfToMarkdown implements FormatConverter {
 
@@ -39,7 +39,7 @@ final class AdfToMarkdown implements FormatConverter {
 	 *
 	 * @return string The format name.
 	 *
-	 * @spec openspec/changes/flow-mapping-functions-and-sync-nodes/specs/flow-sync-steps/spec.md#requirement-mappings-convert-between-document-formats-req-fss-002
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-mappings-convert-between-document-formats-req-fss-002
 	 */
 	public function sourceFormat(): string {
 		return 'adf';
@@ -50,7 +50,7 @@ final class AdfToMarkdown implements FormatConverter {
 	 *
 	 * @return string The format name.
 	 *
-	 * @spec openspec/changes/flow-mapping-functions-and-sync-nodes/specs/flow-sync-steps/spec.md#requirement-mappings-convert-between-document-formats-req-fss-002
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-mappings-convert-between-document-formats-req-fss-002
 	 */
 	public function targetFormat(): string {
 		return 'markdown';
@@ -63,7 +63,7 @@ final class AdfToMarkdown implements FormatConverter {
 	 *
 	 * @return string The Markdown.
 	 *
-	 * @spec openspec/changes/flow-mapping-functions-and-sync-nodes/specs/flow-sync-steps/spec.md#requirement-mappings-convert-between-document-formats-req-fss-002
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-mappings-convert-between-document-formats-req-fss-002
 	 */
 	public function convert(mixed $value): string {
 		$text = $this->render(node: $value, depth: 0);

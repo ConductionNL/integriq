@@ -1,7 +1,7 @@
 <?php
 
 /**
- * A stand-in for OpenRegister's system-operation scope and its sessionless credential use.
+ * A stand-in for OpenRegister's public credential broker contracts.
  *
  * @category Tests
  * @package  OCA\Integriq\Tests\Unit\Service\JiraTempoSync\Doubles
@@ -19,30 +19,36 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Tests\Unit\Service\JiraTempoSync\Doubles;
 
-use OCA\Integriq\Service\SessionlessCredentials;
+use OCA\Integriq\Service\CredentialOwner;
+use OCA\OpenRegister\Kernel\Contracts\Integrations\HmacCheck;
+use OCA\OpenRegister\Kernel\Contracts\Integrations\HmacSignature;
 use Psr\Container\ContainerInterface;
-use Psr\Log\NullLogger;
 use RuntimeException;
 
 /**
- * Serves SessionlessCredentials the way OpenRegister does: the signature is
- * checked with the secret held under the credential (Jira `X-Hub-Signature:
- * sha256=<hex>` over the body; Tempo `Tempo-Signature` over body plus
- * `Tempo-Timestamp`, any member of a stored JSON object), and only while the
- * system-operation scope is active and only for integriq.
+ * Serves integriq's background callers the way OpenRegister's broker does: the HMAC is
+ * checked with OpenRegister's own HmacSignature against the secret held under the
+ * credential, and a secret is resolved, only for integriq and only as the
+ * credential's owner ({@see OWNER}).
  */
 final class FakeSystemOperation implements ContainerInterface {
 	/**
-	 * Whether the scope is active.
-	 *
-	 * @var bool
+	 * The owner every non-empty credential id has in this double.
 	 */
-	public bool $active = false;
+	public const OWNER = 'owner-1';
 
 	/**
-	 * Every call: [method, credentialId, appId, scheme or purpose].
+	 * The OpenRegister broker contracts this double serves.
+	 */
+	public const CONTRACTS = [
+		'OCA\\OpenRegister\\Kernel\\Contracts\\Integrations\\CredentialBrokerHmacInterface',
+		'OCA\\OpenRegister\\Kernel\\Contracts\\Integrations\\CredentialBrokerInjectionInterface',
+	];
+
+	/**
+	 * Every call: [method, credentialId, appId, actingUserId] plus the selector for a verify.
 	 *
-	 * @var list<array{0: string, 1: string, 2: string, 3: string}>
+	 * @var list<list<string>>
 	 */
 	public array $calls = [];
 
@@ -57,58 +63,36 @@ final class FakeSystemOperation implements ContainerInterface {
 	}//end __construct()
 
 	/**
-	 * A class name no OpenRegister serves: how an OpenRegister from 2.2.0-beta.6 on looks to integriq.
+	 * An owner reader that answers {@see OWNER} for every non-empty credential id.
+	 *
+	 * @param ContainerInterface $container Any container; never asked.
+	 *
+	 * @return CredentialOwner
 	 */
-	public const ABSENT_CLASS = 'OCA\\OpenRegister\\Service\\Credential\\NoSuchSystemOperationCredentials';
+	public static function owner(ContainerInterface $container): CredentialOwner {
+		return new class($container) extends CredentialOwner {
+			/**
+			 * The owner.
+			 *
+			 * @param string $credentialId The credential.
+			 *
+			 * @return string|null
+			 */
+			public function ownerOf(string $credentialId): ?string {
+				return FakeSystemOperation::OWNER;
+			}//end ownerOf()
+		};
+	}//end owner()
 
 	/**
-	 * SessionlessCredentials over this double.
-	 *
-	 * @param string $credentialsClass The class it looks for; {@see ABSENT_CLASS} plays an OpenRegister without the API.
-	 *
-	 * @return SessionlessCredentials
-	 */
-	public function credentials(string $credentialsClass=SessionlessCredentials::CREDENTIALS_CLASS): SessionlessCredentials {
-		return new SessionlessCredentials(container: $this, logger: new NullLogger(), credentialsClass: $credentialsClass);
-	}//end credentials()
-
-	/**
-	 * The scope for the context id, this double for the credentials id.
+	 * This double for both contracts.
 	 *
 	 * @param string $id The service id.
 	 *
 	 * @return object
 	 */
 	public function get(string $id): object {
-		if ($id === SessionlessCredentials::CONTEXT_CLASS) {
-			return new class($this) {
-				/**
-				 * Constructor.
-				 *
-				 * @param FakeSystemOperation $owner The double.
-				 */
-				public function __construct(private readonly FakeSystemOperation $owner) {
-				}//end __construct()
-
-				/**
-				 * Run inside the scope.
-				 *
-				 * @param callable $operation The call.
-				 *
-				 * @return mixed
-				 */
-				public function run(callable $operation): mixed {
-					$this->owner->active = true;
-					try {
-						return $operation();
-					} finally {
-						$this->owner->active = false;
-					}
-				}//end run()
-			};
-		}
-
-		if ($id === SessionlessCredentials::CREDENTIALS_CLASS) {
+		if ($this->has(id: $id) === true) {
 			return $this;
 		}
 
@@ -123,59 +107,69 @@ final class FakeSystemOperation implements ContainerInterface {
 	 * @return bool
 	 */
 	public function has(string $id): bool {
-		return in_array($id, [SessionlessCredentials::CONTEXT_CLASS, SessionlessCredentials::CREDENTIALS_CLASS], true);
+		return in_array($id, self::CONTRACTS, true);
 	}//end has()
 
 	/**
-	 * OpenRegister's signature check.
+	 * OpenRegister's HMAC check, with OpenRegister's own matching.
 	 *
-	 * @param string                $credentialId The credential.
-	 * @param string                $appId        The calling app.
-	 * @param string                $scheme       `jira` or `tempo`.
-	 * @param string                $payload      The raw body.
-	 * @param array<string, string> $headers      The headers.
+	 * @param HmacCheck $check The check.
 	 *
 	 * @return bool
 	 */
-	public function verifyWebhookSignature(string $credentialId, string $appId, string $scheme, string $payload, array $headers): bool {
-		$this->calls[] = ['verify', $credentialId, $appId, $scheme];
-		$secret        = ($this->secrets[$credentialId] ?? '');
-		if ($this->active === false || $appId !== 'integriq' || $secret === '') {
+	public function verifyHmac(HmacCheck $check): bool {
+		$this->calls[] = ['verify', $check->credentialId, $check->appId, $check->actingUserId, $check->signature->scheme->secretSelector];
+		$secret        = ($this->secrets[$check->credentialId] ?? '');
+		if ($check->appId !== 'integriq' || $check->actingUserId !== self::OWNER || $secret === '') {
 			return false;
 		}
 
-		if ($scheme === 'jira') {
-			$expected = 'sha256='.hash_hmac('sha256', $payload, $secret);
-			return hash_equals($expected, strtolower(trim($headers['X-Hub-Signature'] ?? '')));
-		}
-
-		$decoded = json_decode($secret, true);
-		$keys    = is_array($decoded) === true ? array_filter($decoded) : [$secret];
-		foreach ($keys as $key) {
-			$expected = hash_hmac('sha256', $payload.($headers['Tempo-Timestamp'] ?? ''), (string) $key);
-			if (hash_equals($expected, strtolower(trim($headers['Tempo-Signature'] ?? ''))) === true) {
-				return true;
-			}
-		}
-
-		return false;
-	}//end verifyWebhookSignature()
+		return self::hmacMatches(signature: $check->signature, stored: $secret);
+	}//end verifyHmac()
 
 	/**
-	 * OpenRegister's background resolve.
+	 * Whether a claimed signature is the hex HMAC-SHA256 of its message under the key its selector picks.
 	 *
-	 * @param string $credentialId The credential.
-	 * @param string $appId        The calling app.
-	 * @param string $purpose      The audit label.
+	 * OpenRegister keeps this matching in its broker (HmacSecretMatch), not on the
+	 * HmacSignature value object, so a fake broker does it itself. A `jsonMember:<name>`
+	 * selector takes that member of the stored JSON; any other selector takes the whole secret.
+	 *
+	 * @param HmacSignature $signature The signature to check.
+	 * @param string        $stored    The stored secret.
+	 *
+	 * @return bool
+	 */
+	public static function hmacMatches(HmacSignature $signature, string $stored): bool {
+		$selector = $signature->scheme->secretSelector;
+		$key      = $stored;
+		if (str_starts_with($selector, 'jsonMember:') === true) {
+			$key = (string) ((json_decode($stored, true) ?? [])[substr($selector, strlen('jsonMember:'))] ?? '');
+		}
+
+		$given = strtolower(trim($signature->given));
+		if ($key === '' || $given === '') {
+			return false;
+		}
+
+		return hash_equals(hash_hmac('sha256', $signature->message, $key), $given);
+	}//end hmacMatches()
+
+	/**
+	 * OpenRegister's inject-only resolve.
+	 *
+	 * @param string      $credentialId         The credential.
+	 * @param string      $appId                The calling app.
+	 * @param string|null $actingUserId         The asserted user.
+	 * @param string|null $actingOrganisationId The asserted organisation.
 	 *
 	 * @return string|null
 	 */
-	public function resolveForSystemOperation(string $credentialId, string $appId, string $purpose): ?string {
-		$this->calls[] = ['resolve', $credentialId, $appId, $purpose];
-		if ($this->active === false || isset($this->secrets[$credentialId]) === false) {
+	public function resolveInjectable(string $credentialId, string $appId, ?string $actingUserId=null, ?string $actingOrganisationId=null): ?string {
+		$this->calls[] = ['resolve', $credentialId, $appId, (string) $actingUserId];
+		if ($appId !== 'integriq' || $actingUserId !== self::OWNER || isset($this->secrets[$credentialId]) === false) {
 			throw new RuntimeException('refused');
 		}
 
 		return $this->secrets[$credentialId];
-	}//end resolveForSystemOperation()
+	}//end resolveInjectable()
 }//end class

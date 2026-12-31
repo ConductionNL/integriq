@@ -15,7 +15,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/signed-jwt-exchange-authentication/specs/source-authentication/spec.md#requirement-a-source-authenticates-by-a-signed-jwt-token-exchange-req-sja-001
+ * @spec openspec/specs/source-authentication/spec.md#requirement-a-source-authenticates-by-a-signed-jwt-token-exchange-req-sja-001
  */
 
 declare(strict_types=1);
@@ -282,8 +282,6 @@ class SignedJwtExchangeTest extends TestCase {
 	 * @param string               $expected Part of the refusal.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider refusedBeforeAnyCall
 	 */
 	#[\PHPUnit\Framework\Attributes\DataProvider('refusedBeforeAnyCall')]
 	public function testAnUnusableConfigurationIsRefused(array $change, string $expected): void {
@@ -321,8 +319,6 @@ class SignedJwtExchangeTest extends TestCase {
 	 * @param string   $expected Part of the refusal.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider refusedAnswers
 	 */
 	#[\PHPUnit\Framework\Attributes\DataProvider('refusedAnswers')]
 	public function testAnAnswerWithoutATokenIsAnError(Response $answer, string $expected): void {

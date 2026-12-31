@@ -162,12 +162,7 @@ class MigrateSchemaApplicationId implements IRepairStep {
 	 */
 	private function moveSlug(string $slug, array $taken): string {
 		if (in_array(strtolower($slug), $taken, true) === true) {
-			$this->logger->warning(
-				'MigrateSchemaApplicationId: schema slug already exists under the new application id; '
-				. 'refusing to create a duplicate (application, slug) pair. Merge them by hand.',
-				['slug' => $slug, 'old' => self::OLD_APP_ID, 'new' => self::NEW_APP_ID]
-			);
-			return 'refused';
+			return $this->refusedDuplicate(slug: $slug);
 		}
 
 		if ($this->repoint(slug: $slug) === true) {
@@ -176,6 +171,23 @@ class MigrateSchemaApplicationId implements IRepairStep {
 
 		return 'failed';
 	}//end moveSlug()
+
+	/**
+	 * Refuse a slug the new application id already holds, and say so: they are merged by hand.
+	 *
+	 * @param string $slug The schema slug.
+	 *
+	 * @return string The `refused` outcome.
+	 */
+	private function refusedDuplicate(string $slug): string {
+		$this->logger->warning(
+			'MigrateSchemaApplicationId: schema slug already exists under the new application id; '
+			. 'refusing to create a duplicate (application, slug) pair. Merge them by hand.',
+			['slug' => $slug, 'old' => self::OLD_APP_ID, 'new' => self::NEW_APP_ID]
+		);
+
+		return 'refused';
+	}//end refusedDuplicate()
 
 	/**
 	 * Slugs already claimed under the NEW application id.
@@ -188,10 +200,7 @@ class MigrateSchemaApplicationId implements IRepairStep {
 	 */
 	private function slugsUnderNewAppId(): ?array {
 		try {
-			$rows = $this->db->executeQuery(
-				'SELECT slug FROM `*PREFIX*openregister_schemas` WHERE application = ?',
-				[self::NEW_APP_ID]
-			)->fetchAll();
+			$rows = $this->db->executeQuery('SELECT slug FROM `*PREFIX*openregister_schemas` WHERE application = ?', [self::NEW_APP_ID])->fetchAll();
 		} catch (Exception $e) {
 			$this->logger->warning(
 				'MigrateSchemaApplicationId: could not read schemas on the new application id; skipping.',
@@ -200,10 +209,7 @@ class MigrateSchemaApplicationId implements IRepairStep {
 			return null;
 		}
 
-		return array_map(
-			static fn (array $row): string => strtolower((string)($row['slug'] ?? '')),
-			$rows
-		);
+		return array_map(static fn (array $row): string => strtolower((string)($row['slug'] ?? '')), $rows);
 	}//end slugsUnderNewAppId()
 
 	/**
@@ -213,10 +219,7 @@ class MigrateSchemaApplicationId implements IRepairStep {
 	 */
 	private function slugsUnderOldAppId(): array {
 		try {
-			$rows = $this->db->executeQuery(
-				'SELECT slug FROM `*PREFIX*openregister_schemas` WHERE application = ?',
-				[self::OLD_APP_ID]
-			)->fetchAll();
+			$rows = $this->db->executeQuery('SELECT slug FROM `*PREFIX*openregister_schemas` WHERE application = ?', [self::OLD_APP_ID])->fetchAll();
 		} catch (Exception $e) {
 			$this->logger->warning(
 				'MigrateSchemaApplicationId: could not read schemas on the old application id; skipping.',
@@ -225,10 +228,7 @@ class MigrateSchemaApplicationId implements IRepairStep {
 			return [];
 		}
 
-		return array_values(array_filter(array_map(
-			static fn (array $row): string => (string)($row['slug'] ?? ''),
-			$rows
-		)));
+		return array_values(array_filter(array_map(static fn (array $row): string => (string)($row['slug'] ?? ''), $rows)));
 	}//end slugsUnderOldAppId()
 
 	/**
@@ -248,10 +248,7 @@ class MigrateSchemaApplicationId implements IRepairStep {
 				[self::NEW_APP_ID, self::OLD_APP_ID, $slug]
 			);
 		} catch (Exception $e) {
-			$this->logger->warning(
-				'MigrateSchemaApplicationId: could not move schema.',
-				['slug' => $slug, 'exception' => $e->getMessage()]
-			);
+			$this->logger->warning('MigrateSchemaApplicationId: could not move schema.', ['slug' => $slug, 'exception' => $e->getMessage()]);
 			return false;
 		}
 

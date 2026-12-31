@@ -121,19 +121,31 @@ class SmsProviderRegistry implements SmsProviderRegistryInterface {
 	public function describeAll(): array {
 		$described = [];
 		foreach ($this->providers as $id => $provider) {
-			$callback = null;
-			if ($provider instanceof SmsStatusCallbackInterface) {
-				$callback = ['signed' => $provider->signsStatusCallbacks()];
-			}
-
-			$described[] = [
-				'providerId' => $id,
-				'name' => $provider->getProviderName(),
-				'configSchema' => $provider->getConfigSchema(),
-				'statusCallback' => $callback,
-			];
+			$described[] = $this->describe(id: $id, provider: $provider);
 		}
 
 		return $described;
 	}//end describeAll()
+
+	/**
+	 * One provider as the form lists it; `statusCallback` is null when it reports no status.
+	 *
+	 * @param string               $id       The provider id.
+	 * @param SmsProviderInterface $provider The provider.
+	 *
+	 * @return array<string, mixed> Its id, name, config schema and status-callback signing.
+	 */
+	private function describe(string $id, SmsProviderInterface $provider): array {
+		$callback = null;
+		if ($provider instanceof SmsStatusCallbackInterface) {
+			$callback = ['signed' => $provider->signsStatusCallbacks()];
+		}
+
+		return [
+			'providerId' => $id,
+			'name' => $provider->getProviderName(),
+			'configSchema' => $provider->getConfigSchema(),
+			'statusCallback' => $callback,
+		];
+	}//end describe()
 }//end class

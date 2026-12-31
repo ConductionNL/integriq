@@ -82,10 +82,7 @@ class OpenApiController extends Controller {
 	#[AnonRateLimit(limit: 120, period: 60)]
 	public function show(): JSONResponse {
 		$document = $this->document();
-		$response = new JSONResponse(
-			data: ['error' => 'The OpenAPI document is not installed'],
-			statusCode: 404
-		);
+		$response = new JSONResponse(data: ['error' => 'The OpenAPI document is not installed'], statusCode: 404);
 		if ($document !== null) {
 			$info = $document->info;
 			$info->version = $this->appManager->getAppVersion(appId: AppIdentity::APP_ID);

@@ -38,7 +38,7 @@ use Twig\Extension\RuntimeExtensionInterface;
  *
  * @SuppressWarnings(PHPMD.StaticAccess) FlowTemplate::lookup() is the shared, pure dot-path reader.
  *
- * @spec openspec/changes/flow-mapping-functions-and-sync-nodes/specs/flow-sync-steps/spec.md#requirement-mappings-split-text-and-quantities-req-fss-003
+ * @spec openspec/specs/flow-sync-steps/spec.md#requirement-mappings-split-text-and-quantities-req-fss-003
  */
 class MappingTransformRuntime implements RuntimeExtensionInterface {
 
@@ -54,7 +54,7 @@ class MappingTransformRuntime implements RuntimeExtensionInterface {
 	 *
 	 * @param FormatConverterRegistry $formats The document format converters.
 	 *
-	 * @spec openspec/changes/flow-mapping-functions-and-sync-nodes/specs/flow-sync-steps/spec.md#requirement-mappings-convert-between-document-formats-req-fss-002
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-mappings-convert-between-document-formats-req-fss-002
 	 */
 	public function __construct(
 		private readonly FormatConverterRegistry $formats = new FormatConverterRegistry(),
@@ -72,7 +72,7 @@ class MappingTransformRuntime implements RuntimeExtensionInterface {
 	 *
 	 * @throws InvalidArgumentException When no converter handles the pair.
 	 *
-	 * @spec openspec/changes/flow-mapping-functions-and-sync-nodes/specs/flow-sync-steps/spec.md#requirement-mappings-convert-between-document-formats-req-fss-002
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-mappings-convert-between-document-formats-req-fss-002
 	 */
 	public function convertFormat(mixed $value, string $from, string $to): mixed {
 		return $this->formats->convert(value: $value, from: $from, to: $to);
@@ -94,7 +94,7 @@ class MappingTransformRuntime implements RuntimeExtensionInterface {
 	 *
 	 * @throws InvalidArgumentException When the size is below 1.
 	 *
-	 * @spec openspec/changes/flow-mapping-functions-and-sync-nodes/specs/flow-sync-steps/spec.md#requirement-mappings-split-text-and-quantities-req-fss-003
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-mappings-split-text-and-quantities-req-fss-003
 	 */
 	public function textChunks(string $text, int $size = 990, string $labelFormat = '({n}/{N}) '): array {
 		if ($size < 1) {
@@ -132,7 +132,7 @@ class MappingTransformRuntime implements RuntimeExtensionInterface {
 	 *
 	 * @throws InvalidArgumentException When the cap is not positive or the decimals negative.
 	 *
-	 * @spec openspec/changes/flow-mapping-functions-and-sync-nodes/specs/flow-sync-steps/spec.md#requirement-mappings-split-text-and-quantities-req-fss-003
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-mappings-split-text-and-quantities-req-fss-003
 	 */
 	public function splitQuantity(float $total, float $cap, int $decimals = 2, float $minimum = 0.0): array {
 		if ($cap <= 0 || $decimals < 0) {
@@ -169,7 +169,7 @@ class MappingTransformRuntime implements RuntimeExtensionInterface {
 	 *
 	 * @throws InvalidArgumentException When the type or direction is unknown.
 	 *
-	 * @spec openspec/changes/flow-mapping-functions-and-sync-nodes/specs/flow-sync-steps/spec.md#requirement-mappings-split-text-and-quantities-req-fss-003
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-mappings-split-text-and-quantities-req-fss-003
 	 */
 	public function sortBy(array $list, string $path, string $type = 'value', string $direction = 'asc'): array {
 		if (in_array($type, ['value', 'number', 'date'], true) === false || in_array($direction, ['asc', 'desc'], true) === false) {
@@ -199,7 +199,7 @@ class MappingTransformRuntime implements RuntimeExtensionInterface {
 	 *
 	 * @return list<mixed> The list without consecutive repeats.
 	 *
-	 * @spec openspec/changes/flow-mapping-functions-and-sync-nodes/specs/flow-sync-steps/spec.md#requirement-mappings-split-text-and-quantities-req-fss-003
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-mappings-split-text-and-quantities-req-fss-003
 	 */
 	public function dedupeConsecutive(array $list, string $path): array {
 		$kept = [];

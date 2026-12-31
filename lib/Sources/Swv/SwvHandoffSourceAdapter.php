@@ -138,19 +138,28 @@ final class SwvHandoffSourceAdapter implements DossierHandoffAdapterInterface {
 	 * @spec openspec/specs/swv-handoff/spec.md#requirement-source-adapter-maps-an-already-composed-dossier-onto-the-receivers-envelope-req-002
 	 */
 	public function handOffDossier(string $receiverId, array $dossier): array {
-		$this->logger->debug(
-			'swv-handoff.handOffDossier',
-			[
-				'source' => $receiverId,
-				'category' => self::SOURCE_CATEGORY,
-				'dossierType' => (string)($dossier['requestType'] ?? 'unknown'),
-				'tlvRequested' => (bool)($dossier['tlvRequested'] ?? false),
-				'active' => $this->isActive(),
-				'flavour' => $this->swvClient->flavour(),
-				'privacyconvenantHolder' => $this->privacyconvenantHolder(),
-			]
-		);
+		$this->logger->debug('swv-handoff.handOffDossier', $this->handOffContext(receiverId: $receiverId, dossier: $dossier));
 
 		return $this->swvClient->handOff(receiverId: $receiverId, dossier: $dossier);
 	}//end handOffDossier()
+
+	/**
+	 * What the hand-off log line says: the receiver, the dossier kind and the adapter's state, no dossier content.
+	 *
+	 * @param string $receiverId The receiving swv.
+	 * @param array  $dossier    The dossier.
+	 *
+	 * @return array<string, mixed> The log context.
+	 */
+	private function handOffContext(string $receiverId, array $dossier): array {
+		return [
+			'source' => $receiverId,
+			'category' => self::SOURCE_CATEGORY,
+			'dossierType' => (string)($dossier['requestType'] ?? 'unknown'),
+			'tlvRequested' => (bool)($dossier['tlvRequested'] ?? false),
+			'active' => $this->isActive(),
+			'flavour' => $this->swvClient->flavour(),
+			'privacyconvenantHolder' => $this->privacyconvenantHolder(),
+		];
+	}//end handOffContext()
 }//end class

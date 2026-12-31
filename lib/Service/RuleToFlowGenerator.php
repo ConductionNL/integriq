@@ -188,12 +188,7 @@ class RuleToFlowGenerator implements RuleToFlowGeneratorInterface {
 		);
 
 		$rule = $this->reader->read(reference: $ruleReference, schema: 'rule', subject: 'rule', hint: $hint);
-		$endpoint = $this->reader->read(
-			reference: $endpointReference,
-			schema: 'endpoint',
-			subject: 'rule',
-			hint: $hint
-		);
+		$endpoint = $this->reader->read(reference: $endpointReference, schema: 'endpoint', subject: 'rule', hint: $hint);
 
 		return $this->generateFrom(rule: $rule, endpoint: $endpoint);
 	}//end generateFor()
@@ -399,10 +394,7 @@ class RuleToFlowGenerator implements RuleToFlowGeneratorInterface {
 			$this->l10n->t(
 				'The endpoint\'s method is "%1$s": it changes no object, so no object event ever fires and '
 				. 'the generated flow would never start. Object triggers exist for %2$s.',
-				[
-					$this->scope->methodOf(endpoint: $endpoint),
-					implode(', ', $this->scope->writeMethods()),
-				]
+				[$this->scope->methodOf(endpoint: $endpoint), implode(', ', $this->scope->writeMethods())]
 			),
 		];
 	}//end eventRefusals()
@@ -588,6 +580,11 @@ class RuleToFlowGenerator implements RuleToFlowGeneratorInterface {
 	/**
 	 * The refusal when the rule names no configured synchronization.
 	 *
+	 * `openconnector.synchronization-run` stays on the old id: flow node `type` values are
+	 * written into stored flow documents (OpenRegister objects), so renaming them makes every
+	 * existing flow point at a node type nothing answers to. Same convention as OpenRegister's
+	 * own `openregister.*` ids.
+	 *
 	 * @param array $configuration The rule's configuration block.
 	 *
 	 * @return array<int, string> The refusal reasons.
@@ -599,10 +596,6 @@ class RuleToFlowGenerator implements RuleToFlowGeneratorInterface {
 			return [];
 		}
 
-		// `openconnector.synchronization-run` stays on the old id: flow node `type`
-		// values are written into stored flow documents (OpenRegister objects), so
-		// renaming them makes every existing flow point at a node type nothing
-		// answers to. Same convention as OpenRegister's own `openregister.*` ids.
 		return [
 			$this->l10n->t(
 				'configuration.synchronization is not set: "openconnector.synchronization-run" must name a '
@@ -819,26 +812,13 @@ class RuleToFlowGenerator implements RuleToFlowGeneratorInterface {
 		$ids = array_column($nodes, 'id');
 
 		if (in_array('gate', $ids, true) === false) {
-			return [
-				['id' => 'trigger-act', 'from' => 'trigger', 'to' => 'act'],
-				['id' => 'act-end', 'from' => 'act', 'to' => 'end'],
-			];
+			return [['id' => 'trigger-act', 'from' => 'trigger', 'to' => 'act'], ['id' => 'act-end', 'from' => 'act', 'to' => 'end']];
 		}
 
 		return [
 			['id' => 'trigger-gate', 'from' => 'trigger', 'to' => 'gate'],
-			[
-				'id' => 'gate-act',
-				'from' => 'gate',
-				'fromExit' => self::EXIT_MATCH,
-				'to' => 'act',
-			],
-			[
-				'id' => 'gate-end',
-				'from' => 'gate',
-				'fromExit' => self::EXIT_OTHERWISE,
-				'to' => 'end',
-			],
+			['id' => 'gate-act', 'from' => 'gate', 'fromExit' => self::EXIT_MATCH, 'to' => 'act'],
+			['id' => 'gate-end', 'from' => 'gate', 'fromExit' => self::EXIT_OTHERWISE, 'to' => 'end'],
 			['id' => 'act-end', 'from' => 'act', 'to' => 'end'],
 		];
 

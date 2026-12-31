@@ -95,6 +95,20 @@ class IdpConsumerSecretResolver {
 			return '';
 		}
 
+		return $this->redeem(consumer: $consumer, broker: $broker, reference: $reference);
+
+	}//end expectedSecret()
+
+	/**
+	 * Ask the broker for a consumer's exchange secret.
+	 *
+	 * @param IdpConsumer $consumer The consumer.
+	 * @param object $broker The credential broker.
+	 * @param string $reference The credential reference.
+	 *
+	 * @return string The secret, or '' when the broker refuses it.
+	 */
+	private function redeem(IdpConsumer $consumer, object $broker, string $reference): string {
 		$organisation = trim($consumer->getSecretOrganisation());
 		if ($organisation === '') {
 			$organisation = null;
@@ -114,7 +128,7 @@ class IdpConsumerSecretResolver {
 
 		return trim((string)$secret);
 
-	}//end expectedSecret()
+	}//end redeem()
 
 	/**
 	 * The broker instance, or null when OpenRegister does not provide one.

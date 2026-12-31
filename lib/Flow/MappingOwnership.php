@@ -127,12 +127,7 @@ class MappingOwnership {
 			);
 		}
 
-		$owners = [];
-		foreach ((array)($definition['ownership'] ?? []) as $field => $owner) {
-			$owners[(string)$field] = (string)$owner;
-		}
-
-		return $owners;
+		return array_map('strval', (array)($definition['ownership'] ?? []));
 	}//end ownersOf()
 
 	/**

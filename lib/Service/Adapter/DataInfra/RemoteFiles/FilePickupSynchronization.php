@@ -120,10 +120,7 @@ class FilePickupSynchronization {
 		$known = $this->knownFiles(synchronizationId: $synchronizationId);
 		$seen  = array_map(static fn (array $contract): string => (string)($contract['originHash'] ?? ''), $known);
 
-		$owner = (string)($synchronization['@self']['owner'] ?? '');
-		if ($owner === '') {
-			throw new RemoteFileException('A file pickup stores into the Files of the synchronization\'s owner, and this synchronization has no owner.');
-		}
+		$owner = $this->ownerOf(synchronization: $synchronization);
 
 		$result = $this->pickup->run(
 			source: $source,
@@ -136,6 +133,25 @@ class FilePickupSynchronization {
 		return $this->recordPicked(synchronizationId: $synchronizationId, known: $known, result: $result, now: $now);
 
 	}//end run()
+
+	/**
+	 * The user whose Files the pickup stores into.
+	 *
+	 * @param array<string,mixed> $synchronization The synchronization.
+	 *
+	 * @return string The owner's user id.
+	 *
+	 * @throws RemoteFileException When the synchronization has no owner.
+	 */
+	private function ownerOf(array $synchronization): string {
+		$owner = (string)($synchronization['@self']['owner'] ?? '');
+		if ($owner === '') {
+			throw new RemoteFileException('A file pickup stores into the Files of the synchronization\'s owner, and this synchronization has no owner.');
+		}
+
+		return $owner;
+
+	}//end ownerOf()
 
 	/**
 	 * List what a run would pick up, without fetching, storing or archiving anything (a test run).
@@ -247,18 +263,7 @@ class FilePickupSynchronization {
 			return $pickup;
 		}
 
-		$objectFailed = array_values($objectFailed);
-
-		$failedByFile = [];
-		$offset       = 0;
-		foreach ($counts as $name => $count) {
-			$rows   = array_slice($objectFailed, $offset, (int)$count);
-			$offset = ($offset + (int)$count);
-			// A file with no records has nothing that could fail; it is archived as before.
-			if ($rows !== [] && count($rows) === (int)$count && in_array(false, $rows, true) === false) {
-				$failedByFile[(string)$name] = (int)$count;
-			}
-		}
+		$failedByFile = self::filesWithoutWrites(counts: $counts, objectFailed: array_values($objectFailed));
 
 		$picked = [];
 		foreach (($pickup['picked'] ?? []) as $entry) {
@@ -279,6 +284,29 @@ class FilePickupSynchronization {
 		return $pickup;
 
 	}//end holdBackUnwritten()
+
+	/**
+	 * The files none of whose records was written, with their record count.
+	 *
+	 * @param array<string, mixed> $counts       The record count per file name.
+	 * @param array<int, mixed>    $objectFailed Per record, in file order, whether its write failed.
+	 *
+	 * @return array<string, int>
+	 */
+	private static function filesWithoutWrites(array $counts, array $objectFailed): array {
+		$failedByFile = [];
+		$offset       = 0;
+		foreach ($counts as $name => $count) {
+			$rows   = array_slice($objectFailed, $offset, (int)$count);
+			$offset = ($offset + (int)$count);
+			// A file with no records has nothing that could fail; it is archived as before.
+			if ($rows !== [] && count($rows) === (int)$count && in_array(false, $rows, true) === false) {
+				$failedByFile[(string)$name] = (int)$count;
+			}
+		}
+
+		return $failedByFile;
+	}//end filesWithoutWrites()
 
 	/**
 	 * The synchronization's id and pickup configuration, checked.

@@ -81,14 +81,8 @@ class RuleToFlow extends Command {
 	 */
 	protected function configure(): void {
 		$this->setName(name: 'integriq:rule-to-flow')
-			->setDescription(
-				'Render a rule as a generated (disabled) trigger-object flow document, or explain why it cannot be'
-			)
-			->addArgument(
-				'rule',
-				InputArgument::REQUIRED,
-				'The rule to render: its uuid, slug or reference'
-			)
+			->setDescription('Render a rule as a generated (disabled) trigger-object flow document, or explain why it cannot be')
+			->addArgument('rule', InputArgument::REQUIRED, 'The rule to render: its uuid, slug or reference')
 			->addArgument(
 				'endpoint',
 				InputArgument::REQUIRED,

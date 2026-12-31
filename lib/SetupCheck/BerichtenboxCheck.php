@@ -33,7 +33,7 @@ use Throwable;
  * about a certificate that is missing, unusable or expires within 30 days. It
  * changes nothing: a waiting letter keeps its status (D7).
  *
- * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-logius-results-decide-the-status-and-a-berichtenbox-letter-is-never-read-req-dpa-011
+ * @spec openspec/specs/digital-post-adapter/spec.md#requirement-logius-results-decide-the-status-and-a-berichtenbox-letter-is-never-read-req-dpa-011
  */
 class BerichtenboxCheck implements ISetupCheck {
 	/**
@@ -103,7 +103,7 @@ class BerichtenboxCheck implements ISetupCheck {
 	 *
 	 * @return list<string>
 	 *
-	 * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-logius-results-decide-the-status-and-a-berichtenbox-letter-is-never-read-req-dpa-011
+	 * @spec openspec/specs/digital-post-adapter/spec.md#requirement-logius-results-decide-the-status-and-a-berichtenbox-letter-is-never-read-req-dpa-011
 	 */
 	private function waitingProblems(int $waiting): array {
 		if ($waiting <= 0) {
@@ -128,7 +128,7 @@ class BerichtenboxCheck implements ISetupCheck {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-logius-results-decide-the-status-and-a-berichtenbox-letter-is-never-read-req-dpa-011
+	 * @spec openspec/specs/digital-post-adapter/spec.md#requirement-logius-results-decide-the-status-and-a-berichtenbox-letter-is-never-read-req-dpa-011
 	 */
 	private function certificateProblem(array $certificate): string {
 		return match ($certificate['problem']) {

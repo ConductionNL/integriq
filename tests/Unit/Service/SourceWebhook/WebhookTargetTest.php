@@ -58,7 +58,7 @@ class WebhookTargetTest extends TestCase {
 	 * @return WebhookFlows
 	 */
 	private function flows(?array $flow): WebhookFlows {
-		$flows = $this->createMock(originalClassName: WebhookFlows::class);
+		$flows = $this->createMock(WebhookFlows::class);
 		$flows->method('find')->with('jira-sync', 'org-1')->willReturn($flow);
 		return $flows;
 	}//end flows()
@@ -87,7 +87,7 @@ class WebhookTargetTest extends TestCase {
 		$disabled = new WebhookTarget(flows: $this->flows(flow: ['enabled' => false, 'hookUrl' => self::HOOK]));
 		$this->assertSame(expected: $inactive, actual: $disabled->read(source: self::source(data: $webhook), options: []));
 
-		$untouched = $this->createMock(originalClassName: WebhookFlows::class);
+		$untouched = $this->createMock(WebhookFlows::class);
 		$untouched->expects($this->never())->method('find');
 		$target = new WebhookTarget(flows: $untouched);
 		$this->assertSame(expected: $inactive, actual: $target->read(source: self::source(data: $webhook + ['isEnabled' => false]), options: []));
@@ -100,7 +100,7 @@ class WebhookTargetTest extends TestCase {
 	 * @return void
 	 */
 	public function testFixedUrlWithoutFlow(): void {
-		$untouched = $this->createMock(originalClassName: WebhookFlows::class);
+		$untouched = $this->createMock(WebhookFlows::class);
 		$untouched->expects($this->never())->method('find');
 		$source = self::source(data: ['configuration' => ['webhook' => ['url' => ' https://fixed.example/hook ']]]);
 		$result = (new WebhookTarget(flows: $untouched))->read(source: $source, options: []);
@@ -113,7 +113,7 @@ class WebhookTargetTest extends TestCase {
 	 * @return void
 	 */
 	public function testUnreadableCatalogue(): void {
-		$flows = $this->createMock(originalClassName: WebhookFlows::class);
+		$flows = $this->createMock(WebhookFlows::class);
 		$flows->method('find')->willThrowException(new WebhookFlowsUnreadable(message: 'unreadable'));
 		$source = self::source(data: ['configuration' => ['webhook' => ['flow' => 'jira-sync']]]);
 		$result = (new WebhookTarget(flows: $flows))->read(source: $source, options: []);

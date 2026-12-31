@@ -195,10 +195,7 @@ class ScimController extends Controller {
 		}
 
 		try {
-			$resource = $this->provisioningService->upsertUser(
-				resource: $this->request->getParams(),
-				consumerLabel: $this->consumerLabel()
-			);
+			$resource = $this->provisioningService->upsertUser(resource: $this->request->getParams(), consumerLabel: $this->consumerLabel());
 		} catch (DirectorySyncRefusalException $refusal) {
 			return $this->refusedUserWrite(refusal: $refusal);
 		}
@@ -507,7 +504,7 @@ class ScimController extends Controller {
 	 *
 	 * @return string The consumer's uuid, or `unknown` before authorize() has run.
 	 *
-	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#requirement-a-scim-call-is-answered-as-a-named-consumer-req-ds-007
+	 * @spec openspec/specs/directory-sync/spec.md#requirement-a-scim-call-is-answered-as-a-named-consumer-req-ds-007
 	 */
 	private function consumerLabel(): string {
 		if ($this->callingConsumer === null) {

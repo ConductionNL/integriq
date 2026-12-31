@@ -252,10 +252,7 @@ class CallServiceDispatcher implements CallDispatcherInterface {
 	 */
 	private function source(string $target): ObjectEntity {
 		try {
-			$source = $this->objectService->find(
-				id: $target,
-				options: new ObjectFindOptions(register: MessageRecorder::REGISTER, schema: 'source')
-			);
+			$source = $this->objectService->find(id: $target, options: new ObjectFindOptions(register: MessageRecorder::REGISTER, schema: 'source'));
 		} catch (DoesNotExistException) {
 			throw new CallDispatchException(message: 'No source "' . $target . '" to call.');
 		}

@@ -73,16 +73,6 @@ class SynchronizationContractService implements SynchronizationContractServiceIn
 	private const SCHEMA = 'synchronization_contract';
 
 	/**
-	 * The uuid v5 namespace contract uuids are derived in.
-	 *
-	 * The same namespace SynchronizationService derives target uuids in; the
-	 * `contract|` prefix keeps the two apart.
-	 *
-	 * @var string
-	 */
-	private const CONTRACT_UUID_NAMESPACE = '6f9a1f8e-4a2b-5c3d-9e7f-1b2c3d4e5f60';
-
-	/**
 	 * Constructor.
 	 *
 	 * @param OrObjectService $orObjectService The OpenRegister object service.
@@ -140,12 +130,7 @@ class SynchronizationContractService implements SynchronizationContractServiceIn
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-one-full-run-of-a-synchronization-at-a-time-and-a-failed-run-is-recorded-req-027
 	 */
 	public function findAllObjects(array $filters = []): array {
-		$config = [
-			'filters' => array_merge(
-				['register' => self::REGISTER, 'schema' => self::SCHEMA],
-				$filters
-			),
-		];
+		$config = ['filters' => array_merge( ['register' => self::REGISTER, 'schema' => self::SCHEMA], $filters )];
 		// Never organisation-scoped: a contract's identity is (synchronizationId,
 		// originId), not the organisation of whoever happened to start the run.
 		// OpenRegister's upsert already looks an existing object up without the
@@ -193,18 +178,10 @@ class SynchronizationContractService implements SynchronizationContractServiceIn
 	 *
 	 * @return array|null The contract payload array or null when not found.
 	 */
-	public function findBySyncAndOrigin(
-		string $synchronizationId,
-		string $originId,
-		?bool $justByOriginId = false,
-	): ?array {
+	public function findBySyncAndOrigin(string $synchronizationId, string $originId, ?bool $justByOriginId = false): ?array {
+		$filters = ['synchronizationId' => $synchronizationId, 'originId' => $originId];
 		if ($justByOriginId === true) {
 			$filters = ['originId' => $originId];
-		} else {
-			$filters = [
-				'synchronizationId' => $synchronizationId,
-				'originId' => $originId,
-			];
 		}
 
 		$matches = $this->findAllObjects(filters: $filters);
@@ -351,10 +328,7 @@ class SynchronizationContractService implements SynchronizationContractServiceIn
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-the-contract-is-persisted-before-the-after-rules-run-req-021
 	 */
 	public static function deriveContractUuid(string $synchronizationId, string $originId): string {
-		return (string)Uuid::v5(
-			Uuid::fromString(self::CONTRACT_UUID_NAMESPACE),
-			'contract|' . $synchronizationId . '|' . $originId
-		);
+		return ContractUuid::derive(synchronizationId: $synchronizationId, originId: $originId);
 	}//end deriveContractUuid()
 
 	/**

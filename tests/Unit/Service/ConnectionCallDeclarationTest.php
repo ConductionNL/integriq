@@ -26,6 +26,7 @@ use OCA\Integriq\EventListener\ConnectionCallService;
 use OCA\Integriq\Service\CallServiceInterface;
 use OCA\Integriq\Service\ConnectionStoreInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
@@ -33,11 +34,11 @@ use Psr\Log\NullLogger;
 /**
  * Keepiq's Passwork connection: only the listed header reaches the source, and no body is kept.
  *
- * @covers \OCA\Integriq\EventListener\ConnectionCallService
- * @covers \OCA\Integriq\Service\PassHeaderRules
  *
  * @spec openspec/changes/passwork-source/specs/connection-registry/spec.md#requirement-a-connection-call-honours-its-declaration-req-conn-010
  */
+#[CoversClass(\OCA\Integriq\EventListener\ConnectionCallService::class)]
+#[CoversClass(\OCA\Integriq\Service\PassHeaderRules::class)]
 class ConnectionCallDeclarationTest extends TestCase {
 
 	/**
@@ -68,8 +69,8 @@ class ConnectionCallDeclarationTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		parent::setUp();
-		$this->store       = $this->createMock(originalClassName: ConnectionStoreInterface::class);
-		$this->callService = $this->createMock(originalClassName: CallServiceInterface::class);
+		$this->store       = $this->createMock(ConnectionStoreInterface::class);
+		$this->callService = $this->createMock(CallServiceInterface::class);
 
 		$source = new ObjectEntity();
 		$source->setUuid('src-passwork');

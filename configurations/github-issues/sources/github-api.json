@@ -79,6 +79,10 @@
                 "organisation": "",
                 "repositories": []
             }
+        },
+        "preferSource": {
+            "source": "github-app",
+            "whenSet": "registration.state.installed"
         }
     },
     "description": "The GitHub REST API with a fine-grained personal access token, for organisations that do not install the GitHub App. Register the token with the credential broker as `github-issues-token` (provider generic-bearer) and the webhook secret as `github-issues-webhook-secret`, set `configuration.webhook.variables.organisation` and list the synced repositories (`owner/name`) in `configuration.webhook.variables.repositories`, then enable the source. The webhook is one repository hook per listed repository, which needs only the repository permission Webhooks; an organisation hook is a configuration choice (see the package README). The App route uses the `github-app` source instead.",
@@ -92,6 +96,19 @@
         "perSeconds": 1,
         "remainingHeader": "X-RateLimit-Remaining",
         "resetHeader": "X-RateLimit-Reset"
+    },
+    "retryPolicy": {
+        "backoffStrategy": "exponential",
+        "baseDelayMs": 1000,
+        "jitter": true,
+        "maxAttempts": 4,
+        "maxDelayMs": 30000,
+        "retryableStatusCodes": [
+            429,
+            502,
+            503,
+            504
+        ]
     },
     "slug": "github-api",
     "test": false,

@@ -49,24 +49,27 @@ final class SetupCheckRegistrar {
 	/**
 	 * Registers the setup checks, in the order the admin page lists them.
 	 *
+	 * OpenRegisterDependencyCheck: fail-loud admin signal when the required OpenRegister app is absent. The check uses
+	 * IAppManager only (no OCA\OpenRegister\* reference) so it is safe to run while OpenRegister
+	 * is disabled (REQ-ADM-003).
+	 *
+	 * OpenRegisterEntryPointsCheck: since gate 23 every credentialed inbound call is checked by OpenRegister; an OpenRegister
+	 * older than 2.1.35 refuses them all with 401, and info.xml cannot say so. This check does.
+	 *
+	 * ConsumerUserCheck names the consumers whose calls would act as nobody.
+	 *
+	 * PublicEndpointSchemaCheck names the public endpoints whose anonymous reads rest on OpenRegister's default.
+	 *
 	 * @param IRegistrationContext $context The registration context.
 	 *
 	 * @return void
 	 */
 	private function registerSetupChecks(IRegistrationContext $context): void {
-		// Fail-loud admin signal when the required OpenRegister app is absent.
-		// The check uses IAppManager only (no OCA\OpenRegister\* reference) so it
-		// is safe to run while OpenRegister is disabled (REQ-ADM-003).
 		$context->registerSetupCheck(OpenRegisterDependencyCheck::class);
-		// Since gate 23 every credentialed inbound call is checked by
-		// OpenRegister; an OpenRegister older than 2.1.35 refuses them all
-		// with 401, and info.xml cannot say so. This check does.
 		$context->registerSetupCheck(OpenRegisterEntryPointsCheck::class);
 		$context->registerSetupCheck(DigitalPostAccountCheck::class);
 		$context->registerSetupCheck(BerichtenboxCheck::class);
-		// Names the consumers whose calls would act as nobody.
 		$context->registerSetupCheck(ConsumerUserCheck::class);
-		// Names the public endpoints whose anonymous reads rest on OpenRegister's default.
 		$context->registerSetupCheck(PublicEndpointSchemaCheck::class);
 		// Names a stored source schema that would drop the read-only switch on import.
 		$context->registerSetupCheck(SourceReadOnlySchemaCheck::class);

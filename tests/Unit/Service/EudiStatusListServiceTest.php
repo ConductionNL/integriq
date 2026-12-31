@@ -246,9 +246,9 @@ class EudiStatusListServiceTest extends TestCase {
 		// The signature verifies against the issuer's active key (and only that key).
 		$jws      = (new CompactSerializer())->unserialize($token);
 		$verifier = new JWSVerifier(new AlgorithmManager([new ES256()]));
-		$active   = JWKFactory::createFromKey($this->keyService->resolveActiveKey('org-1')['publicKeyPem']);
+		$active   = (new JWKFactory())->fromKey($this->keyService->resolveActiveKey('org-1')['publicKeyPem']);
 		$this->assertTrue($verifier->verifyWithKey($jws, $active, 0));
-		$other = JWKFactory::createECKey('P-256');
+		$other = (new JWKFactory())->ec('P-256');
 		$this->assertFalse($verifier->verifyWithKey($jws, $other->toPublic(), 0));
 
 	}//end testSignAndCacheProducesAValidStatusListToken()
@@ -256,6 +256,8 @@ class EudiStatusListServiceTest extends TestCase {
 	/**
 	 * refreshNearExpiry() re-signs a row whose token exp is within the
 	 * refresh threshold, leaving the bitstring contents unchanged.
+	 *
+	 * @spec openspec/specs/eudi-wallet-credential-issuance/spec.md#scenario-a-near-expiry-status-list-is-refreshed-before-it-lapses
 	 *
 	 * @return void
 	 */

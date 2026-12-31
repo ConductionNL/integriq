@@ -108,6 +108,8 @@ class RegressionSuiteServiceTest extends TestCase {
 	 * A mapping with a passing and a failing case records total 2, passed 1, failed 1 and the diff.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/integration-regression-tests/spec.md#scenario-an-edited-mapping-breaks-a-case
 	 */
 	public function testAPassingAndAFailingCaseAreCountedWithTheDiff(): void {
 		$this->cases = [
@@ -146,6 +148,8 @@ class RegressionSuiteServiceTest extends TestCase {
 	 * A synchronization case runs its mapping only: no call is made and nothing but the run is saved.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/integration-regression-tests/spec.md#scenario-a-synchronization-suite-leaves-the-target-untouched
 	 */
 	public function testASynchronizationCaseCallsNothingAndSavesOnlyTheRun(): void {
 		$this->cases = [

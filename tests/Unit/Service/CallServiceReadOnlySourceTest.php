@@ -25,6 +25,7 @@ use GuzzleHttp\Client;
 use GuzzleHttp\Psr7\Response;
 use OCA\Integriq\Outbound\Call\BodyCapturePolicy;
 use OCA\Integriq\Service\AuthenticationService;
+use OCA\Integriq\Service\Call\CallRequest;
 use OCA\Integriq\Service\BrokeredCallService;
 use OCA\Integriq\Service\CallService;
 use OCA\Integriq\Service\Security\SensitiveFieldRegistry;
@@ -33,6 +34,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\IAppConfig;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Clock\ClockInterface;
@@ -86,7 +88,7 @@ class CallServiceReadOnlySourceTest extends TestCase {
 	 * @return CallService
 	 */
 	private function service(): CallService {
-		$objectService = $this->createMock(originalClassName: ObjectService::class);
+		$objectService = $this->createMock(ObjectService::class);
 		$objectService->method('saveObject')->willReturnCallback(
 			function ($object = [], ObjectSaveOptions $options = new ObjectSaveOptions()) {
 				$this->saved[] = ['object' => $object, 'schema' => $options->target->schema];
@@ -97,24 +99,24 @@ class CallServiceReadOnlySourceTest extends TestCase {
 			}
 		);
 
-		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$appConfig = $this->createMock(IAppConfig::class);
 		$appConfig->method('hasKey')->willReturn(false);
 		$appConfig->method('getValueInt')->willReturnArgument(2);
 		$appConfig->method('getValueBool')->willReturnArgument(2);
 		$appConfig->method('getValueString')->willReturnArgument(2);
 
-		$clock = $this->createMock(originalClassName: ClockInterface::class);
+		$clock = $this->createMock(ClockInterface::class);
 		$clock->method('now')->willReturn(new DateTimeImmutable('2026-12-22T12:00:00+00:00'));
 
-		$brokered = $this->createMock(originalClassName: BrokeredCallService::class);
+		$brokered = $this->createMock(BrokeredCallService::class);
 		$brokered->method('hasCredentialRef')->willReturn(false);
 
-		$this->logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$this->logger = $this->createMock(LoggerInterface::class);
 
 		$service = new CallService(
 			objectService: $objectService,
 			loader: new ArrayLoader([]),
-			authenticationService: $this->createMock(originalClassName: AuthenticationService::class),
+			authenticationService: $this->createMock(AuthenticationService::class),
 			appConfig: $appConfig,
 			logger: $this->logger,
 			brokeredCallService: $brokered,
@@ -122,11 +124,11 @@ class CallServiceReadOnlySourceTest extends TestCase {
 			bodyCapturePolicy: new BodyCapturePolicy(
 				appConfig: $appConfig,
 				clock: $clock,
-				userSession: $this->createMock(originalClassName: IUserSession::class)
+				userSession: $this->createMock(IUserSession::class)
 			),
 		);
 
-		$this->client = $this->createMock(originalClassName: Client::class);
+		$this->client = $this->createMock(Client::class);
 		(new ReflectionProperty(CallService::class, 'client'))->setValue($service, $this->client);
 		(new ReflectionProperty(CallService::class, 'egressGuard'))->setValue($service, null);
 		(new ReflectionProperty(CallService::class, 'egressGuardSettled'))->setValue($service, true);
@@ -203,9 +205,8 @@ class CallServiceReadOnlySourceTest extends TestCase {
 	 * @param string $endpoint The endpoint.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider writes
 	 */
+	#[DataProvider('writes')]
 	public function testAWriteIsRefusedBeforeAnythingIsSent(string $method, string $endpoint): void {
 		$service = $this->service();
 		$this->client->expects($this->never())->method('request');
@@ -249,9 +250,8 @@ class CallServiceReadOnlySourceTest extends TestCase {
 	 * @param string              $method      The method the flow node asks for.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider editedAfterImport
 	 */
+	#[DataProvider('editedAfterImport')]
 	public function testAnEditedFlowCannotWrite(array $sourceExtra, array $config, string $method): void {
 		$service = $this->service();
 		$this->client->expects($this->never())->method('request');
@@ -282,9 +282,8 @@ class CallServiceReadOnlySourceTest extends TestCase {
 	 * @param string $endpoint The endpoint.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider allowed
 	 */
+	#[DataProvider('allowed')]
 	public function testAReadAndTheDeclaredSessionCallsGoOut(string $method, string $endpoint): void {
 		$service = $this->service();
 		$sent = null;
@@ -360,9 +359,8 @@ class CallServiceReadOnlySourceTest extends TestCase {
 	 * @param mixed $readOnly The source's readOnly value.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider notReadOnly
 	 */
+	#[DataProvider('notReadOnly')]
 	public function testAnUnguardedSourceStillWrites(mixed $readOnly): void {
 		$service = $this->service();
 		$this->client->expects($this->once())->method('request')->willReturn(new Response(201, [], '{}'));
@@ -412,12 +410,14 @@ class CallServiceReadOnlySourceTest extends TestCase {
 
 		$log = $service->relay(
 			source: $this->source(),
-			endpoint: '/v1/mutation',
-			method: 'PATCH',
-			config: [],
-			sink: fopen('php://memory', 'w+'),
-			onHeaders: static function (): void {
-			}
+			request: new CallRequest(
+				endpoint: '/v1/mutation',
+				method: 'PATCH',
+				config: [],
+				sink: fopen('php://memory', 'w+'),
+				onHeaders: static function (): void {
+				}
+			)
 		);
 
 		$this->assertSame(expected: 403, actual: $log->getObject()['statusCode']);

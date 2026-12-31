@@ -204,8 +204,19 @@ class WebhookTrustMigrator implements WebhookTrustMigratorInterface {
 	 * @return ObjectEntity The raw source, or the listed one when the re-read finds nothing.
 	 */
 	private function readRaw(ObjectEntity $source): ObjectEntity {
-		$raw = $this->objectService->find(
-			id: (string)$source->getUuid(),
+		return ($this->findRaw(uuid: (string)$source->getUuid()) ?? $source);
+	}//end readRaw()
+
+	/**
+	 * Find a source without rendering it.
+	 *
+	 * @param string $uuid The source uuid.
+	 *
+	 * @return ObjectEntity|null The raw source, or null when there is none.
+	 */
+	private function findRaw(string $uuid): ?ObjectEntity {
+		return $this->objectService->find(
+			id: $uuid,
 			options: new ObjectFindOptions(
 				register: DsoConnection::REGISTER,
 				schema: self::SCHEMA_SOURCE,
@@ -214,11 +225,5 @@ class WebhookTrustMigrator implements WebhookTrustMigratorInterface {
 			_rbac: false,
 			_multitenancy: false
 		);
-		if ($raw instanceof ObjectEntity === false) {
-			return $source;
-		}
-
-		return $raw;
-
-	}//end readRaw()
+	}//end findRaw()
 }//end class

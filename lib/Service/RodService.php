@@ -226,26 +226,7 @@ class RodService implements RodServiceInterface {
 			$error = 'No matching outbound message found for kenmerk';
 		}
 
-		$status = 'rejected';
-		if ($update['accepted'] === true) {
-			$status = 'acknowledged';
-		}
-
-		$this->objectService->saveObject(
-			object: [
-				'direction' => 'inbound',
-				'berichtsoort' => $berichtsoort,
-				'status' => $status,
-				'ref' => null,
-				'kenmerk' => $update['kenmerk'],
-				'signaalcode' => $update['signaalcode'],
-				'signaalOmschrijving' => $update['signaalOmschrijving'],
-				'error' => $error,
-				'syncedAt' => (new DateTime())->format('c'),
-			],
-			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_MESSAGE),
-			_rbac: false
-		);
+		$this->persistInboundRetour(inbound: ($update + ['berichtsoort' => $berichtsoort, 'error' => $error]));
 
 		if ($outbound === null) {
 			$this->logger->warning(
@@ -267,6 +248,43 @@ class RodService implements RodServiceInterface {
 	}//end receiveReturn()
 
 	/**
+	 * Persist one inbound retour as a `rod_message` record.
+	 *
+	 * @param array<string, mixed> $inbound The translated acknowledgement plus `berichtsoort` (the matched outbound
+	 *                                      message type, or '') and `error` (why nothing matched, or null).
+	 *
+	 * @return void
+	 */
+	private function persistInboundRetour(array $inbound): void {
+		$this->objectService->saveObject(
+			object: $this->inboundRetourRow(inbound: $inbound),
+			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_MESSAGE),
+			_rbac: false
+		);
+	}//end persistInboundRetour()
+
+	/**
+	 * The `rod_message` row of an inbound retour.
+	 *
+	 * @param array<string, mixed> $inbound The same array as {@see self::persistInboundRetour()}.
+	 *
+	 * @return array<string, mixed> The row.
+	 */
+	private function inboundRetourRow(array $inbound): array {
+		return [
+			'direction' => 'inbound',
+			'berichtsoort' => $inbound['berichtsoort'],
+			'status' => ['rejected', 'acknowledged'][(int)($inbound['accepted'] === true)],
+			'ref' => null,
+			'kenmerk' => $inbound['kenmerk'],
+			'signaalcode' => $inbound['signaalcode'],
+			'signaalOmschrijving' => $inbound['signaalOmschrijving'],
+			'error' => $inbound['error'],
+			'syncedAt' => (new DateTime())->format('c'),
+		];
+	}//end inboundRetourRow()
+
+	/**
 	 * Re-attempt every `rod_message` row with `status: failed` or `pending`
 	 * through the currently configured transport — driven by
 	 * `RodRetryJob`. Per-message isolation: one row's retry exception is
@@ -277,17 +295,7 @@ class RodService implements RodServiceInterface {
 	 * @spec openspec/specs/rod-adapter/spec.md#scenario-one-failing-retry-does-not-abort-the-sweep
 	 */
 	public function retryFailed(): int {
-		$matches = $this->objectService->findAll(
-			config: [
-				'filters' => [
-					'register' => self::REGISTER,
-					'schema' => self::SCHEMA_MESSAGE,
-					'direction' => 'outbound',
-				],
-			],
-			_rbac: false
-		);
-		$results = ($matches['results'] ?? $matches);
+		$results = $this->messageRows()->all(filters: ['direction' => 'outbound']);
 
 		$retried = 0;
 		foreach ($results as $message) {
@@ -341,9 +349,7 @@ class RodService implements RodServiceInterface {
 
 		$provider->send(sourceConfiguration: $configuration, berichtsoort: $berichtsoort, kenmerk: $kenmerk, envelopeXml: $envelopeXml);
 
-		$data['status'] = 'sent';
-		$data['error'] = null;
-		$data['syncedAt'] = (new DateTime())->format('c');
+		$data = $this->markedSent(data: $data);
 
 		$this->objectService->saveObject(
 			object: $data,
@@ -352,6 +358,22 @@ class RodService implements RodServiceInterface {
 		);
 
 	}//end retryOne()
+
+	/**
+	 * A message record marked as sent now, with its error cleared.
+	 *
+	 * @param array<string,mixed> $data The message record.
+	 *
+	 * @return array<string,mixed> The record as sent.
+	 */
+	private function markedSent(array $data): array {
+		$data['status'] = 'sent';
+		$data['error'] = null;
+		$data['syncedAt'] = (new DateTime())->format('c');
+
+		return $data;
+
+	}//end markedSent()
 
 	/**
 	 * Resolve the single active ROD source (`type=rod`, `isEnabled=true`).
@@ -391,24 +413,15 @@ class RodService implements RodServiceInterface {
 			return null;
 		}
 
-		$matches = $this->objectService->findAll(
-			config: [
-				'filters' => [
-					'register' => self::REGISTER,
-					'schema' => self::SCHEMA_MESSAGE,
-					'direction' => 'outbound',
-					'kenmerk' => $kenmerk,
-				],
-				'limit' => 1,
-			],
-			_rbac: false
-		);
-		$results = ($matches['results'] ?? $matches);
-
-		if (empty($results) === true) {
-			return null;
-		}
-
-		return $results[0];
+		return $this->messageRows()->first(filters: ['direction' => 'outbound', 'kenmerk' => $kenmerk]);
 	}//end findByKenmerk()
+
+	/**
+	 * The adapter's message rows, read without RBAC.
+	 *
+	 * @return MessageRows The reader.
+	 */
+	private function messageRows(): MessageRows {
+		return new MessageRows(objectService: $this->objectService, register: self::REGISTER, schema: self::SCHEMA_MESSAGE);
+	}//end messageRows()
 }//end class

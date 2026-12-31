@@ -33,10 +33,11 @@ use DateTimeInterface;
 use InvalidArgumentException;
 use OCA\Integriq\Event\ServiceFetchRequestedEvent;
 use OCA\Integriq\Service\CallServiceInterface;
-use OCA\Integriq\Service\Helper\RegisterSave;
 use OCA\Integriq\Service\MappingServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
 use OCP\ICache;
 use OCP\ICacheFactory;
@@ -240,27 +241,13 @@ class ServiceFetchService implements ServiceFetchServiceInterface {
 			$method = 'POST';
 		}
 
-		$timeoutMs = max(1, min(self::MAX_TIMEOUT_MS, (int)($fetch['timeoutMs'] ?? self::DEFAULT_TIMEOUT_MS)));
-		$config = ['timeout' => ($timeoutMs / 1000)];
-		if ($request['query'] !== []) {
-			$config['query'] = $request['query'];
-		}
-
-		$bodyMapping = (string)($fetch['bodyMapping'] ?? '');
-		if ($method === 'POST' && $bodyMapping !== '') {
-			$config['json'] = $this->mappingService->executeMapping(mapping: $bodyMapping, input: $request['inputs']);
-		}
+		$config = $this->callConfig(fetch: $fetch, request: $request, method: $method);
 
 		try {
 			$callLog = $this->callService->call(source: $source, endpoint: $request['path'], method: $method, config: $config);
 		} catch (Throwable $e) {
 			$this->logger->warning('integriq: service fetch call failed', ['fetch' => ($fetch['slug'] ?? ''), 'error' => $e->getMessage()]);
-			$refusal = ServiceFetchRequestedEvent::SOURCE_UNAVAILABLE;
-			if (preg_match('/timed out|timeout|cURL error 28/i', $e->getMessage()) === 1) {
-				$refusal = ServiceFetchRequestedEvent::TIMEOUT;
-			}
-
-			throw new ServiceFetchRefusal($refusal);
+			throw new ServiceFetchRefusal($this->refusalFor(message: $e->getMessage()));
 		}
 
 		$this->markCallLog(callLog: $callLog, fetch: $fetch, request: $request);
@@ -273,6 +260,45 @@ class ServiceFetchService implements ServiceFetchServiceInterface {
 
 		return ['status' => $status, 'body' => $this->decodedBody(response: $response)];
 	}//end callSource()
+
+	/**
+	 * The call configuration of a fetch: timeout, query and, for a POST, the mapped body.
+	 *
+	 * @param array<string, mixed> $fetch   The fetch.
+	 * @param array<string, mixed> $request `query` and `inputs` of the request.
+	 * @param string               $method  The HTTP method.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function callConfig(array $fetch, array $request, string $method): array {
+		$timeoutMs = max(1, min(self::MAX_TIMEOUT_MS, (int)($fetch['timeoutMs'] ?? self::DEFAULT_TIMEOUT_MS)));
+		$config = ['timeout' => ($timeoutMs / 1000)];
+		if ($request['query'] !== []) {
+			$config['query'] = $request['query'];
+		}
+
+		$bodyMapping = (string)($fetch['bodyMapping'] ?? '');
+		if ($method === 'POST' && $bodyMapping !== '') {
+			$config['json'] = $this->mappingService->executeMapping(mapping: $bodyMapping, input: $request['inputs']);
+		}
+
+		return $config;
+	}//end callConfig()
+
+	/**
+	 * The refusal a failed call gives: a timeout when the message says so, else unavailable.
+	 *
+	 * @param string $message The failure message.
+	 *
+	 * @return string The refusal code.
+	 */
+	private function refusalFor(string $message): string {
+		if (preg_match('/timed out|timeout|cURL error 28/i', $message) === 1) {
+			return ServiceFetchRequestedEvent::TIMEOUT;
+		}
+
+		return ServiceFetchRequestedEvent::SOURCE_UNAVAILABLE;
+	}//end refusalFor()
 
 	/**
 	 * Apply the output mapping and keep only the declared outputs.
@@ -345,7 +371,7 @@ class ServiceFetchService implements ServiceFetchServiceInterface {
 
 			$this->objectService->saveObject(
 				object: $row,
-				options: RegisterSave::options(register: self::REGISTER, schema: 'call_log', uuid: $uuid),
+				options: new ObjectSaveOptions(target: new ObjectFindTarget(register: self::REGISTER, schema: 'call_log'), uuid: $uuid),
 				_rbac: false,
 				_multitenancy: false
 			);

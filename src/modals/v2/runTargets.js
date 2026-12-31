@@ -222,6 +222,25 @@ function deletionGuardNote(guard) {
 	return { text: deletionGuardText(guard.reason), rows }
 }
 
+/** The explanation of each deletion-guard reason, translated when asked for. */
+const GUARD_TEXTS = {
+	incremental_mode: () =>
+		t(
+			'integriq',
+			'No objects were deleted: deletion detection is switched off entirely while this synchronization is in incremental mode. Force deletion cannot override that. Set the sync mode to full first.',
+		),
+	fetch_incomplete: () =>
+		t(
+			'integriq',
+			'No objects were deleted: the fetch from the source did not complete, so the engine could not tell a genuinely removed record from one it simply never saw.',
+		),
+	ratio_threshold_exceeded: () =>
+		t(
+			'integriq',
+			'No objects were deleted: the run would have removed an unusually large share of the existing objects, so the deletion-ratio guard stopped it. Check the numbers below. If the deletions are correct, run again with force deletion.',
+		),
+}
+
 /**
  * The explanation for one deletion-guard reason.
  *
@@ -229,22 +248,8 @@ function deletionGuardNote(guard) {
  * @return {string} Localised explanation.
  */
 function deletionGuardText(reason) {
-	const texts = {
-		incremental_mode: t(
-			'integriq',
-			'No objects were deleted: deletion detection is switched off entirely while this synchronization is in incremental mode. Force deletion cannot override that. Set the sync mode to full first.',
-		),
-		fetch_incomplete: t(
-			'integriq',
-			'No objects were deleted: the fetch from the source did not complete, so the engine could not tell a genuinely removed record from one it simply never saw.',
-		),
-		ratio_threshold_exceeded: t(
-			'integriq',
-			'No objects were deleted: the run would have removed an unusually large share of the existing objects, so the deletion-ratio guard stopped it. Check the numbers below. If the deletions are correct, run again with force deletion.',
-		),
-	}
-	if (Object.hasOwn(texts, reason)) {
-		return texts[reason]
+	if (Object.hasOwn(GUARD_TEXTS, reason)) {
+		return GUARD_TEXTS[reason]()
 	}
 
 	return t(
@@ -359,8 +364,32 @@ function synchronizationRunMeta(payload) {
 			value: formatMs(payload.executionTime),
 		},
 		{ label: t('integriq', 'Direction'), value: result.type || '—' },
+		...synchronizationRunFlags(payload),
+		...synchronizationRunCounts(result),
+	]
+}
+
+/**
+ * The test-mode and forced rows of a synchronization run's meta.
+ *
+ * @param {object} payload The returned run log.
+ * @return {Array<{label: string, value: string}>} The rows.
+ */
+function synchronizationRunFlags(payload) {
+	return [
 		{ label: t('integriq', 'Test mode'), value: yesNo(payload.test === true) },
 		{ label: t('integriq', 'Forced'), value: yesNo(payload.force === true) },
+	]
+}
+
+/**
+ * The contract and contract-log count rows of a synchronization run's meta.
+ *
+ * @param {object} result The run log's result block.
+ * @return {Array<{label: string, value: string}>} The rows.
+ */
+function synchronizationRunCounts(result) {
+	return [
 		{
 			label: t('integriq', 'Contracts'),
 			value: String(countUuids(result.contracts)),
@@ -557,18 +586,44 @@ function forceDeletionOption() {
 			'Override the deletion-ratio guard, which aborts a cleanup pass that would delete an unusually large share of the existing objects. Only use this when you already know the deletions are correct.',
 		),
 		noteType: 'warning',
-		// REQ-018 hard-blocks deletion while syncMode is 'incremental', and
-		// forceDeletion explicitly cannot override that check — it only
-		// overrides the ratio guard. Absent syncMode means 'full' (the
-		// engine's own default), so only an explicit 'incremental' disables.
+		...incrementalModeGuard(),
+		// Run-only: the controller documents forceDeletion as not applicable
+		// to test runs, which make no deletions to guard in the first place.
+		hiddenWhen: (values) => values?.test === true,
+	}
+}
+
+/**
+ * Disables force deletion on a synchronization in incremental mode.
+ *
+ * REQ-018 hard-blocks deletion while syncMode is 'incremental', and
+ * forceDeletion explicitly cannot override that check: it only overrides the
+ * ratio guard. Absent syncMode means 'full' (the engine's own default), so only
+ * an explicit 'incremental' disables.
+ *
+ * @return {{disabledWhen: function(object): boolean, disabledNote: string}} The option fields.
+ */
+function incrementalModeGuard() {
+	return {
 		disabledWhen: (item) => item?.syncMode === 'incremental',
 		disabledNote: t(
 			'integriq',
 			'Not available while this synchronization is in incremental mode: deletion detection is switched off entirely and force deletion cannot override that. Set the sync mode to full first.',
 		),
-		// Run-only: the controller documents forceDeletion as not applicable
-		// to test runs, which make no deletions to guard in the first place.
-		hiddenWhen: (values) => values?.test === true,
+	}
+}
+
+/**
+ * The request of a synchronization dry run.
+ *
+ * @param {object} item   The synchronization row.
+ * @param {object} values The switch values.
+ * @return {{url: string, body: object}} The request to POST.
+ */
+function synchronizationTestRequest(item, values) {
+	return {
+		url: `/apps/integriq/api/synchronizations/${rowId(item)}/test`,
+		body: { force: values.force === true },
 	}
 }
 
@@ -580,18 +635,13 @@ function forceDeletionOption() {
  * @return {{url: string, body: object}} The request to POST.
  */
 function synchronizationRunRequest(item, values) {
-	const id = rowId(item)
-
 	// Re-route rather than pass `test: true` — see the module docblock.
 	if (values.test === true) {
-		return {
-			url: `/apps/integriq/api/synchronizations/${id}/test`,
-			body: { force: values.force === true },
-		}
+		return synchronizationTestRequest(item, values)
 	}
 
 	return {
-		url: `/apps/integriq/api/synchronizations/${id}/run`,
+		url: `/apps/integriq/api/synchronizations/${rowId(item)}/run`,
 		body: {
 			test: false,
 			force: values.force === true,
@@ -652,11 +702,25 @@ function synchronizationTestDescriptor() {
 			'A dry run executes all the synchronization logic but saves nothing: no contract is written and the target system is not touched.',
 		),
 		options: [forceOption()],
-		request: (item, values) => ({
-			url: `/apps/integriq/api/synchronizations/${rowId(item)}/test`,
-			body: { force: values.force === true },
-		}),
+		request: synchronizationTestRequest,
 		...synchronizationResult(),
+	}
+}
+
+/**
+ * The force-run switch of the job Run modal.
+ *
+ * @return {object} The option.
+ */
+function forceRunOption() {
+	return {
+		key: 'forceRun',
+		label: t('integriq', 'Force run'),
+		note: t(
+			'integriq',
+			'Ignore both the schedule and the enabled flag, and execute the job right now. Without it, a job that is disabled or not yet due does nothing at all.',
+		),
+		noteType: 'info',
 	}
 }
 
@@ -666,20 +730,10 @@ function synchronizationTestDescriptor() {
  * @return {object} The descriptor.
  */
 function jobRunDescriptor() {
-	const forceRun = {
-		key: 'forceRun',
-		label: t('integriq', 'Force run'),
-		note: t(
-			'integriq',
-			'Ignore both the schedule and the enabled flag, and execute the job right now. Without it, a job that is disabled or not yet due does nothing at all.',
-		),
-		noteType: 'info',
-	}
-
 	return {
 		title: t('integriq', 'Run job'),
 		runLabel: t('integriq', 'Run'),
-		options: [forceRun],
+		options: [forceRunOption()],
 		request: (item, values) => ({
 			url: `/apps/integriq/api/jobs/run/${rowId(item)}`,
 			body: { forceRun: values.forceRun === true },

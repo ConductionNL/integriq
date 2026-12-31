@@ -511,6 +511,42 @@ class SynchronizationServiceContractStoreTest extends TestCase {
 	}//end testSubObjectIdsAreTakenFromTheirContracts()
 
 	/**
+	 * The contract's target id goes on the object to write, and the sub-object ids only when the source configures sub-objects.
+	 *
+	 * @return void
+	 */
+	public function testTargetIdsAreSetOnTheObjectToWrite(): void {
+		$this->orObjectService->method('findAll')->willReturnCallback(
+			fn (array $config = []) => match ($config['filters']['originId']) {
+				'status-1' => ['results' => [$this->entity(payload: ['targetId' => 'T-status'])]],
+				default => ['results' => []],
+			}
+		);
+		$object = ['originId' => 'zaak-9', 'status' => ['originId' => 'status-1']];
+
+		$withSubObjects = $this->call(
+			$this->service(),
+			'withTargetIds',
+			['contract' => ['targetId' => 'T-contract'], 'synchronization' => ['id' => 'sync-1'], 'sourceConfig' => ['subObjects' => []], 'targetObject' => $object]
+		);
+		$without = $this->call(
+			$this->service(),
+			'withTargetIds',
+			['contract' => ['targetId' => 'T-contract'], 'synchronization' => ['id' => 'sync-1'], 'sourceConfig' => [], 'targetObject' => $object]
+		);
+		$fresh = $this->call(
+			$this->service(),
+			'withTargetIds',
+			['contract' => [], 'synchronization' => ['id' => 'sync-1'], 'sourceConfig' => [], 'targetObject' => $object]
+		);
+
+		$this->assertSame('T-contract', $withSubObjects['id']);
+		$this->assertSame('T-status', $withSubObjects['status']['id']);
+		$this->assertSame(['originId' => 'zaak-9', 'status' => ['originId' => 'status-1'], 'id' => 'T-contract'], $without);
+		$this->assertSame($object, $fresh);
+	}//end testTargetIdsAreSetOnTheObjectToWrite()
+
+	/**
 	 * Set the private write buffers.
 	 *
 	 * @param SynchronizationService $service   The service.

@@ -1,10 +1,11 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
  * Editing an existing consumer's allowlist: removing the last entry and
  * repairing a legacy comma-joined value (openspec/specs/consumer-management/spec.md).
  */
+
 import type { APIRequestContext, Page, Request } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'

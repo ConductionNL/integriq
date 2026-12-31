@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction / Integriq Contributors
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -10,6 +10,7 @@
  * row handed to `confirm`, toasts, close calls, errors and the saving flag;
  * the snapshot pins that trace.
  */
+
 import { describe, expect, it, vi } from 'vitest'
 
 const trace = []

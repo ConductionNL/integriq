@@ -30,17 +30,18 @@ use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use OCA\Integriq\Tests\Support\LegacyObjectArgs;
 
 /**
  * Removing and pulling a subscription, rotating its signing secret, and the detail of a dead-lettered message.
- *
- * @covers \OCA\Integriq\Controller\EventsController
- * @uses   \OCA\Integriq\Service\Security\SubscriptionSecretMasker
- * @uses   \OCA\Integriq\Service\Security\SensitiveFieldRegistry
  */
+#[CoversClass(\OCA\Integriq\Controller\EventsController::class)]
+#[UsesClass(\OCA\Integriq\Service\Security\SubscriptionSecretMasker::class)]
+#[UsesClass(\OCA\Integriq\Service\Security\SensitiveFieldRegistry::class)]
 final class EventsControllerSubscriptionActionsTest extends TestCase {
 
 	/** @var OrObjectService&MockObject */

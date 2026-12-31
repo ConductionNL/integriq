@@ -97,9 +97,7 @@ class SpanMapper implements SpanMapperInterface {
 		return [
 			'resourceSpans' => [
 				[
-					'resource' => [
-						'attributes' => $this->attributes(values: ['service.name' => $serviceName]),
-					],
+					'resource' => ['attributes' => $this->attributes(values: ['service.name' => $serviceName])],
 					'scopeSpans' => $this->scopeSpans(spans: $spans),
 				],
 			],

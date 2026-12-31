@@ -20,16 +20,17 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Tests\Unit\Service;
 
+use OCA\Integriq\Service\Synchronization\PagedFetch;
 use OCA\Integriq\Service\SynchronizationService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use ReflectionMethod;
 
 /**
  * What the engine fetches after one page, per paging style.
- *
- * @covers \OCA\Integriq\Service\SynchronizationService
  */
+#[CoversClass(\OCA\Integriq\Service\SynchronizationService::class)]
 class SynchronizationNextLinkPagingTest extends TestCase {
 
 	private const GRAPH = 'https://graph.microsoft.com/v1.0';
@@ -47,16 +48,13 @@ class SynchronizationNextLinkPagingTest extends TestCase {
 	private function next(array $result, array $sourceConfig, string $endpoint='/drives/d/items/f/children', ?bool $known=null): ?array {
 		$engine = (new ReflectionClass(SynchronizationService::class))->newInstanceWithoutConstructor();
 
-		return (new ReflectionMethod(SynchronizationService::class, 'getNextPageInfo'))->invoke(
-			$engine,
-			['location' => self::GRAPH],
-			$endpoint,
-			['query' => ['$expand' => 'listItem($expand=fields)']],
-			['sourceConfig' => $sourceConfig],
-			1,
-			$result,
-			$known
-		);
+		$run = new PagedFetch(source: ['location' => self::GRAPH], synchronization: ['sourceConfig' => $sourceConfig]);
+		$run->endpoint         = $endpoint;
+		$run->config           = ['query' => ['$expand' => 'listItem($expand=fields)']];
+		$run->currentPage      = 1;
+		$run->usesNextEndpoint = $known;
+
+		return (new ReflectionMethod(SynchronizationService::class, 'getNextPageInfo'))->invoke($engine, $run, $result);
 	}//end next()
 
 	/**

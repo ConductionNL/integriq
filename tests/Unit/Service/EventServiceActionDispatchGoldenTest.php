@@ -36,6 +36,8 @@ use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\Http\Client\IClientService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionMethod;
@@ -50,12 +52,11 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  *
  * Regenerate the golden file on the code it must describe with
  * EVENT_ACTION_GOLDEN=1.
- *
- * @covers \OCA\Integriq\Service\EventService
- * @uses   \OCA\Integriq\Service\Event\ActionDelivery
- * @uses   \OCA\Integriq\Broker\BrokerPublication
- * @uses   \OCA\Integriq\Broker\BrokerResult
  */
+#[CoversClass(\OCA\Integriq\Service\EventService::class)]
+#[UsesClass(\OCA\Integriq\Service\Event\ActionDelivery::class)]
+#[UsesClass(\OCA\Integriq\Broker\BrokerPublication::class)]
+#[UsesClass(\OCA\Integriq\Broker\BrokerResult::class)]
 class EventServiceActionDispatchGoldenTest extends TestCase {
 
 	private const GOLDEN = __DIR__ . '/../../fixtures/event/action-dispatch.json';
@@ -191,7 +192,7 @@ class EventServiceActionDispatchGoldenTest extends TestCase {
 			}
 		);
 
-		$flows = $this->createMock(originalClassName: EngineFlowRunnerInterface::class);
+		$flows = $this->createMock(EngineFlowRunnerInterface::class);
 		$flows->method('runAsUser')->willReturnCallback(
 			function ($flowId, $triggerSource, $runAs, $subject = []) {
 				$this->log[] = ['flows.runAsUser', $flowId, $triggerSource, $runAs, $this->mask(value: $subject)];
@@ -392,6 +393,8 @@ class EventServiceActionDispatchGoldenTest extends TestCase {
 	 * Every case behaves as the golden file records.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/nextcloud-event-triggers/spec.md#scenario-a-failed-start-dead-letters-like-any-delivery
 	 */
 	public function testEveryCaseMatchesTheGoldenFile(): void {
 		$actual = [];

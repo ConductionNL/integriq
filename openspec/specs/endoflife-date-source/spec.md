@@ -35,6 +35,7 @@ OpenRegister's `ImportHandler`.
 - WHEN `InitializeRegister` runs again
 - THEN no duplicate `endoflife-date` source is created (matched by
   `@self.slug`)
+- @e2e exclude covered by `tests/Unit/Settings/SeededSourcesMaterialiseTest.php::testTheEndoflifeDateSourceMaterialisesOnceAndLive` and `tests/Unit/Settings/SeededSourcesMaterialiseTest.php::testNoSeededSourceSlugIsDeclaredTwice` (phpunit); the descriptor InitializeRegister imports carries endoflife-date exactly once by @self.slug, the key OpenRegister's import matches on, so a second run updates it instead of adding one
 
 ### Requirement: `eol_product` and `eol_cycle` schemas are declared in the existing `integriq` register
 
@@ -57,8 +58,9 @@ label, e.g. `"3.14"`), `releaseDate` (string, format date), `eol` (string
 — an ISO date, or an empty string when no EOL date has been scheduled
 upstream), `support` (string — same date-or-empty-string shape), `latest`
 (string, the latest patch release in this cycle), `latestReleaseDate`
-(string, format date), `lts` (boolean or string, per upstream's own mixed
-`false`/date shape), and `discontinued` (string — same date-or-empty-string
+(string, format date), `lts` (string: `"true"`, an ISO date, or an empty
+string; an explicit `type`, because OpenRegister's import gives an untyped
+property `type: string` and then rejects upstream's boolean), and `discontinued` (string — same date-or-empty-string
 shape as `eol`/`support`).
 
 #### Scenario: eol_product and eol_cycle schemas are present after install
@@ -134,8 +136,10 @@ unchanged:
   `targetType: "register/schema"`, `targetId: "integriq/eol_cycle"`,
   and `sourceTargetMapping` set to that product's seeded `mapping` slug.
 - The `mapping` object SHALL map each fetched cycle's `cycle`,
-  `releaseDate`, `eol`, `support`, `latest`, `latestReleaseDate`, and `lts`
-  fields by direct dot-path copy, SHALL set `product` to a literal string
+  `releaseDate`, `eol`, `support`, `latest`, and `latestReleaseDate`
+  fields by direct dot-path copy, SHALL map `lts` through a Twig template
+  to `"true"` (upstream `true`), the ISO date upstream sends, or an empty
+  string (upstream `false` or absent), SHALL set `product` to a literal string
   equal to the product's slug (e.g. `"python"` — a plain literal renders
   verbatim through the mapping engine's Twig step since it contains no
   `{{ }}` markers), and SHALL cast `eol`, `support`, and `discontinued` to

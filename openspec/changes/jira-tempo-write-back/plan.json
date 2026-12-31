@@ -1,0 +1,51 @@
+{
+  "change": "jira-tempo-write-back",
+  "project": "integriq",
+  "repo": "ConductionNL/integriq",
+  "base_branch": "main",
+  "tracking_issue": 5268,
+  "feature_branch": "feature/5240/jira-tempo-write-back",
+  "created": "2026-12-25",
+  "tasks": [
+    {
+      "id": 1,
+      "title": "1. Map dossiq statuses to Jira transitions (per Jira workflow), in package settings (REQ-JTS-022)",
+      "status": "done"
+    },
+    {
+      "id": 2,
+      "title": "2. `jira-case-outbound`: status, title, description, assignee (REQ-JTS-022)",
+      "status": "in_progress"
+    },
+    {
+      "id": 3,
+      "title": "3. `jira-note-outbound`: public note to comment, storing the comment id (REQ-JTS-023)",
+      "status": "done"
+    },
+    {
+      "id": 4,
+      "title": "4. `tempo-worklog-outbound`: timesheet entry to worklog, storing the worklog id (REQ-JTS-024)",
+      "status": "todo"
+    },
+    {
+      "id": 5,
+      "title": "5. Echo guard on every outbound flow, as in `github-case-outbound` (REQ-JTS-025)",
+      "status": "todo"
+    },
+    {
+      "id": 6,
+      "title": "6. Conflict rule (latest update time wins) and its log line on the case (REQ-JTS-026)",
+      "status": "done"
+    },
+    {
+      "id": 7,
+      "title": "7. Reconcile retries failed outbound writes (REQ-JTS-026)",
+      "status": "todo"
+    },
+    {
+      "id": 8,
+      "title": "8. Prove on cloud against one test issue and one test worklog",
+      "status": "todo"
+    }
+  ]
+}

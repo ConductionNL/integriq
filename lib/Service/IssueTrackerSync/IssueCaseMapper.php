@@ -68,7 +68,7 @@ final class IssueCaseMapper {
 	public function caseFor(TrackerIssue $issue, CaseContext $context): array {
 		[$assignees, $unmapped] = self::assigneesOf(issue: $issue, config: $context->config);
 		$reference = $this->referenceFor(adapter: $context->config->adapter, issue: $issue);
-		$values    = $this->trackerValues(issue: $issue, keyed: ['externeSleutel' => $reference, 'toegewezen' => (string) json_encode($assignees)]);
+		$values    = $this->trackerValues(issue: $issue, assignees: (string) json_encode($assignees));
 
 		return [
 			'fields' => [
@@ -77,10 +77,75 @@ final class IssueCaseMapper {
 				'caseType' => $context->caseType,
 				self::REFERENCE_PROPERTY => $reference,
 				'properties' => self::properties(values: $values, context: $context),
-			],
+			] + self::statusField(issue: $issue, context: $context),
 			'unmapped' => $unmapped,
 		];
 	}//end caseFor()
+
+	/**
+	 * The status field to write: the mapped status for a case not synced before, or when
+	 * the issue's state or mapped label changed since the last sync; else none, so a
+	 * status a handler set in the case is kept.
+	 *
+	 * @param TrackerIssue $issue   The incoming issue.
+	 * @param CaseContext  $context The configuration, case type and stored properties.
+	 *
+	 * @return array{status?: string}
+	 *
+	 * @spec openspec/changes/conduction-issues-import/specs/issue-tracker-sync/spec.md#requirement-an-imported-issue-lands-in-the-case-status-its-tracker-state-maps-onto
+	 */
+	private static function statusField(TrackerIssue $issue, CaseContext $context): array {
+		$target = $context->config->statusFor(caseType: $context->caseType, issue: ['labels' => $issue->labels, 'state' => $issue->state]);
+		if ($target === null) {
+			return [];
+		}
+
+		$previous = self::previousIssue(current: $context->current);
+		if ($previous !== null && $context->config->statusFor(caseType: $context->caseType, issue: $previous) === $target) {
+			return [];
+		}
+
+		return ['status' => $target];
+	}//end statusField()
+
+	/**
+	 * The labels and state the last sync stored on the case, or null when it was never synced.
+	 *
+	 * @param mixed $current The case's stored property entries.
+	 *
+	 * @return array{labels: array<int, string>, state: string}|null
+	 */
+	private static function previousIssue(mixed $current): ?array {
+		$stored = self::storedValues(current: $current);
+		if (isset($stored['trackerStatus']) === false) {
+			return null;
+		}
+
+		$state = match ($stored['trackerStatus']) {
+			'gesloten' => 'closed',
+			default => 'open',
+		};
+
+		return ['labels' => (array) json_decode((string) ($stored['labels'] ?? '[]'), true), 'state' => $state];
+	}//end previousIssue()
+
+	/**
+	 * The case's stored property values by name.
+	 *
+	 * @param mixed $current The case's stored property entries.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function storedValues(mixed $current): array {
+		$stored = [];
+		foreach ((array) $current as $entry) {
+			if (is_array($entry) === true && is_string($entry['name'] ?? null) === true) {
+				$stored[$entry['name']] = ($entry['value'] ?? null);
+			}
+		}
+
+		return $stored;
+	}//end storedValues()
 
 	/**
 	 * The assignees as Nextcloud users where the user map knows them, else as their logins.
@@ -109,20 +174,20 @@ final class IssueCaseMapper {
 	/**
 	 * The tracker values by property name, in the package's order.
 	 *
-	 * @param TrackerIssue          $issue The issue.
-	 * @param array<string, string> $keyed The external key (`externeSleutel`) and assignees (`toegewezen`).
+	 * The issue's key, repository, number and address are not among them: the issue's
+	 * `github-issues` contract keeps those. They stay in TRACKER_PROPERTIES, so a case
+	 * that still holds them loses them on its next write.
+	 *
+	 * @param TrackerIssue $issue     The issue.
+	 * @param string       $assignees The assignees as JSON (`toegewezen`).
 	 *
 	 * @return array<string, string>
 	 */
-	private function trackerValues(TrackerIssue $issue, array $keyed): array {
+	private function trackerValues(TrackerIssue $issue, string $assignees): array {
 		return [
-			'externeSleutel' => $keyed['externeSleutel'],
-			'repository' => $issue->repository,
-			'issueNummer' => (string) $issue->number,
-			'issueUrl' => $issue->url,
 			'trackerStatus' => $this->trackerStatus(issue: $issue),
 			'labels' => (string) json_encode(array_values($issue->labels)),
-			'toegewezen' => $keyed['toegewezen'],
+			'toegewezen' => $assignees,
 			'mijlpaal' => (string) $issue->milestone,
 		];
 	}//end trackerValues()

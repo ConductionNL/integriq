@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -12,6 +12,7 @@
  * Adding a required scope first lists the consumers it locks out
  * (access-oauth-and-token-validation, REQ-TOKV-005).
  */
+
 import { translate } from '@nextcloud/l10n'
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -417,6 +418,7 @@ describe('RuleDetailPage editing', () => {
 		expect(wrapper.vm.draft).toEqual(RULE)
 	})
 
+	// @spec openspec/specs/realtime-updates/spec.md#scenario-live-event-never-clobbers-a-dirty-draft
 	it('takes a live update only while nothing is being edited', async () => {
 		const wrapper = await mountPage()
 

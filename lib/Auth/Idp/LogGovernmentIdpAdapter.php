@@ -126,6 +126,24 @@ class LogGovernmentIdpAdapter implements GovernmentIdpAdapterInterface {
 	 * @throws IdpAssertionException Always.
 	 */
 	private function refuse(string $call, array $context): never {
+		$this->logDormant(call: $call, context: $context);
+
+		throw new IdpAssertionException(
+			message: 'Broker not configured for provider "' . $this->providerId
+			. '": no authentication, envelope or session results.'
+		);
+
+	}//end refuse()
+
+	/**
+	 * Log that an authentication reached the dormant adapter.
+	 *
+	 * @param string $call Which method was reached.
+	 * @param array<string,mixed> $context The non-assertion context.
+	 *
+	 * @return void
+	 */
+	private function logDormant(string $call, array $context): void {
 		$this->logger->warning(
 			'Integriq idp-broker: an authentication reached the dormant adapter, so no broker is configured.',
 			[
@@ -136,11 +154,6 @@ class LogGovernmentIdpAdapter implements GovernmentIdpAdapterInterface {
 			]
 		);
 
-		throw new IdpAssertionException(
-			message: 'Broker not configured for provider "' . $this->providerId
-			. '": no authentication, envelope or session results.'
-		);
-
-	}//end refuse()
+	}//end logDormant()
 
 }//end class

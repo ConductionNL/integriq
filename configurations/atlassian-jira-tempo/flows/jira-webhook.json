@@ -109,7 +109,10 @@
                 "output": "settings"
             },
             "id": "settings",
-            "type": "openconnector.apply-mapping"
+            "type": "openconnector.apply-mapping",
+            "runConstants": [
+                "settings"
+            ]
         },
         {
             "config": {
@@ -207,7 +210,10 @@
                 "output": "jiraStatuses"
             },
             "id": "categories",
-            "type": "openconnector.apply-mapping"
+            "type": "openconnector.apply-mapping",
+            "runConstants": [
+                "jiraStatuses"
+            ]
         },
         {
             "config": {

@@ -92,7 +92,7 @@ final class JiraReconcilePagedTest extends TestCase {
 		$body = array_column($this->pages()['config']['body'], null, 'id');
 
 		$this->assertSame('/rest/api/3/issue/bulkfetch', $body['page-held']['config']['endpoint']);
-		$this->assertSame('stop', $body['page-held']['config']['onError']);
+		$this->assertSame('stop', $body['page-held']['onError']);
 		$order = array_keys($body);
 		$this->assertLessThan(array_search('page-held', $order, true), array_search('page-has-keys', $order, true));
 		$this->assertLessThan(array_search('each-case', $order, true), array_search('page-held', $order, true));

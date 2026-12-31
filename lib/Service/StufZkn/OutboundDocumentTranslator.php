@@ -114,9 +114,7 @@ class OutboundDocumentTranslator {
 			}
 		}
 
-		throw new StufZknTranslationException(
-			message: 'The case system answered genereerDocumentIdentificatie without a document identificatie.'
-		);
+		throw new StufZknTranslationException(message: 'The case system answered genereerDocumentIdentificatie without a document identificatie.');
 	}//end identificationFromAnswer()
 
 	/**
@@ -219,13 +217,8 @@ class OutboundDocumentTranslator {
 	 * @return void
 	 */
 	private function appendFileAndCase(DOMElement $object, CaseDocumentDelivery $delivery): void {
-		$xml  = $object->ownerDocument;
-		$file = $delivery->file;
-
-		$content = $xml->createElementNS(StufZknNamespaces::ZKN, 'zkn:inhoud', base64_encode($file['content']));
-		$content->setAttributeNS(StufZknNamespaces::STUF, 'StUF:bestandsnaam', $file['filename']);
-		$content->setAttributeNS(StufZknNamespaces::XMIME, 'xmime:contentType', $file['mimeType']);
-		$object->appendChild($content);
+		$xml = $object->ownerDocument;
+		$this->appendContent(object: $object, file: $delivery->file);
 
 		$relation = $xml->createElementNS(StufZknNamespaces::ZKN, 'zkn:isRelevantVoor');
 		$relation->setAttributeNS(StufZknNamespaces::STUF, 'StUF:entiteittype', 'EDCZAK');
@@ -237,6 +230,22 @@ class OutboundDocumentTranslator {
 		$relation->appendChild($case);
 		$this->appendText(document: $xml, parent: $case, name: 'zkn:identificatie', value: $delivery->zaakIdentificatie);
 	}//end appendFileAndCase()
+
+	/**
+	 * Append the file's content element, with its name and content type.
+	 *
+	 * @param DOMElement          $object The object element.
+	 * @param array<string,mixed> $file   The file (content, filename, mimeType).
+	 *
+	 * @return void
+	 */
+	private function appendContent(DOMElement $object, array $file): void {
+		$content = $object->ownerDocument->createElementNS(StufZknNamespaces::ZKN, 'zkn:inhoud', base64_encode($file['content']));
+		$content->setAttributeNS(StufZknNamespaces::STUF, 'StUF:bestandsnaam', $file['filename']);
+		$content->setAttributeNS(StufZknNamespaces::XMIME, 'xmime:contentType', $file['mimeType']);
+		$object->appendChild($content);
+
+	}//end appendContent()
 
 	/**
 	 * A SOAP envelope with the StUF, zkn, xsi and xmime prefixes declared.

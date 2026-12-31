@@ -26,11 +26,13 @@ use OCA\Integriq\Service\MappingService;
 use OCA\Integriq\Service\ObjectService;
 use OCA\Integriq\Service\Synchronization\ExternSyncRun;
 use OCA\Integriq\Service\Synchronization\FileFetchRun;
+use OCA\Integriq\Service\Synchronization\PagedFetch;
 use OCA\Integriq\Service\SynchronizationApprovalGate;
 use OCA\Integriq\Service\SynchronizationLogService;
 use OCA\Integriq\Service\SynchronizationService;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -40,9 +42,8 @@ use ReflectionProperty;
 
 /**
  * Early-return guards of the synchronization engine.
- *
- * @covers \OCA\Integriq\Service\SynchronizationService
  */
+#[CoversClass(\OCA\Integriq\Service\SynchronizationService::class)]
 class SynchronizationScatteredHelpersCoverageTest extends TestCase {
 
 	/**
@@ -112,7 +113,7 @@ class SynchronizationScatteredHelpersCoverageTest extends TestCase {
 		$this->assertNull(
 			$this->call(
 				'getNextPageInfo',
-				['source' => [], 'currentEndpoint' => '/x', 'config' => [], 'synchronization' => [], 'currentPage' => 1, 'result' => []]
+				['run' => new PagedFetch(source: [], synchronization: []), 'result' => []]
 			)
 		);
 	}//end testEmptyResultHasNoNextPage()

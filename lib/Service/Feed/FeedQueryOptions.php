@@ -19,7 +19,7 @@
  *
  * @link https://www.integriq.nl
  *
- * @spec openspec/changes/gateway-declared-data-feeds/specs/declared-data-feeds/spec.md#requirement-a-feed-answers-only-its-declared-fields-page-by-page-req-ddf-002
+ * @spec openspec/specs/declared-data-feeds/spec.md#requirement-a-feed-answers-only-its-declared-fields-page-by-page-req-ddf-002
  */
 
 declare(strict_types=1);
@@ -32,7 +32,7 @@ use OCP\AppFramework\Http\JSONResponse;
 /**
  * The OData query options a declared feed accepts, read and checked.
  *
- * @spec openspec/changes/gateway-declared-data-feeds/specs/declared-data-feeds/spec.md#requirement-a-feed-answers-only-its-declared-fields-page-by-page-req-ddf-002
+ * @spec openspec/specs/declared-data-feeds/spec.md#requirement-a-feed-answers-only-its-declared-fields-page-by-page-req-ddf-002
  */
 class FeedQueryOptions {
 
@@ -58,7 +58,7 @@ class FeedQueryOptions {
 	 *
 	 * @return array{top: int, skip: int, select: array<int, string>, filters: array<string, mixed>}|JSONResponse
 	 *
-	 * @spec openspec/changes/gateway-declared-data-feeds/specs/declared-data-feeds/spec.md#requirement-a-feed-answers-only-its-declared-fields-page-by-page-req-ddf-002
+	 * @spec openspec/specs/declared-data-feeds/spec.md#requirement-a-feed-answers-only-its-declared-fields-page-by-page-req-ddf-002
 	 */
 	public function parse(array $feed, array $query): array|JSONResponse {
 		$unsupported = $this->unsupportedOption(feed: $feed, query: $query);
@@ -137,7 +137,7 @@ class FeedQueryOptions {
 	 *
 	 * @return array<string, mixed>|JSONResponse The filters, or 400 naming what is not supported.
 	 *
-	 * @spec openspec/changes/gateway-declared-data-feeds/specs/declared-data-feeds/spec.md#requirement-a-feed-answers-only-its-declared-fields-page-by-page-req-ddf-002
+	 * @spec openspec/specs/declared-data-feeds/spec.md#requirement-a-feed-answers-only-its-declared-fields-page-by-page-req-ddf-002
 	 */
 	public function filter(array $feed, mixed $value): array|JSONResponse {
 		if ($value === null || trim((string)$value) === '') {

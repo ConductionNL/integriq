@@ -41,7 +41,7 @@ namespace OCA\Integriq\Service\Call;
  *
  * @spec openspec/changes/source-request-lifecycle-split/specs/http-call-engine/spec.md#requirement-only-a-sources-request-options-reach-a-call-req-srl-001
  */
-final class SourceConfiguration {
+final class SourceConfiguration implements SourceConfigurationSeparatorInterface {
 
 	/**
 	 * The sub-object that holds request options explicitly.
@@ -221,6 +221,7 @@ final class SourceConfiguration {
 		'permanentWsdl',
 		'plugin',
 		'port',
+		'preferSource',
 		'probeEndpoint',
 		'probeExpect',
 		'probeSteps',

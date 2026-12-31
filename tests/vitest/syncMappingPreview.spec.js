@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction / Integriq Contributors
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -8,6 +8,7 @@
  * debounce on typing, and what each failure shows. The component logic runs
  * over a plain context; HTTP and timers are mocked.
  */
+
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const http = { get: vi.fn(), post: vi.fn() }

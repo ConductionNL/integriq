@@ -22,13 +22,13 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Db;
 
 use OCA\Integriq\Db\OptOutLogEntry;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * A logged suppression reads back as the auditor's view shows it.
- *
- * @covers \OCA\Integriq\Db\OptOutLogEntry
  */
+#[CoversClass(\OCA\Integriq\Db\OptOutLogEntry::class)]
 class OptOutLogEntryTest extends TestCase {
 
 	/**

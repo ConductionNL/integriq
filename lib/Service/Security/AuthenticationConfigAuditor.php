@@ -295,13 +295,25 @@ class AuthenticationConfigAuditor implements AuthenticationConfigAuditorInterfac
 
 		// KEY NAMES ONLY. array_keys() by construction cannot carry a value.
 		$keys = array_map('strval', array_keys($value));
+
+		return ['keys' => $keys, 'shapes' => $this->shapesOf(value: $value)];
+	}//end describeBag()
+
+	/**
+	 * The shape of each entry of a bag, keyed by name, never its value.
+	 *
+	 * @param array<mixed> $value The bag.
+	 *
+	 * @return array<string, array{shape: string, fingerprint: string|null}> The shapes.
+	 */
+	private function shapesOf(array $value): array {
 		$shapes = [];
 		foreach ($value as $key => $entry) {
 			$shapes[(string)$key] = $this->describeValue(value: $entry);
 		}
 
-		return ['keys' => $keys, 'shapes' => $shapes];
-	}//end describeBag()
+		return $shapes;
+	}//end shapesOf()
 
 	/**
 	 * Describe a value WITHOUT disclosing it.

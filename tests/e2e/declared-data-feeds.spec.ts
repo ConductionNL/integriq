@@ -1,8 +1,8 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * Spec coverage: openspec/changes/gateway-declared-data-feeds/specs/declared-data-feeds/spec.md
+ * Spec coverage: openspec/specs/declared-data-feeds/spec.md
  * (REQ-DDF-001, task 4: the Data feeds page)
  *
  * An administrator opens Data feeds from the menu and finds each declared

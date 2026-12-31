@@ -7,7 +7,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/connectors-graph-document-search/specs/document-cms-connectors/spec.md#requirement-a-sibling-app-searches-and-fetches-through-typed-commands-req-dcc-009
+ * @spec openspec/specs/document-cms-connectors/spec.md#requirement-a-sibling-app-searches-and-fetches-through-typed-commands-req-dcc-009
  */
 
 declare(strict_types=1);
@@ -27,19 +27,19 @@ use OCP\App\IAppManager;
 use OCP\Comments\ICommentsManager;
 use OCP\EventDispatcher\Event;
 use OCP\IUserManager;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use Psr\Container\ContainerInterface;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
-/**
- * @covers \OCA\Integriq\EventListener\DocumentSearchRequestedListener
- * @covers \OCA\Integriq\EventListener\DocumentFetchRequestedListener
- * @covers \OCA\Integriq\Event\DocumentSearchRequestedEvent
- * @covers \OCA\Integriq\Event\DocumentFetchRequestedEvent
- * @uses \OCA\Integriq\Service\Chat\TalkMessageSource
- * @uses \OCA\Integriq\Service\Chat\ThreadTranscript
- * @uses \OCA\Integriq\Service\Chat\TalkThreadReader
- */
+#[CoversClass(\OCA\Integriq\EventListener\DocumentSearchRequestedListener::class)]
+#[CoversClass(\OCA\Integriq\EventListener\DocumentFetchRequestedListener::class)]
+#[CoversClass(\OCA\Integriq\Event\DocumentSearchRequestedEvent::class)]
+#[CoversClass(\OCA\Integriq\Event\DocumentFetchRequestedEvent::class)]
+#[UsesClass(\OCA\Integriq\Service\Chat\TalkMessageSource::class)]
+#[UsesClass(\OCA\Integriq\Service\Chat\ThreadTranscript::class)]
+#[UsesClass(\OCA\Integriq\Service\Chat\TalkThreadReader::class)]
 class DocumentSearchAndFetchListenerTest extends TestCase {
 
 	/**

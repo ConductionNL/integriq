@@ -63,7 +63,7 @@ final class SourcePaginateRead {
 	 *
 	 * @return self The read.
 	 *
-	 * @spec openspec/changes/flow-node-gaps/specs/flow-sync-steps/spec.md#requirement-one-synchronization-reads-many-scopes-each-with-its-own-cursor-req-fng-002
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-one-synchronization-reads-many-scopes-each-with-its-own-cursor-req-fng-002
 	 */
 	public function forScope(SourceReadScope $scope): self {
 		return new self(

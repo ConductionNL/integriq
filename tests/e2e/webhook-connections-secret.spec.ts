@@ -1,10 +1,11 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
  * Admin webhook connections never expose a stored secret
  * (openspec/specs/consumer-management/spec.md, REQ-CM-021).
  */
+
 import { expect, test } from '@playwright/test'
 
 const ADMIN_SETTINGS_URL = '/index.php/settings/admin/integriq#connections'

@@ -166,6 +166,7 @@ class IdpMetadataServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/idp-broker-configuration/spec.md#scenario-a-broker-fetches-an-organisation-s-saml-metadata
+	 * @spec openspec/specs/idp-broker-configuration/spec.md#scenario-a-broker-fetches-an-organisations-saml-metadata
 	 */
 	public function testTheSamlMetadataNamesTheEntityTheCertificateAndTheCallback(): void {
 		$this->seam->expects($this->once())->method('read')->with('reg-1', 'org-x', 'signing', 'cred-signing')
@@ -188,6 +189,7 @@ class IdpMetadataServiceTest extends TestCase {
 			['urn:nl-eid-gdi:1.0:id:BSN', 'urn:nl-eid-gdi:1.0:id:Pseudonym'],
 			array_map(static fn ($node): string => $node->getAttribute('Name'), iterator_to_array($xpath->query('//md:RequestedAttribute')))
 		);
+		$this->assertSame(2.0, $xpath->evaluate('count(//md:RequestedAttribute[@NameFormat="' . IdpMetadataService::ATTRIBUTE_NAME_FORMAT . '"])'));
 		$this->assertStringNotContainsString('PRIVATE KEY', $xml);
 		$this->assertStringNotContainsString(substr((string)preg_replace('/-----[A-Z ]+-----|\s+/', '', self::pair()['key']), 40, 40), $xml);
 

@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -66,6 +66,7 @@
  * of its own yet, so the `@e2e` anchors below name the EXISTING scenarios this
  * file genuinely covers rather than inventing anchors that resolve to nothing.
  */
+
 import type { Browser, Page } from '@playwright/test'
 import type { ApiClient } from '../workflows/_fixture.ts'
 
@@ -966,13 +967,12 @@ test.describe('The decomposed synchronization — generated, run, re-run', () =>
 		await expectRouteMatched(page, `/flows/${flowId}`)
 		await dismissLeftoverOverlays(page)
 
+		// The page heading carries the loaded flow's name (board look, full
+		// canvas: there is no app sidebar to read it from).
 		await expect(
-			page
-				.locator('.cn-flow-sidebar')
-				.getByText(String(generated!.name))
-				.first(),
+			page.getByTestId('flow-board-title'),
 			'the canvas must mount bound to THIS flow, not an empty new-flow shell',
-		).toBeVisible({ timeout: 30_000 })
+		).toHaveText(String(generated!.name), { timeout: 30_000 })
 
 		// Each step type, identified by its per-type modifier class rather than
 		// by a total: a count of ten is satisfied by ten copies of the

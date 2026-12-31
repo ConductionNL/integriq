@@ -36,7 +36,7 @@ use Throwable;
  * open question Q5). A certificate that expires within 30 days is named before
  * it stops every send.
  *
- * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-logius-results-decide-the-status-and-a-berichtenbox-letter-is-never-read-req-dpa-011
+ * @spec openspec/specs/digital-post-adapter/spec.md#requirement-logius-results-decide-the-status-and-a-berichtenbox-letter-is-never-read-req-dpa-011
  */
 class BerichtenboxHealth implements BerichtenboxHealthInterface {
 	public const RESULT_WAIT_HOURS = 24;
@@ -66,7 +66,7 @@ class BerichtenboxHealth implements BerichtenboxHealthInterface {
 	 *
 	 * @return array{sources:int,waiting:int,certificates:array<int,array{slug:string,problem:string,validTo:string}>}
 	 *
-	 * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-logius-results-decide-the-status-and-a-berichtenbox-letter-is-never-read-req-dpa-011
+	 * @spec openspec/specs/digital-post-adapter/spec.md#requirement-logius-results-decide-the-status-and-a-berichtenbox-letter-is-never-read-req-dpa-011
 	 */
 	public function findings(DateTimeImmutable $now): array {
 		$sources = $this->sources();
@@ -117,7 +117,7 @@ class BerichtenboxHealth implements BerichtenboxHealthInterface {
 	 *
 	 * @return array<mixed>
 	 *
-	 * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-logius-results-decide-the-status-and-a-berichtenbox-letter-is-never-read-req-dpa-011
+	 * @spec openspec/specs/digital-post-adapter/spec.md#requirement-logius-results-decide-the-status-and-a-berichtenbox-letter-is-never-read-req-dpa-011
 	 */
 	private function sourceRows(): array {
 		try {
@@ -141,7 +141,7 @@ class BerichtenboxHealth implements BerichtenboxHealthInterface {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-logius-results-decide-the-status-and-a-berichtenbox-letter-is-never-read-req-dpa-011
+	 * @spec openspec/specs/digital-post-adapter/spec.md#requirement-logius-results-decide-the-status-and-a-berichtenbox-letter-is-never-read-req-dpa-011
 	 */
 	private static function isBerichtenbox(array $data): bool {
 		$config = ($data['configuration'] ?? []);
@@ -200,7 +200,7 @@ class BerichtenboxHealth implements BerichtenboxHealthInterface {
 	 *
 	 * @return array<mixed>
 	 *
-	 * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-logius-results-decide-the-status-and-a-berichtenbox-letter-is-never-read-req-dpa-011
+	 * @spec openspec/specs/digital-post-adapter/spec.md#requirement-logius-results-decide-the-status-and-a-berichtenbox-letter-is-never-read-req-dpa-011
 	 */
 	private function letterRows(): array {
 		try {
@@ -222,7 +222,7 @@ class BerichtenboxHealth implements BerichtenboxHealthInterface {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-logius-results-decide-the-status-and-a-berichtenbox-letter-is-never-read-req-dpa-011
+	 * @spec openspec/specs/digital-post-adapter/spec.md#requirement-logius-results-decide-the-status-and-a-berichtenbox-letter-is-never-read-req-dpa-011
 	 */
 	private static function isWaiting(array $letter, int $limit): bool {
 		if ((string)($letter['providerId'] ?? '') !== BerichtenboxProvider::ID
@@ -243,7 +243,7 @@ class BerichtenboxHealth implements BerichtenboxHealthInterface {
 	 *
 	 * @return array<string, mixed>
 	 *
-	 * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-logius-results-decide-the-status-and-a-berichtenbox-letter-is-never-read-req-dpa-011
+	 * @spec openspec/specs/digital-post-adapter/spec.md#requirement-logius-results-decide-the-status-and-a-berichtenbox-letter-is-never-read-req-dpa-011
 	 */
 	private static function dataOf(mixed $entity): array {
 		if ($entity instanceof ObjectEntity) {

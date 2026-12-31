@@ -158,6 +158,20 @@ class RodEnvelopeTranslator {
 		$bericht = new RodBericht(berichtsoort: $berichtsoort, kenmerk: $kenmerk, payload: $payload, number: $this->personalNumber(payload: $payload));
 		$this->assertRequiredFieldsPresent(payload: $payload, berichtsoort: $berichtsoort);
 
+		$xml = $this->envelopeXml(bericht: $bericht);
+		$this->assertNoUnresolvedPlaceholder(xml: $xml);
+
+		return $xml;
+	}//end translate()
+
+	/**
+	 * The RodBericht document of one bericht: stuurgegevens, then the body.
+	 *
+	 * @param RodBericht $bericht The bericht being translated.
+	 *
+	 * @return string The rendered envelope XML.
+	 */
+	private function envelopeXml(RodBericht $bericht): string {
 		$document = new DOMDocument(version: '1.0', encoding: 'UTF-8');
 		$root     = $document->createElement('RodBericht');
 		$document->appendChild($root);
@@ -167,11 +181,8 @@ class RodEnvelopeTranslator {
 		$root->appendChild($body);
 		$this->appendBody(body: $body, bericht: $bericht);
 
-		$xml = (string) $document->saveXML();
-		$this->assertNoUnresolvedPlaceholder(xml: $xml);
-
-		return $xml;
-	}//end translate()
+		return (string) $document->saveXML();
+	}//end envelopeXml()
 
 	/**
 	 * Refuse an unsupported berichtsoort or a blank kenmerk.

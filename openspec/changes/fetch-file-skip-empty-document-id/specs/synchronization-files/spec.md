@@ -34,12 +34,14 @@ is not touched by the refusal; that it survives a failed or skipped file is
 - THEN no request is made to the source for that endpoint
 - AND a warning names the endpoint and the object
 - AND the tally reports `skipped: 1`, `failed: 0`
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationFetchFileRuleTest.php::testEveryCaseMatchesTheGoldenFile` (golden cases `single-empty-document-id`, `tests/fixtures/synchronization/fetch-file-rule.json`) (phpunit); the endpoint is skipped with a warning and the tally reads skipped 1, failed 0
 
 #### Scenario: Sibling files are still fetched
 - GIVEN a list of attachments of which one has an empty document id
 - WHEN the `fetch_file` rule runs
 - THEN the other attachments are fetched and saved
 - AND only the empty one is skipped
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationFetchFileRuleTest.php::testEveryCaseMatchesTheGoldenFile` (golden cases `indexed-empty-document-id`, `tests/fixtures/synchronization/fetch-file-rule.json`) (phpunit); one file succeeds and the empty one is skipped
 
 #### Scenario: A file stored for a refused attachment is kept
 - GIVEN an object that already stores `keep.pdf`
@@ -58,3 +60,4 @@ is not touched by the refusal; that it survives a failed or skipped file is
 - GIVEN an endpoint `https://files.invalid/docs/a.pdf?next=//x` or `//files.invalid/docs/a.pdf`
 - WHEN the `fetch_file` rule runs
 - THEN the file is requested as usual
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationFetchFileRuleTest.php::testEveryCaseMatchesTheGoldenFile` (golden cases `single-double-slash-only-in-query`, `tests/fixtures/synchronization/fetch-file-rule.json`) (phpunit); a `//` in the query is requested as usual (the same golden file pins the absolute-URL empty segment as skipped)

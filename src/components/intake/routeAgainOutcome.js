@@ -23,6 +23,36 @@ export function isRoutable(message) {
 }
 
 /**
+ * The sentence for a routed message, naming the target when it has one.
+ *
+ * @param {object} outcome `{ruleName, targetRef}` of a routed message.
+ * @return {string} What to say.
+ */
+function routedText(outcome) {
+	const rule = outcome.ruleName || ''
+	if (outcome.targetRef) {
+		return t('integriq', 'Routed by "{rule}" to {target}', {
+			rule,
+			target: outcome.targetRef,
+		})
+	}
+	return t('integriq', 'Routed by "{rule}"', { rule })
+}
+
+/**
+ * The sentence for a message that stays where it was.
+ *
+ * @param {object|undefined} outcome `{status, reason}` of the message.
+ * @return {string} What to say.
+ */
+function stillText(outcome) {
+	return t('integriq', 'Still {status}: {reason}', {
+		status: outcome?.status || 'held',
+		reason: outcome?.reason || t('integriq', 'No reason given'),
+	})
+}
+
+/**
  * One outcome as a sentence.
  *
  * @param {object} outcome `{status, ruleName, targetRef, reason}` or `{error}`.
@@ -35,29 +65,8 @@ export function describeOutcome(outcome) {
 	}
 
 	if (outcome?.status === 'routed') {
-		if (outcome.targetRef) {
-			return {
-				routed: true,
-				text: t('integriq', 'Routed by "{rule}" to {target}', {
-					rule: outcome.ruleName || '',
-					target: outcome.targetRef,
-				}),
-			}
-		}
-		return {
-			routed: true,
-			text: t('integriq', 'Routed by "{rule}"', {
-				rule: outcome.ruleName || '',
-			}),
-		}
+		return { routed: true, text: routedText(outcome) }
 	}
 
-	const reason = outcome?.reason || t('integriq', 'No reason given')
-	return {
-		routed: false,
-		text: t('integriq', 'Still {status}: {reason}', {
-			status: outcome?.status || 'held',
-			reason,
-		}),
-	}
+	return { routed: false, text: stillText(outcome) }
 }

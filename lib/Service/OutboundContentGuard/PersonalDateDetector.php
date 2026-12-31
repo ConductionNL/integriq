@@ -24,7 +24,7 @@ namespace OCA\Integriq\Service\OutboundContentGuard;
  * A date within 60 characters of a person-context word (geboren, in dienst per) is a
  * `birthdate` finding. The words are configurable, so a scrub profile can use its own list.
  *
- * @spec openspec/changes/flow-mapping-functions-and-sync-nodes/specs/flow-sync-steps/spec.md#requirement-a-content-scrub-step-redacts-or-blocks-secrets-and-personal-data-req-fss-004
+ * @spec openspec/specs/flow-sync-steps/spec.md#requirement-a-content-scrub-step-redacts-or-blocks-secrets-and-personal-data-req-fss-004
  */
 final class PersonalDateDetector extends RegexDetector {
 
@@ -54,7 +54,7 @@ final class PersonalDateDetector extends RegexDetector {
 	 * @param list<string> $personContext Lower-case words; a date within 60 characters of one is a birthdate.
 	 * @param RegexHits    $regex         Turns pattern matches into hits.
 	 *
-	 * @spec openspec/changes/flow-mapping-functions-and-sync-nodes/specs/flow-sync-steps/spec.md#requirement-a-content-scrub-step-redacts-or-blocks-secrets-and-personal-data-req-fss-004
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-a-content-scrub-step-redacts-or-blocks-secrets-and-personal-data-req-fss-004
 	 */
 	public function __construct(
 		private readonly array $personContext=self::PERSON_CONTEXT,
@@ -70,7 +70,7 @@ final class PersonalDateDetector extends RegexDetector {
 	 *
 	 * @return list<ContentHit>
 	 *
-	 * @spec openspec/changes/flow-mapping-functions-and-sync-nodes/specs/flow-sync-steps/spec.md#requirement-a-content-scrub-step-redacts-or-blocks-secrets-and-personal-data-req-fss-004
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-a-content-scrub-step-redacts-or-blocks-secrets-and-personal-data-req-fss-004
 	 */
 	public function find(string $text): array {
 		$rule = new MatchRule(pattern: PersonalDataDetector::DATE, type: 'birthdate', accept: $this->isPersonal(...));

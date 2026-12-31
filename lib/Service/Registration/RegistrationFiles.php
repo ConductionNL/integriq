@@ -132,6 +132,21 @@ class RegistrationFiles {
 			return $this->accounts[$app];
 		}
 
+		$this->accounts[$app] = $this->enabledAccount(userId: $this->soleConsumerUserId(app: $app), app: $app);
+
+		return $this->accounts[$app];
+	}//end account()
+
+	/**
+	 * The service account the one consumer naming the app names.
+	 *
+	 * @param string $app The registering app.
+	 *
+	 * @return string The user id.
+	 *
+	 * @throws RegistrationRefusal When no consumer, or more than one, names the app.
+	 */
+	private function soleConsumerUserId(string $app): string {
 		$userIds = $this->consumerUserIds(app: $app);
 		if (count($userIds) !== 1) {
 			throw new RegistrationRefusal(
@@ -141,10 +156,8 @@ class RegistrationFiles {
 			);
 		}
 
-		$this->accounts[$app] = $this->enabledAccount(userId: $userIds[0], app: $app);
-
-		return $this->accounts[$app];
-	}//end account()
+		return $userIds[0];
+	}//end soleConsumerUserId()
 
 	/**
 	 * The user ids of the consumers of this authorization type that name the app.

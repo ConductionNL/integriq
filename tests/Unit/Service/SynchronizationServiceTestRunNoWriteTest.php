@@ -176,6 +176,8 @@ class SynchronizationServiceTestRunNoWriteTest extends TestCase {
 	 * `deleteInvalidObjects()` and reports 0 deletions.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-a-test-run-against-a-synchronization-with-existing-synced-objects-deletes-nothing
 	 */
 	public function testTestRunDeletesNothing(): void {
 		$service = $this->makeService(['deleteInvalidObjects', 'synchronizeContract']);

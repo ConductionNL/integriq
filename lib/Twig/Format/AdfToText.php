@@ -27,7 +27,7 @@ namespace OCA\Integriq\Twig\Format;
  * heading, `- ` list items indented per level, fenced code, `> ` quotes and
  * `|`-separated table cells.
  *
- * @spec openspec/changes/flow-mapping-functions-and-sync-nodes/specs/flow-sync-steps/spec.md#requirement-mappings-convert-between-document-formats-req-fss-002
+ * @spec openspec/specs/flow-sync-steps/spec.md#requirement-mappings-convert-between-document-formats-req-fss-002
  */
 final class AdfToText implements FormatConverter {
 
@@ -51,7 +51,7 @@ final class AdfToText implements FormatConverter {
 	 *
 	 * @return string The format name.
 	 *
-	 * @spec openspec/changes/flow-mapping-functions-and-sync-nodes/specs/flow-sync-steps/spec.md#requirement-mappings-convert-between-document-formats-req-fss-002
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-mappings-convert-between-document-formats-req-fss-002
 	 */
 	public function sourceFormat(): string {
 		return 'adf';
@@ -62,7 +62,7 @@ final class AdfToText implements FormatConverter {
 	 *
 	 * @return string The format name.
 	 *
-	 * @spec openspec/changes/flow-mapping-functions-and-sync-nodes/specs/flow-sync-steps/spec.md#requirement-mappings-convert-between-document-formats-req-fss-002
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-mappings-convert-between-document-formats-req-fss-002
 	 */
 	public function targetFormat(): string {
 		return 'text';
@@ -75,7 +75,7 @@ final class AdfToText implements FormatConverter {
 	 *
 	 * @return string The text.
 	 *
-	 * @spec openspec/changes/flow-mapping-functions-and-sync-nodes/specs/flow-sync-steps/spec.md#requirement-mappings-convert-between-document-formats-req-fss-002
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-mappings-convert-between-document-formats-req-fss-002
 	 */
 	public function convert(mixed $value): string {
 		return trim($this->text(node: $value, depth: 0));
@@ -135,10 +135,31 @@ final class AdfToText implements FormatConverter {
 			'emoji' => (string)($attrs['shortName'] ?? ''),
 			'rule' => "---\n",
 			'inlineCard', 'blockCard' => (string)($attrs['url'] ?? ''),
-			'media' => '[media:' . (string)($attrs['id'] ?? $attrs['url'] ?? 'attachment') . ']',
+			'media', 'mediaInline' => '[attachment: ' . $this->mediaName(attrs: $attrs) . ']',
 			default => null,
 		};
 	}//end leaf()
+
+	/**
+	 * The name a media node shows: alt text, else id, else url.
+	 *
+	 * Jira writes the attachment's file name as the alt text, and the file is
+	 * stored with its case under that name, so the reference names the stored
+	 * file instead of a media id that only Jira can resolve.
+	 *
+	 * @param array<string,mixed> $attrs The media attributes.
+	 *
+	 * @return string The name.
+	 */
+	private function mediaName(array $attrs): string {
+		foreach (['alt', 'id', 'url'] as $name) {
+			if (empty($attrs[$name]) === false) {
+				return (string)$attrs[$name];
+			}
+		}
+
+		return 'attachment';
+	}//end mediaName()
 
 	/**
 	 * A node drawn from its children; lists render their items one level deeper.

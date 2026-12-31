@@ -140,10 +140,7 @@ class OptOutCategories implements OptOutCategoriesInterface {
 			return self::PURPOSE_OF[$purpose];
 		}
 
-		$this->logger->warning(
-			'[OptOutCategories] unknown opt-out purpose, stored as everything',
-			['purpose' => $purpose]
-		);
+		$this->logger->warning('[OptOutCategories] unknown opt-out purpose, stored as everything', ['purpose' => $purpose]);
 
 		return self::PURPOSE_ALL;
 

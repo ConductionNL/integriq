@@ -35,14 +35,14 @@ use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The rights route: the session, and the gate's answer per action.
- *
- * @covers \OCA\Integriq\Controller\IntakeChannelsController
  */
+#[CoversClass(\OCA\Integriq\Controller\IntakeChannelsController::class)]
 class IntakeChannelsControllerRightsTest extends TestCase {
 
 	/**
@@ -66,8 +66,8 @@ class IntakeChannelsControllerRightsTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		parent::setUp();
-		$this->userSession = $this->createMock(originalClassName: IUserSession::class);
-		$this->actionAuth = $this->createMock(originalClassName: ActionAuthServiceInterface::class);
+		$this->userSession = $this->createMock(IUserSession::class);
+		$this->actionAuth = $this->createMock(ActionAuthServiceInterface::class);
 	}//end setUp()
 
 	/**
@@ -119,18 +119,18 @@ class IntakeChannelsControllerRightsTest extends TestCase {
 	 * @return IntakeChannelsController
 	 */
 	private function controller(): IntakeChannelsController {
-		$l10n = $this->createMock(originalClassName: IL10N::class);
+		$l10n = $this->createMock(IL10N::class);
 		$l10n->method('t')->willReturnArgument(argumentIndex: 0);
 
 		return new IntakeChannelsController(
 			appName: 'integriq',
-			request: $this->createMock(originalClassName: IRequest::class),
+			request: $this->createMock(IRequest::class),
 			userSession: $this->userSession,
 			actionAuth: $this->actionAuth,
-			registry: $this->createMock(originalClassName: IntakeChannelRegistryInterface::class),
-			routingService: $this->createMock(originalClassName: IntakeRoutingServiceInterface::class),
-			replyService: $this->createMock(originalClassName: IntakeReplyServiceInterface::class),
-			gate: $this->createMock(originalClassName: WebhookGateInterface::class),
+			registry: $this->createMock(IntakeChannelRegistryInterface::class),
+			routingService: $this->createMock(IntakeRoutingServiceInterface::class),
+			replyService: $this->createMock(IntakeReplyServiceInterface::class),
+			gate: $this->createMock(WebhookGateInterface::class),
 			orObjectService: ObjectServiceMockBuilder::make($this),
 			l: $l10n,
 		);
@@ -142,7 +142,7 @@ class IntakeChannelsControllerRightsTest extends TestCase {
 	 * @return void
 	 */
 	private function signedIn(): void {
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(IUser::class);
 		$user->method('getUID')->willReturn('behandelaar');
 		$this->userSession->method('getUser')->willReturn($user);
 	}//end signedIn()

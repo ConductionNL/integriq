@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -11,6 +11,7 @@
  * removes it afterwards; nothing depends on demo data. Every persisted change
  * is read back through the API, not only from the screen.
  */
+
 import type { Locator, Page } from '@playwright/test'
 import type { ApiClient } from './workflows/_fixture.ts'
 

@@ -37,7 +37,7 @@ use Throwable;
  * otherwise); then it goes to the ebMS adapter. A result decides the status
  * later. A Berichtenbox letter is never `read`: Logius does not tell.
  *
- * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-one-berichtenbox-code-path-built-on-the-client-that-ships-req-dpa-006
+ * @spec openspec/specs/digital-post-adapter/spec.md#requirement-one-berichtenbox-code-path-built-on-the-client-that-ships-req-dpa-006
  */
 class BerichtenboxProvider implements DigitalPostProviderInterface {
 	/**
@@ -90,7 +90,7 @@ class BerichtenboxProvider implements DigitalPostProviderInterface {
 	 *
 	 * @return array<string,mixed> The configuration schema.
 	 *
-	 * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-one-berichtenbox-code-path-built-on-the-client-that-ships-req-dpa-006
+	 * @spec openspec/specs/digital-post-adapter/spec.md#requirement-one-berichtenbox-code-path-built-on-the-client-that-ships-req-dpa-006
 	 */
 	public function getConfigSchema(): array {
 		return [
@@ -140,7 +140,7 @@ class BerichtenboxProvider implements DigitalPostProviderInterface {
 	 *
 	 * @return array<int,string> The refusals, naming what is missing.
 	 *
-	 * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-the-live-binding-speaks-the-interface-logius-publishes-req-dpa-008
+	 * @spec openspec/specs/digital-post-adapter/spec.md#requirement-the-live-binding-speaks-the-interface-logius-publishes-req-dpa-008
 	 */
 	public function activationRefusals(array $config): array {
 		$refusals = [];
@@ -166,7 +166,9 @@ class BerichtenboxProvider implements DigitalPostProviderInterface {
 	 *
 	 * @return DigitalPostResult What Logius answered, or the refusal.
 	 *
-	 * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-the-subscription-is-checked-before-every-send-req-dpa-009
+	 * @spec openspec/specs/digital-post-adapter/spec.md#requirement-the-subscription-is-checked-before-every-send-req-dpa-009
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) DigitalPostResult::accepted() and refused() are the named constructors of a value object.
 	 */
 	public function send(array $message, array $config = []): DigitalPostResult {
 		$refusal = $this->unsendable(message: $message, config: $config);
@@ -194,6 +196,8 @@ class BerichtenboxProvider implements DigitalPostProviderInterface {
 	 * @param array<string,mixed> $config  The source configuration.
 	 *
 	 * @return DigitalPostResult|null The refusal, or null when the letter may be sent.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) DigitalPostResult::accepted() and refused() are the named constructors of a value object.
 	 */
 	private function unsendable(array $message, array $config): ?DigitalPostResult {
 		$refusals = $this->activationRefusals(config: $config);
@@ -234,6 +238,8 @@ class BerichtenboxProvider implements DigitalPostProviderInterface {
 	 * @return DigitalPostResult Sent, or refused when the citizen takes no Berichtenbox letters from this organisation.
 	 *
 	 * @throws BerichtenboxException When the subscription check, the letter or the delivery is refused.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) DigitalPostResult::accepted() and refused() are the named constructors of a value object.
 	 */
 	private function deliverLetter(array $message, array $config): DigitalPostResult {
 		$berichtType = $this->berichtType(category: $this->letterCategory(message: $message), config: $config);
@@ -268,7 +274,7 @@ class BerichtenboxProvider implements DigitalPostProviderInterface {
 	 *
 	 * @return DigitalPostResult The status: `sent` while nothing decided, `delivered` or `failed` once something did.
 	 *
-	 * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-logius-results-decide-the-status-and-a-berichtenbox-letter-is-never-read-req-dpa-011
+	 * @spec openspec/specs/digital-post-adapter/spec.md#requirement-logius-results-decide-the-status-and-a-berichtenbox-letter-is-never-read-req-dpa-011
 	 */
 	public function status(string $providerReference, array $config = []): DigitalPostResult {
 		$letter = new LetterStatusLookup(providerReference: $providerReference, config: $config);
@@ -309,6 +315,8 @@ class BerichtenboxProvider implements DigitalPostProviderInterface {
 	 * @param array<string,mixed> $result Logius' result for it.
 	 *
 	 * @return DigitalPostResult The status.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) DigitalPostResult::accepted() and refused() are the named constructors of a value object.
 	 */
 	private function resultStatus(LetterStatusLookup $letter, array $result): DigitalPostResult {
 		$extra = ['resultCode' => $result['code'], 'resultStage' => $result['stadium']];
@@ -316,6 +324,22 @@ class BerichtenboxProvider implements DigitalPostProviderInterface {
 			return DigitalPostResult::accepted(DigitalPostResult::STATUS_DELIVERED, $letter->providerReference, $this->isSimulated(), $extra);
 		}
 
+		return $this->notPlaced(letter: $letter, result: $result, extra: $extra);
+
+	}//end resultStatus()
+
+	/**
+	 * The refusal for a letter Logius did not place.
+	 *
+	 * @param LetterStatusLookup  $letter The letter looked up.
+	 * @param array<string,mixed> $result The status result.
+	 * @param array<string,mixed> $extra  Result code and stage for the record.
+	 *
+	 * @return DigitalPostResult The refusal.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) DigitalPostResult::accepted() and refused() are the named constructors of a value object.
+	 */
+	private function notPlaced(LetterStatusLookup $letter, array $result, array $extra): DigitalPostResult {
 		$stage = $result['stadium'];
 		if ($stage === '') {
 			$stage = 'unknown';
@@ -328,7 +352,7 @@ class BerichtenboxProvider implements DigitalPostProviderInterface {
 			$extra
 		);
 
-	}//end resultStatus()
+	}//end notPlaced()
 
 	/**
 	 * The status while Logius has not decided: failed when the transport failed or expired, else still sent.
@@ -336,6 +360,8 @@ class BerichtenboxProvider implements DigitalPostProviderInterface {
 	 * @param LetterStatusLookup $letter The letter.
 	 *
 	 * @return DigitalPostResult The status.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) DigitalPostResult::accepted() and refused() are the named constructors of a value object.
 	 */
 	private function transportStatus(LetterStatusLookup $letter): DigitalPostResult {
 		$transportMessageId = $this->client->transportMessageIdFor(berichtId: $letter->reference());
@@ -378,7 +404,7 @@ class BerichtenboxProvider implements DigitalPostProviderInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#scenario-a-result-is-not-lost-when-saving-fails
+	 * @spec openspec/specs/digital-post-adapter/spec.md#scenario-a-result-is-not-lost-when-saving-fails
 	 */
 	public function statusRecorded(string $providerReference, array $config): void {
 		$reference = strtolower($providerReference);
@@ -411,7 +437,7 @@ class BerichtenboxProvider implements DigitalPostProviderInterface {
 	 *
 	 * @return array<int,array<string,mixed>> The inbound items.
 	 *
-	 * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-a-live-berichtenbox-source-has-no-inbound-post-req-dpa-012
+	 * @spec openspec/specs/digital-post-adapter/spec.md#requirement-a-live-berichtenbox-source-has-no-inbound-post-req-dpa-012
 	 */
 	public function pollInbound(array $config = []): array {
 		if ($this->client->flavour() !== 'mock') {

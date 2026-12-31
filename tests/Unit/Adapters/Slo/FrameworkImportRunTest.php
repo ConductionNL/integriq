@@ -20,11 +20,10 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Tests\Unit\Adapters\Slo;
 use OCA\Integriq\Adapters\Slo\FrameworkImportRun;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Integriq\Adapters\Slo\FrameworkImportRun
- */
+#[CoversClass(\OCA\Integriq\Adapters\Slo\FrameworkImportRun::class)]
 class FrameworkImportRunTest extends TestCase {
 
 	public function testStartsEmptyForItsSetAndTenant(): void {

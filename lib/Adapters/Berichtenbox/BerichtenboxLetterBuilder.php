@@ -36,7 +36,7 @@ use DOMElement;
  * characters `\r\n`, and a URL with a space before and after. Nothing is cut to
  * fit: a letter that breaks a rule is refused, naming the field and the limit.
  *
- * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-the-letter-is-built-to-the-official-schema-and-its-limits-req-dpa-010
+ * @spec openspec/specs/digital-post-adapter/spec.md#requirement-the-letter-is-built-to-the-official-schema-and-its-limits-req-dpa-010
  */
 class BerichtenboxLetterBuilder implements LetterBuilderInterface {
 	public const NS_BATCH = 'http://schemas.rdw.nl/GEB/BerichtVerwerkService/Types/2009/01';
@@ -237,20 +237,27 @@ class BerichtenboxLetterBuilder implements LetterBuilderInterface {
 	private function text(string $body): string {
 		// Every URL gets a space before and after (section 5.2), trailing
 		// punctuation stays outside it, as in the handleiding's own example.
-		$body = (string)preg_replace_callback(
-			'~https?://[^\s<>"]+~u',
-			static function (array $match): string {
-				$url = rtrim($match[0], '.,;:!?)');
-				$tail = substr($match[0], strlen($url));
-				return ' ' . $url . ' ' . $tail;
-			},
-			$body
-		);
+		$body = (string)preg_replace_callback('~https?://[^\s<>"]+~u', self::spaceUrl(...), $body);
 		$body = (string)preg_replace('/[ \t]{2,}/', ' ', $body);
 
 		// A line break is the four characters \r\n, not a control character.
 		return str_replace(["\r\n", "\r", "\n"], ['\r\n', '\r\n', '\r\n'], trim($body));
 	}//end text()
+
+	/**
+	 * Surround one matched URL with spaces, trailing punctuation stays outside.
+	 *
+	 * @param array<int, string> $match The regex match.
+	 *
+	 * @return string The spaced URL.
+	 */
+	private static function spaceUrl(array $match): string {
+		$url = rtrim($match[0], '.,;:!?)');
+		$tail = substr($match[0], strlen($url));
+
+		return ' ' . $url . ' ' . $tail;
+
+	}//end spaceUrl()
 
 	/**
 	 * Add the personal attachments, PDF only, within the size limit.

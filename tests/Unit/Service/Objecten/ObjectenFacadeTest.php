@@ -95,6 +95,8 @@ class ObjectenFacadeTest extends TestCase {
 	 * first, and nothing says which.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/objecten-api-facade/spec.md#scenario-two-registers-holding-a-schema-with-the-same-name
 	 */
 	public function testTwoRegistersHoldingTheSameSchemaNameResolveSeparately(): void {
 		$registry = $this->registry();
@@ -231,6 +233,8 @@ class ObjectenFacadeTest extends TestCase {
 	 * 🔴 A read token cannot write, and gets 403 rather than a silent read.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/objecten-api-facade/spec.md#scenario-a-read-token-cannot-write
 	 */
 	public function testAReadTokenCannotWrite(): void {
 		$verdict = $this->readOnlyOnA()->verdictFor(authorization: 'Token the-key', objecttype: 'aaa', writing: true);
@@ -329,6 +333,8 @@ class ObjectenFacadeTest extends TestCase {
 	 * 🔴 No OpenRegister field reaches the consumer.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/objecten-api-facade/spec.md#scenario-no-openregister-field-reaches-the-consumer
 	 */
 	public function testNoOpenRegisterFieldReachesTheConsumer(): void {
 		$translator = new ObjectRecordTranslator();

@@ -376,12 +376,38 @@ class RouteDistanceService {
 	 */
 	private static function plannerRequest(string $provider, string $profile, array $from, array $to): array {
 		if ($provider === 'tomtom') {
-			return [
-				'path' => sprintf('/1/calculateRoute/%.6F,%.6F:%.6F,%.6F/json', $from['latitude'], $from['longitude'], $to['latitude'], $to['longitude']),
-				'query' => ['travelMode' => $profile, 'routeType' => 'fastest'],
-			];
+			return self::tomtomRequest(profile: $profile, from: $from, to: $to);
 		}
 
+		return self::directionsRequest(profile: $profile, from: $from, to: $to);
+	}//end plannerRequest()
+
+	/**
+	 * TomTom's calculateRoute request: latitude first, the profile as travel mode.
+	 *
+	 * @param string $profile The travel profile.
+	 * @param array  $from    The start point (`latitude`, `longitude`).
+	 * @param array  $to      The end point (`latitude`, `longitude`).
+	 *
+	 * @return array{path: string, query: array<string, string>} The request.
+	 */
+	private static function tomtomRequest(string $profile, array $from, array $to): array {
+		return [
+			'path' => sprintf('/1/calculateRoute/%.6F,%.6F:%.6F,%.6F/json', $from['latitude'], $from['longitude'], $to['latitude'], $to['longitude']),
+			'query' => ['travelMode' => $profile, 'routeType' => 'fastest'],
+		];
+	}//end tomtomRequest()
+
+	/**
+	 * The `/v2/directions/{profile}` request: longitude first.
+	 *
+	 * @param string $profile The travel profile.
+	 * @param array  $from    The start point (`latitude`, `longitude`).
+	 * @param array  $to      The end point (`latitude`, `longitude`).
+	 *
+	 * @return array{path: string, query: array<string, string>} The request.
+	 */
+	private static function directionsRequest(string $profile, array $from, array $to): array {
 		return [
 			'path' => '/v2/directions/' . $profile,
 			'query' => [
@@ -389,7 +415,7 @@ class RouteDistanceService {
 				'end' => sprintf('%.6F,%.6F', $to['longitude'], $to['latitude']),
 			],
 		];
-	}//end plannerRequest()
+	}//end directionsRequest()
 
 	/**
 	 * The route length in metres from a planner's answer, or null without one.

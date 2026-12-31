@@ -354,9 +354,7 @@ class MessageRecorder implements MessageRecorderInterface {
 		$record = $this->read(uuid: $uuid);
 		$channel = (string)($record['channel'] ?? '');
 		if ($this->capabilities->reportsDelivery($channel) === false) {
-			throw new RuntimeException(
-				'Channel "' . $channel . '" cannot report deliveries, so this receipt is not its.'
-			);
+			throw new RuntimeException('Channel "' . $channel . '" cannot report deliveries, so this receipt is not its.');
 		}
 
 		$index = $this->indexOf(record: $record, address: $address);
@@ -386,9 +384,7 @@ class MessageRecorder implements MessageRecorderInterface {
 		$record = $this->read(uuid: $uuid);
 		$channel = (string)($record['channel'] ?? '');
 		if ($this->capabilities->reportsRead($channel) === false) {
-			throw new RuntimeException(
-				'Channel "' . $channel . '" cannot report reads, so this receipt is not its.'
-			);
+			throw new RuntimeException('Channel "' . $channel . '" cannot report reads, so this receipt is not its.');
 		}
 
 		$index = $this->indexOf(record: $record, address: $address);

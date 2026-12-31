@@ -99,13 +99,7 @@ final class IdpRegistrationAdmin implements IdpRegistrationAdminInterface {
 	private function row(IdpRegistration $registration): array {
 		$readiness = $this->registrations->readiness(registration: $registration)->toArray();
 
-		return [
-			'id' => $registration->id,
-			'label' => $registration->text(key: 'label'),
-			'organisation' => $registration->organisation(),
-			'provider' => $registration->provider(),
-			'kind' => $registration->kind(),
-			'enabled' => $registration->isEnabled(),
+		return $this->identity(registration: $registration) + [
 			'status' => $readiness['status'],
 			'reasons' => $readiness['reasons'],
 			'trust' => self::trust(registration: $registration),
@@ -113,6 +107,25 @@ final class IdpRegistrationAdmin implements IdpRegistrationAdminInterface {
 		];
 
 	}//end row()
+
+	/**
+	 * The identifying fields of a registration row.
+	 *
+	 * @param IdpRegistration $registration The registration.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function identity(IdpRegistration $registration): array {
+		return [
+			'id' => $registration->id,
+			'label' => $registration->text(key: 'label'),
+			'organisation' => $registration->organisation(),
+			'provider' => $registration->provider(),
+			'kind' => $registration->kind(),
+			'enabled' => $registration->isEnabled(),
+		];
+
+	}//end identity()
 
 	/**
 	 * The trust a login through this registration carries, as the screen shows it.

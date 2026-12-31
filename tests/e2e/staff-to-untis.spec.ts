@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -307,6 +307,7 @@ test.describe('staff to Untis', () => {
 		}
 	})
 
+	// @e2e staff-timetable-sync::a-new-teacher-is-on-the-timetable-the-day-they-start
 	test('a new teacher is on the timetable the day they start', async ({
 		request,
 	}) => {
@@ -356,6 +357,7 @@ test.describe('staff to Untis', () => {
 		}
 	})
 
+	// @e2e staff-timetable-sync::approved-leave-blocks-the-timetable
 	test('approved leave blocks the timetable', async ({ request }) => {
 		test.skip(STUB === '', 'UNTIS_STUB_URL is not set: no Untis stub to push to')
 		test.skip(

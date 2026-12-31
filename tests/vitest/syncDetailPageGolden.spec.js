@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -13,6 +13,7 @@
  *
  * @spec openspec/specs/sync-editor-ui/spec.md
  */
+
 import { translate } from '@nextcloud/l10n'
 import { describe, expect, it, vi } from 'vitest'
 

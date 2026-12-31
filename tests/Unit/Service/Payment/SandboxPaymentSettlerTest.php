@@ -82,10 +82,10 @@ class SandboxPaymentSettlerTest extends TestCase {
 		$payments = new PaymentIntentService(
 			objectService: $this->objectService,
 			logProvider: $this->logProvider,
-			mollieProvider: $this->createMock(originalClassName: MolliePaymentProvider::class),
+			mollieProvider: $this->createMock(MolliePaymentProvider::class),
 			eventService: $this->eventService,
 			l: $l,
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			logger: $this->createMock(LoggerInterface::class)
 		);
 		$this->settler = new SandboxPaymentSettler(payments: $payments);
 

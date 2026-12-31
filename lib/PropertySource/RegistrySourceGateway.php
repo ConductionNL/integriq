@@ -104,7 +104,7 @@ class RegistrySourceGateway {
 	 * @throws MissingSourceConfigurationException When no source is configured under the slug.
 	 * @throws SourceUnreachableException When the source did not answer with a usable body.
 	 *
-	 * @spec openspec/changes/brp-relations-read/specs/registry-field-source/spec.md#requirement-brp-relations-are-read-only-where-the-source-says-the-municipality-may
+	 * @spec openspec/specs/registry-field-source/spec.md#requirement-brp-relations-are-read-only-where-the-source-says-the-municipality-may
 	 */
 	public function readWithoutBodies(string $providerId, string $sourceSlug, string $endpoint, array $query = [], ?array $json = null): array {
 		$source = $this->source(providerId: $providerId, sourceSlug: $sourceSlug);
@@ -198,7 +198,7 @@ class RegistrySourceGateway {
 	 *
 	 * @throws SourceUnreachableException When the source is in mock mode without a readable answer.
 	 *
-	 * @spec openspec/changes/brp-relations-read/specs/registry-field-source/spec.md#requirement-brp-relations-are-read-only-where-the-source-says-the-municipality-may
+	 * @spec openspec/specs/registry-field-source/spec.md#requirement-brp-relations-are-read-only-where-the-source-says-the-municipality-may
 	 */
 	private function mockedAnswer(RegistryRead $read, ObjectEntity $source): ?array {
 		$configuration = ($source->getObject()['configuration'] ?? []);
@@ -311,7 +311,7 @@ class RegistrySourceGateway {
 	 *
 	 * @return array<string,mixed>|null The configuration, or null when no source is configured under the slug.
 	 *
-	 * @spec openspec/changes/brp-relations-read/specs/registry-field-source/spec.md#requirement-brp-relations-are-read-only-where-the-source-says-the-municipality-may
+	 * @spec openspec/specs/registry-field-source/spec.md#requirement-brp-relations-are-read-only-where-the-source-says-the-municipality-may
 	 */
 	public function configuration(string $sourceSlug): ?array {
 		$source = $this->connectionStore->findSourceBySlug(slug: $sourceSlug);

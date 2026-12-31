@@ -76,15 +76,10 @@ class DestinationSubmitter implements DestinationSubmitterInterface {
 	 * @spec openspec/specs/open-formulieren-intake/spec.md#requirement-an-open-formulieren-submit-must-create-its-case-in-the-inbound-request-req-010
 	 */
 	public function submit(string $formSlug, string $submissionId, array $values, string $payloadHash): array {
-		$key = null;
-		if ($submissionId !== '') {
-			$key = $submissionId;
-		}
-
 		try {
 			$answer = $this->formSubmit->submit(
 				$this->submissionFor(formSlug: $formSlug, submissionId: $submissionId, values: $values),
-				$key
+				$this->idempotencyKey(submissionId: $submissionId)
 			);
 		} catch (FormSubmitRefusedException $refusal) {
 			$this->audit(submissionId: $submissionId, payloadHash: $payloadHash, outcome: 'refused ' . $refusal->getStatus());
@@ -95,6 +90,22 @@ class DestinationSubmitter implements DestinationSubmitterInterface {
 
 		return $answer;
 	}//end submit()
+
+	/**
+	 * The idempotency key for a submission: its id, or none when it has no id.
+	 *
+	 * @param string $submissionId The submission id.
+	 *
+	 * @return string|null The key.
+	 */
+	private function idempotencyKey(string $submissionId): ?string {
+		if ($submissionId === '') {
+			return null;
+		}
+
+		return $submissionId;
+
+	}//end idempotencyKey()
 
 	/**
 	 * The submit request: the mapping's write, the mapped payload, the form as scope.

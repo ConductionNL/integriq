@@ -298,7 +298,6 @@
             "config": {
                 "endpoint": "/v1/ledger",
                 "method": "GET",
-                "onError": "stop",
                 "output": "ledgersPage",
                 "responseMapping": {
                     "ledgersPage": "$"
@@ -315,7 +314,8 @@
                 }
             },
             "id": "ledgers-read",
-            "type": "openconnector.source-call"
+            "type": "openconnector.source-call",
+            "onError": "stop"
         },
         {
             "config": {
@@ -425,7 +425,6 @@
             "config": {
                 "endpoint": "/v1/relation",
                 "method": "GET",
-                "onError": "stop",
                 "output": "relationsPage",
                 "responseMapping": {
                     "relationsPage": "$"
@@ -442,7 +441,8 @@
                 }
             },
             "id": "relations-read",
-            "type": "openconnector.source-call"
+            "type": "openconnector.source-call",
+            "onError": "stop"
         },
         {
             "config": {
@@ -497,7 +497,6 @@
             "config": {
                 "endpoint": "/v1/relation/{{item.id}}",
                 "method": "GET",
-                "onError": "stop",
                 "output": "detail",
                 "responseMapping": {
                     "detail": "$"
@@ -505,7 +504,8 @@
                 "source": "eboekhouden-api"
             },
             "id": "relation-detail",
-            "type": "openconnector.source-call"
+            "type": "openconnector.source-call",
+            "onError": "stop"
         },
         {
             "config": {
@@ -537,7 +537,6 @@
             "config": {
                 "endpoint": "/v1/mutation",
                 "method": "GET",
-                "onError": "stop",
                 "output": "mutationsPage",
                 "responseMapping": {
                     "mutationsPage": "$"
@@ -549,7 +548,8 @@
                 }
             },
             "id": "mutations-read",
-            "type": "openconnector.source-call"
+            "type": "openconnector.source-call",
+            "onError": "stop"
         },
         {
             "config": {
@@ -604,7 +604,6 @@
             "config": {
                 "endpoint": "/v1/mutation/{{mutationId}}",
                 "method": "GET",
-                "onError": "stop",
                 "output": "mutation",
                 "responseMapping": {
                     "mutation": "$"
@@ -612,7 +611,8 @@
                 "source": "eboekhouden-api"
             },
             "id": "mutation-detail",
-            "type": "openconnector.source-call"
+            "type": "openconnector.source-call",
+            "onError": "stop"
         },
         {
             "config": {
@@ -679,7 +679,6 @@
             "config": {
                 "endpoint": "/v1/ledger/balances",
                 "method": "GET",
-                "onError": "stop",
                 "output": "answer",
                 "responseMapping": {
                     "answer": "$"
@@ -691,7 +690,8 @@
                 }
             },
             "id": "balances-read",
-            "type": "openconnector.source-call"
+            "type": "openconnector.source-call",
+            "onError": "stop"
         },
         {
             "config": {
@@ -723,7 +723,6 @@
             "config": {
                 "endpoint": "/v1/session",
                 "method": "DELETE",
-                "onError": "stop",
                 "output": "loggedOut",
                 "source": "eboekhouden-api",
                 "acceptStatuses": [
@@ -733,6 +732,7 @@
             },
             "id": "logout",
             "type": "openconnector.source-call",
+            "onError": "stop",
             "exit": true
         }
     ],

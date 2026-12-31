@@ -54,7 +54,7 @@ class AccountingSourcePullServiceTest extends TestCase {
 	 * @return AccountingSourcePullService
 	 */
 	private function service(?array $sourceData): AccountingSourcePullService {
-		$connections = $this->createMock(originalClassName: ConnectionCallService::class);
+		$connections = $this->createMock(ConnectionCallService::class);
 		$linked      = ['refusal' => ['code' => 'not-linked', 'reason' => 'not linked']];
 		if ($sourceData !== null) {
 			$source = new ObjectEntity();
@@ -63,10 +63,14 @@ class AccountingSourcePullServiceTest extends TestCase {
 		}
 
 		$connections->method('linkedSource')->willReturn($linked);
-		$this->flows = $this->createMock(originalClassName: EngineFlowRunnerInterface::class);
+		$this->flows = $this->createMock(EngineFlowRunnerInterface::class);
 
-		$references = $this->createMock(originalClassName: FlowReferenceResolver::class);
-		$references->method('resolve')->willReturnCallback(static fn (string $reference): ?string => ($reference === 'eboekhouden-pull') ? 'flow-uuid-2' : $reference);
+		$references = $this->createMock(FlowReferenceResolver::class);
+		$references->method('resolve')->willReturnCallback(static fn (string $reference): ?string => match ($reference) {
+			'eboekhouden-pull' => 'flow-uuid-2',
+			'no-such-slug'     => null,
+			default            => $reference,
+		});
 
 		return new AccountingSourcePullService(connections: $connections, flows: $this->flows, references: $references);
 	}//end service()
@@ -206,6 +210,18 @@ class AccountingSourcePullServiceTest extends TestCase {
 	}//end testAPackageNamesItsPullFlowBySlug()
 
 	/**
+	 * A slug that resolves to no flow ends the pull with pull-failed and never runs another flow.
+	 *
+	 * @return void
+	 */
+	public function testASlugThatResolvesToNoFlowEndsThePullAsFailed(): void {
+		$service = $this->service(sourceData: ['isEnabled' => true, 'configuration' => ['pullFlow' => 'no-such-slug']]);
+		$this->flows->expects($this->once())->method('run')->with('')->willReturn(['status' => 404, 'data' => [], 'reason' => 'no such flow']);
+
+		$this->assertSame(expected: 'pull-failed', actual: $service->pull(app: 'shillinq', page: ['connection' => 'books'])['refusal']['code']);
+	}//end testASlugThatResolvesToNoFlowEndsThePullAsFailed()
+
+	/**
 	 * A failed run refuses with pull-failed, a run without an answer with no-answer.
 	 *
 	 * @return void
@@ -227,13 +243,13 @@ class AccountingSourcePullServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheListenerAnswersTheCommand(): void {
-		$service = $this->createMock(originalClassName: AccountingSourcePullService::class);
+		$service = $this->createMock(AccountingSourcePullService::class);
 		$service->method('pull')->willReturnOnConsecutiveCalls(
 			['mutations' => [], 'nextCursor' => 0],
 			['refusal' => ['code' => 'no-pull-flow', 'reason' => 'none']],
 			$this->throwException(exception: new RuntimeException(message: 'down'))
 		);
-		$listener = new AccountingSourcePullRequestedListener(service: $service, logger: $this->createMock(originalClassName: LoggerInterface::class));
+		$listener = new AccountingSourcePullRequestedListener(service: $service, logger: $this->createMock(LoggerInterface::class));
 
 		$events = [];
 		for ($i = 0; $i < 3; $i++) {

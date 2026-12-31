@@ -1,0 +1,51 @@
+{
+  "change": "fetch-file-skip-empty-document-id",
+  "project": "integriq",
+  "repo": "ConductionNL/integriq",
+  "base_branch": "main",
+  "tracking_issue": 5171,
+  "feature_branch": "feature/5171/fetch-file-skip-empty-document-id",
+  "created": "2026-12-24",
+  "tasks": [
+    {
+      "id": 1,
+      "title": "`SynchronizationService::hasEmptyPathSegment()` — path only; scheme, query and fragment ignored.",
+      "status": "done"
+    },
+    {
+      "id": 2,
+      "title": "`skipEmptyPathSegment()` in `fetchFileSafely()` (single, assoc, job paths) and in `resolveMultiFileWorkItems()` (indexed and multi paths): warning + `skipped` tally, no call.",
+      "status": "done"
+    },
+    {
+      "id": 3,
+      "title": "Tally reports `skipped`; the rule outcome line names it.",
+      "status": "done"
+    },
+    {
+      "id": 4,
+      "title": "Golden cases: single, absolute, double slash only in the query (not skipped), assoc, indexed, multi, job entry, protocol-relative (not skipped), stored file on a refused slot, every item refused.",
+      "status": "done"
+    },
+    {
+      "id": 5,
+      "title": "A refused list item keeps its slot for the file cleanup (`trackingFilenameFor()`); golden cases for a stored file on a refused slot and for every item refused.",
+      "status": "done"
+    },
+    {
+      "id": 6,
+      "title": "A protocol-relative `//host` start is not an empty segment; golden case.",
+      "status": "done"
+    },
+    {
+      "id": 7,
+      "title": "Rig check on Nextcloud 35: two runs against a mock source with one empty document id → one object per case, zero `//download` requests at the source, the warning in nextcloud.log.",
+      "status": "done"
+    },
+    {
+      "id": 8,
+      "title": "After the release on a WOO environment: a sync over the case with the empty document id leaves one object and no 500 in the call log.",
+      "status": "pending"
+    }
+  ]
+}

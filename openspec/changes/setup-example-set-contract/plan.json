@@ -1,0 +1,31 @@
+{
+  "change": "setup-example-set-contract",
+  "project": "integriq",
+  "repo": "ConductionNL/integriq",
+  "base_branch": "main",
+  "tracking_issue": 5188,
+  "feature_branch": "feature/5188/setup-example-set-contract",
+  "created": "2026-12-24",
+  "tasks": [
+    {
+      "id": 1,
+      "title": "Answer `load-example-set` and `skip-example-set` in SetupController",
+      "status": "done"
+    },
+    {
+      "id": 2,
+      "title": "Serialise loads with an exclusive lock, release on failure",
+      "status": "done"
+    },
+    {
+      "id": 3,
+      "title": "Unit tests for the new ids, the refused second load and the release",
+      "status": "done"
+    },
+    {
+      "id": 4,
+      "title": "Offer the Conduction example set once the OpenRegister example-set service has an HTTP path",
+      "status": "pending"
+    }
+  ]
+}

@@ -41,14 +41,11 @@ interface ExecutionTraceContextInterface {
 	 *
 	 * @param string $type Step type: rule|mapping|synchronization|call.
 	 * @param string $name Human-readable step name (rule name, mapping name, etc.).
-	 * @param string|null $timing Pipeline phase the step ran in (before|after), or null when not applicable.
 	 * @param string $status success|skipped|skipped_dry_run|error.
-	 * @param array<string, mixed> $input Already-redacted input snapshot.
-	 * @param array<string, mixed> $output Already-redacted output snapshot.
-	 * @param float|null $startedAtMicrotime microtime(true) at step start; defaults to now.
-	 * @param float|null $finishedAtMicrotime microtime(true) at step end; defaults to now.
-	 * @param string|null $spanId The span id an outbound call carried in its traceparent, when this step made one
-	 *                            (REQ-OTEL-004); the exported span then has the id the partner saw.
+	 * @param array<string, mixed> $detail The rest of the step, all optional: `timing` (pipeline phase, before|after, null when not
+	 *                                     applicable), already-redacted `input` and `output` snapshots, `startedAtMicrotime`
+	 *                                     (default now) and `finishedAtMicrotime` (default the start) as microtime(true), and the
+	 *                                     `spanId` an outbound call carried in its traceparent (REQ-OTEL-004).
 	 *
 	 * @return void
 	 *
@@ -57,13 +54,8 @@ interface ExecutionTraceContextInterface {
 	public function addStep(
 		string $type,
 		string $name,
-		?string $timing,
 		string $status,
-		array $input = [],
-		array $output = [],
-		?float $startedAtMicrotime = null,
-		?float $finishedAtMicrotime = null,
-		?string $spanId = null,
+		array $detail = [],
 	): void;
 
 	/**

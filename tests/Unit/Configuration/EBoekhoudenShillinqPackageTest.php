@@ -205,6 +205,24 @@ final class EBoekhoudenShillinqPackageTest extends TestCase {
 	}//end testAMutationAnswersItsBooking()
 
 	/**
+	 * A row with VAT states the source's VAT in cents, so the target books it to the cent; a row without VAT states none.
+	 *
+	 * @return void
+	 */
+	public function testARowStatesItsOwnVat(): void {
+		$mutation = self::json(self::FIXTURES . '/mutation-302.json');
+		$mutation['inExVat']           = 'IN';
+		$mutation['rows'][0]['amount'] = 100.0;
+		$mutation['rows'][0]['vatAmount'] = 17.35;
+
+		$invoice  = $this->map('eboekhouden-mutation', ['mutation' => $mutation, 'ledgerCodes' => self::ledgerCodes()])['transaction']['booking'];
+		$memorial = $this->map('eboekhouden-mutation', ['mutation' => self::json(self::FIXTURES . '/mutation-301.json'), 'ledgerCodes' => self::ledgerCodes()])['transaction']['booking'];
+
+		$this->assertEquals(expected: [10000, 1735], actual: [$invoice['lines'][0]['amount'], $invoice['lines'][0]['vatAmount']]);
+		$this->assertSame(expected: [false, false], actual: array_map(static fn (array $line): bool => array_key_exists('vatAmount', $line), $memorial['lines']));
+	}//end testARowStatesItsOwnVat()
+
+	/**
 	 * A row with VAT whose source code maps to no target code is kept as unmapped, so the target refuses it.
 	 *
 	 * @return void
@@ -574,4 +592,19 @@ final class EBoekhoudenShillinqPackageTest extends TestCase {
 		$this->assertSame(expected: ['!' => [['var' => 'json.changes.relationChanges.items.0']]], actual: $nodes['relations-route']['config']['rules'][0]['condition']);
 		$this->assertSame(expected: 'changes.relationChanges.items', actual: $nodes['relations']['config']['path']);
 	}//end testThePullFlowReadsOnlyTheRelationsToRead()
+
+	/**
+	 * A re-run of the same source data answers the same source references and hashes, so shillinq writes nothing new.
+	 *
+	 * @return void
+	 */
+	public function testARerunOfTheSameDataAnswersTheSameReferencesAndHashes(): void {
+		$mutation = self::json(self::FIXTURES . '/mutation-302.json');
+		$first    = $this->map('eboekhouden-mutation', ['mutation' => $mutation, 'ledgerCodes' => self::ledgerCodes()])['transaction'];
+		$second   = $this->map('eboekhouden-mutation', ['mutation' => $mutation, 'ledgerCodes' => self::ledgerCodes()])['transaction'];
+
+		$this->assertSame(expected: $first['sourceRef'], actual: $second['sourceRef']);
+		$this->assertSame(expected: $first['hash'], actual: $second['hash']);
+		$this->assertMatchesRegularExpression(pattern: '/^[0-9a-f]{64}$/', string: $first['hash']);
+	}//end testARerunOfTheSameDataAnswersTheSameReferencesAndHashes()
 }//end class

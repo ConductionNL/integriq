@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -9,6 +9,7 @@
  * Each test seeds its own mapping through the OpenRegister object API and
  * removes it afterwards. Persistence is read back through the API.
  */
+
 import type { Locator, Page } from '@playwright/test'
 import type { ApiClient } from './workflows/_fixture.ts'
 

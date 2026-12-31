@@ -99,6 +99,7 @@ class IwmoIjwSyncService implements IwmoIjwSyncServiceInterface {
 	 * @param IL10N $l The localization service.
 	 * @param LoggerInterface $logger Logger for non-fatal diagnostics.
 	 * @param RawSourceResolver $rawSourceResolver Re-resolves the located source raw (ocon#242).
+	 * @param list<IwmoIjwProviderInterface> $providers Further transports, each selected by its provider id.
 	 */
 	public function __construct(
 		private readonly ORObjectService $objectService,
@@ -109,6 +110,7 @@ class IwmoIjwSyncService implements IwmoIjwSyncServiceInterface {
 		private readonly IL10N $l,
 		private readonly LoggerInterface $logger,
 		private readonly RawSourceResolver $rawSourceResolver,
+		private readonly array $providers=[],
 	) {
 
 	}//end __construct()
@@ -295,17 +297,7 @@ class IwmoIjwSyncService implements IwmoIjwSyncServiceInterface {
 	 * @spec openspec/specs/iwmo-ijw-adapter/spec.md#scenario-one-failing-retry-does-not-abort-the-sweep
 	 */
 	public function retryFailed(): int {
-		$matches = $this->objectService->findAll(
-			config: [
-				'filters' => [
-					'register' => self::REGISTER,
-					'schema' => self::SCHEMA_MESSAGE,
-					'direction' => 'outbound',
-				],
-			],
-			_rbac: false
-		);
-		$results = ($matches['results'] ?? $matches);
+		$results = $this->messageRows()->all(filters: ['direction' => 'outbound']);
 
 		$retried = 0;
 		foreach ($results as $message) {
@@ -471,6 +463,13 @@ class IwmoIjwSyncService implements IwmoIjwSyncServiceInterface {
 			return $this->restProvider;
 		}
 
+		// A new transport is added by registering it, without a change here; an unknown id falls back to log.
+		foreach ($this->providers as $candidate) {
+			if ($candidate->getProviderId() === $provider) {
+				return $candidate;
+			}
+		}
+
 		return $this->logProvider;
 	}//end resolveProvider()
 
@@ -486,24 +485,7 @@ class IwmoIjwSyncService implements IwmoIjwSyncServiceInterface {
 			return null;
 		}
 
-		$matches = $this->objectService->findAll(
-			config: [
-				'filters' => [
-					'register' => self::REGISTER,
-					'schema' => self::SCHEMA_MESSAGE,
-					'ref' => $ref,
-				],
-				'limit' => 1,
-			],
-			_rbac: false
-		);
-		$results = ($matches['results'] ?? $matches);
-
-		if (empty($results) === true) {
-			return null;
-		}
-
-		return $results[0];
+		return $this->messageRows()->first(filters: ['ref' => $ref]);
 	}//end findByRef()
 
 	/**
@@ -540,4 +522,13 @@ class IwmoIjwSyncService implements IwmoIjwSyncServiceInterface {
 
 		return $string;
 	}//end stringOrNull()
+
+	/**
+	 * The adapter's message rows, read without RBAC.
+	 *
+	 * @return MessageRows The reader.
+	 */
+	private function messageRows(): MessageRows {
+		return new MessageRows(objectService: $this->objectService, register: self::REGISTER, schema: self::SCHEMA_MESSAGE);
+	}//end messageRows()
 }//end class

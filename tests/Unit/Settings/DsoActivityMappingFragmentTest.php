@@ -85,6 +85,8 @@ class DsoActivityMappingFragmentTest extends TestCase {
 	 * The fragment adds the schema to the register, admin-only on every verb.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-a-non-administrator-cannot-change-the-table
 	 */
 	public function testTheSchemaIsOnTheRegisterAndAdminOnly(): void {
 		$merged = RegisterSchemaValidator::descriptor();
@@ -154,6 +156,8 @@ class DsoActivityMappingFragmentTest extends TestCase {
 	 * The production register and its fragments ship no rows.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-a-fresh-install-ships-no-activity-codes
 	 */
 	public function testTheProductionRegisterShipsNoRows(): void {
 		foreach ((RegisterSchemaValidator::descriptor()['components']['objects'] ?? []) as $object) {
@@ -191,6 +195,7 @@ class DsoActivityMappingFragmentTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#scenario-a-verzoek-that-maps-nothing-stores-an-empty-case-type-list
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-a-verzoek-that-maps-nothing-stores-an-empty-case-type-list
 	 */
 	public function testAnUnmappedVerzoekValidatesWithAnEmptyCaseTypeList(): void {
 		$unmapped = [

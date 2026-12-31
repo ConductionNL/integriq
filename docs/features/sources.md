@@ -280,6 +280,7 @@ Some providers let an administrator create an app from a manifest with one click
 | `manifestTemplate` | The manifest. Text values are templates over `name`, `homepage`, `callbackUrl` and `webhookUrl`. |
 | `webhookFlow`, `dropWhenWebhookPrivate` | The flow whose webhook address is `webhookUrl`, and the manifest keys left out when the provider cannot reach it. |
 | `createUrl`, `orgCreateUrl`, `ownerPattern` | Where a personal or an organisation's app is created, over `state` and `organization`. |
+| `ownerCheck` | Optional. Before an organisation's app is created, a public lookup asks whether the typed name is an organisation: `url` (a template over `organization`), `field`, `equals` (the value an organisation carries) and `label` (the provider's name in the refusal). Fails closed: a timeout, a rate limit or a server error refuses the start. |
 | `defaultName`, `nameMaxLength` | The app name when none is typed, and its longest length. |
 | `conversion` | The code exchange: `method`, `url` and `headers` over `code`, the `expect`ed status and `codePattern`. |
 | `credential` | `provider`, `name`, `fieldMap` (credential field to answer path), `defaults`, `required` and `writeTo` (where the source references the credential). |

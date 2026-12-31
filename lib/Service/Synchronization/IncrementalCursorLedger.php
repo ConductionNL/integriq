@@ -15,7 +15,7 @@
  *
  * @link https://www.integriq.nl
  *
- * @spec openspec/changes/flow-node-gaps/specs/flow-sync-steps/spec.md#requirement-a-flow-advances-the-incremental-cursor-only-after-a-successful-run-req-fng-001
+ * @spec openspec/specs/flow-sync-steps/spec.md#requirement-a-flow-advances-the-incremental-cursor-only-after-a-successful-run-req-fng-001
  */
 
 declare(strict_types=1);
@@ -80,7 +80,7 @@ class IncrementalCursorLedger {
 	 *
 	 * @return string|null The watermark, or null when none is stored.
 	 *
-	 * @spec openspec/changes/flow-node-gaps/specs/flow-sync-steps/spec.md#requirement-one-synchronization-reads-many-scopes-each-with-its-own-cursor-req-fng-002
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-one-synchronization-reads-many-scopes-each-with-its-own-cursor-req-fng-002
 	 */
 	public static function watermarkOf(array $synchronization, string $key): ?string {
 		$value = $synchronization['cursorWatermark'] ?? null;
@@ -108,7 +108,7 @@ class IncrementalCursorLedger {
 	 *
 	 * @return array<string, mixed> The pending entry of the key after this proposal.
 	 *
-	 * @spec openspec/changes/flow-node-gaps/specs/flow-sync-steps/spec.md#requirement-a-flow-advances-the-incremental-cursor-only-after-a-successful-run-req-fng-001
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-a-flow-advances-the-incremental-cursor-only-after-a-successful-run-req-fng-001
 	 */
 	public function propose(ObjectEntity $synchronization, string $runUuid, CursorRead $read): array {
 		$data = (array)$synchronization->getObject();
@@ -145,7 +145,7 @@ class IncrementalCursorLedger {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/flow-node-gaps/specs/flow-sync-steps/spec.md#requirement-a-flow-advances-the-incremental-cursor-only-after-a-successful-run-req-fng-001
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-a-flow-advances-the-incremental-cursor-only-after-a-successful-run-req-fng-001
 	 */
 	public function holdRun(ObjectEntity $synchronization, string $runUuid): void {
 		$data = (array)$synchronization->getObject();
@@ -171,7 +171,7 @@ class IncrementalCursorLedger {
 	 *
 	 * @return array<int, array{synchronization: string, applied: array<string, string>}> What moved, per synchronization.
 	 *
-	 * @spec openspec/changes/flow-node-gaps/specs/flow-sync-steps/spec.md#requirement-a-flow-advances-the-incremental-cursor-only-after-a-successful-run-req-fng-001
+	 * @spec openspec/specs/flow-sync-steps/spec.md#requirement-a-flow-advances-the-incremental-cursor-only-after-a-successful-run-req-fng-001
 	 */
 	public function settle(string $runUuid, bool $completed): array {
 		if (trim($runUuid) === '') {

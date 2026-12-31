@@ -16,7 +16,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Controller;
 
 use OCA\Integriq\Controller\OutlookAddinController;
-use OCA\Integriq\Service\Mail\OutlookAddinManifest;
+use OCA\Integriq\Controller\OutlookAddinManifest;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\AnonRateLimit;
 use OCP\AppFramework\Http\TemplateResponse;

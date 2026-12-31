@@ -2281,7 +2281,7 @@
             ],
             [
                 "logger.error",
-                "Failed to save file from endpoint /a.pdf: OCA\\Integriq\\Service\\SynchronizationService::saveFetchedFile(): Argument #3 ($objectId) must be of type string, null given"
+                "Failed to save file from endpoint /a.pdf: Cannot assign null to property OCA\\Integriq\\Service\\Synchronization\\FetchedFile::$objectId of type string"
             ]
         ]
     },

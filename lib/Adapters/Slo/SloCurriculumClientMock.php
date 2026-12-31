@@ -95,13 +95,24 @@ final class SloCurriculumClientMock extends SloCurriculumClient {
 			);
 		}
 
-		$body = ($responses[$key]['body'] ?? '');
+		return $this->bodyText(body: ($responses[$key]['body'] ?? ''));
+	}//end fetch()
+
+	/**
+	 * A recorded body as the text the client would have received.
+	 *
+	 * @param mixed $body The recorded body, text or a decoded document.
+	 *
+	 * @return string The body text.
+	 */
+	private function bodyText(mixed $body): string {
 		if (is_array($body) === true) {
 			return (string)json_encode($body, (JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
 		}
 
 		return (string)$body;
-	}//end fetch()
+
+	}//end bodyText()
 
 	/**
 	 * Every recorded request key.

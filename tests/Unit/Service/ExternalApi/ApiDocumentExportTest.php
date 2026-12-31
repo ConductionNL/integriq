@@ -134,7 +134,7 @@ final class ApiDocumentExportTest extends TestCase {
 	 * @return ApiDocumentExport
 	 */
 	private function export(array $rows, array|\Throwable $answer, array|\Throwable|null $linked = null): ApiDocumentExport {
-		$sourceCall = $this->createMock(originalClassName: SupplierSourceCall::class);
+		$sourceCall = $this->createMock(SupplierSourceCall::class);
 		$sourceCall->method('json')->willReturnCallback(
 			function (string $slug, string $endpoint, string $method = 'GET', array $config = []) use ($answer): array {
 				$this->calls[] = [$slug, $endpoint, $config];
@@ -146,7 +146,7 @@ final class ApiDocumentExportTest extends TestCase {
 			}
 		);
 
-		$objects = $this->createMock(originalClassName: ObjectService::class);
+		$objects = $this->createMock(ObjectService::class);
 		$objects->method('findAll')->willReturnCallback(
 			function (array $config) use ($rows): array {
 				$this->assertSame(
@@ -167,7 +167,7 @@ final class ApiDocumentExportTest extends TestCase {
 			}
 		);
 
-		$reader = $this->createMock(originalClassName: OpenApiDocumentReader::class);
+		$reader = $this->createMock(OpenApiDocumentReader::class);
 		$reader->method('fetch')->willReturnCallback(
 			function (string $url) use ($linked): array {
 				$this->fetched[] = $url;

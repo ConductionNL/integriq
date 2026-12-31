@@ -25,6 +25,7 @@ use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\OpenRegister\Service\Integration\IntegrationProvider;
 use OCA\OpenRegister\Service\Integration\IntegrationRegistry;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
@@ -33,9 +34,8 @@ use Psr\Log\NullLogger;
  * item carries no `_fallbackEnabled`, so that check used to answer
  * "available" for every adapter, also for one whose app is not installed,
  * while the card showed the status stored at install.
- *
- * @covers \OCA\Integriq\Service\CatalogRegistryService
  */
+#[CoversClass(\OCA\Integriq\Service\CatalogRegistryService::class)]
 class CatalogAdapterLiveStatusTest extends TestCase {
 	/**
 	 * The service over a registry holding the given providers.

@@ -194,8 +194,6 @@ class TokenIssuer implements TokenIssuerInterface {
 	 * @return string|null The secret, or null when the consumer does not exist or is not a client credentials consumer.
 	 *
 	 * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/specs/authorization-jwt/spec.md#requirement-integriq-issues-client-credentials-tokens-to-consumers-req-tokv-003
-	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) RegisterSave::options() is the shared save-options builder.
 	 */
 	public function setClientSecret(string $consumerId): ?string {
 		$consumer = $this->client(clientId: $consumerId);
@@ -205,15 +203,29 @@ class TokenIssuer implements TokenIssuerInterface {
 
 		$secret = bin2hex(random_bytes(32));
 		$consumer[self::SECRET_HASH_FIELD] = password_hash($secret, PASSWORD_DEFAULT);
+		$this->saveConsumer(consumer: $consumer, consumerId: $consumerId);
+
+		return $secret;
+	}//end setClientSecret()
+
+	/**
+	 * Save the consumer as the system: the secret hash is engine state, not the caller's write.
+	 *
+	 * @param array  $consumer   The consumer, its secret hash set.
+	 * @param string $consumerId The consumer's uuid.
+	 *
+	 * @return void
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) RegisterSave::options() is the shared save-options builder.
+	 */
+	private function saveConsumer(array $consumer, string $consumerId): void {
 		$this->objectService->saveObject(
 			object: $consumer,
 			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA, uuid: $consumerId),
 			_rbac: false,
 			_multitenancy: false
 		);
-
-		return $secret;
-	}//end setClientSecret()
+	}//end saveConsumer()
 
 	/**
 	 * The scopes granted: all the consumer holds, or those asked for when it holds every one.

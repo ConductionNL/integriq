@@ -173,12 +173,22 @@ class MigrateAppConfigKeys implements IRepairStep {
 			$counts[$this->migrateKey(key: $key)]++;
 		}
 
-		$output->info(
-			'MigrateAppConfigKeys: ' . $counts['migrated'] . ' key(s) migrated, ' . $counts['present']
-			. ' already present, ' . $counts['empty'] . ' had no value to migrate, '
-			. $counts['reserved'] . ' skipped as Nextcloud-reserved.'
-		);
+		$output->info($this->summary(counts: $counts));
 	}//end run()
+
+	/**
+	 * The one-line report of how the keys were migrated.
+	 *
+	 * @param array<string,int> $counts Keys per outcome.
+	 *
+	 * @return string The report line.
+	 */
+	private function summary(array $counts): string {
+		return 'MigrateAppConfigKeys: ' . $counts['migrated'] . ' key(s) migrated, ' . $counts['present']
+			. ' already present, ' . $counts['empty'] . ' had no value to migrate, '
+			. $counts['reserved'] . ' skipped as Nextcloud-reserved.';
+
+	}//end summary()
 
 	/**
 	 * Migrate one key, logging a failure and leaving the key under the old namespace.

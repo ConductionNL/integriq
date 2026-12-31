@@ -26,6 +26,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Adapters\LearningMaterial;
 
 use OCP\Http\Client\IClientService;
+use OCP\Http\Client\IResponse;
 use Throwable;
 
 /**
@@ -61,13 +62,7 @@ class EdurepHttpTransport implements SruTransport {
 	 * @spec openspec/specs/edurep-source/spec.md#requirement-search-maps-filters-to-cql-and-asks-for-facets
 	 */
 	public function fetch(array $parameters): string {
-		$url = self::ENDPOINT . '?' . http_build_query($parameters, '', '&', PHP_QUERY_RFC3986);
-		try {
-			$response = $this->clientService->newClient()->get($url, ['timeout' => self::TIMEOUT_SECONDS, 'http_errors' => false]);
-		} catch (Throwable $error) {
-			throw $this->unavailable(reason: $error->getMessage());
-		}
-
+		$response = $this->get(url: self::ENDPOINT . '?' . http_build_query($parameters, '', '&', PHP_QUERY_RFC3986));
 		if ($response->getStatusCode() !== 200) {
 			throw $this->unavailable(reason: 'HTTP ' . $response->getStatusCode());
 		}
@@ -76,6 +71,23 @@ class EdurepHttpTransport implements SruTransport {
 
 		return (string)$response->getBody();
 	}//end fetch()
+
+	/**
+	 * GET the URL; a transport failure is Edurep being unavailable.
+	 *
+	 * @param string $url The SRU URL.
+	 *
+	 * @return IResponse The response, whatever its status.
+	 *
+	 * @throws SourceUnavailableException When the request does not complete.
+	 */
+	private function get(string $url): IResponse {
+		try {
+			return $this->clientService->newClient()->get($url, ['timeout' => self::TIMEOUT_SECONDS, 'http_errors' => false]);
+		} catch (Throwable $error) {
+			throw $this->unavailable(reason: $error->getMessage());
+		}
+	}//end get()
 
 	/**
 	 * When the last request was answered.

@@ -114,6 +114,68 @@ class IdpSecretSeam {
 			$this->refuse(reason: self::REASON_KEEPIQ_MISSING, registration: $registration, role: $role, cause: 'Keepiq is not enabled');
 		}
 
+		$broker = $this->requireBroker(registration: $registration, role: $role);
+
+		$reference = trim($reference);
+		if ($reference === '') {
+			$this->refuse(reason: self::REASON_SECRET_MISSING, registration: $registration, role: $role, cause: 'no credential is referenced');
+		}
+
+		$secret = $this->resolve(broker: $broker, reference: $reference, organisation: trim($organisation), registration: $registration, role: $role);
+
+		if (is_string($secret) === false || trim($secret) === '') {
+			$this->refuse(reason: self::REASON_SECRET_MISSING, registration: $registration, role: $role, cause: 'the credential resolves to nothing');
+		}
+
+		return $secret;
+
+	}//end read()
+
+	/**
+	 * Ask the broker to resolve a credential reference; any failure is a refusal.
+	 *
+	 * @param object $broker The credential broker.
+	 * @param string $reference The credential reference.
+	 * @param string $organisation The organisation, or '' for none.
+	 * @param string $registration The registration id, for the log.
+	 * @param string $role The role of the secret, for the log.
+	 *
+	 * @return mixed What the broker answered.
+	 *
+	 * @throws IdpSecretRefusedException When the broker refuses the reference.
+	 */
+	private function resolve(object $broker, string $reference, string $organisation, string $registration, string $role): mixed {
+		$scope = null;
+		if ($organisation !== '') {
+			$scope = $organisation;
+		}
+
+		try {
+			// Positional: the broker is only known as an object with this
+			// method, so its parameter names cannot be checked statically.
+			return $broker->resolveInjectable($reference, BrokeredCallServiceInterface::APP_ID, null, $scope);
+		} catch (Throwable $exception) {
+			$this->refuse(
+				reason: self::REASON_SECRET_MISSING,
+				registration: $registration,
+				role: $role,
+				cause: 'the credential broker refused it ('.$exception::class.')'
+			);
+		}
+
+	}//end resolve()
+
+	/**
+	 * The credential broker, or a refusal when it cannot be built or cannot resolve an injectable secret.
+	 *
+	 * @param string $registration The registration id, for the log.
+	 * @param string $role         The role of the secret, for the log.
+	 *
+	 * @return object The broker.
+	 *
+	 * @throws IdpSecretRefusedException When the broker is missing.
+	 */
+	private function requireBroker(string $registration, string $role): object {
 		try {
 			$broker = $this->resolveBroker();
 		} catch (Throwable $exception) {
@@ -129,36 +191,8 @@ class IdpSecretSeam {
 			$this->refuse(reason: self::REASON_BROKER_MISSING, registration: $registration, role: $role, cause: 'the credential broker is unavailable');
 		}
 
-		$reference = trim($reference);
-		if ($reference === '') {
-			$this->refuse(reason: self::REASON_SECRET_MISSING, registration: $registration, role: $role, cause: 'no credential is referenced');
-		}
-
-		$organisation = trim($organisation);
-		if ($organisation === '') {
-			$organisation = null;
-		}
-
-		try {
-			// Positional: the broker is only known as an object with this
-			// method, so its parameter names cannot be checked statically.
-			$secret = $broker->resolveInjectable($reference, BrokeredCallServiceInterface::APP_ID, null, $organisation);
-		} catch (Throwable $exception) {
-			$this->refuse(
-				reason: self::REASON_SECRET_MISSING,
-				registration: $registration,
-				role: $role,
-				cause: 'the credential broker refused it ('.$exception::class.')'
-			);
-		}
-
-		if (is_string($secret) === false || trim($secret) === '') {
-			$this->refuse(reason: self::REASON_SECRET_MISSING, registration: $registration, role: $role, cause: 'the credential resolves to nothing');
-		}
-
-		return $secret;
-
-	}//end read()
+		return $broker;
+	}//end requireBroker()
 
 	/**
 	 * Log and throw a refusal, naming the registration and the role only.

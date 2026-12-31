@@ -121,14 +121,26 @@ class ApiProductDesignCheck {
 			checkedAt: $this->time->getDateTime()->format(DATE_ATOM)
 		);
 
+		return ['findings' => $this->ranked(findings: $findings), 'manual' => $result['manual']];
+
+	}//end check()
+
+	/**
+	 * The findings ordered by rank.
+	 *
+	 * @param array<int,array<string,mixed>> $findings The stored findings.
+	 *
+	 * @return array<int,array<string,mixed>> The findings, ranked.
+	 */
+	private function ranked(array $findings): array {
 		usort(
 			$findings,
 			static fn (array $one, array $other): int => self::rank(finding: $one) <=> self::rank(finding: $other)
 		);
 
-		return ['findings' => $findings, 'manual' => $result['manual']];
+		return $findings;
 
-	}//end check()
+	}//end ranked()
 
 	/**
 	 * Where a finding's severity sorts: errors first, unknown last.

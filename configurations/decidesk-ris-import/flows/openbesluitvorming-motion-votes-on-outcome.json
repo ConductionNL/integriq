@@ -1,0 +1,46 @@
+{
+    "app": "integriq",
+    "description": "When a later motion import changes a Decision's outcome or lifecycle (the council voted after the first import), its published votes are imported by `openbesluitvorming-motion-votes`. The upserts make a repeat run update the same VotingRound and Votes.",
+    "edges": [
+        {
+            "from": "trigger",
+            "id": "trigger-votes",
+            "to": "votes"
+        }
+    ],
+    "enabled": false,
+    "name": "openbesluitvorming-motion-votes-on-outcome",
+    "slug": "openbesluitvorming-motion-votes-on-outcome",
+    "nodes": [
+        {
+            "config": {
+                "event": "object.updated",
+                "register": "decidiq",
+                "schema": "decision",
+                "scope": {
+                    "property": "subjectRegister",
+                    "value": "openbesluitvorming"
+                },
+                "changedFields": [
+                    "outcome",
+                    "lifecycle"
+                ]
+            },
+            "id": "trigger",
+            "type": "openregister.trigger-object"
+        },
+        {
+            "config": {
+                "fanOut": false,
+                "flow": "openbesluitvorming-motion-votes",
+                "wait": true
+            },
+            "id": "votes",
+            "type": "openregister.sub-flow",
+            "exit": true
+        }
+    ],
+    "trigger": "object",
+    "triggerRegister": "decidiq",
+    "triggerSchema": "decision"
+}

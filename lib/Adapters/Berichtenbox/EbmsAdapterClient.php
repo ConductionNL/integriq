@@ -39,7 +39,7 @@ use Throwable;
  * `PATCH events/{id}`. `adapterUrl` is the base those paths hang off, for
  * ebms-admin typically `…/service/rest/v19/ebms`.
  *
- * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#requirement-the-live-binding-speaks-the-interface-logius-publishes-req-dpa-008
+ * @spec openspec/specs/digital-post-adapter/spec.md#requirement-the-live-binding-speaks-the-interface-logius-publishes-req-dpa-008
  */
 class EbmsAdapterClient {
 	public const ACTION_REQUEST = 'GLOBE-R-BV-Request';
@@ -218,6 +218,32 @@ class EbmsAdapterClient {
 	}//end markEventProcessed()
 
 	/**
+	 * The adapter URL, once the egress guard allows it.
+	 *
+	 * The guard refuses anything but https and any private, loopback or metadata address,
+	 * unless an administrator allowed the host, so
+	 * the URL this returns may be called: it is the taint escape for the request below.
+	 *
+	 * @param string $url The URL about to be called.
+	 *
+	 * @return string The same URL.
+	 *
+	 * @throws BerichtenboxException When the egress guard refuses it.
+	 *
+	 * @psalm-taint-escape ssrf
+	 */
+	private function allowedUrl(string $url): string {
+		try {
+			$this->egressGuard->assertAllowed(url: $url);
+		} catch (EgressRefusedException $e) {
+			throw new BerichtenboxException('The ebMS adapter may not be called: ' . $e->getMessage(), BerichtenboxException::CODE_NOT_CONFIGURED, $e);
+		}
+
+		return $url;
+
+	}//end allowedUrl()
+
+	/**
 	 * One call to the adapter.
 	 *
 	 * @param array<string,mixed> $config The source configuration.
@@ -230,12 +256,7 @@ class EbmsAdapterClient {
 	 * @throws BerichtenboxException When the call is refused or fails.
 	 */
 	private function call(array $config, string $method, string $path, array $options = []): ResponseInterface {
-		$url = rtrim((string)($config['adapterUrl'] ?? ''), '/') . '/' . $path;
-		try {
-			$this->egressGuard->assertAllowed(url: $url);
-		} catch (EgressRefusedException $e) {
-			throw new BerichtenboxException('The ebMS adapter may not be called: ' . $e->getMessage(), BerichtenboxException::CODE_NOT_CONFIGURED, $e);
-		}
+		$url = $this->allowedUrl(url: rtrim((string)($config['adapterUrl'] ?? ''), '/') . '/' . $path);
 
 		$headers = ['Accept' => 'application/json, text/plain'];
 		$token = $this->token(config: $config);

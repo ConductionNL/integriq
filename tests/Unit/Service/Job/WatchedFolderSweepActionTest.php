@@ -29,13 +29,13 @@ use OCA\Integriq\Service\WatchedFolder\WatchedFileMarker;
 use OCA\Integriq\Service\WatchedFolder\WatchedFolder;
 use OCA\Integriq\Service\WatchedFolder\WatchedFolders;
 use OCA\Integriq\Service\WatchedFolderService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Integriq\Service\Job\WatchedFolderSweepAction
- * @uses   \OCA\Integriq\Service\WatchedFolderService
- * @uses   \OCA\Integriq\Service\WatchedFolder\WatchedFolder
- */
+#[CoversClass(\OCA\Integriq\Service\Job\WatchedFolderSweepAction::class)]
+#[UsesClass(\OCA\Integriq\Service\WatchedFolderService::class)]
+#[UsesClass(\OCA\Integriq\Service\WatchedFolder\WatchedFolder::class)]
 final class WatchedFolderSweepActionTest extends TestCase {
 
 	/**
@@ -81,7 +81,7 @@ final class WatchedFolderSweepActionTest extends TestCase {
 		$this->assertSame(expected: 'WARNING', actual: $log['level']);
 		$this->assertStringContainsString(needle: 'sync-bad', haystack: $log['message']);
 		$this->assertSame(
-			expected: ['Watched-folder sweep queued 1 file(s)', 'Stopped, the target does not resolve: sync-bad'],
+			expected: ['Watched-folder sweep queued 1 file(s)', 'Stopped, target schema not found: sync-bad'],
 			actual: $log['stackTrace']
 		);
 	}//end testAStoppedSynchronizationIsAWarning()
@@ -122,7 +122,7 @@ final class WatchedFolderSweepActionTest extends TestCase {
 	 * @return WatchedFolderService
 	 */
 	private function service(array $watched, array $listed): WatchedFolderService {
-		$folders = $this->createMock(originalClassName: WatchedFolders::class);
+		$folders = $this->createMock(WatchedFolders::class);
 		$folders->method('all')->willReturn($watched);
 		$folders->method('listed')->willReturnCallback(
 			static fn (WatchedFolder $folder): array => $listed[$folder->synchronizationId()] ?? []
@@ -136,9 +136,9 @@ final class WatchedFolderSweepActionTest extends TestCase {
 
 		return new WatchedFolderService(
 			folders: $folders,
-			contracts: $this->createMock(originalClassName: SynchronizationContractServiceInterface::class),
-			delivery: $this->createMock(originalClassName: WatchedFileDelivery::class),
-			marker: $this->createMock(originalClassName: WatchedFileMarker::class)
+			contracts: $this->createMock(SynchronizationContractServiceInterface::class),
+			delivery: $this->createMock(WatchedFileDelivery::class),
+			marker: $this->createMock(WatchedFileMarker::class)
 		);
 	}//end service()
 }//end class

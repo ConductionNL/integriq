@@ -1,0 +1,146 @@
+{
+  "change": "berichtenbox-digital-post-adapter",
+  "project": "integriq",
+  "repo": "ConductionNL/integriq",
+  "base_branch": "main",
+  "tracking_issue": 5162,
+  "feature_branch": "feature/5162/berichtenbox-digital-post-adapter",
+  "created": "2026-12-24",
+  "tasks": [
+    {
+      "id": 1,
+      "title": "Implement",
+      "status": "done"
+    },
+    {
+      "id": 2,
+      "title": "Test (an unknown provider id fails naming itself and the ids that do exist, rather than falling back to the log binding)",
+      "status": "done"
+    },
+    {
+      "id": 3,
+      "title": "Implement",
+      "status": "done"
+    },
+    {
+      "id": 4,
+      "title": "Test (the result slot carries the id or a refusal and never both; a failed send keeps the letter and its attachments)",
+      "status": "done"
+    },
+    {
+      "id": 5,
+      "title": "Implement (activation refused without certificate and OIN, naming which of the two is missing; Postex over the shared gateway transport rather than a client of its own)",
+      "status": "done"
+    },
+    {
+      "id": 6,
+      "title": "Test (against the shipped mock and a faked transport)",
+      "status": "done"
+    },
+    {
+      "id": 7,
+      "title": "Implement (the status job polls only letters still on their way; the inbound job offers each item to the same document intake seam the mail intake uses, on channel `digitalPost`)",
+      "status": "done"
+    },
+    {
+      "id": 8,
+      "title": "Test (health reports last send, last error and queue depth; a source naming no digital post provider is not polled)",
+      "status": "done"
+    },
+    {
+      "id": 9,
+      "title": "Implement the half the form reads: every binding describes the configuration it needs through `getConfigSchema()`, so the picker and its fields can be built from the registry rather than hardcoded.",
+      "status": "done"
+    },
+    {
+      "id": 10,
+      "title": "The source page's provider picker itself, its Dutch and English strings, and the prose docs.",
+      "status": "done"
+    },
+    {
+      "id": 11,
+      "title": "Screenshots for the docs. They need a running instance with a binding configured, which this lane does not have and must not borrow. Everything around them is written, so it is one pass with a browser.",
+      "status": "done"
+    },
+    {
+      "id": 12,
+      "title": "Test (`tests/e2e/digital-post-source.spec.ts`)",
+      "status": "done"
+    },
+    {
+      "id": 13,
+      "title": "Implement (the DI factory branches on the flag, which it did not before; a flagged instance resolves to `BerichtenboxClientUnavailable`, which refuses every call and names what is missing)",
+      "status": "done"
+    },
+    {
+      "id": 14,
+      "title": "Test (both flag states, and the flagged-without-credentials refusal)",
+      "status": "done"
+    },
+    {
+      "id": 15,
+      "title": "Implement (`dispatch(array $message, string $certificateRef)` on the abstract, the mock and the source adapter, so a PEM cannot travel through a call argument at all)",
+      "status": "done"
+    },
+    {
+      "id": 16,
+      "title": "Test (the envelope carries no certificate and no key, and the fail-closed path when the broker cannot supply)",
+      "status": "done"
+    },
+    {
+      "id": 17,
+      "title": "Implement (only once all three blockers clear)",
+      "status": "pending"
+    },
+    {
+      "id": 18,
+      "title": "Test (against the Logius preproduction environment, not a fixture)",
+      "status": "pending"
+    },
+    {
+      "id": 19,
+      "title": "`openspec validate berichtenbox-digital-post-adapter --strict` passes",
+      "status": "done"
+    },
+    {
+      "id": 20,
+      "title": "PHPUnit run, exit code read rather than the summary line",
+      "status": "done"
+    },
+    {
+      "id": 21,
+      "title": "`composer check:strict`. Deferred to the fleet quality sweep with the rest of this phase, and recorded in `quality-debt.md`.",
+      "status": "done"
+    },
+    {
+      "id": 22,
+      "title": "No PEM string appears in any method signature, source configuration or",
+      "status": "done"
+    },
+    {
+      "id": 23,
+      "title": "With the flag unset, every send is reported as simulated: the flag is",
+      "status": "done"
+    },
+    {
+      "id": 24,
+      "title": "Record in `absorb-dossiq-deliveries` that its open Berichtenbox item is",
+      "status": "done"
+    },
+    {
+      "id": 25,
+      "title": "Task 8, the live network leg, stays untouched and still blocked on all",
+      "status": "done"
+    },
+    {
+      "id": 26,
+      "title": "Raise the OpenRegister need for `CredentialBrokerService::issueSigningMaterial`,",
+      "status": "done"
+    },
+    {
+      "id": 27,
+      "title": "Tell dossiq when a real transport binds, so it can register",
+      "status": "pending"
+    }
+  ]
+}

@@ -65,10 +65,7 @@ final class PdokWmsClientMock extends PdokWmsClient {
 	 * @param string $dataset PDOK WMS dataset key.
 	 * @param string $layer Layer name.
 	 * @param array $bbox Bounding box (unused).
-	 * @param string $crs CRS identifier (unused).
-	 * @param int $width Pixel width (unused).
-	 * @param int $height Pixel height (unused).
-	 * @param string $format Image MIME type (unused).
+	 * @param array $view Rendering options: crs, width, height, format (unused).
 	 *
 	 * @return string The 1x1 transparent PNG.
 	 */
@@ -76,13 +73,10 @@ final class PdokWmsClientMock extends PdokWmsClient {
 		string $dataset,
 		string $layer,
 		array $bbox,
-		string $crs = 'EPSG:28992',
-		int $width = 512,
-		int $height = 512,
-		string $format = 'image/png',
+		array $view = [],
 	): string {
 		// Suppress unused-parameter warnings.
-		unset($dataset, $layer, $bbox, $crs, $width, $height, $format);
+		unset($dataset, $layer, $bbox, $view);
 
 		$decoded = base64_decode(self::TRANSPARENT_PNG_BASE64, true);
 		if ($decoded === false) {
