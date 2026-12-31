@@ -198,11 +198,11 @@ class CallEventNormaliser {
 	 * @return mixed The value, or null.
 	 */
 	private function valueAt(array $payload, string $path): mixed {
-		if ($path === '') {
-			return null;
+		$value = null;
+		if ($path !== '') {
+			$value = $payload;
 		}
 
-		$value = $payload;
 		foreach (explode('.', $path) as $segment) {
 			$value = $this->childAt(value: $value, segment: $segment);
 		}

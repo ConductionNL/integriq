@@ -53,7 +53,20 @@ export function connectionSettingsLabel(value) {
 	return value ? t('integriq', 'Open settings') : ''
 }
 
+/**
+ * Render an opt-out's scope the way the opt-out list names it: a case-scoped
+ * opt-out stops "This case", every other scope stops everything it covers.
+ *
+ * @param {string} value The stored scope (`case`, `instance`, `channel` or `list`).
+ * @return {string} The translated label.
+ * @spec openspec/specs/outbound-sender-identity/spec.md
+ */
+export function optOutScope(value) {
+	return value === 'case' ? t('integriq', 'This case') : t('integriq', 'Everything')
+}
+
 export default {
 	connectionStatus,
 	connectionSettingsLabel,
+	optOutScope,
 }

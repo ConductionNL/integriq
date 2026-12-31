@@ -49,7 +49,7 @@ final class HtmlSanitizer {
 	 *
 	 * @spec openspec/specs/mail-intake/spec.md#requirement-a-mailbox-is-a-source-and-a-message-is-an-object-req-mail-001
 	 */
-	public static function sanitize(string $html): string {
+	public function sanitize(string $html): string {
 		if (trim($html) === '') {
 			return '';
 		}

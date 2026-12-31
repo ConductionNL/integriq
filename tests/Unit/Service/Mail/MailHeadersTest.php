@@ -36,7 +36,7 @@ class MailHeadersTest extends TestCase {
 	 * @return void
 	 */
 	public function testParseLowerCasesNamesAndTrimsValues(): void {
-		$headers = MailHeaders::parse(headerBlock: "Subject:   Hello world  \nFrom: Ann <ann@example.org>\nX-Mailer:none");
+		$headers = (new MailHeaders())->parse(headerBlock: "Subject:   Hello world  \nFrom: Ann <ann@example.org>\nX-Mailer:none");
 
 		$this->assertSame(
 			expected: ['subject' => 'Hello world', 'from' => 'Ann <ann@example.org>', 'x-mailer' => 'none'],
@@ -51,7 +51,7 @@ class MailHeadersTest extends TestCase {
 	 * @return void
 	 */
 	public function testParseJoinsFoldedLinesOntoTheHeaderAbove(): void {
-		$headers = MailHeaders::parse(headerBlock: "Subject: first\n second\n\tthird\nTo: bob@example.org");
+		$headers = (new MailHeaders())->parse(headerBlock: "Subject: first\n second\n\tthird\nTo: bob@example.org");
 
 		$this->assertSame(expected: 'first second third', actual: $headers['subject']);
 		$this->assertSame(expected: 'bob@example.org', actual: $headers['to']);
@@ -64,7 +64,7 @@ class MailHeadersTest extends TestCase {
 	 * @return void
 	 */
 	public function testParseKeepsTheFirstOfARepeatedHeader(): void {
-		$headers = MailHeaders::parse(headerBlock: "Received: from a\nReceived: from b");
+		$headers = (new MailHeaders())->parse(headerBlock: "Received: from a\nReceived: from b");
 
 		$this->assertSame(expected: ['received' => 'from a'], actual: $headers);
 
@@ -76,10 +76,10 @@ class MailHeadersTest extends TestCase {
 	 * @return void
 	 */
 	public function testParseSkipsEmptyLinesAndLinesWithoutAColon(): void {
-		$headers = MailHeaders::parse(headerBlock: "\nnot a header\nSubject: kept\n\n");
+		$headers = (new MailHeaders())->parse(headerBlock: "\nnot a header\nSubject: kept\n\n");
 
 		$this->assertSame(expected: ['subject' => 'kept'], actual: $headers);
-		$this->assertSame(expected: [], actual: MailHeaders::parse(headerBlock: ''));
+		$this->assertSame(expected: [], actual: (new MailHeaders())->parse(headerBlock: ''));
 
 	}//end testParseSkipsEmptyLinesAndLinesWithoutAColon()
 
@@ -89,7 +89,7 @@ class MailHeadersTest extends TestCase {
 	 * @return void
 	 */
 	public function testParseReadsAnIndentedFirstLineAsAHeader(): void {
-		$this->assertSame(expected: ['orphan' => 'line'], actual: MailHeaders::parse(headerBlock: ' orphan: line'));
+		$this->assertSame(expected: ['orphan' => 'line'], actual: (new MailHeaders())->parse(headerBlock: ' orphan: line'));
 
 	}//end testParseReadsAnIndentedFirstLineAsAHeader()
 
@@ -99,7 +99,7 @@ class MailHeadersTest extends TestCase {
 	 * @return void
 	 */
 	public function testParseSplitsOnTheFirstColonOnly(): void {
-		$headers = MailHeaders::parse(headerBlock: 'Date: Tue, 29 Dec 2026 10:15:00 +0100');
+		$headers = (new MailHeaders())->parse(headerBlock: 'Date: Tue, 29 Dec 2026 10:15:00 +0100');
 
 		$this->assertSame(expected: 'Tue, 29 Dec 2026 10:15:00 +0100', actual: $headers['date']);
 
@@ -113,7 +113,7 @@ class MailHeadersTest extends TestCase {
 	public function testDateFormatsAValidHeaderAsIso8601(): void {
 		$this->assertSame(
 			expected: '2026-12-29T10:15:00+01:00',
-			actual: MailHeaders::date(header: 'Tue, 29 Dec 2026 10:15:00 +0100')
+			actual: (new MailHeaders())->date(header: 'Tue, 29 Dec 2026 10:15:00 +0100')
 		);
 
 	}//end testDateFormatsAValidHeaderAsIso8601()
@@ -124,9 +124,9 @@ class MailHeadersTest extends TestCase {
 	 * @return void
 	 */
 	public function testDateGivesNullForABlankOrUnreadableHeader(): void {
-		$this->assertNull(actual: MailHeaders::date(header: ''));
-		$this->assertNull(actual: MailHeaders::date(header: "   \t"));
-		$this->assertNull(actual: MailHeaders::date(header: 'not a date at all'));
+		$this->assertNull(actual: (new MailHeaders())->date(header: ''));
+		$this->assertNull(actual: (new MailHeaders())->date(header: "   \t"));
+		$this->assertNull(actual: (new MailHeaders())->date(header: 'not a date at all'));
 
 	}//end testDateGivesNullForABlankOrUnreadableHeader()
 }//end class

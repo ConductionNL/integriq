@@ -25,6 +25,7 @@ use OCA\Integriq\Service\Kiss\CallEventLog;
 use OCA\Integriq\Service\Kiss\KlantinteractiesClient;
 use OCA\Integriq\Service\Kiss\LogKlantinteractiesProvider;
 use OCA\Integriq\Service\KissSyncService;
+use OCA\Integriq\Service\Kiss\KlantinteractiesProviderInterface;
 use OCA\Integriq\Service\Security\RawSourceResolver;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -224,6 +225,33 @@ class KissSyncServiceTest extends TestCase {
 		$this->assertSame($this->restProvider, $this->service->resolveProvider(['provider' => 'rest']));
 
 	}//end testResolveProviderSelectsRest()
+
+	/**
+	 * A transport registered with its own id is selected by that id; an unknown id falls back to log.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/kiss-kcc-bridge/spec.md#scenario-the-interface-is-the-single-seam-for-adding-a-compatible-alternative-backend
+	 */
+	public function testARegisteredTransportIsSelectedByItsProviderId(): void {
+		$other = $this->createStub(KlantinteractiesProviderInterface::class);
+		$other->method('getProviderId')->willReturn('alternative');
+		$service = new KissSyncService(
+			$this->objectService,
+			$this->logProvider,
+			$this->restProvider,
+			$this->l,
+			$this->logger,
+			new RawSourceResolver($this->objectService, $this->logger),
+			new CallEventLog($this->objectService),
+			[$other]
+		);
+
+		$this->assertSame($other, $service->resolveProvider(['provider' => 'alternative']));
+		$this->assertSame($this->restProvider, $service->resolveProvider(['provider' => 'rest']));
+		$this->assertSame($this->logProvider, $service->resolveProvider(['provider' => 'nobody-registered-this']));
+
+	}//end testARegisteredTransportIsSelectedByItsProviderId()
 
 	/**
 	 * pullAll() with no configured KISS source is a clean no-op (0 processed, no saves).

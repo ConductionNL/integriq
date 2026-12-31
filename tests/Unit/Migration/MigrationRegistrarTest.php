@@ -44,9 +44,9 @@ final class MigrationRegistrarTest extends TestCase {
 		$this->assertSame([MigrationSourceRegistry::class], array_keys($factories));
 
 		$file = $this->createMock(FileMigrationSource::class);
-		$file->method('id')->willReturn('file');
+		$file->method('sourceId')->willReturn('file');
 		$redmine = $this->createMock(RedmineMigrationSource::class);
-		$redmine->method('id')->willReturn('redmine');
+		$redmine->method('sourceId')->willReturn('redmine');
 		$asked = [];
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturnCallback(

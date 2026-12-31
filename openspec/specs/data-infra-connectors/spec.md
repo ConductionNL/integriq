@@ -473,3 +473,4 @@ failed save SHALL move the file to `failedPath`, or tag it
 - GIVEN a synchronization whose target schema does not resolve
 - WHEN the sweep runs
 - THEN the run stops with "target schema not found" before any file is read, and every file stays where it was
+- @e2e exclude covered by `tests/Unit/Service/WatchedFolder/WatchedFolderSweepTest.php::testATargetSchemaThatDoesNotExistStopsBeforeAnyFile` and `tests/Unit/Service/Job/WatchedFolderSweepActionTest.php` (phpunit); a synchronization targeting `opencatalogi/publication` whose schema does not resolve is stopped before its folder is listed and queues no file, the next synchronization still runs, and the job log names it after "Stopped, target schema not found". `WatchedFolderTargetCheckTest` proves the lookup itself; backend behaviour with no browser surface

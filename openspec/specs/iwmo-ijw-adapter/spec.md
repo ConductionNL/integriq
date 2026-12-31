@@ -35,6 +35,7 @@ persisted decrypted.
 - GIVEN a future alternative GGk/VECOZO-compatible transport (e.g. one supporting client-certificate auth)
 - WHEN it implements `IwmoIjwProviderInterface`
 - THEN it SHALL be selectable via `configuration.provider` with no change to `IwmoIjwSyncService` or `IwmoIjwController`
+- @e2e exclude covered by `tests/Unit/Service/IwmoIjwSyncServiceTest.php::testARegisteredTransportIsSelectedByItsProviderId` (phpunit); a provider double registered with the id `alternative` is what `IwmoIjwSyncService::resolveProvider()` returns for that id, `rest` still selects the REST binding and an id nobody registered falls back to `log`; backend behaviour with no browser surface
 
 #### Scenario: the log provider sends nothing over the network and returns a synthetic ref
 - GIVEN a source with `configuration.provider: log` (or absent)
