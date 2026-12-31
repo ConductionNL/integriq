@@ -40,13 +40,22 @@ final class AdapterCredentialResolutionTest extends TestCase {
 		$adapters = [];
 		$files    = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root, \FilesystemIterator::SKIP_DOTS));
 		foreach ($files as $file) {
-			$source = (string)file_get_contents($file->getPathname());
-			if ($file->getExtension() !== 'php' || preg_match('/^class\s+\w+\s+extends\s+AbstractCategoryAdapterProvider\b|^abstract class\s+\w+\s+extends\s+AbstractCategoryAdapterProvider\b/m', $source) !== 1) {
+			if ($file->getExtension() !== 'php') {
 				continue;
 			}
 
+			$source = (string)file_get_contents($file->getPathname());
+			if (preg_match('/^(?:abstract\s+|final\s+|readonly\s+)*class\s+\w+\s+extends\s+\w+/m', $source) !== 1) {
+				continue;
+			}
+
+			// Reflection, not the extends clause, decides: an adapter on an intermediate base (SFTP on RemoteFilesAdapter) counts too.
 			$relative = substr($file->getPathname(), (strlen($root) + 1), -4);
 			$class    = 'OCA\\Integriq\\Service\\Adapter\\' . str_replace('/', '\\', $relative);
+			if (class_exists($class) === false || is_subclass_of($class, AbstractCategoryAdapterProvider::class) === false) {
+				continue;
+			}
+
 			$adapters[$relative] = [$class];
 		}
 
@@ -64,7 +73,9 @@ final class AdapterCredentialResolutionTest extends TestCase {
 
 		$this->assertContains('DataInfra/S3Adapter', $names);
 		$this->assertContains('DocumentCms/SharePointOnlineAdapter', $names);
-		$this->assertGreaterThanOrEqual(6, count($names));
+		$this->assertContains('DataInfra/SftpAdapter', $names);
+		$this->assertContains('EndpointWorkspace/IntuneAdapter', $names);
+		$this->assertGreaterThanOrEqual(13, count($names));
 	}//end testTheScanFindsTheShippedAdapters()
 
 	/**
