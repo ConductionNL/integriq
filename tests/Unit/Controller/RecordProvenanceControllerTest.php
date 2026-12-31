@@ -104,6 +104,8 @@ final class RecordProvenanceControllerTest extends TestCase {
 	 * A record outside the caller's rights is a 404 and nothing is read.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synced-from-tab/spec.md#scenario-a-record-the-caller-cannot-read
 	 */
 	public function testARecordTheCallerCannotReadIsA404(): void {
 		$provenance = $this->createMock(RecordProvenanceService::class);

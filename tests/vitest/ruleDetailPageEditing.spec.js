@@ -418,6 +418,7 @@ describe('RuleDetailPage editing', () => {
 		expect(wrapper.vm.draft).toEqual(RULE)
 	})
 
+	// @spec openspec/specs/realtime-updates/spec.md#scenario-live-event-never-clobbers-a-dirty-draft
 	it('takes a live update only while nothing is being edited', async () => {
 		const wrapper = await mountPage()
 

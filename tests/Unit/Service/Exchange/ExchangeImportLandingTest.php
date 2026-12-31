@@ -128,10 +128,10 @@ final class ExchangeImportLandingTest extends TestCase {
 		$gate = $this->getMockBuilder(className: ExchangeGateClient::class)
 			->setConstructorArgs(
 				arguments: [
-					$this->createMock(originalClassName: IEventDispatcher::class),
-					$this->createMock(originalClassName: IAppManager::class),
-					$this->createMock(originalClassName: LoggerInterface::class),
-					($read ?? $this->createMock(originalClassName: OneRosterClassRosterRead::class)),
+					$this->createMock(IEventDispatcher::class),
+					$this->createMock(IAppManager::class),
+					$this->createMock(LoggerInterface::class),
+					($read ?? $this->createMock(OneRosterClassRosterRead::class)),
 				]
 			)
 			->onlyMethods(methods: ['ask'])
@@ -202,7 +202,7 @@ final class ExchangeImportLandingTest extends TestCase {
 	 * @return OneRosterClassRosterRead
 	 */
 	private function rosterRead(int $status, array $collections): OneRosterClassRosterRead {
-		$calls = $this->createMock(originalClassName: SupplierSourceCall::class);
+		$calls = $this->createMock(SupplierSourceCall::class);
 		$calls->method('json')->willReturnCallback(
 			static function (string $slug, string $endpoint) use ($status, $collections): array {
 				if ($status !== 200) {

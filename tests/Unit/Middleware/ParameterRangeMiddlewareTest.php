@@ -33,7 +33,7 @@ class ParameterRangeMiddlewareTest extends TestCase {
 	 */
 	public function testAnOutOfRangeParameterIsA400NamingTheRange(): void {
 		$response = (new ParameterRangeMiddleware())->afterException(
-			controller: $this->createMock(originalClassName: Controller::class),
+			controller: $this->createMock(Controller::class),
 			methodName: 'optOuts',
 			exception: new ParameterOutOfRangeException(parameterName: 'limit', actualValue: 1000, minValue: 1, maxValue: 500)
 		);
@@ -56,7 +56,7 @@ class ParameterRangeMiddlewareTest extends TestCase {
 		$this->expectExceptionMessage(message: 'boom');
 
 		(new ParameterRangeMiddleware())->afterException(
-			controller: $this->createMock(originalClassName: Controller::class),
+			controller: $this->createMock(Controller::class),
 			methodName: 'optOuts',
 			exception: new RuntimeException(message: 'boom')
 		);

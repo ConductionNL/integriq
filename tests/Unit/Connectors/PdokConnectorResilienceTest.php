@@ -83,8 +83,8 @@ class PdokConnectorResilienceTest extends TestCase {
 	 * @return void
 	 */
 	protected function setUp(): void {
-		$this->client = $this->createMock(originalClassName: IClient::class);
-		$this->logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$this->client = $this->createMock(IClient::class);
+		$this->logger = $this->createMock(LoggerInterface::class);
 	}//end setUp()
 
 	/**
@@ -93,14 +93,14 @@ class PdokConnectorResilienceTest extends TestCase {
 	 * @return PdokConnector
 	 */
 	private function connector(): PdokConnector {
-		$clients = $this->createMock(originalClassName: IClientService::class);
+		$clients = $this->createMock(IClientService::class);
 		$clients->method('newClient')->willReturn($this->client);
 
-		$factory = $this->createMock(originalClassName: ICacheFactory::class);
+		$factory = $this->createMock(ICacheFactory::class);
 		if ($this->cacheStore === null) {
 			$factory->method('createDistributed')->willThrowException(new RuntimeException(message: 'no memcache'));
 		} else {
-			$cache = $this->createMock(originalClassName: ICache::class);
+			$cache = $this->createMock(ICache::class);
 			$cache->method('get')->willReturnCallback(fn (string $key): mixed => $this->cacheStore[$key] ?? null);
 			$cache->method('set')->willReturnCallback(
 				function (string $key, mixed $value, int $ttl = 0): bool {
@@ -111,7 +111,7 @@ class PdokConnectorResilienceTest extends TestCase {
 			$factory->method('createDistributed')->willReturn($cache);
 		}
 
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(ContainerInterface::class);
 		if ($this->objectService === null) {
 			$container->method('get')->willThrowException(new RuntimeException(message: 'no OR'));
 		} else {
@@ -130,7 +130,7 @@ class PdokConnectorResilienceTest extends TestCase {
 	 * @return IResponse
 	 */
 	private function response(int $status, string $body = ''): IResponse {
-		$response = $this->createMock(originalClassName: IResponse::class);
+		$response = $this->createMock(IResponse::class);
 		$response->method('getStatusCode')->willReturn($status);
 		$response->method('getBody')->willReturn($body);
 		return $response;
@@ -147,6 +147,8 @@ class PdokConnectorResilienceTest extends TestCase {
 
 	/**
 	 * Without a cache factory the connector warns once and still answers from upstream.
+	 *
+	 * @spec openspec/specs/pdok-adapter/spec.md#scenario-icache-unavailable-falls-through-uncached
 	 *
 	 * @return void
 	 */
@@ -197,6 +199,8 @@ class PdokConnectorResilienceTest extends TestCase {
 	/**
 	 * Exhausted 429 retries answer stale, count a failure and are logged as an error.
 	 *
+	 * @spec openspec/specs/pdok-adapter/spec.md#scenario-three-consecutive-429-responses-exhaust-retries
+	 *
 	 * @return void
 	 */
 	public function testExhausted429RetriesAnswerStale(): void {
@@ -224,6 +228,8 @@ class PdokConnectorResilienceTest extends TestCase {
 	/**
 	 * The fifth consecutive failure opens the breaker, which then short-circuits.
 	 *
+	 * @spec openspec/specs/pdok-adapter/spec.md#scenario-5-consecutive-5xx-responses-open-the-circuit-breaker
+	 *
 	 * @return void
 	 */
 	public function testTheBreakerOpensAtTheThreshold(): void {
@@ -235,7 +241,7 @@ class PdokConnectorResilienceTest extends TestCase {
 		$state = $this->cacheStore[self::CIRCUIT_KEY];
 		$this->assertSame(expected: 'open', actual: $state['state']);
 		$this->assertSame(expected: 5, actual: $state['failures']);
-		$this->assertGreaterThan(expected: time() - 5, actual: $state['opened_at']);
+		$this->assertGreaterThan(minimum: time() - 5, actual: $state['opened_at']);
 
 		$this->assertSame(expected: ['docs' => [], 'numFound' => 0, 'stale' => true], actual: $connector->free(query: 'other'));
 	}//end testTheBreakerOpensAtTheThreshold()

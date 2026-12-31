@@ -58,7 +58,7 @@ class EngineFlowRunnerTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		parent::setUp();
-		$this->actingUser = $this->createMock(originalClassName: ActingUser::class);
+		$this->actingUser = $this->createMock(ActingUser::class);
 
 	}//end setUp()
 
@@ -119,14 +119,14 @@ class EngineFlowRunnerTest extends TestCase {
 	 * @return EngineFlowRunner
 	 */
 	private function runnerOver(mixed $flows): EngineFlowRunner {
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(ContainerInterface::class);
 		if ($flows === null) {
 			$container->method('get')->willThrowException(new RuntimeException(message: 'not registered'));
 		} else {
 			$container->method('get')->with(EngineFlowRunner::FLOW_SERVICE_CLASS)->willReturn($flows);
 		}
 
-		$l10n = $this->createMock(originalClassName: IL10N::class);
+		$l10n = $this->createMock(IL10N::class);
 		$l10n->method('t')->willReturnCallback(
 			static function (string $text, array $params = []) {
 				return vsprintf(format: $text, values: $params);
@@ -213,6 +213,8 @@ class EngineFlowRunnerTest extends TestCase {
 	 * A flow OpenRegister does not have answers 404; the retired runner is not asked.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-orchestration/spec.md#scenario-an-id-the-engine-does-not-know-is-not-found
 	 */
 	public function testAnIdTheEngineLacksIsA404(): void {
 		$answer = $this->runnerOver(flows: $this->fakeFlows(error: new DoesNotExistException(msg: 'No such flow')))
@@ -268,6 +270,8 @@ class EngineFlowRunnerTest extends TestCase {
 	 * An OpenRegister without the flow engine answers 503.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-orchestration/spec.md#scenario-an-openregister-without-the-engine-answers-unavailable
 	 */
 	public function testAContainerWithoutTheFlowServiceIsA503(): void {
 		$answer = $this->runnerOver(flows: null)->runManually(flowId: 'flow-1');
@@ -330,7 +334,7 @@ class EngineFlowRunnerTest extends TestCase {
 	 */
 	public function testRunAsUserRunsTheFlowAsTheNamedUser(): void {
 		$flows = $this->fakeFlows(run: $this->runWith(status: 'completed'));
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(IUser::class);
 		$inside = false;
 		$this->actingUser->method('find')->with('flow-operator')->willReturn($user);
 		$this->actingUser->expects($this->once())

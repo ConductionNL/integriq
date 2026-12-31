@@ -22,6 +22,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Controller;
 
 use OCA\Integriq\Controller\ExecutionTracesController;
+use OCA\Integriq\Exception\ReplayRefusedException;
 use OCA\Integriq\Service\ActionAuthServiceInterface;
 use OCA\Integriq\Service\ExecutionTraceServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -231,4 +232,21 @@ class ExecutionTracesControllerGoldenTest extends TestCase {
 		$this->assertSame(['id' => 'r-1'], $controller->replay('t-1')->getData());
 
 	}//end testReplayForce()
+
+	/**
+	 * A refused dry-run replay of a job trace answers 409 with a message that names force.
+	 *
+	 * @return void
+	 */
+	public function testReplayRefusedAnswersConflict(): void {
+		$controller = $this->controller();
+		$this->traces->expects($this->once())->method('replay')->with('t-1', 'tester', false)
+			->willThrowException(new ReplayRefusedException('refused'));
+
+		$response = $controller->replay('t-1');
+
+		$this->assertSame(Http::STATUS_CONFLICT, $response->getStatus());
+		$this->assertStringContainsString('force: true', $response->getData()['error']);
+
+	}//end testReplayRefusedAnswersConflict()
 }//end class

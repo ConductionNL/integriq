@@ -1,0 +1,25 @@
+{
+    "name": "OpenBesluitvorming agenda items to decidesk AgendaItems",
+    "description": "Reads the agenda of one meeting from OpenBesluitvorming (GET /api/entities/{meetingId}, the `agenda` array) and writes each entry into decidesk's AgendaItem objects. {{meetingId}} is the meeting's entity id (the Meeting's externalReference), URL-encoded, supplied per run; targetId is <decideskRegisterId>/<agendaItemSchemaId> per instance.",
+    "version": "0.0.1",
+    "sourceId": "openbesluitvorming-v1",
+    "sourceType": "api",
+    "sourceTargetMapping": "OpenBesluitvorming Agenda Item to decidesk AgendaItem",
+    "sourceConfig": {
+        "idPosition": "id",
+        "resultsPosition": "agenda",
+        "endpoint": "/api/entities/{{meetingId}}",
+        "deleteInvalidObjects": "false",
+        "usesPagination": "false",
+        "headers": [],
+        "query": []
+    },
+    "currentPage": 1,
+    "targetId": "decidesk/agendaitem",
+    "targetType": "register/schema",
+    "conditions": {
+        "!!": {
+            "var": "id"
+        }
+    }
+}

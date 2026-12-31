@@ -110,6 +110,8 @@ class TablesSyncAdapterWriteGoldenTest extends TestCase {
 	 * Every write outcome.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/tables-bridge/spec.md#scenario-ambiguous-column-title-is-a-hard-config-error-never-a-guess
 	 */
 	public function testWrites(): void {
 		$source = ObjectServiceMockBuilder::objectEntity($this, ['location' => 'https://nc.example.test'], 'source-uuid-1');

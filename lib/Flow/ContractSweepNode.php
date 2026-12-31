@@ -122,14 +122,14 @@ class ContractSweepNode implements
 	/**
 	 * Constructor.
 	 *
-	 * @param SynchronizationServiceInterface $synchronizationService The engine owning the guarded deletion.
+	 * @param SynchronizationServiceInterface $syncService The engine owning the guarded deletion.
 	 * @param FlowOwner $flowOwner Fail-closed run-owner resolution.
 	 * @param IL10N $l10n Translations.
 	 * @param IURLGenerator $urlGenerator For the palette icon.
 	 * @param LoggerInterface $logger Run diagnostics.
 	 */
 	public function __construct(
-		private readonly SynchronizationServiceInterface $synchronizationService,
+		private readonly SynchronizationServiceInterface $syncService,
 		private readonly FlowOwner $flowOwner,
 		private readonly IL10N $l10n,
 		private readonly IURLGenerator $urlGenerator,
@@ -373,10 +373,10 @@ class ContractSweepNode implements
 	 * @throws Throwable When the lookup or the deletion fails.
 	 */
 	private function deleteInvalid(string $reference, array $targetIds, bool $fetchComplete, bool $force): array {
-		$synchronization = $this->synchronizationService->getSynchronization(id: $reference)->jsonSerialize();
+		$synchronization = $this->syncService->getSynchronization(id: $reference)->jsonSerialize();
 
 		$guardInfo = null;
-		$deleted = $this->synchronizationService->deleteInvalidObjects(
+		$deleted = $this->syncService->deleteInvalidObjects(
 			synchronization: $synchronization,
 			synchronizedTargetIds: $targetIds,
 			fetchComplete: $fetchComplete,

@@ -234,6 +234,8 @@ class SynchronizationServiceRulePipelineTest extends TestCase {
 	 * other timing, one whose conditions fail and an unresolvable id are skipped.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-ordered-rule-pipeline-transforms-running-data
 	 */
 	public function testRulesRunInOrderAndOnlyWhenTimingAndConditionsMatch(): void {
 		$this->rules = [
@@ -301,6 +303,8 @@ class SynchronizationServiceRulePipelineTest extends TestCase {
 	 * An error rule short-circuits with its configured response; later rules do not run.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-error-rule-short-circuits-the-pipeline
 	 */
 	public function testAnErrorRuleShortCircuitsWithItsResponse(): void {
 		$this->rules = [
@@ -326,6 +330,8 @@ class SynchronizationServiceRulePipelineTest extends TestCase {
 	 * An unknown rule type is refused as a 500, and logged, rather than skipped.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-unsupported-rule-type-fails-as-a-500
 	 */
 	public function testAnUnsupportedRuleTypeBecomesA500(): void {
 		$this->rules = ['odd' => ['type' => 'telepathy', 'timing' => 'before']];

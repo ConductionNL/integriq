@@ -15,12 +15,11 @@ use OCA\Integriq\Service\AppRegistration\AppRegistrationCredentials;
 use OCA\Integriq\Service\AppRegistration\AppRegistrationDisconnect;
 use OCA\Integriq\Service\ConnectionStoreInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
-/**
- * @covers \OCA\Integriq\Service\AppRegistration\AppRegistrationDisconnect
- */
+#[CoversClass(\OCA\Integriq\Service\AppRegistration\AppRegistrationDisconnect::class)]
 final class AppRegistrationDisconnectTest extends TestCase {
 
 	/**

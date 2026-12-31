@@ -49,6 +49,8 @@ class RedmineMigrationSourceTest extends TestCase {
 	 * stable key.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/migration-sources/spec.md#scenario-a-source-with-no-stable-identifier-says-so-before-the-run
 	 */
 	public function testDescribeDeclaresWhichKindsHaveAStableKey(): void {
 		$described = (new RedmineMigrationSource($this->gateway()))->describe();
@@ -108,6 +110,8 @@ class RedmineMigrationSourceTest extends TestCase {
 	 * A read pages through the source and stops when it has everything.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/migration-sources/spec.md#scenario-an-adapter-yields-records-and-writes-nothing
 	 */
 	public function testAReadPagesThroughTheSource(): void {
 		$gateway = $this->gateway();
@@ -128,6 +132,8 @@ class RedmineMigrationSourceTest extends TestCase {
 	 * provenance shape the property-source change already defines.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/migration-sources/spec.md#scenario-a-re-run-matches-rather-than-duplicates
 	 */
 	public function testEveryIssueCarriesItsRedmineIdentity(): void {
 		$gateway = $this->gateway();
@@ -164,6 +170,9 @@ class RedmineMigrationSourceTest extends TestCase {
 	 * rehearsal reads and writes nothing.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/migration-sources/spec.md#scenario-an-adapter-yields-records-and-writes-nothing
+	 * @spec openspec/specs/migration-sources/spec.md#scenario-a-rehearsal-reads-the-real-system-and-writes-nothing
 	 */
 	public function testARehearsalOnlyEverReads(): void {
 		$gateway = $this->gateway();
@@ -180,7 +189,7 @@ class RedmineMigrationSourceTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheAdapterIdIsRedmine(): void {
-		$this->assertSame(expected: RedmineMigrationSource::ID, actual: (new RedmineMigrationSource($this->gateway()))->id());
+		$this->assertSame(expected: RedmineMigrationSource::ID, actual: (new RedmineMigrationSource($this->gateway()))->sourceId());
 		$this->assertSame(expected: 'redmine', actual: RedmineMigrationSource::ID);
 	}//end testTheAdapterIdIsRedmine()
 

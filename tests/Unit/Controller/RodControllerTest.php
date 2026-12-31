@@ -207,6 +207,7 @@ class RodControllerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/rod-adapter/spec.md#scenario-a-push-request-with-no-active-source-returns-not_configured
+	 * @spec openspec/specs/rod-adapter/spec.md#scenario-a-push-request-with-no-active-source-returns-not-configured
 	 */
 	public function testBerichtenReportsNotConfiguredCleanly(): void {
 		$this->request->method('getParams')->willReturn(['berichtsoort' => 'inschrijving', 'kenmerk' => 'k1', 'payload' => []]);

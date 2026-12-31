@@ -140,7 +140,7 @@ class EventServiceBrokerActionTest extends TestCase {
 			$this->createMock(SynchronizationService::class),
 			$this->createMock(JobService::class),
 			$this->createMock(CallService::class),
-			$this->createMock(originalClassName: EngineFlowRunnerInterface::class),
+			$this->createMock(EngineFlowRunnerInterface::class),
 			null,
 			null,
 			null,
@@ -216,6 +216,8 @@ class EventServiceBrokerActionTest extends TestCase {
 	 * the message is delivered.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/events-cloudevents/spec.md#scenario-a-matched-event-is-published-to-the-named-broker
 	 */
 	public function testAMatchedEventIsPublishedThroughTheNamedBroker(): void {
 		$logger = $this->createMock(LoggerInterface::class);
@@ -247,6 +249,8 @@ class EventServiceBrokerActionTest extends TestCase {
 	 * transport will not appear on a retry.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/events-cloudevents/spec.md#scenario-an-unknown-brokerid-is-a-configuration-error-not-a-retry
 	 */
 	public function testAnUnknownBrokerIdDoesNotRetry(): void {
 		$logger = $this->createMock(LoggerInterface::class);
@@ -272,6 +276,8 @@ class EventServiceBrokerActionTest extends TestCase {
 	 * same bookkeeping a refused webhook gets.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/events-cloudevents/spec.md#scenario-a-refused-publish-retries-like-any-other-failed-delivery
 	 */
 	public function testARefusedPublishRetriesLikeAnyFailedDelivery(): void {
 		$logger = $this->createMock(LoggerInterface::class);

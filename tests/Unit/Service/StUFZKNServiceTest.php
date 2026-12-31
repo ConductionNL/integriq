@@ -70,9 +70,9 @@ class StUFZKNServiceTest extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
-		$this->orObjectService = $this->createMock(originalClassName: ORObjectService::class);
-		$this->xmlBuilder = $this->createMock(originalClassName: StUFXMLBuilder::class);
+		$logger = $this->createMock(LoggerInterface::class);
+		$this->orObjectService = $this->createMock(ORObjectService::class);
+		$this->xmlBuilder = $this->createMock(StUFXMLBuilder::class);
 
 		$this->service = new StUFZKNService(
 			logger: $logger,
@@ -144,6 +144,8 @@ class StUFZKNServiceTest extends TestCase {
 
 	/**
 	 * Test that a valid zakLk01 creates a zaak and returns Bv03.
+	 *
+	 * @spec openspec/specs/stuf-adapter/spec.md#scenario-create-zaak-from-zaklk01-returns-bv03
 	 *
 	 * @return void
 	 */

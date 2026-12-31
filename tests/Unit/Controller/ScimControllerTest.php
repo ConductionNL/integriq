@@ -139,6 +139,7 @@ class ScimControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
+	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#scenario-an-unauthenticated-scim-call-reads-nothing
 	 * @spec openspec/specs/directory-sync/spec.md#scenario-an-unauthenticated-scim-call-reads-nothing
 	 */
 	public function testAnUnauthenticatedCallReadsNothing(): void {

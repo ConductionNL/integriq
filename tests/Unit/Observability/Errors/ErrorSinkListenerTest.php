@@ -89,13 +89,13 @@ class ErrorSinkListenerTest extends TestCase {
 	 * @return ErrorSinkSettings
 	 */
 	private function settings(): ErrorSinkSettings {
-		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$appConfig = $this->createMock(IAppConfig::class);
 		$get = fn (string $app, string $key, $default) => ($this->config[$key] ?? $default);
 		foreach (['getValueBool', 'getValueString', 'getValueInt'] as $getter) {
 			$appConfig->method($getter)->willReturnCallback($get);
 		}
 
-		$l10n = $this->createMock(originalClassName: IL10N::class);
+		$l10n = $this->createMock(IL10N::class);
 		$l10n->method('t')->willReturnArgument(0);
 
 		return new ErrorSinkSettings(appConfig: $appConfig, l: $l10n);
@@ -111,7 +111,7 @@ class ErrorSinkListenerTest extends TestCase {
 	 */
 	private function listener(?IJobList $jobList = null): ErrorSinkListener {
 		if ($jobList === null) {
-			$jobList = $this->createMock(originalClassName: IJobList::class);
+			$jobList = $this->createMock(IJobList::class);
 			$jobList->method('add')->willReturnCallback(
 				function (string $job, $argument): void {
 					$this->queued[] = [$job, $argument];
@@ -119,9 +119,9 @@ class ErrorSinkListenerTest extends TestCase {
 			);
 		}
 
-		$time = $this->createMock(originalClassName: ITimeFactory::class);
+		$time = $this->createMock(ITimeFactory::class);
 		$time->method('getTime')->willReturn(1760000000);
-		$request = $this->createMock(originalClassName: IRequest::class);
+		$request = $this->createMock(IRequest::class);
 		$request->method('getId')->willReturn('req-1');
 
 		return new ErrorSinkListener(settings: $this->settings(), redactor: new BodyRedactor(), jobList: $jobList, time: $time, request: $request);
@@ -132,6 +132,8 @@ class ErrorSinkListenerTest extends TestCase {
 	 * An openregister exception at level error is queued once, as the sink event.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/execution-trace/spec.md#scenario-an-error-in-openregister-reaches-the-organisations-sentry
 	 */
 	public function testAnOpenRegisterErrorIsQueuedForTheSink(): void {
 		$event = new BeforeMessageLoggedEvent(
@@ -177,6 +179,8 @@ class ErrorSinkListenerTest extends TestCase {
 	 * event of another class queue nothing.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/execution-trace/spec.md#scenario-a-message-below-the-level-or-from-an-unlisted-app-stays-home
 	 */
 	public function testUnlistedAppsAndLowLevelsAreNotQueued(): void {
 		$listener = $this->listener();
@@ -204,6 +208,8 @@ class ErrorSinkListenerTest extends TestCase {
 	 * it does during the request.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/execution-trace/spec.md#scenario-a-sink-that-is-down-changes-nothing-for-the-request
 	 */
 	public function testTheListenerMakesNoHttpCall(): void {
 		$constructor = (new ReflectionClass(ErrorSinkListener::class))->getConstructor();
@@ -229,7 +235,7 @@ class ErrorSinkListenerTest extends TestCase {
 	 * @return void
 	 */
 	public function testAFailingQueueIsSwallowedWithoutLogging(): void {
-		$jobList = $this->createMock(originalClassName: IJobList::class);
+		$jobList = $this->createMock(IJobList::class);
 		$jobList->expects($this->exactly(count: 2))->method('add')->willThrowException(new RuntimeException('database gone'));
 		$listener = $this->listener(jobList: $jobList);
 
@@ -270,7 +276,7 @@ class ErrorSinkListenerTest extends TestCase {
 		$this->listener()->handle(new BeforeMessageLoggedEvent('integriq', 3, ['message' => str_repeat('é', 5000)]));
 
 		$this->assertCount(expectedCount: 1, haystack: $this->queued);
-		$this->assertLessThanOrEqual(expected: 3900, actual: strlen((string)json_encode($this->queued[0][1])));
+		$this->assertLessThanOrEqual(maximum: 3900, actual: strlen((string)json_encode($this->queued[0][1])));
 		$this->assertNotSame(expected: '', actual: $this->queued[0][1]['event']['message']);
 		$this->assertSame(expected: '', actual: $this->queued[0][1]['event']['exceptionClass']);
 
@@ -285,18 +291,18 @@ class ErrorSinkListenerTest extends TestCase {
 	 */
 	public function testApplicationRegistersTheListenerForBeforeMessageLoggedEvent(): void {
 		$listeners = [];
-		$context = $this->createMock(originalClassName: IRegistrationContext::class);
+		$context = $this->createMock(IRegistrationContext::class);
 		$context->method('registerEventListener')->willReturnCallback(
 			function (string $event, string $listener) use (&$listeners): void {
 				$listeners[] = [$event, $listener];
 			}
 		);
 
-		$container = $this->createMock(originalClassName: $this->appContainerType());
+		$container = $this->createMock($this->appContainerType());
 		$container->method('get')->willReturnCallback(
 			function (string $id) {
 				if ($id === IEventDispatcher::class) {
-					return $this->createMock(originalClassName: IEventDispatcher::class);
+					return $this->createMock(IEventDispatcher::class);
 				}
 
 				throw new RuntimeException('unexpected container id: ' . $id);
@@ -317,15 +323,15 @@ class ErrorSinkListenerTest extends TestCase {
 	 * @return void
 	 */
 	public function testNoRequestAndANonScalarFieldAreSentEmpty(): void {
-		$jobList = $this->createMock(originalClassName: IJobList::class);
+		$jobList = $this->createMock(IJobList::class);
 		$jobList->method('add')->willReturnCallback(
 			function (string $job, $argument): void {
 				$this->queued[] = [$job, $argument];
 			}
 		);
-		$time = $this->createMock(originalClassName: ITimeFactory::class);
+		$time = $this->createMock(ITimeFactory::class);
 		$time->method('getTime')->willReturn(1760000000);
-		$request = $this->createMock(originalClassName: IRequest::class);
+		$request = $this->createMock(IRequest::class);
 		$request->method('getId')->willThrowException(new \RuntimeException('no request'));
 		$listener = new ErrorSinkListener(settings: $this->settings(), redactor: new BodyRedactor(), jobList: $jobList, time: $time, request: $request);
 

@@ -1,0 +1,31 @@
+{
+  "change": "decidesk-ris-import-obv-votes",
+  "project": "integriq",
+  "repo": "ConductionNL/integriq",
+  "base_branch": "main",
+  "tracking_issue": 5582,
+  "feature_branch": "feature/5582/decidesk-ris-import-obv-votes",
+  "created": "2026-12-30",
+  "tasks": [
+    {
+      "id": 1,
+      "title": "1.1 Build the import as a flow that iterates a motion's votes with the motion in scope (a plain synchronization's mapping sees only the vote row, which carries no date and no motion).",
+      "status": "done"
+    },
+    {
+      "id": 2,
+      "title": "1.2 Key each Vote on motion and voter.",
+      "status": "done"
+    },
+    {
+      "id": 3,
+      "title": "1.3 Map the member and party onto decidesk's Vote (participant or the fields decidesk offers), and link the Decision.",
+      "status": "done"
+    },
+    {
+      "id": 4,
+      "title": "1.4 Tests and the OpenSpec change.",
+      "status": "done"
+    }
+  ]
+}

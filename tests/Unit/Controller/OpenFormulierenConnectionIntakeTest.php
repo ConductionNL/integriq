@@ -178,9 +178,9 @@ class OpenFormulierenConnectionIntakeTest extends TestCase {
 					fieldMapper: new FormFieldMapper(),
 					formSubmit: $this->formSubmit(),
 					userSession: $this->worldSession,
-					dispatcher: $this->createMock(originalClassName: IEventDispatcher::class)
+					dispatcher: $this->createMock(IEventDispatcher::class)
 				),
-				attachments: new AttachmentHandover(jobList: $this->createMock(originalClassName: IJobList::class), logger: new NullLogger()),
+				attachments: new AttachmentHandover(jobList: $this->createMock(IJobList::class), logger: new NullLogger()),
 				userSession: $this->worldSession
 			)
 		);
@@ -239,6 +239,8 @@ class OpenFormulierenConnectionIntakeTest extends TestCase {
 	 * @spec openspec/specs/open-formulieren-intake/spec.md#scenario-a-valid-submit-returns-the-case-reference
 	 *
 	 * @spec openspec/specs/consumer-management/spec.md#scenario-a-valid-open-formulieren-signature-resolves-to-the-consumer-s-account
+	 *
+	 * @spec openspec/specs/consumer-management/spec.md#scenario-a-valid-open-formulieren-signature-resolves-to-the-consumers-account
 	 */
 	public function testASignedSubmissionCreatesItsCaseAsTheConnectionAccount(): void {
 		$this->assertNull($this->worldSession->getUser(), 'precondition: no login');
@@ -317,6 +319,7 @@ class OpenFormulierenConnectionIntakeTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/specs/open-formulieren-intake/spec.md#scenario-no-active-source-configured-fails-closed
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#scenario-no-active-source-configured-fails-closed
 	 */
 	public function testNoConnectionAnswers503AndWritesNothing(): void {
 		$this->worldConsumers = [];
@@ -336,6 +339,7 @@ class OpenFormulierenConnectionIntakeTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/specs/open-formulieren-intake/spec.md#scenario-a-missing-account-fails-loud
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#scenario-a-missing-account-fails-loud
 	 */
 	public function testAConnectionWithoutAnAccountAnswers503(): void {
 		$this->addOpenFormulierenConsumer(userId: '');
@@ -374,6 +378,8 @@ class OpenFormulierenConnectionIntakeTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/specs/open-formulieren-intake/spec.md#scenario-an-account-without-rights-writes-nothing-half
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#scenario-an-account-without-create-on-a-destination-writes-nothing
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#scenario-an-account-without-rights-writes-nothing
 	 * @spec openspec/specs/open-formulieren-intake/spec.md#requirement-the-open-formulieren-account-must-hold-create-on-each-active-mappings-destination-schema-req-011
 	 */
 	public function testAnAccountWithoutCreateOnTheDestinationWritesNothing(): void {

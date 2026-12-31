@@ -107,13 +107,6 @@ class AppRegistrationTest extends TestCase {
 	private array $mintedFor = [];
 
 	/**
-	 * The disconnect step the callback hands disconnects to, a plain mock when null.
-	 *
-	 * @var AppRegistrationDisconnect|null
-	 */
-	private ?AppRegistrationDisconnect $disconnector = null;
-
-	/**
 	 * Fields added to a credential.
 	 *
 	 * @var list<array{0: string, 1: string, 2: string}>
@@ -250,7 +243,6 @@ class AppRegistrationTest extends TestCase {
 			templates: new WebhookTemplates(),
 			store: $store,
 			organisations: $organisations,
-			disconnector: ($this->disconnector ?? $this->createMock(AppRegistrationDisconnect::class)),
 			http: new Client(['handler' => $stack])
 		);
 	}//end callbackStep()
@@ -353,6 +345,8 @@ class AppRegistrationTest extends TestCase {
 	 * A registration without `ownerCheck` sends the browser on as before, without a lookup.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/github-app-connection/spec.md#scenario-a-personal-owner-and-a-registration-without-a-check-are-not-looked-up
 	 */
 	public function testARegistrationWithoutOwnerCheckSkipsTheLookup(): void {
 		unset($this->stored['configuration']['registration']['ownerCheck']);
@@ -673,7 +667,7 @@ class AppRegistrationTest extends TestCase {
 		);
 		$this->stored['configuration']['registration']['state'] = ['credentialId' => 'credential-uuid'];
 
-		$controller = new AppRegistrationController('integriq', $request, $this->starter(), $this->callbackStep([]), $store, $session, $this->urls(), $l10n);
+		$controller = new AppRegistrationController('integriq', $request, $this->starter(), $this->callbackStep([]), $store, $session, $this->urls(), $l10n, $this->createMock(AppRegistrationDisconnect::class));
 
 		$page = $controller->start(id: 'source-uuid');
 		self::assertInstanceOf(TemplateResponse::class, $page);
@@ -688,20 +682,20 @@ class AppRegistrationTest extends TestCase {
 		self::assertInstanceOf(RedirectResponse::class, $missing);
 		self::assertStringContainsString('appRegistrationError=', $missing->getRedirectURL());
 
-		$this->disconnector = $this->createMock(AppRegistrationDisconnect::class);
-		$this->disconnector->expects(self::once())->method('disconnect')->willReturn(['disconnected' => true, 'credentialRemoved' => true, 'brokerMessage' => '']);
-		$wired = new AppRegistrationController('integriq', $request, $this->starter(), $this->callbackStep([]), $store, $session, $this->urls(), $l10n);
+		$disconnector = $this->createMock(AppRegistrationDisconnect::class);
+		$disconnector->expects(self::once())->method('disconnect')->willReturn(['disconnected' => true, 'credentialRemoved' => true, 'brokerMessage' => '']);
+		$wired = new AppRegistrationController('integriq', $request, $this->starter(), $this->callbackStep([]), $store, $session, $this->urls(), $l10n, $disconnector);
 		self::assertSame(['disconnected' => true, 'credentialRemoved' => true, 'brokerMessage' => ''], $wired->disconnect(id: 'source-uuid')->getData());
 		self::assertSame(404, $wired->disconnect(id: 'missing')->getStatus());
 
 		$manualRequest = $this->createMock(IRequest::class);
 		$manualRequest->method('getParams')->willReturn(['appId' => '4242', 'privateKeyPem' => 'synthetic-pem']);
-		$manual = new AppRegistrationController('integriq', $manualRequest, $this->starter(), $this->callbackStep([]), $store, $session, $this->urls(), $l10n);
+		$manual = new AppRegistrationController('integriq', $manualRequest, $this->starter(), $this->callbackStep([]), $store, $session, $this->urls(), $l10n, $this->createMock(AppRegistrationDisconnect::class));
 		self::assertSame(['outcome' => 'connected'], $manual->manual(id: 'source-uuid')->getData());
 		self::assertSame(404, $manual->manual(id: 'missing')->getStatus());
 		$incomplete = $this->createMock(IRequest::class);
 		$incomplete->method('getParams')->willReturn(['appId' => '4242']);
-		$refused = (new AppRegistrationController('integriq', $incomplete, $this->starter(), $this->callbackStep([]), $store, $session, $this->urls(), $l10n))->manual(id: 'source-uuid');
+		$refused = (new AppRegistrationController('integriq', $incomplete, $this->starter(), $this->callbackStep([]), $store, $session, $this->urls(), $l10n, $this->createMock(AppRegistrationDisconnect::class)))->manual(id: 'source-uuid');
 		self::assertSame([400, ['message' => 'Fill in privateKeyPem.']], [$refused->getStatus(), $refused->getData()]);
 	}//end testTheController()
 }//end class

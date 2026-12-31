@@ -60,6 +60,8 @@ class SloCurriculumMapperTest extends TestCase {
 
 	/**
 	 * @return void
+	 *
+	 * @spec openspec/specs/slo-curriculum-import/spec.md#scenario-a-competency-record-carries-exactly-the-presets-keys
 	 */
 	public function testCompetencyObjectCarriesExactlyThePresetKeys(): void {
 		$registry = new SloCurriculumPresetRegistry();
@@ -132,6 +134,8 @@ class SloCurriculumMapperTest extends TestCase {
 
 	/**
 	 * @return void
+	 *
+	 * @spec openspec/specs/slo-curriculum-import/spec.md#scenario-a-literal-value-passes-through-unchanged
 	 */
 	public function testApplyCopiesPathsAndPassesLiterals(): void {
 		$output = $this->mapper()->apply(

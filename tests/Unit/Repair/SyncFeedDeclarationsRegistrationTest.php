@@ -66,6 +66,6 @@ class SyncFeedDeclarationsRegistrationTest extends TestCase {
 		$this->assertSame(expected: 1, actual: $runs, message: $hook . ' runs the feed sync exactly once');
 		$register = array_search(needle: 'OCA\\Integriq\\Repair\\InitializeRegister', haystack: $steps, strict: true);
 		$this->assertIsInt(actual: $register);
-		$this->assertGreaterThan(expected: $register, actual: array_search(needle: self::STEP, haystack: $steps, strict: true));
+		$this->assertGreaterThan(minimum: $register, actual: array_search(needle: self::STEP, haystack: $steps, strict: true));
 	}//end testTheFeedSyncRunsAfterTheRegisterImport()
 }//end class

@@ -65,7 +65,6 @@ final class AppRegistrationCallback {
 	 * @param WebhookTemplates           $templates   Renders the requests and URLs.
 	 * @param ConnectionStoreInterface    $store         Writes the state onto the source.
 	 * @param AppRegistrationOrganisation $organisations The organisation the credential belongs to.
-	 * @param AppRegistrationDisconnect   $disconnector  Forgets a registered app.
 	 * @param ClientInterface|null        $http          The HTTP client; a plain one when null.
 	 */
 	public function __construct(
@@ -74,7 +73,6 @@ final class AppRegistrationCallback {
 		private readonly WebhookTemplates $templates,
 		private readonly ConnectionStoreInterface $store,
 		private readonly AppRegistrationOrganisation $organisations,
-		private readonly AppRegistrationDisconnect $disconnector,
 		?ClientInterface $http=null,
 	) {
 		$this->http = ($http ?? new Client(['timeout' => 30]));
@@ -150,20 +148,6 @@ final class AppRegistrationCallback {
 
 		return ['outcome' => 'connected', 'redirect' => ''];
 	}//end manual()
-
-	/**
-	 * Disconnect the source from the app it registered: the credential is forgotten at its scope
-	 * and the registration state and credential reference are cleared.
-	 *
-	 * @param ObjectEntity $source The source, read raw.
-	 *
-	 * @return array{disconnected: bool, credentialRemoved: bool, brokerMessage: string}
-	 *
-	 * @spec openspec/specs/provider-app-registration/spec.md#requirement-a-registered-app-credential-belongs-to-an-organisation-req-par-002
-	 */
-	public function disconnect(ObjectEntity $source): array {
-		return $this->disconnector->disconnect(source: $source);
-	}//end disconnect()
 
 	/**
 	 * Exchange the code, store the credential and the facts, and answer where to install.

@@ -141,6 +141,8 @@ final class WatchedFileArrivedEventTest extends TestCase {
 	 * The getters answer what the constructor was given.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/data-infra-connectors/spec.md#scenario-the-getters-answer-what-the-job-passed
 	 */
 	public function testTheGettersAnswerTheConstructorArguments(): void {
 		$event = self::event();

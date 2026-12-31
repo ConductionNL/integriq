@@ -26,6 +26,7 @@ use OCA\Integriq\Controller\BodyCaptureController;
 use OCA\Integriq\Controller\EventsController;
 use OCA\Integriq\Controller\ProductSubscriptionsController;
 use OCA\Integriq\Outbound\Call\BodyCapturePolicy;
+use OCA\Integriq\Outbound\Call\BodyCaptureSourceStore;
 use OCA\Integriq\Service\ActionAuthService;
 use OCA\Integriq\Service\ApprovalService;
 use OCA\Integriq\Service\EventService;
@@ -79,17 +80,17 @@ class EventsAndLogsTenantScopingTest extends TestCase {
 		parent::setUp();
 
 		$foreign = ObjectServiceMockBuilder::objectEntity($this, ['name' => 'organisation-b', 'approvalRequestId' => 'ar-1'], 'uuid-b');
-		$this->objects = $this->createMock(originalClassName: OrObjectService::class);
+		$this->objects = $this->createMock(OrObjectService::class);
 		$this->objects->method('find')->willReturnCallback(ForeignOrganisation::find($foreign));
 		$this->objects->expects($this->never())->method('saveObject');
 		$this->objects->expects($this->never())->method('deleteObject');
 
-		$this->l = $this->createMock(originalClassName: IL10N::class);
+		$this->l = $this->createMock(IL10N::class);
 		$this->l->method('t')->willReturnArgument(0);
 
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(IUser::class);
 		$user->method('getUID')->willReturn('beheerder');
-		$this->session = $this->createMock(originalClassName: IUserSession::class);
+		$this->session = $this->createMock(IUserSession::class);
 		$this->session->method('getUser')->willReturn($user);
 	}//end setUp()
 
@@ -101,18 +102,18 @@ class EventsAndLogsTenantScopingTest extends TestCase {
 	 * @return void
 	 */
 	public function testEventsOfAnotherOrganisationAreRefused(): void {
-		$events = $this->createMock(originalClassName: EventService::class);
+		$events = $this->createMock(EventService::class);
 		$events->expects($this->never())->method($this->anything());
 
 		$controller = new EventsController(
 			appName: 'integriq',
-			request: $this->createMock(originalClassName: IRequest::class),
+			request: $this->createMock(IRequest::class),
 			orObjectService: $this->objects,
 			eventService: $events,
 			l: $this->l,
 			userSession: $this->session,
-			actionAuth: $this->createMock(originalClassName: ActionAuthService::class),
-			signingPolicy: new SubscriptionSigningPolicy(signatures: $this->createMock(originalClassName: WebhookSignatureService::class)),
+			actionAuth: $this->createMock(ActionAuthService::class),
+			signingPolicy: new SubscriptionSigningPolicy(signatures: $this->createMock(WebhookSignatureService::class)),
 			egressGuard: new EgressGuard(),
 		);
 
@@ -132,17 +133,17 @@ class EventsAndLogsTenantScopingTest extends TestCase {
 	 * @return void
 	 */
 	public function testBodyCaptureOnASourceOfAnotherOrganisationIsRefused(): void {
-		$request = $this->createMock(originalClassName: IRequest::class);
+		$request = $this->createMock(IRequest::class);
 		$request->method('getParam')->willReturnCallback(
 			static fn (string $key, $default = null) => (['hours' => '2', 'reason' => 'incident 7'][$key] ?? $default)
 		);
 
-		$groups = $this->createMock(originalClassName: IGroupManager::class);
+		$groups = $this->createMock(IGroupManager::class);
 		$groups->method('isAdmin')->willReturn(true);
 
-		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$appConfig = $this->createMock(IAppConfig::class);
 		$appConfig->method('getValueInt')->willReturnArgument(2);
-		$clock = $this->createMock(originalClassName: ClockInterface::class);
+		$clock = $this->createMock(ClockInterface::class);
 		$clock->method('now')->willReturn(new DateTimeImmutable('2026-11-13T12:00:00+00:00'));
 
 		$controller = new BodyCaptureController(
@@ -150,7 +151,7 @@ class EventsAndLogsTenantScopingTest extends TestCase {
 			request: $request,
 			userSession: $this->session,
 			groupManager: $groups,
-			objectService: $this->objects,
+			sources: new BodyCaptureSourceStore(objectService: $this->objects),
 			policy: new BodyCapturePolicy(appConfig: $appConfig, clock: $clock),
 			l: $this->l
 		);
@@ -166,17 +167,17 @@ class EventsAndLogsTenantScopingTest extends TestCase {
 	 * @return void
 	 */
 	public function testProductSubscriptionsOfAnotherOrganisationAreRefused(): void {
-		$approvals = $this->createMock(originalClassName: ApprovalService::class);
+		$approvals = $this->createMock(ApprovalService::class);
 		$approvals->expects($this->never())->method('find');
 
 		$controller = new ProductSubscriptionsController(
 			appName: 'integriq',
-			request: $this->createMock(originalClassName: IRequest::class),
+			request: $this->createMock(IRequest::class),
 			approvalService: $approvals,
 			orObjectService: $this->objects,
 			userSession: $this->session,
 			l: $this->l,
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			logger: $this->createMock(LoggerInterface::class),
 		);
 
 		$this->assertSame(expected: 404, actual: $controller->subscribe('uuid-b')->getStatus());

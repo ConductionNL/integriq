@@ -307,6 +307,8 @@ class ApprovalServiceTest extends TestCase {
 	 * notification, each deep-linking to `/approvals/{id}`.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/approval-workflow/spec.md#scenario-approver-group-receives-an-actionable-notification
 	 */
 	public function testNotifyApproversNotifiesEachGroupMemberWithActionableDeepLinks(): void {
 		$userA = $this->mockUser('alice');
@@ -428,6 +430,8 @@ class ApprovalServiceTest extends TestCase {
 	 * (no native unserialize) — REQ-003.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/approval-workflow/spec.md#scenario-approval-resumes-the-pipeline-with-the-original-context-and-completes
 	 */
 	public function testRehydrateFlowTokenUsesPublicSetters(): void {
 		$snapshot = [
@@ -470,6 +474,8 @@ class ApprovalServiceTest extends TestCase {
 	 * assertActionable() throws 409 on an already-expired pending request,
 	 * even before the sweep job has run — REQ-005 (race close).
 	 *
+	 * @spec openspec/specs/approval-workflow/spec.md#scenario-approving-an-already-expired-request-is-refused
+	 *
 	 * @return void
 	 */
 	public function testAssertActionableRejectsExpiredPending(): void {
@@ -501,6 +507,8 @@ class ApprovalServiceTest extends TestCase {
 	 * completeApproval() records approved + approver + resumeResult — REQ-003.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/approval-workflow/spec.md#scenario-approval-resumes-the-pipeline-with-the-original-context-and-completes
 	 */
 	public function testCompleteApprovalRecordsAudit(): void {
 		$request = $this->entity(['status' => 'pending', 'onReject' => 'error']);
@@ -551,6 +559,8 @@ class ApprovalServiceTest extends TestCase {
 	 * reject() with onReject:error records status rejected + audit — REQ-004.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/approval-workflow/spec.md#scenario-rejection-is-fully-audited
 	 */
 	public function testRejectErrorOutcomeRecordsRejected(): void {
 		$request = $this->entity(['status' => 'pending', 'onReject' => 'error']);
@@ -633,6 +643,8 @@ class ApprovalServiceTest extends TestCase {
 	 * isAuthorizedApprover(): admin passes regardless of group — REQ-006.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/approval-workflow/spec.md#scenario-an-nc-admin-may-approve-regardless-of-approvergroup-membership
 	 */
 	public function testAuthorizedApproverAdminAlwaysPasses(): void {
 		$this->groupManager->method('isAdmin')->willReturn(true);
