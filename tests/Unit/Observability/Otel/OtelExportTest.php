@@ -169,6 +169,8 @@ class OtelExportTest extends TestCase {
 	 * login in the URL and a ratio out of range are refused.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/execution-trace/spec.md#scenario-an-administrator-switches-export-on
 	 */
 	public function testAnAdministratorSwitchesExportOn(): void {
 		$settings = $this->settings();
@@ -205,6 +207,8 @@ class OtelExportTest extends TestCase {
 	 * resolved from its reference into the configured header.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/execution-trace/spec.md#scenario-a-synchronization-run-appears-in-the-collector
 	 */
 	public function testAMappedTraceIsPostedOnceToV1Traces(): void {
 		$this->config = ['otel_enabled' => true, 'otel_endpoint' => 'https://otel.example.org:4318', 'otel_credential_name' => 'otel-token', 'otel_header_name' => 'X-Api-Key'];
@@ -344,6 +348,8 @@ class OtelExportTest extends TestCase {
 	 * and a success ends the run of failures.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/execution-trace/spec.md#scenario-a-long-collector-outage-pauses-sends
 	 */
 	public function testACollectorOutageOpensTheBreaker(): void {
 		$this->config = ['otel_enabled' => true, 'otel_endpoint' => 'https://otel.example.org', 'otel_sampling_ratio' => 1.0];
@@ -405,6 +411,8 @@ class OtelExportTest extends TestCase {
 	 * running total of skipped traces.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/execution-trace/spec.md#scenario-a-long-collector-outage-pauses-sends
 	 */
 	public function testTracesSkippedDuringAPauseAreCountedAndLoggedOncePerPause(): void {
 		$this->config = ['otel_enabled' => true, 'otel_endpoint' => 'https://otel.example.org', 'otel_sampling_ratio' => 0.0, 'otel_breaker_open_until' => 1300];
