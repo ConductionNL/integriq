@@ -387,6 +387,7 @@ Integriq's start page MUST be a dashboard with a date range. It MUST show lead c
 - GIVEN an administrator on the dashboard
 - WHEN they set the date range to the last seven days
 - THEN the counts and the volume charts cover those seven days
+- @e2e exclude covered by tests/vitest/dashboardAndHealthPages.spec.js (vitest; the manifest ties the date range and every volume chart's from and to together; the rendered charts are not driven in a browser)
 
 ### Requirement: One page shows operational health (REQ-SCB-011)
 
@@ -396,6 +397,7 @@ Integriq MUST offer an operational health page under Reports. It MUST bring toge
 - GIVEN failed runs and pending deliveries in the logs
 - WHEN an administrator opens the operational health page
 - THEN the page shows the failed runs and the pending deliveries next to the other statuses
+- @e2e exclude covered by tests/vitest/dashboardAndHealthPages.spec.js (vitest; the health page groups runs and deliveries by status and charts failed runs; the rendered page is not driven in a browser)
 
 ### Requirement: One resolver supplies retention, with the schemas' defaults (REQ-ADEF-001)
 
