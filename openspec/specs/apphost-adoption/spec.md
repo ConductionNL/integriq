@@ -117,6 +117,7 @@ Integriq's ADR-023 action-matrix seeding repair step (`Repair\InitializeActions`
 - **GIVEN** an admin has customised the action-authorization matrix (non-empty)
 - **WHEN** `InitializeActions` runs again on a subsequent upgrade
 - **THEN** the existing matrix MUST be preserved unchanged (the generic step only seeds an empty matrix)
+- @e2e exclude covered in part by openregister `tests/Unit/AppHost/Repair/GenericInitializeActionsTest.php::testAnEntryAlreadyStoredIsNeverOverwritten` (phpunit, in OpenRegister, where the generic step lives): an entry the stored matrix already has, narrowed to a group or to admin-only, is never overwritten by the seed. Not matched by the scenario text: `::testAnExistingMatrixGainsASeededActionItLacks` shows the generic step now also adds seeded actions the matrix lacks, so "only seeds an empty matrix" is out of date; backend upgrade behaviour with no browser surface
 
 ---
 
