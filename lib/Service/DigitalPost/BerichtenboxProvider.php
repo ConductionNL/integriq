@@ -167,6 +167,8 @@ class BerichtenboxProvider implements DigitalPostProviderInterface {
 	 * @return DigitalPostResult What Logius answered, or the refusal.
 	 *
 	 * @spec openspec/specs/digital-post-adapter/spec.md#requirement-the-subscription-is-checked-before-every-send-req-dpa-009
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) DigitalPostResult::accepted() and refused() are the named constructors of a value object.
 	 */
 	public function send(array $message, array $config = []): DigitalPostResult {
 		$refusal = $this->unsendable(message: $message, config: $config);
@@ -194,6 +196,8 @@ class BerichtenboxProvider implements DigitalPostProviderInterface {
 	 * @param array<string,mixed> $config  The source configuration.
 	 *
 	 * @return DigitalPostResult|null The refusal, or null when the letter may be sent.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) DigitalPostResult::accepted() and refused() are the named constructors of a value object.
 	 */
 	private function unsendable(array $message, array $config): ?DigitalPostResult {
 		$refusals = $this->activationRefusals(config: $config);
@@ -234,6 +238,8 @@ class BerichtenboxProvider implements DigitalPostProviderInterface {
 	 * @return DigitalPostResult Sent, or refused when the citizen takes no Berichtenbox letters from this organisation.
 	 *
 	 * @throws BerichtenboxException When the subscription check, the letter or the delivery is refused.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) DigitalPostResult::accepted() and refused() are the named constructors of a value object.
 	 */
 	private function deliverLetter(array $message, array $config): DigitalPostResult {
 		$berichtType = $this->berichtType(category: $this->letterCategory(message: $message), config: $config);
@@ -309,6 +315,8 @@ class BerichtenboxProvider implements DigitalPostProviderInterface {
 	 * @param array<string,mixed> $result Logius' result for it.
 	 *
 	 * @return DigitalPostResult The status.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) DigitalPostResult::accepted() and refused() are the named constructors of a value object.
 	 */
 	private function resultStatus(LetterStatusLookup $letter, array $result): DigitalPostResult {
 		$extra = ['resultCode' => $result['code'], 'resultStage' => $result['stadium']];
@@ -328,6 +336,8 @@ class BerichtenboxProvider implements DigitalPostProviderInterface {
 	 * @param array<string,mixed> $extra  Result code and stage for the record.
 	 *
 	 * @return DigitalPostResult The refusal.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) DigitalPostResult::accepted() and refused() are the named constructors of a value object.
 	 */
 	private function notPlaced(LetterStatusLookup $letter, array $result, array $extra): DigitalPostResult {
 		$stage = $result['stadium'];
@@ -350,6 +360,8 @@ class BerichtenboxProvider implements DigitalPostProviderInterface {
 	 * @param LetterStatusLookup $letter The letter.
 	 *
 	 * @return DigitalPostResult The status.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) DigitalPostResult::accepted() and refused() are the named constructors of a value object.
 	 */
 	private function transportStatus(LetterStatusLookup $letter): DigitalPostResult {
 		$transportMessageId = $this->client->transportMessageIdFor(berichtId: $letter->reference());

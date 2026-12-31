@@ -253,9 +253,9 @@ class IdpMetadataService {
 	public function jwks(IdpRegistration $registration): array {
 		$certificate = $this->certificate(registration: $registration, role: 'signing');
 		try {
-			$key = JWKFactory::createFromCertificate(
+			$key = (new JWKFactory())->fromCertificate(
 				certificate: $this->pem(certificate: $certificate),
-				additional_values: ['use' => 'sig']
+				additionalValues: ['use' => 'sig']
 			)->toPublic();
 		} catch (Throwable $exception) {
 			throw $this->unavailable(

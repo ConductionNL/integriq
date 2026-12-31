@@ -136,7 +136,7 @@ final class OpenRegisterMappingEngine {
 					callService: $callService,
 					fileService: $fileService,
 					objectService: $objectService,
-					synchronizationContractService: $synchronizationContractService,
+					contractService: $synchronizationContractService,
 					lookup: $lookup,
 				);
 				foreach (MappingFunctionRegistrationListener::RUNTIME_FUNCTIONS as $name) {

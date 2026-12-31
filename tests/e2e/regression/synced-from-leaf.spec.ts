@@ -283,9 +283,9 @@ test.describe('Synced-from leaf — contract provenance on objects', () => {
 
 	/*
 	 * #1228: the selectors below were read off the rendered page (NC 34 +
-	 * PostgreSQL 16, openregister main, 9 Dec 2026), not guessed. The object
-	 * detail has a top-level tab "Integrations"; inside it a second tablist,
-	 * also named "Integrations", holds one tab per provider, and this leaf's
+	 * PostgreSQL 16, openregister main, 9 Dec 2026), not guessed. Since
+	 * openregister#21663 the object page is a manifest detail page whose
+	 * object sidebar carries one tab per integration provider; this leaf's
 	 * tab is "Synced from". Its panel lists the contract as a link named after
 	 * the synchronization.
 	 */
@@ -339,13 +339,13 @@ test.describe('Synced-from leaf — contract provenance on objects', () => {
 		)
 		await page.waitForLoadState('domcontentloaded').catch(() => undefined)
 
+		// The object page is OpenRegister's manifest detail page (#21663). Its
+		// integrations are tabs of the object sidebar, one per provider, and
+		// the sidebar opens closed behind NcAppSidebar's own toggle.
+		const sidebarToggle = page.locator('.app-sidebar__toggle')
+		await sidebarToggle.waitFor({ state: 'attached', timeout: 30000 })
 		// A fresh instance opens its first-run dialogs (setup, support) over
 		// every page; close them so they cannot take the clicks.
-		const objectTabs = page.getByRole('tab', {
-			name: 'Integrations',
-			exact: true,
-		})
-		await objectTabs.waitFor({ state: 'attached', timeout: 30000 })
 		for (
 			let i = 0;
 			i < 5 && (await page.getByRole('dialog').first().isVisible());
@@ -355,12 +355,8 @@ test.describe('Synced-from leaf — contract provenance on objects', () => {
 			await page.waitForTimeout(300)
 		}
 
-		// The object's Integrations tab, then the "Synced from" provider tab.
-		await objectTabs.first().click()
-		await page
-			.getByRole('tablist', { name: 'Integrations' })
-			.getByRole('tab', { name: 'Synced from', exact: true })
-			.click()
+		await sidebarToggle.click()
+		await page.getByRole('tab', { name: 'Synced from', exact: true }).click()
 
 		// The rendered contract row links to the resolved synchronization.
 		await expect(

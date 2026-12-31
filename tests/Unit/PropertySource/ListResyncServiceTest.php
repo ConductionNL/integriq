@@ -76,7 +76,7 @@ class ListResyncServiceTest extends TestCase {
 	 */
 	private function provider(): PropertySourceProviderInterface {
 		$provider = $this->createMock(PropertySourceProviderInterface::class);
-		$provider->method('id')->willReturn('classificatie');
+		$provider->method('sourceId')->willReturn('classificatie');
 		$provider->method('describe')->willReturn(
 			[
 				'id' => 'classificatie',

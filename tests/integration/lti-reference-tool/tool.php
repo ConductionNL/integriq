@@ -71,7 +71,7 @@ function logEvent(string $step, array $data): void {
  */
 function toolKey(): JWK {
 	if (is_file(DIR . '/key.json') === false) {
-		$key = JWKFactory::createRSAKey(2048, ['alg' => 'RS256', 'use' => 'sig', 'kid' => 'ref-tool-1']);
+		$key = (new JWKFactory())->rsa(2048, ['alg' => 'RS256', 'use' => 'sig', 'kid' => 'ref-tool-1']);
 		file_put_contents(DIR . '/key.json', json_encode($key));
 	}
 
@@ -192,7 +192,7 @@ function fetchToken(CompactSerializer $serializer): array {
 		'jti' => bin2hex(random_bytes(8)),
 	];
 	$builder = new JWSBuilder(new AlgorithmManager([new RS256()]));
-	$signed = $builder->create()->withPayload(json_encode($payload))
+	$signed = $builder->withPayload(json_encode($payload))
 		->addSignature(toolKey(), ['alg' => 'RS256', 'kid' => 'ref-tool-1', 'typ' => 'JWT'])->build();
 	$form = http_build_query(
 		[
@@ -233,7 +233,7 @@ function handleLaunch(): void {
 	$verifier = new JWSVerifier(new AlgorithmManager([new RS256()]));
 	$ags = ($claims['https://purl.imsglobal.org/spec/lti-ags/claim/endpoint'] ?? []);
 	$check = [
-		'signatureVerified' => $verifier->verifyWithKeySet($jws, JWKSet::createFromJson($keySet), 0),
+		'signatureVerified' => $verifier->verify($jws, JWKSet::createFromJson($keySet), 0)->isVerified(),
 		'stateMatches' => (($_POST['state'] ?? '') === $stored['state']),
 		'nonceMatches' => (($claims['nonce'] ?? '') === $stored['nonce']),
 		'aud' => ($claims['aud'] ?? null),

@@ -97,7 +97,7 @@ class PropertySourceResolverTest extends TestCase {
 	 */
 	private function provider(int $budget = 600): PropertySourceProviderInterface {
 		$provider = $this->createMock(PropertySourceProviderInterface::class);
-		$provider->method('id')->willReturn('brp');
+		$provider->method('sourceId')->willReturn('brp');
 		$provider->method('describe')->willReturn(
 			[
 				'id' => 'brp',

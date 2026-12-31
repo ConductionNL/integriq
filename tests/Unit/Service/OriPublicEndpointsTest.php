@@ -49,6 +49,7 @@ use OCA\Integriq\Service\SynchronizationService;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\Integriq\Tests\Helpers\RegisterSchemaValidator;
 use OCA\OpenRegister\Db\RegisterMapper;
+use OCA\OpenRegister\Db\Schema;
 use OCA\OpenRegister\Db\SchemaMapper;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\ICache;
@@ -553,14 +554,14 @@ class OriPublicEndpointsTest extends TestCase {
 			function (...$args) {
 				$id = (int)($args['id'] ?? $args[0]);
 				$slug = [5 => 'person', 7 => 'meeting', 99 => 'meeting'][$id];
-				return new class($id, $slug) {
+				return new class($id, $slug) extends Schema {
 					/**
 					 * Constructor.
 					 *
 					 * @param integer $id   The id.
 					 * @param string  $slug The slug.
 					 */
-					public function __construct(private int $id, private string $slug) {
+					public function __construct(private int $schemaId, private string $schemaSlug) {
 					}
 
 					/**
@@ -569,7 +570,7 @@ class OriPublicEndpointsTest extends TestCase {
 					 * @return integer
 					 */
 					public function getId(): int {
-						return $this->id;
+						return $this->schemaId;
 					}
 
 					/**
@@ -578,7 +579,7 @@ class OriPublicEndpointsTest extends TestCase {
 					 * @return string
 					 */
 					public function getSlug(): string {
-						return $this->slug;
+						return $this->schemaSlug;
 					}
 				};
 			}

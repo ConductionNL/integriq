@@ -38,6 +38,7 @@ use OCA\Integriq\Tests\Support\LegacyObjectArgs;
  */
 #[CoversClass(\OCA\Integriq\Controller\SyncDeadLetterController::class)]
 #[UsesClass(\OCA\Integriq\Controller\TimeWindow::class)]
+#[UsesClass(\OCA\Integriq\Controller\DeadLetterReads::class)]
 #[UsesClass(\OCA\Integriq\Controller\DeadLetterActions::class)]
 #[UsesClass(\OCA\Integriq\Controller\DeadLetterWording::class)]
 final class SyncDeadLetterControllerDetailTest extends TestCase {

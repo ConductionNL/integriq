@@ -530,6 +530,14 @@ rather than transient.
   outside of an explicit operator replay action (REQ-DLR-007/008 in
   `dead-letter-replay`)
 
+#### Scenario: a repeat failure updates the open dead letter
+@e2e exclude backend dead-letter bookkeeping with no screen of its own; covered by `tests/Unit/Service/SyncItemDeadLetterServiceTest.php::testRepeatFailureUpdatesTheOpenEntry` (phpunit)
+
+- **GIVEN** an open (`status = 'failed'`) `sync_item_dead_letter` for synchronization S, origin id O, phase `item-processing`
+- **WHEN** the next run of S fails on O again
+- **THEN** that entry SHALL get the new error and payload, `retryCount` SHALL go up by one and an attempt SHALL be appended (the newest 50 are kept), and no new entry SHALL be created
+- **AND** when there is no open entry for (S, O), or the failure has no origin id, a new entry SHALL be created
+
 #### Notes
 
 - `phase` is fixed to the literal `'item-processing'` in this change —

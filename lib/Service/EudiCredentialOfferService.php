@@ -546,7 +546,7 @@ class EudiCredentialOfferService implements EudiCredentialOfferServiceInterface 
 		$verifier = new JWSVerifier($algorithmManager);
 		$jwkSet = new JWKSet([new JWK($jwkHeader)]);
 
-		if ($verifier->verifyWithKeySet(jws: $jws, jwkset: $jwkSet, signatureIndex: 0) === false) {
+		if ($verifier->verify(jws: $jws, keys: $jwkSet, signatureIndex: 0)->isVerified() === false) {
 			throw new EudiIssuanceException(
 				message: 'proof.jwt signature does not match its embedded key',
 				httpStatus: 400,
@@ -724,7 +724,7 @@ class EudiCredentialOfferService implements EudiCredentialOfferServiceInterface 
 			claims: $claims,
 			organisationId: ($offerData['organisationId'] ?? null),
 			subjectId: (string)($offerData['subjectId'] ?? ''),
-			credentialConfigurationId: (string)($offerData['credentialConfigurationId'] ?? 'open-badges-3'),
+			configurationId: (string)($offerData['credentialConfigurationId'] ?? 'open-badges-3'),
 			holderJwk: ($proof['jwk'] ?? null)
 		);
 	}//end credentialFor()
@@ -780,7 +780,7 @@ class EudiCredentialOfferService implements EudiCredentialOfferServiceInterface 
 	 * @param array $claims The claims-shaped credential content.
 	 * @param string|null $organisationId The resolved organisation id, or null for default scope.
 	 * @param string $subjectId The credential subject id.
-	 * @param string $credentialConfigurationId Used to derive the `vct` (credential type) claim.
+	 * @param string $configurationId Used to derive the `vct` (credential type) claim.
 	 * @param array|null $holderJwk The wallet's public JWK from its proof (bound via `cnf`).
 	 *
 	 * @return string The SD-JWT VC serialization.
@@ -791,7 +791,7 @@ class EudiCredentialOfferService implements EudiCredentialOfferServiceInterface 
 		array $claims,
 		?string $organisationId,
 		string $subjectId,
-		string $credentialConfigurationId,
+		string $configurationId,
 		?array $holderJwk,
 	): string {
 		$disclosures = [];
@@ -811,7 +811,7 @@ class EudiCredentialOfferService implements EudiCredentialOfferServiceInterface 
 		$payload = [
 			'iss' => 'openconnector',
 			'sub' => $subjectId,
-			'vct' => $credentialConfigurationId,
+			'vct' => $configurationId,
 			'iat' => $now->getTimestamp(),
 			'exp' => $exp->getTimestamp(),
 			'_sd' => $digests,

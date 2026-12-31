@@ -1,0 +1,15 @@
+{
+    "name": "OpenBesluitvorming motion votes to decidesk Votes",
+    "slug": "openbesluitvorming-motion-votes",
+    "reference": "https://integriq.app/configurations/decidesk-ris-import/mappings/openbesluitvorming-motion-votes",
+    "description": "The individual votes of one OpenBesluitvorming motion, one entry per member. Reads `decision` and `motion` as the VotingRound mapping does. A vote row carries `option` (voor or tegen), `voter`, `voter_name`, `group` and `group_name` and no date, so every vote takes `castAt` from the motion's date, else the Decision's decisionDate, as an ISO 8601 date-time in UTC. voor becomes `for` and tegen `against`; a row with another option, without a member name, or without any date is left out, and a member listed twice counts once. Gives `count` and `votes`, each with `voter` (the member's id, else the name), `displayName`, `party`, `value` and `castAt`.",
+    "mapping": {
+        "#": "{% set _m = motion.motion ?? motion.payload ?? motion ?? {} %}{% set _raw = ((_m.date ?? _m.last_discussed_at ?? decision.decisionDate ?? '') ~ '')|trim %}{% set _at = _raw != '' ? _raw|date('c', 'UTC') : '' %}{% set _list = [] %}{% set _seen = [] %}{% for _v in (_m.votes ?? []) %}{% set _o = ((_v.option ?? '') ~ '')|lower %}{% set _value = _o == 'voor' ? 'for' : (_o == 'tegen' ? 'against' : '') %}{% set _name = ((_v.voter_name ?? '') ~ '')|trim %}{% set _key = ((_v.voter ?? '') ~ '') != '' ? (_v.voter ~ '') : _name %}{% if _value != '' and _name != '' and _at != '' and _key not in _seen %}{% set _seen = _seen|merge([_key]) %}{% set _list = _list|merge([{'voter': _key, 'displayName': _name, 'party': ((_v.group_name ?? '') ~ '')|trim, 'value': _value, 'castAt': _at}]) %}{% endif %}{% endfor %}{{ {'count': _list|length, 'votes': _list}|json_encode(320) }}"
+    },
+    "cast": {
+        "#": "jsonToArray"
+    },
+    "passThrough": false,
+    "unset": [],
+    "version": "0.0.1"
+}

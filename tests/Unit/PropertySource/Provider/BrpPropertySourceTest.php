@@ -208,7 +208,7 @@ class BrpPropertySourceTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheIdIsBrp(): void {
-		$this->assertSame('brp', (new BrpPropertySource($this->gateway()))->id());
+		$this->assertSame('brp', (new BrpPropertySource($this->gateway()))->sourceId());
 	}//end testTheIdIsBrp()
 
 	/**
