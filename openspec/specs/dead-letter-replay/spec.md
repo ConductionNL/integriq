@@ -22,12 +22,14 @@ or `@NoCSRFRequired`.
 - **WHEN** an admin calls `GET /api/events/dead-letter`
 - **THEN** the response SHALL contain only the `failed` and `abandoned`
   messages
+- @e2e exclude covered by `tests/Unit/Controller/EventsControllerTest.php::testDeadLetterIndexDefaultsToFailedAndAbandoned` (phpunit); the listing drops a discarded row and keeps the failed and abandoned ones; backend behaviour with no browser surface
 
 #### Scenario: filtering by subscription narrows the list
 
 - **GIVEN** abandoned messages for subscriptions `S1` and `S2`
 - **WHEN** an admin calls `GET /api/events/dead-letter?subscriptionId=S1`
 - **THEN** only `S1` messages SHALL be returned
+- @e2e exclude covered by `tests/Unit/Controller/EventsControllerTest.php::testDeadLetterIndexFiltersBySubscription` (phpunit); the `subscriptionId` parameter becomes the `subscription` filter of the query; backend behaviour with no browser surface
 
 #### Scenario: a non-admin user is rejected
 
@@ -52,6 +54,7 @@ return 404 when the message does not exist.
 - **THEN** the response SHALL include all five attempt entries with their
   timestamps and `statusCode`/`error` values, the payload, and the
   subscription's sink URL
+- @e2e exclude covered by `tests/Unit/Controller/EventsControllerSubscriptionActionsTest.php::testDeadLetterShowExplainsWhyAMessageDied` (phpunit); the detail answers the five attempts in order, the payload and the sink; backend behaviour with no browser surface
 
 ### Requirement: Audited replay returning the message to the delivery machine (REQ-DLR-003)
 
@@ -211,12 +214,14 @@ and a truncated `error` preview. The endpoint MUST NOT carry
   and `discarded`
 - **WHEN** an admin calls `GET /api/sync-dead-letter`
 - **THEN** the response SHALL contain only the `failed` entries
+- @e2e exclude covered by `tests/Unit/Controller/SyncDeadLetterControllerTest.php::testIndexDefaultsToFailedOnly` (phpunit); of a failed, a replayed and a discarded entry only the failed one is listed; backend behaviour with no browser surface
 
 #### Scenario: filtering by synchronization narrows the list
 
 - **GIVEN** failed entries for synchronizations `S1` and `S2`
 - **WHEN** an admin calls `GET /api/sync-dead-letter?synchronizationId=S1`
 - **THEN** only `S1` entries SHALL be returned
+- @e2e exclude covered by `tests/Unit/Controller/SyncDeadLetterControllerListingFiltersTest.php::testSynchronizationIdNarrowsTheQuery` (phpunit); the listing query carries the synchronization filter, and the filter is absent by default (`::testNoSynchronizationFilterByDefault`); backend behaviour with no browser surface
 
 #### Scenario: every dead letter is reachable and names its synchronization
 @e2e exclude covered by `tests/Unit/Controller/SyncDeadLetterControllerTest.php::testIndexNamesTheSynchronizationAndReportsTheFullTotal` (phpunit) and `tests/vitest/deadLetterListPaging.spec.js` (vitest)
@@ -248,6 +253,7 @@ source, target). It SHALL return 404 when the entry does not exist.
 - **WHEN** an admin fetches its detail
 - **THEN** the response SHALL include the `payload`, `error`, `phase`, and
   the synchronization's name and source/target identifiers
+- @e2e exclude partly covered by `tests/Unit/Controller/SyncDeadLetterControllerDetailTest.php::testShowIncludesTheSynchronization` (phpunit): the detail returns the stored entry as it is and the synchronization's name, source and target; the payload, error and phase are not asserted one by one. Backend behaviour with no browser surface
 
 ### Requirement: Audited manual replay of a dead-lettered sync item (REQ-DLR-009)
 
@@ -304,6 +310,7 @@ already-`discarded` entry SHALL return 409.
 - **WHEN** the default dead-letter listing is fetched
 - **THEN** the discarded entry SHALL NOT appear
 - **AND** its detail SHALL show `discardedBy='alice'` and `discardedAt`
+- @e2e exclude partly covered by `tests/Unit/Controller/SyncDeadLetterControllerTest.php::testIndexDefaultsToFailedOnly` (phpunit): a discarded entry is not in the default listing; and `tests/Unit/Service/SyncItemDeadLetterServiceTest.php::testDiscardMarksEntryDiscarded` (phpunit): the entry is stored with discardedBy bob and a discardedAt stamp. The detail response itself is not asserted for the discard fields here
 
 ### Requirement: Bulk replay and discard for sync-item dead letters (REQ-DLR-011)
 

@@ -260,6 +260,7 @@ the category-level contract.
   `docudesk` (for the persistence path); the proposal MUST
   cite REQ-DCC-002 (capabilities), REQ-DCC-004 (search
   envelope), and REQ-DCC-006 (docudesk persistence) by REQ id.
+- @e2e exclude a review checklist, not a behaviour. It asks a reviewer to read the proposal.md of a change folder that does not exist (`add-openconnector-sharepoint-adapter`), so there is no code path or screen to drive. Checked 2026-12-30: SharePoint work landed as the archived change `2026-11-24-connectors-sharepoint-publication-intake`, not under that name
 
 ### Requirement: An administrator sets up SharePoint to publication intake from the Store (REQ-SPPI-001)
 
@@ -362,6 +363,7 @@ through Talk that the person is still a participant, and SHALL answer
 - GIVEN Talk installed, and the officer in a conversation "Project Stationsplein" with a message "offerte Stationsplein ontvangen"
 - WHEN she searches "Stationsplein"
 - THEN a hit with platform `nextcloud-talk`, the conversation name and the message time comes back, and fetching it returns the conversation's participants and the messages around it as REQ-DCC-010 describes
+- @e2e exclude covered by `tests/Unit/Service/Chat/TalkMessageSourceInstalledTest.php::testAnOfficerFindsATalkDiscussionAboutAProject` (phpunit, Talk doubled); the search answers a hit with platform nextcloud-talk, the conversation name and the message time, and fetching it gives both participants and the messages on each side of the hit. `TalkMessageSourceTest::testATalkHitIsFoundAndFetchedWithItsThread` asserts the same against the real Talk classes where Talk is installed
 
 #### Scenario: a conversation the officer left is not read
 - GIVEN a Talk hit in a conversation the officer has since left

@@ -230,6 +230,8 @@ class FeedDeclarationServiceTest extends TestCase {
 	 * Four datasets become four GET endpoints and one API product holding them.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/declared-data-feeds/spec.md#scenario-shillinq-declares-its-financial-feeds
 	 */
 	public function testFourDatasetsBecomeFourEndpointsAndOneProduct(): void {
 		$this->shillinq();

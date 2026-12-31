@@ -272,6 +272,7 @@ The connector MUST be registered as Integriq endpoint types with separate config
 #### Scenario: Configure separate iBabs and NotuBiz sources
 - **WHEN** an administrator wants to connect both iBabs and NotuBiz and creates two separate Source entities
 - **THEN** each source has its own configuration (API URL, credentials, organisatie-ID) and can be used independently or together for college+raad workflows
+- @e2e exclude covered by `tests/Unit/Service/RisSourcesSeparateTest.php::testEachSourceKeepsItsOwnConfigurationAndWorksAlone` (phpunit); an iBabs and a NotuBiz source with different organisatie-IDs, used through one call service, are each called only as themselves at their own organisation, and NotuBiz refusing its credentials leaves the iBabs connection working and both configurations unchanged. Using the two together in one college+raad workflow is the workflow's scenario (Push to iBabs then NotuBiz for college plus raad), not proven here
 
 #### Scenario: Reference source from n8n workflow
 - **WHEN** an iBabs source is configured and an n8n workflow references the source

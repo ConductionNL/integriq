@@ -196,6 +196,8 @@ final class PayrollHandoffExchangeSetTest extends TestCase {
 	 * @param string $slug The push slug.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/hr-data-exchange/spec.md#scenario-septembers-mutations-go-to-loket-nl
 	 */
 	#[DataProvider('pushes')]
 	public function testEachPushSendsAReadyHandoffAndWritesVerzondenBack(string $slug): void {
@@ -292,6 +294,8 @@ final class PayrollHandoffExchangeSetTest extends TestCase {
 	 * The return file with two payslips becomes two Payslips carrying the handoff id.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/hr-data-exchange/spec.md#scenario-the-bureaus-payslips-come-back-by-sftp
 	 */
 	public function testTheReturnFileBecomesTwoPayslipsOfTheHandoff(): void {
 		$pull = $this->seeds()['synchronization']['payroll-payslip-pull-sftp'];
@@ -352,6 +356,8 @@ final class PayrollHandoffExchangeSetTest extends TestCase {
 	 * After the pickup wrote both payslips, the verzonden handoff reads ontvangen with receivedAt.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/hr-data-exchange/spec.md#scenario-the-bureaus-payslips-come-back-by-sftp
 	 */
 	public function testThePickupMovesTheHandoffToOntvangen(): void {
 		$pull = $this->seeds()['synchronization']['payroll-payslip-pull-sftp'];

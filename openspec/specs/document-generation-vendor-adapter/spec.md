@@ -47,6 +47,7 @@ the requesting app can file it; the job keeps only its length
 - GIVEN filinq dispatches `DocumentRenderRequestedEvent` for a template on a mock-mode SmartDocuments source
 - WHEN integriq handles it
 - THEN a job in `queued` exists with the data hash and no data, the result slot carries its id, and a later status poll moves it to `rendered` and dispatches `DocumentRenderedEvent` with the file reference and the fetched document
+- @e2e exclude covered by `tests/Unit/EventListener/DocumentRenderRequestedListenerTest.php::testATakenRenderWritesTheJobIdBack` and `tests/Unit/Service/DocumentGeneration/DocumentGenerationServiceTest.php::testAQueuedRenderIsSettledByALaterPoll` (phpunit); the listener hands the request to the service and writes the job id into the event's result slot; a render the vendor queues is stored as a queued job with the data hash and no data, and a later poll moves it to rendered and dispatches one DocumentRenderedEvent with the file reference and the fetched document
 
 #### Scenario: A vendor error keeps the job and names the cause
 - GIVEN the provider answers an error
@@ -65,6 +66,7 @@ job object or the source page.
 - GIVEN a source with a `credentialRef`
 - WHEN a render runs
 - THEN the material is resolved inside integriq and no key appears in any call argument or log line
+- @e2e exclude covered by `tests/Unit/Service/DocumentGeneration/RenderCredentialReferenceTest.php::testARenderCarriesTheReferenceAndNoKeyInCallOrLog` (phpunit: a render through the Xential and SmartDocuments bindings, answered and unreachable, hands the broker the credential reference and the render body only, sets no Authorization header, and leaves no credential material in any call argument or log line); the broker's own resolution of the material is covered by its tests, not here
 
 ### Requirement: Templates are listed from the vendor, not copied (REQ-DGV-004)
 

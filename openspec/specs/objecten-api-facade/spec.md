@@ -160,6 +160,7 @@ be throttled under ADR-082.
 - GIVEN dossiq declaring its `caseObject` types as objecttypes
 - WHEN integriq reads the declaration
 - THEN the objecttypes are served and dossiq ships no controller for them
+- @e2e exclude covered by `tests/Unit/Service/Objecten/DeclaredCaseObjectsServedTest.php::testTheDeclaredCaseObjectsAreServedFromTheDeclarationAlone` (phpunit); an app that ships only its declaration file has its objecttypes read, attributed to it and served
 
 #### Scenario: an objecttype is served with the classification its declaration gives
 - GIVEN a declaration carrying `dataClassification` `intern` and a `namePlural`

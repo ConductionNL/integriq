@@ -535,6 +535,7 @@ class IdpBrowserLoginTest extends TestCase {
 	 *
 	 * @spec openspec/specs/digid-eherkenning-auth-adapter/spec.md#requirement-the-callback-returns-the-browser-with-a-one-time-code-req-idp-002
 	 * @spec openspec/specs/digid-eherkenning-auth-adapter/spec.md#scenario-the-resident-comes-back-signed-in
+	 * @spec openspec/specs/digid-eherkenning-auth-adapter/spec.md#scenario-digid-login-never-exposes-the-bsn-downstream
 	 */
 	public function testTheResidentComesBackSignedIn(): void {
 		$adapter = $this->digid();
@@ -567,6 +568,40 @@ class IdpBrowserLoginTest extends TestCase {
 		$this->expectException(IdpAssertionException::class);
 		$this->exchange()->redeemCode(code: $query['code'], consumer: 'portaliq', presentedSecret: self::SECRET);
 	}//end testTheResidentComesBackSignedIn()
+
+	/**
+	 * A DigiD login keeps the BSN out of the envelope claims, out of every log line the login writes and out of the refusal message.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/digid-eherkenning-auth-adapter/spec.md#scenario-digid-login-never-exposes-the-bsn-downstream
+	 */
+	public function testTheBsnReachesNoClaimLogLineOrErrorMessage(): void {
+		$lines   = new \ArrayObject();
+		$adapter = $this->digid();
+		$service = $this->loggingEverythingService($adapter, $lines);
+		$service->start(provider: 'digid', params: $this->startParams());
+		$back  = $service->callback(provider: 'digid', callback: ['inResponseTo' => $adapter->lastRequestId]);
+		$token = $this->exchange()->redeemCode(code: $this->queryOf($back)['code'], consumer: 'portaliq', presentedSecret: self::SECRET);
+		$claims = json_decode((string)base64_decode(strtr(explode('.', $token)[1], '-_', '+/')), true);
+
+		$this->assertSame('bsn-pseudonym', $claims['subType']);
+		$this->assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $claims['sub']);
+		$this->assertStringNotContainsString('999993653', (string)json_encode($claims));
+
+		$refused = $this->digid(['assuranceLevel' => 'Midden']);
+		$service = $this->loggingEverythingService($refused, $lines);
+		$service->start(provider: 'digid', params: $this->startParams());
+		try {
+			$service->callback(provider: 'digid', callback: ['inResponseTo' => $refused->lastRequestId]);
+			$this->fail('Midden was not refused.');
+		} catch (IdpAssuranceBelowFloorException $refusal) {
+			$this->assertStringNotContainsString('999993653', $refusal->getMessage());
+		}
+
+		$this->assertNotEmpty($lines->getArrayCopy(), 'The refusal wrote no log line, so the check on log lines proved nothing.');
+		$this->assertStringNotContainsString('999993653', serialize($lines->getArrayCopy()));
+	}//end testTheBsnReachesNoClaimLogLineOrErrorMessage()
 
 	/**
 	 * An employee signing in for one branch gets an envelope carrying it.
@@ -733,6 +768,39 @@ class IdpBrowserLoginTest extends TestCase {
 			secrets: $this->secrets()
 		);
 	}//end recordingService()
+
+	/**
+	 * A login service whose logger records every line it is given, at any level.
+	 *
+	 * @param GovernmentIdpAdapterInterface $adapter The adapter.
+	 * @param \ArrayObject                  $lines   Receives each message and its context.
+	 *
+	 * @return IdpLoginService The service.
+	 */
+	private function loggingEverythingService(GovernmentIdpAdapterInterface $adapter, \ArrayObject $lines): IdpLoginService {
+		$logger = $this->createMock(LoggerInterface::class);
+		foreach (['emergency', 'alert', 'critical', 'error', 'warning', 'notice', 'info', 'debug'] as $level) {
+			$logger->method($level)->willReturnCallback(
+				static function (string|\Stringable $message, array $context = []) use ($lines): void {
+					$lines->append([(string)$message, $context]);
+				}
+			);
+		}
+
+		$factory = $this->cacheFactory();
+		return new IdpLoginService(
+			config: $this->config(),
+			adapters: new IdpAdapterRegistry(boundAdapter: $adapter, logger: $this->createMock(LoggerInterface::class)),
+			states: new IdpLoginStateStore($factory),
+			assertionGuard: new AssertionGuard(replayGuard: new EnvelopeReplayGuard($factory)),
+			trustMapper: new TrustLevelMapper(),
+			pseudonyms: new SubjectPseudonymService(),
+			exchange: $this->exchange(),
+			logger: $logger,
+			registrations: $this->registrations(),
+			secrets: $this->secrets()
+		);
+	}//end loggingEverythingService()
 
 	/**
 	 * Each refusal at the callback logs its own reason, and a start hands the

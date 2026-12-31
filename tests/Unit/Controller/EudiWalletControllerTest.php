@@ -128,6 +128,7 @@ class EudiWalletControllerTest extends TestCase {
 	 * service is ever called.
 	 *
 	 * @return void
+	 * @spec openspec/specs/eudi-wallet-credential-issuance/spec.md#scenario-an-unauthenticated-caller-cannot-create-an-offer
 	 */
 	public function testCreateOfferWithoutBearerTokenIs401(): void {
 		$this->request->method('getHeader')->with('Authorization')->willReturn('');
@@ -443,6 +444,7 @@ class EudiWalletControllerTest extends TestCase {
 	 * A verified token that resolves no consumer is still a 401, and no offer is made.
 	 *
 	 * @return void
+	 * @spec openspec/specs/eudi-wallet-credential-issuance/spec.md#scenario-an-unauthenticated-caller-cannot-create-an-offer
 	 */
 	public function testCreateOfferWithoutResolvedConsumerIs401(): void {
 		$this->request->method('getHeader')->with('Authorization')->willReturn('Bearer valid.jwt.token');

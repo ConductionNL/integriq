@@ -344,10 +344,10 @@ Integriq MUST verify a consumer's JWT against the keys published at the consumer
 Integriq MUST let an administrator set a consumer's key source to `oidc` with an issuer URL and an audience. It MUST read the provider's discovery document, MUST take the JWKS address and the issuer string from it, and MUST refuse a token whose `iss` or `aud` does not match or that lacks a configured required claim.
 
 #### Scenario: an administrator connects a Keycloak realm
+@e2e exclude covered by `tests/Unit/Service/Consumer/ConsumerKeySourceJwtTest.php::testAnOidcConsumerChecksTheAudience` (phpunit); a consumer configured with key source `oidc`, the realm's issuer URL and audience `integriq` (the configuration the consumer editor saves) reads the realm's discovery document and key set, lets a token with audience `integriq` through and refuses one with another audience, which the endpoint answers as unauthenticated (401)
 - GIVEN an administrator on the consumers page
 - WHEN they set key source to OpenID Connect, enter the realm's issuer URL and audience `integriq`, and save
 - THEN a token from that realm with audience `integriq` passes, and one with another audience gets 401
-- e2e: `tests/e2e/consumer-oidc.spec.ts`
 
 ### Requirement: Integriq issues client credentials tokens to consumers (REQ-TOKV-003)
 
