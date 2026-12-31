@@ -188,8 +188,6 @@ class LtiPlatformLaunchTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/lti-platform/spec.md#scenario-another-users-hint-is-refused
-	 *
-	 * @spec openspec/specs/lti-platform/spec.md#scenario-another-user-s-hint-is-refused
 	 */
 	public function testLaunchForAnotherUserIsRefused(): void {
 		$event = $this->raise(userId: 'someone-else');
@@ -256,7 +254,6 @@ class LtiPlatformLaunchTest extends TestCase {
 	 * registered redirect URI.
 	 *
 	 * @spec openspec/specs/lti-platform/spec.md#scenario-the-tool-receives-an-id_token-it-accepts
-	 * @spec openspec/specs/lti-platform/spec.md#scenario-the-tool-receives-an-id-token-it-accepts
 	 *
 	 * @return void
 	 */

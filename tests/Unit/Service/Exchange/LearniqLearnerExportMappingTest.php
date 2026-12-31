@@ -83,8 +83,6 @@ class LearniqLearnerExportMappingTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/exchange-jobs/spec.md#scenario-a-record-is-mapped-onto-the-targets-field-names
-	 *
-	 * @spec openspec/specs/exchange-jobs/spec.md#scenario-a-record-is-mapped-onto-the-target-s-field-names
 	 */
 	public function testARecordIsMappedOntoTheTargetsFieldNames(): void {
 		$mapped = $this->engine()->executeMapping(

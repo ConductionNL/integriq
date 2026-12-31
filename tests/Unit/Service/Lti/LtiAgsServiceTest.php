@@ -371,8 +371,6 @@ class LtiAgsServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/lti-platform/spec.md#scenario-an-access-token-scoped-to-one-deployment-cannot-read-another-deployments-line-items
-	 *
-	 * @spec openspec/specs/lti-platform/spec.md#scenario-an-access-token-scoped-to-one-deployment-cannot-read-another-deployment-s-line-items
 	 */
 	public function testCrossDeploymentAccessRejected(): void {
 		$fixtures = $this->makeFixtures();
@@ -406,8 +404,6 @@ class LtiAgsServiceTest extends TestCase {
 	 * @spec openspec/specs/lti-platform/spec.md#scenario-a-received-score-is-published-as-a-cloudevent-not-written-directly
 	 *
 	 * @return void
-	 *
-	 * @spec openspec/specs/lti-platform/spec.md#scenario-a-quiz-tool-s-score-reaches-the-placement-s-event
 	 */
 	public function testReceivedScorePublishedAsCloudEvent(): void {
 		$fixtures = $this->makeFixtures();
@@ -451,7 +447,7 @@ class LtiAgsServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/lti-platform/spec.md#scenario-an-lti-deployment-without-a-matching-event-subscription-still-records-the-score-undelivered
+	 * @spec openspec/specs/lti-platform/spec.md#scenario-an-lti_deployment-without-a-matching-event_subscription-still-records-the-score-undelivered
 	 */
 	public function testScoreReceivedSucceedsWithZeroSubscribers(): void {
 		$fixtures = $this->makeFixtures();

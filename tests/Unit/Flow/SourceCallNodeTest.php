@@ -217,7 +217,7 @@ class SourceCallNodeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/flow-nodes/spec.md#scenario-scope-is-answered-with-nextcloud-s-constants
+	 * @spec openspec/specs/flow-nodes/spec.md#scenario-scope-is-answered-with-nextclouds-constants
 	 */
 	public function testIsAvailableForScope(): void {
 		$this->assertTrue($this->node->isAvailableForScope(IManager::SCOPE_ADMIN));
@@ -1208,7 +1208,6 @@ class SourceCallNodeTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/job-board-connectors/spec.md#scenario-werknl-has-no-template
-	 * @spec openspec/specs/job-board-connectors/spec.md#scenario-werk-nl-has-no-template
 	 */
 	public function testWerkNlHasNoTemplateSoOnlyItsItemFails(): void {
 		$shipped = glob(__DIR__ . '/../../../lib/Settings/register.d/jobboard-*-source.json');
@@ -1655,7 +1654,7 @@ class SourceCallNodeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/github-publiccode-source/spec.md#scenario-a-raw-publiccode-yml-becomes-an-object
+	 * @spec openspec/specs/github-publiccode-source/spec.md#scenario-a-raw-publiccodeyml-becomes-an-object
 	 */
 	public function testDecodeYamlReadsARawPubliccodeFile(): void {
 		$this->givenSource();
@@ -1819,7 +1818,7 @@ class SourceCallNodeTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/specs/github-publiccode-source/spec.md#scenario-a-malformed-publiccode-yml-among-good-ones
+	 * @spec openspec/specs/github-publiccode-source/spec.md#scenario-a-malformed-publiccodeyml-among-good-ones
 	 */
 	public function testMalformedFileFailsOnlyItsItem(): void {
 		$this->givenSource();
