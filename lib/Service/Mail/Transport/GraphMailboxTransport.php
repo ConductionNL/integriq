@@ -230,15 +230,12 @@ class GraphMailboxTransport implements MailboxTransportInterface {
 	 * @param array<string,mixed> $raw The Graph message.
 	 *
 	 * @return array{text: string, html: string} The bodies.
-	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) HtmlSanitizer::sanitize() is the shared, stateless HTML cleaner
-	 *     every mail parser and transport calls the same way.
 	 */
 	private static function bodies(array $raw): array {
 		$body   = (string)($raw['body']['content'] ?? '');
 		$isHtml = (strtolower((string)($raw['body']['contentType'] ?? 'text')) === 'html');
 		if ($isHtml === true) {
-			return ['text' => (string)($raw['bodyPreview'] ?? ''), 'html' => HtmlSanitizer::sanitize($body)];
+			return ['text' => (string)($raw['bodyPreview'] ?? ''), 'html' => (new HtmlSanitizer())->sanitize($body)];
 		}
 
 		return ['text' => $body, 'html' => ''];

@@ -150,7 +150,7 @@ class MockMailboxTransport implements MailboxTransportInterface {
 			subject: (string)($entry['subject'] ?? ''),
 			receivedAt: $receivedAt,
 			bodyText: (string)($entry['bodyText'] ?? ''),
-			bodyHtml: HtmlSanitizer::sanitize((string)($entry['bodyHtml'] ?? '')),
+			bodyHtml: (new HtmlSanitizer())->sanitize((string)($entry['bodyHtml'] ?? '')),
 			attachments: $attachments);
 
 	}//end toMessage()
