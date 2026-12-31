@@ -30,6 +30,7 @@ use OCA\Integriq\Event\CallEvent;
 use OCA\Integriq\Service\Kiss\CallContextService;
 use OCA\Integriq\Service\Kiss\CallerDirectory;
 use OCA\Integriq\Service\Kiss\CallerLookup;
+use OCA\Integriq\Service\Kiss\CallerSearchInterface;
 use OCA\Integriq\Service\Kiss\CallEventDeduplicator;
 use OCA\Integriq\Service\Kiss\CallEventLog;
 use OCA\Integriq\Service\Kiss\CtiEventIntake;
@@ -60,10 +61,11 @@ class CtiEventIntakeTest extends TestCase {
 	 * Build an intake over a binding that behaves as told.
 	 *
 	 * @param CtiProviderInterface|null $provider The binding the source resolves to.
+	 * @param CallerSearchInterface|null $search The caller search, or null for none.
 	 *
 	 * @return CtiEventIntake The intake.
 	 */
-	private function intake(?CtiProviderInterface $provider): CtiEventIntake {
+	private function intake(?CtiProviderInterface $provider, ?CallerSearchInterface $search = null): CtiEventIntake {
 		$this->dispatched = [];
 
 		$resolver = $this->createMock(CtiSourceResolver::class);
@@ -102,7 +104,7 @@ class CtiEventIntakeTest extends TestCase {
 			deduplicator: new CallEventDeduplicator(cacheFactory: $factory),
 			context: new CallContextService(
 				lookup: new CallerLookup(),
-				directory: new CallerDirectory(search: null),
+				directory: new CallerDirectory(search: $search),
 				logger: $this->createMock(LoggerInterface::class)
 			),
 			dispatcher: $dispatcher,
@@ -160,6 +162,45 @@ class CtiEventIntakeTest extends TestCase {
 		$this->assertSame('pbx-1', $this->dispatched[0]->sourceId);
 
 	}//end testAVerifiedPayloadIsDispatched()
+
+	/**
+	 * A ringing event for a known number is dispatched with the partij and the open case.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/kiss-kcc-bridge/spec.md#scenario-a-known-citizen-rings
+	 */
+	public function testAKnownCitizenRings(): void {
+		$search = $this->createMock(CallerSearchInterface::class);
+		$search->method('findPartiesByPhoneNumber')->willReturn(
+			[
+				[
+					'uuid'             => 'p-Jansen',
+					'naam'             => 'Jansen',
+					'digitaleAdressen' => [['soortDigitaalAdres' => 'telefoonnummer', 'adres' => '+31612345678']],
+				],
+			]
+		);
+		$search->method('findOpenCasesForParty')->willReturn(['ZAAK-2026-0001']);
+
+		$intake = $this->intake(
+			provider: $this->provider(
+				verifies: true,
+				events: [['kind' => 'ringing', 'callId' => '42', 'callerNumber' => '+31612345678', 'agentId' => 'a7', 'at' => '']]
+			),
+			search: $search
+		);
+
+		$intake->handle(source: ['configuration' => []], sourceId: 'pbx-1', payload: []);
+
+		$this->assertCount(1, $this->dispatched);
+		$event = $this->dispatched[0];
+		$this->assertInstanceOf(CallEvent::class, $event);
+		$this->assertSame('Jansen', $event->caller['naam']);
+		$this->assertSame(['ZAAK-2026-0001'], $event->openCases);
+		$this->assertSame('nl.conduction.integriq.call.ringing', $event->cloudEventType());
+
+	}//end testAKnownCitizenRings()
 
 	/**
 	 * A binding that throws during verification has not said yes.

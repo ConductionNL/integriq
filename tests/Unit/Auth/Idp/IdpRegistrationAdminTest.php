@@ -152,6 +152,37 @@ final class IdpRegistrationAdminTest extends TestCase {
 		$this->assertSame(expected: ['level' => 'low', 'floor' => false, 'label' => ''], actual: $rows[1]['trust']);
 	}//end testYiviHasNoFloorAndShowsTheTrustItIsConfiguredWith()
 
+	/**
+	 * A Yivi registration saved without a trust is listed at `low` with its readiness.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/idp-broker-yivi/spec.md#scenario-an-administrator-adds-yivi-for-the-municipality
+	 */
+	public function testAnAdministratorAddsYiviAndSeesItAtLowWithItsReadiness(): void {
+		$this->registrations->method('all')->willReturn(
+			[
+				new IdpRegistration(
+					id: 'r-yivi',
+					data: [
+						'provider' => 'yivi',
+						'kind' => 'oidc-rp',
+						'issuer' => 'https://bridge.example.nl',
+						'yiviAttributes' => [['id' => 'fullname'], ['id' => 'email']],
+					]
+				),
+			]
+		);
+		$this->registrations->method('readiness')->willReturn(new IdpReadiness(status: 'ready'));
+		$this->metadata->method('metadataUrl')->willReturn('');
+
+		$row = $this->admin()->overview()['registrations'][0];
+
+		$this->assertSame(expected: 'yivi', actual: $row['provider']);
+		$this->assertSame(expected: 'low', actual: $row['trust']['level']);
+		$this->assertSame(expected: 'ready', actual: $row['status']);
+	}//end testAnAdministratorAddsYiviAndSeesItAtLowWithItsReadiness()
+
 	public function testChecksRunTheTesterForTheRegistrationWithThatId(): void {
 		$first = new IdpRegistration(id: 'r-1', data: []);
 		$second = new IdpRegistration(id: 'r-2', data: []);

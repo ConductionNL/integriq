@@ -130,6 +130,20 @@ class PlaceholderSecretRepair implements PlaceholderSecretRepairInterface {
 	}//end blankPlaceholders()
 
 	/**
+	 * The save options addressing one report row's object.
+	 *
+	 * @param array<string, mixed> $row The report row (schema, uuid, paths).
+	 *
+	 * @return ObjectSaveOptions The save options.
+	 */
+	private function saveOptions(array $row): ObjectSaveOptions {
+		return new ObjectSaveOptions(
+			target: new ObjectFindTarget(register: InlineSecretMigrationPlannerInterface::REGISTER, schema: $row['schema']),
+			uuid: $row['uuid']
+		);
+	}//end saveOptions()
+
+	/**
 	 * Save one blanked object in system context.
 	 *
 	 * @param array<string, mixed>     $row  The report row (schema, uuid, paths).
@@ -142,7 +156,7 @@ class PlaceholderSecretRepair implements PlaceholderSecretRepairInterface {
 			// Unscoped: a repair step rewriting stored secrets, run as the system.
 			$this->objectService->saveObject(
 				object: $data,
-				options: new ObjectSaveOptions(target: new ObjectFindTarget(register: InlineSecretMigrationPlannerInterface::REGISTER, schema: $row['schema']), uuid: $row['uuid']),
+				options: $this->saveOptions(row: $row),
 				_rbac: false,
 				_multitenancy: false
 			);
