@@ -1651,7 +1651,7 @@
 					]
 				},
 				{
-					"name": "S.61 the case keeps the labels its issue now has",
+					"name": "S.61 the case keeps the labels its issue now has (as tags)",
 					"request": {
 						"method": "GET",
 						"header": [
@@ -1683,7 +1683,7 @@
 									"const list = (v) => typeof v === 'string' ? JSON.parse(v || '[]') : (v || []);",
 									"const idOf = (o) => (typeof o === 'string' ? o : (o && (o.id || o.uuid || (o['@self'] || {}).id))) || null;",
 									"const story = byRef(21);",
-									"pm.test('the case labels say status:draft', () => pm.expect(list(prop(story, 'labels'))).to.include('status:draft').and.not.include('status:ready'));",
+									"pm.test('the case labels say status:draft', () => pm.expect(story.tags || []).to.include('status:draft').and.not.include('status:ready'));",
 									"pm.collectionVariables.set('storyProperties', JSON.stringify(story.properties || []));"
 								]
 							}
@@ -1893,7 +1893,7 @@
 									"const idOf = (o) => (typeof o === 'string' ? o : (o && (o.id || o.uuid || (o['@self'] || {}).id))) || null;",
 									"const story = byRef(21);",
 									"pm.test('status:in-review moved the case to its mapped status', () => pm.expect(idOf(story.status)).to.equal(pm.collectionVariables.get('statusReviewUuid')));",
-									"pm.test('the case labels follow the issue', () => pm.expect(list(prop(story, 'labels'))).to.include('status:in-review').and.not.include('status:draft'));"
+									"pm.test('the case labels follow the issue', () => pm.expect(story.tags || []).to.include('status:in-review').and.not.include('status:draft'));"
 								]
 							}
 						}
