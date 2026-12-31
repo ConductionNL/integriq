@@ -117,6 +117,7 @@ When a source's mTLS certificate is a keepiq reference, the source page and the 
 - **WHEN** an administrator opens the connection monitor
 - **THEN** the page SHALL show the expiry date, 54 days left and a warning
 - **AND** a link SHALL open that secret in keepiq
+- @e2e exclude covered by `tests/Unit/Service/ConnectionCertificateReaderTest.php::testAKeepiqSecretExpiringSoonWarnsAndLinksToKeepiq` (phpunit: the certificate block of a keepiq secret expiring in 54 days carries the expiry date, 54 days left, the `expiring` status with its warning notice and the renew link, and no certificate material); the monitor page draws that block with the library's widgets
 
 #### Scenario: Without an answer from keepiq the expiry is unknown
 
