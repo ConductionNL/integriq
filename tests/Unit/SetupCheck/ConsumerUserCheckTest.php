@@ -78,6 +78,13 @@ final class ConsumerUserCheckTest extends TestCase {
 		return new ConsumerUserCheck(container: $container, userManager: $users, l10n: $l10n);
 	}//end check()
 
+	/**
+	 * A consumer acting as an enabled user passes the check.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/authorization-jwt/spec.md#scenario-every-consumer-has-an-enabled-user
+	 */
 	public function testEveryConsumerWithAnEnabledUserPasses(): void {
 		$result = $this->check([['name' => 'Zaaksysteem', 'userId' => 'zs-bot']])->run();
 
@@ -93,6 +100,13 @@ final class ConsumerUserCheckTest extends TestCase {
 		$this->assertSame(SetupResult::SUCCESS, $this->check([])->run()->getSeverity());
 	}//end testNoConsumersPasses()
 
+	/**
+	 * Each consumer without a usable user is named in the warning.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/authorization-jwt/spec.md#scenario-a-consumer-without-a-usable-user-is-named
+	 */
 	public function testEachConsumerWithoutAUsableUserIsNamed(): void {
 		$result = $this->check([
 			['name' => 'Zaaksysteem', 'userId' => 'zs-bot'],
@@ -110,6 +124,13 @@ final class ConsumerUserCheckTest extends TestCase {
 		);
 	}//end testEachConsumerWithoutAUsableUserIsNamed()
 
+	/**
+	 * Consumers that cannot be read give a warning, not a pass.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/authorization-jwt/spec.md#scenario-openregister-cannot-be-asked-for-the-consumers
+	 */
 	public function testConsumersThatCannotBeReadWarn(): void {
 		$result = $this->check(null)->run();
 
