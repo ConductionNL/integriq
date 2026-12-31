@@ -28,7 +28,7 @@ attribute not projected into the envelope.
 
 #### Scenario: DigiD login never exposes the BSN downstream
 
-@e2e exclude covered by tests/Unit/Auth/Idp/EnvelopeLifecycleTest.php::testAnEnvelopeNeverCarriesTheBsnItsSubjectWasDerivedFrom (phpunit), which asserts the envelope's `sub` is the pseudonym, `subType` is `bsn-pseudonym` and the raw BSN is in no claim or in the token; backend behaviour with no browser surface. Not asserted: that the BSN is absent from log lines, OpenRegister objects and error messages
+@e2e exclude covered by tests/Unit/Auth/Idp/IdpBrowserLoginTest.php::testTheResidentComesBackSignedIn (phpunit), which runs a DigiD callback whose assertion carries a BSN through IdpLoginService and asserts the redeemed envelope has `subType` `bsn-pseudonym`, a 64-character pseudonym as `sub` and no BSN in the token, and by tests/Unit/Auth/Idp/EnvelopeLifecycleTest.php::testAnEnvelopeNeverCarriesTheBsnItsSubjectWasDerivedFrom (phpunit), which asserts minting adds the BSN to no claim; backend behaviour with no browser surface. Not asserted: that the BSN is absent from log lines, OpenRegister objects and error messages
 
 - GIVEN a live DigiD connection whose assertion carries a BSN-derived identity
 - WHEN integriq processes the callback and issues the subject envelope
