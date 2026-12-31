@@ -24,6 +24,7 @@ persisted decrypted.
 - GIVEN a future alternative VNG-Klantinteracties-compatible backend
 - WHEN it implements `KlantinteractiesProviderInterface`
 - THEN it SHALL be selectable via `configuration.provider` with no change to `KissSyncService` or `KissController`
+- @e2e exclude covered by `tests/Unit/Service/KissSyncServiceTest.php::testARegisteredTransportIsSelectedByItsProviderId` (phpunit); a provider double registered with the id `alternative` is what `KissSyncService::resolveProvider()` returns for that id, `rest` still selects the REST binding and an id nobody registered falls back to `log`; backend behaviour with no browser surface
 
 #### Scenario: the log provider pulls nothing without a network call or secret
 - GIVEN a KISS source with `configuration.provider: log` (or absent)
