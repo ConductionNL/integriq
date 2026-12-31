@@ -40,6 +40,7 @@ reads.
 - **WHEN** a login is started and the stub answers with a signed assertion at level Substantieel
 - **THEN** the callback SHALL redirect to the consumer with a one-time code
 - **AND** the redeemed envelope SHALL carry `provider` `digid`, `trust` `substantial` and a pseudonym as `sub`
+- @e2e exclude covered by `tests/Unit/Auth/Idp/IdpBrowserLoginTest.php::testASamlRegistrationLogsAResidentInWithAPseudonymousEnvelope` (phpunit: a login through the organisation's ready `saml-sp` registration and a scripted identity provider answering at Substantieel redirects with a one-time code, and the redeemed envelope carries `provider` `digid`, `trust` `substantial` and a 64-hex pseudonym as `sub`, with no BSN); the scripted adapter stands in for the SAML stub, which needs its own container
 
 #### Scenario: An OIDC registration logs an employee in through the stub identity provider
 

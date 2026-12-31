@@ -1087,6 +1087,37 @@ class IdpBrowserLoginTest extends TestCase {
 	}//end testALoginRunsThroughTheOrganisationsOwnRegistration()
 
 	/**
+	 * A resident logs in through the organisation's ready `saml-sp` registration: the callback redirects with a one-time code,
+	 * and the redeemed envelope names the provider, the trust level and a pseudonym as its subject.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/idp-broker-configuration/spec.md#scenario-a-saml-registration-logs-a-resident-in-through-the-stub-identity-provider
+	 */
+	public function testASamlRegistrationLogsAResidentInWithAPseudonymousEnvelope(): void {
+		$adapter = $this->digid();
+		$service = $this->serviceThroughRegistration(adapter: $adapter);
+
+		$service->start(provider: 'digid', params: $this->startParams());
+		$relay = (string)$adapter->begun[0]['relayState'];
+		$back  = $service->callback(provider: 'digid', callback: ['inResponseTo' => $adapter->lastRequestId, 'RelayState' => $relay]);
+
+		$this->assertStringStartsWith(self::RETURN_URL . '?', $back);
+		$query = $this->queryOf(url: $back);
+		$this->assertArrayNotHasKey(key: 'error', array: $query);
+		$this->assertNotSame('', (string)($query['code'] ?? ''), 'The callback redirects with a one-time code.');
+
+		$token  = $this->exchange()->redeemCode(code: $query['code'], consumer: 'portaliq', presentedSecret: self::SECRET);
+		$claims = json_decode((string)base64_decode(strtr(explode('.', $token)[1], '-_', '+/')), true);
+
+		$this->assertSame('digid', $claims['provider']);
+		$this->assertSame('substantial', $claims['trust']);
+		$this->assertSame('bsn-pseudonym', $claims['subType']);
+		$this->assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $claims['sub']);
+		$this->assertStringNotContainsString('999993653', $token);
+	}//end testASamlRegistrationLogsAResidentInWithAPseudonymousEnvelope()
+
+	/**
 	 * With nothing live bound, a start for an organisation without a
 	 * registration reaches no identity provider, and a callback without a
 	 * relay state, or with the relay of another login, earns no code.
