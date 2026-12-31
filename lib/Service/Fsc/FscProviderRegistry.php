@@ -20,10 +20,13 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Service\Fsc;
 
+use OCA\Integriq\Service\Helper\DefaultingProviderMap;
+
 /**
  * Chooses the binding a source's `configuration.provider` names, so a new transport is added by registering it here.
  *
- * The log binding answers when the source names none, or names one nobody registered, as the call routing did before.
+ * Log and rest keep the ids the call routing always used, and log answers for a source that names none or an
+ * unknown one.
  *
  * @spec openspec/specs/fsc-connectivity/spec.md#scenario-the-interface-is-the-single-seam-for-adding-a-compatible-alternative-transport
  */
@@ -32,52 +35,38 @@ final class FscProviderRegistry {
 	/**
 	 * The bindings by provider id.
 	 *
-	 * @var array<string,FscConnectivityProviderInterface>
+	 * @var DefaultingProviderMap
 	 */
-	private array $providers;
+	private readonly DefaultingProviderMap $map;
 
 	/**
-	 * Index the shipped bindings and any others.
+	 * Hold the shipped bindings and any others.
 	 *
-	 * @param LogFscConnectivityProvider                $logProvider The sandbox binding, also the default.
-	 * @param FscDirectoryClient                        $restProvider The generic REST binding.
-	 * @param iterable<FscConnectivityProviderInterface> $others       Further bindings; an id already taken is ignored.
+	 * @param LogFscConnectivityProvider                 $logProvider  The sandbox binding, also the default.
+	 * @param FscDirectoryClient                         $restProvider The generic REST binding.
+	 * @param iterable<FscConnectivityProviderInterface> $others       Further bindings; a taken or empty id is ignored.
 	 */
-	public function __construct(
-		private readonly LogFscConnectivityProvider $logProvider,
-		FscDirectoryClient $restProvider,
-		iterable $others = [],
-	) {
-		// The shipped bindings keep the ids the call routing always used for them.
-		$this->providers = ['log' => $logProvider, 'rest' => $restProvider];
-		foreach ($others as $provider) {
-			$this->add(provider: $provider);
-		}
+	public function __construct(LogFscConnectivityProvider $logProvider, FscDirectoryClient $restProvider, iterable $others = []) {
+		$this->map = new DefaultingProviderMap(defaultId: 'log', shipped: ['log' => $logProvider, 'rest' => $restProvider], others: $others);
 
 	}//end __construct()
 
 	/**
-	 * Register one more binding under its own provider id.
+	 * Register one more FSC binding under its own provider id.
 	 *
 	 * @param FscConnectivityProviderInterface $provider The binding.
 	 *
-	 * @return boolean Whether it was added; false when its id is already taken.
+	 * @return boolean Whether it was added; false when its id is empty or already taken.
 	 *
 	 * @spec openspec/specs/fsc-connectivity/spec.md#scenario-the-interface-is-the-single-seam-for-adding-a-compatible-alternative-transport
 	 */
 	public function add(FscConnectivityProviderInterface $provider): bool {
-		$providerId = $provider->getProviderId();
-		if ($providerId === '' || isset($this->providers[$providerId]) === true) {
-			return false;
-		}
-
-		$this->providers[$providerId] = $provider;
-		return true;
+		return $this->map->add(provider: $provider);
 
 	}//end add()
 
 	/**
-	 * The binding a source configuration names, the log binding when it names none or an unknown one.
+	 * The FSC binding a source configuration names, the log binding otherwise.
 	 *
 	 * @param array<string,mixed> $configuration The source's configuration.
 	 *
@@ -86,9 +75,9 @@ final class FscProviderRegistry {
 	 * @spec openspec/specs/fsc-connectivity/spec.md#scenario-the-interface-is-the-single-seam-for-adding-a-compatible-alternative-transport
 	 */
 	public function resolve(array $configuration): FscConnectivityProviderInterface {
-		$providerId = (string)($configuration['provider'] ?? 'log');
-
-		return ($this->providers[$providerId] ?? $this->logProvider);
+		$provider = $this->map->resolve(configuration: $configuration);
+		assert($provider instanceof FscConnectivityProviderInterface);
+		return $provider;
 
 	}//end resolve()
 }//end class
