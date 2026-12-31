@@ -580,6 +580,7 @@ endpoints MUST return `404` for an unknown source id and MUST NOT carry
 - **THEN** the Source's `circuitBreakerState` SHALL become `open`
 - **AND** subsequent calls to that Source SHALL short-circuit per REQ-008
   until the cooldown elapses or an admin resets it
+- @e2e exclude covered by `tests/Unit/Service/CallServiceTest.php::testTripCircuitBreakerForcesOpenRegardlessOfPriorState` and `tests/Unit/Controller/SourcesControllerTest.php::testTripCircuitBreakerReturnsOpenState` (phpunit); the trip opens the breaker with the threshold as failure count and the controller answers the open state, with no screen of its own
 
 #### Scenario: an admin manually resets an open breaker
 
@@ -588,6 +589,7 @@ endpoints MUST return `404` for an unknown source id and MUST NOT carry
 - **THEN** the Source's `circuitBreakerState` SHALL become `closed` with
   `circuitBreakerFailureCount = 0`
 - **AND** the next call SHALL dispatch normally (no short-circuit)
+- @e2e exclude covered by `tests/Unit/Service/CallServiceTest.php::testResetCircuitBreakerRestoresClosedState` and `tests/Unit/Controller/SourcesControllerTest.php::testResetCircuitBreakerReturnsClosedState` (phpunit); the reset closes the breaker with a failure count of 0, with no screen of its own
 
 #### Scenario: a non-admin is rejected
 @e2e exclude an HTTP contract (non-admin POST /api/sources/{id}/circuit-breaker/trip and /reset rejected by the admin requirement) with no screen of its own; asserted by PHPUnit
