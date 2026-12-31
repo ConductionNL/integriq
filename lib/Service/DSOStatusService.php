@@ -26,7 +26,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Service;
 
 use OCA\Integriq\Service\FailedPush\StatusPushFailure;
-use OCA\Integriq\Service\FailedPush\StatusPushFailureAlerts;
+use OCA\Integriq\Service\FailedPush\OutboundFailureNotice;
 use OCP\Http\Client\IClientService;
 use Psr\Log\LoggerInterface;
 
@@ -72,12 +72,12 @@ class DSOStatusService {
 	 *
 	 * @param LoggerInterface $logger PSR logger.
 	 * @param IClientService $clientService Nextcloud HTTP client factory.
-	 * @param StatusPushFailureAlerts $failureAlerts Tells the recipients when a push fails every attempt.
+	 * @param OutboundFailureNotice $failureNotice Tells the DSO handlers when a push fails every attempt.
 	 */
 	public function __construct(
 		private readonly LoggerInterface $logger,
 		private readonly IClientService $clientService,
-		private readonly StatusPushFailureAlerts $failureAlerts,
+		private readonly OutboundFailureNotice $failureNotice,
 	) {
 
 	}//end __construct()
@@ -93,7 +93,6 @@ class DSOStatusService {
 	 * @param string $caseStatus The internal zaak status to push.
 	 * @param string $dsoApiUrl Base URL of the DSO-LV status endpoint.
 	 * @param string|null $certPath Optional client certificate path for mTLS.
-	 * @param array<string> $recipients User ids notified, with a Retry action, when every attempt fails.
 	 *
 	 * @return bool True on successful push, false if all retries fail.
 	 *
@@ -104,13 +103,12 @@ class DSOStatusService {
 		string $caseStatus,
 		string $dsoApiUrl,
 		?string $certPath = null,
-		array $recipients = [],
 	): bool {
 		$dsoStatus = $this->mapCaseStatusToDsoStatus(caseStatus: $caseStatus);
 		$payload = $this->buildStatusPayload(requestId: $requestId, dsoStatus: $dsoStatus);
 		$post = new MtlsJsonPost(clientService: $this->clientService, certPath: $certPath);
 
-		return $this->pushWithRetries(run: new StatusPushRun(uri: $dsoApiUrl . '/statussen', payload: $payload, recipients: $recipients), post: $post);
+		return $this->pushWithRetries(run: new StatusPushRun(uri: $dsoApiUrl . '/statussen', payload: $payload), post: $post);
 	}//end pushStatusToDSO()
 
 	/**
@@ -141,7 +139,7 @@ class DSOStatusService {
 	}//end pushWithRetries()
 
 	/**
-	 * Log a push that failed every attempt and notify the recipients.
+	 * Log a push that failed every attempt and notify the DSO handlers.
 	 *
 	 * @param StatusPushRun $run The push.
 	 *
@@ -158,10 +156,9 @@ class DSOStatusService {
 			]
 		);
 
-		if ($run->recipients !== []) {
-			$failure = new StatusPushFailure(requestId: (string)$run->requestId(), dsoStatus: (string)$run->dsoStatus());
-			$this->failureAlerts->notify(failure: $failure, recipients: $run->recipients);
-		}
+		$this->failureNotice->failed(
+			failure: new StatusPushFailure(requestId: (string)$run->requestId(), dsoStatus: (string)$run->dsoStatus())
+		);
 
 		return false;
 	}//end giveUp()

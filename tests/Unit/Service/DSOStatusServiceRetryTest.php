@@ -23,7 +23,6 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service;
 
 use OCA\Integriq\Service\DSOStatusService;
-use OCA\Integriq\Service\FailedPush\StatusPushFailureAlerts;
 use OCA\Integriq\Tests\Support\FunctionShadow;
 use OCP\Http\Client\IClient;
 use OCP\Http\Client\IClientService;
@@ -100,7 +99,7 @@ class DSOStatusServiceRetryTest extends TestCase {
 		return new DSOStatusService(
 			logger: $logger,
 			clientService: $clientService,
-			failureAlerts: $this->createMock(StatusPushFailureAlerts::class)
+			failureNotice: $this->createMock(\OCA\Integriq\Service\FailedPush\OutboundFailureNotice::class)
 		);
 	}//end service()
 
