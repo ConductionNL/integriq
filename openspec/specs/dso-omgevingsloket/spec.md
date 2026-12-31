@@ -106,6 +106,7 @@ The adapter MUST parse the DSO-verzoek XML/JSON payload into structured data inc
 #### Scenario: Aanvrager block mapped via BRP mapping
 - **WHEN** a DSO-verzoek payload contains an aanvrager with BSN, naam, adres, and contactgegevens and the parser extracts the aanvrager block
 - **THEN** each field is mapped to the corresponding OpenRegister object property using the configured BRP-to-zaak mapping
+- @e2e exclude covered in part by `tests/Unit/Service/DSOParserServiceTest.php::testThePersonAanvragerBlockKeepsEveryDeclaredField` (phpunit); the parser keeps BSN, naam, adres and contactgegevens, the configured BRP-to-zaak mapping onto the stored object is not asserted; backend behaviour with no browser surface
 
 #### Scenario: Locatie validated and geometry converted
 - **WHEN** a verzoek payload contains a locatie with BAG-adresgegevens and GML-geometrie and the parser extracts locatie data
@@ -125,6 +126,7 @@ The adapter MUST parse the DSO-verzoek XML/JSON payload into structured data inc
 #### Scenario: Projectbeschrijving stored with extracted references
 - **WHEN** a verzoek contains a `projectbeschrijving` free-text field with embedded references and the parser processes this field
 - **THEN** the text is stored verbatim as a zaak-eigenschap and references are extracted as linked metadata
+- @e2e exclude covered in part by `tests/Unit/Service/DSOParserServiceTest.php::testTheProjectbeschrijvingIsKeptVerbatim` (phpunit); the text is kept verbatim, the extraction of references as linked metadata is not built; backend behaviour with no browser surface
 
 #### Scenario: STAM version mismatch auto-detected
 - **WHEN** the DSO payload format changes between STAM API versions and the adapter receives a payload with a version mismatch
@@ -296,6 +298,7 @@ Each received DSO-verzoek that integriq has mapped MUST become exactly one zaak,
 #### Scenario: KVK-registered bedrijf mapped to bedrijf fields
 - **WHEN** the verzoek aanvrager is a KVK-registered bedrijf and the zaak is created
 - **THEN** the bedrijfsnaam, KVK-nummer, and vestigingsnummer are mapped to the zaak initiatiefnemer fields instead of BSN-based person fields
+- @e2e exclude covered in part by `tests/Unit/Service/DSOParserServiceTest.php::testABedrijfAanvragerKeepsTheKvkFieldsAndNoBsn` (phpunit); the parser keeps bedrijfsnaam, KVK-nummer and vestigingsnummer and no BSN, the mapping onto the zaak initiatiefnemer fields is not asserted; backend behaviour with no browser surface
 
 #### Scenario: GML geometry stored as geospatial eigenschap
 - **WHEN** the verzoek locatie contains GML-geometrie (polygon) and the zaak is created
@@ -304,6 +307,7 @@ Each received DSO-verzoek that integriq has mapped MUST become exactly one zaak,
 #### Scenario: Bouwkosten stored for legesberekening
 - **WHEN** the verzoek contains optional bouwkosten and the zaak is created
 - **THEN** bouwkosten are stored as a zaak-eigenschap for use in legesberekening workflows
+- @e2e exclude covered in part by `tests/Unit/Service/DSOParserServiceTest.php::testBouwkostenBecomeANumberAndStayEmptyWhenAbsent` (phpunit); the parser turns bouwkosten into a number or null, the store as a zaak-eigenschap is not asserted; backend behaviour with no browser surface
 
 #### Scenario: Zaak creation dispatches Integriq event
 - **WHEN** a zaak is successfully created and creation completes
