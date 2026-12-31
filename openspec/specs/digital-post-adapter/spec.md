@@ -40,6 +40,7 @@ send MUST keep the message and its attachments.
 - GIVEN a case app dispatches `DigitalPostSendRequestedEvent` with a PDF and a BSN recipient
 - WHEN integriq handles it against a mock-mode Berichtenbox source
 - THEN a `digitalPostMessage` in `sent` exists, the result slot carries its id, and a later status poll moves it to `delivered` and dispatches `DigitalPostDeliveredEvent`
+- @e2e exclude in part: covered by `tests/Unit/Service/DigitalPost/DigitalPostServiceTest.php::testACaseAppSendsALetterAndGetsTheMessageId` (the message is stored queued then sent and the result slot carries its id) and `::testAStatusPollAnnouncesOnlyRealChanges` (a poll that finds `delivered` dispatches `DigitalPostDeliveredEvent`) (phpunit); a provider double stands in for the mock-mode Berichtenbox source
 
 #### Scenario: A failed send keeps the letter
 - GIVEN the provider answers an error
