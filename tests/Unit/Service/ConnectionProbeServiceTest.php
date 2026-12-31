@@ -439,6 +439,29 @@ class ConnectionProbeServiceTest extends TestCase {
 	}//end testLinkTemplateReusesExistingSource()
 
 	/**
+	 * A case-system connection of decidiq that names the zgw-zaken template is linked to that source and probed.
+	 *
+	 * @spec openspec/specs/case-system-operations/spec.md#scenario-decidiqs-connection-links
+	 *
+	 * @return void
+	 */
+	public function testACaseSystemConnectionOfDecidiqLinksToTheZgwZakenSourceAndIsProbed(): void {
+		$existing = $this->addSource(uuid: 's-zaken', data: ['slug' => 'zgw-zaken']);
+		$this->store->method('findRow')->willReturn(
+			['uuid' => 'c-zaken', 'data' => ['app' => 'decidiq', 'key' => 'case-system', 'declaration' => ['sourceTemplate' => 'zgw-zaken']]]
+		);
+		$this->store->expects($this->once())->method('findSourceBySlug')->with('zgw-zaken')->willReturn($existing);
+		$this->sourceTest->expects($this->once())->method('run')
+			->willReturn($this->testOutcome(outcome: SourceTestService::OUTCOME_RESPONSE, code: 200));
+
+		$row = $this->makeService()->linkTemplate('c-zaken');
+
+		$this->assertSame(expected: 's-zaken', actual: $row['data']['source']);
+		$this->assertSame(expected: 'ok', actual: $row['data']['lastProbe']['status']);
+		$this->assertSame(expected: 'configured', actual: $row['data']['status']);
+	}//end testACaseSystemConnectionOfDecidiqLinksToTheZgwZakenSourceAndIsProbed()
+
+	/**
 	 * Linking from a template creates an enabled source from the seed when none exists.
 	 *
 	 * @return void
