@@ -48,7 +48,7 @@ final class MailHeaders {
 	 *
 	 * @spec openspec/specs/mail-intake/spec.md
 	 */
-	public static function parse(string $headerBlock): array {
+	public function parse(string $headerBlock): array {
 		$headers = [];
 		$current = null;
 		foreach (explode("\n", $headerBlock) as $line) {
@@ -61,7 +61,7 @@ final class MailHeaders {
 				continue;
 			}
 
-			$current = self::addHeader(headers: $headers, line: $line) ?? $current;
+			$current = $this->addHeader(headers: $headers, line: $line) ?? $current;
 		}
 
 		return $headers;
@@ -77,7 +77,7 @@ final class MailHeaders {
 	 *
 	 * @spec openspec/specs/mail-intake/spec.md
 	 */
-	public static function date(string $header): ?string {
+	public function date(string $header): ?string {
 		if (trim($header) === '') {
 			return null;
 		}
@@ -98,7 +98,7 @@ final class MailHeaders {
 	 *
 	 * @return string|null The header name, or null when the line has no colon.
 	 */
-	private static function addHeader(array &$headers, string $line): ?string {
+	private function addHeader(array &$headers, string $line): ?string {
 		$colon = strpos($line, ':');
 		if ($colon === false) {
 			return null;
