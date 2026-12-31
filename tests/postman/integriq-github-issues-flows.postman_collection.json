@@ -2289,9 +2289,9 @@
 									"const text = pm.collectionVariables.get('humanCommentText');",
 									"const body = pm.response.json(); const notes = body.results || body || [];",
 									"const hits = (Array.isArray(notes) ? notes : []).filter((n) => n.message === text);",
-									"// The webhook run is asynchronous; give it up to ten reads.",
+									"// The webhook run is asynchronous: it is queued until the flow worker's next pass (a 60 second timed job), so wait about two minutes.",
 									"const n = Number(pm.collectionVariables.get('retryN77') || 0);",
-									"if (hits.length === 0 && n < 10) { pm.collectionVariables.set('retryN77', n + 1); setTimeout(() => {}, 1500); postman.setNextRequest(pm.info.requestName); return; }",
+									"if (hits.length === 0 && n < 24) { pm.collectionVariables.set('retryN77', n + 1); const until = Date.now() + 5000; while (Date.now() < until) { /* setTimeout does not delay the next request in a test script, so wait here */ } postman.setNextRequest(pm.info.requestName); return; }",
 									"pm.collectionVariables.set('retryN77', 0);",
 									"pm.test('the comment is one note on the story\\'s case', () => pm.expect(hits, JSON.stringify(notes).slice(0, 500)).to.have.length(1));",
 									"pm.test('the note is internal, so github-note-outbound has nothing to send', () => pm.expect((hits[0] || {}).visibility).to.equal('internal'));"
